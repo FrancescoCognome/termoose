@@ -57,6 +57,7 @@ The curated baseline is in [docs/](docs/):
 - [Prompt engineering](docs/PROMPT_ENGINEERING.md)
 - [Conversation Manager and Council](docs/CONVERSATION_AND_COUNCIL.md)
 - [Infrastructure](docs/INFRASTRUCTURE.md)
+- [Local port registry](docs/PORTS.md) — assigned, experimental, proposed and unassigned local endpoints
 - [Decisions](docs/DECISIONS.md)
 - [Roadmap](docs/ROADMAP.md)
 - [Experiments](docs/EXPERIMENTS.md)
