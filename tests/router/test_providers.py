@@ -1,6 +1,7 @@
 """Offline tests for OpenAI-compatible provider transports."""
 from __future__ import annotations
 
+import io
 import json
 import unittest
 import urllib.error
@@ -95,9 +96,8 @@ class ProviderTests(unittest.TestCase):
             429,
             "rate limited",
             Headers({"Content-Type": "application/json"}),
-            None,
+            io.BytesIO(b'{"error":{"message":"rate limited"}}'),
         )
-        error.fp = FakeResponse(b'{"error":{"message":"rate limited"}}')
         client = OpenAIChatClient(
             DEFAULT_LOCAL_ENDPOINTS["coding"],
             opener=lambda *_args, **_kwargs: (_ for _ in ()).throw(error),
