@@ -32,7 +32,8 @@
     "development/DEVELOPMENT_WORKFLOW.md",
     "deployment/TERMUX_DEPLOYMENT_DESIGN.md",
     "SOURCE_INVENTORY.md",
-    "ROUTER_AUDIT_2026-11-26.md"
+    "ROUTER_AUDIT_2026-11-26.md",
+    "GOOSE_ROUTER_INTEGRATION.md"
   ],
   "configuration": [
     "../config/models.yaml",
