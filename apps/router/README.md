@@ -1,6 +1,6 @@
 # Router Goose
 
-**Stato:** l'applicazione HTTP, il dispatcher request-level, i client provider e il supervisor generico sono implementati e testati in CI. Non esiste ancora una configurazione di processo specifica per il dispositivo e non è stata effettuata una promozione su Termux.
+**Stato:** l'applicazione HTTP, il dispatcher request-level, i client provider e il supervisor generico sono implementati e testati in CI. Sono stati derivati ProcessSpec configurativi per Agenda e Coding dalla cattura launcher Termux del 26 novembre 2026. Non è stata effettuata alcuna promozione o esecuzione su Termux.
 
 ## Moduli
 
@@ -13,17 +13,32 @@
 | `classifier.py` | Client d1 systemone, endpoint loopback e validazione confidence |
 | `providers.py` | Trasporti OpenAI-compatible locali/Groq, TPM budget e retry 429 |
 | `processes.py` | Supervisor argv/shell=False, readiness e lifecycle dei soli processi posseduti |
+| `termux_specs.py` | ProcessSpec configurativi per Agenda e Coding derivati dai launcher catturati |
 | `policy.py` | Allowlist fail-closed e rilevamento euristico dei comandi distruttivi |
 | `approvals.py` | Challenge monouso legate al comando esatto e alla conversazione |
 | `request.py` | Parsing JSON bounded e validazione minima Chat Completions |
 | `responses.py` | Validazione e guardia delle risposte JSON non-streaming |
 | `sse.py` | Ispezione SSE completa con ricostruzione dei tool-call frammentati |
 
-Tutto il codice usa la standard library Python. I trasporti provider effettuano rete solo quando invocati; il supervisor avvia processi solo quando configurato e invocato; `build_application()` non avvia automaticamente server o modelli.
+Tutto il codice usa la standard library Python. I trasporti provider effettuano rete solo quando invocati; il supervisor avvia processi solo quando configurato e invocato; `build_application()` non avvia automaticamente server o modelli. `build_termux_process_specs()` costruisce configurazioni, ma non controlla l'esistenza dei modelli né avvia processi.
+
+## ProcessSpec Termux derivati
+
+La cattura read-only del 26 novembre 2026 documenta:
+- Agenda: Gemma-Cal E4B, porta 8090, GPU offload 99, contesto 4096, CPU threads 4, `LD_LIBRARY_PATH=`.
+- Coding: MiniCPM5-2B Q8_0, porta 8086, GPU offload 99, contesto 8192, `LD_LIBRARY_PATH=/vendor/lib64`, `--load-mode none`, KV cache f16 e Flash Attention disabilitata.
+
+I valori sono riportati in `termux_specs.py` come argv, cwd, env, health URL, log e timeout. I file GGUF e il binario llama-server non sono inclusi nel repository.
+
+**Non ancora modellati:**
+- Chat richiede due processi coordinati: llama-server upstream su 8097 e proxy Python su 8087. Un singolo ProcessSpec non rappresenta correttamente il loro ciclo di vita.
+- d1 classifier su 8083 è avviato direttamente dal router storico; serve un lifecycle dedicato e una politica di readiness/ownership.
+- LLaMAntino su 8081 è un launcher standalone e non una route del router storico.
+
+Queste esclusioni sono intenzionali: non si dichiara copertura completa dei processi Termux.
 
 ## Confini e limitazioni
 
-- **Nessun ProcessSpec Termux pronto:** comandi argv, path modelli, ambiente GPU/CPU, log e timeout devono essere derivati dagli script correnti e verificati. Gli script storici con `pkill -f` non vengono riutilizzati.
 - **Nessun deploy:** il router mantenuto non è collegato ai processi attivi del telefono e non sostituisce il router live.
 - **Bind:** loopback soltanto; non è implementata autenticazione locale. Non esporre l'endpoint su interfacce remote.
 - **Processi:** il supervisor termina solo i processi creati da lui e conosciuti tramite ProcessSpec. Se un altro backend noto è attivo ma non posseduto, rifiuta l'avvio; non uccide processi preesistenti.
@@ -33,6 +48,7 @@ Tutto il codice usa la standard library Python. I trasporti provider effettuano 
 - **Groq:** TPM budget 8.000 e retry 429 sono approssimazioni configurabili; non sono stati verificati con un account live.
 - **Logging:** l'access log HTTP è disabilitato, ma retention e redazione dei log del provider/processi devono essere configurate prima del deploy.
 - **Goose:** il provider attivo dichiara OpenAI Chat Completions ma non specifica `supports_streaming`; il comportamento effettivo della versione installata va verificato.
+- **Readiness e conflitti:** i test del supervisor usano processi sintetici; non provano il comportamento con llama.cpp o con processi già presenti sul dispositivo.
 
 ## Test
 
