@@ -150,3 +150,9 @@ Il dispatcher non avvia né arresta modelli, non esegue health check autonomi, n
 - `GroqChatDispatcher` usa il client HTTPS e richiede un provider di credenziali; nessuna chiave viene letta o salvata dal modulo.
 
 Test sintetici verificano trasporto, errori 429, auth, cap e readiness senza rete. Non è stato implementato il lifecycle subprocess del router storico e non è stato portato il rate limiter TPM/retry Groq; il callback di ensure deve essere fornito dal futuro composition root. Le porte sono valori storici, non una nuova verifica runtime.
+
+## 15. Budget TPM e retry Groq
+
+Il client Groq è stato esteso con `TokenBudget`: limite predefinito 8.000 token/minuto, replenishment temporale, prenotazione stimata del prompt e output allowance limitata a 600 token. La risposta aggiorna il budget tramite `x-ratelimit-remaining-tokens`; le risposte HTTP 429 vengono ritentate fino a quattro tentativi, rispettando `Retry-After` o il tempo indicato nel messaggio upstream. La stima che supera l'intero budget viene rifiutata per evitare attese infinite.
+
+Il clock, lo sleeper e il trasporto sono iniettabili; i test usano un clock simulato e risposte HTTP finte. Il comportamento non è stato verificato con credenziali Groq live e non è una garanzia che i limiti dell'account coincidano con il valore configurato.
