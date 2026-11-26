@@ -11,6 +11,7 @@
 - Creato il registro leggibile delle dipendenze esterne e ampliato il manifesto YAML.
 - Ricostruito il comportamento documentato del router: Goose/Groq coordinator, MiniCPM worker, rate limiting, sequenzializzazione, dieta condizionata d1, shadow logging e limiti della guardia.
 - Mantenuti separati gli snapshot di codice storici e le implementazioni operative.
+- Completate le revisioni statiche di router-v4.py e agenda-v2.py; documentati i rischi e i test necessari senza eseguire il codice.
 
 ## Non ancora completato
 
