@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import ipaddress
 import json
+import math
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -74,8 +75,8 @@ class OpenAIChatClient:
         max_response_bytes: int = DEFAULT_MAX_RESPONSE_BYTES,
         opener: Callable[..., Any] = urllib.request.urlopen,
     ) -> None:
-        if timeout <= 0 or max_request_bytes <= 0 or max_response_bytes <= 0:
-            raise ValueError("timeouts and byte limits must be positive")
+        if not math.isfinite(timeout) or timeout <= 0 or max_request_bytes <= 0 or max_response_bytes <= 0:
+            raise ValueError("timeout must be finite and all byte limits must be positive")
         self.endpoint = validate_chat_endpoint(endpoint)
         self.api_key_provider = api_key_provider
         self.require_api_key = require_api_key
@@ -105,8 +106,12 @@ class OpenAIChatClient:
                 api_key = self.api_key_provider()
             except Exception as exc:
                 raise ProviderTransportError("provider credential lookup failed") from exc
-            if api_key:
-                headers["Authorization"] = "Bearer " + api_key
+            if api_key is not None:
+                if not isinstance(api_key, str):
+                    raise ProviderTransportError("provider credential provider returned an invalid value")
+                api_key = api_key.strip()
+                if api_key:
+                    headers["Authorization"] = "Bearer " + api_key
         if self.require_api_key and "Authorization" not in headers:
             raise ProviderTransportError("provider credential is not configured")
 
@@ -123,9 +128,12 @@ class OpenAIChatClient:
             status = response.getcode()
             response_headers = _response_headers(response)
         except urllib.error.HTTPError as exc:
-            body = exc.read(self.max_response_bytes + 1)
-            status = exc.code
-            response_headers = _response_headers(exc)
+            try:
+                body = exc.read(self.max_response_bytes + 1)
+                status = exc.code
+                response_headers = _response_headers(exc)
+            finally:
+                exc.close()
         except Exception as exc:
             raise ProviderTransportError("provider HTTP request failed") from exc
         finally:
@@ -134,6 +142,8 @@ class OpenAIChatClient:
                 if callable(close):
                     close()
 
+        if not isinstance(body, bytes):
+            raise ProviderTransportError("provider returned a non-byte response body")
         if len(body) > self.max_response_bytes:
             return UpstreamResponse(
                 502,
