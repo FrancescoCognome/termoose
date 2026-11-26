@@ -48,6 +48,10 @@ Identità e permessi vanno verificati nuovamente prima di scrivere.
 - Estrazione eventi con AILO e pianificazione intelligente nelle fasce libere restavano da completare.
 - Dati di prova da verificare e ripulire manualmente, senza cancellazioni automatiche.
 
+## Revisione del codice storico
+
+La revisione statica di agenda-v2.py è in [AGENDA_REVIEW.md](AGENDA_REVIEW.md). Lo snapshot non è approvato per la promozione finché non vengono risolti concorrenza, restore, verifica post-write, timezone e shell quoting.
+
 ## Regole di integrità
 
 Non cancellare task o eventi automaticamente. Fare backup, scrivere una sola entità per volta durante i test, rileggere il dato e verificare la sincronizzazione dall'app.
