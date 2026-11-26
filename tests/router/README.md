@@ -7,6 +7,7 @@ La suite contiene due gruppi distinti:
 - `test_approvals.py` verifica challenge monouso, scadenza e vincolo su comando esatto e scope.
 - `test_request.py` verifica Content-Length, limite body, parsing JSON e compatibilità di base con messaggi/tool Goose.
 - `test_sse.py` verifica stream sicuri, tool call frammentati pericolosi, rifiuto di eventi malformati e cap dimensionale.
+- `test_http.py` verifica il boundary dispatcher/HTTP, la rimozione dei tool call distruttivi, il pass-through degli errori upstream e la sanitizzazione degli errori interni.
 
 La suite è deliberatamente offline:
 - non avvia il server HTTP;
