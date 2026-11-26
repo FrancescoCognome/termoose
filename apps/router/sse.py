@@ -126,6 +126,10 @@ def guard_sse_body(
                     raise SSEGuardError("upstream SSE tool function must be an object")
                 name_part = function.get("name")
                 args_part = function.get("arguments")
+                if name_part is not None and not isinstance(name_part, str):
+                    raise SSEGuardError("upstream SSE tool function name fragment must be a string")
+                if args_part is not None and not isinstance(args_part, str):
+                    raise SSEGuardError("upstream SSE tool arguments fragment must be a string")
                 if isinstance(name_part, str):
                     entry["name"] += name_part
                 if isinstance(args_part, str):
@@ -149,6 +153,9 @@ def guard_sse_body(
             data_lines.append(value)
     if data_lines:
         consume_event(data_lines)
+
+    if any(not item["name"] or not item["arguments"] for item in calls.values()):
+        raise SSEGuardError("upstream SSE contains an incomplete tool call")
 
     reconstructed = [
         {
