@@ -78,8 +78,8 @@ class DestructiveCommandTests(unittest.TestCase):
 
     def test_tool_call_arguments_are_inspected(self) -> None:
         calls = [
-            {"id": "1", "function": {"name": "developer__shell", "arguments": "{\\"command\\":\\"rm -rf /tmp/x\\"}"}},
-            {"id": "2", "function": {"name": "developer__shell", "arguments": "{\\"command\\":\\"ls -la\\"}"}},
+            {"id": "1", "function": {"name": "developer__shell", "arguments": '{"command":"rm -rf /tmp/x"}'}},
+            {"id": "2", "function": {"name": "developer__shell", "arguments": '{"command":"ls -la"}'}},
         ]
         findings = inspect_tool_calls(calls)
         self.assertEqual(len(findings), 1)
