@@ -360,9 +360,10 @@ Questo approccio prova prima a recuperare la capacità nativa di tool calling di
 
 ## 9. Stato e collegamenti
 
+- Piano di test ripetibile: [LIARA_TEST_PLAN.md](LIARA_TEST_PLAN.md)
 - Analisi dei difetti osservati: [LIARA_FAILURE_ANALYSIS.md](LIARA_FAILURE_ANALYSIS.md)
 - Proposta generale: [LIARA_INTEGRATION_PROPOSAL.md](LIARA_INTEGRATION_PROPOSAL.md)
 - Tracciamento del lavoro: [issue #13 — diagnosi e recupero](https://github.com/FrancescoCognome/termoose/issues/13)
 - Integrazione complessiva: [issue #11](https://github.com/FrancescoCognome/termoose/issues/11)
 
-**Stato:** design teorico. Nessun test su Termux eseguito per questa progettazione; nessun runtime o server modificato.
+**Stato:** design teorico. Il protocollo di validazione è definito in [LIARA_TEST_PLAN.md](LIARA_TEST_PLAN.md). Nessun nuovo test su Termux eseguito in questo aggiornamento; nessun runtime o server modificato.
