@@ -1,0 +1,31 @@
+{
+  "title": "Termoose documentation baseline",
+  "baseline_date": "2026-11-22",
+  "language": "it",
+  "project_name": "Termoose",
+  "documents": [
+    "AGENDA.md",
+    "AGENTIC_SYSTEM.md",
+    "ARCHITECTURE.md",
+    "CONVERSATION_AND_COUNCIL.md",
+    "DECISIONS.md",
+    "EXPERIMENTS.md",
+    "INFRASTRUCTURE.md",
+    "KNOWLEDGE_BASE.md",
+    "LANGUAGE.md",
+    "MODELS.md",
+    "PROMPT_ENGINEERING.md",
+    "ROADMAP.md",
+    "ROUTING.md",
+    "SOURCE_REGISTER.md",
+    "VISION.md",
+    "WEB_SEARCH.md"
+  ],
+  "source_files": [
+    "Kai + Goose - Parte 1.md",
+    "Kai + Goose - Parte 2.md",
+    "Memoria Claude.txt"
+  ],
+  "runtime_audit_performed": false,
+  "notes": "Curated historical documentation only. Runtime state, secrets, personal data and raw conversation exports are not included."
+}
