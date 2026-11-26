@@ -24,7 +24,8 @@
     "RECONSTRUCTION_STATUS.md",
     "ROUTER_PATCH_HISTORY.md",
     "MODEL_SOURCES.md",
-    "AGENDA_REVIEW.md"
+    "AGENDA_REVIEW.md",
+    "ROUTER_REVIEW.md"
   ],
   "configuration": [
     "../config/models.yaml",
