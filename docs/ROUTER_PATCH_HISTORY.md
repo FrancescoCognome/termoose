@@ -56,6 +56,12 @@ Il log mostrava chiamate subagent in modalità sequential e nessun finish_reason
 - Alcune prove erano state fatte con modelli spenti dopo il riavvio; non confrontare direttamente i tempi warm/cold.
 - Stato dei processi e configurazioni successivo al 22 novembre non noto.
 
-## Lavoro ancora necessario per ricostruire il file
+## Confronto con il sorgente live — 26 novembre 2026
 
-La sequenza descritta non basta da sola a produrre un router finale byte-per-byte. Per ogni patch vanno recuperati il blocco sorgente integrale, le precondizioni e il risultato della patch. Il file router-v4.py resta uno snapshot storico. Non sovrascriverlo e non promuovere una ricostruzione parziale a runtime.
+Il sorgente live acquisito da Termux è stato normalizzato rimuovendo tre duplicazioni ridondanti e invertendo la sanitizzazione del prefisso Authorization. Il risultato coincide byte-per-byte con l'artefatto congelato: SHA256 `ee2d868295fad35465548b08d233fd825e3081678cc2eeee48bbdc6028176b41`, 23.356 byte.
+
+Le duplicazioni riguardano la definizione `CONFIRM`, un ramo di autorizzazione in `relay()` e il blocco di conferma in `do_POST()`. La cattura non ha modificato il dispositivo né verificato l'esecuzione live. I dettagli sono in [ROUTER_AUDIT_2026-11-26.md](ROUTER_AUDIT_2026-11-26.md).
+
+## Lavoro ancora necessario
+
+La ricostruzione è completa e la provenienza del sorgente live è stata confrontata. Restano da correggere in una copia mantenuta i difetti di sicurezza e lifecycle, costruire test deterministici per streaming, autorizzazione, dieta strumenti e gestione backend, definire il mapping ai contratti v1 e preparare un piano di attivazione/rollback. Non modificare il runtime Termux durante queste attività.

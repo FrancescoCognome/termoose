@@ -1,0 +1,78 @@
+# Audit live del router Goose — 26 novembre 2026
+
+**Acquisizione:** 26 novembre 2026, 19:24:51 +01:00  
+**Metodo:** bundle read-only creato su Termux e analizzato fuori dal dispositivo.  
+**Modifiche al runtime:** nessuna. Nessun processo riavviato, nessun file del dispositivo modificato.  
+**Ambito:** sorgente router, launcher Goose/Kai, configurazione Goose raccolta e adattatore PII. Non è un test funzionale live.
+
+## 1. Provenienza e confronto
+
+File live: `~/kai-ecosystem/scripts/router.py`.
+
+| Artefatto | Dimensione | SHA256 |
+|---|---:|---|
+| Router originale live (hash calcolato prima della sanitizzazione) | 24.349 byte | `7ae3ab12cb5505580190f74c45fcbc33dff0ad1fd49c85024f81d53223056b22` |
+| Copia sanitizzata nel bundle | 24.353 byte | `2fa7ab740739e11ae74d1b1803b0ca4c11c00ba5e85ce7675a8f7ea1bdd8000a` |
+| Ricostruzione congelata, sorgente decompresso | 23.356 byte | `ee2d868295fad35465548b08d233fd825e3081678cc2eeee48bbdc6028176b41` |
+
+La copia live sanitizzata è stata normalizzata in una copia temporanea:
+1. ripristinato il prefisso letterale `Bearer` sostituito dal redattore nel solo header HTTP;
+2. rimossa la seconda definizione identica di `CONFIRM`;
+3. rimossa la seconda copia del ramo di autorizzazione in `relay()`;
+4. rimossa la seconda copia del blocco di conferma in `do_POST()`.
+
+Il risultato è di 23.356 byte e ha SHA256 **identico** alla ricostruzione congelata. Non restano differenze di sorgente non spiegate. Le tre duplicazioni sono ridondanti: il secondo blocco di conferma in `do_POST()` non può riattivarsi perché il primo aggiorna già `state["n_user"]`; il ramo ripetuto in `relay()` ricontrolla un'autorizzazione già consumata o appena negata.
+
+La ricostruzione resta un artefatto storico congelato. Il confronto non autorizza a sovrascrivere il file live.
+
+## 2. Controlli ripetibili sulla copia acquisita
+
+- `router.py`, `ask-router.py`, `pii_router_adapter.py` e il test PII: compilazione Python superata.
+- Tutti gli script shell raccolti: `bash -n` superato.
+- La suite PII non è stata eseguita: il bundle non contiene il modulo `pii_pseudonymizer` importato dall'adattatore.
+- Le funzioni `apply_diet()` ed `ensure_backend()` sono state provate isolatamente con input sintetici, senza avviare processi o effettuare richieste di rete.
+
+Il bundle non contiene metadati Git del checkout `kai-ecosystem`; non è quindi possibile attribuire il file live a un commit locale.
+
+## 3. Rischi e difetti rilevati
+
+### Alti
+
+1. **Guardia distruttiva non applicata allo streaming.** Il ramo streaming di `relay()` inoltra direttamente gli eventi SSE. La regex `DANGER` è valutata soltanto nel ramo non-streaming.
+2. **Conferma non vincolata al comando.** Dopo un blocco, un messaggio utente generico di conferma entro dieci minuti apre una finestra di 120 secondi. Il router autorizza il successivo tool call pericoloso senza confrontarlo con il comando che aveva causato il blocco.
+3. **Dieta strumenti fail-open.** `apply_diet()` sostituisce la lista soltanto se trova almeno uno strumento ammesso. Se non trova corrispondenze, lascia passare la lista originale. La restrizione agenda/matematica ha lo stesso comportamento quando non trova `developer__shell`. Entrambi i casi sono stati riprodotti con fixture isolate.
+
+Queste funzioni sono filtri applicativi, non una sandbox o un sistema completo di autorizzazione.
+
+### Medi
+
+4. **Autenticazione locale assente.** I wrapper impostano `KAI_ROUTER_KEY=local`, ma il server non legge né verifica tale valore. Il bind su loopback non autentica altri processi locali.
+5. **Body HTTP senza limite massimo.** `do_POST()` legge il numero di byte dichiarato da `Content-Length` senza un cap configurato.
+6. **Serializzazione cloud non imposta dal router.** Il prompt chiede al coordinatore di usare `execution_mode: sequential`, ma il server HTTP threaded non applica un lock/semaforo alle richieste cloud. Il lock `backend_lock` protegge il percorso locale.
+7. **Esclusività backend non riconciliata.** `ensure_backend()` ritorna immediatamente se la porta richiesta risponde; in quel ramo non invoca `stop_all_except()`. Se più backend sono già attivi, il router non li riconcilia.
+8. **Lifecycle processi fragile.** L'arresto usa pattern `pkill -9 -f` ampi; l'avvio d1 usa `Popen(..., shell=True)` senza un supervisore esplicito o un handle di processo mantenuto.
+9. **Log con dati potenzialmente sensibili.** Il router registra estratti del testo utente, risposte, reasoning e tool call. Retention e permessi non sono gestiti dal router.
+
+### Limiti e integrazioni
+
+- `pii_router_adapter.py` è dichiarato indipendente e non è importato da `router.py`: non pseudonimizza il traffico del router attuale.
+- I wrapper `goose-auto.sh` e `goose-local.sh` impostano `XDG_CONFIG_HOME=$HOME/goose-xdg`; `goose-hybrid.sh` e `goose-delegate.sh` usano lo stesso percorso. Il bundle ha raccolto `~/.config/goose/config.yaml`, ma non `~/goose-xdg/goose/config.yaml`; il file raccolto non può essere considerato automaticamente la configurazione effettiva dei wrapper.
+- Il bundle contiene soltanto nomi di variabili d'ambiente, non i valori delle credenziali.
+
+## 4. Decisioni per la migrazione
+
+1. Conservare immutati gli snapshot in `archive/recovered-2026-11-22/`.
+2. Usare la ricostruzione congelata come baseline verificata per hash, non come versione pronta al deployment.
+3. Costruire test deterministici offline per routing, dieta, guardia, relay e lifecycle.
+4. Correggere i difetti alti e medi in una copia mantenuta sotto `apps/router/`, senza interventi su Termux.
+5. Mappare l'API OpenAI-compatible e i risultati degli strumenti ai contratti v1 soltanto quando il confine effettivo è implementato e testato.
+6. Preparare piano di attivazione, verifica health e rollback prima di qualsiasi promozione.
+7. Trattare il deployment sul dispositivo come operazione separata, da autorizzare esplicitamente.
+
+## 5. Cosa non è stato verificato
+
+- Stato attuale dei processi, porte e modelli sul telefono.
+- Esecuzione live del router o di Goose.
+- Configurazione attiva in `~/goose-xdg/goose/`.
+- Funzionamento end-to-end del PII adapter.
+- Comportamento di rete, streaming e gestione disconnessioni con client reali.
