@@ -85,6 +85,8 @@ class RouterDispatcherTests(unittest.TestCase):
         self.assertEqual(route, "coding")
         self.assertEqual([x["function"]["name"] for x in body["tools"]], ["developer__shell"])
         self.assertEqual(len(classifier.calls), 1)
+        self.assertEqual(body["messages"][0]["role"], "system")
+        self.assertIn("agente esecutore", body["messages"][0]["content"])
 
     def test_subtask_agenda_intent_restricts_tools_to_shell(self) -> None:
         classifier = FakeClassifier([ClassifierResult("agenda", 0.95)])
