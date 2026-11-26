@@ -11,6 +11,7 @@ La suite contiene due gruppi distinti:
 - `test_routing.py` verifica le decisioni pure per classifier, richieste agentiche, delega cloud, utility e sticky window.
 - `test_classifier.py` verifica il payload systemone, parsing risposta, confidence, timeout/errori e vincolo endpoint loopback usando risposte simulate.
 - `test_dispatcher.py` verifica composizione classifier/planner/backend, dieta tool, cloud allowlist, sticky state e fallback con dipendenze fake.
+- `test_providers.py` verifica trasporto HTTP, header Bearer, errori 429, cap dimensionale, health check e backend manager con opener simulato.
 
 La suite è deliberatamente offline:
 - non avvia il server HTTP;

@@ -140,3 +140,13 @@ I test usano un opener simulato: non contattano il d1 reale e non attestano disp
 È stato aggiunto `apps/router/dispatcher.py`, che compone il client d1 e il planner puro con le policy e le interfacce backend/cloud. Riproduce il routing agentico, la delega cloud del main agent, la sticky window, la preparazione JSON ActionPlan per agenda, i limiti token utility, la dieta coding e la restrizione al solo shell per intenti agenda/matematica con confidenza almeno 0,7. Le chiamate ai backend locali sono serializzate da un lock; il cloud dispatcher è iniettato separatamente.
 
 Il dispatcher non avvia né arresta modelli, non esegue health check autonomi, non implementa il trasporto HTTP verso llama-server/Groq e non verifica gli effetti dei tool. Le interfacce `LocalBackendManager` e `CloudDispatcher` devono ricevere implementazioni concrete. La readiness d1 è un callback opzionale. I test usano classifier e backend finti, senza rete o processi.
+
+## 14. Trasporti provider e backend manager
+
+È stato aggiunto `apps/router/providers.py`:
+
+- `OpenAIChatClient` invia richieste Chat Completions, gestisce risposte HTTP/errori provider, header essenziali, timeout, limiti request/response e API key opzionale tramite callback. Gli endpoint HTTP non cifrati sono ammessi solo su loopback; HTTPS è consentito per provider cloud.
+- `LocalBackendManager` associa agenda/coding/chat alle porte storiche 8090/8086/8087 e consente di iniettare un callback di readiness/avvio. Senza callback esegue soltanto il controllo `/health`.
+- `GroqChatDispatcher` usa il client HTTPS e richiede un provider di credenziali; nessuna chiave viene letta o salvata dal modulo.
+
+Test sintetici verificano trasporto, errori 429, auth, cap e readiness senza rete. Non è stato implementato il lifecycle subprocess del router storico e non è stato portato il rate limiter TPM/retry Groq; il callback di ensure deve essere fornito dal futuro composition root. Le porte sono valori storici, non una nuova verifica runtime.
