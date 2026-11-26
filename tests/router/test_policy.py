@@ -32,11 +32,11 @@ class ToolDietTests(unittest.TestCase):
 
     def test_agenda_intent_intersection_can_be_empty(self) -> None:
         body = {"tools": [tool("developer__text_editor")], "tool_choice": "auto"}
-        route = filter_tool_definitions(body["tools"], {"developer__shell", "developer__text_editor"})
-        narrowed = filter_tool_definitions(route.tools, {"developer__shell"})
-        body["tools"] = narrowed.tools
-        if not narrowed.tools:
-            body["tool_choice"] = "none"
+        apply_tool_policy(
+            body,
+            {"developer__shell", "developer__text_editor"},
+            intent_allowed_names={"developer__shell"},
+        )
         self.assertEqual(body["tools"], [])
         self.assertEqual(body["tool_choice"], "none")
 
