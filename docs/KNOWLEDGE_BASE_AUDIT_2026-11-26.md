@@ -6,7 +6,7 @@
 
 Questo è in parte intenzionale: le esportazioni integrali delle conversazioni non sono versionate nel repo per dimensione e privacy. Il manifest ne registra i nomi, ma il solo riferimento non equivale a ingestione semantica. La baseline del 22 novembre contiene 17 documenti curati; la manifestazione repo del 26 novembre ne elenca 30, oltre a inventari, audit e codice. La copertura è quindi ampia ma non completa.
 
-**Coerenza:** la struttura e i confini architetturali del repo sono generalmente coerenti con la cronologia più recente, ma restano lacune e alcune affermazioni da riconciliare. In particolare, i dati più recenti di TermSearch, l'audit dei launcher del 26 novembre, l'evoluzione storica di Liara/Rizzo-PII e il confine fra decisioni approvate e ipotesi non sono ancora rappresentati con granularità sufficiente.
+**Coerenza:** la struttura e i confini architetturali del repo sono generalmente coerenti con la cronologia più recente, ma restano lacune e alcune affermazioni da riconciliare. In particolare, l'audit dei launcher del 26 novembre non è ancora riconciliato con tutti gli snapshot precedenti; il working tree locale di TermSearch resta esterno; l'evoluzione storica di Liara/Rizzo-PII e il confine fra decisioni approvate e ipotesi richiedono ulteriori collegamenti alle prove.
 
 ## Fonti esaminate in questo audit
 
@@ -40,7 +40,7 @@ Le esportazioni chat e gli archivi grezzi restano fuori dal repository. Gli hash
 ## Riconciliazioni necessarie
 
 1. **TermSearch:** `WEB_SEARCH.md` e `MODELS.md` già contengono una ricostruzione sostanziale delle decisioni del 20–25 novembre: hybrid/Balanced, Qwen3.5-0.8B su 8093, reasoning, output F1–F8 + `SITES_AI:`, schema JSON non validato end-to-end, ruoli d1/AILO/Obsessive, escalation Quick/Balanced/Deep e provider Brave/Tavily non integrati. Questa copertura va mantenuta. Il gap non è principalmente documentale: il checkout locale TermSearch resta esterno, con modifiche non pubblicate da preservare, e non è stato riacquisito in questa sessione. I dati restano datati al 25 novembre, non sono una verifica live del 26 novembre.
-2. **Launcher:** la cattura del 26 novembre documenta launcher e parametri reali per Gemma-Cal, MiniCPM5, LFM2.5 e LLaMAntino, oltre al router e alla configurazione Goose attiva. Non prova che i modelli siano attualmente in esecuzione. Agenda/Coding sono processi singoli; Chat è una coppia upstream+proxy; d1 è avviato direttamente dal router storico.
+2. **Launcher:** la cattura read-only del 26 novembre documenta launcher e parametri reali per Gemma-Cal, MiniCPM5, LFM2.5 e LLaMAntino, oltre al router e alla configurazione Goose attiva. Non prova che i modelli siano attualmente in esecuzione. Agenda/Coding sono processi singoli; Chat è una coppia upstream+proxy; d1 è avviato direttamente dal router storico.
 3. **Agenda:** la cattura include `scripts/agenda.py` e `agenda.json`, ma il repo conserva uno snapshot 22-11. Prima di dichiarare equivalenza serve confronto hash/diff e revisione delle differenze.
 4. **Rizzo-PII:** non confondere la presenza dell'adattatore nel bundle con una pipeline completa. La cattura non include tutte le dipendenze importate dall'adattatore; la suite PII non è stata eseguita nell'audit del router. La ZDR riferita per Groq non dimostra copertura di altri provider né sostituisce la valutazione dei flussi.
 5. **Decisioni vs esperimenti:** le conversazioni contengono molte proposte iniziali poi superate (Alpine/Kai 9000/freebuff, allocazioni e porte provvisorie, modelli candidati). Vanno conservate nella cronologia, ma non elevate a decisioni correnti. La fonte più recente e una prova ripetibile prevalgono per lo stato operativo; i conflitti non vanno cancellati.
@@ -59,7 +59,7 @@ Il repository deve contenere **la conoscenza operativa curata**, non necessariam
 
 1. Completare l'inventario delle conversazioni con mappa tema → documento canonico → fonte/data → stato.
 2. Riconciliare la cattura launcher del 26-11 e la cattura agenda con gli snapshot archiviati.
-3. Aggiornare TermSearch e il registro modelli sulla base dell'ultimo round disponibile, senza modificare il repository esterno.
+3. Verificare che TermSearch e il registro modelli restino sincronizzati con l'ultimo round disponibile; preservare e non sovrascrivere il working tree esterno.
 4. Completare il registro Rizzo-PII con componenti presenti/mancanti, dipendenze, flussi dati e limiti delle prove.
 5. Aggiungere controlli CI che validino i riferimenti del manifest e segnalino documenti mancanti o stati contraddittori.
 6. Solo dopo dichiarare la knowledge base convergente; ogni nuova chat/audit deve alimentare il registro con delta datati.
