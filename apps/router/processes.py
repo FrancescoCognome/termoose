@@ -7,7 +7,6 @@ known route is already healthy but unmanaged.
 from __future__ import annotations
 
 import os
-import signal
 import subprocess
 import threading
 import time
