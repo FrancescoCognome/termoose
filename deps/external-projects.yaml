@@ -2,6 +2,7 @@
 # Pin exact tags/commits only after checking the live Termux installation.
 schema_version: 2
 baseline_date: "2026-11-26"
+model_sources_manifest: "deps/model-sources.yaml"
 
 repositories:
   - name: "Gitea"
