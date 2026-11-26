@@ -1,6 +1,6 @@
 # Registro decisioni
 
-**Baseline:** 22 novembre 2026. Le decisioni più recenti prevalgono sulle note storiche, ma i conflitti vanno esplicitati.
+**Baseline aggiornata:** 26 novembre 2026. La base storica runtime resta riferita al 22 novembre. Le decisioni più recenti prevalgono sulle note storiche, ma i conflitti vanno esplicitati.
 
 ## Decisioni architetturali
 
