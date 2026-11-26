@@ -20,6 +20,10 @@
 | [Hugging Face Hub](https://huggingface.co/) | Hub modelli/dataset | Distribuzione dei modelli | Fonti dei singoli checkpoint da registrare separatamente |
 | [Shizuku](https://github.com/RikkaApps/Shizuku) | Repository Android | Upstream di riferimento per rish | Il progetto usa Shevery, non è confermato che usi l'app upstream |
 
+## Fonti dei checkpoint
+
+I repository Hugging Face citati nelle conversazioni sono elencati separatamente in [MODEL_SOURCES.md](MODEL_SOURCES.md) e nel file [model-sources.yaml](../deps/model-sources.yaml). Sono riferimenti storici: non certificano il file o la quantizzazione installati.
+
 ## Sottoprogetto TermSearch
 
 TermSearch è un **sottoprogetto di Termoose**. La sua implementazione è separata dal router operativo Goose, ma appartiene alla stessa architettura e può condividere servizi locali.
