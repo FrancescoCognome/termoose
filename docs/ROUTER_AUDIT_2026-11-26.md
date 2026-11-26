@@ -69,7 +69,20 @@ Queste funzioni sono filtri applicativi, non una sandbox o un sistema completo d
 6. Preparare piano di attivazione, verifica health e rollback prima di qualsiasi promozione.
 7. Trattare il deployment sul dispositivo come operazione separata, da autorizzare esplicitamente.
 
-## 5. Cosa non è stato verificato
+## 5. Configurazione Goose attiva acquisita successivamente
+
+L'utente ha fornito l'output redatto del file attivo `~/goose-xdg/goose/config.yaml` e del provider `~/goose-xdg/goose/custom_providers/kai_router.json`.
+
+- `GOOSE_PROVIDER=kai_router`, `GOOSE_MODEL=kai-router`.
+- Provider `engine=openai`, endpoint `http://127.0.0.1:8080/v1/chat/completions`, `requires_auth=false`.
+- Modello `kai-router`, context limit dichiarato a Goose: 16.384 token.
+- `supports_streaming` non è presente nel JSON: il comportamento predefinito della versione Goose installata non è stato verificato.
+- Estensione Developer abilitata; `GOOSE_MODE=auto`, strategia contesto `summarize`, telemetria disabilitata.
+- `GOOSE_ENABLE_ROUTER=false` riguarda il distinto selettore intelligente degli strumenti di Goose; non disabilita il provider personalizzato `kai_router`.
+
+La configurazione del provider è descritta in [GOOSE_ROUTER_INTEGRATION.md](GOOSE_ROUTER_INTEGRATION.md). Nessun valore segreto o nome di variabile di autenticazione è stato registrato.
+
+## 6. Cosa non è stato verificato
 
 - Stato attuale dei processi, porte e modelli sul telefono.
 - Esecuzione live del router o di Goose.
