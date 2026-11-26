@@ -32,6 +32,7 @@ The curated baseline is in [docs/](docs/):
 - [Vision](docs/VISION.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [Repository structure and development boundaries](docs/REPOSITORY_STRUCTURE.md)
+- [Versioned cross-runtime contracts](docs/CONTRACTS.md)
 - [Source inventory and migration gates](docs/SOURCE_INVENTORY.md)
 - [Development workflow](docs/development/DEVELOPMENT_WORKFLOW.md)
 - [Termux deployment design](docs/deployment/TERMUX_DEPLOYMENT_DESIGN.md)
@@ -94,6 +95,6 @@ The latest documented next activity is a **non-destructive audit of the outbound
 
 ## Repository direction
 
-The `termoose` repository is the source of truth for code developed directly for Termoose. External projects such as Goose and TermSearch remain separate dependencies and are integrated through adapters. The target modular-monolith layout and migration rules are defined in [docs/REPOSITORY_STRUCTURE.md](docs/REPOSITORY_STRUCTURE.md); the initial directory skeleton does not imply that archived components have been promoted.
+The `termoose` repository is the source of truth for code developed directly for Termoose. External projects such as Goose and TermSearch remain separate dependencies and are integrated through adapters. The target modular-monolith layout and migration rules are defined in [docs/REPOSITORY_STRUCTURE.md](docs/REPOSITORY_STRUCTURE.md); the initial directory skeleton does not imply that archived components have been promoted. Contract schemas in [docs/CONTRACTS.md](docs/CONTRACTS.md) are proposals until real adapters and independent consumers validate them.
 
 GitHub is the initial remote. The repository should remain portable to a future Gitea/Forgejo instance; avoid GitHub-only assumptions in project structure and documentation unless a feature explicitly requires them.
