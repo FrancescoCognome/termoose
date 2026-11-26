@@ -128,6 +128,26 @@ repositories:
     pin: null
     pin_status: "identify the intended upstream before implementation"
 
+  - name: "Shizuku"
+    role: "Upstream Android API bridge related to rish"
+    upstream: "https://github.com/RikkaApps/Shizuku"
+    status: "upstream_reference_not_the_installed_fork"
+    integration: "The project used Shevery instead of the upstream app; this entry documents the upstream project only. The Shevery fork remains unidentified."
+    pin: null
+    pin_status: "do not replace Shevery with upstream Shizuku without checking the device"
+
+  - name: "LanguageTool"
+    role: "Grammar and style checking service"
+    upstream: "https://github.com/languagetool-org/languagetool"
+    status: "evaluated_not_adopted"
+    integration: "Self-hosting on Termux was asked about, but no deployment or integration decision is recorded."
+
+  - name: "SayWhen"
+    role: "Android natural-language calendar event app"
+    upstream: "https://github.com/dmi3dmi3/saywhen"
+    status: "evaluated_separately"
+    integration: "Discussed in relation to Android calendar and Tasks.org. It is not part of the current Mindwtr agenda adapter."
+
   - name: "Transformers / ONNX Runtime"
     role: "Candidate runtime stack for Rizzo-PII if no suitable GGUF path is used"
     upstream: "https://github.com/huggingface/transformers"
@@ -137,6 +157,12 @@ repositories:
     pin_status: "choose one runtime only after model and Android compatibility tests"
 
 services_and_protocols:
+  - name: "Hugging Face Hub"
+    role: "Model and dataset distribution"
+    status: "model_source_platform"
+    upstream: "https://huggingface.co"
+    note: "Record the exact model repository and revision in the model inventory when confirmed; never commit model weights."
+
   - name: "WebDAV"
     role: "Mindwtr snapshot synchronization protocol"
     status: "adopted"
