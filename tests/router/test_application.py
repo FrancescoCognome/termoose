@@ -1,0 +1,59 @@
+"""Offline tests for router application composition."""
+from __future__ import annotations
+
+import unittest
+
+from apps.router.application import RouterRuntimeConfig, build_application
+from apps.router.providers import GroqChatDispatcher
+
+
+class ApplicationCompositionTests(unittest.TestCase):
+    def test_builds_loopback_http_application_without_starting_it(self) -> None:
+        app = build_application(RouterRuntimeConfig(port=0), opener=lambda *_args, **_kwargs: None)
+        try:
+            self.assertEqual(app.server.server_address[0], "127.0.0.1")
+            self.assertGreater(app.server.server_address[1], 0)
+            self.assertIsNone(app.supervisor)
+        finally:
+            app.shutdown()
+
+    def test_rejects_non_loopback_bind(self) -> None:
+        with self.assertRaises(ValueError):
+            RouterRuntimeConfig(host="0.0.0.0")
+
+    def test_cloud_requires_explicit_credential_provider(self) -> None:
+        with self.assertRaises(ValueError):
+            build_application(RouterRuntimeConfig(port=0, cloud_enabled=True))
+
+    def test_cloud_dispatcher_is_composed_when_enabled(self) -> None:
+        app = build_application(
+            RouterRuntimeConfig(port=0, cloud_enabled=True),
+            api_key_provider=lambda: "test-key",
+            opener=lambda *_args, **_kwargs: None,
+        )
+        try:
+            self.assertIsInstance(app.dispatcher.cloud_dispatcher, GroqChatDispatcher)
+        finally:
+            app.shutdown()
+
+    def test_process_supervisor_is_composed_from_explicit_specs(self) -> None:
+        from apps.router.processes import ProcessSpec
+        spec = ProcessSpec(
+            route="coding",
+            command=("/usr/bin/llama-server", "--port", "8086"),
+            health_url="http://127.0.0.1:8086/health",
+        )
+        app = build_application(
+            RouterRuntimeConfig(port=0, process_specs={"coding": spec}),
+            opener=lambda *_args, **_kwargs: None,
+            health_check=lambda _url: True,
+        )
+        try:
+            self.assertIsNotNone(app.supervisor)
+            self.assertTrue(app.backends.ensure("coding"))
+        finally:
+            app.shutdown()
+
+
+if __name__ == "__main__":
+    unittest.main()
