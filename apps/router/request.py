@@ -78,7 +78,7 @@ def validate_chat_completion_request(
         if not isinstance(message, dict):
             raise RequestValidationError(400, "INVALID_MESSAGE", f"messages[{index}] must be an object")
         role = message.get("role")
-        if role not in _ALLOWED_ROLES:
+        if not isinstance(role, str) or role not in _ALLOWED_ROLES:
             raise RequestValidationError(400, "INVALID_MESSAGE_ROLE", f"messages[{index}].role is unsupported")
         if "content" in message and message["content"] is not None and not isinstance(message["content"], (str, list)):
             raise RequestValidationError(400, "INVALID_MESSAGE_CONTENT", f"messages[{index}].content must be a string, array or null")
