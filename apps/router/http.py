@@ -36,6 +36,7 @@ class RouterHTTPResponse:
 
 
 ChatDispatcher = Callable[[dict[str, Any]], UpstreamResponse]
+DEFAULT_MAX_UPSTREAM_RESPONSE_BYTES = 8 * 1024 * 1024
 
 
 def _json_response(status: int, code: str, message: str) -> RouterHTTPResponse:
@@ -50,6 +51,7 @@ def process_chat_request(
     payload: dict[str, Any],
     dispatcher: ChatDispatcher,
     max_sse_bytes: int = DEFAULT_MAX_SSE_BYTES,
+    max_response_bytes: int = DEFAULT_MAX_UPSTREAM_RESPONSE_BYTES,
 ) -> RouterHTTPResponse:
     """Dispatch one validated request and guard its response before release."""
     try:
@@ -72,10 +74,7 @@ def process_chat_request(
             return RouterHTTPResponse(upstream.status, headers, upstream.body)
 
         if payload.get("stream") is True:
-            content_type = next(
-                (v for k, v in headers.items() if k.lower() == "content-type"),
-                "text/event-stream",
-            )
+            content_type = headers.get("Content-Type", "text/event-stream")
             if not content_type.lower().startswith("text/event-stream"):
                 return _json_response(502, "INVALID_UPSTREAM_STREAM", "Upstream did not return an SSE stream")
             guarded = guard_sse_body(upstream.body, max_bytes=max_sse_bytes)
