@@ -63,7 +63,8 @@
     "../apps/router/sse.py",
     "../apps/router/responses.py",
     "../apps/router/http.py",
-    "../apps/router/routing.py"
+    "../apps/router/routing.py",
+    "../apps/router/classifier.py"
   ],
   "source_files": [
     "Kai + Goose - Parte 1.md",
