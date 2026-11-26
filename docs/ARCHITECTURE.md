@@ -1,0 +1,62 @@
+# Architettura logica
+
+## Vista d'insieme
+
+L'ecosistema comprende interazione/orchestrazione, livello decisionale, servizi trasversali, runtime modelli, strumenti esecutivi e knowledge base.
+
+```text
+Utente / interfaccia
+       |
+Conversation Manager -- sessione principale / fork / stato
+       |
+d1 Decision Engine ----- routing / budget / strategia / escalation
+       |                 Prompt Manager / Language Manager
+       |                 Council Manager / Privacy Policy
+       |
+Model & Tool Runtime
+   |          |             |
+modelli    specialisti    Goose / shell / API / agenda
+       |
+Verifiche deterministiche + osservabilità
+       |
+Knowledge Base / log / decisioni / procedure
+```
+
+Questo schema è architettura target, non descrizione di componenti già tutti implementati.
+
+## Ruoli
+
+- **Interfaccia utente:** acquisisce richieste e presenta risultati. Kai è una possibile interfaccia separata, non implementata nel runtime Termoose descritto.
+- **Goose:** agente operativo in Termux, con accesso agli strumenti configurati.
+- **Router:** endpoint compatibile OpenAI che instrada richieste e gestisce backend locali/remoti.
+- **d1:** modello decisionale per classificazioni e scelte strutturate; non generatore conversazionale generalista.
+- **Modelli specialistici:** coding, ragionamento, agenda, traduzione, embedding, ricerca, matematica e visione.
+- **Script/API:** esecuzione ripetibile e verificabile.
+- **Knowledge Base:** memoria tecnica del sistema e, successivamente, memoria personale.
+
+## Flusso di una richiesta
+
+1. Acquisizione della richiesta e del contesto pertinente.
+2. Controlli deterministici: permessi, policy, stato servizi, risorse e rischi.
+3. d1 valuta intento e opzioni strutturate, solo per capacità validate.
+4. Router seleziona modello, preset, lingua, strumenti e budget.
+5. Se utile, Conversation Manager crea fork e Council Manager coordina partecipanti.
+6. Modello o Goose produce piano/azione.
+7. I tool eseguono; controlli deterministici verificano gli esiti.
+8. Se necessario, d1 sceglie retry, cambio strategia, escalation o stop.
+9. Risposta consolidata.
+10. Log, metriche e soluzioni riutilizzabili aggiornano la knowledge base.
+
+## Confini
+
+- d1 sceglie tra opzioni consentite; non concede permessi.
+- Prompt Manager costruisce istruzioni; non decide policy di sicurezza.
+- Language Manager seleziona lingua; non altera identificatori o dati strutturati.
+- Council Manager coordina; la maggioranza non è prova di correttezza.
+- Conversation Manager non propaga tutto il contesto indiscriminatamente.
+- Goose esegue solo strumenti disponibili e autorizzati.
+- Verifiche basate su exit code, file riletti, test, schema JSON e altre evidenze osservabili.
+
+## Evoluzione incrementale
+
+Introdurre componenti con interfacce semplici e testabili. Stabilizzare prima router, sicurezza, osservabilità e procedure di base; evitare un framework multi-agente complesso prematuro.
