@@ -10,12 +10,13 @@
 - `sse.py`: buffer e ispeziona uno stream SSE OpenAI-compatible completo, ricostruendo gli argomenti tool frammentati prima di inoltrarlo. Se rileva un comando distruttivo, sostituisce lo stream con una risposta di blocco.
 - `responses.py`: valida la risposta JSON Chat Completions e rimuove i tool call distruttivi prima del rilascio.
 - `http.py`: adapter HTTP standard-library con dispatcher iniettato, parsing bounded, endpoint models/status e applicazione delle guardie JSON/SSE.
+- `routing.py`: planner puro che riproduce le regole osservate per richieste agentiche, delega cloud, utility, sticky window e routing classificato.
 
 Tutti i moduli sono senza dipendenze esterne e non avviano processi o effettuano I/O di rete.
 
 ## Confini attuali
 
-Il nuovo adapter HTTP è implementato come boundary con dispatcher iniettato, ma non contiene ancora la logica di routing verso d1, backend locali o Groq e non è collegato ai processi Termux. Il registro approvazioni è in memoria e non è persistente; un futuro adapter fidato dovrà associare il token alla conferma esplicita dell'utente e consumarlo solo per la stessa conversazione e lo stesso comando. La policy distruttiva è euristica, non un parser completo della shell né una sandbox. La guardia SSE sacrifica il time-to-first-token: il body viene bufferizzato fino al completamento, con limite di 8 MiB, prima di essere rilasciato. L'adapter HTTP la applica al dispatcher iniettato, ma manca ancora il dispatcher operativo.
+Il nuovo adapter HTTP è implementato come boundary con dispatcher iniettato, ma non contiene ancora il client d1, la selezione effettiva dei backend, il ciclo di vita dei processi o il client Groq. Il planner di routing è puro e richiede al chiamante un risultato classificatore già ottenuto. Il registro approvazioni è in memoria e non è persistente; un futuro adapter fidato dovrà associare il token alla conferma esplicita dell'utente e consumarlo solo per la stessa conversazione e lo stesso comando. La policy distruttiva è euristica, non un parser completo della shell né una sandbox. La guardia SSE sacrifica il time-to-first-token: il body viene bufferizzato fino al completamento, con limite di 8 MiB, prima di essere rilasciato. L'adapter HTTP la applica al dispatcher iniettato, ma manca ancora il dispatcher operativo.
 
 ## Gaps da chiudere prima della promozione
 
