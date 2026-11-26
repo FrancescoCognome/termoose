@@ -1,0 +1,45 @@
+# Secrets and local credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets.yaml
+secrets.yml
+credentials.json
+
+# Local model weights and runtime artifacts
+*.gguf
+*.ggml
+*.bin
+*.safetensors
+*.onnx
+*.pt
+*.pth
+*.model
+models/
+
+# Personal data, snapshots, backups and logs
+backups/
+**/backups/
+logs/
+**/logs/
+*.log
+*.jsonl
+mindwtr/
+**/mindwtr/
+data.json
+calendar-export*
+tasks-export*
+
+# Local configuration and caches
+.config.local/
+.cache/
+__pycache__/
+*.py[cod]
+node_modules/
+
+# Editor / OS
+.DS_Store
+.idea/
+.vscode/
