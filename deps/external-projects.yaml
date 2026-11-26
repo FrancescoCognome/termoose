@@ -161,13 +161,6 @@ repositories:
     pin: null
     pin_status: "verify binary version and current device authorization"
 
-  - name: "Shevery / Shizuku compatibility layer"
-    role: "Privileged Android API bridge used with rish"
-    upstream: null
-    status: "adopted_historical_but_repository_unresolved"
-    integration: "Project memory reports Shevery (package com.hamondev.shevery) instead of upstream Shizuku, with rish preferred over ADB. Repository URL not present in inspected sources."
-    pin: null
-    pin_status: "recover exact Shevery fork URL/version and verify permission flow"
 
   - name: "Groq API"
     role: "Remote coordinator model provider for Goose"
@@ -201,7 +194,7 @@ repositories:
     role: "Upstream Android API bridge related to rish"
     upstream: "https://github.com/RikkaApps/Shizuku"
     status: "upstream_reference_not_the_installed_fork"
-    integration: "The project used Shevery instead of the upstream app; this entry documents the upstream project only. The Shevery fork remains unidentified."
+    integration: "The project used Shevery instead of the upstream app; this entry documents the upstream project only. The installed Shevery fork is registered above at user-confirmed version 14.6.1."
     pin: null
     pin_status: "do not replace Shevery with upstream Shizuku without checking the device"
 
