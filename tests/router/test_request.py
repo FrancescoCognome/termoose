@@ -61,6 +61,27 @@ class RequestParsingTests(unittest.TestCase):
                 with self.assertRaises(RequestValidationError):
                     validate_chat_completion_request(payload)
 
+    def test_rejects_non_string_roles_and_message_limit(self) -> None:
+        for payload in (
+            {"messages": [{"role": ["user"], "content": "x"}]},
+            {"messages": [{"role": "user", "content": "x"}] * 3},
+        ):
+            with self.subTest(payload=payload):
+                with self.assertRaises(RequestValidationError):
+                    validate_chat_completion_request(payload, max_messages=2)
+
+    def test_rejects_tool_count_limit(self) -> None:
+        payload = {
+            "messages": [{"role": "user", "content": "hi"}],
+            "tools": [
+                {"type": "function", "function": {"name": f"tool_{i}"}}
+                for i in range(2)
+            ],
+        }
+        with self.assertRaises(RequestValidationError) as caught:
+            validate_chat_completion_request(payload, max_tools=1)
+        self.assertEqual(caught.exception.status, 413)
+
     def test_rejects_bad_tool_definitions_and_stream_flag(self) -> None:
         base = {"messages": [{"role": "user", "content": "hi"}]}
         for payload in (
