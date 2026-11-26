@@ -14,7 +14,7 @@ from typing import Any, Callable, Mapping
 
 from .classifier import DEFAULT_D1_ENDPOINT, D1Classifier
 from .dispatcher import CLOUD_MODEL, RouterDispatcher
-from .http import ChatDispatcher, create_server
+from .http import create_server
 from .processes import ProcessSpec, ProcessSupervisor, default_health_check
 from .providers import (
     DEFAULT_LOCAL_ENDPOINTS,
@@ -58,8 +58,10 @@ class RouterRuntimeConfig:
             raise ValueError("cloud TPM limit must be positive")
         if min(self.max_body_bytes, self.max_sse_bytes, self.max_response_bytes) <= 0:
             raise ValueError("HTTP byte limits must be positive")
-        if not set(self.local_endpoints).issubset({"agenda", "coding", "chat"}):
-            raise ValueError("local endpoint map contains an unknown route")
+        if set(self.local_endpoints) != {"agenda", "coding", "chat"}:
+            raise ValueError("local endpoint map must define agenda, coding and chat")
+        if not isinstance(self.cloud_model, str) or not self.cloud_model.strip():
+            raise ValueError("cloud model must be a non-empty string")
         if not set(self.process_specs).issubset(set(self.local_endpoints)):
             raise ValueError("process specs must refer to configured local routes")
 
