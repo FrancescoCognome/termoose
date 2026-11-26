@@ -86,6 +86,10 @@ Ordine di dipendenze suggerito:
 
 STT, VAD e TTS sono esplicitamente fuori ambito. L'implementazione resta subordinata a test di compatibilità, sicurezza, privacy e Termux; non si importa né vendorizza l'app Liara.
 
+## Lavoro specifico su Liara
+
+La proposta generale è ora affiancata da un'analisi dei difetti osservati nelle prove Termux: [LIARA_FAILURE_ANALYSIS.md](LIARA_FAILURE_ANALYSIS.md), tracciata nell'[issue #13](https://github.com/FrancescoCognome/termoose/issues/13). Prima di integrare Liara nel router/Goose occorre riprodurre la perdita degli argomenti, verificare l'allineamento al catalogo effettivo del toolkit e introdurre un percorso che preservi il messaggio originale. Nessuna scrittura agenda deve dipendere da parametri Liara che non superino la validazione e le soglie di fedeltà.
+
 ## Criteri di avanzamento
 
 Servono test ripetibili, esito verificato, limiti noti, rollback, documentazione aggiornata e separazione tra stato runtime e repository.
