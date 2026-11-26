@@ -1,7 +1,7 @@
 # Revisione statica di agenda-v2.py
 
 **Oggetto:** archive/recovered-2026-11-22/agenda-v2.py  
-**SHA-256 sorgente archiviato:** 36676b33e89f45ff38fd6bec70e133b40451cbb8  
+**Hash registrato per lo snapshot archiviato:** 36676b33e89f45ff38fd6bec70e133b40451cbb8  
 **Metodo:** lettura statica del file; nessun comando eseguito, nessun accesso a Termux/Nextcloud/calendario.  
 **Esito:** snapshot utile per ricostruire il comportamento, ma non approvato per promozione operativa senza correzioni e test.
 
