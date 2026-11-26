@@ -162,3 +162,9 @@ Il clock, lo sleeper e il trasporto sono iniettabili; i test usano un clock simu
 È stato aggiunto `apps/router/processes.py`, supervisor configurabile tramite `ProcessSpec`. Avvia processi usando argv, `shell=False`, sessione dedicata e ambiente esplicito; attende `/health`; termina solo i processi `Popen` che ha creato; se il processo non termina entro il timeout usa `kill()`. Prima di avviare un route, arresta gli altri processi posseduti e rifiuta l'avvio se un altro endpoint noto è sano ma non è posseduto dal supervisor.
 
 Non esistono ancora `ProcessSpec` operativi per il dispositivo: i vecchi script archivio usano `pkill -f` e avviano llama-server in background, quindi non vengono riutilizzati automaticamente. I comandi argv, path modelli, ambiente GPU/CPU, log e timeout devono essere ricavati e verificati prima di configurare il supervisor. Il modulo non uccide processi preesistenti e non garantisce esclusività rispetto a servizi non inclusi nella mappa degli endpoint. I test usano processi finti e non avviano programmi reali.
+
+## 17. Composition root dell'applicazione
+
+È stato aggiunto `apps/router/application.py`: `RouterRuntimeConfig` raccoglie bind loopback, endpoint locali, ProcessSpec espliciti, endpoint d1/Groq, modello cloud, TPM e limiti HTTP. `build_application()` compone client locali, supervisor opzionale, d1 classifier, Groq dispatcher, `RouterDispatcher` e server HTTP; restituisce l'applicazione senza avviarla. L'avvio resta esplicito tramite `serve_forever()`; `shutdown()` arresta il server e solo i processi posseduti dal supervisor.
+
+La configurazione non include ancora comandi/percorsi reali per Termux e non legge credenziali: per il cloud richiede un callback esplicito. Il bind è vincolato a loopback. I test costruiscono il server su porta effimera ma non lo avviano e non contattano servizi.
