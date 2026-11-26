@@ -70,6 +70,22 @@ Prompt Manager statico e misurato, poi dinamico; Language Manager con benchmark;
 
 Aggregatore hybrid AILO + motori web + Qwen 3.5 0.8B + dossier con fonti, secondo le decisioni del progetto.
 
+## Proposta trasversale — Runtime Liara e integrazioni personali
+
+La proposta dettagliata è in [LIARA_INTEGRATION_PROPOSAL.md](LIARA_INTEGRATION_PROPOSAL.md). È una direzione candidata, non una fase già avviata.
+
+Ordine di dipendenze suggerito:
+1. Runtime compatibile Liara-EuroLLM-1.7B: catalogo tool unico, ChatML, `# Tools`, `<tool_call>`/`<tool_response>`, loop ReAct, validazione e security/consent gate.
+2. Agenda Android + Mindwtr.
+3. Filesystem confinato e strumenti documentali.
+4. Memoria personale cifrata e con provenienza.
+5. MCP dinamico con allowlist e isolamento.
+6. Email IMAP/SMTP con invio subordinato a conferma.
+7. RAG documentale distinta dalla memoria personale.
+8. Visione locale come estensione indipendente.
+
+STT, VAD e TTS sono esplicitamente fuori ambito. L'implementazione resta subordinata a test di compatibilità, sicurezza, privacy e Termux; non si importa né vendorizza l'app Liara.
+
 ## Criteri di avanzamento
 
 Servono test ripetibili, esito verificato, limiti noti, rollback, documentazione aggiornata e separazione tra stato runtime e repository.
