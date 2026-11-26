@@ -15,20 +15,20 @@ from typing import Any, Iterable
 # 2026-11-26 router audit. They are conservative heuristics, not a shell parser.
 _DANGEROUS_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("recursive_or_force_remove", re.compile(
-        r"\\brm\\s+(?:-[^\\s;&|]*[rf][^\\s;&|]*|--(?:recursive|force)\\b)", re.I
+        r"\brm\s+(?:-[^\s;&|]*[rf][^\s;&|]*|--(?:recursive|force)\b)", re.I
     )),
-    ("filesystem_format", re.compile(r"\\bmkfs(?:\\.[a-z0-9_-]+)?\\b", re.I)),
-    ("raw_disk_write", re.compile(r"\\bdd\\b[^;&|\\n]*\\bif\\s*=", re.I)),
+    ("filesystem_format", re.compile(r"\bmkfs(?:\.[a-z0-9_-]+)?\b", re.I)),
+    ("raw_disk_write", re.compile(r"\bdd\b[^;&|\n]*\bif\s*=", re.I)),
     ("device_redirection", re.compile(
-        r"(?:>|>>|1>|1>>|2>)\\s*/dev/(?:sd[a-z][0-9]*|nvme[0-9]+n[0-9]+p?[0-9]*|mmcblk[0-9]+p?[0-9]*|block/[^\\s]+)",
+        r"(?:>|>>|1>|1>>|2>)\s*/dev/(?:sd[a-z][0-9]*|nvme[0-9]+n[0-9]+p?[0-9]*|mmcblk[0-9]+p?[0-9]*|block/[^\s]+)",
         re.I,
     )),
     ("recursive_permissive_chmod", re.compile(
-        r"\\bchmod\\s+(?:-[^\\s]*R|--recursive)\\s+(?:0?[0-7]*7[0-7]*|a=rwx)\\b", re.I
+        r"\bchmod\s+(?:-[^\s]*R|--recursive)\s+(?:0?[0-7]*7[0-7]*|a=rwx)\b", re.I
     )),
-    ("fork_bomb", re.compile(r":\\s*\\(\\s*\\)\\s*\\{", re.I)),
-    ("shutdown", re.compile(r"\\bshutdown\\b", re.I)),
-    ("reboot", re.compile(r"\\breboot\\b", re.I)),
+    ("fork_bomb", re.compile(r":\s*\(\s*\)\s*\{", re.I)),
+    ("shutdown", re.compile(r"\bshutdown\b", re.I)),
+    ("reboot", re.compile(r"\breboot\b", re.I)),
 )
 
 
