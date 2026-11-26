@@ -1,7 +1,6 @@
 """Offline tests for the d1 systemone classifier client."""
 from __future__ import annotations
 
-import io
 import json
 import unittest
 
@@ -70,6 +69,10 @@ class ClassifierTests(unittest.TestCase):
 
         with self.assertRaisesRegex(ClassifierError, "request failed"):
             D1Classifier(opener=fail).classify("hello")
+
+    def test_root_endpoint_gets_systemone_path(self) -> None:
+        classifier = D1Classifier(endpoint="http://127.0.0.1:8083")
+        self.assertEqual(classifier.endpoint, DEFAULT_D1_ENDPOINT)
 
     def test_only_loopback_endpoint_is_accepted(self) -> None:
         for endpoint in (
