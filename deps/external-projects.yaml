@@ -11,6 +11,12 @@ repositories:
     status: "planned_hosting_migration"
     integration: "The project intends to migrate the GitHub repository to Gitea hosted on Disroot while preserving Git history. No migration has been performed."
 
+  - name: "Express"
+    role: "HTTP server framework used by TermSearch"
+    upstream: "https://github.com/expressjs/express"
+    status: "direct_npm_dependency"
+    integration: "TermSearch package.json v0.3.16 declares express ^4.18.2 as its only direct npm dependency."
+
   - name: "Goose"
     role: "Primary operational agent and tool execution runtime"
     upstream: "https://github.com/block/goose"
@@ -187,6 +193,11 @@ services_and_protocols:
     role: "Mindwtr snapshot synchronization protocol"
     status: "adopted"
     upstream: "https://www.rfc-editor.org/rfc/rfc4918"
+
+  - name: "Mojeek Search API"
+    role: "Optional TermSearch search provider"
+    status: "optional_provider_supported_in_code"
+    upstream: "https://www.mojeek.com/services/api/"
 
   - name: "Brave Search API"
     role: "Optional TermSearch search backend"
