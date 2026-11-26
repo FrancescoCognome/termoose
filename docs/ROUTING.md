@@ -2,6 +2,10 @@
 
 **Baseline:** ricostruzione delle prove fino al 22 novembre 2026; non è una verifica runtime.
 
+## Revisione dello snapshot
+
+La revisione statica di router-v4.py è in [ROUTER_REVIEW.md](ROUTER_REVIEW.md). Lo snapshot non include le patch successive documentate in [ROUTER_PATCH_HISTORY.md](ROUTER_PATCH_HISTORY.md) e non va promosso come versione finale.
+
 ## Obiettivo
 
 Il router gestisce modello, strategia, preset, strumenti, retry, escalation, supervisione e stop. Non si limita alla categoria della richiesta.
