@@ -137,7 +137,7 @@ La revisione upstream è preziosa, ma non va trattata come un contratto perfetta
 Nella revisione analizzata:
 - `ARCHITECTURE.md` descrive 24 tool built-in;
 - `TOOLS.md` dichiara 30 strumenti;
-- il costruttore `ToolRegistry::build` nel codice include ulteriori tool rispetto a quei conteggi;
+- il costruttore `ToolRegistry::build` nel codice contiene 35 definizioni `Box::new`, quindi non coincide con i conteggi documentali;
 - commenti in `registry.rs` segnalano un `tools_catalog.json` committato non aggiornato e un disallineamento tra catalogo del dataset e selezione runtime.
 
 Inoltre l'architettura descrive una linea di modelli Qwen/Gemma e più dialetti, mentre il nostro artefatto è Liara-EuroLLM-1.7B. Il supporto Qwen/Gemma del runtime upstream non dimostra da solo che ogni dettaglio di quel runtime sia quello usato per addestrare il nostro GGUF.
