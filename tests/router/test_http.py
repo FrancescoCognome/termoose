@@ -77,6 +77,15 @@ class HTTPAdapterTests(unittest.TestCase):
         self.assertEqual(result.status, 502)
         self.assertNotIn(b"do-not-leak", result.body)
 
+    def test_malformed_tool_call_shape_is_rejected(self) -> None:
+        raw = completion([{"id": "call-1", "type": "function", "function": {"arguments": "rm -rf /"}}])
+        result = process_chat_request(
+            {"messages": [{"role": "user", "content": "clean"}]},
+            lambda _: UpstreamResponse(200, {"Content-Type": "application/json"}, raw),
+        )
+        self.assertEqual(result.status, 502)
+        self.assertIn(b"INVALID_UPSTREAM_RESPONSE", result.body)
+
     def test_oversized_upstream_response_is_rejected(self) -> None:
         result = process_chat_request(
             {"messages": [{"role": "user", "content": "hello"}]},
