@@ -39,8 +39,54 @@ def validate_json_and_yaml(files: list[Path]) -> None:
                     Draft202012Validator.check_schema(data)
             elif path.suffix in {".yaml", ".yml"}:
                 yaml.safe_load(text)
-        except Exception as exc:  # report every malformed manifest in one run
+        except Exception as exc:
             fail(f"{rel}: {type(exc).__name__}: {exc}")
+
+
+def validate_contract_examples() -> None:
+    from jsonschema import Draft202012Validator, FormatChecker, ValidationError
+
+    contract_dir = ROOT / "packages/contracts/v1"
+    if not contract_dir.is_dir():
+        return
+
+    schema_count = 0
+    example_count = 0
+    for schema_path in sorted(contract_dir.glob("*-v1.schema.json")):
+        schema_count += 1
+        stem = schema_path.name.removesuffix("-v1.schema.json")
+        try:
+            schema = json.loads(schema_path.read_text(encoding="utf-8"))
+            validator = Draft202012Validator(schema, format_checker=FormatChecker())
+        except Exception as exc:
+            fail(f"{schema_path.relative_to(ROOT)}: cannot initialize validator: {exc}")
+            continue
+
+        for kind in ("valid", "invalid"):
+            example_dir = contract_dir / "examples" / kind
+            example_path = example_dir / f"{stem}.json"
+            if not example_path.is_file():
+                fail(f"{example_path.relative_to(ROOT)}: required {kind} example missing")
+                continue
+            try:
+                example = json.loads(example_path.read_text(encoding="utf-8"))
+                validator.validate(example)
+                passed = True
+            except ValidationError as exc:
+                passed = False
+                if kind == "valid":
+                    fail(f"{example_path.relative_to(ROOT)}: valid example rejected: {exc.message}")
+            except Exception as exc:
+                passed = False
+                fail(f"{example_path.relative_to(ROOT)}: cannot validate example: {exc}")
+
+            if kind == "invalid" and passed:
+                fail(f"{example_path.relative_to(ROOT)}: invalid example unexpectedly accepted")
+            example_count += 1
+
+    if schema_count == 0:
+        fail("packages/contracts/v1: no versioned contract schemas found")
+    print(f"Contract examples checked: {example_count}; schemas: {schema_count}.")
 
 
 def validate_manifest() -> None:
@@ -63,7 +109,7 @@ def validate_manifest() -> None:
 
 def validate_markdown_links(files: list[Path]) -> None:
     # Validate local file targets; external URLs and pure anchors are ignored.
-    link_re = re.compile(r"!??\[[^\]]*\]\(([^)]+)\)")
+    link_re = re.compile(r"!??\\[[^\\]]*\\]\\(([^)]+)\\)")
     for path in files:
         if path.suffix.lower() != ".md":
             continue
@@ -86,6 +132,7 @@ def main() -> int:
     validate_json_and_yaml([p for p in files if p.is_file() and p.suffix in {".json", ".yaml", ".yml"}])
     validate_manifest()
     validate_markdown_links([p for p in files if p.is_file()])
+    validate_contract_examples()
 
     py_files = [p for p in files if p.is_file() and p.suffix == ".py"]
     for path in py_files:
@@ -104,7 +151,7 @@ def main() -> int:
             compile(source, rel, "exec")
             hash_path = path.with_name("router-last-tested.sha256")
             expected = re.search(
-                r"SHA256 \(decompressed Python source\): ([0-9a-f]{64})",
+                r"SHA256 \\(decompressed Python source\\): ([0-9a-f]{64})",
                 hash_path.read_text(encoding="utf-8"),
             ).group(1)
             actual = hashlib.sha256(source.encode("utf-8")).hexdigest()
