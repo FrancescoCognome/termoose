@@ -12,6 +12,7 @@ La suite contiene due gruppi distinti:
 - `test_classifier.py` verifica il payload systemone, parsing risposta, confidence, timeout/errori e vincolo endpoint loopback usando risposte simulate.
 - `test_dispatcher.py` verifica composizione classifier/planner/backend, dieta tool, cloud allowlist, sticky state e fallback con dipendenze fake.
 - `test_providers.py` verifica trasporto HTTP, header Bearer, errori 429, cap dimensionale, health check, backend manager, budget TPM e retry 429 con clock/opener simulati.
+- `test_processes.py` verifica argv senza shell, readiness, stop dei soli processi posseduti, timeout e rifiuto di backend concorrenti non gestiti.
 
 La suite è deliberatamente offline:
 - non avvia il server HTTP;
