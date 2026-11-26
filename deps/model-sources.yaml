@@ -1,0 +1,122 @@
+# Model repositories mentioned in the Termoose source conversations.
+# These are source references, not proof that the exact checkpoint is installed or still available.
+schema_version: 1
+baseline_date: "2026-11-26"
+source_policy: "historical_reference_not_live_verified"
+
+models:
+  - model: "AILO-152M-Events-IT"
+    role: "Italian event extraction"
+    repository: "https://huggingface.co/xxrickyxx/Ailo152m-events-it"
+    status: "historical_model_source_reference"
+    notes: "A separate AILO v2 Italian repository was used in the PocketPal web-search discussion; do not conflate the two checkpoints."
+
+  - model: "AILO v2 Italian"
+    role: "PocketPal chat-template and web-search experiment"
+    repository: "https://huggingface.co/xxrickyxx/Ailo152m-v2-ita"
+    status: "user_supplied_reference"
+    notes: "Model identity and context settings must be checked before using it as the event extractor."
+
+  - model: "LiquidAI d1-omni-600M"
+    role: "Intent classification and routing"
+    repository: "https://huggingface.co/LiquidAI/d1-omni-600M-GGUF"
+    status: "historical_model_source_reference"
+    quantization_reported: "Q8_0"
+    notes: "A separate AtomicChat mirror was also mentioned."
+
+  - model: "LiquidAI d1-3B"
+    role: "Structured decision support"
+    repository: "https://huggingface.co/LiquidAI/d1-3B-GGUF"
+    status: "historical_model_source_reference"
+    quantization_reported: "Q8_0 tested; Q4_K_M reported faulty on GPU"
+
+  - model: "MiniCPM5-2B base"
+    role: "Agentic worker"
+    repository: "https://huggingface.co/openbmb/MiniCPM5-2B-GGUF"
+    status: "historical_model_source_reference"
+    quantization_reported: "Q8_0"
+    notes: "Other community GGUF mirrors were tested or discussed; the exact file used should be verified."
+
+  - model: "LLaMAntino-3-ANITA-8B-Inst-DPO-ITA"
+    role: "Italian reports and deferred supervision"
+    repository: "https://huggingface.co/mradermacher/LLaMAntino-3-ANITA-8B-Inst-DPO-ITA-GGUF"
+    status: "historical_model_source_reference"
+    quantization_reported: "Q4_K_M"
+    base_repository: "https://huggingface.co/swap-uniba/LLaMAntino-3-ANITA-8B-Inst-DPO-ITA"
+
+  - model: "DeepSeek-R1-Distill-Llama-8B"
+    role: "Reasoning and deferred debugging"
+    repository: "https://huggingface.co/unsloth/DeepSeek-R1-Distill-Llama-8B-GGUF"
+    status: "historical_model_source_reference"
+    quantization_reported: "Q4_K_M"
+    notes: "A PrunaAI converted mirror was also discussed."
+
+  - model: "LFM2.5-8B-A1B"
+    role: "Chat and supervision candidate"
+    repository: "https://huggingface.co/LiquidAI/LFM2.5-8B-A1B-GGUF"
+    status: "historical_model_source_reference"
+    quantization_reported: "Q4_K_M"
+    notes: "Several community mirrors were discussed because of filename/case issues; validate exact filename before download."
+
+  - model: "gemma-cal E4B"
+    role: "Italian agenda/calendar"
+    repository: "https://huggingface.co/build-small-hackathon/gemma-4-cal-gguf"
+    status: "historical_model_source_reference"
+    quantization_reported: "Q4_K_M"
+
+  - model: "Liara-EuroLLM-1.7B"
+    role: "Experimental lightweight router/chat"
+    repository: "https://huggingface.co/adoslabs/liara-eurollm-1.7b"
+    status: "historical_model_source_reference"
+    quantization_reported: "Q8_0"
+
+  - model: "Spark-X2.6-4B"
+    role: "Senior coding/review candidate"
+    repository: "https://huggingface.co/Myric/Spark-X2.6-4B-GGUF"
+    status: "historical_model_source_reference"
+    notes: "A bartowski mirror was also mentioned. The separate llama.cpp Spark fork URL is unresolved."
+
+  - model: "Rizzo-PII 0.3B"
+    role: "PII detection and anonymization"
+    repository: "https://huggingface.co/rizzoaiacademy/rizzo-pii-0.3B"
+    status: "planned_model_source_reference"
+    notes: "Runtime candidate in the project notes: Python transformers and/or ONNX Runtime; no deployed service confirmed."
+
+  - model: "Index-Translate-2B"
+    role: "Interactive translation"
+    repository: "https://huggingface.co/IndexTeam/Index-Translate-2B-GGUF"
+    status: "planned_model_source_reference"
+    quantization_reported: "Q4_K_M"
+
+  - model: "Index-Translate-9B"
+    role: "Deferred/offline translation"
+    repository: "https://huggingface.co/IndexTeam/Index-Translate-9B-GGUF"
+    status: "planned_model_source_reference"
+    quantization_reported: "Q4_K_M"
+    alternative_repository: "https://huggingface.co/IndexTeam/Index-Translate-9B"
+
+  - model: "Qwen 3.5 0.8B"
+    role: "TermSearch synthesis"
+    repository: null
+    status: "selected_repository_not_identified"
+    notes: "The model choice is recorded in the 2026-11-20 TermSearch discussion. Do not substitute Qwen3-0.6B or another Qwen checkpoint."
+
+  - model: "Embedding Gemma 2"
+    role: "Embeddings and semantic memory"
+    repository: null
+    status: "planned_source_not_identified"
+
+  - model: "LensVLM"
+    role: "Vision and multimodal memory"
+    repository: null
+    status: "planned_source_not_identified"
+
+  - model: "Limite-1B-Violetto"
+    role: "Mathematics"
+    repository: null
+    status: "planned_source_not_identified"
+
+  - model: "Timestral-209M"
+    role: "Forecasting"
+    repository: null
+    status: "planned_source_not_identified"
