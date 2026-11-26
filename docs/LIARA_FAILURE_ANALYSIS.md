@@ -5,7 +5,7 @@
 **Modello provato:** Liara-EuroLLM-1.7B Q8_0, llama.cpp, endpoint locale 8091  
 **Riferimenti:** [Liara Toolkit](https://github.com/adoslabsproject-gif/Liara-toolkit/tree/4b9df4dcc0a7d00ec590f6d7b662867636f5c62a), [architettura upstream](https://github.com/adoslabsproject-gif/Liara-toolkit/blob/4b9df4dcc0a7d00ec590f6d7b662867636f5c62a/ARCHITECTURE.md), [registro upstream](https://github.com/adoslabsproject-gif/Liara-toolkit/blob/4b9df4dcc0a7d00ec590f6d7b662867636f5c62a/app/src-tauri/src/core/tools/registry.rs), [loop upstream](https://github.com/adoslabsproject-gif/Liara-toolkit/blob/4b9df4dcc0a7d00ec590f6d7b662867636f5c62a/app/src-tauri/src/core/agent/agent_loop.rs).
 
-Questa analisi ricostruisce i problemi osservati nelle prove Termux e li confronta con il codice upstream finalmente disponibile. Non propone di copiare l'app Rust/Tauri: il target resta un adapter/runtime Node.js di Termoose, compatibile con il protocollo e con i comportamenti che il modello si aspetta.
+Questa analisi ricostruisce i problemi osservati nelle prove Termux e li confronta con il codice upstream. È il documento diagnostico iniziale; la progettazione teorica completa, che precede intenzionalmente qualsiasi nuovo test sul telefono, è in [LIARA_THEORETICAL_DESIGN.md](LIARA_THEORETICAL_DESIGN.md). Non propone di copiare l'app Rust/Tauri: il target resta un adapter/runtime Node.js di Termoose.
 
 ## 1. Evidenze storiche: cosa non funzionava
 
