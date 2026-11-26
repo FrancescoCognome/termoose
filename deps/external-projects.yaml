@@ -43,7 +43,8 @@ repositories:
     version: "0.3.16"
     license: "Apache-2.0"
     pin: "21d9758e253f1ff9d7c5943e1935b453e5e61cf3"
-    pin_status: "remote main HEAD at 2026-11-26; local checkout commit not live-verified"
+    pin_status: "remote main HEAD at 2026-11-26; local checkout commit and working-tree diff not live-verified"
+    local_state_note: "Conversation reports a local orchestrator.js max_tokens adjustment and a successful node --check; these changes may not be present on remote main."
     integration: "Existing Node.js/Express search application, version 0.3.16. It already has search fan-out, Brave/SearXNG, an OpenAI-compatible AI provider, query refinement and a two-phase fetch/summarize orchestrator. Termoose-specific model routing and d1/AILO/Obsessive/Qwen roles are to be integrated into this existing app, not built as a separate replacement."
 
   - name: "rclone"
