@@ -99,10 +99,24 @@ def validate_manifest() -> None:
         fail(f"docs/manifest.json: {exc}")
         return
 
-    for section in ("documentation", "configuration", "recovered_code"):
-        for entry in manifest.get(section, []):
+    for section in ("documentation", "configuration", "recovered_code", "application_code"):
+        entries = manifest.get(section, [])
+        if not isinstance(entries, list):
+            fail(f"docs/manifest.json: {section} must be an array")
+            continue
+        seen: set[str] = set()
+        for entry in entries:
+            if not isinstance(entry, str) or not entry:
+                fail(f"docs/manifest.json: {section} contains a non-string or empty path")
+                continue
+            if entry in seen:
+                fail(f"docs/manifest.json: duplicate {section} entry: {entry}")
+                continue
+            seen.add(entry)
             target = (manifest_path.parent / entry).resolve()
-            if not target.is_file():
+            if not target.is_relative_to(ROOT):
+                fail(f"docs/manifest.json: {section} path escapes repository: {entry}")
+            elif not target.is_file():
                 fail(f"docs/manifest.json: {section} entry does not exist: {entry}")
 
 
