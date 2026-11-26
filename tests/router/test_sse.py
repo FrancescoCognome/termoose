@@ -27,10 +27,10 @@ class SSEGuardTests(unittest.TestCase):
             event({"id": "chat-2", "created": 20, "model": "kai-router",
                    "choices": [{"index": 0, "delta": {"tool_calls": [
                        {"index": 0, "id": "call-1", "type": "function",
-                        "function": {"name": "developer__shell", "arguments": "{\\"command\\":\\"rm -"}}
+                        "function": {"name": "developer__shell", "arguments": '{"command":"rm -'}}
                    ]}, "finish_reason": None}]})
             + event({"choices": [{"index": 0, "delta": {"tool_calls": [
-                {"index": 0, "function": {"arguments": "rf /tmp/demo\\"}"}}
+                {"index": 0, "function": {"arguments": 'rf /tmp/demo"}'}}
             ]}, "finish_reason": None}]})
             + b"data: [DONE]\n\n"
         )
@@ -51,7 +51,7 @@ class SSEGuardTests(unittest.TestCase):
     def test_safe_tool_call_is_preserved(self) -> None:
         raw = (
             event({"choices": [{"index": 0, "delta": {"tool_calls": [
-                {"index": 0, "function": {"name": "developer__shell", "arguments": "{\\"command\\":\\"ls -la\\"}"}}
+                {"index": 0, "function": {"name": "developer__shell", "arguments": '{"command":"ls -la"}'}}
             ]}, "finish_reason": "tool_calls"}]})
             + b"data: [DONE]\n\n"
         )
