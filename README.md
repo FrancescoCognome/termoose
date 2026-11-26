@@ -31,6 +31,7 @@ The curated baseline is in [docs/](docs/):
 
 - [Vision](docs/VISION.md)
 - [Architecture](docs/ARCHITECTURE.md)
+- [Repository structure and development boundaries](docs/REPOSITORY_STRUCTURE.md)
 - [Routing and Decision Engine](docs/ROUTING.md)
 - [Router patch history](docs/ROUTER_PATCH_HISTORY.md)
 - [Frozen last-tested router reconstruction](docs/ROUTER_RECONSTRUCTION.md)
@@ -87,5 +88,7 @@ Commit source code, scripts, prompts, schemas, examples and curated documentatio
 The latest documented next activity is a **non-destructive audit of the outbound data path** (router, providers, payloads, logs and existing protections) before deciding where Rizzo-PII belongs. Confirm the current runtime and provider data-retention guarantees first; the historical notes are not proof of today's configuration.
 
 ## Repository direction
+
+The `termoose` repository is the source of truth for code developed directly for Termoose. External projects such as Goose and TermSearch remain separate dependencies and are integrated through adapters. The target modular-monolith layout and migration rules are defined in [docs/REPOSITORY_STRUCTURE.md](docs/REPOSITORY_STRUCTURE.md); the initial directory skeleton does not imply that archived components have been promoted.
 
 GitHub is the initial remote. The repository should remain portable to a future Gitea/Forgejo instance; avoid GitHub-only assumptions in project structure and documentation unless a feature explicitly requires them.
