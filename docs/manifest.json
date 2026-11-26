@@ -46,5 +46,5 @@
     "Memoria Claude.txt"
   ],
   "runtime_audit_performed": false,
-  "notes": "Historical curated baseline. Recovered code is archived, not approved as current runtime. TermSearch is a Termoose subproject; its exact remote URL remains to be associated. No model weights, secrets, personal data or raw conversation exports."
+  "notes": "Historical curated baseline. Recovered code is archived, not approved as current runtime. TermSearch is a Termoose subproject at https://github.com/DioNanos/termsearch; remote main pin and local checkout status are recorded in deps/external-projects.yaml. No model weights, secrets, personal data or raw conversation exports."
 }
