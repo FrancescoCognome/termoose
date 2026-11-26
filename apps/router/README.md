@@ -12,12 +12,13 @@
 - `http.py`: adapter HTTP standard-library con dispatcher iniettato, parsing bounded, endpoint models/status e applicazione delle guardie JSON/SSE.
 - `routing.py`: planner puro che riproduce le regole osservate per richieste agentiche, delega cloud, utility, sticky window e routing classificato.
 - `classifier.py`: client HTTP locale per d1-omni-600M, con payload systemone, timeout, cap risposta e validazione rigorosa di intent/confidence.
+- `dispatcher.py`: composition root request-level che collega classifier, planner, dieta tool, prompt agenda/cloud e interfacce backend iniettate.
 
 Tutti i moduli sono senza dipendenze esterne e non avviano processi o effettuano I/O di rete.
 
 ## Confini attuali
 
-Il nuovo adapter HTTP è implementato come boundary con dispatcher iniettato, ma non contiene ancora il client d1, la selezione effettiva dei backend, il ciclo di vita dei processi o il client Groq. Il planner di routing è puro e richiede al chiamante un risultato classificatore già ottenuto; il client d1 è disponibile separatamente ma non è ancora composto nel dispatcher. Il registro approvazioni è in memoria e non è persistente; un futuro adapter fidato dovrà associare il token alla conferma esplicita dell'utente e consumarlo solo per la stessa conversazione e lo stesso comando. La policy distruttiva è euristica, non un parser completo della shell né una sandbox. La guardia SSE sacrifica il time-to-first-token: il body viene bufferizzato fino al completamento, con limite di 8 MiB, prima di essere rilasciato. L'adapter HTTP la applica al dispatcher iniettato, ma manca ancora il dispatcher operativo.
+Il nuovo adapter HTTP è implementato come boundary con dispatcher iniettato, ma non contiene ancora il client d1, la selezione effettiva dei backend, il ciclo di vita dei processi o il client Groq. Il planner di routing è puro e richiede al chiamante un risultato classificatore già ottenuto; il client d1 e il planner sono ora composti da `RouterDispatcher`; restano da fornire implementazioni concrete dei backend locali, del loro lifecycle e del client Groq. Il registro approvazioni è in memoria e non è persistente; un futuro adapter fidato dovrà associare il token alla conferma esplicita dell'utente e consumarlo solo per la stessa conversazione e lo stesso comando. La policy distruttiva è euristica, non un parser completo della shell né una sandbox. La guardia SSE sacrifica il time-to-first-token: il body viene bufferizzato fino al completamento, con limite di 8 MiB, prima di essere rilasciato. L'adapter HTTP la applica al dispatcher iniettato, ma manca ancora il dispatcher operativo.
 
 ## Gaps da chiudere prima della promozione
 
