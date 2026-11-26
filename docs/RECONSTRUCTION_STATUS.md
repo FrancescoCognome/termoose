@@ -17,14 +17,9 @@
 
 ### Router Goose
 
-L'archivio contiene router-v4.py, ma la cronologia prosegue con patch successive. Le fonti documentano prove riuscite fino al 22 novembre, ma il file finale completo non è ancora stato ricostruito in modo deterministico. Non promuovere router-v4.py come versione attuale.
+La revisione più recente documentata è stata ricostruita e congelata in `archive/recovered-2026-11-22/router-last-tested.py.gz`, a partire dal blocco completo del 22 novembre e applicando in ordine le patch della conversazione. Hash, metodo, compile check e fixture sono in [ROUTER_RECONSTRUCTION.md](ROUTER_RECONSTRUCTION.md).
 
-Passaggi da completare:
-1. estrarre e ordinare tutti i blocchi di patch dal sorgente Parte 2;
-2. applicarli in una copia di lavoro, controllando ogni precondizione;
-3. confrontare il risultato con i log e i test descritti;
-4. eseguire controlli statici e test con fixture sintetiche;
-5. archiviare il risultato come ricostruzione storica, non come runtime certificato.
+La ricostruzione ha superato `py_compile` e fixture locali per pattern della guardia e dieta tool. Non è stata eseguita su Termux e non è stata confrontata con un file live; non va promossa come runtime certificato. L'utente conferma che dopo i test del 22 novembre non ci sono state modifiche al router, quindi quei risultati restano l'ultimo stato operativo noto.
 
 ### Agenda
 
