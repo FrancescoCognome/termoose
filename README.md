@@ -46,6 +46,7 @@ The curated baseline is in [docs/](docs/):
 - [config/models.yaml](config/models.yaml) — machine-readable model/runtime inventory
 - [deps/external-projects.yaml](deps/external-projects.yaml) — machine-readable external dependency register
 - [External dependency inventory](docs/DEPENDENCIES.md) — roles, status and provenance
+- [LanguageTool evaluation](docs/LANGUAGETOOL.md) — optional local proofreading service, requirements and adoption gates
 - [scripts/](scripts/README.md) and [archive/recovered-2026-11-22/](archive/recovered-2026-11-22/README.md) — code layout and recovered historical snapshots
 - [Agentic system and Goose](docs/AGENTIC_SYSTEM.md)
 - [Liara-inspired integration proposals](docs/LIARA_INTEGRATION_PROPOSAL.md) — tool runtime, Android/Mindwtr, filesystem, memory, MCP, email, RAG and vision (STT/TTS excluded)
