@@ -31,7 +31,8 @@
     "CONTRACTS.md",
     "development/DEVELOPMENT_WORKFLOW.md",
     "deployment/TERMUX_DEPLOYMENT_DESIGN.md",
-    "SOURCE_INVENTORY.md"
+    "SOURCE_INVENTORY.md",
+    "ROUTER_AUDIT_2026-11-26.md"
   ],
   "configuration": [
     "../config/models.yaml",
@@ -59,5 +60,7 @@
     "Memoria Claude.txt"
   ],
   "runtime_audit_performed": false,
-  "notes": "Historical curated baseline. Recovered code is archived, not approved as current runtime. TermSearch is a Termoose subproject at https://github.com/DioNanos/termsearch; remote main pin and local checkout status are recorded in deps/external-projects.yaml. CLI-Anything is the preferred agent-CLI framework candidate over CLI Printing Press (no Docker prerequisite documented upstream; Termux compatibility unverified). rendergit is planned for mature-repository review and Termux deployment preparation. MongoDB Atlas CLI is deferred to the RAG phase. ThothDock and FluxLinux are parked low-priority Android/Linux environment experiments. No model weights, secrets, personal data or raw conversation exports. The latest documented 2026-11-22 Goose router revision has been reconstructed from the conversation patch sequence and archived as a compressed source artifact; static checks passed, but no live Termux execution or comparison was performed. Repository architecture: modular monorepo; proprietary Termoose code belongs here, external projects remain separate and are integrated through adapters. Directory skeleton is a target, not proof of migrated runtime components. Development and deployment workflow guides describe policy/design only; no Termux deployment automation is implemented. Versioned cross-runtime contract schemas are documented as proposals until a producer and independent consumer implement and test them."
+  "notes": "Historical curated baseline. Recovered code is archived, not approved as current runtime. TermSearch is a Termoose subproject at https://github.com/DioNanos/termsearch; remote main pin and local checkout status are recorded in deps/external-projects.yaml. CLI-Anything is the preferred agent-CLI framework candidate over CLI Printing Press (no Docker prerequisite documented upstream; Termux compatibility unverified). rendergit is planned for mature-repository review and Termux deployment preparation. MongoDB Atlas CLI is deferred to the RAG phase. ThothDock and FluxLinux are parked low-priority Android/Linux environment experiments. No model weights, secrets, personal data or raw conversation exports. The latest documented 2026-11-22 Goose router revision has been reconstructed from the conversation patch sequence and archived as a compressed source artifact; static checks passed; a read-only live source capture on 2026-11-26 normalized to the exact frozen source hash after removing three duplicate insertions. No live execution or runtime modification was performed. Repository architecture: modular monorepo; proprietary Termoose code belongs here, external projects remain separate and are integrated through adapters. Directory skeleton is a target, not proof of migrated runtime components. Development and deployment workflow guides describe policy/design only; no Termux deployment automation is implemented. Versioned cross-runtime contract schemas are documented as proposals until a producer and independent consumer implement and test them.",
+  "runtime_source_audit_performed": true,
+  "runtime_execution_verified": false
 }
