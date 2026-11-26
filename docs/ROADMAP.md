@@ -72,7 +72,7 @@ Aggregatore hybrid AILO + motori web + Qwen 3.5 0.8B + dossier con fonti, second
 
 ## Proposta trasversale — Runtime Liara e integrazioni personali
 
-La proposta dettagliata è in [LIARA_INTEGRATION_PROPOSAL.md](LIARA_INTEGRATION_PROPOSAL.md). È una direzione candidata, non una fase già avviata.
+La proposta generale è in [LIARA_INTEGRATION_PROPOSAL.md](LIARA_INTEGRATION_PROPOSAL.md); la progettazione teorica di recupero è in [LIARA_THEORETICAL_DESIGN.md](LIARA_THEORETICAL_DESIGN.md), mentre l'analisi delle prove storiche è in [LIARA_FAILURE_ANALYSIS.md](LIARA_FAILURE_ANALYSIS.md). È una direzione candidata, non una fase già avviata.
 
 Ordine di dipendenze suggerito:
 1. Runtime compatibile Liara-EuroLLM-1.7B: catalogo tool unico, ChatML, `# Tools`, `<tool_call>`/`<tool_response>`, loop ReAct, validazione e security/consent gate.
@@ -88,7 +88,7 @@ STT, VAD e TTS sono esplicitamente fuori ambito. L'implementazione resta subordi
 
 ## Lavoro specifico su Liara
 
-La proposta generale è ora affiancata da un'analisi dei difetti osservati nelle prove Termux: [LIARA_FAILURE_ANALYSIS.md](LIARA_FAILURE_ANALYSIS.md), tracciata nell'[issue #13](https://github.com/FrancescoCognome/termoose/issues/13). Prima di integrare Liara nel router/Goose occorre riprodurre la perdita degli argomenti, verificare l'allineamento al catalogo effettivo del toolkit e introdurre un percorso che preservi il messaggio originale. Nessuna scrittura agenda deve dipendere da parametri Liara che non superino la validazione e le soglie di fedeltà.
+L'analisi dei difetti e la progettazione teorica sono in [LIARA_FAILURE_ANALYSIS.md](LIARA_FAILURE_ANALYSIS.md) e [LIARA_THEORETICAL_DESIGN.md](LIARA_THEORETICAL_DESIGN.md), tracciate nell'[issue #13](https://github.com/FrancescoCognome/termoose/issues/13). Prima di qualunque nuovo test su Termux occorre congelare il contratto del modello, definire il compatibility registry, il semantic integrity gate e il runtime ReAct. Nessuna scrittura agenda deve dipendere da parametri Liara non validati e non verificati rispetto al messaggio originale.
 
 ## Criteri di avanzamento
 
