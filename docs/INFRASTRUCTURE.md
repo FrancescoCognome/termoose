@@ -18,22 +18,11 @@
 
 Verificare esistenza e contenuto prima di riutilizzare o sovrascrivere.
 
-## Porte storiche
+## Registro delle porte
 
-| Porta | Servizio riportato |
-|---|---|
-| 8080 | Router Python, endpoint OpenAI compatibile, `/status`, `/route` |
-| 8081 | LLaMAntino |
-| 8082 | DeepSeek |
-| 8083 | d1-omni-600M |
-| 8084 | AILO |
-| 8086 | MiniCPM |
-| 8087 | Proxy LFM2.5 (upstream storico 8097) |
-| 8090 | gemma-cal |
-| 8091 | Liara |
-| 8092 | d1-3B di prova |
+La mappa completa, inclusi endpoint TermSearch, resolver DNS, upstream dei proxy, porte libere documentali e servizi pianificati senza porta, è mantenuta in [`PORTS.md`](PORTS.md).
 
-È una mappa storica, non inventario corrente. Prima di avviare servizi controllare processi, porte e script.
+La tabella seguente è solo un riepilogo storico dei servizi principali; non è un inventario corrente. Prima di avviare servizi controllare processi, porte e script.
 
 ## Goose e router
 
