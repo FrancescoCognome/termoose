@@ -1,6 +1,6 @@
 # Catalogo modelli e configurazioni
 
-**Baseline documentale: 22 novembre 2026.** Dati ricavati da conversazioni e memoria del progetto; non costituiscono un inventario live. I valori discordanti sono mantenuti come tali, non risolti per supposizione.
+**Baseline documentale: 22 novembre 2026, aggiornata con TermSearch al 26 novembre.** Dati ricavati da conversazioni e memoria del progetto; non costituiscono un inventario live. I valori discordanti sono mantenuti come tali, non risolti per supposizione.
 
 ## Modelli effettivamente usati o testati
 
@@ -17,7 +17,7 @@
 | Liara EuroLLM-1.7B | Router/chat leggero sperimentale | 8091 | Q8_0 | [ESPERIMENTO] Tool-call formalmente corretta ma argomenti multi-campo errati |
 | LiquidAI d1-3B | Decisioni strutturate più accurate | 8092 di prova | Q8_0; GPU/OpenCL nella prova | [ESPERIMENTO] Risultati positivi su criteri espliciti, ma circa 2,2 GB RAM; Q4_K_M riportato guasto |
 
-## Modelli scelti per sottoprogetti ma non ancora configurati
+## Modelli TermSearch e altri sottoprogetti
 
 | Modello | Ruolo | Stato |
 |---|---|---|
