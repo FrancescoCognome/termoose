@@ -229,10 +229,13 @@ repositories:
     pin_status: "do not replace Shevery with upstream Shizuku without checking the device"
 
   - name: "LanguageTool"
-    role: "Grammar and style checking service"
+    role: "Optional grammar, spelling and style-checking service for text proofreading"
     upstream: "https://github.com/languagetool-org/languagetool"
-    status: "evaluated_not_adopted"
-    integration: "Self-hosting on Termux was asked about, but no deployment or integration decision is recorded."
+    status: "candidate_for_termux_evaluation"
+    license: "LGPL-2.1-or-later (core; verify release and bundled third-party notices)"
+    pin: null
+    pin_status: "select a stable release after checking Java/Termux compatibility and benchmarking"
+    integration: "Candidate standalone Java HTTP service on Termux, consumed through a small HTTP adapter. No installation, runtime deployment or consumer integration is confirmed. Keep independent from LLMs and agents; local server provides the basic rules, while upstream AI-based rules are cloud-only. See docs/LANGUAGETOOL.md."
 
   - name: "SayWhen"
     role: "Android natural-language calendar event app"
