@@ -15,6 +15,7 @@
 - `dispatcher.py`: composition root request-level che collega classifier, planner, dieta tool, prompt agenda/cloud e interfacce backend iniettate.
 - `providers.py`: client OpenAI-compatible con limiti e timeout, manager per i tre backend locali storici e wrapper Groq con budget TPM; credenziali e avvio processi sono callback iniettate.
 - `processes.py`: supervisor subprocess con argv (mai shell), readiness HTTP, avvio/stop dei soli processi posseduti e rifiuto fail-closed se un altro backend noto è attivo ma non gestito.
+- `application.py`: composition root che costruisce server HTTP, dispatcher, provider, backend manager e supervisor da configurazione esplicita; non avvia il server finché il chiamante non invoca `serve_forever()`.
 
 Tutti i moduli sono senza dipendenze esterne e non avviano processi o effettuano I/O di rete.
 
