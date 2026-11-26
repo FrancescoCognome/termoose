@@ -40,7 +40,7 @@ Questo schema è architettura target, non descrizione di componenti già tutti i
 - **Interfaccia utente:** acquisisce richieste e presenta risultati. Kai è una possibile interfaccia separata, non implementata nel runtime Termoose descritto.
 - **Goose:** agente operativo in Termux, con accesso agli strumenti configurati.
 - **Router Goose:** endpoint compatibile OpenAI che instrada richieste agentiche e gestisce backend locali/remoti.
-- **TermSearch:** sottoprogetto di Termoose per la ricerca web ibrida, l'aggregazione di risultati, la conservazione della provenienza e la sintesi con Qwen 3.5 0.8B. Non esegue i task shell di Goose.
+- **TermSearch:** sottoprogetto di Termoose (repository DioNanos/termsearch) per la ricerca web ibrida, l'aggregazione di risultati e la conservazione della provenienza. La sua architettura assegna a d1-omni-600M le decisioni, ad AILO la preparazione query italiane/Quick, a Obsessive la ricerca fattuale inglese e a Qwen3.5-0.8B l'estrazione/confronto/sintesi. Non esegue i task shell di Goose.
 - **d1:** modello decisionale per classificazioni e scelte strutturate; non generatore conversazionale generalista.
 - **Modelli specialistici:** coding, ragionamento, agenda, traduzione, embedding, ricerca, matematica e visione.
 - **Script/API:** esecuzione ripetibile e verificabile.
@@ -62,14 +62,15 @@ Questo schema è architettura target, non descrizione di componenti già tutti i
 ## Flusso TermSearch
 
 1. Riceve una query di ricerca.
-2. AILO può classificare o espandere la query.
-3. Provider web recuperano risultati.
-4. L'aggregatore normalizza e deduplica mantenendo la provenienza.
-5. Il sistema costruisce un dossier di evidenze.
-6. Qwen 3.5 0.8B sintetizza; richieste complesse possono essere escalate a modelli più capaci.
-7. Ogni affermazione deve mantenere riferimenti alle fonti.
+2. d1-omni-600M decide strategia ed effort; d1-3B è il fallback.
+3. AILO-152M-v2-ITA prepara query italiane e supporta Quick.
+4. I provider web recuperano risultati; Obsessive-1.7B è il ruolo pianificato per ricerca fattuale in inglese.
+5. L'aggregatore normalizza e deduplica mantenendo la provenienza.
+6. Il sistema costruisce un dossier di evidenze.
+7. Qwen3.5-0.8B estrae, confronta e sintetizza le evidenze in italiano.
+8. Ogni affermazione deve mantenere riferimenti alle fonti.
 
-I dettagli e i limiti sono in docs/WEB_SEARCH.md. Il repository remoto TermSearch deve ancora essere associato nel registro dipendenze.
+TermSearch usa Quick, Balanced e Deep con escalation decisa da d1. I dettagli, i limiti e i componenti ancora non implementati sono in docs/WEB_SEARCH.md.
 
 ## Confini
 
