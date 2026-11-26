@@ -1,0 +1,41 @@
+# External projects used or referenced by Termoose.
+# Pin exact tags/commits only after checking the live Termux installation.
+schema_version: 1
+baseline_date: "2026-11-22"
+repositories:
+  - name: "Goose"
+    role: "Agent runtime and tool execution"
+    upstream: "https://github.com/block/goose"
+    integration: "Installed in Termux; Termoose-specific provider profiles and wrappers live in this repository."
+    pin: null
+    pin_status: "verify installed version and source"
+  - name: "llama.cpp"
+    role: "Local GGUF inference and OpenAI-compatible model servers"
+    upstream: "https://github.com/ggml-org/llama.cpp"
+    integration: "External checkout at ~/llama.cpp; historical build b12212, branch fix-eot-order."
+    pin: null
+    pin_status: "record exact commit from live checkout"
+  - name: "llama.cpp-spark"
+    role: "Experimental backend fork for Spark-X"
+    upstream: null
+    integration: "Historical local checkout at ~/llama.cpp-spark."
+    pin: null
+    pin_status: "discover remote URL and commit; do not assume upstream"
+  - name: "Mindwtr"
+    role: "Android GTD task/project application"
+    upstream: "https://mindwtr.app/"
+    integration: "Mobile app syncs snapshot data.json via WebDAV/Nextcloud; Termux adapter/scripts belong in Termoose. Mobile app does not expose its desktop MCP server directly."
+    pin: null
+    pin_status: "application version and data schema version to verify"
+  - name: "rclone"
+    role: "WebDAV/Nextcloud sync access for Mindwtr snapshot"
+    upstream: "https://github.com/rclone/rclone"
+    integration: "External Termux package; remote config and credentials remain outside Git."
+    pin: null
+    pin_status: "verify installed version and remote configuration"
+  - name: "Nextcloud"
+    role: "Remote WebDAV storage for Mindwtr sync"
+    upstream: "https://github.com/nextcloud/server"
+    integration: "External service; do not store account URL secrets, app passwords, snapshots or personal data in this repository."
+    pin: null
+    pin_status: "server version and deployment details intentionally not recorded"
