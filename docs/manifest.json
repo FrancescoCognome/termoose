@@ -28,7 +28,8 @@
   "configuration": [
     "../config/models.yaml",
     "../deps/external-projects.yaml",
-    "../deps/model-sources.yaml"
+    "../deps/model-sources.yaml",
+    "../schemas/termsearch-output-v1.schema.json"
   ],
   "recovered_code": [
     "../archive/recovered-2026-11-22/router-v4.py",
