@@ -20,6 +20,11 @@
 | D-012 | Knowledge base inizialmente focalizzata sull'ecosistema | Consolidata |
 | D-013 | Soluzioni ricorrenti formalizzate in script/test/procedure | Consolidata |
 | D-014 | Un solo modello pesante alla volta | Storica, da verificare |
+| D-015 | TermSearch è un sottoprogetto di Termoose, distinto dal router operativo Goose | Consolidata |
+
+## TermSearch come sottoprogetto
+
+TermSearch appartiene a Termoose, con repository e ciclo di sviluppo propri. La sua responsabilità è ricerca web ibrida, aggregazione con provenienza e sintesi. Non sostituisce il router agentico Goose. Architettura fissata: hybrid, balanced, Qwen 3.5 0.8B; AILO è un componente ausiliario per classificazione/espansione delle query. L'URL del repository corretto deve ancora essere associato.
 
 ## Priorità Rizzo-PII: conflitto temporale
 
