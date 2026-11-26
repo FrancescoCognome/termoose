@@ -107,7 +107,7 @@ class RouterDispatcher:
             if self.ensure_classifier is not None and not self.ensure_classifier():
                 return None
             return self.classifier.classify(text)
-        except ClassifierError:
+        except Exception:
             return None
 
     def _classify_task_intent(self, text: str) -> ClassifierResult | None:
@@ -164,7 +164,10 @@ class RouterDispatcher:
         body.pop("tool_choice", None)
         body["response_format"] = {"type": "json_object"}
         body["temperature"] = 0
-        body["max_tokens"] = max(body.get("max_tokens") or 0, 1500)
+        existing_max_tokens = body.get("max_tokens")
+        if isinstance(existing_max_tokens, bool) or not isinstance(existing_max_tokens, int):
+            existing_max_tokens = 0
+        body["max_tokens"] = max(existing_max_tokens, 1500)
         return body
 
     def __call__(self, payload: dict[str, Any]) -> UpstreamResponse:
@@ -233,6 +236,13 @@ class RouterDispatcher:
                     route = "chat"
                     if not self.backends.ensure(route):
                         return _error(503, "BACKEND_UNAVAILABLE", "No local backend is available")
+                    # Discard route-specific transformations (notably the agenda
+                    # ActionPlan wrapper) when falling back to the general chat backend.
+                    body = copy.deepcopy(payload)
+                    if decision.reason in {"utility_prefix", "agent_sticky_window"}:
+                        body["chat_template_kwargs"] = {"enable_thinking": False}
+                    if not body.get("max_tokens") and not body.get("max_completion_tokens"):
+                        body["max_tokens"] = 200 if decision.utility else 2048
                 else:
                     return _error(503, "BACKEND_UNAVAILABLE", "Selected local backend is unavailable")
             return self.backends.dispatch(route, body)
