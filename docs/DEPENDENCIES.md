@@ -13,8 +13,8 @@
 | [SiYuan](https://github.com/siyuan-note/siyuan) | Knowledge management | Note strutturate, riferimenti e collegamenti bidirezionali | Dipendenza dichiarata; deployment e integrazione da verificare |
 | [Graphify](https://github.com/Graphify-Labs/graphify) | Knowledge graph | Grafo locale di codice/documentazione per contesto agentico | Dipendenza dichiarata; integrazione da verificare |
 | [Printing Press Library](https://github.com/mvanhorn/printing-press-library) | Catalogo CLI/skill | Discovery di CLI e skill agentiche | Dipendenza dichiarata; singoli tool da selezionare |
-| [CLI Printing Press](https://github.com/mvanhorn/cli-printing-press) | Generatore CLI/skill/MCP | Generazione di CLI Go e skill per agenti | Dipendenza dichiarata; Go 1.26.11+, Node/npm; compatibilità Termux da verificare |
-| [CLI-Anything](https://github.com/HKUDS/CLI-Anything) | Framework CLI agentiche | Harness CLI per software e applicazioni | Dipendenza dichiarata; Python >=3.10 e Click >=8 |
+| [CLI-Anything](https://github.com/HKUDS/CLI-Anything) | Framework CLI agentiche | Prima scelta per generare harness CLI Python agent-native | Priorità rispetto a CLI Printing Press; non richiede Docker nei prerequisiti upstream, ma compatibilità Termux e dipendenze native da verificare |
+| [CLI Printing Press](https://github.com/mvanhorn/cli-printing-press) | Generatore CLI/skill/MCP | Generazione alternativa di CLI Go, skill e server MCP | Secondario; utile quando serve specificamente output Go o il suo workflow di ricerca/pubblicazione; Go 1.26.10+, Node/npm; Termux da verificare |
 | [LLM Council](https://github.com/karpathy/llm-council) | Web app multi-modello | Peer review e sintesi tramite chairman su OpenRouter | Dipendenza dichiarata; provider e costi da verificare |
 | [n8n](https://github.com/n8n-io/n8n) | Automazione workflow | Workflow e integrazioni, anche agentiche | Dipendenza dichiarata; quick-start upstream basato su Docker |
 | [Shevery](https://github.com/HmnDev-Tech/shevery) | Android bridge | API privilegiate Android e compatibilità Shizuku/rish | Installata secondo l'utente, **14.6.1**; non aggiornare senza indicazione |
@@ -67,7 +67,10 @@ Repository di riferimento: [LukasSR04/SearXNG-Termux-Android-noRoot](https://git
 | [SearXNG](https://github.com/searxng/searxng) | Metaricerca self-hosted | Backend opzionale previsto per TermSearch |
 | [SearXNG-Termux-Android-noRoot](https://github.com/LukasSR04/SearXNG-Termux-Android-noRoot) | Guida e script Termux | Pianificato; installazione non eseguita |
 | [rendergit](https://github.com/karpathy/rendergit) | Utility di ispezione Git | Renderizza un repository GitHub in una pagina HTML statica navigabile | Utile per review e lettura; tool ausiliario, non dipendenza runtime |
-| [MongoDB Atlas CLI](https://github.com/mongodb/mongodb-atlas-cli) | CLI cloud database | Gestione di progetti, cluster e risorse MongoDB Atlas | Utile solo se Termoose deve gestire risorse Atlas; non serve per il solo uso di un connector o di MongoDB locale |
+| [MongoDB Atlas CLI](https://github.com/mongodb/mongodb-atlas-cli) | CLI cloud database | Gestione di progetti, cluster e risorse MongoDB Atlas | Rimandato alla fase RAG; non serve ora e non sostituisce driver/queries applicative |
+| [rendergit](https://github.com/karpathy/rendergit) | Utility repository | Ispezione del repository maturo e controllo dei contenuti prima del rilascio su Termux | Pianificato per review e preparazione deployment; non esegue il deployment |
+| [ThothDock](https://github.com/Lord1Egypt/ThothDock) | Container engine Android | Ambiente Docker-compatibile userspace basato su PRoot | Parcheggiato, bassa priorità; compatibilità workload da testare |
+| [FluxLinux](https://github.com/zenithblue-oss/fluxlinux) | Ambiente Linux Android | Workstation Linux separata con PRoot/Chroot e desktop X11 | Parcheggiato, bassa priorità; non è un'estensione diretta del Termux esistente |
 | DuckDuckGo | Fonte di ricerca | Opzionale |
 | [LanguageTool](https://github.com/languagetool-org/languagetool) | Correzione grammaticale/stilistica | Valutato per self-hosting, non adottato |
 | [SayWhen](https://github.com/dmi3dmi3/saywhen) | Parsing linguaggio naturale → evento Android | Valutato separatamente, non integrato nell'adapter Mindwtr |
@@ -81,8 +84,11 @@ Repository di riferimento: [LukasSR04/SearXNG-Termux-Android-noRoot](https://git
 
 ## Note di valutazione
 
-- **rendergit — utile come utility di sviluppo/review.** Converte un repository GitHub in una pagina HTML statica con navigazione e syntax highlighting. Può velocizzare audit e confronto di repository upstream; non è un componente del runtime Termoose.
-- **MongoDB Atlas CLI — utile solo in presenza di MongoDB Atlas.** Serve a gestire progetti, cluster e risorse Atlas da terminale. Non aggiunge valore automatico se si usa soltanto un connettore MongoDB o un database MongoDB già gestito altrove.
+- **rendergit — utility di review e preparazione al rilascio.** Oltre a esplorare repository upstream, sarà usato quando Termoose sarà maturo per ispezionare l'albero completo, controllare cosa includere e preparare il deployment su Termux. Non sostituisce gli script di installazione, configurazione, migrazione o avvio: il deployment deve restare ripetibile e verificabile.
+- **MongoDB Atlas CLI — dipendenza della futura fase RAG.** La terremo da parte per amministrare Atlas, cluster e indici Search/Vector Search quando attueremo la RAG. Per ora non va installata; non sostituisce il driver MongoDB né il codice applicativo di retrieval.
+- **CLI-Anything — prima scelta rispetto a CLI Printing Press.** I prerequisiti upstream non includono Docker: indicano Python >=3.10, Click >=8, il software/repository target e un agente di coding supportato. La compatibilità Termux resta da verificare, soprattutto per dipendenze native e applicazioni target. L'integrazione con Goose è indicata come sperimentale/community e passa da un CLI provider.
+- **CLI Printing Press — seconda scelta.** Non è un duplicato perfetto: genera artefatti Go e skill/MCP tramite un workflow dedicato. Lo terremo come alternativa quando servano proprio un binario Go, il suo processo di ricerca/validazione o la pubblicazione nella library.
+- **ThothDock e FluxLinux — parcheggiati a bassa priorità.** ThothDock esplora container Docker-compatibili su Android senza root tramite PRoot; FluxLinux propone una workstation Linux più completa con desktop e stack di sviluppo. Sono possibili estensioni future, ma introducono un secondo ambiente operativo da valutare senza interferire con il Termux principale.
 - **Shevery 14.6.1:** versione fissata su indicazione dell'utente; non aggiornare né inserire aggiornamenti tra le attività previste finché l'utente non comunica una nuova versione.
 
 ## Regole di gestione
