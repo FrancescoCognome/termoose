@@ -18,11 +18,13 @@ Provider zero-config riportati nel README/codice:
 - DuckDuckGo, Wikipedia, Startpage, Qwant, Ecosia;
 - GitHub API, Yandex, Ahmia, Marginalia.
 
-Provider opzionali:
-- Brave Search API e Mojeek API;
-- SearXNG configurabile tramite URL, che può aggregare ulteriori motori. Per una futura istanza locale su Android/Termux è registrata la guida [SearXNG-Termux-Android-noRoot](https://github.com/LukasSR04/SearXNG-Termux-Android-noRoot), non ancora installata o verificata sul dispositivo.
+Provider opzionali o pianificati:
+- Mojeek API: provider opzionale riportato nel codice upstream;
+- SearXNG: configurabile tramite URL nel codice upstream. Per una futura istanza locale su Android/Termux è registrata la guida [SearXNG-Termux-Android-noRoot](https://github.com/LukasSR04/SearXNG-Termux-Android-noRoot), non ancora installata o verificata sul dispositivo.
+- Brave Search API: pianificato per l'integrazione nel setup locale. L'upstream può contenere moduli o hook parziali, ma non è confermata la configurazione, attivazione e verifica end-to-end nel checkout locale.
+- Tavily Search API: pianificato; non risulta integrato nel codice v0.3.16 esaminato né nel setup locale.
 
-**Tavily non risulta integrato nel repository v0.3.16** e non fa parte dei provider adottati in questa baseline.
+**Stato confermato dall'utente il 26 novembre 2026:** né Brave né Tavily sono ancora integrati nel setup TermSearch utilizzato. Non descriverli come provider attivi/adottati; l'eventuale codice upstream va distinto dall'integrazione effettiva locale.
 
 ### AI e orchestrazione già presenti
 
@@ -160,7 +162,7 @@ I prompt sono stati denominati AILO-QUERY-IT-1.0, AILO-SUMMARY-IT-1.0, OBSESSIVE
 5. Manca il routing Quick/Balanced/Deep e la politica di escalation d1.
 6. Il JSON strutturato deve sostituire/integrare il summary libero, con validazione server-side.
 7. Il contratto /api/ai-summary e gli eventi SSE vanno estesi mantenendo compatibilità con il frontend.
-8. Tavily non è un provider nel codice v0.3.16; Brave e SearXNG sono già presenti.
+8. Tavily non risulta nel codice v0.3.16 esaminato. Brave può avere codice/hook upstream parziali, ma né Brave né Tavily sono configurati, attivati e testati nel setup locale; SearXNG è riportato come configurabile nell'upstream.
 9. Il repository usa cache RAM/disco; SQLite e JSONL sono proposte di persistenza aggiuntiva, non dipendenze già presenti.
 10. Il codice discusso per tool-calling e routing multi-modello era proposta, non patch applicata e testata.
 11. La suite test presente nella tree v0.3.16 contiene test per host guard e SSRF guard; non risultano test dedicati all'AI orchestrator, allo schema JSON o all'escalation.
@@ -178,4 +180,4 @@ I prompt sono stati denominati AILO-QUERY-IT-1.0, AILO-SUMMARY-IT-1.0, OBSESSIVE
 **[ESISTENTE NEL REPOSITORY]** motore di ricerca multi-provider, ranking/deduplica, cache, fetch con SSRF guard, query refinement, sintesi AI in due fasi, SSE, client OpenAI-compatible.  
 **[TESTATO LOCALMENTE NELLE CONVERSAZIONI]** Qwen3.5-0.8B su 8093, Q4_0, contesto 8192, GPU 99, reasoning attivo; endpoint health OK.  
 **[DECISO MA NON INTEGRATO]** d1 router, AILO e Obsessive come ruoli separati, Quick/Balanced/Deep, escalation, schema JSON 1.0.  
-**[DA FARE]** implementare il routing multi-modello in modo incrementale dentro il repository TermSearch esistente, con test e senza audit live del telefono in questa fase.
+**[DA FARE]** prima preservare e confrontare il checkout locale, poi integrare e testare Brave e Tavily nel setup TermSearch; successivamente implementare il routing multi-modello in modo incrementale dentro il repository esistente, con test e senza audit live del telefono in questa fase.
