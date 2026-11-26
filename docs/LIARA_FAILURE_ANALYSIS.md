@@ -148,7 +148,7 @@ Queste soglie sono criteri di sicurezza proposti, non risultati già ottenuti.
 
 - [Proposta generale di integrazione Liara](LIARA_INTEGRATION_PROPOSAL.md)
 - [Issue #11 — integrazione delle capacità agentiche Liara](https://github.com/FrancescoCognome/termoose/issues/11)
-- [Kai + Goose — Parte 2](../sources/) — riferimento storico caricato nella conversazione; il materiale sorgente non viene copiato in questo repository.
+- **Kai + Goose — Parte 2** e **Memoria Claude.txt** — materiali storici caricati nella conversazione; non vengono copiati nel repository.
 - [Liara Toolkit, revisione esaminata](https://github.com/adoslabsproject-gif/Liara-toolkit/tree/4b9df4dcc0a7d00ec590f6d7b662867636f5c62a)
 
 ## 8. Stato
