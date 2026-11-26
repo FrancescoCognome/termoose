@@ -31,16 +31,18 @@ agenda-v2.py è conservato come snapshot storico. Prima della promozione occorre
 
 ### TermSearch
 
-L'architettura è documentata: hybrid, balanced, AILO per classificazione/espansione query e Qwen 3.5 0.8B per sintesi. Restano da recuperare dal repository e dalla conversazione originale:
-- URL Git corretto del repository;
-- prompt definitivi;
-- schema JSON completo;
-- implementazione Node.js;
-- nome esatto del GGUF/quantizzazione e parametri runtime;
-- provider effettivamente integrati e relativi timeout/budget;
-- test e benchmark.
+Il repository corretto è stato identificato: https://github.com/DioNanos/termsearch, checkout locale riportato ~/termsearch, versione 0.3.16. Il codice remoto è stato ispezionato: esistono già motore multi-provider, AI orchestrator a due fasi, provider OpenAI-compatible, fetch SSRF-safe e SSE. Il runtime Qwen locale è stato testato storicamente su 127.0.0.1:8093, Q4_0, contesto 8192, -ngl 99, reasoning attivo.
 
-Il nome TermSearch restituisce repository GitHub omonimi; non è stato scelto arbitrariamente un repository di terzi.
+Restano da implementare o consolidare:
+- integrazione d1-omni-600M e fallback d1-3B;
+- routing per ruoli AILO, Obsessive e Qwen;
+- Quick/Balanced/Deep ed escalation;
+- schema JSON 1.0 e validazione server-side;
+- passaggio dei parametri reasoning Qwen dal client OpenAI-compatible;
+- prompt integrali e test di regressione;
+- adapter Tavily, se confermato tra i provider da usare.
+
+AILO e Obsessive risultavano non installati al 25 novembre; nessun audit live è stato eseguito in questa fase.
 
 ### Dipendenze
 
