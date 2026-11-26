@@ -9,7 +9,16 @@
 | [Goose](https://github.com/block/goose) | Repository/runtime | Agente operativo e tool execution | Installazione Termux riportata, versione storica 1.6.0 |
 | [llama.cpp](https://github.com/ggml-org/llama.cpp) | Repository/runtime | Inferenza GGUF e server OpenAI-compatible | Checkout Termux riportato; commit esatto da verificare |
 | [Mindwtr](https://mindwtr.app/) | App Android | GTD, task e progetti | Integrazione snapshot testata |
-| [TermSearch](https://github.com/DioNanos/termsearch) | Sottoprogetto Node.js/Express | Motore web search e AI summary | Checkout locale riportato ~/termsearch, v0.3.16, Apache-2.0; upstream pin 21d9758; commit locale non verificato |
+| [TermSearch](https://github.com/DioNanos/termsearch) | Sottoprogetto Node.js/Express | Motore web search e AI summary | Checkout locale riportato ~/termsearch, v0.3.16; provider Tavily confermato dall'utente |
+| [SiYuan](https://github.com/siyuan-note/siyuan) | Knowledge management | Note strutturate, riferimenti e collegamenti bidirezionali | Dipendenza dichiarata; deployment e integrazione da verificare |
+| [Graphify](https://github.com/Graphify-Labs/graphify) | Knowledge graph | Grafo locale di codice/documentazione per contesto agentico | Dipendenza dichiarata; integrazione da verificare |
+| [Printing Press Library](https://github.com/mvanhorn/printing-press-library) | Catalogo CLI/skill | Discovery di CLI e skill agentiche | Dipendenza dichiarata; singoli tool da selezionare |
+| [CLI Printing Press](https://github.com/mvanhorn/cli-printing-press) | Generatore CLI/skill/MCP | Generazione di CLI Go e skill per agenti | Dipendenza dichiarata; Go 1.26.11+, Node/npm; compatibilità Termux da verificare |
+| [CLI-Anything](https://github.com/HKUDS/CLI-Anything) | Framework CLI agentiche | Harness CLI per software e applicazioni | Dipendenza dichiarata; Python >=3.10 e Click >=8 |
+| [LLM Council](https://github.com/karpathy/llm-council) | Web app multi-modello | Peer review e sintesi tramite chairman su OpenRouter | Dipendenza dichiarata; provider e costi da verificare |
+| [n8n](https://github.com/n8n-io/n8n) | Automazione workflow | Workflow e integrazioni, anche agentiche | Dipendenza dichiarata; quick-start upstream basato su Docker |
+| [Shevery](https://github.com/HmnDev-Tech/shevery) | Android bridge | API privilegiate Android e compatibilità Shizuku/rish | Installata secondo l'utente, **14.6.1**; non aggiornare senza indicazione |
+| [Rizzo-PII](https://github.com/Rizzo-AI-Academy/rizzo-pii) | Privacy/PII | Pseudonimizzazione locale reversibile di dati personali italiani | Dipendenza dichiarata; Android/Termux non verificato |
 | [Express](https://github.com/expressjs/express) | Libreria npm | HTTP server di TermSearch | Unica dipendenza diretta dichiarata nel package.json v0.3.16 |
 | [rclone](https://github.com/rclone/rclone) | Repository/CLI | Sync WebDAV con Nextcloud | Installazione e uso riportati |
 | [Nextcloud](https://github.com/nextcloud/server) | Servizio | Hosting WebDAV dello snapshot Mindwtr | Sync riportata; versione non registrata |
@@ -30,7 +39,7 @@ TermSearch è un **sottoprogetto di Termoose**. Repository: [DioNanos/termsearch
 
 - Qwen3.5-0.8B Q4_0: endpoint locale storico 127.0.0.1:8093, contesto 8192, GPU offload 99, reasoning attivo; dettagli in docs/WEB_SEARCH.md.
 - AILO-152M-v2-ITA e Obsessive-1.7B erano ancora da scaricare/installare nella verifica del 25 novembre.
-- Brave e SearXNG sono già supportati nel repository; DuckDuckGo, Wikipedia, Startpage, Qwant, Ecosia, GitHub API, Yandex, Ahmia e Marginalia sono provider già presenti.
+- Brave e SearXNG sono già supportati nel repository; DuckDuckGo, Wikipedia, Startpage, Qwant, Ecosia, GitHub API, Yandex, Ahmia e Marginalia sono provider già presenti. Tavily resta tra i provider di TermSearch su conferma dell'utente.
 - SQLite e JSONL sono opzioni di persistenza discusse, non dipendenze attuali.
 - Requisito: conservare URL, snippet, data, provider e provenienza per ogni evidenza anche dopo deduplicazione e sintesi.
 
@@ -56,7 +65,9 @@ Repository di riferimento: [LukasSR04/SearXNG-Termux-Android-noRoot](https://git
 | [Brave Search API](https://api.search.brave.com/app/documentation) | Motore TermSearch | Opzionale, supportato dal codice |
 | [Mojeek Search API](https://www.mojeek.com/services/api/) | Motore TermSearch | Opzionale, supportato dal codice |
 | [SearXNG](https://github.com/searxng/searxng) | Metaricerca self-hosted | Backend opzionale previsto per TermSearch |
-| [SearXNG-Termux-Android-noRoot](https://github.com/LukasSR04/SearXNG-Termux-Android-noRoot) | Guida e script Termux | Pianificato per una fase successiva; installazione non eseguita |
+| [SearXNG-Termux-Android-noRoot](https://github.com/LukasSR04/SearXNG-Termux-Android-noRoot) | Guida e script Termux | Pianificato; installazione non eseguita |
+| [rendergit](https://github.com/karpathy/rendergit) | Utility di ispezione Git | Renderizza un repository GitHub in una pagina HTML statica navigabile | Utile per review e lettura; tool ausiliario, non dipendenza runtime |
+| [MongoDB Atlas CLI](https://github.com/mongodb/mongodb-atlas-cli) | CLI cloud database | Gestione di progetti, cluster e risorse MongoDB Atlas | Utile solo se Termoose deve gestire risorse Atlas; non serve per il solo uso di un connector o di MongoDB locale |
 | DuckDuckGo | Fonte di ricerca | Opzionale |
 | [LanguageTool](https://github.com/languagetool-org/languagetool) | Correzione grammaticale/stilistica | Valutato per self-hosting, non adottato |
 | [SayWhen](https://github.com/dmi3dmi3/saywhen) | Parsing linguaggio naturale → evento Android | Valutato separatamente, non integrato nell'adapter Mindwtr |
@@ -67,6 +78,12 @@ Repository di riferimento: [LukasSR04/SearXNG-Termux-Android-noRoot](https://git
 - **proot-distro / Alpine:** proposta storica superata dalla decisione di mantenere il runtime su Termux.
 - **LanguageTool:** valutazione esplorativa, nessuna integrazione decisa.
 - **Tasks.org / SayWhen:** discussione separata; l'integrazione GTD documentata di Termoose è Mindwtr.
+
+## Note di valutazione
+
+- **rendergit — utile come utility di sviluppo/review.** Converte un repository GitHub in una pagina HTML statica con navigazione e syntax highlighting. Può velocizzare audit e confronto di repository upstream; non è un componente del runtime Termoose.
+- **MongoDB Atlas CLI — utile solo in presenza di MongoDB Atlas.** Serve a gestire progetti, cluster e risorse Atlas da terminale. Non aggiunge valore automatico se si usa soltanto un connettore MongoDB o un database MongoDB già gestito altrove.
+- **Shevery 14.6.1:** versione fissata su indicazione dell'utente; non aggiornare né inserire aggiornamenti tra le attività previste finché l'utente non comunica una nuova versione.
 
 ## Regole di gestione
 
