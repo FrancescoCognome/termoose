@@ -33,6 +33,7 @@ The curated baseline is in [docs/](docs/):
 - [Architecture](docs/ARCHITECTURE.md)
 - [Routing and Decision Engine](docs/ROUTING.md)
 - [Router patch history](docs/ROUTER_PATCH_HISTORY.md)
+- [Frozen last-tested router reconstruction](docs/ROUTER_RECONSTRUCTION.md)
 - [Router v4 static review](docs/ROUTER_REVIEW.md)
 - [Reconstruction status and open gaps](docs/RECONSTRUCTION_STATUS.md)
 - [Model catalogue and launch settings](docs/MODELS.md)
