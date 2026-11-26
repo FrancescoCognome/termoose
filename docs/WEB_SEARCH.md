@@ -74,7 +74,7 @@ Spark-X2.6-1.7B è stato escluso dall'architettura TermSearch. Non confonderlo c
 - Reasoning attivo: enable_thinking=true, reasoning_format=deepseek.
 - Budget reasoning riportato nella configurazione più recente: 1536.
 - max_tokens richiesto: almeno 3072.
-- /health ha restituito status ok. Un test ha restituito reasoning_content separato e content "OK"; in un test successivo è stata riportata una sintesi con riferimenti F1–F8 e SITES_AI. Il contratto JSON strutturato va comunque validato con test dedicati.
+- /health ha restituito status ok. Un test ha restituito reasoning_content separato e content "OK"; in un test successivo è stata riportata una sintesi con riferimenti F1–F8 e SITES_AI. Il contratto JSON strutturato va comunque validato con test dedicati. Lo schema machine-readable è in schemas/termsearch-output-v1.schema.json; il tipo degli elementi in conflicts e limitations resta volutamente aperto finché non viene recuperato il contratto completo.
 
 **AILO-152M-v2-ITA — non installato nella verifica del 25 novembre**
 - Repository: https://huggingface.co/xxrickyxx/Ailo152m-v2-ita.
@@ -149,7 +149,7 @@ I prompt sono stati denominati AILO-QUERY-IT-1.0, AILO-SUMMARY-IT-1.0, OBSESSIVE
 
 ## Gap di integrazione nel codice v0.3.16
 
-1. Il provider AI è singolo: servono configurazioni distinte per d1, AILO, Obsessive e Qwen.
+1. Il provider AI è singolo: servono configurazioni distinte per d1, AILO, Obsessive e Qwen. La configurazione generica del repository parte da max_tokens=1200 e timeout_ms=90000; per Qwen il valore minimo concordato è 3072, quindi il preset Qwen deve sovrascrivere il default.
 2. Il client OpenAI-compatible deve poter inviare i parametri Qwen necessari (thinking, reasoning format/budget) senza rompere gli altri provider.
 3. Il flusso corrente usa Qwen per selezionare URL e poi sintetizzare; il disegno Termoose assegna invece a Obsessive la ricerca fattuale e a Qwen l'estrazione/confronto/sintesi delle evidenze.
 4. Manca l'integrazione d1 e il protocollo /v1/systemone.
