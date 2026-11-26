@@ -7,6 +7,7 @@ Questa directory conserva snapshot di codice estratti dalle conversazioni del pr
 | File | Origine / significato | Avvertenze |
 |---|---|---|
 | `router-v4.py` | Router v4 completo, conversazione Parte 2, 22-11-2026 | Snapshot prima di ulteriori patch successive; verificare sicurezza, routing, provider, API e compatibilità |
+| `router-last-tested.py.gz` | Ricostruzione dell'ultima revisione router testata il 22-11-2026, applicando in ordine le patch documentate | Sorgente compresso; hash e procedura di estrazione in `router-last-tested.sha256` e `docs/ROUTER_RECONSTRUCTION.md`; non è runtime certificato |
 | `agenda-v2.py` | Adapter calendario Android + Mindwtr, Parte 2 | Contiene operazioni di scrittura; controllare schema, remote rclone, backup e permessi prima di usarlo |
 | `start-deepseek.sh` | Launcher DeepSeek con reasoning budget 0 | Verificare modello, flag llama.cpp e percorso |
 | `start-deepseek-earlier.sh` | Launcher DeepSeek precedente | Conservato per tracciare l'evoluzione; non preferire al successivo |
@@ -33,3 +34,6 @@ Prima di spostare un file da questa directory a `scripts/` o `config/`:
 7. documentare rollback e data del test.
 
 Gli snapshot sono utili per recuperare logica e lavoro già svolto, non sono una certificazione di sicurezza o di stato corrente.
+
+
+Il sorgente router ricostruito si estrae con `gzip -dc router-last-tested.py.gz > /tmp/router-last-tested.py`. La ricostruzione ha superato compile check e fixture locali; non è stata eseguita sul dispositivo. Vedere `docs/ROUTER_RECONSTRUCTION.md` per metodo, hash, risultati e limiti.

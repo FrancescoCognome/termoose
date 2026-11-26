@@ -16,3 +16,19 @@ I percorsi sopra sono una proposta di struttura, non directory operative già pr
 ## Regola
 
 Prima di creare una versione attiva, confrontare gli snapshot archiviati con i file effettivi in Termux. Promuovere un componente per volta, con test e rollback.
+
+## Validazione del repository
+
+Il workflow GitHub Actions `.github/workflows/validate.yml` viene eseguito sui push a
+`main`, sulle pull request verso `main` e manualmente.
+
+Controlla sintassi JSON/YAML, validità degli schemi JSON Draft 2020-12, percorsi del
+manifest, link Markdown locali, sintassi Python e sintassi Bash. Non esegue script
+Termux, non contatta server di modelli e non modifica il dispositivo.
+
+Esecuzione locale dalla radice del repository:
+
+```bash
+python -m pip install PyYAML jsonschema
+python scripts/validate_repo.py
+```

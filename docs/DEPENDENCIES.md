@@ -9,7 +9,7 @@
 | [Goose](https://github.com/block/goose) | Repository/runtime | Agente operativo e tool execution | Installazione Termux riportata, versione storica 1.6.0 |
 | [llama.cpp](https://github.com/ggml-org/llama.cpp) | Repository/runtime | Inferenza GGUF e server OpenAI-compatible | Checkout Termux riportato; commit esatto da verificare |
 | [Mindwtr](https://mindwtr.app/) | App Android | GTD, task e progetti | Integrazione snapshot testata |
-| [TermSearch](https://github.com/DioNanos/termsearch) | Sottoprogetto Node.js/Express | Motore web search e AI summary | Checkout locale riportato ~/termsearch, v0.3.16; provider Tavily confermato dall'utente |
+| [TermSearch](https://github.com/DioNanos/termsearch) | Sottoprogetto Node.js/Express | Motore web search e AI summary | Checkout locale riportato ~/termsearch, v0.3.16; integrazione Brave/Tavily non confermata nel setup locale |
 | [SiYuan](https://github.com/siyuan-note/siyuan) | Knowledge management | Note strutturate, riferimenti e collegamenti bidirezionali | Dipendenza dichiarata; deployment e integrazione da verificare |
 | [Graphify](https://github.com/Graphify-Labs/graphify) | Knowledge graph | Grafo locale di codice/documentazione per contesto agentico | Dipendenza dichiarata; integrazione da verificare |
 | [Printing Press Library](https://github.com/mvanhorn/printing-press-library) | Catalogo CLI/skill | Discovery di CLI e skill agentiche | Dipendenza dichiarata; singoli tool da selezionare |
@@ -39,7 +39,7 @@ TermSearch è un **sottoprogetto di Termoose**. Repository: [DioNanos/termsearch
 
 - Qwen3.5-0.8B Q4_0: endpoint locale storico 127.0.0.1:8093, contesto 8192, GPU offload 99, reasoning attivo; dettagli in docs/WEB_SEARCH.md.
 - AILO-152M-v2-ITA e Obsessive-1.7B erano ancora da scaricare/installare nella verifica del 25 novembre.
-- Brave e SearXNG sono già supportati nel repository; DuckDuckGo, Wikipedia, Startpage, Qwant, Ecosia, GitHub API, Yandex, Ahmia e Marginalia sono provider già presenti. Tavily resta tra i provider di TermSearch su conferma dell'utente.
+- Brave: pianificato; l'upstream può contenere codice/hook parziali, ma configurazione, attivazione e test nel setup locale non sono confermati. Tavily: pianificato e non integrato nel codice v0.3.16 esaminato né nel setup locale. L'utente ha chiarito il 26 novembre 2026 che nessuno dei due è ancora integrato nel proprio TermSearch. Non presentarli come provider attivi. SearXNG e Mojeek risultano opzionali nel codice upstream esaminato; gli altri provider sono elencati in docs/WEB_SEARCH.md.
 - SQLite e JSONL sono opzioni di persistenza discusse, non dipendenze attuali.
 - Requisito: conservare URL, snippet, data, provider e provenienza per ogni evidenza anche dopo deduplicazione e sintesi.
 
@@ -62,7 +62,7 @@ Repository di riferimento: [LukasSR04/SearXNG-Termux-Android-noRoot](https://git
 | timestral.cpp | Runtime separato per Timestral-209M | Pianificato; upstream da identificare |
 | Transformers / ONNX Runtime | Runtime candidato per Rizzo-PII | Opzionale, non installato secondo le fonti |
 | SQLite | Persistenza locale/caching per servizi | Candidato, non decisione definitiva |
-| [Brave Search API](https://api.search.brave.com/app/documentation) | Motore TermSearch | Opzionale, supportato dal codice |
+| [Brave Search API](https://api.search.brave.com/app/documentation) | Motore TermSearch | Pianificato; non integrato nel setup locale; codice upstream parziale da verificare |
 | [Mojeek Search API](https://www.mojeek.com/services/api/) | Motore TermSearch | Opzionale, supportato dal codice |
 | [SearXNG](https://github.com/searxng/searxng) | Metaricerca self-hosted | Backend opzionale previsto per TermSearch |
 | [SearXNG-Termux-Android-noRoot](https://github.com/LukasSR04/SearXNG-Termux-Android-noRoot) | Guida e script Termux | Pianificato; installazione non eseguita |

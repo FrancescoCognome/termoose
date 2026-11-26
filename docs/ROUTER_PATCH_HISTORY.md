@@ -1,7 +1,9 @@
 # Cronologia delle patch del router Goose
 
 **Fonti:** Kai + Goose - Parte 2.md, fino al 22 novembre 2026.  
-**Natura:** ricostruzione documentale delle modifiche, non codice eseguibile né verifica runtime.
+**Natura:** ricostruzione documentale delle modifiche e sequenza applicata al sorgente congelato; non è una verifica runtime.
+
+Il file ricostruito è conservato in `archive/recovered-2026-11-22/router-last-tested.py.gz`. Metodo, hash, controlli statici e limiti: [ROUTER_RECONSTRUCTION.md](ROUTER_RECONSTRUCTION.md).
 
 ## Punto di partenza
 
