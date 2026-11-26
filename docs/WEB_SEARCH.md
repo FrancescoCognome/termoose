@@ -20,9 +20,9 @@ Provider zero-config riportati nel README/codice:
 
 Provider opzionali:
 - Brave Search API e Mojeek API;
-- SearXNG configurabile tramite URL, che può aggregare ulteriori motori.
+- SearXNG configurabile tramite URL, che può aggregare ulteriori motori. Per una futura istanza locale su Android/Termux è registrata la guida [SearXNG-Termux-Android-noRoot](https://github.com/LukasSR04/SearXNG-Termux-Android-noRoot), non ancora installata o verificata sul dispositivo.
 
-**Tavily non risulta integrato nel repository v0.3.16**: era configurato in PocketPal, ma la configurazione di PocketPal non equivale a un adapter TermSearch. L'adapter Tavily resta da implementare se deve partecipare al fan-out.
+**Tavily non risulta integrato nel repository v0.3.16** e non fa parte dei provider adottati in questa baseline.
 
 ### AI e orchestrazione già presenti
 
