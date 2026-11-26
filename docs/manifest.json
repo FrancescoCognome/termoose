@@ -23,7 +23,8 @@
     "WEB_SEARCH.md",
     "RECONSTRUCTION_STATUS.md",
     "ROUTER_PATCH_HISTORY.md",
-    "MODEL_SOURCES.md"
+    "MODEL_SOURCES.md",
+    "AGENDA_REVIEW.md"
   ],
   "configuration": [
     "../config/models.yaml",
