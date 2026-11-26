@@ -61,14 +61,19 @@ def process_chat_request(
         if not 100 <= upstream.status <= 599 or not isinstance(upstream.body, bytes):
             raise TypeError("dispatcher returned an invalid upstream response")
 
-        headers = {
-            key: value
-            for key, value in upstream.headers.items()
-            if key.lower() in {"content-type", "cache-control", "x-route"}
-            and isinstance(value, str)
-            and "\r" not in value
-            and "\n" not in value
+        if max_response_bytes <= 0 or len(upstream.body) > max_response_bytes:
+            return _json_response(502, "UPSTREAM_RESPONSE_TOO_LARGE", "Upstream response exceeds configured limit")
+
+        allowed_headers = {
+            "content-type": "Content-Type",
+            "cache-control": "Cache-Control",
+            "x-route": "X-Route",
         }
+        headers: dict[str, str] = {}
+        for key, value in upstream.headers.items():
+            canonical = allowed_headers.get(key.lower())
+            if canonical and isinstance(value, str) and "\r" not in value and "\n" not in value:
+                headers[canonical] = value
 
         if upstream.status >= 400:
             return RouterHTTPResponse(upstream.status, headers, upstream.body)
