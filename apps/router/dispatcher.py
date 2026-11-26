@@ -42,7 +42,7 @@ CODING_SYSTEM_PROMPT = (
     "non ripetere comandi già eseguiti e non inventare risultati. Per contare elementi o fare calcoli usa "
     "sempre un comando (per esempio wc -l), mai a mente. Per calendario e compiti Mindwtr esiste il comando "
     "agenda: agenda cal [giorni], agenda free [giorni], agenda tasks, agenda task find|add|done|update, "
-    "agenda add \\"titolo\\" \\"AAAA-MM-GG HH:MM\\" [minuti]; per i dettagli esegui agenda --help oppure "
+    "agenda add \"titolo\" \"AAAA-MM-GG HH:MM\" [minuti]; per i dettagli esegui agenda --help oppure "
     "agenda task add --help. Non modificare mai a mano i file di Mindwtr. Quando hai finito, rispondi in italiano "
     "riportando fedelmente l'output dei comandi, senza aggiungere dati che non hanno restituito. "
     "Se l'output è lungo (più di 40 righe) riportane solo le prime 40 e il totale."
