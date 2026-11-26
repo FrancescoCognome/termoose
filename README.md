@@ -22,7 +22,7 @@ Cross-cutting services include routing, privacy/PII protection, mathematics, tra
 - Local and remote models are selected according to task, quality, latency and resource constraints.
 - Deterministic scripts and checks should perform and verify repeatable operations.
 - **TermSearch is a subproject of Termoose**, with its own repository and development lifecycle ([DioNanos/termsearch](https://github.com/DioNanos/termsearch)). It handles hybrid web-search aggregation and evidence-preserving synthesis; it is not the Goose execution router.
-- **Kai is not part of the implemented Termoose runtime at this baseline.** It is a separate assistant/interface discussed as a possible future integration. Do not treat Kai ↔ Termux connectivity as implemented.
+- **The Kai assistant/interface is not implemented.** The historical Goose router and custom provider are named `kai_router`; their maintained replacement is being developed under `apps/router/`. Do not infer that a separate Kai assistant or Kai ↔ Termux interface exists.
 - The architecture documents describe a mixture of tested components, decisions and target capabilities. Each document labels uncertainty and historical status.
 
 ## Documentation
@@ -100,7 +100,7 @@ Commit source code, scripts, prompts, schemas, examples and curated documentatio
 
 ## Near-term starting point
 
-The current implementation track is to build the maintained router under `apps/router/` from small, offline-testable components. The first policy primitives now exist, but they are not yet wired into the HTTP relay. Security hardening and protocol compatibility tests precede any Termux deployment or outbound PII integration.
+The maintained router under `apps/router/` now has an HTTP application composition root, request-level dispatcher, d1 classifier client, local/Groq provider transports, fail-closed tool policies, bounded request/response handling and an owned-process supervisor. CI includes unit tests and a loopback end-to-end HTTP test. The next step is to derive device-specific process specifications from the current Termux launchers, then perform a separately authorized deployment rehearsal. The live router remains untouched.
 
 ## Repository direction
 

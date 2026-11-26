@@ -121,7 +121,7 @@ La scelta è intenzionale: non inoltrare i chunk tool prima che gli argomenti si
 
 `responses.py` valida le risposte Chat Completions non-streaming e sostituisce le risposte contenenti tool call distruttivi; rifiuta tool call malformate. L'adapter non seleziona modelli, non avvia backend e non contiene il dispatcher operativo: è un boundary testabile, non ancora un router sostitutivo. Il dispatcher deve essere fornito dal composition root e deve gestire la propria concorrenza. Il bind predefinito è loopback; non esporre un bind remoto senza autenticazione e revisione dedicate.
 
-I test offline verificano il pass-through delle risposte sicure, il blocco dei tool call pericolosi sia JSON sia SSE, errori upstream, eccezioni sanitizzate e limiti dimensionali. Nessun server viene avviato nella suite CI.
+I test offline verificano il pass-through delle risposte sicure, il blocco dei tool call pericolosi sia JSON sia SSE, errori upstream, eccezioni sanitizzate e limiti dimensionali. In questa tranche non veniva avviato un server; la successiva sezione 18 registra il test loopback end-to-end aggiunto in seguito.
 
 ## 11. Planner di routing puro
 
