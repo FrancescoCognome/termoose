@@ -32,6 +32,8 @@ The curated baseline is in [docs/](docs/):
 - [Vision](docs/VISION.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [Repository structure and development boundaries](docs/REPOSITORY_STRUCTURE.md)
+- [Development workflow](docs/development/DEVELOPMENT_WORKFLOW.md)
+- [Termux deployment design](docs/deployment/TERMUX_DEPLOYMENT_DESIGN.md)
 - [Routing and Decision Engine](docs/ROUTING.md)
 - [Router patch history](docs/ROUTER_PATCH_HISTORY.md)
 - [Frozen last-tested router reconstruction](docs/ROUTER_RECONSTRUCTION.md)
@@ -56,6 +58,8 @@ The curated baseline is in [docs/](docs/):
 - [Roadmap](docs/ROADMAP.md)
 - [Experiments](docs/EXPERIMENTS.md)
 - [Source register](docs/SOURCE_REGISTER.md)
+
+Contributor guidance: [CONTRIBUTING.md](CONTRIBUTING.md). Pull requests use the repository template under `.github/`.
 
 ## Reliability labels
 
