@@ -32,6 +32,11 @@ TermSearch è un **sottoprogetto di Termoose**. La sua implementazione è separa
 - Brave Search, DuckDuckGo e SearXNG: backend opzionali valutati, non dipendenze obbligatorie.
 - Requisito centrale: conservare URL, snippet, data e provenienza per ogni evidenza, anche dopo deduplicazione e sintesi.
 
+## Hosting e migrazione Git
+
+- [GitHub](https://github.com): remote attuale del repository Termoose.
+- [Gitea](https://github.com/go-gitea/gitea) + [Disroot](https://disroot.org): destinazione pianificata per la migrazione futura, preservando la cronologia Git. Non è stata eseguita.
+
 ## Dipendenze pianificate o opzionali
 
 | Componente | Ruolo | Stato |
