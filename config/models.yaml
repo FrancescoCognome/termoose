@@ -1,0 +1,175 @@
+# Termoose model runtime inventory — historical baseline 2026-11-22.
+# Paths are Termux-relative. Do not copy secrets or model weights into Git.
+# "reported" means found in project conversations/memory, not live-verified today.
+schema_version: 1
+baseline_date: "2026-11-22"
+device:
+  model: "OnePlus Nord 4 CPH2663"
+  soc: "Snapdragon 7+ Gen 3"
+  gpu: "Adreno"
+  ram_gb: 16
+  android: 16
+runtime:
+  llama_cpp:
+    path: "~/llama.cpp"
+    build: "b12212"
+    branch: "fix-eot-order"
+    opencl_library_path: "/vendor/lib64"
+    note: "For GPU runs use LD_LIBRARY_PATH=/vendor/lib64; historical CPU runs used LD_LIBRARY_PATH=."
+  resource_policy:
+    heavy_models_concurrently: 1
+    note: "Historical operating constraint; remeasure available RAM before changing."
+
+providers:
+  groq_gpt_oss_120b:
+    type: cloud
+    provider: Groq
+    model: "openai/gpt-oss-120b"
+    role: "Goose lead/coordinator"
+    status: "tested"
+    endpoint: "provider-managed"
+    reported_rate_limit: "8000 TPM (historical free on_demand tier)"
+    privacy_note: "ZDR was reported in project memory on 2026-11-20; verify current provider policy and account settings."
+
+models:
+  llamantino_8b:
+    display_name: "LLaMAntino-3-ANITA-8B-Inst-DPO-ITA"
+    role: "Italian reports and deferred supervision"
+    status: "tested"
+    server:
+      port: 8081
+      host: "127.0.0.1"
+      binary: "~/llama.cpp/build/bin/llama-server"
+      model_file: "~/llama.cpp/models/gpu-termux/supervisor/LLaMAntino-3-ANITA-8B-Inst-DPO-ITA.Q4_K_M.gguf"
+      args: ["-ngl", "0", "-c", "8192", "-t", "4", "-ctk", "q8_0", "-ctv", "q8_0", "-fa", "on", "--temp", "0.3", "--top-p", "0.9", "--top-k", "40", "--repeat-penalty", "1.1", "--chat-template-file", "~/kai-ecosystem/templates/llama31-template.jinja"]
+      backend: "CPU"
+      quantization: "Q4_K_M"
+      kv_cache: "q8_0"
+      context_tokens: 8192
+      chat_template: "~/kai-ecosystem/templates/llama31-template.jinja"
+  deepseek_r1_8b:
+    display_name: "DeepSeek-R1-Distill-Llama-8B"
+    role: "Reasoning and deferred debugging"
+    status: "tested"
+    server:
+      port: 8082
+      host: "127.0.0.1"
+      binary: "~/llama.cpp/build/bin/llama-server"
+      model_file: "~/llama.cpp/models/gpu-termux/supervisor/DeepSeek-R1-Distill-Llama-8B.Q4_K_M.gguf"
+      args: ["-ngl", "0", "-c", "8192", "-t", "4", "-ctk", "q8_0", "-ctv", "q8_0", "-fa", "on", "--temp", "0.5", "--top-p", "0.9", "--top-k", "40", "--repeat-penalty", "1.1", "--jinja", "--reasoning-budget", "0"]
+      backend: "CPU"
+      quantization: "Q4_K_M"
+      kv_cache: "q8_0"
+      context_tokens: 8192
+      chat_template: "llama.cpp Jinja mode"
+      reasoning_budget: 0
+      note: "Test response ended with finish_reason=stop. Confirm current server CLI supports reasoning-budget."
+  d1_omni_600m:
+    display_name: "LiquidAI d1-omni-600M"
+    role: "Intent classification and routing"
+    status: "tested_shadow_mode"
+    server:
+      port: 8083
+      host: "127.0.0.1"
+      model_file: "path to Q8_0 GGUF and mmproj — exact filenames to verify"
+      backend: "llama.cpp; GPU/OpenCL reported"
+      quantization: "Q8_0"
+      multimodal_projector: true
+      context_tokens: null
+      args: []
+    routing:
+      policy: "intent2"
+      confidence_threshold: 0.35
+      fallback: "chat"
+      shadow_mode: true
+      note: "Useful for intent routing; do not use for binary risk/confirmation/authorization decisions."
+  ailo_events_152m:
+    display_name: "AILO-152M-Events-IT"
+    role: "Italian event extraction"
+    status: "reported_endpoint"
+    server:
+      port: 8084
+      host: "127.0.0.1"
+      model_file: "exact GGUF path and quantization not retained in latest memory"
+      args: []
+  minicpm5_2b:
+    display_name: "MiniCPM5-2B base"
+    role: "Junior agentic worker; shell and text editor tools"
+    status: "tested"
+    server:
+      port: 8086
+      host: "127.0.0.1"
+      binary: "~/llama.cpp/build/bin/llama-server"
+      model_file: "~/llama.cpp/models/gpu-termux/coding/MiniCPM5-2B-Q8_0.gguf"
+      args: ["-ngl", "99", "--load-mode", "none", "-c", "4096", "-t", "4", "-ctk", "f16", "-ctv", "f16", "-fa", "off", "--temp", "1.0", "--top-p", "0.95", "--min-p", "0.0", "--repeat-penalty", "1.1", "--jinja"]
+      backend: "Adreno/OpenCL"
+      quantization: "Q8_0"
+      kv_cache: "f16"
+      context_tokens:
+        script_snapshot: 4096
+        later_memory: [8192, 16384]
+      note: "Conflicting context values across snapshots; do not silently pick one. Verify actual launcher and runtime."
+  lfm25_8b_a1b:
+    display_name: "LFM2.5-8B-A1B"
+    role: "Chat/supervision candidate"
+    status: "proxy_tested"
+    server:
+      proxy_port: 8087
+      upstream_port: 8097
+      model_file: "exact path not retained in latest memory"
+      quantization: "Q4_K_M"
+      backend: "llama.cpp plus Python proxy"
+      note: "Proxy injects stop strings; historical output included <think> reasoning."
+  gemma_cal_e4b:
+    display_name: "gemma-cal E4B"
+    role: "Calendar and agenda language model"
+    status: "tested"
+    server:
+      port: 8090
+      host: "127.0.0.1"
+      model_file: "~/llama.cpp/models/agenda/gemma-cal-e4b-Q4_K_M.gguf"
+      args: ["-ngl", "0", "-c", "4096", "-t", "4", "--jinja"]
+      quantization: "Q4_K_M"
+      backend: "CPU"
+      reported_speed_tps: "2.0-2.6"
+  liara_eurollm_17b:
+    display_name: "Liara-EuroLLM-1.7B"
+    role: "Experimental lightweight router/chat"
+    status: "tested_limited"
+    server:
+      port: 8091
+      quantization: "Q8_0"
+      model_file: "exact path not retained"
+      note: "Tool-call envelope worked but multi-field arguments were unreliable."
+  d1_3b:
+    display_name: "LiquidAI d1-3B"
+    role: "More accurate structured decisions"
+    status: "experimental"
+    server:
+      test_port: 8092
+      quantization: "Q8_0"
+      backend: "GPU/OpenCL"
+      reported_ram_gb: 2.2
+      note: "Q4_K_M variant reported broken (constant no with high confidence). Q8_0 not practical alongside MiniCPM in measured memory conditions."
+  spark_x_26_4b:
+    display_name: "Spark-X2.6-4B"
+    role: "Senior coding/review candidate"
+    status: "experimental_no_launcher"
+    runtime_path: "~/llama.cpp-spark"
+    note: "Fork present historically; no finalized launcher in latest memory."
+
+planned_models:
+  - "Rizzo-PII"
+  - "Embedding Gemma 2"
+  - "LensVLM"
+  - "Limite-1B-Violetto"
+  - "Index-Translate-2B"
+  - "Index-Translate-9B"
+  - "Ornith-1.5-9B"
+  - "Timestral-209M"
+
+configuration_policy:
+  - "Keep model manifests, launch scripts, chat templates and prompt presets under version control."
+  - "Never commit GGUF/model weights, API keys, personal data, runtime logs or local backups."
+  - "For every runtime change record date, source, exact command, test result and rollback."
+  - "Treat all ports and paths above as historical until checked on the device."
