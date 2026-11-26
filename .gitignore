@@ -7,19 +7,23 @@
 secrets.yaml
 secrets.yml
 credentials.json
+**/secrets.yaml
+**/secrets.yml
 
-# Local model weights and runtime artifacts
+# Model weights and large binary artifacts only.
+# Keep model manifests, launch configs, chat templates and scripts under version control.
 *.gguf
 *.ggml
-*.bin
 *.safetensors
 *.onnx
 *.pt
 *.pth
 *.model
-models/
+*.bin
+models/weights/
+**/models/weights/
 
-# Personal data, snapshots, backups and logs
+# Personal data, snapshots, backups and runtime logs
 backups/
 **/backups/
 logs/
