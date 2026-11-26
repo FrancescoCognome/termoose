@@ -77,12 +77,12 @@ Brave Search e Tavily sono provider API remoti pianificati, non server locali: n
 Da eseguire in Termux prima di avviare o spostare servizi (non eseguita durante la stesura di questo documento):
 
 ```bash
-printf '%s\\n' '=== TCP listening ==='
+printf '%s\n' '=== TCP listening ==='
 ss -ltnp
-printf '%s\\n' '=== UDP listening ==='
+printf '%s\n' '=== UDP listening ==='
 ss -lunp
-printf '%s\\n' '=== Known Termoose ports ==='
-ss -ltnp 2>/dev/null | grep -E ':(5354|808[0-9]|809[0-9])\\b' || true
+printf '%s\n' '=== Known Termoose ports ==='
+ss -ltnp 2>/dev/null | grep -E ':(5354|808[0-9]|809[0-9])\b' || true
 ```
 
 Dopo l'inventario, confrontare ogni listener con il registro e aggiornare lo stato senza dedurre che un endpoint sia funzionale dalla sola presenza della socket.
