@@ -48,8 +48,10 @@ def _validate_loopback_endpoint(endpoint: str) -> str:
         pass
     if not is_loopback or parsed.username or parsed.password or parsed.query or parsed.fragment:
         raise ValueError("d1 endpoint must use loopback without credentials, query or fragment")
-    if parsed.path not in ("", "/v1/systemone"):
+    if parsed.path not in ("", "/", "/v1/systemone"):
         raise ValueError("d1 endpoint path must be /v1/systemone")
+    if parsed.path in ("", "/"):
+        return endpoint.rstrip("/") + "/v1/systemone"
     return endpoint.rstrip("/")
 
 
@@ -62,8 +64,8 @@ class D1Classifier:
         timeout: float = DEFAULT_TIMEOUT_SECONDS,
         opener: Callable[..., Any] = urllib.request.urlopen,
     ) -> None:
-        if timeout <= 0:
-            raise ValueError("timeout must be positive")
+        if not math.isfinite(timeout) or timeout <= 0:
+            raise ValueError("timeout must be a finite positive number")
         self.endpoint = _validate_loopback_endpoint(endpoint)
         self.timeout = timeout
         self._opener = opener
@@ -99,7 +101,7 @@ class D1Classifier:
                 raise ClassifierError("d1 response exceeds configured limit")
         except ClassifierError:
             raise
-        except (urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
+        except Exception as exc:
             raise ClassifierError("d1 classifier request failed") from exc
         finally:
             if response is not None:
