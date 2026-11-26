@@ -4,6 +4,12 @@ schema_version: 2
 baseline_date: "2026-11-26"
 
 repositories:
+  - name: "Gitea"
+    role: "Future self-hosted Git forge for repository migration"
+    upstream: "https://github.com/go-gitea/gitea"
+    status: "planned_hosting_migration"
+    integration: "The project intends to migrate the GitHub repository to Gitea hosted on Disroot while preserving Git history. No migration has been performed."
+
   - name: "Goose"
     role: "Primary operational agent and tool execution runtime"
     upstream: "https://github.com/block/goose"
@@ -157,6 +163,15 @@ repositories:
     pin_status: "choose one runtime only after model and Android compatibility tests"
 
 services_and_protocols:
+  - name: "GitHub"
+    role: "Current Git remote and source hosting"
+    status: "current_repository_host"
+    upstream: "https://github.com"
+
+  - name: "Disroot"
+    role: "Planned hosting provider for the future Gitea instance"
+    status: "planned"
+    upstream: "https://disroot.org"
   - name: "Hugging Face Hub"
     role: "Model and dataset distribution"
     status: "model_source_platform"
