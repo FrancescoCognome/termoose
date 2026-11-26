@@ -159,17 +159,49 @@ models:
     note: "Fork present historically; no finalized launcher in latest memory."
 
   qwen35_08b_termsearch:
-    display_name: "Qwen 3.5 0.8B"
-    role: "TermSearch evidence synthesis"
-    status: "selected_unverified"
+    display_name: "Qwen3.5-0.8B"
+    role: "TermSearch evidence extraction, comparison and synthesis"
+    status: "historically_running_local_server_unverified_today"
     server:
       host: "127.0.0.1"
+      port: 8093
+      alias: "termsearch-qwen35"
+      binary: "~/llama.cpp/build/bin/llama-server"
+      model_file: "~/models/termsearch/Qwen3.5-0.8B-Q4_0.gguf"
+      quantization: "Q4_0"
+      backend: "OpenCL GPU"
+      gpu_layers: 99
+      context_tokens: 8192
+      reasoning: "on"
+      reasoning_format: "deepseek"
+      reasoning_budget: 1536
+      request_min_max_tokens: 3072
+      chat_template_kwargs:
+        enable_thinking: true
+      note: "Historical local test on 2026-11-25. Earlier test used reasoning_budget 512/max_tokens 1024; later user setting was 1536/3072. /health returned status ok. Do not infer the current process is still running."
+
+  ailo_v2_termsearch:
+    display_name: "AILO-152M-v2-ITA"
+    role: "Italian query formulation and Quick-mode support"
+    status: "planned_not_installed_as_of_2026-11-25"
+    source: "https://huggingface.co/xxrickyxx/Ailo152m-v2-ita"
+    quantization: "Q4_K_M"
+    size_mb_reported: 102
+    context_tokens_reported: 512
+    server:
       port: null
-      model_file: "exact GGUF repository and filename not yet associated"
-      quantization: "to verify"
-      backend: "llama.cpp candidate"
-      context_tokens: null
-      note: "Architecture choice recorded 2026-11-20; do not infer a port, quantization, context or model file."
+      note: "No local endpoint, path or launcher was recorded."
+
+  obsessive_17b_termsearch:
+    display_name: "Obsessive-1.7B"
+    role: "English factual research specialist"
+    status: "planned_not_installed_as_of_2026-11-25"
+    source: "https://huggingface.co/banyohavlusu23/Obsessive-1.7B-GGUF"
+    quantization: "Q4_K_M"
+    size_gb_reported: 1.1
+    server:
+      port: null
+      note: "No local endpoint, path or launcher was recorded; --jinja and temperature 0 were proposed."
 
 planned_models:
   - "Rizzo-PII"
