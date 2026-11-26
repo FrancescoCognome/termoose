@@ -1,21 +1,24 @@
 # Router Goose
 
-**Stato:** nucleo iniziale di policy implementato; server HTTP e adapter non ancora migrati.
+**Stato:** moduli di policy e validazione iniziali implementati e testati offline; server HTTP e adapter Goose non ancora migrati.
 
 ## Moduli presenti
 
-- `policy.py`: filtro fail-closed delle tool definitions e rilevamento euristico di comandi distruttivi negli argomenti OpenAI-style. È puro, senza I/O e senza dipendenze esterne.
+- `policy.py`: filtro fail-closed delle tool definitions e rilevamento euristico di comandi distruttivi.
+- `approvals.py`: challenge monouso, a scadenza, legata all'hash esatto del comando e allo scope/conversazione. Non interpreta conferme in linguaggio naturale.
+- `request.py`: lettura JSON con limite byte, Content-Length obbligatorio e validazione minima della richiesta Chat Completions; conserva i campi sconosciuti per compatibilità.
+
+Tutti i moduli sono senza dipendenze esterne e non avviano processi o effettuano I/O di rete.
 
 ## Confini attuali
 
-Il modulo non esegue comandi, non autentica chiamanti e non è una sandbox. Non è ancora collegato al server/router storico. Il chiamante dovrà applicare il filtro prima di inoltrare richieste e bloccare i tool call pericolosi sia nel percorso non-streaming sia nello streaming.
+I moduli non sono ancora collegati al server/router storico. Il registro approvazioni è in memoria e non è persistente; un futuro adapter fidato dovrà associare il token alla conferma esplicita dell'utente e consumarlo solo per la stessa conversazione e lo stesso comando. La policy distruttiva è euristica, non un parser completo della shell né una sandbox.
 
 ## Gaps da chiudere prima della promozione
 
-- guardia distruttiva uniforme per JSON e SSE;
-- consenso legato a comando, conversazione e singola esecuzione;
+- integrare i moduli nel relay HTTP e applicare la guardia sia a JSON sia a SSE;
+- definire il trasporto sicuro della challenge di approvazione nel flusso Goose;
 - autenticazione locale o altra difesa dal chiamante non autorizzato;
-- limite massimo del body HTTP e validazione del payload;
 - serializzazione esplicita dell'esecuzione cloud e lifecycle processi controllato;
 - logging minimizzato, redazione e retention;
 - adapter OpenAI Chat Completions compatibile con Goose, inclusi tool calls e streaming.
