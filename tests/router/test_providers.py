@@ -38,6 +38,17 @@ class FakeResponse:
         self.closed = True
 
 
+class FakeClock:
+    def __init__(self) -> None:
+        self.now = 100.0
+
+    def __call__(self) -> float:
+        return self.now
+
+    def sleep(self, seconds: float) -> None:
+        self.now += seconds
+
+
 class ProviderTests(unittest.TestCase):
     def test_local_and_https_endpoints_are_validated(self) -> None:
         self.assertEqual(
@@ -141,6 +152,40 @@ class ProviderTests(unittest.TestCase):
         self.assertEqual(events[1][0], "GET")
         self.assertEqual(events[2][0], "POST")
         self.assertFalse(manager.ensure("unknown"))
+
+    def test_groq_dispatcher_retries_429_and_updates_token_budget(self) -> None:
+        clock = FakeClock()
+        calls = []
+
+        def opener(request, timeout):
+            calls.append(request)
+            if len(calls) == 1:
+                raise urllib.error.HTTPError(
+                    request.full_url,
+                    429,
+                    "rate limited",
+                    Headers({"Content-Type": "application/json", "Retry-After": "0.2"}),
+                    io.BytesIO(b'{"error":{"message":"rate limited"}}'),
+                )
+            return FakeResponse(
+                b'{"choices":[{"message":{"role":"assistant","content":"ok"},"finish_reason":"stop"}]}',
+                200,
+                {"Content-Type": "application/json", "X-RateLimit-Remaining-Tokens": "7000"},
+            )
+
+        dispatcher = GroqChatDispatcher(
+            lambda: "test-key",
+            opener=opener,
+            tpm_limit=8000,
+            retry_count=2,
+            clock=clock,
+            sleeper=clock.sleep,
+        )
+        result = dispatcher({"model": "gpt-test", "max_tokens": 10, "messages": [{"role": "user", "content": "hi"}]})
+        self.assertEqual(result.status, 200)
+        self.assertEqual(len(calls), 2)
+        self.assertGreater(clock.now, 100.0)
+        self.assertEqual(dispatcher.budget._remaining, 7000.0)
 
     def test_groq_dispatcher_requires_key(self) -> None:
         dispatcher = GroqChatDispatcher(lambda: None, opener=lambda *_args, **_kwargs: None)
