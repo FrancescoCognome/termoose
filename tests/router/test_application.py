@@ -7,6 +7,14 @@ from apps.router.application import RouterRuntimeConfig, build_application
 from apps.router.providers import GroqChatDispatcher
 
 
+class HealthResponse:
+    def getcode(self):
+        return 200
+
+    def close(self):
+        pass
+
+
 class ApplicationCompositionTests(unittest.TestCase):
     def test_builds_loopback_http_application_without_starting_it(self) -> None:
         app = build_application(RouterRuntimeConfig(port=0), opener=lambda *_args, **_kwargs: None)
@@ -45,7 +53,7 @@ class ApplicationCompositionTests(unittest.TestCase):
         )
         app = build_application(
             RouterRuntimeConfig(port=0, process_specs={"coding": spec}),
-            opener=lambda *_args, **_kwargs: None,
+            opener=lambda *_args, **_kwargs: HealthResponse(),
             health_check=lambda _url: True,
         )
         try:
