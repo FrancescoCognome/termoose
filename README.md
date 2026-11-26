@@ -35,6 +35,7 @@ The curated baseline is in [docs/](docs/):
 - [Router patch history](docs/ROUTER_PATCH_HISTORY.md)
 - [Reconstruction status and open gaps](docs/RECONSTRUCTION_STATUS.md)
 - [Model catalogue and launch settings](docs/MODELS.md)
+- [Model source register](docs/MODEL_SOURCES.md)
 - [config/models.yaml](config/models.yaml) — machine-readable model/runtime inventory
 - [deps/external-projects.yaml](deps/external-projects.yaml) — machine-readable external dependency register
 - [External dependency inventory](docs/DEPENDENCIES.md) — roles, status and provenance
