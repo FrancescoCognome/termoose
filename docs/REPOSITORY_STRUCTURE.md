@@ -89,11 +89,11 @@ Le directory sono confini organizzativi, non una richiesta di creare subito un p
 1. Approvare la struttura e le regole (questa tranche).
 2. Inventariare sorgenti locali e archiviate; distinguere codice attivo, storico e non verificato.
 3. Definire i contratti minimi e i test di compatibilità prima di migrare i componenti.
-4. Migrare router e agenda in `apps/` solo dopo confronto con gli artefatti Termux, revisione e test di regressione.
+4. Il router ha ora un'implementazione mantenuta in `apps/router/` con adapter HTTP e composition root; completare i ProcessSpec specifici del dispositivo e la verifica Goose prima di qualunque promozione. L'agenda resta da migrare dopo confronto con gli artefatti Termux, revisione e test di regressione.
 5. Aggiungere adapter e profili di configurazione per Goose, TermSearch e Android.
 6. Implementare deployment Termux con install/update/health/rollback.
 7. Ampliare CI con test specifici per ogni componente e controlli sugli artefatti.
 
 ## Stato iniziale
 
-Il router ha ora moduli mantenuti e testati offline in `apps/router/` per policy strumenti/comandi, challenge di approvazione, parsing/validazione request e ispezione preventiva SSE; include ora un boundary HTTP basato su dispatcher iniettato, ma non il dispatcher operativo né la selezione dei backend. Il server e l'agenda storici restano snapshot in `archive/recovered-2026-11-22/`; TermSearch resta un repository esterno con checkout locale separato. Le directory target non implicano che i componenti siano già stati migrati o installati. I contratti in `packages/contracts/v1/` sono proposte versionate; il mapping a producer e consumer reali deve essere dimostrato da adapter e test.
+Il router mantenuto in `apps/router/` comprende ora HTTP adapter, composition root, dispatcher request-level, planner, client d1, trasporti OpenAI-compatible locali/Groq, budget TPM, supervisor subprocess e policy/guardie request-response. CI verifica i moduli e un flusso HTTP end-to-end su loopback con servizi simulati. Restano da fornire ProcessSpec reali per Termux, verificare la compatibilità con Goose installato e preparare deployment/rollback; nessun processo o file del telefono è stato modificato. L'agenda resta uno snapshot storico in `archive/recovered-2026-11-22/`; TermSearch resta un repository esterno con checkout locale separato. Le directory target non implicano che tutti i componenti siano già installati. I contratti in `packages/contracts/v1/` sono proposte versionate; il mapping a producer e consumer reali deve essere dimostrato da adapter e test.
