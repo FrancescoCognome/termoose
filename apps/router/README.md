@@ -13,7 +13,8 @@
 - `routing.py`: planner puro che riproduce le regole osservate per richieste agentiche, delega cloud, utility, sticky window e routing classificato.
 - `classifier.py`: client HTTP locale per d1-omni-600M, con payload systemone, timeout, cap risposta e validazione rigorosa di intent/confidence.
 - `dispatcher.py`: composition root request-level che collega classifier, planner, dieta tool, prompt agenda/cloud e interfacce backend iniettate.
-- `providers.py`: client OpenAI-compatible con limiti e timeout, manager per i tre backend locali storici e wrapper Groq; credenziali e avvio processi sono callback iniettate.
+- `providers.py`: client OpenAI-compatible con limiti e timeout, manager per i tre backend locali storici e wrapper Groq con budget TPM; credenziali e avvio processi sono callback iniettate.
+- `processes.py`: supervisor subprocess con argv (mai shell), readiness HTTP, avvio/stop dei soli processi posseduti e rifiuto fail-closed se un altro backend noto è attivo ma non gestito.
 
 Tutti i moduli sono senza dipendenze esterne e non avviano processi o effettuano I/O di rete.
 
