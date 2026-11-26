@@ -9,6 +9,7 @@
 | [Goose](https://github.com/block/goose) | Repository/runtime | Agente operativo e tool execution | Installazione Termux riportata, versione storica 1.6.0 |
 | [llama.cpp](https://github.com/ggml-org/llama.cpp) | Repository/runtime | Inferenza GGUF e server OpenAI-compatible | Checkout Termux riportato; commit esatto da verificare |
 | [Mindwtr](https://mindwtr.app/) | App Android | GTD, task e progetti | Integrazione snapshot testata |
+| [TermSearch](https://github.com/DioNanos/termsearch) | Sottoprogetto Node.js/Express | Motore web search e AI summary | Checkout locale riportato ~/termsearch, v0.3.16, Apache-2.0; upstream pin e commit locale da distinguere |
 | [rclone](https://github.com/rclone/rclone) | Repository/CLI | Sync WebDAV con Nextcloud | Installazione e uso riportati |
 | [Nextcloud](https://github.com/nextcloud/server) | Servizio | Hosting WebDAV dello snapshot Mindwtr | Sync riportata; versione non registrata |
 | [Termux:API](https://github.com/termux/termux-api) | Android app + package | Accesso alle API Android da Termux | Presente storicamente; permessi/versioni da verificare |
@@ -26,15 +27,14 @@ I repository Hugging Face citati nelle conversazioni sono elencati separatamente
 
 ## Sottoprogetto TermSearch
 
-TermSearch è un **sottoprogetto di Termoose**. La sua implementazione è separata dal router operativo Goose, ma appartiene alla stessa architettura e può condividere servizi locali.
+TermSearch è un **sottoprogetto di Termoose**. Repository: [DioNanos/termsearch](https://github.com/DioNanos/termsearch), versione 0.3.16, Apache-2.0, Node.js >=18, Express come unica dipendenza npm diretta. Il codice contiene già provider multipli, Brave, SearXNG, client OpenAI-compatible e orchestratore AI a due fasi. La parte Termoose (d1, AILO, Obsessive, Qwen e Quick/Balanced/Deep) è da integrare nel progetto esistente.
 
-- Repository TermSearch: **URL da associare**. Le fonti fornite non contengono il link e le ricerche restituiscono più repository omonimi; non è sicuro scegliere un risultato per nome.
-- Runtime aggregatore: Node.js.
-- Modello di sintesi scelto: Qwen 3.5 0.8B (quantizzazione e file GGUF esatti da fissare verificando la fonte del modello).
-- AILO-152M-Events-IT: componente candidato per classificazione/espansione query in italiano.
-- Tavily: provider già configurato in PocketPal, ma la configurazione va integrata esplicitamente in TermSearch.
-- Brave Search, DuckDuckGo e SearXNG: backend opzionali valutati, non dipendenze obbligatorie.
-- Requisito centrale: conservare URL, snippet, data e provenienza per ogni evidenza, anche dopo deduplicazione e sintesi.
+- Qwen3.5-0.8B Q4_0: endpoint locale storico 127.0.0.1:8093, contesto 8192, GPU offload 99, reasoning attivo; dettagli in docs/WEB_SEARCH.md.
+- AILO-152M-v2-ITA e Obsessive-1.7B erano ancora da scaricare/installare nella verifica del 25 novembre.
+- Tavily era configurato in PocketPal, ma non compare tra i provider del codice TermSearch v0.3.16.
+- Brave e SearXNG sono già supportati nel repository; DuckDuckGo, Wikipedia, Startpage, Qwant, Ecosia, GitHub API, Yandex, Ahmia e Marginalia sono provider già presenti.
+- SQLite e JSONL sono opzioni di persistenza discusse, non dipendenze attuali.
+- Requisito: conservare URL, snippet, data, provider e provenienza per ogni evidenza anche dopo deduplicazione e sintesi.
 
 ## Hosting e migrazione Git
 
