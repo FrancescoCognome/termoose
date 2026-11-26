@@ -11,11 +11,23 @@ models:
     status: "historical_model_source_reference"
     notes: "A separate AILO v2 Italian repository was used in the PocketPal web-search discussion; do not conflate the two checkpoints."
 
-  - model: "AILO v2 Italian"
-    role: "PocketPal chat-template and web-search experiment"
+  - model: "AILO-152M-v2-ITA"
+    role: "TermSearch Italian query formulation and Quick-mode support"
     repository: "https://huggingface.co/xxrickyxx/Ailo152m-v2-ita"
-    status: "user_supplied_reference"
-    notes: "Model identity and context settings must be checked before using it as the event extractor."
+    status: "planned_not_installed_as_of_2026-11-25"
+    quantization_reported: "Q4_K_M"
+    size_reported: "about 102 MB"
+    context_tokens_reported: 512
+    notes: "Distinct from AILO-152M-Events-IT. Intended for TermSearch Italian query handling; no endpoint or launcher was recorded."
+
+  - model: "Obsessive-1.7B"
+    role: "TermSearch English factual research specialist"
+    repository: "https://huggingface.co/banyohavlusu23/Obsessive-1.7B-GGUF"
+    status: "planned_not_installed_as_of_2026-11-25"
+    quantization_reported: "Q4_K_M"
+    size_reported: "about 1.1 GB"
+    runtime_notes: "llama.cpp with --jinja; temperature 0 was proposed"
+    notes: "English-only fine-tune according to the model discussion; no local path, port, endpoint or installation test recorded."
 
   - model: "LiquidAI d1-omni-600M"
     role: "Intent classification and routing"
@@ -95,11 +107,13 @@ models:
     quantization_reported: "Q4_K_M"
     alternative_repository: "https://huggingface.co/IndexTeam/Index-Translate-9B"
 
-  - model: "Qwen 3.5 0.8B"
-    role: "TermSearch synthesis"
+  - model: "Qwen3.5-0.8B"
+    role: "TermSearch evidence extraction, comparison and synthesis"
     repository: null
-    status: "selected_repository_not_identified"
-    notes: "The model choice is recorded in the 2026-11-20 TermSearch discussion. Do not substitute Qwen3-0.6B or another Qwen checkpoint."
+    status: "selected_and_locally_tested_checkpoint_source_unresolved"
+    quantization_reported: "Q4_0"
+    filename_reported: "Qwen3.5-0.8B-Q4_0.gguf"
+    notes: "Local file reported at ~/models/termsearch/Qwen3.5-0.8B-Q4_0.gguf. Exact Hugging Face repository is not recorded. Do not substitute Qwen3-0.6B or another Qwen checkpoint."
 
   - model: "Embedding Gemma 2"
     role: "Embeddings and semantic memory"
