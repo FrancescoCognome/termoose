@@ -1,41 +1,192 @@
-# External projects used or referenced by Termoose.
+# External projects, services and runtimes used or evaluated by Termoose.
 # Pin exact tags/commits only after checking the live Termux installation.
-schema_version: 1
-baseline_date: "2026-11-22"
+schema_version: 2
+baseline_date: "2026-11-26"
+
 repositories:
   - name: "Goose"
-    role: "Agent runtime and tool execution"
+    role: "Primary operational agent and tool execution runtime"
     upstream: "https://github.com/block/goose"
-    integration: "Installed in Termux; Termoose-specific provider profiles and wrappers live in this repository."
+    status: "adopted_historical_installation"
+    integration: "Installed in Termux (historical version 1.6.0). Termoose-specific router profiles, wrappers, prompts and guards stay in this repository."
     pin: null
     pin_status: "verify installed version and source"
+
   - name: "llama.cpp"
     role: "Local GGUF inference and OpenAI-compatible model servers"
     upstream: "https://github.com/ggml-org/llama.cpp"
-    integration: "External checkout at ~/llama.cpp; historical build b12212, branch fix-eot-order."
+    status: "adopted_historical_installation"
+    integration: "External checkout at ~/llama.cpp; historical build b12212, branch fix-eot-order. Keep model weights outside Git."
     pin: null
     pin_status: "record exact commit from live checkout"
+
   - name: "llama.cpp-spark"
     role: "Experimental backend fork for Spark-X"
     upstream: null
-    integration: "Historical local checkout at ~/llama.cpp-spark."
+    status: "historical_local_checkout"
+    integration: "Historical local checkout at ~/llama.cpp-spark. Its remote URL and exact fork identity are not present in the inspected sources."
     pin: null
-    pin_status: "discover remote URL and commit; do not assume upstream"
-  - name: "Mindwtr"
-    role: "Android GTD task/project application"
-    upstream: "https://mindwtr.app/"
-    integration: "Mobile app syncs snapshot data.json via WebDAV/Nextcloud; Termux adapter/scripts belong in Termoose. Mobile app does not expose its desktop MCP server directly."
+    pin_status: "recover remote URL and commit; do not infer upstream"
+
+  - name: "TermSearch"
+    role: "Termoose web-search subproject: hybrid search aggregation, source-preserving evidence dossier and synthesis"
+    upstream: null
+    status: "identified_subproject_repository_url_unresolved"
+    integration: "Termoose subproject, not a separate architectural product. Decisions recorded in docs/WEB_SEARCH.md: hybrid mode, balanced priority, AILO-assisted query handling, web search providers and Qwen 3.5 0.8B synthesis."
     pin: null
-    pin_status: "application version and data schema version to verify"
+    pin_status: "associate the correct repository URL; multiple unrelated GitHub repositories share this name"
+
   - name: "rclone"
     role: "WebDAV/Nextcloud sync access for Mindwtr snapshot"
     upstream: "https://github.com/rclone/rclone"
-    integration: "External Termux package; remote config and credentials remain outside Git."
+    status: "adopted_historical_installation"
+    integration: "External Termux package. Remote configuration and credentials remain outside Git."
     pin: null
     pin_status: "verify installed version and remote configuration"
-  - name: "Nextcloud"
-    role: "Remote WebDAV storage for Mindwtr sync"
-    upstream: "https://github.com/nextcloud/server"
-    integration: "External service; do not store account URL secrets, app passwords, snapshots or personal data in this repository."
+
+  - name: "Mindwtr"
+    role: "Android GTD task/project application"
+    upstream: "https://mindwtr.app/"
+    status: "adopted"
+    integration: "Mobile app syncs data.json snapshot via WebDAV/Nextcloud. Termoose adapter/scripts own the integration; mobile app does not expose the desktop MCP server directly."
     pin: null
-    pin_status: "server version and deployment details intentionally not recorded"
+    pin_status: "verify app version and snapshot schema"
+
+  - name: "Nextcloud"
+    role: "Remote WebDAV storage for Mindwtr synchronization"
+    upstream: "https://github.com/nextcloud/server"
+    status: "adopted_service"
+    integration: "External service. Never store account URLs containing secrets, app passwords, snapshots or personal data in this repository."
+    pin: null
+    pin_status: "server version and deployment intentionally not recorded"
+
+  - name: "Termux:API"
+    role: "Android device integration from Termux"
+    upstream: "https://github.com/termux/termux-api"
+    status: "adopted_historical_installation"
+    integration: "Termux package plus companion Android app; exact commands/permissions must be checked on device."
+    pin: null
+    pin_status: "verify package and companion app versions"
+
+  - name: "Android Platform Tools (ADB)"
+    role: "Fallback bridge for Android shell/content-provider operations"
+    upstream: "https://developer.android.com/tools/adb"
+    status: "adopted_historical_installation"
+    integration: "ADB was available in Termux and used as a fallback for calendar access. Device/offline timing issues were observed."
+    pin: null
+    pin_status: "verify binary version and current device authorization"
+
+  - name: "Shevery / Shizuku compatibility layer"
+    role: "Privileged Android API bridge used with rish"
+    upstream: null
+    status: "adopted_historical_but_repository_unresolved"
+    integration: "Project memory reports Shevery (package com.hamondev.shevery) instead of upstream Shizuku, with rish preferred over ADB. Repository URL not present in inspected sources."
+    pin: null
+    pin_status: "recover exact Shevery fork URL/version and verify permission flow"
+
+  - name: "Groq API"
+    role: "Remote coordinator model provider for Goose"
+    upstream: "https://console.groq.com/docs"
+    status: "adopted_historical_provider"
+    integration: "Historical Goose lead model: openai/gpt-oss-120b. API credentials must remain in external secret storage. Historical ZDR statement requires current policy verification."
+    pin: null
+    pin_status: "verify current model availability, limits and retention policy"
+
+  - name: "Tavily"
+    role: "Web search API provider"
+    upstream: "https://docs.tavily.com/"
+    status: "configured_in_pocketpal_historical"
+    integration: "Project conversation reports Tavily configured in PocketPal. TermSearch integration is a separate implementation task; do not assume the PocketPal key/config is reusable by Termoose."
+    pin: null
+    pin_status: "verify API account, key storage and current API contract"
+
+  - name: "PocketPal AI"
+    role: "Android local-model client used for model/API experiments"
+    upstream: "https://github.com/a-ghorbani/pocketpal-ai"
+    status: "external_client_evaluated"
+    integration: "Tavily configuration was reported in the app. PocketPal is not the Termoose orchestrator."
+    pin: null
+    pin_status: "verify exact app source/version if integration is pursued"
+
+  - name: "Freebuff2API"
+    role: "Alternative OpenAI-compatible gateway for Freebuff free-tier models"
+    upstream: "https://github.com/Quorinex/Freebuff2API"
+    status: "evaluated_not_adopted"
+    integration: "Alternative gateway discussed; not established as an active Termoose dependency."
+
+  - name: "freebuff-9router"
+    role: "Alternative Freebuff/Codebuff adapter and 9router integration"
+    upstream: "https://github.com/0xgetz/freebuff-9router"
+    status: "evaluated_not_adopted"
+    integration: "Discussed as a candidate. Do not treat as deployed or as a current provider."
+
+  - name: "timestral.cpp"
+    role: "Separate inference/runtime implementation for Timestral-209M forecasting"
+    upstream: null
+    status: "planned_runtime"
+    integration: "Project memory says Timestral-209M requires a separate timestral.cpp runtime. Exact repository URL is not retained in inspected sources."
+    pin: null
+    pin_status: "identify the intended upstream before implementation"
+
+  - name: "Transformers / ONNX Runtime"
+    role: "Candidate runtime stack for Rizzo-PII if no suitable GGUF path is used"
+    upstream: "https://github.com/huggingface/transformers"
+    status: "planned_optional_runtime"
+    integration: "Historical notes describe a possible Python microservice using transformers and/or onnxruntime; no deployed PII service is confirmed."
+    pin: null
+    pin_status: "choose one runtime only after model and Android compatibility tests"
+
+services_and_protocols:
+  - name: "WebDAV"
+    role: "Mindwtr snapshot synchronization protocol"
+    status: "adopted"
+    upstream: "https://www.rfc-editor.org/rfc/rfc4918"
+
+  - name: "Brave Search API"
+    role: "Optional TermSearch search backend"
+    status: "evaluated_optional"
+    upstream: "https://api.search.brave.com/app/documentation"
+
+  - name: "DuckDuckGo"
+    role: "Optional TermSearch search source"
+    status: "evaluated_optional"
+    upstream: "https://duckduckgo.com/"
+
+  - name: "SearXNG"
+    role: "Optional self-hostable TermSearch metasearch backend"
+    status: "evaluated_optional"
+    upstream: "https://github.com/searxng/searxng"
+
+  - name: "SQLite"
+    role: "Candidate local persistence for TermSearch cache/index and Termoose state"
+    status: "candidate_not_confirmed"
+
+  - name: "Node.js"
+    role: "Runtime for the TermSearch hybrid aggregator"
+    status: "architectural_decision_runtime_required"
+    note: "Node.js aggregator was selected in the TermSearch design discussion; exact package manifest/dependencies are not yet reconstructed."
+
+  - name: "Python"
+    role: "Existing Termoose adapters, router and automation scripts"
+    status: "adopted_historical_runtime"
+
+evaluated_or_superseded:
+  - name: "Mirage"
+    role: "Unified filesystem/mount layer for agent access to local and remote data"
+    status: "evaluated_not_required_for_current_baseline"
+    note: "Earlier analysis concluded it was not needed to connect Goose to Termux/Alpine; it may be revisited for remote data sources or knowledge unification."
+
+  - name: "proot-distro / Alpine"
+    role: "Previously proposed secondary Linux environment"
+    status: "superseded"
+    note: "User later clarified that model/runtime work should remain in Termux; do not add a separate Alpine deployment by default."
+
+  - name: "LanguageTool"
+    role: "Self-hosted grammar/style service"
+    status: "evaluated_only"
+    note: "Asked about Termux self-hosting; no integration decision or deployed dependency is recorded."
+
+  - name: "Tasks.org / SayWhen"
+    role: "Android task/calendar interoperability"
+    status: "exploratory"
+    note: "Discussed separately; Mindwtr is the documented GTD integration in the current Termoose baseline."
