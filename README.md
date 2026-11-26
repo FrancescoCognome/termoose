@@ -32,6 +32,7 @@ The curated baseline is in [docs/](docs/):
 - [Vision](docs/VISION.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [Repository structure and development boundaries](docs/REPOSITORY_STRUCTURE.md)
+- [Source inventory and migration gates](docs/SOURCE_INVENTORY.md)
 - [Development workflow](docs/development/DEVELOPMENT_WORKFLOW.md)
 - [Termux deployment design](docs/deployment/TERMUX_DEPLOYMENT_DESIGN.md)
 - [Routing and Decision Engine](docs/ROUTING.md)
