@@ -56,6 +56,7 @@ Repository di riferimento: [LukasSR04/SearXNG-Termux-Android-noRoot](https://git
 
 | Componente | Ruolo | Stato |
 |---|---|---|
+| [Liara Toolkit](https://github.com/adoslabsproject-gif/Liara-toolkit) | Riferimento per agente personale locale | Studio del ciclo ReAct, tool calling vincolato GBNF, registro strumenti, consenso, MCP dinamico e memoria cifrata | Solo riferimento; non adottato né vendorizzato; licenza PolyForm Noncommercial 1.0.0 |
 | [Freebuff2API](https://github.com/Quorinex/Freebuff2API) | Gateway OpenAI-compatible alternativo | Valutato, non adottato |
 | [freebuff-9router](https://github.com/0xgetz/freebuff-9router) | Adapter Freebuff/Codebuff e 9router | Valutato, non adottato |
 | llama.cpp-spark | Fork per Spark-X | Checkout storico; URL remoto non presente |
@@ -74,6 +75,8 @@ Repository di riferimento: [LukasSR04/SearXNG-Termux-Android-noRoot](https://git
 | DuckDuckGo | Fonte di ricerca | Opzionale |
 | [LanguageTool](https://github.com/languagetool-org/languagetool) | Correzione grammaticale/stilistica | Valutato per self-hosting, non adottato |
 | [SayWhen](https://github.com/dmi3dmi3/saywhen) | Parsing linguaggio naturale → evento Android | Valutato separatamente, non integrato nell'adapter Mindwtr |
+
+- **Liara Toolkit — riferimento per tool calling e assistenza personale.** Il catalogo upstream documenta 30 strumenti integrati più strumenti MCP dinamici. Il ciclo dichiarato è ReAct fino a 5 passi, generazione vincolata da grammatica GBNF quando inizia una tool call, consenso per gli strumenti sensibili e ritorno del risultato come `<tool_response>`. Le aree utili da studiare per Termoose sono registry/catalogo degli strumenti, selezione contestuale dei tool, guardie di consenso, integrazioni Android, agenda e memoria cifrata/ricerca semantica. È una base di studio, non un'implementazione da importare alla cieca: il progetto dichiara un runtime Qwen3 personalizzato e non dimostra compatibilità diretta con il formato tool-call di Liara-EuroLLM-1.7B. **Licenza:** il codice è PolyForm Noncommercial 1.0.0; i modelli e LoRA sono proprietari e non sono concessi per redistribuzione o riuso. Non copiare codice o pesi senza verificare prima i termini applicabili.
 
 ## Elementi valutati ma non dipendenze correnti
 
