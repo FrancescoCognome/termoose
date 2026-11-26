@@ -1,0 +1,6 @@
+SHA256 (decompressed Python source): ee2d868295fad35465548b08d233fd825e3081678cc2eeee48bbdc6028176b41
+SHA256 (gzip archive): 1f12867e693810ecfbef1e6877b91f9e2c51f63525edb4ea832fba361a016bbd
+Source lines: 445
+Source size: 23,357 bytes (UTF-8)
+Static compile: python3 -m py_compile — passed
+Local helper checks: destructive-pattern examples and agenda tool-diet fixture — passed
