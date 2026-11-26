@@ -134,3 +134,9 @@ Il planner non chiama d1, non gestisce cache o shadow classification, non verifi
 È stato aggiunto `apps/router/classifier.py`, client sincrono per l'endpoint locale `http://127.0.0.1:8083/v1/systemone`. Mantiene il payload osservato nel router storico (testo utente troncato a 600 caratteri, domanda choice e catalogo intent), timeout predefinito 120 secondi, risposta massima 64 KiB e validazione di choice/probabilità finita in [0,1]. L'endpoint è vincolato a loopback e non accetta credenziali/query/fragment.
 
 I test usano un opener simulato: non contattano il d1 reale e non attestano disponibilità del servizio sul telefono. Il client non è ancora collegato al planner o al dispatcher.
+
+## 13. Composition root del dispatcher
+
+È stato aggiunto `apps/router/dispatcher.py`, che compone il client d1 e il planner puro con le policy e le interfacce backend/cloud. Riproduce il routing agentico, la delega cloud del main agent, la sticky window, la preparazione JSON ActionPlan per agenda, i limiti token utility, la dieta coding e la restrizione al solo shell per intenti agenda/matematica con confidenza almeno 0,7. Le chiamate ai backend locali sono serializzate da un lock; il cloud dispatcher è iniettato separatamente.
+
+Il dispatcher non avvia né arresta modelli, non esegue health check autonomi, non implementa il trasporto HTTP verso llama-server/Groq e non verifica gli effetti dei tool. Le interfacce `LocalBackendManager` e `CloudDispatcher` devono ricevere implementazioni concrete. La readiness d1 è un callback opzionale. I test usano classifier e backend finti, senza rete o processi.

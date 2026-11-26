@@ -1,0 +1,245 @@
+"""Composition layer for d1 routing, local backends and optional cloud delegation.
+
+The backend lifecycle and provider transports are injected. This module owns
+request-level orchestration but never starts a process or performs network I/O
+except through the injected classifier/backend/cloud interfaces.
+"""
+from __future__ import annotations
+
+import copy
+import datetime as dt
+import json
+import threading
+import time
+from typing import Any, Callable, Protocol
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+from .classifier import ClassifierError, ClassifierResult, D1Classifier
+from .http import UpstreamResponse
+from .policy import apply_tool_policy
+from .routing import (
+    AGENT_ROUTE,
+    CLOUD_ROUTE,
+    last_user_text,
+    plan_route,
+)
+
+
+CODING_ALLOWED_TOOLS = frozenset({"developer__shell", "developer__text_editor"})
+INTENT_ONLY_SHELL = frozenset({"developer__shell"})
+INTENT_TOOL_RESTRICTIONS = {
+    "agenda": INTENT_ONLY_SHELL,
+    "matematica": INTENT_ONLY_SHELL,
+}
+TASK_INTENT_THRESHOLD = 0.7
+CLOUD_ALLOWED_TOOLS = frozenset({"dynamic_task__create_task", "subagent__execute_task"})
+CLOUD_MODEL = "openai/gpt-oss-120b"
+
+CLOUD_SYSTEM_PROMPT = (
+    "Sei l'interlocutore principale dell'utente in un sistema agentico che gira su un telefono Android (Termux). "
+    "Non esegui direttamente comandi: per qualsiasi operazione su file, shell o sistema delega a un subagente, "
+    "in due passi: prima crea il compito con dynamic_task__create_task (istruzioni precise e complete: percorsi, "
+    "comandi attesi, formato del risultato; per conteggi e calcoli chiedi di usare un comando come wc -l), "
+    "poi eseguilo con subagent__execute_task passando l'id restituito (non inventare mai gli id). "
+    "Per calendario e compiti Mindwtr i subagenti hanno il comando agenda: agenda cal [giorni], agenda free [giorni], "
+    "agenda tasks, agenda task find|add|done|update (opzioni --status inbox|next|waiting|someday|done, --due AAAA-MM-GG, "
+    "--est minuti, --priority low|medium|high|urgent, --project nome, --focus), agenda add \"titolo\" \"AAAA-MM-GG HH:MM\" [minuti]. "
+    "Indica ai subagenti il comando esatto da eseguire, e dopo ogni scrittura fai rileggere il risultato (agenda tasks o agenda cal) "
+    "per verificarlo. Non chiedere mai di modificare a mano i file di Mindwtr. "
+    "Quando ricevi l'esito, ricontrolla numeri ed elenchi (per esempio conta tu gli elementi di un elenco): "
+    "se non coincidono, fai rieseguire il compito. Usa sempre execution_mode sequential e un compito alla volta, perché l'esecutore locale è uno solo. "
+    "Per un conteggio chiedi solo il numero (wc -l); se serve un elenco lungo, accetta le prime 40 righe più il totale e dillo all'utente. "
+    "Riferisci poi all'utente in italiano, in modo breve e fedele."
+)
+
+
+class LocalBackendManager(Protocol):
+    def ensure(self, route: str) -> bool:
+        """Ensure the selected local backend is ready."""
+
+    def dispatch(self, route: str, payload: dict[str, Any]) -> UpstreamResponse:
+        """Send a Chat Completions request to the selected local backend."""
+
+
+CloudDispatcher = Callable[[dict[str, Any]], UpstreamResponse]
+
+
+def _error(status: int, code: str, message: str) -> UpstreamResponse:
+    return UpstreamResponse(
+        status,
+        {"Content-Type": "application/json"},
+        json.dumps(
+            {"error": {"message": message, "type": "termoose_dispatch_error", "code": code}},
+            ensure_ascii=False,
+        ).encode("utf-8"),
+    )
+
+
+class RouterDispatcher:
+    """Request-level composition root for the audited routing behavior."""
+
+    def __init__(
+        self,
+        classifier: D1Classifier,
+        backends: LocalBackendManager,
+        *,
+        cloud_enabled: bool = False,
+        cloud_dispatcher: CloudDispatcher | None = None,
+        cloud_model: str = CLOUD_MODEL,
+        ensure_classifier: Callable[[], bool] | None = None,
+        clock: Callable[[], float] = time.time,
+    ) -> None:
+        self.classifier = classifier
+        self.backends = backends
+        self.cloud_enabled = cloud_enabled
+        self.cloud_dispatcher = cloud_dispatcher
+        self.cloud_model = cloud_model
+        self.ensure_classifier = ensure_classifier
+        self.clock = clock
+        self._last_agent_at: float | None = None
+        self._state_lock = threading.Lock()
+        self._local_lock = threading.Lock()
+        self._intent_cache: dict[str, ClassifierResult] = {}
+        self._intent_lock = threading.Lock()
+
+    def _classify(self, text: str) -> ClassifierResult | None:
+        try:
+            if self.ensure_classifier is not None and not self.ensure_classifier():
+                return None
+            return self.classifier.classify(text)
+        except Exception:
+            return None
+
+    def _classify_task_intent(self, text: str) -> ClassifierResult | None:
+        key = text.strip()[:300]
+        with self._intent_lock:
+            cached = self._intent_cache.get(key)
+        if cached is not None:
+            return cached
+        result = self._classify(text)
+        if result is not None:
+            with self._intent_lock:
+                if len(self._intent_cache) > 200:
+                    self._intent_cache.clear()
+                self._intent_cache[key] = result
+        return result
+
+    @staticmethod
+    def _now_text(timestamp: float) -> str:
+        try:
+            now = dt.datetime.fromtimestamp(timestamp, ZoneInfo("Europe/Rome"))
+        except (ZoneInfoNotFoundError, OSError, OverflowError, ValueError):
+            now = dt.datetime.fromtimestamp(timestamp).astimezone()
+        weekdays = ["lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato", "domenica"]
+        return " Data e ora attuali: " + weekdays[now.weekday()] + " " + now.strftime("%Y-%m-%d %H:%M") + " (fuso Europe/Rome)."
+
+    def _prepare_cloud(self, payload: dict[str, Any], timestamp: float) -> dict[str, Any]:
+        body = copy.deepcopy(payload)
+        body["model"] = self.cloud_model
+        body["tools"] = body.get("tools") or []
+        apply_tool_policy(body, CLOUD_ALLOWED_TOOLS)
+        messages = body.get("messages") if isinstance(body.get("messages"), list) else []
+        rest = [message for message in messages if isinstance(message, dict) and message.get("role") != "system"]
+        body["messages"] = [{"role": "system", "content": CLOUD_SYSTEM_PROMPT + self._now_text(timestamp)}] + rest
+        if not body.get("max_tokens") and not body.get("max_completion_tokens"):
+            body["max_tokens"] = 2000
+        return body
+
+    def _prepare_agenda(self, payload: dict[str, Any], text: str, timestamp: float) -> dict[str, Any]:
+        body = copy.deepcopy(payload)
+        try:
+            now = dt.datetime.fromtimestamp(timestamp, ZoneInfo("Europe/Rome"))
+        except (ZoneInfoNotFoundError, OSError, OverflowError, ValueError):
+            now = dt.datetime.fromtimestamp(timestamp).astimezone()
+        prompt = (
+            "Current datetime: " + now.strftime("%A, %Y-%m-%dT%H:%M:00")
+            + "\nExisting calendar: (none provided)\n\nConversation:\n"
+            + text + "\n\nReturn the ActionPlan JSON now."
+        )
+        body["messages"] = [{"role": "user", "content": prompt}]
+        body.pop("tools", None)
+        body.pop("tool_choice", None)
+        body["response_format"] = {"type": "json_object"}
+        body["temperature"] = 0
+        existing_max_tokens = body.get("max_tokens")
+        if isinstance(existing_max_tokens, bool) or not isinstance(existing_max_tokens, int):
+            existing_max_tokens = 0
+        body["max_tokens"] = max(existing_max_tokens, 1500)
+        return body
+
+    def __call__(self, payload: dict[str, Any]) -> UpstreamResponse:
+        if not isinstance(payload, dict):
+            return _error(400, "INVALID_REQUEST", "Request body must be an object")
+        body = copy.deepcopy(payload)
+        messages = body.get("messages", [])
+        tools = body.get("tools")
+        text = last_user_text(messages)
+        now = self.clock()
+        with self._state_lock:
+            last_agent_at = self._last_agent_at
+
+        decision = plan_route(
+            messages,
+            tools,
+            cloud_enabled=self.cloud_enabled,
+            last_agent_at=last_agent_at,
+            now=now,
+        )
+        if decision.reason == "classifier_unavailable":
+            classified = self._classify(text)
+            if classified is not None:
+                decision = plan_route(
+                    messages,
+                    tools,
+                    classifier_choice=classified.choice,
+                    classifier_confidence=classified.confidence,
+                    cloud_enabled=self.cloud_enabled,
+                    last_agent_at=last_agent_at,
+                    now=now,
+                )
+
+        if decision.agentic or decision.route == CLOUD_ROUTE:
+            with self._state_lock:
+                self._last_agent_at = now
+
+        if decision.route == CLOUD_ROUTE:
+            if not self.cloud_enabled or self.cloud_dispatcher is None:
+                return _error(503, "CLOUD_UNAVAILABLE", "Cloud dispatcher is not configured")
+            return self.cloud_dispatcher(self._prepare_cloud(body, now))
+
+        if decision.route == "agenda":
+            body = self._prepare_agenda(body, text, now)
+        elif decision.route == AGENT_ROUTE and body.get("tools"):
+            intent_allowlist = None
+            if decision.agentic and not decision.main_agent:
+                task_intent = self._classify_task_intent(text)
+                if (
+                    task_intent is not None
+                    and task_intent.confidence >= TASK_INTENT_THRESHOLD
+                    and task_intent.choice in INTENT_TOOL_RESTRICTIONS
+                ):
+                    intent_allowlist = INTENT_TOOL_RESTRICTIONS[task_intent.choice]
+            apply_tool_policy(body, CODING_ALLOWED_TOOLS, intent_allowlist)
+
+        if decision.reason in {"utility_prefix", "agent_sticky_window"}:
+            body["chat_template_kwargs"] = {"enable_thinking": False}
+        if not body.get("max_tokens") and not body.get("max_completion_tokens"):
+            body["max_tokens"] = 200 if decision.utility else 2048
+
+        route = decision.route
+        with self._local_lock:
+            if not self.backends.ensure(route):
+                if route != "chat" and not decision.agentic:
+                    route = "chat"
+                    if not self.backends.ensure(route):
+                        return _error(503, "BACKEND_UNAVAILABLE", "No local backend is available")
+                    # Discard route-specific transformations (notably the agenda
+                    # ActionPlan wrapper) when falling back to the general chat backend.
+                    body = copy.deepcopy(payload)
+                    if decision.reason in {"utility_prefix", "agent_sticky_window"}:
+                        body["chat_template_kwargs"] = {"enable_thinking": False}
+                    if not body.get("max_tokens") and not body.get("max_completion_tokens"):
+                        body["max_tokens"] = 200 if decision.utility else 2048
+                else:
+                    return _error(503, "BACKEND_UNAVAILABLE", "Selected local backend is unavailable")
+            return self.backends.dispatch(route, body)
