@@ -16,7 +16,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from .classifier import ClassifierError, ClassifierResult, D1Classifier
 from .http import UpstreamResponse
-from .policy import apply_tool_policy, filter_tool_definitions
+from .policy import apply_tool_policy
 from .routing import (
     AGENT_ROUTE,
     CLOUD_ROUTE,
@@ -137,10 +137,7 @@ class RouterDispatcher:
         body = copy.deepcopy(payload)
         body["model"] = self.cloud_model
         body["tools"] = body.get("tools") or []
-        filtered = filter_tool_definitions(body["tools"], CLOUD_ALLOWED_TOOLS)
-        body["tools"] = filtered.tools
-        if not body["tools"]:
-            body["tool_choice"] = "none"
+        apply_tool_policy(body, CLOUD_ALLOWED_TOOLS)
         messages = body.get("messages") if isinstance(body.get("messages"), list) else []
         rest = [message for message in messages if isinstance(message, dict) and message.get("role") != "system"]
         body["messages"] = [{"role": "system", "content": CLOUD_SYSTEM_PROMPT + self._now_text(timestamp)}] + rest
