@@ -128,3 +128,9 @@ I test offline verificano il pass-through delle risposte sicure, il blocco dei t
 È stato aggiunto `apps/router/routing.py`, che separa la decisione di route dall'accesso ai modelli. Riproduce le regole documentate: richieste con tool e continuazioni tool sono agentiche; il main agent usa il route cloud solo quando il cloud è abilitato; gli altri task agentici usano coding; il prefisso utility e la sticky window di 300 secondi usano coding; altrimenti si usa il risultato d1 solo se la confidenza è almeno 0,35 e la route è una delle tre locali note, con fallback deterministico a chat.
 
 Il planner non chiama d1, non gestisce cache o shadow classification, non verifica lo stato dei backend e non esegue fallback per backend indisponibili. Il chiamante fornisce scelta/confidenza e timestamp; i test verificano le decisioni senza servizi o rete.
+
+## 12. Client d1 systemone
+
+È stato aggiunto `apps/router/classifier.py`, client sincrono per l'endpoint locale `http://127.0.0.1:8083/v1/systemone`. Mantiene il payload osservato nel router storico (testo utente troncato a 600 caratteri, domanda choice e catalogo intent), timeout predefinito 120 secondi, risposta massima 64 KiB e validazione di choice/probabilità finita in [0,1]. L'endpoint è vincolato a loopback e non accetta credenziali/query/fragment.
+
+I test usano un opener simulato: non contattano il d1 reale e non attestano disponibilità del servizio sul telefono. Il client non è ancora collegato al planner o al dispatcher.

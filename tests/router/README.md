@@ -9,6 +9,7 @@ La suite contiene due gruppi distinti:
 - `test_sse.py` verifica stream sicuri, tool call frammentati pericolosi, rifiuto di eventi malformati e cap dimensionale.
 - `test_http.py` verifica il boundary dispatcher/HTTP, la rimozione dei tool call distruttivi, il pass-through degli errori upstream e la sanitizzazione degli errori interni.
 - `test_routing.py` verifica le decisioni pure per classifier, richieste agentiche, delega cloud, utility e sticky window.
+- `test_classifier.py` verifica il payload systemone, parsing risposta, confidence, timeout/errori e vincolo endpoint loopback usando risposte simulate.
 
 La suite è deliberatamente offline:
 - non avvia il server HTTP;
