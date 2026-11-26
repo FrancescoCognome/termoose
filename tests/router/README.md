@@ -15,8 +15,8 @@ La suite contiene due gruppi distinti:
 - `test_processes.py` verifica argv senza shell, readiness, stop dei soli processi posseduti, timeout e rifiuto di backend concorrenti non gestiti.
 - `test_application.py` verifica la composizione server/dispatcher/provider e i vincoli di bind loopback senza avviare servizi.
 
-La suite è deliberatamente offline:
-- non avvia il server HTTP;
+La suite è offline rispetto a servizi esterni:
+- un solo test (`test_http_integration.py`) avvia un server HTTP effimero su loopback e lo chiude a fine test;
 - non lancia llama.cpp o alcun modello;
 - non contatta Groq o Goose;
 - non legge chiavi API o file personali di Termux;
