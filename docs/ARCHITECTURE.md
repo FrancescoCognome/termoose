@@ -2,7 +2,7 @@
 
 ## Vista d'insieme
 
-L'ecosistema comprende interazione/orchestrazione, livello decisionale, servizi trasversali, runtime modelli, strumenti esecutivi e knowledge base.
+L'ecosistema comprende interazione/orchestrazione, livello decisionale, servizi trasversali, runtime modelli, strumenti esecutivi e knowledge base. TermSearch è un sottoprogetto dedicato alla ricerca web, con un confine applicativo distinto dal router operativo Goose.
 
 ```text
 Utente / interfaccia
@@ -20,6 +20,14 @@ modelli    specialisti    Goose / shell / API / agenda
 Verifiche deterministiche + osservabilità
        |
 Knowledge Base / log / decisioni / procedure
+
+Termoose
+  +-- Goose execution/router
+  +-- agenda, device adapters, memory and knowledge
+  +-- TermSearch subproject
+        +-- hybrid search providers
+        +-- evidence normalization/deduplication
+        +-- Qwen 3.5 0.8B synthesis
 ```
 
 Questo schema è architettura target, non descrizione di componenti già tutti implementati.
@@ -28,13 +36,14 @@ Questo schema è architettura target, non descrizione di componenti già tutti i
 
 - **Interfaccia utente:** acquisisce richieste e presenta risultati. Kai è una possibile interfaccia separata, non implementata nel runtime Termoose descritto.
 - **Goose:** agente operativo in Termux, con accesso agli strumenti configurati.
-- **Router:** endpoint compatibile OpenAI che instrada richieste e gestisce backend locali/remoti.
+- **Router Goose:** endpoint compatibile OpenAI che instrada richieste agentiche e gestisce backend locali/remoti.
+- **TermSearch:** sottoprogetto di Termoose per la ricerca web ibrida, l'aggregazione di risultati, la conservazione della provenienza e la sintesi con Qwen 3.5 0.8B. Non esegue i task shell di Goose.
 - **d1:** modello decisionale per classificazioni e scelte strutturate; non generatore conversazionale generalista.
 - **Modelli specialistici:** coding, ragionamento, agenda, traduzione, embedding, ricerca, matematica e visione.
 - **Script/API:** esecuzione ripetibile e verificabile.
 - **Knowledge Base:** memoria tecnica del sistema e, successivamente, memoria personale.
 
-## Flusso di una richiesta
+## Flusso di una richiesta agentica
 
 1. Acquisizione della richiesta e del contesto pertinente.
 2. Controlli deterministici: permessi, policy, stato servizi, risorse e rischi.
@@ -47,6 +56,18 @@ Questo schema è architettura target, non descrizione di componenti già tutti i
 9. Risposta consolidata.
 10. Log, metriche e soluzioni riutilizzabili aggiornano la knowledge base.
 
+## Flusso TermSearch
+
+1. Riceve una query di ricerca.
+2. AILO può classificare o espandere la query.
+3. Provider web recuperano risultati.
+4. L'aggregatore normalizza e deduplica mantenendo la provenienza.
+5. Il sistema costruisce un dossier di evidenze.
+6. Qwen 3.5 0.8B sintetizza; richieste complesse possono essere escalate a modelli più capaci.
+7. Ogni affermazione deve mantenere riferimenti alle fonti.
+
+I dettagli e i limiti sono in docs/WEB_SEARCH.md. Il repository remoto TermSearch deve ancora essere associato nel registro dipendenze.
+
 ## Confini
 
 - d1 sceglie tra opzioni consentite; non concede permessi.
@@ -55,6 +76,7 @@ Questo schema è architettura target, non descrizione di componenti già tutti i
 - Council Manager coordina; la maggioranza non è prova di correttezza.
 - Conversation Manager non propaga tutto il contesto indiscriminatamente.
 - Goose esegue solo strumenti disponibili e autorizzati.
+- TermSearch tratta le pagine web come input non attendibili e non esegue istruzioni contenute nei risultati.
 - Verifiche basate su exit code, file riletti, test, schema JSON e altre evidenze osservabili.
 
 ## Evoluzione incrementale
