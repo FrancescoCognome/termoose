@@ -146,6 +146,7 @@ Queste soglie sono criteri di sicurezza proposti, non risultati già ottenuti.
 
 ## 7. Dipendenze e collegamenti
 
+- [Piano di test Liara-EuroLLM-1.7B](LIARA_TEST_PLAN.md)
 - [Proposta generale di integrazione Liara](LIARA_INTEGRATION_PROPOSAL.md)
 - [Issue #11 — integrazione delle capacità agentiche Liara](https://github.com/FrancescoCognome/termoose/issues/11)
 - **Kai + Goose — Parte 2** e **Memoria Claude.txt** — materiali storici caricati nella conversazione; non vengono copiati nel repository.
@@ -153,4 +154,4 @@ Queste soglie sono criteri di sicurezza proposti, non risultati già ottenuti.
 
 ## 8. Stato
 
-Questo documento è un piano di indagine e risoluzione. Non certifica la compatibilità end-to-end, non modifica il router o i server llama.cpp su Termux e non dichiara risolto alcun difetto.
+Questo documento è un piano di indagine e risoluzione. Il protocollo ripetibile è in [LIARA_TEST_PLAN.md](LIARA_TEST_PLAN.md). Non certifica la compatibilità end-to-end, non modifica il router o i server llama.cpp su Termux e non dichiara risolto alcun difetto.
