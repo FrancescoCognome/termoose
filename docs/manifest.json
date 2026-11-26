@@ -1,6 +1,6 @@
 {
   "title": "Termoose documentation and source baseline",
-  "baseline_date": "2026-11-22",
+  "baseline_date": "2026-11-26",
   "language": "it",
   "project_name": "Termoose",
   "documentation": [
@@ -9,6 +9,7 @@
     "ARCHITECTURE.md",
     "CONVERSATION_AND_COUNCIL.md",
     "DECISIONS.md",
+    "DEPENDENCIES.md",
     "EXPERIMENTS.md",
     "INFRASTRUCTURE.md",
     "KNOWLEDGE_BASE.md",
@@ -40,5 +41,5 @@
     "Memoria Claude.txt"
   ],
   "runtime_audit_performed": false,
-  "notes": "Historical curated baseline. Recovered code is archived, not approved as current runtime. No model weights, secrets, personal data or raw conversation exports."
+  "notes": "Historical curated baseline. Recovered code is archived, not approved as current runtime. TermSearch is a Termoose subproject; its exact remote URL remains to be associated. No model weights, secrets, personal data or raw conversation exports."
 }
