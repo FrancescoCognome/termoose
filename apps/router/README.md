@@ -1,7 +1,5 @@
 # Router Goose
 
-<badge color="success">Composizione mantenuta implementata</badge>
-
 **Stato:** l'applicazione HTTP, il dispatcher request-level, i client provider e il supervisor generico sono implementati e testati in CI. Non esiste ancora una configurazione di processo specifica per il dispositivo e non è stata effettuata una promozione su Termux.
 
 ## Moduli
