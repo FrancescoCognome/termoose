@@ -8,12 +8,14 @@
 - `approvals.py`: challenge monouso, a scadenza, legata all'hash esatto del comando e allo scope/conversazione. Non interpreta conferme in linguaggio naturale.
 - `request.py`: lettura JSON con limite byte, Content-Length obbligatorio e validazione minima della richiesta Chat Completions; conserva i campi sconosciuti per compatibilità.
 - `sse.py`: buffer e ispeziona uno stream SSE OpenAI-compatible completo, ricostruendo gli argomenti tool frammentati prima di inoltrarlo. Se rileva un comando distruttivo, sostituisce lo stream con una risposta di blocco.
+- `responses.py`: valida la risposta JSON Chat Completions e rimuove i tool call distruttivi prima del rilascio.
+- `http.py`: adapter HTTP standard-library con dispatcher iniettato, parsing bounded, endpoint models/status e applicazione delle guardie JSON/SSE.
 
 Tutti i moduli sono senza dipendenze esterne e non avviano processi o effettuano I/O di rete.
 
 ## Confini attuali
 
-I moduli non sono ancora collegati al server/router storico. Il registro approvazioni è in memoria e non è persistente; un futuro adapter fidato dovrà associare il token alla conferma esplicita dell'utente e consumarlo solo per la stessa conversazione e lo stesso comando. La policy distruttiva è euristica, non un parser completo della shell né una sandbox. La guardia SSE sacrifica il time-to-first-token: il body viene bufferizzato fino al completamento, con limite di 8 MiB, prima di essere rilasciato. Non è ancora collegata al relay.
+Il nuovo adapter HTTP è implementato come boundary con dispatcher iniettato, ma non contiene ancora la logica di routing verso d1, backend locali o Groq e non è collegato ai processi Termux. Il registro approvazioni è in memoria e non è persistente; un futuro adapter fidato dovrà associare il token alla conferma esplicita dell'utente e consumarlo solo per la stessa conversazione e lo stesso comando. La policy distruttiva è euristica, non un parser completo della shell né una sandbox. La guardia SSE sacrifica il time-to-first-token: il body viene bufferizzato fino al completamento, con limite di 8 MiB, prima di essere rilasciato. L'adapter HTTP la applica al dispatcher iniettato, ma manca ancora il dispatcher operativo.
 
 ## Gaps da chiudere prima della promozione
 

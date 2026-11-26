@@ -114,3 +114,11 @@ Test offline dedicati verificano scadenza/consumo singolo e vincolo comando/scop
 È stato aggiunto `apps/router/sse.py`, che bufferizza un body SSE OpenAI-compatible entro 8 MiB, ricostruisce le porzioni di `tool_calls[].function.arguments` distribuite su più chunk e applica il rilevatore della policy prima di rilasciare il body al chiamante. Se trova un comando distruttivo, sostituisce l'intero stream con una risposta assistant di blocco e `finish_reason=stop`; eventi JSON malformati, UTF-8 non valido, tool call incomplete e body oltre il limite generano errore.
 
 La scelta è intenzionale: non inoltrare i chunk tool prima che gli argomenti siano completi evita il bypass della guardia, ma il buffering ritarda il time-to-first-token. Il modulo non è ancora collegato al relay HTTP e quindi non modifica né protegge il router live. Test sintetici coprono tool call frammentati e stream sicuri.
+
+## 10. Adapter HTTP e guardie delle risposte
+
+È stato aggiunto `apps/router/http.py`, un adapter basato sulla standard library con dispatcher iniettato. Espone `GET /status`, `GET /v1/models` e `POST /v1/chat/completions`; richiede Content-Length, applica il limite body e la validazione request, filtra gli header upstream, impone un limite alle risposte e invoca le guardie JSON/SSE prima di scrivere la risposta al client. L'access log standard è disabilitato per non registrare payload o testo utente.
+
+`responses.py` valida le risposte Chat Completions non-streaming e sostituisce le risposte contenenti tool call distruttivi; rifiuta tool call malformate. L'adapter non seleziona modelli, non avvia backend e non contiene il dispatcher operativo: è un boundary testabile, non ancora un router sostitutivo. Il dispatcher deve essere fornito dal composition root e deve gestire la propria concorrenza. Il bind predefinito è loopback; non esporre un bind remoto senza autenticazione e revisione dedicate.
+
+I test offline verificano il pass-through delle risposte sicure, il blocco dei tool call pericolosi sia JSON sia SSE, errori upstream, eccezioni sanitizzate e limiti dimensionali. Nessun server viene avviato nella suite CI.
