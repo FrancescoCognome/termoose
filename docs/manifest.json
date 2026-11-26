@@ -67,7 +67,8 @@
     "../apps/router/classifier.py",
     "../apps/router/dispatcher.py",
     "../apps/router/providers.py",
-    "../apps/router/processes.py"
+    "../apps/router/processes.py",
+    "../apps/router/application.py"
   ],
   "source_files": [
     "Kai + Goose - Parte 1.md",
