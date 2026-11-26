@@ -1,13 +1,13 @@
 # Inventario delle sorgenti e readiness alla migrazione
 
 **Baseline:** 26 novembre 2026.  
-**Scopo:** distinguere il codice disponibile nel repository dai componenti effettivamente verificati su Termux. Questo inventario non è un audit live del dispositivo.
+**Scopo:** distinguere il codice disponibile nel repository dai componenti effettivamente verificati su Termux. Include la cattura read-only del sorgente router del 26 novembre, ma non è una verifica live dell'esecuzione dei servizi.
 
 ## Sintesi
 
 | Componente | Sorgente disponibile | Stato | Prossimo gate |
 |---|---|---|---|
-| Goose router | Ricostruzione compressa in `archive/recovered-2026-11-22/` | Snapshot ricostruito; controlli statici superati; non eseguito su Termux in questa fase | Confronto autorizzato con il file runtime e test di regressione prima della migrazione |
+| Goose router | Ricostruzione compressa e cattura live del 26-11 in `docs/ROUTER_AUDIT_2026-11-26.md` | Sorgente live normalizzato con hash identico alla ricostruzione; tre duplicazioni ridondanti; nessuna verifica di esecuzione | Hardening e test offline prima della promozione in `apps/router/` |
 | Agenda | `archive/recovered-2026-11-22/agenda-v2.py` | Snapshot storico; test operativi documentati; revisione statica con rischi aperti | Confronto con il file runtime, test su copie/snapshot sintetici e revisione dei rischi |
 | Script modelli | Launcher storici in `archive/recovered-2026-11-22/` | Materiale di riferimento, non installatori supportati | Inventario runtime e verifica individuale dei percorsi/dipendenze |
 | TermSearch | Repository esterno `DioNanos/termsearch`; checkout locale separato | Sorgente esterna; audit locale ricevuto come archivio; modifiche locali da preservare | Backup e confronto del checkout prima di qualsiasi patch; integrazione tramite adapter |
@@ -20,10 +20,12 @@
 - Ricostruzione della revisione documentata come ultima testata: `archive/recovered-2026-11-22/router-last-tested.py.gz`.
 - SHA256 del sorgente decompresso: `ee2d868295fad35465548b08d233fd825e3081678cc2eeee48bbdc6028176b41`.
 - La ricostruzione deriva dalla sequenza di patch documentata nella conversazione e supera controlli di sintassi Python e fixture statiche.
-- Non è stata confrontata con il file runtime sul telefono né eseguita in questa tranche.
-- I risultati dei test Termux del 22 novembre restano l'ultimo stato verificato noto, in base alla cronologia confermata dall'utente; non costituiscono una nuova verifica del file ricostruito.
+- La cattura read-only del 26 novembre ha acquisito il file live e il suo hash originale; dopo sanitizzazione normalizzata e rimozione delle tre duplicazioni ridondanti, il sorgente coincide byte-per-byte con la ricostruzione congelata.
+- Compilazione Python e sintassi dei launcher shell superate sulla copia acquisita. Non sono stati avviati router, Goose o modelli e non è stata verificata l'esecuzione live.
+- Il bundle non contiene metadati Git del checkout Termux; il commit locale resta sconosciuto.
+- I test Termux del 22 novembre restano l'ultimo stato funzionale verificato noto; la cattura del 26 novembre verifica la provenienza del sorgente, non il comportamento runtime.
 
-**Gate di migrazione:** acquisire il sorgente runtime senza modificarlo; calcolare hash; confrontare con la ricostruzione; documentare ogni differenza; testare la versione candidata in ambiente isolato; solo dopo promuoverla in `apps/router/`.
+**Gate di migrazione:** correggere i difetti di sicurezza/lifecycle identificati; ampliare i test offline; definire mapping ai contratti v1 e piano di rollback; solo dopo promuovere una copia mantenuta in `apps/router/`.
 
 ## Agenda
 
