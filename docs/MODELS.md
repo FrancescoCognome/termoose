@@ -21,7 +21,9 @@
 
 | Modello | Ruolo | Stato |
 |---|---|---|
-| Qwen 3.5 0.8B | Sintesi dossier/evidenze TermSearch | [DECISIONE] Scelto il 20 novembre; repository GGUF, quantizzazione, contesto e parametri da verificare |
+| Qwen3.5-0.8B | Estrazione/confronto/sintesi evidenze TermSearch | [TEST LOCALE STORICO] Q4_0, llama-server 8093, contesto 8192, -ngl 99, reasoning attivo; budget 1536 e max_tokens 3072 |
+| AILO-152M-v2-ITA | Query italiane e Quick TermSearch | [PIANIFICATO] Q4_K_M, circa 102 MB, contesto dichiarato 512; non installato al 25 novembre |
+| Obsessive-1.7B | Ricerca fattuale in inglese | [PIANIFICATO] Q4_K_M, circa 1,1 GB; non installato al 25 novembre; Spark-X2.6-1.7B escluso da TermSearch |
 
 ## Modelli valutati o pianificati
 
