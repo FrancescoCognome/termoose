@@ -193,5 +193,6 @@ L'ordine è una proposta di dipendenze, non una promessa di calendario. L'agenda
 
 - [Liara Toolkit](https://github.com/adoslabsproject-gif/Liara-toolkit) — implementazione di riferimento, catalogo tool, ReAct, GBNF, consenso, MCP e memoria.
 - [Liara-EuroLLM-1.7B model card](https://huggingface.co/adoslabs/liara-eurollm-1.7b) — fine-tuning sul dominio Liara e protocollo di tool calling.
+- [Piano di test Liara-EuroLLM-1.7B](LIARA_TEST_PLAN.md) — gate, fixture, scoring e sequenza delle prove.
 - [Agenda e Mindwtr in Termoose](AGENDA.md) — stato e limiti dell'integrazione già sperimentata.
 - [Architettura](ARCHITECTURE.md) e [Contratti](CONTRACTS.md) — confini e contratti del monorepo.
