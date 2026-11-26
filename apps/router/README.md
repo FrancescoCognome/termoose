@@ -7,12 +7,13 @@
 - `policy.py`: filtro fail-closed delle tool definitions e rilevamento euristico di comandi distruttivi.
 - `approvals.py`: challenge monouso, a scadenza, legata all'hash esatto del comando e allo scope/conversazione. Non interpreta conferme in linguaggio naturale.
 - `request.py`: lettura JSON con limite byte, Content-Length obbligatorio e validazione minima della richiesta Chat Completions; conserva i campi sconosciuti per compatibilità.
+- `sse.py`: buffer e ispeziona uno stream SSE OpenAI-compatible completo, ricostruendo gli argomenti tool frammentati prima di inoltrarlo. Se rileva un comando distruttivo, sostituisce lo stream con una risposta di blocco.
 
 Tutti i moduli sono senza dipendenze esterne e non avviano processi o effettuano I/O di rete.
 
 ## Confini attuali
 
-I moduli non sono ancora collegati al server/router storico. Il registro approvazioni è in memoria e non è persistente; un futuro adapter fidato dovrà associare il token alla conferma esplicita dell'utente e consumarlo solo per la stessa conversazione e lo stesso comando. La policy distruttiva è euristica, non un parser completo della shell né una sandbox.
+I moduli non sono ancora collegati al server/router storico. Il registro approvazioni è in memoria e non è persistente; un futuro adapter fidato dovrà associare il token alla conferma esplicita dell'utente e consumarlo solo per la stessa conversazione e lo stesso comando. La policy distruttiva è euristica, non un parser completo della shell né una sandbox. La guardia SSE sacrifica il time-to-first-token: il body viene bufferizzato fino al completamento, con limite di 8 MiB, prima di essere rilasciato. Non è ancora collegata al relay.
 
 ## Gaps da chiudere prima della promozione
 
