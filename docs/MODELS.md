@@ -17,6 +17,12 @@
 | Liara EuroLLM-1.7B | Router/chat leggero sperimentale | 8091 | Q8_0 | [ESPERIMENTO] Tool-call formalmente corretta ma argomenti multi-campo errati |
 | LiquidAI d1-3B | Decisioni strutturate più accurate | 8092 di prova | Q8_0; GPU/OpenCL nella prova | [ESPERIMENTO] Risultati positivi su criteri espliciti, ma circa 2,2 GB RAM; Q4_K_M riportato guasto |
 
+## Modelli scelti per sottoprogetti ma non ancora configurati
+
+| Modello | Ruolo | Stato |
+|---|---|---|
+| Qwen 3.5 0.8B | Sintesi dossier/evidenze TermSearch | [DECISIONE] Scelto il 20 novembre; repository GGUF, quantizzazione, contesto e parametri da verificare |
+
 ## Modelli valutati o pianificati
 
 | Modello | Ruolo candidato | Stato |
