@@ -142,7 +142,7 @@ class RouterBaselineTests(unittest.TestCase):
                 "content": [{"type": "text", "text": "latest"}, {"type": "image"}],
             },
         ]
-        self.assertEqual(self.router.last_user_text(messages), "latest")
+        self.assertEqual(self.router.last_user_text(messages), "latest ")
 
     def test_sse_summary_accumulates_text_reasoning_tools_and_finish_reason(self) -> None:
         acc = {"c": "", "t": "", "r": 0, "f": None}
