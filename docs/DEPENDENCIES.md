@@ -17,6 +17,8 @@
 | [Groq API](https://console.groq.com/docs) | Servizio remoto | Coordinatore cloud Goose, GPT-OSS-120B | Workflow testato storicamente; limiti e ZDR da riverificare |
 | [Tavily](https://docs.tavily.com/) | API remota | Ricerca web | Configurato in PocketPal; non equivale a integrazione TermSearch |
 | [PocketPal AI](https://github.com/a-ghorbani/pocketpal-ai) | App Android | Client locale e test API | Contesto di configurazione Tavily |
+| [Hugging Face Hub](https://huggingface.co/) | Hub modelli/dataset | Distribuzione dei modelli | Fonti dei singoli checkpoint da registrare separatamente |
+| [Shizuku](https://github.com/RikkaApps/Shizuku) | Repository Android | Upstream di riferimento per rish | Il progetto usa Shevery, non è confermato che usi l'app upstream |
 
 ## Sottoprogetto TermSearch
 
@@ -43,6 +45,8 @@ TermSearch è un **sottoprogetto di Termoose**. La sua implementazione è separa
 | [Brave Search API](https://api.search.brave.com/app/documentation) | Motore TermSearch | Opzionale |
 | [SearXNG](https://github.com/searxng/searxng) | Metaricerca self-hosted | Opzionale |
 | DuckDuckGo | Fonte di ricerca | Opzionale |
+| [LanguageTool](https://github.com/languagetool-org/languagetool) | Correzione grammaticale/stilistica | Valutato per self-hosting, non adottato |
+| [SayWhen](https://github.com/dmi3dmi3/saywhen) | Parsing linguaggio naturale → evento Android | Valutato separatamente, non integrato nell'adapter Mindwtr |
 
 ## Elementi valutati ma non dipendenze correnti
 
