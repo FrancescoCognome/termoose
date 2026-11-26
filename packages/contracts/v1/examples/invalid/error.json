@@ -1,0 +1,7 @@
+{
+  "contract": "termoose.error",
+  "contract_version": "1.0",
+  "code": "timeout",
+  "message": "",
+  "retryable": "yes"
+}
