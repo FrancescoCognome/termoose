@@ -168,3 +168,9 @@ Non esistono ancora `ProcessSpec` operativi per il dispositivo: i vecchi script 
 È stato aggiunto `apps/router/application.py`: `RouterRuntimeConfig` raccoglie bind loopback, endpoint locali, ProcessSpec espliciti, endpoint d1/Groq, modello cloud, TPM e limiti HTTP. `build_application()` compone client locali, supervisor opzionale, d1 classifier, Groq dispatcher, `RouterDispatcher` e server HTTP; restituisce l'applicazione senza avviarla. L'avvio resta esplicito tramite `serve_forever()`; `shutdown()` arresta il server e solo i processi posseduti dal supervisor.
 
 La configurazione non include ancora comandi/percorsi reali per Termux e non legge credenziali: per il cloud richiede un callback esplicito. Il bind è vincolato a loopback. I test costruiscono il server su porta effimera ma non lo avviano e non contattano servizi.
+
+## 18. Test HTTP end-to-end su loopback
+
+È stato aggiunto `tests/router/test_http_integration.py`: compone l'applicazione completa su porta effimera loopback, invia una richiesta HTTP reale al server locale e usa un opener finto per simulare d1 e il backend chat. Verifica anche `GET /status` e arresta il server al termine. Non effettua richieste esterne, non avvia modelli e non tocca Termux.
+
+Questo test copre il wiring HTTP → dispatcher → classifier → backend client → guardia risposta, ma non il comportamento di llama-server, d1 o Groq reali.
