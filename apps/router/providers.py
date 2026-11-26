@@ -37,7 +37,7 @@ def validate_chat_endpoint(endpoint: str) -> str:
         raise ValueError("provider endpoint must be an HTTP(S) URL")
     if parsed.username or parsed.password or parsed.query or parsed.fragment:
         raise ValueError("provider endpoint cannot contain credentials, query or fragment")
-    if parsed.path.rstrip("/") != "/v1/chat/completions":
+    if not parsed.path.rstrip("/").endswith("/v1/chat/completions"):
         raise ValueError("provider endpoint path must end in /v1/chat/completions")
     if parsed.scheme == "http":
         hostname = parsed.hostname.lower()
