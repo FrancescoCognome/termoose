@@ -8,6 +8,9 @@ from __future__ import annotations
 import ipaddress
 import json
 import math
+import re
+import threading
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -58,6 +61,13 @@ def _response_headers(response: Any) -> dict[str, str]:
     result = {"Content-Type": content_type}
     if isinstance(cache_control, str):
         result["Cache-Control"] = cache_control
+    for source, target in (
+        ("X-RateLimit-Remaining-Tokens", "X-RateLimit-Remaining-Tokens"),
+        ("Retry-After", "Retry-After"),
+    ):
+        value = next((v for k, v in headers.items() if k.lower() == source.lower()), None)
+        if isinstance(value, str):
+            result[target] = value
     return result
 
 
@@ -205,8 +215,85 @@ class LocalBackendManager:
         return client.complete(payload)
 
 
+class TokenBudget:
+    """Thread-safe approximate TPM budget with time-based replenishment."""
+
+    def __init__(
+        self,
+        limit: int = 8000,
+        *,
+        clock: Callable[[], float] = time.monotonic,
+        sleeper: Callable[[float], None] = time.sleep,
+    ) -> None:
+        if limit <= 0:
+            raise ValueError("token-per-minute limit must be positive")
+        self.limit = limit
+        self.clock = clock
+        self.sleeper = sleeper
+        self._remaining: float | None = None
+        self._updated_at = clock()
+        self._lock = threading.Lock()
+
+    def update_remaining(self, remaining: float) -> None:
+        if not isinstance(remaining, (int, float)) or isinstance(remaining, bool) or not math.isfinite(remaining):
+            return
+        with self._lock:
+            self._remaining = min(float(self.limit), max(0.0, float(remaining)))
+            self._updated_at = self.clock()
+
+    def reserve(self, tokens: int) -> None:
+        if tokens < 0:
+            raise ValueError("token reservation cannot be negative")
+        if tokens > self.limit:
+            raise ProviderTransportError("estimated request exceeds the configured TPM budget")
+        while True:
+            now = self.clock()
+            with self._lock:
+                if self._remaining is None:
+                    return
+                elapsed = max(0.0, now - self._updated_at)
+                self._remaining = min(
+                    float(self.limit),
+                    self._remaining + elapsed * self.limit / 60.0,
+                )
+                self._updated_at = now
+                if self._remaining >= tokens:
+                    self._remaining -= tokens
+                    return
+                wait_seconds = (tokens - self._remaining) * 60.0 / self.limit + 0.1
+            self.sleeper(wait_seconds)
+
+
+def estimate_groq_tokens(payload: dict[str, Any]) -> int:
+    serialized = json.dumps(payload, ensure_ascii=False)
+    prompt_estimate = int(len(serialized) / 3.3) + 300
+    requested_output = payload.get("max_tokens") or payload.get("max_completion_tokens") or 0
+    if isinstance(requested_output, bool) or not isinstance(requested_output, (int, float)):
+        requested_output = 0
+    return prompt_estimate + min(max(int(requested_output), 0), 600)
+
+
+def _header_value(headers: dict[str, str], name: str) -> str | None:
+    return next((value for key, value in headers.items() if key.lower() == name.lower()), None)
+
+
+def _retry_after_seconds(response: UpstreamResponse) -> float:
+    header = _header_value(response.headers, "Retry-After")
+    if header:
+        try:
+            return max(0.0, float(header))
+        except ValueError:
+            pass
+    try:
+        text = response.body.decode("utf-8", errors="ignore")
+    except Exception:
+        text = ""
+    match = re.search(r"try again in\\s+([0-9]+(?:\\.[0-9]+)?)\\s*s", text, re.I)
+    return float(match.group(1)) + 1.0 if match else 15.0
+
+
 class GroqChatDispatcher:
-    """Callable cloud dispatcher; credential lookup is supplied by the caller."""
+    """Callable cloud dispatcher with TPM reservation and bounded 429 retries."""
 
     def __init__(
         self,
@@ -214,7 +301,14 @@ class GroqChatDispatcher:
         endpoint: str = GROQ_CHAT_COMPLETIONS_ENDPOINT,
         timeout: float = 300.0,
         opener: Callable[..., Any] = urllib.request.urlopen,
+        *,
+        tpm_limit: int = 8000,
+        retry_count: int = 4,
+        clock: Callable[[], float] = time.monotonic,
+        sleeper: Callable[[float], None] = time.sleep,
     ) -> None:
+        if retry_count < 1:
+            raise ValueError("retry_count must be at least one")
         self.client = OpenAIChatClient(
             endpoint,
             api_key_provider=api_key_provider,
@@ -222,6 +316,23 @@ class GroqChatDispatcher:
             timeout=timeout,
             opener=opener,
         )
+        self.retry_count = retry_count
+        self.sleeper = sleeper
+        self.budget = TokenBudget(tpm_limit, clock=clock, sleeper=sleeper)
 
     def __call__(self, payload: dict[str, Any]) -> UpstreamResponse:
-        return self.client.complete(payload)
+        reservation = estimate_groq_tokens(payload)
+        for attempt in range(self.retry_count):
+            self.budget.reserve(reservation)
+            response = self.client.complete(payload)
+            remaining = _header_value(response.headers, "X-RateLimit-Remaining-Tokens")
+            if remaining is not None:
+                try:
+                    self.budget.update_remaining(float(remaining))
+                except ValueError:
+                    pass
+            if response.status != 429 or attempt + 1 >= self.retry_count:
+                return response
+            self.budget.update_remaining(0.0)
+            self.sleeper(_retry_after_seconds(response))
+        raise ProviderTransportError("Groq retry loop ended unexpectedly")
