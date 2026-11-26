@@ -1,0 +1,12 @@
+{
+  "contract": "termoose.message",
+  "contract_version": "1.0",
+  "message_type": "request",
+  "message_id": "550e8400-e29b-41d4-a716-446655440000",
+  "correlation_id": "550e8400-e29b-41d4-a716-446655440001",
+  "created_at": "2026-11-26T17:00:00+01:00",
+  "producer": "router-adapter",
+  "payload": {
+    "operation": "chat.completion"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "contract": "termoose.model-provider",
+  "contract_version": "1.0",
+  "provider_id": "Local MiniCPM",
+  "protocol": "custom-rpc",
+  "base_url": "file:///tmp/provider",
+  "model": "",
+  "capabilities": {
+    "chat_completions": false,
+    "streaming": "yes",
+    "tool_calls": true,
+    "reasoning": false
+  }
+}

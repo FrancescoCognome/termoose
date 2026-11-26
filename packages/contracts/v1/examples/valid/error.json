@@ -1,0 +1,9 @@
+{
+  "contract": "termoose.error",
+  "contract_version": "1.0",
+  "code": "PROVIDER_TIMEOUT",
+  "message": "Il provider non ha risposto entro il timeout.",
+  "retryable": true,
+  "retry_after_ms": 1500,
+  "origin": "model-provider"
+}

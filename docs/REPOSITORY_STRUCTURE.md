@@ -88,12 +88,12 @@ Le directory sono confini organizzativi, non una richiesta di creare subito un p
 
 1. Approvare la struttura e le regole (questa tranche).
 2. Inventariare sorgenti locali e archiviate; distinguere codice attivo, storico e non verificato.
-3. Migrare router e agenda in `apps/` solo dopo confronto con gli artefatti Termux e test di regressione.
-4. Definire i contratti condivisi prima di estrarre librerie comuni.
+3. Definire i contratti minimi e i test di compatibilità prima di migrare i componenti.
+4. Migrare router e agenda in `apps/` solo dopo confronto con gli artefatti Termux, revisione e test di regressione.
 5. Aggiungere adapter e profili di configurazione per Goose, TermSearch e Android.
 6. Implementare deployment Termux con install/update/health/rollback.
 7. Ampliare CI con test specifici per ogni componente e controlli sugli artefatti.
 
 ## Stato iniziale
 
-Questa tranche non sposta né modifica il runtime. Router e agenda rimangono snapshot documentali in `archive/recovered-2026-11-22/`; TermSearch resta un repository esterno con checkout locale separato. Le directory target non implicano che i componenti siano già stati migrati o installati.
+Questa tranche non sposta né modifica il runtime. Router e agenda rimangono snapshot documentali in `archive/recovered-2026-11-22/`; TermSearch resta un repository esterno con checkout locale separato. Le directory target non implicano che i componenti siano già stati migrati o installati. I contratti in `packages/contracts/v1/` sono proposte versionate; il mapping a producer e consumer reali deve essere dimostrato da adapter e test.
