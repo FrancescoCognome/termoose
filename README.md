@@ -21,7 +21,7 @@ Cross-cutting services include routing, privacy/PII protection, mathematics, tra
 - **Goose** is the operational agent running in Termux; it executes through configured tools.
 - Local and remote models are selected according to task, quality, latency and resource constraints.
 - Deterministic scripts and checks should perform and verify repeatable operations.
-- **TermSearch is a subproject of Termoose**, with its own repository and development lifecycle. It handles hybrid web-search aggregation and evidence-preserving synthesis; it is not the Goose execution router.
+- **TermSearch is a subproject of Termoose**, with its own repository and development lifecycle ([DioNanos/termsearch](https://github.com/DioNanos/termsearch)). It handles hybrid web-search aggregation and evidence-preserving synthesis; it is not the Goose execution router.
 - **Kai is not part of the implemented Termoose runtime at this baseline.** It is a separate assistant/interface discussed as a possible future integration. Do not treat Kai ↔ Termux connectivity as implemented.
 - The architecture documents describe a mixture of tested components, decisions and target capabilities. Each document labels uncertainty and historical status.
 
