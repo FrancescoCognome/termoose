@@ -27,7 +27,10 @@ Termoose
   +-- TermSearch subproject
         +-- hybrid search providers
         +-- evidence normalization/deduplication
-        +-- Qwen 3.5 0.8B synthesis
+        +-- d1-omni-600M Decision Engine (d1-3B fallback)
+        +-- AILO-152M-v2-ITA Italian query preparation / Quick
+        +-- Obsessive-1.7B English factual research
+        +-- Qwen3.5-0.8B evidence extraction / comparison / synthesis
 ```
 
 Questo schema è architettura target, non descrizione di componenti già tutti implementati.
