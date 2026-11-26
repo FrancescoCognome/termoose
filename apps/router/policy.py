@@ -83,12 +83,20 @@ def filter_tool_definitions(
 def apply_tool_policy(
     body: dict[str, Any],
     allowed_names: Iterable[str],
+    intent_allowed_names: Iterable[str] | None = None,
 ) -> ToolPolicyResult:
-    """Apply an explicit tool allowlist to a Chat Completions request body."""
-    if not isinstance(body, dict) or "tools" not in body:
-        return ToolPolicyResult([], (), tuple(sorted(set(allowed_names))))
+    """Apply route and optional intent allowlists to a Chat Completions body.
 
-    result = filter_tool_definitions(body.get("tools"), allowed_names)
+    When an intent allowlist is supplied, the effective set is the
+    intersection with the route allowlist. An empty intersection fails closed.
+    """
+    allowed = set(allowed_names)
+    if intent_allowed_names is not None:
+        allowed.intersection_update(intent_allowed_names)
+    if not isinstance(body, dict) or "tools" not in body:
+        return ToolPolicyResult([], (), tuple(sorted(allowed)))
+
+    result = filter_tool_definitions(body.get("tools"), allowed)
     body["tools"] = result.tools
     if not result.tools:
         # A forced tool choice may now refer to a removed tool. Disable calls.
