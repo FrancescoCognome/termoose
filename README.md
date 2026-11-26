@@ -54,6 +54,7 @@ The curated baseline is in [docs/](docs/):
 - [Roadmap](docs/ROADMAP.md)
 - [Experiments](docs/EXPERIMENTS.md)
 - [Source register](docs/SOURCE_REGISTER.md)
+- [Confirmed Termux and TermSearch baseline](docs/TERMUX_BASELINE.md)
 
 ## Reliability labels
 
