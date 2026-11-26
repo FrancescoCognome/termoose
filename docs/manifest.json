@@ -25,7 +25,8 @@
     "ROUTER_PATCH_HISTORY.md",
     "MODEL_SOURCES.md",
     "AGENDA_REVIEW.md",
-    "ROUTER_REVIEW.md"
+    "ROUTER_REVIEW.md",
+    "TERMUX_BASELINE.md"
   ],
   "configuration": [
     "../config/models.yaml",
@@ -48,5 +49,5 @@
     "Memoria Claude.txt"
   ],
   "runtime_audit_performed": false,
-  "notes": "Historical curated baseline. Recovered code is archived, not approved as current runtime. TermSearch is a Termoose subproject at https://github.com/DioNanos/termsearch; remote main pin and local checkout status are recorded in deps/external-projects.yaml. CLI-Anything is the preferred agent-CLI framework candidate over CLI Printing Press (no Docker prerequisite documented upstream; Termux compatibility unverified). rendergit is planned for mature-repository review and Termux deployment preparation. MongoDB Atlas CLI is deferred to the RAG phase. ThothDock and FluxLinux are parked low-priority Android/Linux environment experiments. No model weights, secrets, personal data or raw conversation exports."
+  "notes": "Historical curated baseline. Recovered code is archived, not approved as current runtime. TermSearch is a Termoose subproject at https://github.com/DioNanos/termsearch; remote main pin and local checkout status are recorded in deps/external-projects.yaml. CLI-Anything is the preferred agent-CLI framework candidate over CLI Printing Press (no Docker prerequisite documented upstream; Termux compatibility unverified). rendergit is planned for mature-repository review and Termux deployment preparation. MongoDB Atlas CLI is deferred to the RAG phase. ThothDock and FluxLinux are parked low-priority Android/Linux environment experiments. No model weights, secrets, personal data or raw conversation exports. Confirmed chronology: router/agenda/model test baseline remains the last known state after 2026-11-22; TermSearch remains at round 14; the rish export attempt did not demonstrate operational success; local TermSearch uncommitted changes remain unknown. Brave and Tavily are planned and not integrated in the user's local TermSearch setup."
 }
