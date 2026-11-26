@@ -77,6 +77,15 @@ class HTTPAdapterTests(unittest.TestCase):
         self.assertEqual(result.status, 502)
         self.assertNotIn(b"do-not-leak", result.body)
 
+    def test_oversized_upstream_response_is_rejected(self) -> None:
+        result = process_chat_request(
+            {"messages": [{"role": "user", "content": "hello"}]},
+            lambda _: UpstreamResponse(200, {"content-type": "application/json"}, b"x" * 10),
+            max_response_bytes=9,
+        )
+        self.assertEqual(result.status, 502)
+        self.assertIn(b"UPSTREAM_RESPONSE_TOO_LARGE", result.body)
+
     def test_malformed_upstream_json_becomes_gateway_error(self) -> None:
         result = process_chat_request(
             {"messages": [{"role": "user", "content": "hello"}]},
