@@ -288,7 +288,7 @@ def _retry_after_seconds(response: UpstreamResponse) -> float:
         text = response.body.decode("utf-8", errors="ignore")
     except Exception:
         text = ""
-    match = re.search(r"try again in\\s+([0-9]+(?:\\.[0-9]+)?)\\s*s", text, re.I)
+    match = re.search(r"try again in\s+([0-9]+(?:\.[0-9]+)?)\s*s", text, re.I)
     return float(match.group(1)) + 1.0 if match else 15.0
 
 
