@@ -6,6 +6,8 @@ TermSearch è un **sottoprogetto di Termoose**, con repository e ciclo di svilup
 
 Il repository upstream è un'applicazione Node.js/Express già esistente, non uno scheletro da sostituire. La release v0.3.16 è Apache-2.0; package.json dichiara Node >=18 e una sola dipendenza diretta npm, Express. Il runtime Termux riportato il 25 novembre era Node v26.13.1 e npm 11.21.1. La branch main consultata in ricostruzione era al commit 21d9758e253f1ff9d7c5943e1935b453e5e61cf3; questo pin remoto non prova il commit del checkout locale.
 
+La cronologia riferisce inoltre una modifica locale a max_tokens e il superamento di node --check src/ai/orchestrator.js. Non è stato possibile confrontare il working tree locale con il commit remoto: eventuali modifiche non committate/non pushate devono essere preservate e riconciliate, non sovrascritte dal contenuto GitHub.
+
 ## Cosa esiste già nel repository
 
 ### Ricerca
