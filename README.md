@@ -4,7 +4,7 @@
 
 Termoose is a personal project to coordinate local and remote language models, Goose, deterministic scripts, specialized services and a progressively evolving knowledge base on Android/Termux.
 
-> **Documentation baseline: 22 November 2026.** This repository starts from a curated historical documentation snapshot. It is not a live inventory of the phone. Runtime details, ports, paths, installed models and provider configuration must be checked before operational changes.
+> **Documentation baseline: 26 November 2026.** This repository starts from a curated historical documentation snapshot. It is not a live inventory of the phone. Runtime details, ports, paths, installed models and provider configuration must be checked before operational changes.
 
 ## Project scope
 
@@ -21,20 +21,22 @@ Cross-cutting services include routing, privacy/PII protection, mathematics, tra
 - **Goose** is the operational agent running in Termux; it executes through configured tools.
 - Local and remote models are selected according to task, quality, latency and resource constraints.
 - Deterministic scripts and checks should perform and verify repeatable operations.
+- **TermSearch is a subproject of Termoose**, with its own repository and development lifecycle. It handles hybrid web-search aggregation and evidence-preserving synthesis; it is not the Goose execution router.
 - **Kai is not part of the implemented Termoose runtime at this baseline.** It is a separate assistant/interface discussed as a possible future integration. Do not treat Kai ↔ Termux connectivity as implemented.
 - The architecture documents describe a mixture of tested components, decisions and target capabilities. Each document labels uncertainty and historical status.
 
 ## Documentation
 
-The curated baseline is in [`docs/`](docs/):
+The curated baseline is in [docs/](docs/):
 
 - [Vision](docs/VISION.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [Routing and Decision Engine](docs/ROUTING.md)
 - [Model catalogue and launch settings](docs/MODELS.md)
-- [`config/models.yaml`](config/models.yaml) — machine-readable model/runtime inventory
-- [`deps/external-projects.yaml`](deps/external-projects.yaml) — external repositories and integration notes
-- [`scripts/`](scripts/README.md) and [`archive/recovered-2026-11-22/`](archive/recovered-2026-11-22/README.md) — code layout and recovered historical snapshots
+- [config/models.yaml](config/models.yaml) — machine-readable model/runtime inventory
+- [deps/external-projects.yaml](deps/external-projects.yaml) — machine-readable external dependency register
+- [External dependency inventory](docs/DEPENDENCIES.md) — roles, status and provenance
+- [scripts/](scripts/README.md) and [archive/recovered-2026-11-22/](archive/recovered-2026-11-22/README.md) — code layout and recovered historical snapshots
 - [Agentic system and Goose](docs/AGENTIC_SYSTEM.md)
 - [Agenda, Android calendar and Mindwtr](docs/AGENDA.md)
 - [Knowledge base](docs/KNOWLEDGE_BASE.md)
@@ -62,7 +64,7 @@ Do not infer that a service is running because an old note lists a port, or that
 
 ## Operating rules
 
-1. Read this README, `docs/ROADMAP.md`, `docs/DECISIONS.md` and the task-specific documents before work.
+1. Read this README, docs/ROADMAP.md, docs/DECISIONS.md and task-specific documents before work.
 2. Inspect the live Termux environment before relying on historical paths, ports, processes or model state.
 3. Separate audit, proposal, modification and verification.
 4. Make one scoped change at a time.
@@ -72,7 +74,7 @@ Do not infer that a service is running because an old note lists a port, or that
 
 ## Repository hygiene and privacy
 
-Commit source code, scripts, prompts, schemas, examples and curated documentation. Do **not** commit model weights (GGUF), API keys, credentials, personal databases, Mindwtr snapshots, calendar/task exports, private logs or backups. See [`.gitignore`](.gitignore).
+Commit source code, scripts, prompts, schemas, examples and curated documentation. Do **not** commit model weights (GGUF), API keys, credentials, personal databases, Mindwtr snapshots, calendar/task exports, private logs or backups. See .gitignore.
 
 ## Near-term starting point
 
