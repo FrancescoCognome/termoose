@@ -2,6 +2,8 @@
 """Static repository validation; deliberately does not execute Termux/runtime code."""
 from __future__ import annotations
 
+import gzip
+import hashlib
 import json
 import re
 import subprocess
@@ -93,6 +95,23 @@ def main() -> int:
         )
         if result.returncode:
             fail(f"{path.relative_to(ROOT)}: Python syntax error: {result.stderr.strip()}")
+
+    # Reconstructed historical router is stored compressed to keep the archive compact.
+    for path in [p for p in files if p.is_file() and p.name.endswith(".py.gz")]:
+        rel = path.relative_to(ROOT).as_posix()
+        try:
+            source = gzip.decompress(path.read_bytes()).decode("utf-8")
+            compile(source, rel, "exec")
+            hash_path = path.with_name("router-last-tested.sha256")
+            expected = re.search(
+                r"SHA256 \(decompressed Python source\): ([0-9a-f]{64})",
+                hash_path.read_text(encoding="utf-8"),
+            ).group(1)
+            actual = hashlib.sha256(source.encode("utf-8")).hexdigest()
+            if actual != expected:
+                fail(f"{rel}: decompressed source SHA256 mismatch ({actual})")
+        except Exception as exc:
+            fail(f"{rel}: compressed Python source validation failed: {exc}")
 
     shell_files = [p for p in files if p.is_file() and p.suffix == ".sh"]
     for path in shell_files:
