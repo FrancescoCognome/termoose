@@ -1,21 +1,17 @@
-# Router baseline tests
+# Router tests
 
-`test_router_baseline.py` imports the frozen 22 November router from
-`archive/recovered-2026-11-22/router-last-tested.py.gz` and exercises pure
-functions with synthetic inputs.
+La suite contiene due gruppi distinti:
 
-The suite is deliberately offline:
-- it does not start the HTTP server;
-- it does not launch llama.cpp or any model;
-- it does not contact Groq or Goose;
-- it does not read API keys or personal Termux files;
-- it does not mutate the archived source or any device runtime.
+- `test_router_baseline.py` importa la ricostruzione congelata del 22 novembre 2026 ed esercita funzioni pure con input sintetici.
+- `test_policy.py` verifica i nuovi moduli mantenuti in `apps/router/`: allowlist fail-closed, intersezione route/intent e rilevamento euristico dei comandi distruttivi.
 
-The 26 November live-source capture normalized to the exact frozen source
-SHA256 after removing three duplicate insertions and reversing the audit's
-credential-prefix redaction. These tests therefore cover the functional
-baseline, not a live runtime execution.
+La suite è deliberatamente offline:
+- non avvia il server HTTP;
+- non lancia llama.cpp o alcun modello;
+- non contatta Groq o Goose;
+- non legge chiavi API o file personali di Termux;
+- non modifica il router storico, l'archivio o il runtime del dispositivo.
 
-Known security and lifecycle gaps are recorded in
-`docs/ROUTER_AUDIT_2026-11-26.md`. This baseline suite must not be interpreted
-as a security certification or as approval to deploy the archived router.
+I test della policy dimostrano il comportamento delle funzioni isolate, non la loro integrazione nel relay HTTP. In particolare non certificano ancora il blocco durante SSE né un flusso di consenso sicuro.
+
+I gap noti sono registrati in [docs/ROUTER_AUDIT_2026-11-26.md](../../docs/ROUTER_AUDIT_2026-11-26.md).
