@@ -37,11 +37,14 @@ repositories:
 
   - name: "TermSearch"
     role: "Termoose web-search subproject: hybrid search aggregation, source-preserving evidence dossier and synthesis"
-    upstream: null
-    status: "identified_subproject_repository_url_unresolved"
-    integration: "Termoose subproject, not a separate architectural product. Decisions recorded in docs/WEB_SEARCH.md: hybrid mode, balanced priority, AILO-assisted query handling, web search providers and Qwen 3.5 0.8B synthesis."
-    pin: null
-    pin_status: "associate the correct repository URL; multiple unrelated GitHub repositories share this name"
+    upstream: "https://github.com/DioNanos/termsearch"
+    status: "adopted_local_checkout"
+    local_path: "~/termsearch"
+    version: "0.3.16"
+    license: "Apache-2.0"
+    pin: "21d9758e253f1ff9d7c5943e1935b453e5e61cf3"
+    pin_status: "remote main HEAD at 2026-11-26; local checkout commit not live-verified"
+    integration: "Existing Node.js/Express search application, version 0.3.16. It already has search fan-out, Brave/SearXNG, an OpenAI-compatible AI provider, query refinement and a two-phase fetch/summarize orchestrator. Termoose-specific model routing and d1/AILO/Obsessive/Qwen roles are to be integrated into this existing app, not built as a separate replacement."
 
   - name: "rclone"
     role: "WebDAV/Nextcloud sync access for Mindwtr snapshot"
