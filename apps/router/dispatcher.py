@@ -9,6 +9,7 @@ from __future__ import annotations
 import copy
 import datetime as dt
 import json
+import os
 import threading
 import time
 from typing import Any, Callable, Protocol
@@ -33,7 +34,19 @@ INTENT_TOOL_RESTRICTIONS = {
 }
 TASK_INTENT_THRESHOLD = 0.7
 CLOUD_ALLOWED_TOOLS = frozenset({"dynamic_task__create_task", "subagent__execute_task"})
-CLOUD_MODEL = "openai/gpt-oss-120b"
+CLOUD_MODEL = os.environ.get("KAI_CLOUD_MODEL", "openai/gpt-oss-120b")
+
+CODING_SYSTEM_PROMPT = (
+    "Sei un agente esecutore che lavora su un telefono Android in Termux (Linux, shell bash). "
+    "Hai a disposizione gli strumenti shell e text_editor. Esegui il compito con il minor numero di passi: "
+    "non ripetere comandi già eseguiti e non inventare risultati. Per contare elementi o fare calcoli usa "
+    "sempre un comando (per esempio wc -l), mai a mente. Per calendario e compiti Mindwtr esiste il comando "
+    "agenda: agenda cal [giorni], agenda free [giorni], agenda tasks, agenda task find|add|done|update, "
+    "agenda add \\"titolo\\" \\"AAAA-MM-GG HH:MM\\" [minuti]; per i dettagli esegui agenda --help oppure "
+    "agenda task add --help. Non modificare mai a mano i file di Mindwtr. Quando hai finito, rispondi in italiano "
+    "riportando fedelmente l'output dei comandi, senza aggiungere dati che non hanno restituito. "
+    "Se l'output è lungo (più di 40 righe) riportane solo le prime 40 e il totale."
+)
 
 CLOUD_SYSTEM_PROMPT = (
     "Sei l'interlocutore principale dell'utente in un sistema agentico che gira su un telefono Android (Termux). "
@@ -220,6 +233,8 @@ class RouterDispatcher:
                 ):
                     intent_allowlist = INTENT_TOOL_RESTRICTIONS[task_intent.choice]
             apply_tool_policy(body, CODING_ALLOWED_TOOLS, intent_allowlist)
+            rest = [message for message in body.get("messages", []) if isinstance(message, dict) and message.get("role") != "system"]
+            body["messages"] = [{"role": "system", "content": CODING_SYSTEM_PROMPT}] + rest
 
         if decision.reason in {"utility_prefix", "agent_sticky_window"}:
             body["chat_template_kwargs"] = {"enable_thinking": False}
