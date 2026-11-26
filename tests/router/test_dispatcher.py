@@ -110,11 +110,13 @@ class RouterDispatcherTests(unittest.TestCase):
             return UpstreamResponse(200, {"Content-Type": "application/json"}, b'{"choices":[{"message":{"role":"assistant","content":"delegated"},"finish_reason":"stop"}]}')
         dispatcher = RouterDispatcher(classifier, self.backends, cloud_enabled=True, cloud_dispatcher=cloud, clock=self.clock)
         request = payload("delegate", [tool("dynamic_task__create_task"), tool("subagent__execute_task"), tool("developer__shell")])
+        request["tool_choice"] = {"type": "function", "function": {"name": "developer__shell"}}
         result = dispatcher(request)
         self.assertEqual(result.status, 200)
         self.assertEqual([x["function"]["name"] for x in seen["body"]["tools"]], ["dynamic_task__create_task", "subagent__execute_task"])
         self.assertEqual(seen["body"]["model"], "openai/gpt-oss-120b")
         self.assertEqual(seen["body"]["max_tokens"], 2000)
+        self.assertEqual(seen["body"]["tool_choice"], "none")
 
     def test_main_agent_without_cloud_uses_local_coding(self) -> None:
         dispatcher = RouterDispatcher(FakeClassifier(), self.backends, cloud_enabled=False, clock=self.clock)
