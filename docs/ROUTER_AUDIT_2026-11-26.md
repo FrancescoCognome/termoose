@@ -99,3 +99,12 @@ Nel branch di sviluppo `feat/router-policy-core` è stato aggiunto `apps/router/
 - rileva euristicamente le famiglie di comandi distruttivi documentate nell'audit.
 
 I test sintetici in `tests/router/test_policy.py` coprono i casi principali. Il modulo non è ancora collegato al server HTTP e non costituisce una sandbox, un sistema di consenso o una protezione effettiva del runtime. La guardia streaming, l'autorizzazione legata al singolo comando, il limite del body, l'autenticazione, il lifecycle dei processi e la minimizzazione dei log restano da implementare prima della promozione.
+
+## 8. Moduli di confine aggiunti successivamente
+
+Nel branch `feat/router-request-approval-boundaries` sono stati aggiunti due moduli puri in `apps/router/`:
+
+- `approvals.py`: challenge casuali monouso, a scadenza, legate all'hash del comando esatto e allo scope/conversazione; confronto constant-time dei digest; stato solo in memoria. Il modulo non interpreta conferme naturali e non è collegato a Goose.
+- `request.py`: lettura JSON con Content-Length obbligatorio e cap predefinito di 1 MiB; rifiuto di body incompleti, JSON non valido e payload non-oggetto; validazione minima di messaggi, ruoli, tool e flag stream; campi sconosciuti preservati.
+
+Test offline dedicati verificano scadenza/consumo singolo e vincolo comando/scope, oltre ai limiti del body e ai payload Chat Completions di base. Questi moduli non sono ancora integrati nel server HTTP: il limite body non protegge il router live finché il relativo handler non li invoca; il registro approvazioni non offre ancora un canale utente sicuro per emettere e confermare token.
