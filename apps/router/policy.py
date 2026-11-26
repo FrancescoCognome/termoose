@@ -90,7 +90,7 @@ def apply_tool_policy(
     When an intent allowlist is supplied, the effective set is the
     intersection with the route allowlist. An empty intersection fails closed.
     """
-    allowed = set(allowed_names)
+    allowed = {name for name in allowed_names if isinstance(name, str) and name}
     if intent_allowed_names is not None:
         allowed.intersection_update(intent_allowed_names)
     if not isinstance(body, dict) or "tools" not in body:
@@ -103,7 +103,7 @@ def apply_tool_policy(
         body["tool_choice"] = "none"
     elif isinstance(body.get("tool_choice"), dict):
         chosen = _tool_name(body["tool_choice"])
-        if chosen is not None and chosen not in result.allowed_names:
+        if chosen is None or chosen not in result.allowed_names:
             body["tool_choice"] = "none"
     return result
 
