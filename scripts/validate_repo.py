@@ -63,8 +63,7 @@ def validate_contract_examples() -> None:
             continue
 
         for kind in ("valid", "invalid"):
-            example_dir = contract_dir / "examples" / kind
-            example_path = example_dir / f"{stem}.json"
+            example_path = contract_dir / "examples" / kind / f"{stem}.json"
             if not example_path.is_file():
                 fail(f"{example_path.relative_to(ROOT)}: required {kind} example missing")
                 continue
@@ -109,7 +108,7 @@ def validate_manifest() -> None:
 
 def validate_markdown_links(files: list[Path]) -> None:
     # Validate local file targets; external URLs and pure anchors are ignored.
-    link_re = re.compile(r"!??\\[[^\\]]*\\]\\(([^)]+)\\)")
+    link_re = re.compile(r"!??\[[^\]]*\]\(([^)]+)\)")
     for path in files:
         if path.suffix.lower() != ".md":
             continue
@@ -151,7 +150,7 @@ def main() -> int:
             compile(source, rel, "exec")
             hash_path = path.with_name("router-last-tested.sha256")
             expected = re.search(
-                r"SHA256 \\(decompressed Python source\\): ([0-9a-f]{64})",
+                r"SHA256 \(decompressed Python source\): ([0-9a-f]{64})",
                 hash_path.read_text(encoding="utf-8"),
             ).group(1)
             actual = hashlib.sha256(source.encode("utf-8")).hexdigest()
