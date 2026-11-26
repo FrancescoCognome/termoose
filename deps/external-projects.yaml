@@ -53,6 +53,15 @@ repositories:
     local_state_note: "Conversation reports a local orchestrator.js max_tokens adjustment and a successful node --check; these changes may not be present on remote main."
     integration: "Existing Node.js/Express search application, version 0.3.16. It already has search fan-out, Brave/SearXNG, an OpenAI-compatible AI provider, query refinement and a two-phase fetch/summarize orchestrator. Termoose-specific model routing and d1/AILO/Obsessive/Qwen roles are to be integrated into this existing app, not built as a separate replacement."
 
+  - name: "SearXNG-Termux-Android-noRoot"
+    role: "Future installation reference for running SearXNG natively in Termux on Android"
+    upstream: "https://github.com/LukasSR04/SearXNG-Termux-Android-noRoot"
+    status: "planned_future_installation_reference"
+    license: "CC-BY-4.0"
+    integration: "Provides a guide and scripts for a native Termux installation without proot-distro, using a Python virtualenv. Includes install/start/stop scripts and optional Termux:Widget integration. Not installed or tested on the Termoose device; audit the scripts and compatibility before adoption."
+    pin: null
+    pin_status: "record upstream commit/release and review installation scripts before use"
+
   - name: "rclone"
     role: "WebDAV/Nextcloud sync access for Mindwtr snapshot"
     upstream: "https://github.com/rclone/rclone"
@@ -108,22 +117,6 @@ repositories:
     integration: "Historical Goose lead model: openai/gpt-oss-120b. API credentials must remain in external secret storage. Historical ZDR statement requires current policy verification."
     pin: null
     pin_status: "verify current model availability, limits and retention policy"
-
-  - name: "Tavily"
-    role: "Web search API provider"
-    upstream: "https://docs.tavily.com/"
-    status: "configured_in_pocketpal_historical"
-    integration: "Project conversation reports Tavily configured in PocketPal. TermSearch integration is a separate implementation task; do not assume the PocketPal key/config is reusable by Termoose."
-    pin: null
-    pin_status: "verify API account, key storage and current API contract"
-
-  - name: "PocketPal AI"
-    role: "Android local-model client used for model/API experiments"
-    upstream: "https://github.com/a-ghorbani/pocketpal-ai"
-    status: "external_client_evaluated"
-    integration: "Tavily configuration was reported in the app. PocketPal is not the Termoose orchestrator."
-    pin: null
-    pin_status: "verify exact app source/version if integration is pursued"
 
   - name: "Freebuff2API"
     role: "Alternative OpenAI-compatible gateway for Freebuff free-tier models"
@@ -211,8 +204,9 @@ services_and_protocols:
 
   - name: "SearXNG"
     role: "Optional self-hostable TermSearch metasearch backend"
-    status: "evaluated_optional"
+    status: "planned_optional_backend"
     upstream: "https://github.com/searxng/searxng"
+    note: "SearXNG may be self-hosted locally in Termux using the separately registered LukasSR04 installation guide; not yet deployed."
 
   - name: "SQLite"
     role: "Candidate local persistence for TermSearch cache/index and Termoose state"
