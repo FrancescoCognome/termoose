@@ -8,7 +8,7 @@ Questo documento formalizza le capacità di Liara che possono essere adattate a 
 
 ## Analisi dei difetti già osservati
 
-Le prove reali con Liara-EuroLLM-1.7B hanno mostrato selezione corretta degli strumenti ma perdita/alterazione di argomenti multi-campo. Il piano di diagnosi e recupero, basato sullo storico Termux e sul codice upstream, è in [LIARA_FAILURE_ANALYSIS.md](LIARA_FAILURE_ANALYSIS.md) e nell'[issue #13](https://github.com/FrancescoCognome/termoose/issues/13). Questa analisi è prioritaria rispetto all'implementazione estesa del runtime: prima si riproduce il difetto, si allinea il contratto di training e si misura la fedeltà dei campi; non si affidano al modello scritture basate su parametri alterati.
+Le prove reali con Liara-EuroLLM-1.7B hanno mostrato selezione corretta degli strumenti ma perdita/alterazione di argomenti multi-campo. La diagnosi storica è in [LIARA_FAILURE_ANALYSIS.md](LIARA_FAILURE_ANALYSIS.md); il design teorico, basato sulla revisione upstream fissata e da completare prima di qualsiasi nuovo test su Termux, è in [LIARA_THEORETICAL_DESIGN.md](LIARA_THEORETICAL_DESIGN.md). Il lavoro è tracciato nell'[issue #13](https://github.com/FrancescoCognome/termoose/issues/13). Il punto bloccante è ricostruire il contratto realmente usato per il fine-tuning, non continuare a provare schemi di tool inventati.
 
 ## Decisioni di perimetro
 
