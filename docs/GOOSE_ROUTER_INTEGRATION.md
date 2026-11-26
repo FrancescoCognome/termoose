@@ -1,0 +1,62 @@
+# Integrazione Goose ↔ Kai Router
+
+**Stato:** configurazione attiva acquisita in sola lettura il 26 novembre 2026; protocollo dichiarato OpenAI-compatible; compatibilità end-to-end ancora da testare.
+
+## Configurazione attiva osservata
+
+Radice XDG usata dai launcher: `~/goose-xdg`.
+
+File provider: `~/goose-xdg/goose/custom_providers/kai_router.json`.
+
+| Proprietà | Valore osservato | Interpretazione |
+|---|---|---|
+| `name` | `kai_router` | ID provider personalizzato |
+| `engine` | `openai` | Provider OpenAI-compatible |
+| `base_url` | `http://127.0.0.1:8080/v1/chat/completions` | Endpoint Chat Completions completo |
+| `requires_auth` | `false` | Goose non richiede autenticazione provider |
+| `models[0].name` | `kai-router` | ID modello esposto a Goose |
+| `models[0].context_limit` | `16384` | Limite dichiarato al client Goose, non misura del contesto effettivo di ogni backend |
+| `api_key_env` | presente, valore non registrato | Nome variabile oscurato; non è stato copiato nel repository |
+| `supports_streaming` | assente | Il file non dichiara esplicitamente il supporto streaming |
+
+Il file `config.yaml` attivo riporta inoltre:
+
+- `GOOSE_PROVIDER=kai_router`
+- `GOOSE_MODEL=kai-router`
+- `GOOSE_ENABLE_ROUTER=false`
+- `GOOSE_MODE=auto`
+- `GOOSE_CONTEXT_STRATEGY=summarize`
+- estensione `developer` abilitata
+- telemetria disabilitata
+
+`GOOSE_ENABLE_ROUTER` controlla la distinta funzionalità sperimentale Goose di selezione intelligente degli strumenti; non seleziona né disattiva il provider LLM. Il provider resta selezionato tramite `GOOSE_PROVIDER=kai_router`.
+
+## Conseguenze architetturali
+
+1. Il confine esterno da mantenere è l'API OpenAI Chat Completions su loopback, non il contratto interno Termoose `message-envelope-v1`.
+2. Il router deve gestire richieste con strumenti Goose e restituire risposte Chat Completions compatibili, incluse le risposte con tool calls.
+3. Il server storico implementa un percorso SSE, ma la configurazione Goose osservata non contiene `supports_streaming`. Non presumere che Goose usi o disabiliti lo streaming: verificarlo contro la versione installata di Goose e con fixture di protocollo.
+4. `context_limit=16384` è metadata lato Goose. Non autorizza a trattare 16.384 token come capacità garantita per ciascun modello selezionato dal router.
+5. `requires_auth=false` descrive la configurazione corrente, non una scelta di sicurezza da copiare automaticamente in ogni deployment. Il router storico ascolta su loopback e non implementa autenticazione applicativa; il rischio per processi locali resta aperto.
+6. La configurazione e gli eventuali segreti restano esterni al repository. Nel repository si registrano solo schema, nomi logici e valori non sensibili.
+
+## Contratto di test dell'adattatore
+
+Prima di dichiarare l'integrazione conforme, i test devono coprire:
+
+- richiesta Chat Completions minima e preservazione di `model`, `messages`, `stream` e parametri supportati;
+- tool definitions e tool calls, inclusi più tool call e argomenti JSON frammentati nello streaming;
+- risposta assistant testuale, risposta con tool calls, finish reason e usage quando disponibile;
+- SSE: ordine dei chunk, `data: [DONE]`, chiusura anticipata, errore upstream e timeout;
+- errori HTTP upstream e payload non validi, senza esporre credenziali o contenuti privati nei log;
+- limite del body, comportamento concorrente e protezioni tool fail-closed;
+- coerenza tra contesto dichiarato a Goose e limiti dei backend effettivamente selezionati.
+
+I test iniziali devono usare fixture sintetiche/offline. Un test live sul dispositivo richiede una successiva autorizzazione esplicita e non è parte di questa documentazione.
+
+## Riferimenti esterni
+
+La documentazione Goose descrive i custom provider OpenAI-compatible come file JSON con `engine`, `base_url`, `models`, `requires_auth` e il flag opzionale `supports_streaming`. La configurazione acquisita usa la forma endpoint completa `/v1/chat/completions`, come nell'esempio documentato.
+
+- [Goose — Configure LLM Provider / Custom Provider](https://goose.vcorp.ai/docs/getting-started/providers/)
+- [Goose — Environment Variables](https://goose.vcorp.ai/docs/guides/environment-variables/)
