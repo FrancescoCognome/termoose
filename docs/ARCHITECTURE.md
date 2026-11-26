@@ -86,3 +86,12 @@ TermSearch usa Quick, Balanced e Deep con escalation decisa da d1. I dettagli, i
 ## Evoluzione incrementale
 
 Introdurre componenti con interfacce semplici e testabili. Stabilizzare prima router, sicurezza, osservabilità e procedure di base; evitare un framework multi-agente complesso prematuro.
+
+
+## Struttura software e deployment
+
+La struttura fisica del repository segue un **monorepo modulare**, non una decomposizione preventiva in microservizi. Le applicazioni proprietarie vivono in `apps/`; i contratti interoperabili in `packages/contracts/`; eventuali librerie riusabili restano separate per runtime in `packages/python/` e `packages/node/`; gli adapter verso Goose, TermSearch e Android vivono in `integrations/`; le procedure Termux in `deploy/termux/`.
+
+TermSearch e Goose restano progetti esterni: Termoose conserva solo codice proprietario, adapter, configurazioni non segrete e contratti necessari. I runtime Python e Node.js mantengono toolchain separate. Le interfacce tra linguaggi sono espresse tramite JSON Schema e protocolli documentati.
+
+Questa è una struttura target adottata, non la dichiarazione che i componenti siano già migrati. Il router e l'agenda ricostruiti restano archiviati finché non saranno confrontati con le sorgenti live e coperti da test. La migrazione procede un componente alla volta. Dettagli e convenzioni: [REPOSITORY_STRUCTURE.md](REPOSITORY_STRUCTURE.md).

@@ -23,6 +23,7 @@
 | D-015 | TermSearch è un sottoprogetto di Termoose, distinto dal router operativo Goose | Consolidata |
 | D-016 | TermSearch usa modalità hybrid e priorità Balanced iniziale, con Quick/Balanced/Deep | Consolidata |
 | D-017 | TermSearch: d1-600M primario, d1-3B fallback; AILO italiano, Obsessive ricerca fattuale inglese, Qwen estrazione/sintesi | Decisione architetturale; implementazione parziale |
+| D-018 | Il repository Termoose è la fonte ufficiale del codice proprietario; progetti esterni restano dipendenze separate. Struttura monorepo modulare, senza microservizi preventivi | Consolidata, 26-11-2026 |
 
 ## TermSearch come sottoprogetto
 
@@ -33,6 +34,14 @@ TermSearch appartiene a Termoose, con repository e ciclo di sviluppo propri. La 
 La memoria del 22 novembre riportava Rizzo-PII in fondo alle priorità perché Groq risultava coperto da ZDR. Nella conversazione più recente l'utente aveva accettato di iniziare la fase successiva con il filtro dati personali.
 
 **Decisione corrente documentata:** prossimo punto di implementazione, preceduto da audit del percorso dati e della ZDR effettiva. L'audit può concludere che il filtro è ridondante per alcuni flussi e necessario per altri. Non assumere che ZDR equivalga ad anonimizzazione o copra provider diversi da Groq.
+
+## D-018 — Repository proprietario e monorepo modulare
+
+Il repository `FrancescoCognome/termoose` contiene il codice sviluppato direttamente per Termoose, i contratti, gli adapter, le configurazioni non segrete, i test e le procedure di deployment. Goose, TermSearch e gli altri progetti esterni mantengono repository e cicli di rilascio propri; Termoose li integra tramite adapter, senza vendorizzarli per default.
+
+Si adotta un monorepo modulare: applicazioni in `apps/`, contratti in `packages/contracts/`, librerie condivise solo quando esiste riuso effettivo, adapter in `integrations/`, deployment in `deploy/` e test in `tests/`. Python e Node.js mantengono toolchain separate; i contratti tra runtime sono language-neutral. Termux è un target di deployment, non la fonte esclusiva del codice.
+
+La decisione non autorizza la promozione automatica degli snapshot archiviati. Router e agenda saranno migrati solo dopo confronto con le sorgenti live, revisione, test e rollback. La struttura dettagliata è in `docs/REPOSITORY_STRUCTURE.md`.
 
 ## Punti non congelati
 

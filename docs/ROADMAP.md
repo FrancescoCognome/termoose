@@ -2,7 +2,16 @@
 
 ## Regola
 
-La roadmap è una sequenza di fasi con gate di verifica. Non implica che le fasi precedenti siano concluse in runtime. La fase prossima documentata è Rizzo-PII, preceduta da audit.
+La roadmap è una sequenza di fasi con gate di verifica. Non implica che le fasi precedenti siano concluse in runtime. La priorità corrente è strutturare il repository e preparare il ciclo sviluppo/deployment; l'audit dei flussi dati e Rizzo-PII vengono dopo le fondazioni.
+
+## Fase -1 — Fondazioni del repository
+
+- Adottare il monorepo modulare e fissare confini tra apps, packages, integrations e deploy.
+- Separare codice proprietario da progetti esterni; definire adapter e contratti versionati.
+- Stabilire configurazioni per ambiente, test sintetici e procedure di deployment/rollback.
+- Migrare componenti solo dopo confronto con sorgenti live e test di regressione.
+
+**Gate:** struttura e convenzioni documentate; CI valida manifest e sorgenti; nessuna promozione di snapshot storici senza verifica.
 
 ## Fase 0 — Baseline e audit
 
