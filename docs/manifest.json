@@ -22,11 +22,13 @@
     "VISION.md",
     "WEB_SEARCH.md",
     "RECONSTRUCTION_STATUS.md",
-    "ROUTER_PATCH_HISTORY.md"
+    "ROUTER_PATCH_HISTORY.md",
+    "MODEL_SOURCES.md"
   ],
   "configuration": [
     "../config/models.yaml",
-    "../deps/external-projects.yaml"
+    "../deps/external-projects.yaml",
+    "../deps/model-sources.yaml"
   ],
   "recovered_code": [
     "../archive/recovered-2026-11-22/router-v4.py",
