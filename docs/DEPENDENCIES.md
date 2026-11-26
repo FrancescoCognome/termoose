@@ -17,8 +17,6 @@
 | [ADB](https://developer.android.com/tools/adb) | Android Platform Tools | Fallback per shell e Content Provider | Presente storicamente; problemi transitori device offline |
 | Shevery + rish | Android bridge | Accesso a API Android, preferito ad ADB | Uso riportato; fork/versione da identificare |
 | [Groq API](https://console.groq.com/docs) | Servizio remoto | Coordinatore cloud Goose, GPT-OSS-120B | Workflow testato storicamente; limiti e ZDR da riverificare |
-| [Tavily](https://docs.tavily.com/) | API remota | Ricerca web | Configurato in PocketPal; non equivale a integrazione TermSearch |
-| [PocketPal AI](https://github.com/a-ghorbani/pocketpal-ai) | App Android | Client locale e test API | Contesto di configurazione Tavily |
 | [Hugging Face Hub](https://huggingface.co/) | Hub modelli/dataset | Distribuzione dei modelli | Fonti dei singoli checkpoint da registrare separatamente |
 | [Shizuku](https://github.com/RikkaApps/Shizuku) | Repository Android | Upstream di riferimento per rish | Il progetto usa Shevery, non è confermato che usi l'app upstream |
 
@@ -32,10 +30,13 @@ TermSearch è un **sottoprogetto di Termoose**. Repository: [DioNanos/termsearch
 
 - Qwen3.5-0.8B Q4_0: endpoint locale storico 127.0.0.1:8093, contesto 8192, GPU offload 99, reasoning attivo; dettagli in docs/WEB_SEARCH.md.
 - AILO-152M-v2-ITA e Obsessive-1.7B erano ancora da scaricare/installare nella verifica del 25 novembre.
-- Tavily era configurato in PocketPal, ma non compare tra i provider del codice TermSearch v0.3.16.
 - Brave e SearXNG sono già supportati nel repository; DuckDuckGo, Wikipedia, Startpage, Qwant, Ecosia, GitHub API, Yandex, Ahmia e Marginalia sono provider già presenti.
 - SQLite e JSONL sono opzioni di persistenza discusse, non dipendenze attuali.
 - Requisito: conservare URL, snippet, data, provider e provenienza per ogni evidenza anche dopo deduplicazione e sintesi.
+
+## SearXNG direttamente su Termux
+
+Repository di riferimento: [LukasSR04/SearXNG-Termux-Android-noRoot](https://github.com/LukasSR04/SearXNG-Termux-Android-noRoot). Fornisce una guida e script per installare SearXNG su Android con Termux nativo, senza `proot-distro`, usando un ambiente Python virtualenv. Include script di installazione, avvio e arresto e integrazione opzionale con Termux:Widget. È un riferimento pianificato: non è stato installato né testato sul dispositivo Termoose. Prima dell'adozione andranno verificati requisiti, compatibilità, sicurezza dello script, porte, configurazione e modalità di esposizione dell'istanza. Licenza del repository guida: CC BY 4.0; SearXNG mantiene la propria licenza AGPLv3.
 
 ## Hosting e migrazione Git
 
@@ -54,7 +55,8 @@ TermSearch è un **sottoprogetto di Termoose**. Repository: [DioNanos/termsearch
 | SQLite | Persistenza locale/caching per servizi | Candidato, non decisione definitiva |
 | [Brave Search API](https://api.search.brave.com/app/documentation) | Motore TermSearch | Opzionale, supportato dal codice |
 | [Mojeek Search API](https://www.mojeek.com/services/api/) | Motore TermSearch | Opzionale, supportato dal codice |
-| [SearXNG](https://github.com/searxng/searxng) | Metaricerca self-hosted | Opzionale |
+| [SearXNG](https://github.com/searxng/searxng) | Metaricerca self-hosted | Backend opzionale previsto per TermSearch |
+| [SearXNG-Termux-Android-noRoot](https://github.com/LukasSR04/SearXNG-Termux-Android-noRoot) | Guida e script Termux | Pianificato per una fase successiva; installazione non eseguita |
 | DuckDuckGo | Fonte di ricerca | Opzionale |
 | [LanguageTool](https://github.com/languagetool-org/languagetool) | Correzione grammaticale/stilistica | Valutato per self-hosting, non adottato |
 | [SayWhen](https://github.com/dmi3dmi3/saywhen) | Parsing linguaggio naturale → evento Android | Valutato separatamente, non integrato nell'adapter Mindwtr |
