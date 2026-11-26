@@ -175,7 +175,7 @@ models:
       reasoning: "on"
       reasoning_format: "deepseek"
       reasoning_budget: 1536
-      request_min_max_tokens: 3072
+      max_tokens_minimum: 3072
       chat_template_kwargs:
         enable_thinking: true
       note: "Historical local test on 2026-11-25. Earlier test used reasoning_budget 512/max_tokens 1024; later user setting was 1536/3072. /health returned status ok. Do not infer the current process is still running."
