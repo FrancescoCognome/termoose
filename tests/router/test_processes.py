@@ -97,17 +97,15 @@ class ProcessSupervisorTests(unittest.TestCase):
     def test_stops_owned_other_route_before_starting_new_route(self) -> None:
         clock = FakeClock()
         processes = {}
-        healthy = set()
-
         def health(url):
             route = "agenda" if ":8090/" in url else "coding"
-            return route in healthy
+            process = processes.get(route)
+            return process is not None and process.poll() is None
 
         def popen(command, **kwargs):
             route = "agenda" if "8090" in command else "coding"
             process = FakeProcess()
             processes[route] = process
-            healthy.add(route)
             return process
 
         supervisor = ProcessSupervisor(
