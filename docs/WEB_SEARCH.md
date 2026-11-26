@@ -38,6 +38,8 @@ L'API /api/ai-summary esistente riceve {query, lang, results, session, stream}. 
 
 Il client AI esistente separa già message.reasoning_content dal contenuto in chiamata non-streaming e gestisce delta.reasoning_content e tag <think> nel percorso streaming. Tuttavia, il body delle richieste non espone ancora in modo generale chat_template_kwargs, reasoning_format o reasoning_budget. L'orchestratore usa un singolo ai.api_base e ai.model per query refinement e sintesi: non implementa ancora il routing per ruoli multipli né il Decision Engine d1.
 
+Il prompt attuale di summary.js richiede testo libero con citazioni [F1]/[1] e un marcatore SITES_AI. Il prompt di sistema dell'orchestratore dice di non includere reasoning/thinking. Il nuovo contratto JSON 1.0 richiede quindi una modifica coordinata di prompt, parser, API e frontend. scoreResultsFromSummary attuale cerca URL testuali nel summary; con source_ids dovrà risolvere gli ID tramite il dossier evidenze, non cercare gli URL nel testo JSON.
+
 ### Sicurezza già presente
 
 La release 0.3.16 documenta:
@@ -150,7 +152,7 @@ I prompt sono stati denominati AILO-QUERY-IT-1.0, AILO-SUMMARY-IT-1.0, OBSESSIVE
 ## Gap di integrazione nel codice v0.3.16
 
 1. Il provider AI è singolo: servono configurazioni distinte per d1, AILO, Obsessive e Qwen. La configurazione generica del repository parte da max_tokens=1200 e timeout_ms=90000; per Qwen il valore minimo concordato è 3072, quindi il preset Qwen deve sovrascrivere il default.
-2. Il client OpenAI-compatible deve poter inviare i parametri Qwen necessari (thinking, reasoning format/budget) senza rompere gli altri provider.
+2. Il client OpenAI-compatible deve poter inviare i parametri Qwen necessari (thinking, reasoning format/budget) senza rompere gli altri provider. Il default corrente ai.max_tokens=1200 è inferiore al minimo Qwen concordato di 3072; il preset Qwen deve impostare esplicitamente il budget.
 3. Il flusso corrente usa Qwen per selezionare URL e poi sintetizzare; il disegno Termoose assegna invece a Obsessive la ricerca fattuale e a Qwen l'estrazione/confronto/sintesi delle evidenze.
 4. Manca l'integrazione d1 e il protocollo /v1/systemone.
 5. Manca il routing Quick/Balanced/Deep e la politica di escalation d1.
@@ -159,6 +161,7 @@ I prompt sono stati denominati AILO-QUERY-IT-1.0, AILO-SUMMARY-IT-1.0, OBSESSIVE
 8. Tavily non è un provider nel codice v0.3.16; Brave e SearXNG sono già presenti.
 9. Il repository usa cache RAM/disco; SQLite e JSONL sono proposte di persistenza aggiuntiva, non dipendenze già presenti.
 10. Il codice discusso per tool-calling e routing multi-modello era proposta, non patch applicata e testata.
+11. La suite test presente nella tree v0.3.16 contiene test per host guard e SSRF guard; non risultano test dedicati all'AI orchestrator, allo schema JSON o all'escalation.
 
 ## Persistenza e osservabilità
 
