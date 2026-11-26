@@ -108,3 +108,9 @@ Nel branch `feat/router-request-approval-boundaries` sono stati aggiunti due mod
 - `request.py`: lettura JSON con Content-Length obbligatorio e cap predefinito di 1 MiB; rifiuto di body incompleti, JSON non valido e payload non-oggetto; validazione minima di messaggi, ruoli, tool e flag stream; campi sconosciuti preservati.
 
 Test offline dedicati verificano scadenza/consumo singolo e vincolo comando/scope, oltre ai limiti del body e ai payload Chat Completions di base. Questi moduli non sono ancora integrati nel server HTTP: il limite body non protegge il router live finché il relativo handler non li invoca; il registro approvazioni non offre ancora un canale utente sicuro per emettere e confermare token.
+
+## 9. Ispezione preventiva dello streaming SSE
+
+È stato aggiunto `apps/router/sse.py`, che bufferizza un body SSE OpenAI-compatible entro 8 MiB, ricostruisce le porzioni di `tool_calls[].function.arguments` distribuite su più chunk e applica il rilevatore della policy prima di rilasciare il body al chiamante. Se trova un comando distruttivo, sostituisce l'intero stream con una risposta assistant di blocco e `finish_reason=stop`; eventi JSON malformati, UTF-8 non valido, tool call incomplete e body oltre il limite generano errore.
+
+La scelta è intenzionale: non inoltrare i chunk tool prima che gli argomenti siano completi evita il bypass della guardia, ma il buffering ritarda il time-to-first-token. Il modulo non è ancora collegato al relay HTTP e quindi non modifica né protegge il router live. Test sintetici coprono tool call frammentati e stream sicuri.
