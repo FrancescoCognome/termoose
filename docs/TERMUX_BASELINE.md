@@ -1,7 +1,7 @@
 # Baseline confermata Termux e TermSearch
 
 **Aggiornata:** 26 novembre 2026  
-**Natura:** ricostruzione documentale basata sulle conversazioni e sulle conferme esplicite dell'utente. Non è un audit live del dispositivo.
+**Natura:** baseline documentale basata sulle conversazioni e sulle conferme esplicite dell'utente, integrata da una cattura read-only del sorgente router il 26 novembre. Non è una verifica live dell'esecuzione dei servizi.
 
 ## Regola temporale
 
@@ -20,6 +20,14 @@ L'utente ha confermato che dopo i test del 22 novembre:
 - non sono stati eseguiti ulteriori audit da terminale dopo le conversazioni caricate.
 
 Restano quindi l'ultimo esito noto i test documentati di Goose/Groq, delega sequenziale e guardie, oltre ai test dell'agenda con Mindwtr/WebDAV/Nextcloud/rclone e calendario Android. I risultati e i limiti sono descritti in ROUTING.md, ROUTER_PATCH_HISTORY.md, AGENDA.md e nelle rispettive review statiche. Non dedurre che processi o porte siano attualmente attivi.
+
+### Acquisizione sorgente router — 26 novembre
+
+È stato acquisito in sola lettura `~/kai-ecosystem/scripts/router.py` con launcher e configurazioni selezionate. Il sorgente live, dopo aver rimosso tre duplicazioni ridondanti e invertito la sola sostituzione di sanitizzazione dell'header, coincide byte-per-byte con la ricostruzione congelata (`ee2d868295fad35465548b08d233fd825e3081678cc2eeee48bbdc6028176b41`).
+
+La cattura non ha riavviato processi né modificato file. Compilazione Python e sintassi shell sono state superate sulla copia acquisita. Non sono stati verificati processi/porte attivi, esecuzione Goose o comportamento end-to-end. Il bundle non include metadati Git del checkout locale.
+
+I rischi rilevati e il confronto degli hash sono descritti in `ROUTER_AUDIT_2026-11-26.md`.
 
 ## Intervento Shevery/rish
 
