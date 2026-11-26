@@ -86,6 +86,16 @@ La configurazione del provider è descritta in [GOOSE_ROUTER_INTEGRATION.md](GOO
 
 - Stato attuale dei processi, porte e modelli sul telefono.
 - Esecuzione live del router o di Goose.
-- Configurazione attiva in `~/goose-xdg/goose/`.
 - Funzionamento end-to-end del PII adapter.
 - Comportamento di rete, streaming e gestione disconnessioni con client reali.
+
+## 7. Primo nucleo mantenuto nel repository
+
+Nel branch di sviluppo `feat/router-policy-core` è stato aggiunto `apps/router/policy.py`, modulo puro e senza I/O che:
+
+- applica allowlist esplicite alle tool definitions OpenAI-style;
+- calcola l'intersezione tra allowlist del route e dell'intento;
+- imposta `tools=[]` e `tool_choice=none` quando nessuno strumento è ammesso, evitando il fail-open storico;
+- rileva euristicamente le famiglie di comandi distruttivi documentate nell'audit.
+
+I test sintetici in `tests/router/test_policy.py` coprono i casi principali. Il modulo non è ancora collegato al server HTTP e non costituisce una sandbox, un sistema di consenso o una protezione effettiva del runtime. La guardia streaming, l'autorizzazione legata al singolo comando, il limite del body, l'autenticazione, il lifecycle dei processi e la minimizzazione dei log restano da implementare prima della promozione.

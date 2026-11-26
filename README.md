@@ -41,6 +41,8 @@ The curated baseline is in [docs/](docs/):
 - [Frozen last-tested router reconstruction](docs/ROUTER_RECONSTRUCTION.md)
 - [Live router source audit — 26 November](docs/ROUTER_AUDIT_2026-11-26.md)
 - [Goose ↔ Kai Router integration](docs/GOOSE_ROUTER_INTEGRATION.md)
+- [Router application and policy core](apps/router/README.md)
+- [Router offline regression tests](tests/router/README.md)
 - [Confirmed Termux baseline](docs/TERMUX_BASELINE.md)
 - [Router v4 static review](docs/ROUTER_REVIEW.md)
 - [Reconstruction status and open gaps](docs/RECONSTRUCTION_STATUS.md)
@@ -98,7 +100,7 @@ Commit source code, scripts, prompts, schemas, examples and curated documentatio
 
 ## Near-term starting point
 
-The latest documented next activity is a **non-destructive audit of the outbound data path** (router, providers, payloads, logs and existing protections) before deciding where Rizzo-PII belongs. Confirm the current runtime and provider data-retention guarantees first; the historical notes are not proof of today's configuration.
+The current implementation track is to build the maintained router under `apps/router/` from small, offline-testable components. The first policy primitives now exist, but they are not yet wired into the HTTP relay. Security hardening and protocol compatibility tests precede any Termux deployment or outbound PII integration.
 
 ## Repository direction
 
