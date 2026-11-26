@@ -33,6 +33,7 @@ The curated baseline is in [docs/](docs/):
 - [Architecture](docs/ARCHITECTURE.md)
 - [Routing and Decision Engine](docs/ROUTING.md)
 - [Router patch history](docs/ROUTER_PATCH_HISTORY.md)
+- [Router v4 static review](docs/ROUTER_REVIEW.md)
 - [Reconstruction status and open gaps](docs/RECONSTRUCTION_STATUS.md)
 - [Model catalogue and launch settings](docs/MODELS.md)
 - [Model source register](docs/MODEL_SOURCES.md)
@@ -42,6 +43,7 @@ The curated baseline is in [docs/](docs/):
 - [scripts/](scripts/README.md) and [archive/recovered-2026-11-22/](archive/recovered-2026-11-22/README.md) — code layout and recovered historical snapshots
 - [Agentic system and Goose](docs/AGENTIC_SYSTEM.md)
 - [Agenda, Android calendar and Mindwtr](docs/AGENDA.md)
+- [Agenda adapter static review](docs/AGENDA_REVIEW.md)
 - [Knowledge base](docs/KNOWLEDGE_BASE.md)
 - [Web search / TermSearch](docs/WEB_SEARCH.md)
 - [Language policy](docs/LANGUAGE.md)
