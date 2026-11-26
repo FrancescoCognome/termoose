@@ -62,7 +62,7 @@ Repository di riferimento: [LukasSR04/SearXNG-Termux-Android-noRoot](https://git
 | timestral.cpp | Runtime separato per Timestral-209M | Pianificato; upstream da identificare |
 | Transformers / ONNX Runtime | Runtime candidato per Rizzo-PII | Opzionale, non installato secondo le fonti |
 | SQLite | Persistenza locale/caching per servizi | Candidato, non decisione definitiva |
-| [Brave Search API](https://api.search.brave.com/app/documentation) | Motore TermSearch | Opzionale, supportato dal codice |
+| [Brave Search API](https://api.search.brave.com/app/documentation) | Motore TermSearch | Pianificato; non integrato nel setup locale; codice upstream parziale da verificare |
 | [Mojeek Search API](https://www.mojeek.com/services/api/) | Motore TermSearch | Opzionale, supportato dal codice |
 | [SearXNG](https://github.com/searxng/searxng) | Metaricerca self-hosted | Backend opzionale previsto per TermSearch |
 | [SearXNG-Termux-Android-noRoot](https://github.com/LukasSR04/SearXNG-Termux-Android-noRoot) | Guida e script Termux | Pianificato; installazione non eseguita |
