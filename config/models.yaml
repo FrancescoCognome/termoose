@@ -158,6 +158,19 @@ models:
     runtime_path: "~/llama.cpp-spark"
     note: "Fork present historically; no finalized launcher in latest memory."
 
+  qwen35_08b_termsearch:
+    display_name: "Qwen 3.5 0.8B"
+    role: "TermSearch evidence synthesis"
+    status: "selected_unverified"
+    server:
+      host: "127.0.0.1"
+      port: null
+      model_file: "exact GGUF repository and filename not yet associated"
+      quantization: "to verify"
+      backend: "llama.cpp candidate"
+      context_tokens: null
+      note: "Architecture choice recorded 2026-11-20; do not infer a port, quantization, context or model file."
+
 planned_models:
   - "Rizzo-PII"
   - "Embedding Gemma 2"
