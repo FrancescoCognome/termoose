@@ -29,7 +29,8 @@
     "ROUTER_RECONSTRUCTION.md",
     "REPOSITORY_STRUCTURE.md",
     "development/DEVELOPMENT_WORKFLOW.md",
-    "deployment/TERMUX_DEPLOYMENT_DESIGN.md"
+    "deployment/TERMUX_DEPLOYMENT_DESIGN.md",
+    "SOURCE_INVENTORY.md"
   ],
   "configuration": [
     "../config/models.yaml",
