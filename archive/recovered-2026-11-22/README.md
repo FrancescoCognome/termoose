@@ -18,6 +18,7 @@ Questa directory conserva snapshot di codice estratti dalle conversazioni del pr
 | `kai.sh` | Wrapper comando kai | Il nome Kai è storico; non implica implementazione Kai in Termoose |
 | `goose-hybrid.sh` | Wrapper Goose hybrid | Dipende dalla configurazione Goose locale |
 | `d1-bench.py` | Benchmark d1 | Dataset e scoring sono quelli della conversazione, non un benchmark generale |
+| `router-start.sh`, `kai.sh`, `goose-hybrid.sh` | Wrapper e avvio router/Goose | Nomi e profili Kai sono storici; non implicano che Kai faccia parte del runtime Termoose |
 
 ## Regole di promozione
 
