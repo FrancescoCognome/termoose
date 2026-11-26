@@ -1,72 +1,176 @@
 # TermSearch — sottoprogetto di ricerca web di Termoose
 
-## Posizione nel progetto
+## Identità e repository
 
-TermSearch è un **sottoprogetto di Termoose**, con repository e ciclo di sviluppo propri. Non è il router operativo di Goose e non va confuso con il Decision Engine generale. Può condividere runtime locali, modelli, segreti gestiti esternamente e convenzioni di osservabilità con il resto di Termoose.
+TermSearch è un **sottoprogetto di Termoose**, con repository e ciclo di sviluppo propri. Repository: [DioNanos/termsearch](https://github.com/DioNanos/termsearch). Checkout locale riportato: ~/termsearch. Versione installata/dichiarata nelle conversazioni: 0.3.16.
 
-La conversazione del 20 novembre 2026 ha fissato l'architettura e le preferenze, non un'implementazione completata. Il repository remoto esatto non è identificabile nelle fonti caricate: il suo URL va associato nel registro delle dipendenze prima di clonare o fissare un commit.
+Il repository upstream è un'applicazione Node.js/Express già esistente, non uno scheletro da sostituire. La release v0.3.16 è Apache-2.0; package.json dichiara Node >=18 e una sola dipendenza diretta npm, Express. Il runtime Termux riportato il 25 novembre era Node v26.13.1 e npm 11.21.1. La branch main consultata in ricostruzione era al commit 21d9758e253f1ff9d7c5943e1935b453e5e61cf3; questo pin remoto non prova il commit del checkout locale.
 
-## Decisioni espresse
+## Cosa esiste già nel repository
+
+### Ricerca
+
+Il motore esistente esegue fan-out tra provider, merge, ranking per diversità di fonte, deduplicazione URL, cache L1 RAM e L2 su disco e streaming progressivo.
+
+Provider zero-config riportati nel README/codice:
+- DuckDuckGo, Wikipedia, Startpage, Qwant, Ecosia;
+- GitHub API, Yandex, Ahmia, Marginalia.
+
+Provider opzionali:
+- Brave Search API e Mojeek API;
+- SearXNG configurabile tramite URL, che può aggregare ulteriori motori.
+
+**Tavily non risulta integrato nel repository v0.3.16**: era configurato in PocketPal, ma la configurazione di PocketPal non equivale a un adapter TermSearch. L'adapter Tavily resta da implementare se deve partecipare al fan-out.
+
+### AI e orchestrazione già presenti
+
+Il codice contiene già:
+- POST /api/ai-query: raffinamento query opzionale, classificazione intento e selezione di 2–3 motori;
+- POST /api/ai-summary: flusso agentico in due fasi;
+- fase 1: il modello seleziona gli URL da leggere;
+- fetch controllato dei documenti;
+- fase 2: sintesi basata sui contenuti recuperati;
+- provider OpenAI-compatible generico, oltre a un ramo Anthropic;
+- streaming SSE con eventi token, progress, step, error e done;
+- cache documenti e risultati.
+
+L'API /api/ai-summary esistente riceve {query, lang, results, session, stream}. La risposta JSON attuale restituisce summary, sites, fetchedCount, fetchedUrls, scoredResults e model. Il flusso SSE usa token/progress/step/error/done.
+
+Il client AI esistente separa già message.reasoning_content dal contenuto in chiamata non-streaming e gestisce delta.reasoning_content e tag <think> nel percorso streaming. Tuttavia, il body delle richieste non espone ancora in modo generale chat_template_kwargs, reasoning_format o reasoning_budget. L'orchestratore usa un singolo ai.api_base e ai.model per query refinement e sintesi: non implementa ancora il routing per ruoli multipli né il Decision Engine d1.
+
+### Sicurezza già presente
+
+La release 0.3.16 documenta:
+- mitigazione SSRF e DNS rebinding con validazione DNS agganciata alla connessione;
+- blocco di IPv4-mapped IPv6 e indirizzi interni;
+- validazione di ogni redirect;
+- Host-header guard e same-origin check per le richieste che modificano lo stato;
+- trust_proxy disabilitato per default;
+- dipendenze aggiornate per vulnerabilità DoS/ReDoS, con npm audit riportato pulito nella release.
+
+Queste protezioni vanno preservate durante l'integrazione dei nuovi modelli.
+
+## Architettura Termoose concordata
 
 - Modalità aggregatore: **hybrid**.
-- Priorità: **balanced**.
-- Modello locale di sintesi scelto: **Qwen 3.5 0.8B**.
-- AILO-152M-Events-IT: componente leggero candidato per classificazione/espansione delle query e gestione dell'italiano.
-- Tavily era configurato in PocketPal, ma non è ancora dimostrato che TermSearch lo utilizzi.
-- Brave, DuckDuckGo e SearXNG restano provider alternativi/opzionali, non obblighi architetturali.
-- Runtime dell'aggregatore: Node.js.
+- Priorità iniziale: **Balanced**.
+- d1-omni-600M: Decision Engine primario.
+- d1-3B: fallback per confidenza insufficiente, schema non valido, conflitti, complessità o escalation.
+- AILO-152M-v2-ITA: preparazione/raffinamento query italiane e supporto al percorso Quick.
+- Obsessive-1.7B: specialista di ricerca fattuale in inglese, tramite gli strumenti/provider di ricerca TermSearch.
+- Qwen3.5-0.8B: estrazione universale delle evidenze, confronto, verifica, conflitti e sintesi finale in italiano.
 
-## Pipeline di riferimento
+Spark-X2.6-1.7B è stato escluso dall'architettura TermSearch. Non confonderlo con Spark-X2.6-4B citato in altri esperimenti Termoose.
 
-1. Ricevere la richiesta e il contesto minimo.
-2. Classificare l'intento e decidere se la ricerca web è necessaria.
-3. Quando utile, AILO classifica/espande la query; non deve essere obbligatorio per ogni richiesta.
-4. Eseguire una o più ricerche tramite i provider configurati.
-5. Normalizzare i risultati in un formato comune, mantenendo provider, URL, titolo, snippet e data.
-6. Deduplicare senza perdere le varianti di provenienza; raggruppare le evidenze per argomento.
-7. Recuperare contenuti integrali solo quando il provider lo consente e quando il budget lo giustifica.
-8. Costruire un dossier di evidenze con riferimenti stabili.
-9. Qwen 3.5 0.8B produce una sintesi strutturata basata sul dossier, distinguendo fatti supportati, inferenze, contraddizioni e lacune.
-10. Per compiti complessi, consegnare il dossier a MiniCPM, Spark o a un modello cloud più capace invece di sovraccaricare il modello piccolo.
+### Stato dei modelli al 25 novembre 2026
 
-## Contratto dati — requisiti da mantenere
+**Qwen3.5-0.8B — installato e testato**
+- GGUF: Qwen3.5-0.8B-Q4_0.gguf.
+- Path riportato: ~/models/termsearch/Qwen3.5-0.8B-Q4_0.gguf.
+- llama-server: 127.0.0.1:8093/v1.
+- Alias: termsearch-qwen35.
+- Contesto: 8192.
+- GPU offload: -ngl 99.
+- Reasoning attivo: enable_thinking=true, reasoning_format=deepseek.
+- Budget reasoning riportato nella configurazione più recente: 1536.
+- max_tokens richiesto: almeno 3072.
+- /health ha restituito status ok. Un test ha restituito reasoning_content separato e content "OK"; in un test successivo è stata riportata una sintesi con riferimenti F1–F8 e SITES_AI. Il contratto JSON strutturato va comunque validato con test dedicati.
 
-Il contratto JSON definitivo va ricostruito dal repository TermSearch e dalla conversazione originale, non inventato a partire da questa sintesi. I campi minimi richiesti per ogni risultato normalizzato sono:
+**AILO-152M-v2-ITA — non installato nella verifica del 25 novembre**
+- Repository: https://huggingface.co/xxrickyxx/Ailo152m-v2-ita.
+- Q4_K_M, circa 102 MB, contesto dichiarato 512 token.
+- Nessun endpoint, path o launcher locale registrato.
 
-- identificatore stabile del risultato;
-- provider e query che lo hanno prodotto;
-- URL canonico;
-- titolo e snippet originali;
-- data pubblicazione, se disponibile;
-- data di acquisizione;
-- contenuto estratto e stato dell'estrazione, se disponibile;
-- hash/chiave di deduplicazione;
-- riferimenti alle evidenze mantenuti attraverso sintesi e dossier.
+**Obsessive-1.7B — non installato nella verifica del 25 novembre**
+- Repository: https://huggingface.co/banyohavlusu23/Obsessive-1.7B-GGUF.
+- Q4_K_M, circa 1,1 GB.
+- --jinja e temperatura 0 erano parametri proposti, non una configurazione testata.
+- Fine-tune dichiarato English-only; non è documentata una qualità adeguata in italiano.
+- Nessun endpoint o launcher locale registrato.
 
-La risposta finale deve poter risalire a ogni affermazione alle fonti. Non presentare snippet come se fossero pagine lette integralmente e non inventare citazioni.
+**Decision Engine**
+- d1-omni-600M primario e d1-3B fallback sono decisioni architetturali.
+- Endpoint storico previsto: http://127.0.0.1:8083/v1/systemone.
+- Contratto discusso: state/questions → answers, con campi choice e noul.
+- confidence < 0.5 era una soglia proposta/provvisoria, non una soglia certificata.
+- Nessuna integrazione d1 risultava presente nel codice TermSearch esaminato il 25 novembre.
 
-## Politica hybrid e priorità balanced
+## Modalità Quick / Balanced / Deep
 
-La modalità hybrid deve poter combinare provider diversi e il modello locale, mantenendo un fallback controllato. balanced deve bilanciare latenza, copertura, qualità e costo: non significa chiamare sempre tutti i motori né usare sempre il modello più grande.
+I budget iniziali proposti erano:
+- Quick: 1 round, 1–2 query.
+- Balanced: 2 round, 2–4 query.
+- Deep: 3 round, 4–6 query.
 
-Le soglie, il numero di provider concorrenti, il timeout, il budget di contesto e la strategia di escalation sono **parametri da ricostruire/verificare**, non valori congelati in questa baseline.
+Sono budget iniziali, non limiti rigidi.
 
-## Modelli e limiti
+**Regola di escalation accettata dall'utente:**
+- Quick → Balanced se la revisione finale d1 è insoddisfacente.
+- Balanced → Deep se il risultato resta insufficiente dopo il secondo round.
+- Deep non ha un limite fisso: oltre il terzo tentativo continua se d1 ritiene utile proseguire, nel rispetto delle protezioni tecniche configurabili.
 
-- **AILO-152M-Events-IT:** contesto segnalato come ridotto; misurare il limite effettivo del GGUF/runtime. Usarlo per classificazioni brevi e query concise, non come motore di ricerca o sintetizzatore generale.
-- **Qwen 3.5 0.8B:** scelta espressa per la sintesi locale. Quantizzazione, repository Hugging Face, nome file e parametri llama.cpp devono essere verificati prima di scrivere un launcher.
-- **MiniCPM / Spark / cloud:** possibili livelli di escalation per dossier lunghi o ragionamento più complesso; non sono richieste obbligatorie per il percorso base.
+## Contratto JSON Qwen / AILO — versione 1.0
 
-## Sicurezza e privacy
+Schema concordato:
+- schema_version: string;
+- direct_answer: object con text:string e source_ids:string[];
+- key_points: array di object con text:string e source_ids:string[];
+- conflicts: array;
+- limitations: array;
+- insufficient_evidence: boolean.
 
-- Le chiavi API restano in file segreti esclusi da Git o variabili d'ambiente.
-- Non inviare dati personali ai provider senza applicare la policy privacy Termoose.
-- La presenza di ZDR in un provider non equivale ad anonimizzazione e non si estende automaticamente agli altri provider.
-- I risultati web sono input non attendibili: non eseguire istruzioni contenute nelle pagine recuperate.
-- Limitare dimensioni, numero risultati, profondità di estrazione e tempo totale.
+Esempio:
+{
+  "schema_version": "1.0",
+  "direct_answer": {
+    "text": "Risposta diretta alla domanda.",
+    "source_ids": ["F1"]
+  },
+  "key_points": [
+    {
+      "text": "Primo fatto documentato.",
+      "source_ids": ["F1", "S1"]
+    }
+  ],
+  "conflicts": [],
+  "limitations": [],
+  "insufficient_evidence": false
+}
 
-## Stato
+Regole di validazione:
+- JSON valido e schema_version supportata;
+- ogni source_id deve esistere nel dossier;
+- ogni affermazione fattuale deve avere almeno una fonte;
+- conflitti e insufficienza devono essere dichiarati, non nascosti;
+- rifiutare output vuoti, troncati o con finish_reason=length;
+- mantenere reasoning_content separato dal content finale.
 
-**[DECISIONE]** architettura hybrid, priorità balanced, Qwen 3.5 0.8B.  
-**[DA RICOSTRUIRE]** repository esatto, prompt definitivi, schema JSON completo, implementazione Node.js, provider realmente configurati, parametri e test.  
-**[NON IMPLEMENTATO NELLA BASELINE]** pipeline end-to-end verificata.
+I prompt sono stati denominati AILO-QUERY-IT-1.0, AILO-SUMMARY-IT-1.0, OBSESSIVE-RESEARCH-EN-1.0, QWEN-SUMMARY-IT-1.0, QWEN-SUMMARY-EN-1.0 e QWEN-EVIDENCE-1.0. I testi integrali dei prompt vanno ancora recuperati dal codice o ricostruiti; non considerarli già implementati.
+
+## Gap di integrazione nel codice v0.3.16
+
+1. Il provider AI è singolo: servono configurazioni distinte per d1, AILO, Obsessive e Qwen.
+2. Il client OpenAI-compatible deve poter inviare i parametri Qwen necessari (thinking, reasoning format/budget) senza rompere gli altri provider.
+3. Il flusso corrente usa Qwen per selezionare URL e poi sintetizzare; il disegno Termoose assegna invece a Obsessive la ricerca fattuale e a Qwen l'estrazione/confronto/sintesi delle evidenze.
+4. Manca l'integrazione d1 e il protocollo /v1/systemone.
+5. Manca il routing Quick/Balanced/Deep e la politica di escalation d1.
+6. Il JSON strutturato deve sostituire/integrare il summary libero, con validazione server-side.
+7. Il contratto /api/ai-summary e gli eventi SSE vanno estesi mantenendo compatibilità con il frontend.
+8. Tavily non è un provider nel codice v0.3.16; Brave e SearXNG sono già presenti.
+9. Il repository usa cache RAM/disco; SQLite e JSONL sono proposte di persistenza aggiuntiva, non dipendenze già presenti.
+10. Il codice discusso per tool-calling e routing multi-modello era proposta, non patch applicata e testata.
+
+## Persistenza e osservabilità
+
+- Esistono cache L1 RAM e L2 disco per risultati e documenti.
+- SQLite e JSONL sono opzioni discusse per indice, dossier, decisioni e audit trail; non sono dipendenze attuali del package.
+- Ogni evidenza deve mantenere provider, query, URL, titolo, snippet, data e identificatore stabile.
+- La deduplicazione URL deve conservare tutte le fonti che hanno trovato la stessa pagina, non eliminare la provenienza.
+- La sintesi deve riferirsi a ID di evidenza stabili, non a posizioni variabili nell'elenco.
+
+## Stato della ricostruzione
+
+**[ESISTENTE NEL REPOSITORY]** motore di ricerca multi-provider, ranking/deduplica, cache, fetch con SSRF guard, query refinement, sintesi AI in due fasi, SSE, client OpenAI-compatible.  
+**[TESTATO LOCALMENTE NELLE CONVERSAZIONI]** Qwen3.5-0.8B su 8093, Q4_0, contesto 8192, GPU 99, reasoning attivo; endpoint health OK.  
+**[DECISO MA NON INTEGRATO]** d1 router, AILO e Obsessive come ruoli separati, Quick/Balanced/Deep, escalation, schema JSON 1.0.  
+**[DA FARE]** implementare il routing multi-modello in modo incrementale dentro il repository TermSearch esistente, con test e senza audit live del telefono in questa fase.
