@@ -50,6 +50,14 @@ def guard_chat_completion_response(raw: bytes) -> ChatResponseGuardResult:
         tool_calls = message.get("tool_calls") or []
         if not isinstance(tool_calls, list):
             raise ChatResponseGuardError("upstream completion tool_calls must be an array")
+        for tool_call in tool_calls:
+            if not isinstance(tool_call, dict) or not isinstance(tool_call.get("function"), dict):
+                raise ChatResponseGuardError("upstream completion contains a malformed tool call")
+            function = tool_call["function"]
+            if not isinstance(function.get("name"), str) or not function["name"]:
+                raise ChatResponseGuardError("upstream completion tool call has no function name")
+            if not isinstance(function.get("arguments"), str):
+                raise ChatResponseGuardError("upstream completion tool call arguments must be a string")
         for finding in inspect_tool_calls(tool_calls):
             findings.append(DangerousToolCall(
                 index=choice_index * 1000 + finding.index,
