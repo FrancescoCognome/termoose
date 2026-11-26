@@ -6,6 +6,7 @@ La suite contiene due gruppi distinti:
 - `test_policy.py` verifica allowlist fail-closed, intersezione route/intent e rilevamento euristico dei comandi distruttivi.
 - `test_approvals.py` verifica challenge monouso, scadenza e vincolo su comando esatto e scope.
 - `test_request.py` verifica Content-Length, limite body, parsing JSON e compatibilità di base con messaggi/tool Goose.
+- `test_sse.py` verifica stream sicuri, tool call frammentati pericolosi, rifiuto di eventi malformati e cap dimensionale.
 
 La suite è deliberatamente offline:
 - non avvia il server HTTP;
