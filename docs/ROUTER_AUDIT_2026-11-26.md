@@ -122,3 +122,9 @@ La scelta è intenzionale: non inoltrare i chunk tool prima che gli argomenti si
 `responses.py` valida le risposte Chat Completions non-streaming e sostituisce le risposte contenenti tool call distruttivi; rifiuta tool call malformate. L'adapter non seleziona modelli, non avvia backend e non contiene il dispatcher operativo: è un boundary testabile, non ancora un router sostitutivo. Il dispatcher deve essere fornito dal composition root e deve gestire la propria concorrenza. Il bind predefinito è loopback; non esporre un bind remoto senza autenticazione e revisione dedicate.
 
 I test offline verificano il pass-through delle risposte sicure, il blocco dei tool call pericolosi sia JSON sia SSE, errori upstream, eccezioni sanitizzate e limiti dimensionali. Nessun server viene avviato nella suite CI.
+
+## 11. Planner di routing puro
+
+È stato aggiunto `apps/router/routing.py`, che separa la decisione di route dall'accesso ai modelli. Riproduce le regole documentate: richieste con tool e continuazioni tool sono agentiche; il main agent usa il route cloud solo quando il cloud è abilitato; gli altri task agentici usano coding; il prefisso utility e la sticky window di 300 secondi usano coding; altrimenti si usa il risultato d1 solo se la confidenza è almeno 0,35 e la route è una delle tre locali note, con fallback deterministico a chat.
+
+Il planner non chiama d1, non gestisce cache o shadow classification, non verifica lo stato dei backend e non esegue fallback per backend indisponibili. Il chiamante fornisce scelta/confidenza e timestamp; i test verificano le decisioni senza servizi o rete.
