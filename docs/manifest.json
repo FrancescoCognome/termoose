@@ -20,7 +20,8 @@
     "ROUTING.md",
     "SOURCE_REGISTER.md",
     "VISION.md",
-    "WEB_SEARCH.md"
+    "WEB_SEARCH.md",
+    "RECONSTRUCTION_STATUS.md"
   ],
   "configuration": [
     "../config/models.yaml",
