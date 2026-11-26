@@ -156,3 +156,9 @@ Test sintetici verificano trasporto, errori 429, auth, cap e readiness senza ret
 Il client Groq è stato esteso con `TokenBudget`: limite predefinito 8.000 token/minuto, replenishment temporale, prenotazione stimata del prompt e output allowance limitata a 600 token. La risposta aggiorna il budget tramite `x-ratelimit-remaining-tokens`; le risposte HTTP 429 vengono ritentate fino a quattro tentativi, rispettando `Retry-After` o il tempo indicato nel messaggio upstream. La stima che supera l'intero budget viene rifiutata per evitare attese infinite.
 
 Il clock, lo sleeper e il trasporto sono iniettabili; i test usano un clock simulato e risposte HTTP finte. Il comportamento non è stato verificato con credenziali Groq live e non è una garanzia che i limiti dell'account coincidano con il valore configurato.
+
+## 16. Supervisor subprocess controllato
+
+È stato aggiunto `apps/router/processes.py`, supervisor configurabile tramite `ProcessSpec`. Avvia processi usando argv, `shell=False`, sessione dedicata e ambiente esplicito; attende `/health`; termina solo i processi `Popen` che ha creato; se il processo non termina entro il timeout usa `kill()`. Prima di avviare un route, arresta gli altri processi posseduti e rifiuta l'avvio se un altro endpoint noto è sano ma non è posseduto dal supervisor.
+
+Non esistono ancora `ProcessSpec` operativi per il dispositivo: i vecchi script archivio usano `pkill -f` e avviano llama-server in background, quindi non vengono riutilizzati automaticamente. I comandi argv, path modelli, ambiente GPU/CPU, log e timeout devono essere ricavati e verificati prima di configurare il supervisor. Il modulo non uccide processi preesistenti e non garantisce esclusività rispetto a servizi non inclusi nella mappa degli endpoint. I test usano processi finti e non avviano programmi reali.
