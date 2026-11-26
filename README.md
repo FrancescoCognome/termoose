@@ -31,7 +31,10 @@ The curated baseline is in [`docs/`](docs/):
 - [Vision](docs/VISION.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [Routing and Decision Engine](docs/ROUTING.md)
-- [Model catalogue](docs/MODELS.md)
+- [Model catalogue and launch settings](docs/MODELS.md)
+- [`config/models.yaml`](config/models.yaml) — machine-readable model/runtime inventory
+- [`deps/external-projects.yaml`](deps/external-projects.yaml) — external repositories and integration notes
+- [`scripts/`](scripts/README.md) and [`archive/recovered-2026-11-22/`](archive/recovered-2026-11-22/README.md) — code layout and recovered historical snapshots
 - [Agentic system and Goose](docs/AGENTIC_SYSTEM.md)
 - [Agenda, Android calendar and Mindwtr](docs/AGENDA.md)
 - [Knowledge base](docs/KNOWLEDGE_BASE.md)
