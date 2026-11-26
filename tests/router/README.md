@@ -3,7 +3,9 @@
 La suite contiene due gruppi distinti:
 
 - `test_router_baseline.py` importa la ricostruzione congelata del 22 novembre 2026 ed esercita funzioni pure con input sintetici.
-- `test_policy.py` verifica i nuovi moduli mantenuti in `apps/router/`: allowlist fail-closed, intersezione route/intent e rilevamento euristico dei comandi distruttivi.
+- `test_policy.py` verifica allowlist fail-closed, intersezione route/intent e rilevamento euristico dei comandi distruttivi.
+- `test_approvals.py` verifica challenge monouso, scadenza e vincolo su comando esatto e scope.
+- `test_request.py` verifica Content-Length, limite body, parsing JSON e compatibilità di base con messaggi/tool Goose.
 
 La suite è deliberatamente offline:
 - non avvia il server HTTP;
