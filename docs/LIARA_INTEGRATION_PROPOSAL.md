@@ -6,6 +6,10 @@
 
 Questo documento formalizza le capacità di Liara che possono essere adattate a Termoose. L'obiettivo è riutilizzare i contratti e i comportamenti compatibili con Liara-EuroLLM-1.7B, non importare l'applicazione Rust/Tauri né vendorizzare il toolkit.
 
+## Analisi dei difetti già osservati
+
+Le prove reali con Liara-EuroLLM-1.7B hanno mostrato selezione corretta degli strumenti ma perdita/alterazione di argomenti multi-campo. Il piano di diagnosi e recupero, basato sullo storico Termux e sul codice upstream, è in [LIARA_FAILURE_ANALYSIS.md](LIARA_FAILURE_ANALYSIS.md) e nell'[issue #13](https://github.com/FrancescoCognome/termoose/issues/13). Questa analisi è prioritaria rispetto all'implementazione estesa del runtime: prima si riproduce il difetto, si allinea il contratto di training e si misura la fedeltà dei campi; non si affidano al modello scritture basate su parametri alterati.
+
 ## Decisioni di perimetro
 
 - **Compatibilità modello:** Liara-EuroLLM-1.7B è stato addestrato specificamente sul protocollo di tool calling Liara. Termoose deve preservarne il contratto: ChatML, blocco `# Tools` in formato Hermes-style, `<tool_call>{"name":"…","arguments":{…}}</tool_call>` e risposta `<tool_response>`.
