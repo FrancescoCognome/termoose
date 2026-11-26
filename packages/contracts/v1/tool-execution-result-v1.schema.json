@@ -65,7 +65,52 @@
     },
     "output": {},
     "error": {
-      "$ref": "error-v1.schema.json"
+      "$ref": "#/$defs/error"
+    }
+  },
+  "$defs": {
+    "error": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contract",
+        "contract_version",
+        "code",
+        "message",
+        "retryable"
+      ],
+      "properties": {
+        "contract": {
+          "const": "termoose.error"
+        },
+        "contract_version": {
+          "const": "1.0"
+        },
+        "code": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9_]{1,63}$"
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "retryable": {
+          "type": "boolean"
+        },
+        "retry_after_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "origin": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "details": {
+          "type": "object"
+        }
+      }
     }
   },
   "allOf": [
