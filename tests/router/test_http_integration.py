@@ -1,0 +1,98 @@
+"""Loopback-only end-to-end test of the composed HTTP router application."""
+from __future__ import annotations
+
+import http.client
+import json
+import threading
+import unittest
+
+from apps.router.application import RouterRuntimeConfig, build_application
+
+
+class FakeResponse:
+    def __init__(self, body: bytes, status: int = 200, headers=None) -> None:
+        self.body = body
+        self.status = status
+        self.headers = headers or {"Content-Type": "application/json"}
+        self.closed = False
+
+    def read(self, size=-1):
+        return self.body[:size]
+
+    def getcode(self):
+        return self.status
+
+    def close(self):
+        self.closed = True
+
+
+class RouterHTTPIntegrationTests(unittest.TestCase):
+    def test_composed_application_handles_chat_and_health_over_loopback(self) -> None:
+        requests = []
+
+        def opener(request, timeout):
+            requests.append((request.get_method(), request.full_url))
+            if request.full_url.endswith("/v1/systemone"):
+                body = json.dumps({
+                    "answers": {
+                        "intent": {
+                            "choice": "chat",
+                            "probabilities": {"chat": 0.97},
+                        }
+                    }
+                }).encode()
+                return FakeResponse(body)
+            if request.full_url.endswith("/health"):
+                return FakeResponse(b'{"status":"ok"}')
+            if request.full_url.endswith("/v1/chat/completions"):
+                body = json.dumps({
+                    "id": "chat-e2e",
+                    "object": "chat.completion",
+                    "choices": [{
+                        "index": 0,
+                        "message": {"role": "assistant", "content": "risposta di test"},
+                        "finish_reason": "stop",
+                    }],
+                }).encode()
+                return FakeResponse(body)
+            raise AssertionError("unexpected URL")
+
+        app = build_application(
+            RouterRuntimeConfig(port=0),
+            opener=opener,
+        )
+        thread = threading.Thread(target=app.serve_forever, daemon=True)
+        thread.start()
+        connection = http.client.HTTPConnection("127.0.0.1", app.server.server_address[1], timeout=5)
+        try:
+            request_body = json.dumps({
+                "model": "kai-router",
+                "messages": [{"role": "user", "content": "ciao"}],
+            })
+            connection.request(
+                "POST",
+                "/v1/chat/completions",
+                body=request_body,
+                headers={"Content-Type": "application/json"},
+            )
+            response = connection.getresponse()
+            body = json.loads(response.read().decode("utf-8"))
+            self.assertEqual(response.status, 200)
+            self.assertEqual(body["choices"][0]["message"]["content"], "risposta di test")
+            self.assertIn(("POST", "http://127.0.0.1:8083/v1/systemone"), requests)
+            self.assertIn(("GET", "http://127.0.0.1:8087/health"), requests)
+            self.assertIn(("POST", "http://127.0.0.1:8087/v1/chat/completions"), requests)
+
+            connection.request("GET", "/status")
+            health = connection.getresponse()
+            self.assertEqual(health.status, 200)
+            self.assertEqual(json.loads(health.read()), {"status": "ok"})
+        finally:
+            connection.close()
+            app.shutdown()
+            thread.join(timeout=5)
+            self.assertFalse(thread.is_alive())
+
+
+if __name__ == "__main__":
+    unittest.main()
