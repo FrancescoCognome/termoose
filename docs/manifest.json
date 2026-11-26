@@ -1,9 +1,9 @@
 {
-  "title": "Termoose documentation baseline",
+  "title": "Termoose documentation and source baseline",
   "baseline_date": "2026-11-22",
   "language": "it",
   "project_name": "Termoose",
-  "documents": [
+  "documentation": [
     "AGENDA.md",
     "AGENTIC_SYSTEM.md",
     "ARCHITECTURE.md",
@@ -21,11 +21,24 @@
     "VISION.md",
     "WEB_SEARCH.md"
   ],
+  "configuration": [
+    "../config/models.yaml",
+    "../deps/external-projects.yaml"
+  ],
+  "recovered_code": [
+    "../archive/recovered-2026-11-22/router-v4.py",
+    "../archive/recovered-2026-11-22/agenda-v2.py",
+    "../archive/recovered-2026-11-22/start-deepseek.sh",
+    "../archive/recovered-2026-11-22/start-minicpm.sh",
+    "../archive/recovered-2026-11-22/start-llamantino.sh",
+    "../archive/recovered-2026-11-22/start-gemma-cal.sh",
+    "../archive/recovered-2026-11-22/d1-bench.py"
+  ],
   "source_files": [
     "Kai + Goose - Parte 1.md",
     "Kai + Goose - Parte 2.md",
     "Memoria Claude.txt"
   ],
   "runtime_audit_performed": false,
-  "notes": "Curated historical documentation only. Runtime state, secrets, personal data and raw conversation exports are not included."
+  "notes": "Historical curated baseline. Recovered code is archived, not approved as current runtime. No model weights, secrets, personal data or raw conversation exports."
 }
