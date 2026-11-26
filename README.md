@@ -49,6 +49,8 @@ The curated baseline is in [docs/](docs/):
 - [scripts/](scripts/README.md) and [archive/recovered-2026-11-22/](archive/recovered-2026-11-22/README.md) — code layout and recovered historical snapshots
 - [Agentic system and Goose](docs/AGENTIC_SYSTEM.md)
 - [Liara-inspired integration proposals](docs/LIARA_INTEGRATION_PROPOSAL.md) — tool runtime, Android/Mindwtr, filesystem, memory, MCP, email, RAG and vision (STT/TTS excluded)
+- [Liara theoretical design](docs/LIARA_THEORETICAL_DESIGN.md)
+- [Liara test plan](docs/LIARA_TEST_PLAN.md) — staged protocol, semantic-integrity, safety and Termux benchmark plan; not an execution report
 - [Agenda, Android calendar and Mindwtr](docs/AGENDA.md)
 - [Agenda adapter static review](docs/AGENDA_REVIEW.md)
 - [Knowledge base](docs/KNOWLEDGE_BASE.md)
