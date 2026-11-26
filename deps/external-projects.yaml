@@ -248,6 +248,15 @@ repositories:
     pin: null
     pin_status: "choose one runtime only after model and Android compatibility tests"
 
+  - name: "Liara Toolkit"
+    role: "Reference implementation for local personal-assistant tool calling, Android actions and encrypted memory"
+    upstream: "https://github.com/adoslabsproject-gif/Liara-toolkit"
+    status: "evaluated_reference_not_adopted"
+    license: "PolyForm Noncommercial License 1.0.0"
+    pin: "4b9df4dcc0a7d00ec590f6d7b662867636f5c62a"
+    pin_status: "upstream main HEAD observed 2026-11-26; recheck before source-level comparison"
+    integration: "Study as a reference for the ReAct agent loop, GBNF-constrained tool-call generation, tool registry/catalog, consent gates, dynamic MCP tools, Android/personal-assistant capabilities and encrypted notes/memory. Do not treat its Qwen3/LoRA runtime or tool-call format as the native format of Liara-EuroLLM-1.7B without direct compatibility tests. Source code is noncommercial-only; model and LoRA weights are proprietary and separately restricted. No code or weights are vendored or adopted."
+    
 services_and_protocols:
   - name: "GitHub"
     role: "Current Git remote and source hosting"
