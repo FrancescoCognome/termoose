@@ -8,6 +8,9 @@
 4. **Decisioni conversazionali di progetto** — Prompt Manager con budget adattivo, Language Manager, Index-Translate, LLM Council e Conversation Manager.
 5. **Documentazione baseline** — archivio `Kai_Termux_Documentazione_2026-11-22.zip`, consolidato al 22 novembre 2026.
 
+6. **Conversazioni TermSearch del 20 e 25 novembre 2026** — decisioni su aggregatore hybrid, priorità Balanced, Quick/Balanced/Deep, modelli, escalation d1 e schema JSON 1.0. I prompt integrali e il codice multi-modello risultano in parte proposte, non implementazioni verificate.
+7. **Repository esterno [DioNanos/termsearch](https://github.com/DioNanos/termsearch)** — codice Node.js/Express ispezionato alla release 0.3.16, commit remoto main 21d9758e253f1ff9d7c5943e1935b453e5e61cf3. L'ispezione remota non certifica il working tree locale ~/termsearch né eventuali modifiche non pushate.
+
 ## Provenienza e conflitti
 
 - Dati storici accompagnati da una data.
