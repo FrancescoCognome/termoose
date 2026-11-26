@@ -21,10 +21,12 @@
 | D-013 | Soluzioni ricorrenti formalizzate in script/test/procedure | Consolidata |
 | D-014 | Un solo modello pesante alla volta | Storica, da verificare |
 | D-015 | TermSearch è un sottoprogetto di Termoose, distinto dal router operativo Goose | Consolidata |
+| D-016 | TermSearch usa modalità hybrid e priorità Balanced iniziale, con Quick/Balanced/Deep | Consolidata |
+| D-017 | TermSearch: d1-600M primario, d1-3B fallback; AILO italiano, Obsessive ricerca fattuale inglese, Qwen estrazione/sintesi | Decisione architetturale; implementazione parziale |
 
 ## TermSearch come sottoprogetto
 
-TermSearch appartiene a Termoose, con repository e ciclo di sviluppo propri. La sua responsabilità è ricerca web ibrida, aggregazione con provenienza e sintesi. Non sostituisce il router agentico Goose. Architettura fissata: hybrid, balanced, Qwen 3.5 0.8B; AILO è un componente ausiliario per classificazione/espansione delle query. L'URL del repository corretto deve ancora essere associato.
+TermSearch appartiene a Termoose, con repository e ciclo di sviluppo propri. La sua responsabilità è ricerca web ibrida, aggregazione con provenienza e sintesi. Non sostituisce il router agentico Goose. Architettura fissata: hybrid, Balanced iniziale; repository https://github.com/DioNanos/termsearch. d1-omni-600M è il decisore primario e d1-3B il fallback. AILO-152M-v2-ITA prepara query italiane/Quick; Obsessive-1.7B è il ricercatore fattuale in inglese; Qwen3.5-0.8B estrae e sintetizza evidenze. Quick passa a Balanced se la revisione finale d1 è insufficiente; Balanced passa a Deep dopo il secondo round insufficiente; Deep non ha limite fisso e prosegue oltre tre tentativi se d1 lo ritiene utile. Le soglie d1 e i budget round/query restano parametri da validare.
 
 ## Priorità Rizzo-PII: conflitto temporale
 
