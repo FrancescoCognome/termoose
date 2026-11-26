@@ -1,0 +1,80 @@
+# Termoose
+
+**Personal agentic ecosystem for Android and Termux**
+
+Termoose is a personal project to coordinate local and remote language models, Goose, deterministic scripts, specialized services and a progressively evolving knowledge base on Android/Termux.
+
+> **Documentation baseline: 22 November 2026.** This repository starts from a curated historical documentation snapshot. It is not a live inventory of the phone. Runtime details, ports, paths, installed models and provider configuration must be checked before operational changes.
+
+## Project scope
+
+The project is organized around three capabilities:
+
+1. **Personal organization:** calendar, tasks and time planning, including Android calendar and Mindwtr integration.
+2. **Agentic execution:** code, shell operations and device automation through explicitly authorized tools.
+3. **Knowledge:** acquisition, organization, retrieval and gradual evolution of technical and, later, personal knowledge.
+
+Cross-cutting services include routing, privacy/PII protection, mathematics, translation, web search, memory and model supervision.
+
+## Current framing
+
+- **Goose** is the operational agent running in Termux; it executes through configured tools.
+- Local and remote models are selected according to task, quality, latency and resource constraints.
+- Deterministic scripts and checks should perform and verify repeatable operations.
+- **Kai is not part of the implemented Termoose runtime at this baseline.** It is a separate assistant/interface discussed as a possible future integration. Do not treat Kai ↔ Termux connectivity as implemented.
+- The architecture documents describe a mixture of tested components, decisions and target capabilities. Each document labels uncertainty and historical status.
+
+## Documentation
+
+The curated baseline is in [`docs/`](docs/):
+
+- [Vision](docs/VISION.md)
+- [Architecture](docs/ARCHITECTURE.md)
+- [Routing and Decision Engine](docs/ROUTING.md)
+- [Model catalogue](docs/MODELS.md)
+- [Agentic system and Goose](docs/AGENTIC_SYSTEM.md)
+- [Agenda, Android calendar and Mindwtr](docs/AGENDA.md)
+- [Knowledge base](docs/KNOWLEDGE_BASE.md)
+- [Web search / TermSearch](docs/WEB_SEARCH.md)
+- [Language policy](docs/LANGUAGE.md)
+- [Prompt engineering](docs/PROMPT_ENGINEERING.md)
+- [Conversation Manager and Council](docs/CONVERSATION_AND_COUNCIL.md)
+- [Infrastructure](docs/INFRASTRUCTURE.md)
+- [Decisions](docs/DECISIONS.md)
+- [Roadmap](docs/ROADMAP.md)
+- [Experiments](docs/EXPERIMENTS.md)
+- [Source register](docs/SOURCE_REGISTER.md)
+
+## Reliability labels
+
+- **[CONFERMATO - TEST]** — explicitly successful test, with its date/context.
+- **[DICHIARATO - DATA]** — status reported at a stated date, not verified now.
+- **[DECISIONE]** — agreed architectural choice.
+- **[PROPOSTA]** — candidate, not adopted.
+- **[ESPERIMENTO]** — hypothesis or benchmark to repeat/evaluate.
+- **[DA VERIFICARE]** — operational detail that may have changed or has conflicting evidence.
+- **[SUPERATO]** — historical information retained to explain evolution.
+
+Do not infer that a service is running because an old note lists a port, or that a feature is operational because it appears in the target architecture.
+
+## Operating rules
+
+1. Read this README, `docs/ROADMAP.md`, `docs/DECISIONS.md` and the task-specific documents before work.
+2. Inspect the live Termux environment before relying on historical paths, ports, processes or model state.
+3. Separate audit, proposal, modification and verification.
+4. Make one scoped change at a time.
+5. Keep backups and a rollback path for runtime configuration and personal data.
+6. Update documentation and experiment records only after results are verified.
+7. For terminal work, provide one copy/paste-ready command block at a time and inspect its output before proceeding.
+
+## Repository hygiene and privacy
+
+Commit source code, scripts, prompts, schemas, examples and curated documentation. Do **not** commit model weights (GGUF), API keys, credentials, personal databases, Mindwtr snapshots, calendar/task exports, private logs or backups. See [`.gitignore`](.gitignore).
+
+## Near-term starting point
+
+The latest documented next activity is a **non-destructive audit of the outbound data path** (router, providers, payloads, logs and existing protections) before deciding where Rizzo-PII belongs. Confirm the current runtime and provider data-retention guarantees first; the historical notes are not proof of today's configuration.
+
+## Repository direction
+
+GitHub is the initial remote. The repository should remain portable to a future Gitea/Forgejo instance; avoid GitHub-only assumptions in project structure and documentation unless a feature explicitly requires them.
