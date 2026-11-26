@@ -10,18 +10,16 @@ import copy
 import datetime as dt
 import json
 import threading
+import time
 from typing import Any, Callable, Protocol
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from .approvals import ApprovalRegistry
 from .classifier import ClassifierError, ClassifierResult, D1Classifier
 from .http import UpstreamResponse
 from .policy import apply_tool_policy, filter_tool_definitions
 from .routing import (
     AGENT_ROUTE,
     CLOUD_ROUTE,
-    ROUTE_CONFIDENCE_THRESHOLD,
-    RouteDecision,
     last_user_text,
     plan_route,
 )
@@ -87,12 +85,16 @@ class RouterDispatcher:
         *,
         cloud_enabled: bool = False,
         cloud_dispatcher: CloudDispatcher | None = None,
-        clock: Callable[[], float] = dt.datetime.now().timestamp,
+        cloud_model: str = CLOUD_MODEL,
+        ensure_classifier: Callable[[], bool] | None = None,
+        clock: Callable[[], float] = time.time,
     ) -> None:
         self.classifier = classifier
         self.backends = backends
         self.cloud_enabled = cloud_enabled
         self.cloud_dispatcher = cloud_dispatcher
+        self.cloud_model = cloud_model
+        self.ensure_classifier = ensure_classifier
         self.clock = clock
         self._last_agent_at: float | None = None
         self._state_lock = threading.Lock()
@@ -102,6 +104,8 @@ class RouterDispatcher:
 
     def _classify(self, text: str) -> ClassifierResult | None:
         try:
+            if self.ensure_classifier is not None and not self.ensure_classifier():
+                return None
             return self.classifier.classify(text)
         except ClassifierError:
             return None
@@ -131,7 +135,7 @@ class RouterDispatcher:
 
     def _prepare_cloud(self, payload: dict[str, Any], timestamp: float) -> dict[str, Any]:
         body = copy.deepcopy(payload)
-        body["model"] = CLOUD_MODEL
+        body["model"] = self.cloud_model
         body["tools"] = body.get("tools") or []
         filtered = filter_tool_definitions(body["tools"], CLOUD_ALLOWED_TOOLS)
         body["tools"] = filtered.tools
@@ -146,7 +150,10 @@ class RouterDispatcher:
 
     def _prepare_agenda(self, payload: dict[str, Any], text: str, timestamp: float) -> dict[str, Any]:
         body = copy.deepcopy(payload)
-        now = dt.datetime.fromtimestamp(timestamp).astimezone()
+        try:
+            now = dt.datetime.fromtimestamp(timestamp, ZoneInfo("Europe/Rome"))
+        except (ZoneInfoNotFoundError, OSError, OverflowError, ValueError):
+            now = dt.datetime.fromtimestamp(timestamp).astimezone()
         prompt = (
             "Current datetime: " + now.strftime("%A, %Y-%m-%dT%H:%M:00")
             + "\nExisting calendar: (none provided)\n\nConversation:\n"
