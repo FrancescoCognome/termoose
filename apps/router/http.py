@@ -102,6 +102,7 @@ def make_handler(
     dispatcher: ChatDispatcher,
     max_body_bytes: int = DEFAULT_MAX_BODY_BYTES,
     max_sse_bytes: int = DEFAULT_MAX_SSE_BYTES,
+    max_response_bytes: int = DEFAULT_MAX_UPSTREAM_RESPONSE_BYTES,
 ) -> type[BaseHTTPRequestHandler]:
     """Build a standard-library HTTP handler around an injected dispatcher."""
 
@@ -150,7 +151,12 @@ def make_handler(
             except RequestValidationError as exc:
                 self._write(_json_response(exc.status, exc.code, exc.message))
                 return
-            self._write(process_chat_request(payload, dispatcher, max_sse_bytes=max_sse_bytes))
+            self._write(process_chat_request(
+                payload,
+                dispatcher,
+                max_sse_bytes=max_sse_bytes,
+                max_response_bytes=max_response_bytes,
+            ))
 
     return RouterHandler
 
@@ -161,7 +167,8 @@ def create_server(
     port: int = 8080,
     max_body_bytes: int = DEFAULT_MAX_BODY_BYTES,
     max_sse_bytes: int = DEFAULT_MAX_SSE_BYTES,
+    max_response_bytes: int = DEFAULT_MAX_UPSTREAM_RESPONSE_BYTES,
 ) -> ThreadingHTTPServer:
     """Create, but do not start, the HTTP server."""
-    handler = make_handler(dispatcher, max_body_bytes, max_sse_bytes)
+    handler = make_handler(dispatcher, max_body_bytes, max_sse_bytes, max_response_bytes)
     return ThreadingHTTPServer((host, port), handler)
