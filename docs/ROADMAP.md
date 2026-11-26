@@ -72,7 +72,7 @@ Aggregatore hybrid AILO + motori web + Qwen 3.5 0.8B + dossier con fonti, second
 
 ## Proposta trasversale — Runtime Liara e integrazioni personali
 
-La proposta generale è in [LIARA_INTEGRATION_PROPOSAL.md](LIARA_INTEGRATION_PROPOSAL.md); la progettazione teorica di recupero è in [LIARA_THEORETICAL_DESIGN.md](LIARA_THEORETICAL_DESIGN.md), mentre l'analisi delle prove storiche è in [LIARA_FAILURE_ANALYSIS.md](LIARA_FAILURE_ANALYSIS.md). È una direzione candidata, non una fase già avviata.
+La proposta generale è in [LIARA_INTEGRATION_PROPOSAL.md](LIARA_INTEGRATION_PROPOSAL.md); la progettazione teorica di recupero è in [LIARA_THEORETICAL_DESIGN.md](LIARA_THEORETICAL_DESIGN.md), mentre l'analisi delle prove storiche è in [LIARA_FAILURE_ANALYSIS.md](LIARA_FAILURE_ANALYSIS.md) e il protocollo ripetibile è in [LIARA_TEST_PLAN.md](LIARA_TEST_PLAN.md). È una direzione candidata, non una fase già avviata.
 
 Ordine di dipendenze suggerito:
 1. Runtime compatibile Liara-EuroLLM-1.7B: catalogo tool unico, ChatML, `# Tools`, `<tool_call>`/`<tool_response>`, loop ReAct, validazione e security/consent gate.
@@ -88,7 +88,9 @@ STT, VAD e TTS sono esplicitamente fuori ambito. L'implementazione resta subordi
 
 ## Lavoro specifico su Liara
 
-L'analisi dei difetti e la progettazione teorica sono in [LIARA_FAILURE_ANALYSIS.md](LIARA_FAILURE_ANALYSIS.md) e [LIARA_THEORETICAL_DESIGN.md](LIARA_THEORETICAL_DESIGN.md), tracciate nell'[issue #13](https://github.com/FrancescoCognome/termoose/issues/13). Prima di qualunque nuovo test su Termux occorre congelare il contratto del modello, definire il compatibility registry, il semantic integrity gate e il runtime ReAct. Nessuna scrittura agenda deve dipendere da parametri Liara non validati e non verificati rispetto al messaggio originale.
+L'analisi dei difetti, la progettazione teorica e il protocollo di test sono in [LIARA_FAILURE_ANALYSIS.md](LIARA_FAILURE_ANALYSIS.md), [LIARA_THEORETICAL_DESIGN.md](LIARA_THEORETICAL_DESIGN.md) e [LIARA_TEST_PLAN.md](LIARA_TEST_PLAN.md), tracciati nell'[issue #13](https://github.com/FrancescoCognome/termoose/issues/13).
+
+Sequenza obbligatoria: completare Fase 0 documentale (contratto GGUF, prompt, catalogo e provenienza); verificare inventario Termux e memoria senza modifiche; eseguire T0 caricabilità/stabilità; soltanto dopo T1-T8 con tool mock e dati sintetici. Nessuna scrittura reale agenda/Mindwtr durante i benchmark. Un prototipo Node.js isolato è ammesso solo dopo i criteri di accettazione. Nessuna scrittura agenda deve dipendere da parametri Liara non validati e non verificati rispetto al messaggio originale.
 
 ## Criteri di avanzamento
 
