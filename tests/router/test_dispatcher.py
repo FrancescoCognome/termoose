@@ -127,6 +127,19 @@ class RouterDispatcherTests(unittest.TestCase):
         dispatcher(payload("create an event"))
         self.assertEqual(backends.ensure_calls, ["agenda", "chat"])
         self.assertEqual(backends.dispatch_calls[0][0], "chat")
+        self.assertEqual(backends.dispatch_calls[0][1]["messages"][0]["content"], "create an event")
+
+    def test_classifier_readiness_failure_falls_back_to_chat(self) -> None:
+        classifier = FakeClassifier([ClassifierResult("agenda", 0.9)])
+        dispatcher = RouterDispatcher(
+            classifier,
+            self.backends,
+            ensure_classifier=lambda: False,
+            clock=self.clock,
+        )
+        dispatcher(payload("create an event"))
+        self.assertEqual(classifier.calls, [])
+        self.assertEqual(self.backends.dispatch_calls[0][0], "chat")
 
     def test_agentic_backend_failure_does_not_fallback(self) -> None:
         backends = FakeBackends({"agenda": True, "coding": False, "chat": True})
