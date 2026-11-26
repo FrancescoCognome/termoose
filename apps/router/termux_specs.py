@@ -21,7 +21,6 @@ def build_termux_process_specs(home: str | Path | None = None) -> dict[str, Proc
     """
     root = Path(home).expanduser() if home is not None else Path.home()
     llama = root / "llama.cpp"
-    scripts = root / "kai-ecosystem" / "scripts"
     logs = root / "kai-ecosystem" / "logs"
 
     agenda = ProcessSpec(
