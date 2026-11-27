@@ -83,3 +83,10 @@ La cronologia ha chiarito che l'utente aveva approvato esplicitamente l'opzione 
 Il nuovo [PII_PIPELINE_AUDIT_2026-11-27.md](PII_PIPELINE_AUDIT_2026-11-27.md) collega questa decisione alle evidenze del router audit del 26-11: adapter presente nella cattura ma non importato dal router; dipendenza pseudonymizer assente dal bundle; suite PII non eseguita; log router con estratti di testo, risposte, reasoning e tool call. La ricerca nel tree del repository mantenuto non ha trovato un'applicazione PII integrata.
 
 La ZDR di Groq spiega il rinvio temporaneo riportato il 20-11, ma non copre provider diversi né la persistenza locale nei log. La copertura PII resta incompleta e non deve essere dichiarata operativa.
+
+
+## Addendum — inventario modelli, 27 novembre 2026
+
+Il documento [MODEL_INVENTORY_AUDIT_2026-11-27.md](MODEL_INVENTORY_AUDIT_2026-11-27.md) ricostruisce prove e configurazioni modello-per-modello. Sono state corrette alcune descrizioni: AILO ha un test JSON riuscito (ma restituisce una data relativa); MiniCPM usa 8192 token nel launcher catturato il 26-11, mentre 4096 e 16384 restano valori storici; d1-3B Q8 è stato testato su CPU e GPU/OpenCL, mentre Q4_K_M su GPU è fallito; il launcher Gemma-Cal richiede 99 layer ma usa LD_LIBRARY_PATH vuoto, quindi non prova l'offload GPU.
+
+Le modifiche aggiornano MODELS.md e config/models.yaml senza dichiarare processi attivi. Hash dei pesi, stato live e alcuni path restano da verificare. La convergenza rimane partial.
