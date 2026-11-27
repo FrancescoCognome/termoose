@@ -4,7 +4,7 @@
 
 **Rizzo-PII non è integrato nel percorso di uscita verso i provider remoti.** L'utente ha scelto esplicitamente l'opzione A — microservizio Python separato — da realizzare in una fase successiva. La cattura read-only del router del 26 novembre mostra che l'adapter PII presente sul dispositivo era indipendente e non importato dal router; inoltre mancava una sua dipendenza e la suite PII non è stata eseguita.
 
-Il repository mantenuto non contiene al momento un'applicazione PII né un adapter collegato al dispatcher/provider. Una cattura di codice del 23 novembre mostra un detector Python che si aspetta il modello ONNX in ~/kai-ecosystem/models/rizzo-pii-onnx; non dimostra però che il checkpoint fosse presente o caricabile. Non esiste quindi una protezione PII end-to-end da poter dichiarare operativa.
+Il repository mantenuto non contiene al momento un'applicazione PII né un adapter collegato al dispatcher/provider. Le catture Library del 23 novembre mostravano soltanto estratti parziali. L'export v3 del 27 novembre acquisisce ora la famiglia sorgente completa del detector, pseudonimizzatore, gateway, adapter, servizio e test; non include però il checkpoint ONNX e non dimostra che il modello sia presente o caricabile. Non esiste quindi una protezione PII end-to-end da poter dichiarare operativa.
 
 ## 1. Requisito e decisione dell'utente
 
@@ -47,7 +47,7 @@ La ricerca sul repository mantenuto al 27 novembre mostra:
 
 Questo controllo del tree GitHub non prova l'assenza di eventuali file locali fuori dal repository; prova soltanto che la pipeline non è parte del codice mantenuto versionato.
 
-## 3. Evidenze aggiuntive dalle catture Library del 23 novembre
+## 3. Evidenze aggiuntive dalle catture Library del 23 novembre e dall'export v3 del 27 novembre
 
 Sono stati recuperati dalla Library due estratti di codice caricati il 23 novembre:
 
@@ -180,9 +180,9 @@ Non sovrascrivere gli estratti Library né i file locali originali durante il re
 | Adapter sul dispositivo | PRESENTE NELLA CATTURA, non integrato | ROUTER_AUDIT_2026-11-26.md |
 | Dipendenza pseudonymizer | ASSENTE DAL BUNDLE AUDITATO | ROUTER_AUDIT_2026-11-26.md, sezione 2 |
 | Suite PII | NON ESEGUITA | ROUTER_AUDIT_2026-11-26.md, sezione 2 |
-| Pipeline nel router mantenuto | ASSENTE | tree del repository main al 27-11; Testo incollato(1).txt:L129-L143 e L190-L195 |
+| Sorgenti PII nel workspace Termux | ACQUISITI NEL V3; checkpoint e test funzionali non verificati | TERMUX_EXPORT_V3_AUDIT_2026-11-27.md |\n| Pipeline nel router mantenuto | ASSENTE | tree del repository main al 27-11; export v3 non prova integrazione; Testo incollato(1).txt:L129-L143 e L190-L195 |
 | Protezione log | NON IMPLEMENTATA NEL ROUTER STORICO | ROUTER_AUDIT_2026-11-26.md, sezione 3 |
 | Egress fail-closed end-to-end | NON VERIFICATO | nessun test runtime |
 | Convergenza knowledge base PII | PARZIALE | audit presente, codice e test mancanti |
 
-**Conclusione:** la decisione architetturale è chiara; esiste una base detector Python/ONNX e un phone detector contestuale catturati il 23-11, ma la classe è incompleta nell'estratto, il checkpoint non è verificato, la pseudonimizzazione non è documentata e il router invia il body cloud senza gate PII. La pipeline end-to-end non è presente né verificata. Rizzo-PII resta un gap reale di privacy per ogni percorso che invia dati a provider remoti; la ZDR di Groq non chiude questo gap.
+**Conclusione aggiornata al 27-11:** la decisione architetturale è chiara e l'export v3 rende disponibile la famiglia completa dei sorgenti PII, superando il precedente gap di acquisizione del codice. Restano non verificati checkpoint/tokenizer, dipendenze, inferenza, test funzionali, collegamento al router e gate egress fail-closed. La pipeline end-to-end non è presente né verificata. Rizzo-PII resta un gap reale di privacy per ogni percorso che invia dati a provider remoti; la ZDR di Groq non chiude questo gap.
