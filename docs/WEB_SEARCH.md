@@ -77,10 +77,12 @@ Spark-X2.6-1.7B è stato escluso dall'architettura TermSearch. Non confonderlo c
 - Alias: termsearch-qwen35.
 - Contesto: 8192.
 - GPU offload: -ngl 99.
-- Reasoning attivo: enable_thinking=true, reasoning_format=deepseek.
-- Budget reasoning riportato nella configurazione più recente: 1536.
-- max_tokens richiesto: almeno 3072.
-- /health ha restituito status ok. Un test ha restituito reasoning_content separato e content "OK"; in un test successivo è stata riportata una sintesi con riferimenti F1–F8 e SITES_AI. Il contratto JSON strutturato va comunque validato con test dedicati. Lo schema machine-readable è in schemas/termsearch-output-v1.schema.json; il tipo degli elementi in conflicts e limitations resta volutamente aperto finché non viene recuperato il contratto completo.
+- Reasoning attivo: `enable_thinking=true`, `reasoning_format=deepseek`; la build b12212 espone anche `--reasoning-budget` e `--reasoning-budget-message`.
+- La conversazione recuperata del 25 novembre documenta un test riuscito con budget 512: 2.315 caratteri di `reasoning_content`, 208 di `content`, `finish_reason=stop`. Il test precedente senza budget controllato aveva consumato 11.378 caratteri di reasoning, zero content e terminato con `finish_reason=length`.
+- Budget 1536: approvato dall'utente come obiettivo standard, con contesto 8192 e `max_tokens` almeno 3072; il tentativo di riavvio in quella chat fallì per porta 8093 già occupata. Quella conversazione non prova che 1536 fosse attivo. Eventuali prove successive vanno considerate separatamente e non sostituite da questa ricostruzione.
+- `/health` ha restituito `status: ok` nel test storico. Il contratto JSON strutturato va comunque validato con test dedicati. Lo schema machine-readable è in `schemas/termsearch-output-v1.schema.json`; il tipo degli elementi in conflicts e limitations resta volutamente aperto finché non viene recuperato il contratto completo.
+
+La sequenza completa di diagnosi, parametri, risultati e stato del riavvio è in [TERMSEARCH_QWEN_REASONING_2026-11-25.md](TERMSEARCH_QWEN_REASONING_2026-11-25.md).
 
 **AILO-152M-v2-ITA — non installato nella verifica del 25 novembre**
 - Repository: https://huggingface.co/xxrickyxx/Ailo152m-v2-ita.
@@ -174,6 +176,10 @@ I prompt sono stati denominati AILO-QUERY-IT-1.0, AILO-SUMMARY-IT-1.0, OBSESSIVE
 - Ogni evidenza deve mantenere provider, query, URL, titolo, snippet, data e identificatore stabile.
 - La deduplicazione URL deve conservare tutte le fonti che hanno trovato la stessa pagina, non eliminare la provenienza.
 - La sintesi deve riferirsi a ID di evidenza stabili, non a posizioni variabili nell'elenco.
+
+## Ultima proposta d1 shadow — 26 novembre 2026
+
+La conversazione TermSearch (14) documenta un audit del codice esistente e una proposta incrementale per interrogare d1 su TS-D01 (intento) in modalità shadow, senza influenzare il flusso di ricerca. L'ultimo messaggio chiede esplicitamente l'autorizzazione dell'utente; nell'export non compare una risposta affermativa né una patch successiva. Questa integrazione **non è autorizzata e non va descritta come implementata**.
 
 ## Stato della ricostruzione
 

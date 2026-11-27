@@ -1,6 +1,6 @@
 # Registro delle porte locali
 
-**Aggiornato:** 26 novembre 2026  
+**Aggiornato:** 27 novembre 2026  
 **Ambito:** Termoose su Android/Termux e servizi locali collegati.  
 **Natura:** registro documentale ricostruito dalle baseline e dalle conversazioni disponibili; **non è un controllo live delle socket**.
 
@@ -36,7 +36,8 @@ Una porta è considerata **assegnata** quando esiste una decisione o un uso docu
 | 8093 | Qwen3.5-0.8B (TermSearch) | Estrazione, confronto e sintesi delle evidenze | **[TESTATO - STORICO]** | llama-server su `127.0.0.1:8093/v1`, Q4_0, OpenCL, contesto 8192; test locale e `/health` OK il 25/11. Non confondere questo endpoint modello con un server HTTP completo dell'app TermSearch. |
 | 8094–8096 | — | — | **[LIBERE - DOCUMENTALI]** | Nessuna assegnazione trovata nelle fonti consultate. |
 | 8097 | LFM2.5-8B-A1B (upstream) | Backend llama-server dietro il proxy 8087 | **[TESTATO - STORICO]** | Endpoint interno del proxy; non è il punto d'accesso client raccomandato. |
-| 8098–8099 | — | — | **[LIBERE - DOCUMENTALI]** | Nessuna assegnazione trovata nelle fonti consultate. |
+| 8098 | Rizzo-PII Python microservice | Detector/pseudonimizzazione standalone prima dell'egress | **[TESTATO - STORICO]** | Chat del 23–25/11: servizio autenticato su `127.0.0.1:8098`; test E2E sintetico prepare/restore e token monouso superato. Non prova che sia installato o in ascolto ora; non risulta integrato nel router. |
+| 8099 | — | — | **[LIBERA - DOCUMENTALE]** | Nessuna assegnazione trovata nelle fonti consultate. |
 
 ## Componenti previsti senza porta assegnata
 
@@ -44,7 +45,7 @@ Questi componenti compaiono nel catalogo o nelle decisioni, ma **non hanno un en
 
 | Componente | Ruolo previsto | Stato | Porta |
 |---|---|---|---|
-| Rizzo-PII | Anonimizzazione prima dell'invio a provider remoti | Pianificato; audit del percorso dati da fare | **Non assegnata** |
+| Rizzo-PII | Anonimizzazione prima dell'invio a provider remoti | Servizio standalone testato storicamente; integrazione router non implementata | **8098 (storica)** |
 | Embedding Gemma 2 | Embedding per memoria/RAG | Pianificato | **Non assegnata** |
 | LensVLM | Visione e memoria multimodale | Pianificato | **Non assegnata** |
 | Limite-1B-Violetto | Matematica | Pianificato | **Non assegnata** |
@@ -91,5 +92,5 @@ Dopo l'inventario, confrontare ogni listener con il registro e aggiornare lo sta
 
 - `docs/INFRASTRUCTURE.md` e `config/models.yaml`: assegnazioni storiche dei server Goose/modelli.
 - `docs/WEB_SEARCH.md` e `docs/TERMUX_BASELINE.md`: endpoint Qwen TermSearch 8093, resolver 5354 e componenti TermSearch non ancora integrati.
-- Memorie e conversazioni del progetto fino al 26 novembre 2026: test del router/agenda del 22 novembre e proposta storica Index-Translate-2B su 8088.
+- Memorie e conversazioni del progetto fino al 27 novembre 2026: test del router/agenda del 22 novembre e proposta storica Index-Translate-2B su 8088; servizio Rizzo-PII standalone testato su 8098 nelle chat 23–25/11.
 - Le assegnazioni non provano lo stato corrente del telefono; le porte indicate come libere sono libere **solo secondo le fonti documentali**, non secondo un controllo live.

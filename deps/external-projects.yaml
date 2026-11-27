@@ -1,7 +1,7 @@
 # External projects, services and runtimes used or evaluated by Termoose.
 # Pin exact tags/commits only after checking the live Termux installation.
 schema_version: 2
-baseline_date: "2026-11-26"
+baseline_date: "2026-11-27"
 model_sources_manifest: "deps/model-sources.yaml"
 
 repositories:
@@ -229,19 +229,16 @@ repositories:
     pin_status: "do not replace Shevery with upstream Shizuku without checking the device"
 
   - name: "LanguageTool"
-    role: "Optional grammar, spelling and style-checking service for text proofreading"
+    role: "Grammar and style checking service"
     upstream: "https://github.com/languagetool-org/languagetool"
-    status: "candidate_for_termux_evaluation"
-    license: "LGPL-2.1-or-later (core; verify release and bundled third-party notices)"
-    pin: null
-    pin_status: "select a stable release after checking Java/Termux compatibility and benchmarking"
-    integration: "Candidate standalone Java HTTP service on Termux, consumed through a small HTTP adapter. No installation, runtime deployment or consumer integration is confirmed. Keep independent from LLMs and agents; local server provides the basic rules, while upstream AI-based rules are cloud-only. See docs/LANGUAGETOOL.md."
+    status: "evaluated_not_adopted"
+    integration: "Self-hosting on Termux was asked about, but no deployment or integration decision is recorded."
 
   - name: "SayWhen"
-    role: "Android natural-language calendar event app"
+    role: "Exploratory Android natural-language-to-calendar app reference"
     upstream: "https://github.com/dmi3dmi3/saywhen"
-    status: "evaluated_separately"
-    integration: "Discussed in relation to Android calendar and Tasks.org. It is not part of the current Mindwtr agenda adapter."
+    status: "exploratory_reference_not_adopted"
+    integration: "Conversation on 2026-11-19 described a local/offline Kotlin parser that extracts dates, times, recurrence, duration and reminders and writes Android calendar events through CalendarContract, based on the upstream README. No direct Tasks.org integration was documented; the conversation made no Termoose adoption decision."
 
   - name: "Transformers / ONNX Runtime"
     role: "Candidate runtime stack for Rizzo-PII if no suitable GGUF path is used"
@@ -333,12 +330,7 @@ evaluated_or_superseded:
     status: "superseded"
     note: "User later clarified that model/runtime work should remain in Termux; do not add a separate Alpine deployment by default."
 
-  - name: "LanguageTool"
-    role: "Self-hosted grammar/style service"
-    status: "evaluated_only"
-    note: "Asked about Termux self-hosting; no integration decision or deployed dependency is recorded."
-
-  - name: "Tasks.org / SayWhen"
-    role: "Android task/calendar interoperability"
-    status: "exploratory"
-    note: "Discussed separately; Mindwtr is the documented GTD integration in the current Termoose baseline."
+  - name: "Tasks.org"
+    role: "Separate Android task-management application discussed as an interoperability reference"
+    status: "evaluated_separately"
+    note: "The Tasks.org/SayWhen discussion is separate from the current Mindwtr adapter. SayWhen is registered independently under repositories; no Tasks.org integration is adopted."

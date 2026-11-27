@@ -17,6 +17,12 @@ Possibile base deterministica: `fd`, `ripgrep`, `tree`; parser e indice dei simb
 ### LLM-Wiki
 Conoscenza strutturata di componenti, relazioni, decisioni, procedure e lezioni apprese. SiYuan è candidato come interfaccia/wiki Android; Graphify come supporto alle relazioni. Da benchmarkare.
 
+## Architettura RAG candidata
+
+La proposta del 26 novembre è local-first: Embedding Gemma 2 per generazione embedding locale; SQLite per metadati e persistenza; FTS5 per ricerca lessicale; sqlite-vec come candidato da verificare; MongoDB Atlas come backend remoto opzionale per Vector Search, Atlas Search e fusione RRF. Atlas non deve diventare l'unico proprietario della knowledge base e gli originali restano nelle loro fonti.
+
+Il disegno, i gate e le decisioni ancora aperte sono in [RAG_ARCHITECTURE_DECISION_2026-11-26.md](RAG_ARCHITECTURE_DECISION_2026-11-26.md). È una proposta, non un sistema implementato.
+
 ## Piattaforme candidate
 
 - MongoDB Atlas: candidato per storage/RAG remoto, già usato in passato per LibreChat ma non obbligatorio.

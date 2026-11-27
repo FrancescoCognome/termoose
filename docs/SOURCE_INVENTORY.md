@@ -46,8 +46,10 @@
 - Cattura Library del 23-11: Testo incollato.txt (535 righe) contiene un benchmark contestuale sintetico da 24 casi, il phone detector contestuale e un estratto di 145 righe del detector ONNX; il checkpoint atteso è sotto ~/kai-ecosystem/models/rizzo-pii-onnx, ma la presenza del file non è provata.
 - Il benchmark non include il proprio output; lo scoring tratta BOUNDARY separatamente e non lo include nella precision, perciò la precision esatta sarebbe sovrastimata.
 - Testo incollato(1).txt contiene un router storico del 23-11: cloud forwarding diretto e shadow logging dei primi 300 caratteri di testo utente.
-- La cattura router del 26-11 conferma adapter PII non importato, dipendenza pseudonymizer mancante e suite PII non eseguita.
-- Nessun microservizio o gate PII è presente nel codice mantenuto.
+- La cattura router del 26-11 conferma adapter PII non importato e assenza di gate PII nel router.
+- Le chat del 23–25-11 documentano un microservizio standalone su 8098, 14/14 test servizio, 6/6 adapter e E2E sintetico superato con inferenza ONNX effettiva. Questi test sono successivi alla cattura router e non la contraddicono.
+- L'export v3 contiene la famiglia sorgente completa PII, ma esclude checkpoint e runtime data. Le chat documentano inferenza ONNX riuscita in una prova storica; hash e presenza attuale del checkpoint restano non verificati.
+- Il pacchetto d'integrazione router è stato testato su copie/mock ma non installato; il codice mantenuto non contiene ancora la pipeline PII.
 
 **Gate:** recuperare gli artefatti completi e il bundle 26-11; verificare checkpoint, pseudonymizer, dipendenze, output benchmark e flusso egress senza dati reali. Dettagli: PII_PIPELINE_AUDIT_2026-11-27.md.
 
@@ -80,3 +82,16 @@ Una sorgente può passare da archivio a codice mantenuto solo quando sono dispon
 ## Export v3 — 27 novembre 2026
 
 La provenienza e l'integrità della cattura sono documentate in [TERMUX_EXPORT_V3_AUDIT_2026-11-27.md](TERMUX_EXPORT_V3_AUDIT_2026-11-27.md). L'export conferma l'hash del router live già auditato, chiude il confronto del sorgente Agenda con lo snapshot archiviato e rende disponibili i sorgenti completi PII. Non contiene il checkpoint ONNX né lo stato runtime completo.
+
+
+## Export chat OpenAI — 27 novembre 2026
+
+L'archivio `chat-export-openai-project-Termoose-1795774666407.zip` (SHA-256 `f90aa3d9ea749e7a97b39749e89b085013dcd9a9a035e7e327250a22ec8a4d20`) contiene 58 conversazioni su 59 dichiarate. Una conversazione TermSearch (7) è fallita. La sintesi di provenienza e la matrice di copertura sono in [CHAT_EXPORT_AUDIT_2026-11-27.md](CHAT_EXPORT_AUDIT_2026-11-27.md).
+
+Le conversazioni recenti aggiungono documentazione su:
+- Rizzo-PII standalone e pacchetti d'integrazione non installati;
+- TermSearch (incluse la proposta d1 shadow non autorizzata e il checkout locale da preservare);
+- RAG local-first, reranker e catalogo Likes;
+- LanguageTool, Liara Toolkit, porte locali e renderer Markdown Goose.
+
+Gli archivi chat integrali non sono copiati nel repository. Le sintesi canoniche sono collegate dal registro fonti e dal manifest. L'esportazione non prova lo stato live del telefono.
