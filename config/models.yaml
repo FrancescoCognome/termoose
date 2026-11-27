@@ -3,6 +3,7 @@
 # "reported" means found in project conversations/memory, not live-verified today.
 schema_version: 1
 baseline_date: "2026-11-22"
+last_reconciled_date: "2026-11-27"
 device:
   model: "OnePlus Nord 4 CPH2663"
   soc: "Snapdragon 7+ Gen 3"
@@ -71,8 +72,9 @@ models:
     server:
       port: 8083
       host: "127.0.0.1"
-      model_file: "path to Q8_0 GGUF and mmproj — exact filenames to verify"
-      backend: "llama.cpp; GPU/OpenCL reported"
+      model_file: "~/llama.cpp/models/d1-omni/d1-omni-600M-Q8_0.gguf"
+      mmproj_file: "~/llama.cpp/models/d1-omni/mmproj-d1-omni-600M-Q8_0.gguf"
+      backend: "CPU in historical router launch; LD_LIBRARY_PATH empty"
       quantization: "Q8_0"
       multimodal_projector: true
       context_tokens: null
@@ -90,8 +92,12 @@ models:
     server:
       port: 8084
       host: "127.0.0.1"
-      model_file: "exact GGUF path and quantization not retained in latest memory"
-      args: []
+      model_file: "~/llama.cpp/models/agenda/ailo-extract-it-q4_k_m.gguf"
+      quantization: "Q4_K_M"
+      context_tokens: 512
+      backend: "CPU"
+      args: ["-ngl", "0", "-c", "512", "-t", "4", "--temp", "0.0", "--repeat-penalty", "1.05"]
+      note: "JSON extraction test succeeded; relative date output was not normalized."
   minicpm5_2b:
     display_name: "MiniCPM5-2B base"
     role: "Junior agentic worker; shell and text editor tools"
@@ -101,13 +107,14 @@ models:
       host: "127.0.0.1"
       binary: "~/llama.cpp/build/bin/llama-server"
       model_file: "~/llama.cpp/models/gpu-termux/coding/MiniCPM5-2B-Q8_0.gguf"
-      args: ["-ngl", "99", "--load-mode", "none", "-c", "4096", "-t", "4", "-ctk", "f16", "-ctv", "f16", "-fa", "off", "--temp", "1.0", "--top-p", "0.95", "--min-p", "0.0", "--repeat-penalty", "1.1", "--jinja"]
+      args: ["-ngl", "99", "--load-mode", "none", "-c", "8192", "-t", "4", "-ctk", "f16", "-ctv", "f16", "-fa", "off", "--temp", "0.9", "--top-p", "0.95", "--min-p", "0.0", "--repeat-penalty", "1.1", "--jinja"]
       backend: "Adreno/OpenCL"
       quantization: "Q8_0"
       kv_cache: "f16"
       context_tokens:
         script_snapshot: 4096
-        later_memory: [8192, 16384]
+        earlier_memory: 16384
+        launcher_capture_2026_11_26: 8192
       note: "Conflicting context values across snapshots; do not silently pick one. Verify actual launcher and runtime."
   lfm25_8b_a1b:
     display_name: "LFM2.5-8B-A1B"
@@ -119,7 +126,8 @@ models:
       model_file: "exact path not retained in latest memory"
       quantization: "Q4_K_M"
       backend: "llama.cpp plus Python proxy"
-      note: "Proxy injects stop strings; historical output included <think> reasoning."
+      args: ["-ngl", "0", "-c", "8192", "-t", "4", "-ctk", "q8_0", "-ctv", "q8_0", "-fa", "on", "--temp", "0.2", "--top-k", "80", "--repeat-penalty", "1.05"]
+      note: "Launcher capture 2026-11-26: CPU upstream at 8097, Python stop-string proxy at 8087; template file ~/lfm25-template.jinja. Proxy test finished stop after 242 tokens in 90 s; model path and exact stop strings remain to verify."
   gemma_cal_e4b:
     display_name: "gemma-cal E4B"
     role: "Calendar and agenda language model"
@@ -128,10 +136,13 @@ models:
       port: 8090
       host: "127.0.0.1"
       model_file: "~/llama.cpp/models/agenda/gemma-cal-e4b-Q4_K_M.gguf"
-      args: ["-ngl", "0", "-c", "4096", "-t", "4", "--jinja"]
+      args: ["-ngl", "99", "-c", "4096", "-t", "4", "--jinja"]
       quantization: "Q4_K_M"
-      backend: "CPU"
-      reported_speed_tps: "2.0-2.6"
+      backend: "GPU offload unverified; 2026-11-26 launcher used empty LD_LIBRARY_PATH"
+      launch_env:
+        LD_LIBRARY_PATH: ""
+      reported_speed_tps: "2.0-2.6 CPU historical test"
+      note: "The -ngl 99 request alone does not prove OpenCL use; inspect llama-server startup log before claiming GPU offload."
   liara_eurollm_17b:
     display_name: "Liara-EuroLLM-1.7B"
     role: "Experimental lightweight router/chat"
@@ -148,9 +159,9 @@ models:
     server:
       test_port: 8092
       quantization: "Q8_0"
-      backend: "GPU/OpenCL"
+      backend: "CPU and GPU/OpenCL tested with Q8_0"
       reported_ram_gb: 2.2
-      note: "Q4_K_M variant reported broken (constant no with high confidence). Q8_0 not practical alongside MiniCPM in measured memory conditions."
+      note: "Q8_0 CPU: 2.5-5.1 s warm; GPU: 0.5-0.7 s with MiniCPM active. Q4_K_M GPU failed semantic tests (false no with high confidence). Q8_0 not practical alongside MiniCPM with safe RAM margin."
   spark_x_26_4b:
     display_name: "Spark-X2.6-4B"
     role: "Senior coding/review candidate"
