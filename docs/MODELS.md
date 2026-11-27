@@ -65,9 +65,9 @@ I dettagli completi e i valori da verificare sono in [`../config/models.yaml`](.
 ### MiniCPM5-2B
 ```bash
 -m models/gpu-termux/coding/MiniCPM5-2B-Q8_0.gguf
--ngl 99 --load-mode none -c 4096 -t 4
+-ngl 99 --load-mode none -c 8192 -t 4
 -ctk f16 -ctv f16 -fa off
---temp 1.0 --top-p 0.95 --min-p 0.0 --repeat-penalty 1.1
+--temp 0.9 --top-p 0.95 --min-p 0.0 --repeat-penalty 1.1
 --jinja --port 8086 --host 127.0.0.1
 ```
 
