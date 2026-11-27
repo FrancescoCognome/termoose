@@ -69,9 +69,9 @@ Tutte e quattro le PR risultano chiuse e unite. La #39 era stacked sulla #37: do
 
 ### Validazione sul tree finale
 
-- Commit finale di `main`: `fcc6129b410a9a4d9dfc7af79359183852c769db`.
+- Commit di merge della PR #39: `fcc6129b410a9a4d9dfc7af79359183852c769db`. La baseline `main` è stata successivamente aggiornata al commit `64157aecbf16df4175eea53c1160fd9409f976ee` (27-11-2026).
 - CI della PR #39: run [46037331347](https://github.com/FrancescoCognome/termoose/actions/runs/46037331347), conclusa con successo.
-- CI sul commit finale di `main`: run [46037384665](https://github.com/FrancescoCognome/termoose/actions/runs/46037384665), conclusa con successo.
+- CI sul commit di merge della PR #39: run [46037384665](https://github.com/FrancescoCognome/termoose/actions/runs/46037384665), conclusa con successo. La successiva baseline `main` (`64157aecbf16df4175eea53c1160fd9409f976ee`) è stata verificata dalla run [46037523271](https://github.com/FrancescoCognome/termoose/actions/runs/46037523271), conclusa con successo.
 - Manifest JSON valido; 48 documenti registrati.
 - 79 percorsi locali elencati nelle sezioni documentazione, configurazione, codice recuperato, codice applicativo e test: **0 mancanti**.
 - Riferimenti a fonti esterne: 9; riferimenti ad audit esterni: 3. Sono riferimenti di provenienza, non file che il manifest dichiara presenti nel repository.
@@ -106,3 +106,8 @@ Questi elementi sono lavoro residuo esplicitamente documentato, non lacune nella
 **SÌ. Tutta la documentazione di progetto disponibile e pertinente è ora consolidata e versionata nel repository GitHub, branch `main`, con copertura testuale delle 59 conversazioni, fonti e allegati registrati, manifest senza percorsi mancanti e CI superata sul commit finale.**
 
 La risposta non implica che i transcript grezzi, i segreti, i dati personali, i modelli o i repository esterni siano stati copiati nel progetto: sono esclusi intenzionalmente e la loro provenienza è documentata. Non restano PR documentali pertinenti aperte tra quelle esaminate in questo audit.
+
+
+## Nota di stato e gerarchia
+
+Questo audit fotografa la copertura documentale, non la migrazione del codice né il runtime. Il suo esito **SÌ** resta valido per il corpus di fonti disponibile e revisionato. I precedenti snapshot che riportavano PR aperte o CI non osservata sono storici e superati dalla tabella di merge e dalle verifiche successive sopra riportate. Per la navigazione corrente usare [l'indice documentale](README.md); per gli stati indipendenti usare `docs/manifest.json` e la roadmap esecutiva.
