@@ -27,6 +27,8 @@ Cross-cutting services include routing, privacy/PII protection, mathematics, tra
 
 ## Documentation
 
+Start with the [central documentation index](docs/README.md), which defines canonical ownership and organizes the domain references below.
+
 The curated baseline is in [docs/](docs/):
 
 - [Execution roadmap and backlog — 27 November](docs/EXECUTION_ROADMAP_2026-11-27.md) — priorities, dependencies, workstreams and acceptance gates
