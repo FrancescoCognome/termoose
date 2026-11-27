@@ -1,14 +1,14 @@
 # Inventario delle sorgenti e readiness alla migrazione
 
-**Baseline:** 26 novembre 2026.  
+**Baseline documentale aggiornata:** 27 novembre 2026. Include l'export read-only v3 del 27-11; non è una verifica live dell'esecuzione dei servizi.  
 **Scopo:** distinguere il codice disponibile nel repository dai componenti effettivamente verificati su Termux. Include le catture read-only del router (19:24) e dei launcher/configurazioni (22:07) del 26 novembre, ma non è una verifica live dell'esecuzione dei servizi.
 
 ## Sintesi
 
 | Componente | Sorgente disponibile | Stato | Prossimo gate |
 |---|---|---|---|
-| Goose router | Ricostruzione compressa e cattura live del 26-11 in `docs/ROUTER_AUDIT_2026-11-26.md` | Sorgente live normalizzato con hash identico alla ricostruzione; tre duplicazioni ridondanti; nessuna verifica di esecuzione | Hardening e test offline prima della promozione in `apps/router/` |
-| Agenda | archive/recovered-2026-11-22/agenda-v2.py; cattura launcher 26-11 | Snapshot storico; test operativi documentati; revisione statica con rischi aperti | Confronto hash/diff tra scripts/agenda.py e agenda.json catturati il 26-11 e snapshot 22-11; test su copie/snapshot sintetici |
+| Goose router | Ricostruzione compressa, cattura live 26-11 e export v3 del 27-11 | `scripts/router.py` v3 ha SHA-256 identico alla cattura 26-11 (`7ae3ab12...`); nessuna divergenza sorgente rilevata; nessuna nuova verifica funzionale | Hardening e test offline prima di qualsiasi promozione/runtime change |
+| Agenda | `archive/recovered-2026-11-22/agenda-v2.py`; export v3 con `scripts/agenda.py` e `agenda.json` | Git blob SHA-1 di `scripts/agenda.py` (`36676b33e89f45ff38fd6bec70e133b40451cbb8`) identico allo snapshot archiviato; la provenienza del codice è chiusa. La config è acquisita ma non ancora confrontata semanticamente | Confrontare `agenda.json`; test sintetici e correzione dei finding statici prima della promozione |
 | Script modelli | Launcher storici in `archive/recovered-2026-11-22/` e cattura read-only `termoose-launchers-audit-20261126-220758.tar.gz` analizzata in `docs/KNOWLEDGE_BASE_AUDIT_2026-11-26.md` | Argomenti Agenda/Coding derivati in `apps/router/termux_specs.py`; Chat e d1 restano multi-processo/non modellati | Test offline, lifecycle Chat + d1, poi revisione e deployment rehearsal autorizzata |
 | TermSearch | Repository esterno `DioNanos/termsearch`; checkout locale separato | Sorgente esterna; audit locale ricevuto come archivio; modifiche locali da preservare | Backup e confronto del checkout prima di qualsiasi patch; integrazione tramite adapter |
 | Goose | Progetto esterno | Dipendenza; installazione/configurazione Termux documentata storicamente | Fissare versione e interfaccia d'integrazione senza vendorizzare il progetto |
@@ -35,7 +35,7 @@
 
 - Le cronologie documentano lettura e scrittura Mindwtr tramite snapshot WebDAV/Nextcloud/rclone, oltre alla creazione e rilettura di eventi calendario.
 - La revisione statica `docs/AGENDA_REVIEW.md` elenca rischi ancora da affrontare: concorrenza degli aggiornamenti snapshot, verifica restore, timezone, quoting shell, upload temporanei, validazione config e read-after-write calendario.
-- La cattura launcher del 26 novembre include `scripts/agenda.py` e `agenda.json`, ma non è ancora stato eseguito un confronto hash/diff con lo snapshot 22-11. L'equivalenza non è assunta. La verifica esatta del contenuto dopo normalizzazione dei newline e rimozione della sola newline finale appena eseguita riguarda soltanto la copia archiviata 22-11 rispetto al codice della chat, non la cattura runtime del 26-11.
+- La cattura v3 del 27 novembre conferma che il Git blob SHA-1 di `scripts/agenda.py` coincide esattamente con quello dello snapshot archiviato 22-11 (`36676b33e89f45ff38fd6bec70e133b40451cbb8`). La provenienza del codice è chiusa a livello byte-per-byte. `agenda.json` è stato acquisito, ma il confronto semantico con la configurazione documentata e i test funzionali restano aperti.
 - L'utente ha confermato che non ci sono state modifiche successive ai test documentati del 22 novembre. Non è stato eseguito un test funzionale live dei servizi.
 
 **Gate di migrazione:** acquisire il file runtime e configurazione senza modificarli; confrontare gli hash; creare fixture sintetiche Mindwtr/calendario; affrontare i rischi bloccanti; testare i percorsi rish/adb separatamente prima di spostare il codice in `apps/agenda/`.
@@ -76,3 +76,4 @@ Una sorgente può passare da archivio a codice mantenuto solo quando sono dispon
 - Nessun file runtime viene sostituito durante la migrazione documentale.
 - Nessuna API key, database personale, snapshot Mindwtr, calendario esportato, modello GGUF o log operativo va aggiunto al repository.
 - Nessuna dipendenza esterna viene vendorizzata per comodità.
+\n## Export v3 — 27 novembre 2026\n\nLa provenienza e l'integrità della cattura sono documentate in [TERMUX_EXPORT_V3_AUDIT_2026-11-27.md](TERMUX_EXPORT_V3_AUDIT_2026-11-27.md). L'export conferma l'hash del router live già auditato, chiude il confronto del sorgente Agenda con lo snapshot archiviato e rende disponibili i sorgenti completi PII. Non contiene il checkpoint ONNX né lo stato runtime completo.\n
