@@ -30,7 +30,7 @@
 | Modello | Ruolo candidato | Stato |
 |---|---|---|
 | Spark-X2.6-4B | Senior coding/review | [ESPERIMENTO] Fork locale `~/llama.cpp-spark`; script avvio non completato nella memoria |
-| Rizzo-PII | Anonimizzazione dati personali prima dei provider remoti | [PIANIFICATO] Non installato nella memoria del 22 novembre |
+| Rizzo-PII | Detector PII Python/ONNX prima dei provider remoti | [DA VERIFICARE] Codice parziale catturato il 23-11; path modello ONNX atteso, checkpoint non verificato; pseudonimizzatore e integrazione assenti |
 | Embedding Gemma 2 | Embedding e memoria semantica | [PIANIFICATO] |
 | LensVLM | Visione/memoria multimodale | [PIANIFICATO] |
 | Limite-1B-Violetto | Matematica | [PIANIFICATO] |
