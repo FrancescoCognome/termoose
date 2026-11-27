@@ -1,12 +1,12 @@
-# Audit di convergenza della knowledge base — 26 novembre 2026
+# Audit di convergenza della knowledge base — baseline 26 novembre, aggiornamento 27 novembre 2026
 
 ## Risposta sintetica
 
-**No: la knowledge base non è ancora confluita tutta nel repository.** Il repository contiene una baseline documentale curata e una parte consistente degli audit/codice ricostruito, ma non una trasposizione completa e verificata di tutte le informazioni presenti nelle due esportazioni di chat, nella memoria Claude e negli audit Termux.
+**No: la knowledge base non è ancora confluita tutta nel repository.** L'export Termux lean v3 del 27 novembre amplia la copertura e chiude alcune riconciliazioni di sorgente, ma non completa la convergenza. Il repository contiene una baseline documentale curata e una parte consistente degli audit/codice ricostruito, ma non una trasposizione completa e verificata di tutte le informazioni presenti nelle due esportazioni di chat, nella memoria Claude e negli audit Termux.
 
 Questo è in parte intenzionale: le esportazioni integrali delle conversazioni non sono versionate nel repo per dimensione e privacy. Il manifest ne registra i nomi, ma il solo riferimento non equivale a ingestione semantica. La baseline del 22 novembre contiene 17 documenti curati; la manifestazione repo del 26 novembre ne elenca 30, oltre a inventari, audit e codice. La copertura è quindi ampia ma non completa.
 
-**Coerenza:** la struttura e i confini architetturali del repo sono generalmente coerenti con la cronologia più recente, ma restano lacune e alcune affermazioni da riconciliare. In particolare, l'audit dei launcher del 26 novembre non è ancora riconciliato con tutti gli snapshot precedenti; il working tree locale di TermSearch resta esterno; l'evoluzione storica di Liara/Rizzo-PII e il confine fra decisioni approvate e ipotesi richiedono ulteriori collegamenti alle prove.
+**Coerenza:** la struttura e i confini architetturali del repo sono generalmente coerenti con la cronologia più recente, ma restano lacune e alcune affermazioni da riconciliare. In particolare, il confronto di `agenda.py` è ora chiuso ma `agenda.json` e i test restano da verificare; il working tree locale di TermSearch è stato acquisito ma non ancora revisionato; Rizzo-PII ha i sorgenti acquisiti ma non checkpoint/test/integrità egress verificati; Liara resta bloccata dalla ricostruzione del contratto di fine-tuning.
 
 ## Fonti esaminate in questo audit
 
@@ -18,6 +18,7 @@ Questo è in parte intenzionale: le esportazioni integrali delle conversazioni n
 | Baseline documentale | `Kai_Termux_Documentazione_2026-11-22.zip` | `c97645e9b41711b863d6a43147d84d15c670f780bf318baf10a54c47f86fb84a` | 17 documenti Markdown e manifest |
 | Cattura launcher/config | `termoose-launchers-audit-20261126-220758.tar.gz` | `aefd9957f76171b8620cdeb5e346bd0f6a2c49f830387a2042cdaeacc45f97b9` | Launcher, router, agenda.py e configurazione Goose attiva; acquisizione read-only |
 | Cattura router | `termoose-router-audit-20261126-192451.tar.gz` | Registrato nel precedente audit router | Confronto sorgente router e configurazione storica; acquisizione read-only |
+| Export Termux lean v3 | `termoose-lean-export-v3-20261127-105451.tar.gz` | `852721c9dd21064f0969c806eb449fe89ff46aeebe7031aabeee6dfc2ddf5c61` | Workspace kai-ecosystem e TermSearch; manifest verificato; dettagli in TERMUX_EXPORT_V3_AUDIT_2026-11-27.md |
 
 Le esportazioni chat e gli archivi grezzi restano fuori dal repository. Gli hash sopra consentono di riconoscere esattamente le copie analizzate senza pubblicarne il contenuto integrale.
 
@@ -27,11 +28,11 @@ Le esportazioni chat e gli archivi grezzi restano fuori dal repository. Gli hash
 |---|---|---|
 | Visione, principi e architettura | `VISION.md`, `ARCHITECTURE.md`, `DECISIONS.md` | Buona; distingue architettura target da implementazione |
 | Goose/router | Patch history, ricostruzione, audit 26-11, `apps/router/`, test | Buona per la storia del router; non è deployment né test runtime attuale |
-| Baseline Termux e configurazione Goose | `TERMUX_BASELINE.md`, `GOOSE_ROUTER_INTEGRATION.md` | Parziale: l'ultimo archivio launcher del 26-11 non era ancora incorporato come fonte versionata |
-| Agenda/Mindwtr/calendario | `AGENDA.md`, `AGENDA_REVIEW.md`, snapshot agenda v2 e codice v2 in Parte 2 | Parziale ma con provenienza dello snapshot 22-11 verificata esatta del contenuto dopo normalizzazione dei newline e rimozione della sola newline finale contro Parte 2:L5824; resta il confronto con la cattura `agenda.py`/`agenda.json` del 26-11 |
+| Baseline Termux e configurazione Goose | `TERMUX_BASELINE.md`, `GOOSE_ROUTER_INTEGRATION.md`, export v3 | Parziale: configurazione Goose attiva acquisita; streaming e stato runtime non verificati |
+| Agenda/Mindwtr/calendario | `AGENDA.md`, `AGENDA_REVIEW.md`, snapshot agenda v2, export v3 | Provenienza del codice chiusa: Git blob SHA-1 di `scripts/agenda.py` v3 identico allo snapshot archiviato; resta il confronto semantico di `agenda.json` e la validazione funzionale |
 | Catalogo modelli e benchmark | `MODELS.md`, `MODEL_SOURCES.md`, `config/models.yaml` | Parziale: cronologia ricca, ma serve audit puntuale dei modelli scartati, installati, testati e solo pianificati |
-| TermSearch | `WEB_SEARCH.md`, `MODELS.md`, `deps/external-projects.yaml`, schema JSON e audit del repository esterno | Buona copertura documentale delle decisioni, dei ruoli dei modelli, dello stato noto al 25-11 e dei gap upstream; incompleta la convergenza con il working tree locale, che resta esterno e non è stato riacquisito in questa sessione |
-| Rizzo-PII/privacy | Decisione opzione A; catture Library 23-11 (detector ONNX parziale e router); audit router 26-11; PII_PIPELINE_AUDIT | Parziale: detector Python/ONNX e phone detector ricostruiti solo in parte; checkpoint non verificato, benchmark senza output, pseudonymizer assente dal bundle 26-11 e nessun gate egress integrato |
+| TermSearch | `WEB_SEARCH.md`, `MODELS.md`, `deps/external-projects.yaml`, schema JSON, export v3 | Buona copertura delle decisioni; working tree locale acquisito ma non riconciliato semanticamente: 9 file tracciati modificati e 23 percorsi non tracciati da preservare |
+| Rizzo-PII/privacy | Decisione opzione A; catture Library 23-11; export v3 con sorgenti completi; PII_PIPELINE_AUDIT | Acquisizione codice sostanzialmente completa; checkpoint/tokenizer, dipendenze, test funzionali e integrazione egress ancora non verificati |
 | Liara-EuroLLM | Documenti teorici, proposta e test plan Liara | Parziale: il repo conserva il disegno, ma la cronologia di caricabilità, tool-call e limiti osservati va collegata alle prove |
 | Prompt, lingua e Council/fork | Documenti tematici | Buona come decisioni/target; non implementata nella baseline runtime |
 | Knowledge/RAG/memoria personale | `KNOWLEDGE_BASE.md`, roadmap e proposte | Buona come direzione, non come sistema operativo installato |
@@ -108,3 +109,15 @@ Queste fonti rafforzano la conclusione di non-integrazione, ma non dimostrano l'
 Il file archive/recovered-2026-11-22/agenda-v2.py è stato confrontato direttamente con il blocco di codice v2 della conversazione Parte 2 (a partire dalla riga 5824). Il confronto normalizzato per newline e newline finale ha restituito una corrispondenza esatta del contenuto dopo normalizzazione dei newline e rimozione della sola newline finale del contenuto (17.810 caratteri). Questo dimostra che lo snapshot archiviato riproduce esattamente il codice condiviso nella chat.
 
 Non chiude il confronto con scripts/agenda.py e agenda.json della cattura launcher del 26-11: quei file non sono stati acquisiti nuovamente in questa sessione e l'equivalenza resta da verificare.
+
+## Aggiornamento delle evidenze — export v3 del 27 novembre
+
+L'export lean v3 è identificato da SHA-256 `852721c9dd21064f0969c806eb449fe89ff46aeebe7031aabeee6dfc2ddf5c61`; tutti i file del manifest sono stati verificati per hash e dimensione. L'archivio è read-only e non prova lo stato runtime. I dettagli sono in [TERMUX_EXPORT_V3_AUDIT_2026-11-27.md](TERMUX_EXPORT_V3_AUDIT_2026-11-27.md).
+
+Riconciliazioni chiuse o avanzate:
+1. **Router:** `scripts/router.py` ha lo stesso SHA-256 della cattura 26-11; nessuna divergenza sorgente rilevata. I finding di sicurezza restano aperti.
+2. **Agenda:** il Git blob di `scripts/agenda.py` coincide esattamente con lo snapshot `agenda-v2.py` archiviato; il confronto della configurazione `agenda.json` e i test restano aperti.
+3. **PII:** ora sono acquisiti detector, phone detector, validator, pseudonymizer, gateway, adapter, service e test. Non sono inclusi checkpoint ONNX e tokenizer; sintassi Python verificata, ma non test funzionali. Nessun gate egress risulta integrato.
+4. **TermSearch:** il checkout locale è acquisito con modifiche non committate. Va preservato e revisionato in modo separato; nessuna promozione nel monorepo.
+
+La knowledge base resta **parziale**: il nuovo export integrale delle chat annunciato dall'utente deve ancora essere confrontato con la cronologia curata, e i gate runtime/PII/TermSearch restano aperti.

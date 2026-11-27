@@ -1,5 +1,9 @@
 # Roadmap
 
+## Piano esecutivo corrente
+
+La sequenza operativa aggiornata, con priorità, dipendenze, checklist e criteri di accettazione, è in [EXECUTION_ROADMAP_2026-11-27.md](EXECUTION_ROADMAP_2026-11-27.md). Questo documento conserva la roadmap architetturale per fasi; il piano esecutivo ha precedenza nell'ordinamento del lavoro e distingue i gate documentali, CI e runtime.
+
 ## Regola
 
 La roadmap è una sequenza di fasi con gate di verifica. Non implica che le fasi precedenti siano concluse in runtime. La priorità corrente è strutturare il repository e preparare il ciclo sviluppo/deployment; l'audit dei flussi dati e Rizzo-PII vengono dopo le fondazioni.
