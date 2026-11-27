@@ -20,7 +20,7 @@ Questa roadmap ordina il lavoro necessario per portare Termoose da baseline docu
 
 | Priorità | Workstream | Obiettivo | Stato iniziale |
 |---|---|---|---|
-| P0 | Knowledge base e provenienza | Riconciliare fonti, audit, cronologia e stato GitHub | Parziale; export v3 acquisito |
+| P0 | Knowledge base e provenienza | Riconciliare fonti, audit, cronologia e stato GitHub | Convergenza documentale completa; migrazione codice e runtime separati |
 | P1 | Router: sicurezza e correttezza | Chiudere i finding critici e i gap di protocollo | Implementazione mantenuta + 102 test CI; hardening residuo |
 | P1 | PII e confine cloud | Progettare e validare il microservizio Python fail-closed | Decisione A acquisita; sorgenti ora disponibili; non integrato |
 | P1 | Runtime Termux e Goose | Completare ProcessSpec, lifecycle e compatibilità provider | Agenda/Coding specificati; Chat/d1 e streaming da verificare |
@@ -43,11 +43,13 @@ Questa roadmap ordina il lavoro necessario per portare Termoose da baseline docu
 - [x] Registrare nel repo l'export v3 come fonte esterna, con hash, ambito ed esclusioni; non committare l'archivio grezzo.
 - [x] Aggiornare SOURCE_INVENTORY, PII audit, Agenda review e knowledge-base audit. Il confronto semantico di agenda.json resta un gate separato della Fase 4.
 - [x] Acquisire il nuovo export integrale delle chat annunciato per il 27-11 e confrontarlo con la cronologia corrente: 58/59 nello ZIP, con TermSearch (7) recuperata separatamente; copertura testuale 59/59.
-- [x] Riconciliare i filoni e le decisioni principali dell'export con DECISIONS.md, roadmap e documenti canonici; le lacune residue sono elencate nell'audit di copertura documentale.
-- [ ] Validare manifest, riferimenti, duplicati e stato delle fonti in CI sul head finale della PR #39 (nessun workflow run osservato al momento dell'audit).
+- [x] Riconciliare i filoni e le decisioni principali dell'export con DECISIONS.md, roadmap e documenti canonici; la copertura documentale è stata dichiarata completa per il corpus disponibile e revisionato.
+- [x] Validare manifest, riferimenti, duplicati e stato delle fonti in CI dopo il merge delle PR #12, #37, #38 e #39; snapshot precedenti senza CI osservata sono superati.
 - [x] Aggiornare issue #9 e #10 affinché descrivano attività residue, non attività già concluse (27-11).
 
 ### Gate di uscita
+
+**Stato documentale: completato per il corpus di fonti disponibile e revisionato.** Le attività di migrazione codice, implementazione e verifica runtime restano nelle fasi tecniche e non riaprono la Fase 0 documentale.
 
 - Tutte le fonti disponibili hanno identificativo, hash quando applicabile, data, ambito e limiti.
 - La cronologia non presenta contraddizioni non segnalate.
@@ -223,4 +225,4 @@ Un'attività è chiusa soltanto quando sono presenti:
 - documentazione e manifest aggiornati;
 - rollback per ogni eventuale cambiamento runtime.
 
-**Stato complessivo al 27-11-2026:** il repo è una base di sviluppo significativa, non un mirror completo né una prova del runtime attivo. I gate prioritari sono convergenza delle fonti, hardening del router, privacy pre-egress e lifecycle Termux.
+**Stato complessivo al 27-11-2026:** la convergenza documentale è completata per il corpus disponibile e revisionato. Il repo è una base di sviluppo significativa, non un mirror di tutti i repository esterni né una prova del runtime attivo. I gate prioritari sono hardening del router, privacy pre-egress, migrazione controllata dei sorgenti e lifecycle Termux.
