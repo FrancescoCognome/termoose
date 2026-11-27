@@ -78,4 +78,4 @@ Il test conferma un JSON sintatticamente valido e i campi principali. Il valore 
 
 ## Esito
 
-Il catalogo è **parzialmente coerente** e ora dispone di una matrice probatoria più precisa. I principali conflitti documentali risolvibili sono MiniCPM context 8192, AILO test e configurazione Gemma non dimostrata GPU. Restano aperti hash/path dei pesi, stato live, modello sorgente Qwen3.5, verifica del runtime Goose e acquisizione di benchmark ripetibili. La knowledge base non va ancora marcata come convergente al 100%.
+Il catalogo è **parzialmente coerente** e ora dispone di una matrice probatoria più precisa. I principali conflitti documentali risolvibili sono MiniCPM context 8192, AILO test e configurazione Gemma non dimostrata GPU. Restano aperti hash/path dei pesi, stato live, modello sorgente Qwen3.5, verifica del runtime Goose e acquisizione di benchmark ripetibili. Questo inventario tecnico dei modelli/runtime resta incompleto; ciò non contraddice la convergenza documentale della knowledge base, che riguarda il corpus delle fonti e la sintesi delle evidenze, non la presenza live dei modelli.
