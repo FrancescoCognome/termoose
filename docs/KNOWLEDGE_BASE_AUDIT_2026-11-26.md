@@ -28,7 +28,7 @@ Le esportazioni chat e gli archivi grezzi restano fuori dal repository. Gli hash
 | Visione, principi e architettura | `VISION.md`, `ARCHITECTURE.md`, `DECISIONS.md` | Buona; distingue architettura target da implementazione |
 | Goose/router | Patch history, ricostruzione, audit 26-11, `apps/router/`, test | Buona per la storia del router; non è deployment né test runtime attuale |
 | Baseline Termux e configurazione Goose | `TERMUX_BASELINE.md`, `GOOSE_ROUTER_INTEGRATION.md` | Parziale: l'ultimo archivio launcher del 26-11 non era ancora incorporato come fonte versionata |
-| Agenda/Mindwtr/calendario | `AGENDA.md`, `AGENDA_REVIEW.md`, snapshot agenda v2 | Parziale: manca una riconciliazione formale fra `agenda.py` catturato il 26-11 e lo snapshot 22-11 |
+| Agenda/Mindwtr/calendario | `AGENDA.md`, `AGENDA_REVIEW.md`, snapshot agenda v2 e codice v2 in Parte 2 | Parziale ma con provenienza dello snapshot 22-11 verificata byte-per-byte contro Parte 2:L5824; resta il confronto con la cattura `agenda.py`/`agenda.json` del 26-11 |
 | Catalogo modelli e benchmark | `MODELS.md`, `MODEL_SOURCES.md`, `config/models.yaml` | Parziale: cronologia ricca, ma serve audit puntuale dei modelli scartati, installati, testati e solo pianificati |
 | TermSearch | `WEB_SEARCH.md`, `MODELS.md`, `deps/external-projects.yaml`, schema JSON e audit del repository esterno | Buona copertura documentale delle decisioni, dei ruoli dei modelli, dello stato noto al 25-11 e dei gap upstream; incompleta la convergenza con il working tree locale, che resta esterno e non è stato riacquisito in questa sessione |
 | Rizzo-PII/privacy | Decisione opzione A; catture Library 23-11 (detector ONNX parziale e router); audit router 26-11; PII_PIPELINE_AUDIT | Parziale: detector Python/ONNX e phone detector ricostruiti solo in parte; checkpoint non verificato, benchmark senza output, pseudonymizer assente dal bundle 26-11 e nessun gate egress integrato |
@@ -58,7 +58,7 @@ Il repository deve contenere **la conoscenza operativa curata**, non necessariam
 ## Piano di chiusura
 
 1. Completare l'inventario delle conversazioni con mappa tema → documento canonico → fonte/data → stato.
-2. Riconciliare la cattura launcher del 26-11 e la cattura agenda con gli snapshot archiviati.
+2. **Agenda:** la copia archiviata 22-11 è stata confrontata byte-per-byte con il codice v2 nella Parte 2 (match esatto). Resta da confrontare la cattura launcher del 26-11 e il suo agenda.json con lo snapshot archiviato.
 3. Verificare che TermSearch e il registro modelli restino sincronizzati con l'ultimo round disponibile; preservare e non sovrascrivere il working tree esterno.
 4. Completare il registro Rizzo-PII con componenti presenti/mancanti, dipendenze, flussi dati e limiti delle prove.
 5. Aggiungere controlli CI che validino i riferimenti del manifest e segnalino documenti mancanti o stati contraddittori.
@@ -101,3 +101,10 @@ Il manifest e SOURCE_INVENTORY registrano anche due file della Library caricati 
 Le catture Library Testo incollato.txt e Testo incollato(1).txt sono state aggiunte al registro fonti. La prima contiene uno script di benchmark sintetico (24 casi TARGA/DOCID/ID_DOC), il sorgente di un phone detector contestuale e un estratto incompleto del detector ONNX; non contiene output del benchmark né pseudonimizzatore. La seconda contiene un router che inoltra direttamente il body a Groq e registra testo utente (primi 300 caratteri) nei log shadow.
 
 Queste fonti rafforzano la conclusione di non-integrazione, ma non dimostrano l'esistenza del checkpoint ONNX né l'accuratezza del detector. È stato inoltre rilevato che lo scoring BOUNDARY esclude tali casi dalla precision, rendendola ottimistica rispetto all'esattezza degli span. Il documento PII_PIPELINE_AUDIT_2026-11-27.md è stato aggiornato con questi limiti e riferimenti.
+
+
+## Addendum — provenienza sorgente Agenda, 27 novembre 2026
+
+Il file archive/recovered-2026-11-22/agenda-v2.py è stato confrontato direttamente con il blocco di codice v2 della conversazione Parte 2 (a partire dalla riga 5824). Il confronto normalizzato per newline e newline finale ha restituito una corrispondenza byte-per-byte del contenuto (17.810 caratteri). Questo dimostra che lo snapshot archiviato riproduce esattamente il codice condiviso nella chat.
+
+Non chiude il confronto con scripts/agenda.py e agenda.json della cattura launcher del 26-11: quei file non sono stati acquisiti nuovamente in questa sessione e l'equivalenza resta da verificare.
