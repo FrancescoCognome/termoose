@@ -40,12 +40,12 @@ Questa roadmap ordina il lavoro necessario per portare Termoose da baseline docu
 - [x] Confermare che il router live catturato coincide con la sorgente già auditata.
 - [x] Confermare la provenienza di `agenda.py` rispetto allo snapshot archiviato.
 - [x] Recuperare nel bundle v3 la famiglia completa dei sorgenti PII.
-- [ ] Registrare nel repo l'export v3 come fonte esterna, con hash, ambito ed esclusioni; non committare l'archivio grezzo.
-- [ ] Aggiornare SOURCE_INVENTORY, PII audit, Agenda review e knowledge-base audit.
-- [ ] Acquisire il nuovo export integrale delle chat annunciato per il 27-11 e confrontarlo con la cronologia corrente.
-- [ ] Riconciliare ogni decisione nuova o superata con DECISIONS.md, roadmap e documento canonico.
-- [ ] Validare manifest, riferimenti, duplicati e stato delle fonti in CI.
-- [ ] Aggiornare issue #9 e #10 affinché descrivano attività residue, non attività già concluse.
+- [x] Registrare nel repo l'export v3 come fonte esterna, con hash, ambito ed esclusioni; non committare l'archivio grezzo.
+- [x] Aggiornare SOURCE_INVENTORY, PII audit, Agenda review e knowledge-base audit. Il confronto semantico di agenda.json resta un gate separato della Fase 4.
+- [x] Acquisire il nuovo export integrale delle chat annunciato per il 27-11 e confrontarlo con la cronologia corrente: 58/59 nello ZIP, con TermSearch (7) recuperata separatamente; copertura testuale 59/59.
+- [x] Riconciliare i filoni e le decisioni principali dell'export con DECISIONS.md, roadmap e documenti canonici; le lacune residue sono elencate nell'audit di copertura documentale.
+- [ ] Validare manifest, riferimenti, duplicati e stato delle fonti in CI sul head finale della PR #39 (nessun workflow run osservato al momento dell'audit).
+- [x] Aggiornare issue #9 e #10 affinché descrivano attività residue, non attività già concluse (27-11).
 
 ### Gate di uscita
 

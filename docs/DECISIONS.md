@@ -1,6 +1,6 @@
 # Registro decisioni
 
-**Baseline aggiornata:** 26 novembre 2026. La base storica runtime resta riferita al 22 novembre. Le decisioni più recenti prevalgono sulle note storiche, ma i conflitti vanno esplicitati.
+**Baseline aggiornata:** 27 novembre 2026. La base storica runtime resta riferita al 22 novembre. Le decisioni più recenti prevalgono sulle note storiche, ma i conflitti vanno esplicitati.
 
 ## Decisioni architetturali
 
@@ -23,7 +23,9 @@
 | D-015 | TermSearch è un sottoprogetto di Termoose, distinto dal router operativo Goose | Consolidata |
 | D-016 | TermSearch usa modalità hybrid e priorità Balanced iniziale, con Quick/Balanced/Deep | Consolidata |
 | D-017 | TermSearch: d1-600M primario, d1-3B fallback; AILO italiano, Obsessive ricerca fattuale inglese, Qwen estrazione/sintesi | Decisione architetturale; implementazione parziale |
-| D-018 | Il repository Termoose è la fonte ufficiale del codice proprietario; progetti esterni restano dipendenze separate. Struttura monorepo modulare, senza microservizi preventivi | Consolidata, 26-11-2026 |\n| D-019 | Rizzo-PII: usare l'opzione A, microservizio Python separato; implementazione differita, con audit del percorso e gate fail-closed prima dell'egress remoto | Decisione tecnica utente; non implementata |
+| D-018 | Repository Termoose come fonte del codice proprietario e monorepo modulare (dettagli nella sezione D-018) | Consolidata, 26-11-2026 |
+| D-019 | Rizzo-PII: microservizio Python separato; implementazione differita (dettagli nella sezione D-019) | Decisione tecnica utente; servizio standalone testato storicamente, router non integrato |
+| D-020 | Goose: renderer Markdown nativo in tempo reale, estetica ibrida (dettagli nella sezione D-020) | Design approvato dall'utente; non implementato |
 
 ## TermSearch come sottoprogetto
 
@@ -35,7 +37,7 @@ Nella conversazione del 15–16 novembre l'utente ha scelto esplicitamente **l'o
 
 Il 20 novembre la priorità è stata abbassata perché Groq risultava coperto da ZDR. La documentazione più recente ha poi rimesso al centro l'audit del percorso dati prima di implementare il filtro.
 
-**Stato al 27 novembre:** decisione tecnica consolidata, servizio non implementato e non integrato. La cattura router del 26-11 mostra un adapter indipendente non importato dal router, una dipendenza mancante e suite PII non eseguita. Il repository mantenuto non contiene una pipeline PII integrata.
+**Stato al 27 novembre:** decisione tecnica consolidata; il microservizio standalone ha test storici superati, ma il pacchetto d'integrazione non è stato installato e il router non ha una pipeline PII integrata. La cattura router del 26-11 mostra un adapter indipendente non importato dal router. Il test standalone non equivale a protezione egress.
 
 ZDR non equivale ad anonimizzazione, non copre automaticamente provider diversi da Groq e non protegge i log locali. Prima dell'implementazione occorre completare l'audit di egress, provider, tool call e log. Dettagli ed evidenze: [PII_PIPELINE_AUDIT_2026-11-27.md](PII_PIPELINE_AUDIT_2026-11-27.md).
 
@@ -46,6 +48,10 @@ Il repository `FrancescoCognome/termoose` contiene il codice sviluppato direttam
 Si adotta un monorepo modulare: applicazioni in `apps/`, contratti in `packages/contracts/`, librerie condivise solo quando esiste riuso effettivo, adapter in `integrations/`, deployment in `deploy/` e test in `tests/`. Python e Node.js mantengono toolchain separate; i contratti tra runtime sono language-neutral. Termux è un target di deployment, non la fonte esclusiva del codice.
 
 La decisione non autorizza la promozione automatica degli snapshot archiviati. Router e agenda saranno migrati solo dopo confronto con le sorgenti live, revisione, test e rollback. La struttura dettagliata è in `docs/REPOSITORY_STRUCTURE.md`.
+
+## D-020 — Renderer Markdown Goose su Termux
+
+Nella conversazione del 25 novembre l'utente ha scelto rendering in tempo reale e un'estetica ibrida, chiedendo di non mostrare i marcatori Markdown grezzi nel terminale. Figlet/Gangshit restano banner opzionali, non il motore di rendering. Il design è in `docs/GOOSE_MARKDOWN_RENDERER_DESIGN_2026-11-25.md`. La decisione non autorizza modifiche al binario attuale: prima servono sorgenti Goose 1.6.0, toolchain verificata, test streaming e rollback.
 
 ## Punti non congelati
 

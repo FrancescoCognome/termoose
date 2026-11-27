@@ -1,6 +1,6 @@
 # Registro dipendenze esterne
 
-**Aggiornato:** 26 novembre 2026. Questo registro separa repository software, servizi remoti, protocolli, runtime e alternative. Un elemento citato non è automaticamente installato o attivo.
+**Aggiornato:** 27 novembre 2026. Questo registro separa repository software, servizi remoti, protocolli, runtime e alternative. Un elemento citato non è automaticamente installato o attivo.
 
 ## Dipendenze adottate o storicamente presenti
 
@@ -67,14 +67,13 @@ Repository di riferimento: [LukasSR04/SearXNG-Termux-Android-noRoot](https://git
 | [Mojeek Search API](https://www.mojeek.com/services/api/) | Motore TermSearch | Opzionale, supportato dal codice |
 | [SearXNG](https://github.com/searxng/searxng) | Metaricerca self-hosted | Backend opzionale previsto per TermSearch |
 | [SearXNG-Termux-Android-noRoot](https://github.com/LukasSR04/SearXNG-Termux-Android-noRoot) | Guida e script Termux | Pianificato; installazione non eseguita |
-| [rendergit](https://github.com/karpathy/rendergit) | Utility di ispezione Git | Renderizza un repository GitHub in una pagina HTML statica navigabile | Utile per review e lettura; tool ausiliario, non dipendenza runtime |
+| [rendergit](https://github.com/karpathy/rendergit) | Utility di review repository | Ispezione dell’albero completo e controllo dei contenuti prima del rilascio su Termux | Pianificato per review e preparazione deployment; non esegue il deployment |
 | [MongoDB Atlas CLI](https://github.com/mongodb/mongodb-atlas-cli) | CLI cloud database | Gestione di progetti, cluster e risorse MongoDB Atlas | Rimandato alla fase RAG; non serve ora e non sostituisce driver/queries applicative |
-| [rendergit](https://github.com/karpathy/rendergit) | Utility repository | Ispezione del repository maturo e controllo dei contenuti prima del rilascio su Termux | Pianificato per review e preparazione deployment; non esegue il deployment |
 | [ThothDock](https://github.com/Lord1Egypt/ThothDock) | Container engine Android | Ambiente Docker-compatibile userspace basato su PRoot | Parcheggiato, bassa priorità; compatibilità workload da testare |
 | [FluxLinux](https://github.com/zenithblue-oss/fluxlinux) | Ambiente Linux Android | Workstation Linux separata con PRoot/Chroot e desktop X11 | Parcheggiato, bassa priorità; non è un'estensione diretta del Termux esistente |
 | DuckDuckGo | Fonte di ricerca | Opzionale |
-| [LanguageTool](https://github.com/languagetool-org/languagetool) | Servizio opzionale di proofreading (ortografia, grammatica, stile) | Candidato per valutazione self-hosted su Termux; nessuna installazione o integrazione runtime confermata |
-| [SayWhen](https://github.com/dmi3dmi3/saywhen) | Parsing linguaggio naturale → evento Android | Valutato separatamente, non integrato nell'adapter Mindwtr |
+| [LanguageTool](https://github.com/languagetool-org/languagetool) | Correzione grammaticale/stilistica | Valutato per self-hosting, non adottato |
+| [SayWhen](https://github.com/dmi3dmi3/saywhen) | Riferimento esplorativo per parsing locale di frasi in eventi Android | Conversazione 19-11 basata sul README upstream; nessuna decisione di adozione Termoose e nessuna integrazione diretta Tasks.org documentata |
 
 - **Liara Toolkit — riferimento per tool calling e assistenza personale.** Il catalogo upstream documenta 30 strumenti integrati più strumenti MCP dinamici. Il ciclo dichiarato è ReAct fino a 5 passi, generazione vincolata da grammatica GBNF quando inizia una tool call, consenso per gli strumenti sensibili e ritorno del risultato come `<tool_response>`. Le aree utili da studiare per Termoose sono registry/catalogo degli strumenti, selezione contestuale dei tool, guardie di consenso, integrazioni Android, agenda e memoria cifrata/ricerca semantica. È una base di studio per replicare il protocollo nel runtime Node.js di Termoose. La model card ufficiale di [Liara-EuroLLM-1.7B](https://huggingface.co/adoslabs/liara-eurollm-1.7b) dichiara esplicitamente il fine-tuning sul dominio Liara e il formato ChatML con `<tool_call>` JSON: la compatibilità è intenzionale e documentata, da verificare con test end-to-end nel runtime Termoose. La proposta e il perimetro delle integrazioni sono formalizzati in [LIARA_INTEGRATION_PROPOSAL.md](LIARA_INTEGRATION_PROPOSAL.md). **Licenza:** il codice è PolyForm Noncommercial 1.0.0; i modelli e LoRA sono proprietari e non sono concessi per redistribuzione o riuso. Non copiare codice o pesi senza verificare prima i termini applicabili.
 
@@ -82,8 +81,7 @@ Repository di riferimento: [LukasSR04/SearXNG-Termux-Android-noRoot](https://git
 
 - **Mirage:** valutato per unificare filesystem e fonti remote; non necessario per l'attuale collegamento Goose-Termux. Potrà essere rivalutato per la knowledge base.
 - **proot-distro / Alpine:** proposta storica superata dalla decisione di mantenere il runtime su Termux.
-- **LanguageTool:** candidato per una valutazione self-hosted su Termux, come servizio Java/HTTP indipendente e opzionale. Requisiti, limiti dell'italiano, sicurezza, benchmark e gate di adozione sono nella [scheda dedicata](LANGUAGETOOL.md). Non è un modello né un agente e non è ancora installato.
-- **Tasks.org / SayWhen:** discussione separata; l'integrazione GTD documentata di Termoose è Mindwtr.
+- **Tasks.org:** discusso come applicazione separata; SayWhen è registrato autonomamente. Nessuno dei due sostituisce l'integrazione GTD documentata con Mindwtr.
 
 ## Note di valutazione
 

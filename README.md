@@ -4,7 +4,7 @@
 
 Termoose is a personal project to coordinate local and remote language models, Goose, deterministic scripts, specialized services and a progressively evolving knowledge base on Android/Termux.
 
-> **Documentation baseline: 26 November 2026.** This repository starts from a curated historical documentation snapshot. It is not a live inventory of the phone. Runtime details, ports, paths, installed models and provider configuration must be checked before operational changes.
+> **Documentation baseline: 27 November 2026.** This repository starts from a curated historical documentation snapshot. It is not a live inventory of the phone. Runtime details, ports, paths, installed models and provider configuration must be checked before operational changes.
 
 ## Project scope
 
@@ -31,7 +31,8 @@ The curated baseline is in [docs/](docs/):
 
 - [Execution roadmap and backlog — 27 November](docs/EXECUTION_ROADMAP_2026-11-27.md) — priorities, dependencies, workstreams and acceptance gates
 - [Termux lean export v3 audit — 27 November](docs/TERMUX_EXPORT_V3_AUDIT_2026-11-27.md) — source integrity, router/Agenda provenance, PII source acquisition and TermSearch working tree
-- [Knowledge-base convergence audit — 26 November](docs/KNOWLEDGE_BASE_AUDIT_2026-11-26.md) — source coverage, provenance, conflicts and remaining gaps
+- [Knowledge-base convergence audit — 27 November](docs/KNOWLEDGE_BASE_AUDIT_2026-11-27.md) — updated source coverage, provenance, conflicts and remaining gaps
+- [Repository documentation coverage audit — 27 November](docs/REPOSITORY_DOCUMENTATION_COVERAGE_AUDIT_2026-11-27.md) — source-to-canonical-document mapping and criteria for declaring the migration complete
 - [Chat chronology and decision traceability — 27 November](docs/CHAT_CHRONOLOGY_AUDIT_2026-11-27.md) — dated user decisions, confirmed tests, superseded proposals and reconciliation gaps
 - [Rizzo-PII egress pipeline audit — 27 November](docs/PII_PIPELINE_AUDIT_2026-11-27.md) — accepted Python-service decision, non-integration evidence and required security gates
 - [Model inventory audit — 27 November](docs/MODEL_INVENTORY_AUDIT_2026-11-27.md) — evidence-backed model roles, tests, launcher discrepancies and unresolved hashes
@@ -57,7 +58,6 @@ The curated baseline is in [docs/](docs/):
 - [config/models.yaml](config/models.yaml) — machine-readable model/runtime inventory
 - [deps/external-projects.yaml](deps/external-projects.yaml) — machine-readable external dependency register
 - [External dependency inventory](docs/DEPENDENCIES.md) — roles, status and provenance
-- [LanguageTool evaluation](docs/LANGUAGETOOL.md) — optional local proofreading service, requirements and adoption gates
 - [scripts/](scripts/README.md) and [archive/recovered-2026-11-22/](archive/recovered-2026-11-22/README.md) — code layout and recovered historical snapshots
 - [Agentic system and Goose](docs/AGENTIC_SYSTEM.md)
 - [Liara-inspired integration proposals](docs/LIARA_INTEGRATION_PROPOSAL.md) — tool runtime, Android/Mindwtr, filesystem, memory, MCP, email, RAG and vision (STT/TTS excluded)
@@ -76,6 +76,7 @@ The curated baseline is in [docs/](docs/):
 - [Roadmap](docs/ROADMAP.md)
 - [Experiments](docs/EXPERIMENTS.md)
 - [Source register](docs/SOURCE_REGISTER.md)
+- [Documentation and source manifest](docs/manifest.json) — canonical documents, local configuration/code and external source references
 
 Contributor guidance: [CONTRIBUTING.md](CONTRIBUTING.md). Pull requests use the repository template under `.github/`.
 
@@ -108,6 +109,17 @@ Commit source code, scripts, prompts, schemas, examples and curated documentatio
 ## Near-term starting point
 
 The maintained router under `apps/router/` now has an HTTP application composition root, request-level dispatcher, d1 classifier client, local/Groq provider transports, fail-closed tool policies, bounded request/response handling and an owned-process supervisor. CI includes unit tests and a loopback end-to-end HTTP test. The 26 November launcher capture has now been translated into configuration-only ProcessSpecs for Agenda (8090) and Coding (8086) in `apps/router/termux_specs.py`. Chat (upstream 8097 + proxy 8087) and the d1 classifier (8083) are intentionally not specified yet because their multi-process/independent lifecycle needs explicit modelling. No Termux deployment or runtime change has occurred.
+
+## Recent documentation reconciliation
+
+- [OpenAI project chat export audit (58/59 nello ZIP; 59/59 testuali)](docs/CHAT_EXPORT_AUDIT_2026-11-27.md)
+- [Knowledge-base convergence audit — 27 Nov](docs/KNOWLEDGE_BASE_AUDIT_2026-11-27.md)
+- [Chronology and decision trace](docs/CHAT_CHRONOLOGY_AUDIT_2026-11-27.md)
+- [Rizzo-PII pipeline audit](docs/PII_PIPELINE_AUDIT_2026-11-27.md)
+- [Local-first RAG architecture proposal](docs/RAG_ARCHITECTURE_DECISION_2026-11-26.md)
+- [Model Likes and reranker candidates](docs/MODEL_CANDIDATES_AND_LIKES_2026-11-26.md)
+- [Goose Markdown renderer design](docs/GOOSE_MARKDOWN_RENDERER_DESIGN_2026-11-25.md)
+- [Local port registry](docs/PORTS.md)
 
 ## Repository direction
 

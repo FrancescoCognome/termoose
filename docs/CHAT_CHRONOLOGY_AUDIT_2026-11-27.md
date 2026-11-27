@@ -75,3 +75,40 @@ I riferimenti Parte 1:Lx-Ly e Parte 2:Lx-Ly sono numeri di riga delle esportazio
 ## Esito
 
 **La cronologia è ora ricostruita a livello di tappe e decisioni principali, ma la knowledge base non è ancora completa né interamente riconciliata.** La parte Kai/Goose è sufficientemente ricostruita per distinguere l'evoluzione architetturale e le prove chiave; restano da chiudere soprattutto agenda, PII, inventario dei modelli e checkout locale TermSearch. Non dichiarare convergenza completa finché questi quattro filoni non sono verificati e collegati alle fonti.
+
+
+## Integrazione dell'export OpenAI — 27 novembre 2026
+
+È stato esaminato l'export del progetto OpenAI: 58 conversazioni su 59 nello ZIP, dal 20 al 27 novembre; la 59ª conversazione (TermSearch (7)) è stata poi fornita separatamente. La copertura testuale effettiva è 59/59. Archivio, hash, provenienza e matrice tema→documento sono in [CHAT_EXPORT_AUDIT_2026-11-27.md](CHAT_EXPORT_AUDIT_2026-11-27.md). Non si importano le trascrizioni integrali nel repository.
+
+| Data | Decisione / fatto | Classe | Traccia e stato |
+|---|---|---|---|
+| 22–25 novembre | Rizzo-PII: microservizio Python standalone autenticato su 8098; 14/14 test servizio, 6/6 adapter e test E2E sintetico prepare/restore con token monouso riportati superati. | TEST CONFERMATO STORICO | Chat Rizzo-PII (serie 1–19); dettaglio e limiti in PII_PIPELINE_AUDIT_2026-11-27.md. Non equivale a installazione del pacchetto router. |
+| 24–25 novembre | Pacchetti d'integrazione router preparati e testati su copie/mock; installazione non completata perché lo ZIP non era disponibile nella sessione successiva. | STATO RIFERITO / NON INSTALLATO | Chat Rizzo-PII (18–19). Router senza gate PII dimostrato. |
+| 20–26 novembre | TermSearch conferma architettura hybrid/Balanced, Qwen3.5-0.8B già configurato e ruoli specialistici; la proposta d1 shadow TS-D01 termina con richiesta di autorizzazione senza risposta affermativa nell'export. | DECISIONE UTENTE + PROPOSTA NON AUTORIZZATA | TermSearch e TermSearch (14); WEB_SEARCH.md. Preservare working tree dirty. |
+| 26 novembre | RAG local-first con SQLite/FTS5 e Embedding Gemma 2, sqlite-vec da verificare, Atlas opzionale. | PROPOSTA | Creare un sistema RAG; formalizzata in RAG_ARCHITECTURE_DECISION_2026-11-26.md. |
+| 26 novembre | Qwen3-Reranker-0.6B accettato come candidato iniziale; mxbai 1.5B e Qwen 4B restano alternative da benchmarkare. | DECISIONE DI VALUTAZIONE, NON INSTALLAZIONE | Confronta modelli reranker GGUF; MODEL_CANDIDATES_AND_LIKES_2026-11-26.md. |
+| 26 novembre | Likes Hugging Face classificati in modelli presenti, pianificati, da valutare e riferimenti documentali; AILO Events/Search e Qwen3.5/Qwen3-Reranker sono distinti. | DECISIONE DI CLASSIFICAZIONE | Accesso modelli preferiti; catalogo dedicato. |
+| 20 novembre | LanguageTool aggiunto come dipendenza candidata, con valutazione standalone Java e consumer da scegliere. | DECISIONE DI VALUTAZIONE | LanguageTool; PR #12 aperta, nessuna installazione. |
+| 26 novembre | Liara Toolkit aggiunto come riferimento; il runtime compatibile deve rispettare il contratto nativo, con gate semantico e consenso lato runtime; TTS/STT fuori ambito. | DECISIONE UTENTE / DESIGN | Liara Toolkit; documenti LIARA_* già registrati. Nessun test nuovo su Termux. |
+| 26 novembre | Registro centralizzato delle porte richiesto e pubblicato; nuove prove storiche collocano il microservizio PII su 8098. | DECISIONE UTENTE + TEST STORICO | PORTS.md aggiornato. |
+| 25 novembre | Renderer Markdown Goose in tempo reale, estetica ibrida, senza markup grezzo; Figlet/Gangshit solo banner opzionali. | DECISIONE DI DESIGN | Script stile Markdown; GOOSE_MARKDOWN_RENDERER_DESIGN_2026-11-25.md. Non implementato. |
+| 26–27 novembre | Termoose è il repository fonte del codice proprietario; progetti upstream e TermSearch restano separati; GitHub iniziale, Gitea Disroot futura. | DECISIONE UTENTE | Creare repository progetto; REPOSITORY_STRUCTURE.md e roadmap. |
+
+**Limite cronologico aggiornato:** la chat TermSearch (7) è l'unica conversazione fallita nello ZIP, ma il suo testo integrale è stato fornito separatamente il 27 novembre. La copertura testuale effettiva è quindi 59/59; il file ZIP resta invariato e il suo hash continua a identificare la copia originale.
+
+## Conversazione TermSearch (7) recuperata — 25 novembre 2026
+
+Il 27 novembre l'utente ha fornito il testo integrale della conversazione con timestamp 25-11-2026 19:05:40 +01:00, ID `6b072373-3168-83ed-97e4-97cdac92d7c7`, che l'export ZIP aveva marcato `Failed to fetch`.
+
+| Data | Decisione / fatto | Classe | Traccia e stato |
+|---|---|---|---|
+| 25 novembre | Qwen3.5-0.8B deve mantenere thinking attivo; il template termina con il token di apertura `<think>`. La build llama.cpp b12212 espone `--reasoning-budget`. | REQUISITO UTENTE + TEST CONFIGURAZIONE | TermSearch (7); sintesi in TERMSEARCH_QWEN_REASONING_2026-11-25.md |
+| 25 novembre | Senza budget controllato, il test con max_tokens 3072 ha prodotto 11.378 caratteri di reasoning, zero content e finish_reason length. | TEST CONFERMATO | TermSearch (7); diagnosi del consumo del budget generativo |
+| 25 novembre | Con reasoning budget 512 e max_tokens 1024: 2.315 caratteri reasoning, 208 content, finish_reason stop. | TEST CONFERMATO | TermSearch (7); prova riuscita di thinking + risposta finale |
+| 25 novembre | L'utente approva 1536 token reasoning, contesto 8192 e max output almeno 3072. | DECISIONE UTENTE | TermSearch (7); 1536 è obiettivo approvato, non risultato del test 512 |
+| 25 novembre | Il tentativo di riavvio con budget 1536 fallisce per porta 8093 occupata; /health continua a rispondere ok e la conversazione termina prima del controllo PID/ss. | TEST FALLITO / DA RICONCILIARE | TermSearch (7); non dimostra che 1536 sia attivo |
+
+## Esito aggiornato
+
+La copertura testuale delle conversazioni OpenAI è ora 59/59: 58 file Markdown nello ZIP e TermSearch (7) fornita separatamente. La cronologia continua a distinguere decisioni, test storici, proposte e implementazioni effettive. Restano da verificare stati runtime e checkout locali; la copertura conversazionale completa non equivale a convergenza tecnica completa.

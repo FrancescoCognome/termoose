@@ -1,6 +1,6 @@
 # Catalogo modelli e configurazioni
 
-**Baseline storica: 22 novembre 2026; riconciliazione documentale: 27 novembre 2026.** Dati ricavati da conversazioni, memoria e cattura statica launcher del 26-11; non costituiscono un inventario live. Vedi [audit probatorio modello-per-modello](MODEL_INVENTORY_AUDIT_2026-11-27.md). I valori discordanti sono mantenuti come tali, non risolti per supposizione.
+**Baseline storica: 22 novembre 2026; riconciliazione documentale: 27 novembre 2026.** Catalogo aggiuntivo dei Likes e candidati in [MODEL_CANDIDATES_AND_LIKES_2026-11-26.md](MODEL_CANDIDATES_AND_LIKES_2026-11-26.md). Dati ricavati da conversazioni, memoria e cattura statica launcher del 26-11; non costituiscono un inventario live. Vedi [audit probatorio modello-per-modello](MODEL_INVENTORY_AUDIT_2026-11-27.md). I valori discordanti sono mantenuti come tali, non risolti per supposizione.
 
 ## Modelli effettivamente usati o testati
 
@@ -21,16 +21,20 @@
 
 | Modello | Ruolo | Stato |
 |---|---|---|
-| Qwen3.5-0.8B | Estrazione/confronto/sintesi evidenze TermSearch | [TEST LOCALE STORICO] Q4_0, llama-server 8093, contesto 8192, -ngl 99, reasoning attivo; budget 1536 e max_tokens 3072 |
+| Qwen3.5-0.8B | Estrazione/confronto/sintesi evidenze TermSearch | [TEST LOCALE STORICO] Q4_0, llama-server 8093, contesto 8192, -ngl 99, reasoning attivo; budget 1536 approvato e riportato in note successive, da distinguere dal test 512 riuscito nella chat del 25-11; max_tokens richiesto almeno 3072 |
 | AILO-152M-v2-ITA | Query italiane e Quick TermSearch | [PIANIFICATO] Q4_K_M, circa 102 MB, contesto dichiarato 512; non installato al 25 novembre |
 | Obsessive-1.7B | Ricerca fattuale in inglese | [PIANIFICATO] Q4_K_M, circa 1,1 GB; non installato al 25 novembre; Spark-X2.6-1.7B escluso da TermSearch |
+
+### Evidenza Qwen3.5 recuperata — 25 novembre 2026
+
+La conversazione TermSearch (7) dimostra che il thinking può produrre una risposta finale: con `--reasoning-budget 512` il test ha restituito reasoning separato (2.315 caratteri), content (208 caratteri) e `finish_reason=stop`. Senza budget controllato, il test con `max_tokens=3072` è terminato con 11.378 caratteri di reasoning, content vuoto e `finish_reason=length`. L'utente ha approvato 1536 come budget standard, ma il tentativo di riavvio è fallito perché la porta 8093 era ancora occupata. Vedi [TERMSEARCH_QWEN_REASONING_2026-11-25.md](TERMSEARCH_QWEN_REASONING_2026-11-25.md). Non trattare il test 512 come prova che 1536 fosse attivo.
 
 ## Modelli valutati o pianificati
 
 | Modello | Ruolo candidato | Stato |
 |---|---|---|
 | Spark-X2.6-4B | Senior coding/review | [ESPERIMENTO] Fork locale `~/llama.cpp-spark`; script avvio non completato nella memoria |
-| Rizzo-PII | Detector PII Python/ONNX prima dei provider remoti | [DA VERIFICARE] Codice parziale catturato il 23-11; path modello ONNX atteso, checkpoint non verificato; pseudonimizzatore e integrazione assenti |
+| Rizzo-PII | Detector PII Python/ONNX prima dei provider remoti | [TEST STORICO] Servizio standalone su 8098; inferenza ONNX e E2E prepare/restore riportati superati. Non integrato nel router; installazione pacchetto non completata |
 | Embedding Gemma 2 | Embedding e memoria semantica | [PIANIFICATO] |
 | LensVLM | Visione/memoria multimodale | [PIANIFICATO] |
 | Limite-1B-Violetto | Matematica | [PIANIFICATO] |
@@ -40,6 +44,12 @@
 | Bonsai-2-9B / 27B | Agente/supervisore | [PROPOSTA] |
 
 Scartati nelle prove: EuroLLM-1.7B-Instruct standard (instruction following insufficiente), Gemma 4 E2B, esecutore più piccolo di MiniCPM e varianti Thinking-Agentic di Spark/MiniCPM indicate come difettose. LLaMAntino LAPT 8B è stato riportato inutilizzabile e rimosso.
+
+## Reranking e retrieval
+
+Qwen3-Reranker-0.6B è stato accettato come primo candidato da valutare; mxbai-rerank-large-v2 1.5B è un candidato intermedio e Qwen3-Reranker-4B un'opzione batch/offline. La scelta definitiva resta aperta e richiede benchmark italiano sul corpus Termoose. Non risultano installazioni o benchmark locali dei reranker nell'export.
+
+Vedi [MODEL_CANDIDATES_AND_LIKES_2026-11-26.md](MODEL_CANDIDATES_AND_LIKES_2026-11-26.md).
 
 ## Configurazioni di avvio note
 

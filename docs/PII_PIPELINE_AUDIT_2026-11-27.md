@@ -2,9 +2,9 @@
 
 ## Esito sintetico
 
-**Rizzo-PII non è integrato nel percorso di uscita verso i provider remoti.** L'utente ha scelto esplicitamente l'opzione A — microservizio Python separato — da realizzare in una fase successiva. La cattura read-only del router del 26 novembre mostra che l'adapter PII presente sul dispositivo era indipendente e non importato dal router; inoltre mancava una sua dipendenza e la suite PII non è stata eseguita.
+**Rizzo-PII è stato testato come microservizio standalone, ma non è integrato nel percorso di uscita verso i provider remoti.** L'utente ha scelto esplicitamente l'opzione A — microservizio Python separato. La cattura read-only del router del 26 novembre mostra che l'adapter PII era indipendente e non importato dal router; in seguito le chat documentano test del servizio e dell'adapter, ma non l'installazione del pacchetto d'integrazione né un gate PII pre-egress.
 
-Il repository mantenuto non contiene al momento un'applicazione PII né un adapter collegato al dispatcher/provider. Le catture Library del 23 novembre mostravano soltanto estratti parziali. L'export v3 del 27 novembre acquisisce ora la famiglia sorgente completa del detector, pseudonimizzatore, gateway, adapter, servizio e test; non include però il checkpoint ONNX e non dimostra che il modello sia presente o caricabile. Non esiste quindi una protezione PII end-to-end da poter dichiarare operativa.
+Il repository mantenuto non contiene al momento un'applicazione PII né un adapter collegato al dispatcher/provider. Le catture Library del 23 novembre mostravano soltanto estratti parziali. L'export v3 del 27 novembre acquisisce ora la famiglia sorgente completa del detector, pseudonimizzatore, gateway, adapter, servizio e test; non include però il checkpoint ONNX. Le chat del 23–25 novembre documentano inferenza ONNX riuscita in una prova storica; hash e presenza attuale del checkpoint restano non verificati. Non esiste quindi una protezione PII end-to-end da poter dichiarare operativa.
 
 ## 1. Requisito e decisione dell'utente
 
@@ -187,3 +187,51 @@ Non sovrascrivere gli estratti Library né i file locali originali durante il re
 | Convergenza knowledge base PII | PARZIALE | sorgenti acquisiti; checkpoint, dipendenze e test funzionali mancanti |
 
 **Conclusione aggiornata al 27-11:** la decisione architetturale è chiara e l'export v3 rende disponibile la famiglia completa dei sorgenti PII, superando il precedente gap di acquisizione del codice. Restano non verificati checkpoint/tokenizer, dipendenze, inferenza, test funzionali, collegamento al router e gate egress fail-closed. La pipeline end-to-end non è presente né verificata. Rizzo-PII resta un gap reale di privacy per ogni percorso che invia dati a provider remoti; la ZDR di Groq non chiude questo gap.
+
+
+## Addendum — evidenze dalle 58 chat OpenAI esportate il 27 novembre
+
+Questo addendum aggiorna le conclusioni basate sulle sole catture parziali del 23 novembre e sull'audit read-only del 26 novembre. Le evidenze seguenti sono test storici riportati nelle conversazioni, non una verifica live eseguita durante la migrazione.
+
+### Servizio standalone
+
+Le conversazioni Rizzo-PII del 22–25 novembre documentano:
+- servizio Python `pii_service.py` avviato su `127.0.0.1:8098`, con autenticazione Bearer tramite `KAI_PII_KEY`;
+- endpoint `/health`, `/v1/prepare`, `/v1/restore` e `/v1/discard`;
+- caricamento lazy del modello; la prova E2E riporta `model_loaded: true`;
+- 14/14 test del servizio e 6/6 test dell'adapter riportati superati;
+- test E2E sintetico superato: rilevamento email/telefono, pseudonimizzazione, simulazione risposta remota, ripristino esatto e token monouso; `pending_requests: 0` al termine.
+
+Questi risultati superano la precedente affermazione che il checkpoint non fosse mai stato verificato: l'inferenza è stata verificata storicamente in quella sessione. Non sono però disponibili in questo audit hash del checkpoint, prova della sua presenza attuale o un nuovo avvio del servizio.
+
+### Pacchetti d'integrazione router
+
+Le chat documentano più iterazioni ZIP preparate dall'assistente, tra cui `kai-pii-integration.zip`, `kai-pii-integration-proposta.zip`, `kai-pii-integration-review-final.zip`, `kai-pii-integration-v2.zip`, `kai-pii-integration-final.zip` e `kai-rizzo-pii-integration-review.zip`. I nomi identificano artefatti conversazionali, non sorgenti installati o presenti nel repository.
+- `kai-pii-integration-final.zip` riporta 11/11 test, compilazione Python, sintassi Bash e simulazione installer superate;
+- la successiva `kai-rizzo-pii-integration-review.zip` riporta 8 verifiche, con detector sintetico e provider simulato;
+- i design descrivono fail-closed, pseudonimizzazione di messaggi/tool arguments, restore JSON/SSE, logging minimizzato, backup e rollback.
+Le iterazioni precedenti non vanno considerate automaticamente equivalenti alla versione finale o come patch applicate.
+
+**L'installazione non è stata completata.** La conversazione in cui l'utente chiede di installare lo ZIP termina con l'assistente che segnala di non avere l'allegato effettivo disponibile e chiede di non eseguire comandi. L'audit router del 26 novembre e il tree GitHub non mostrano un gate PII integrato. Nessuna chiamata reale a Groq o altro provider remoto dimostra l'egress protetto.
+
+### Conseguenze per la valutazione
+
+- La porta 8098 va registrata come assegnazione storica testata, non come listener attuale.
+- Il microservizio e il relativo adapter vanno revisionati e migrati in una PR separata, non copiati automaticamente.
+- La prova standalone non soddisfa i gate di sicurezza: ogni route cloud deve attraversare il gate, i guasti devono bloccare l'egress e i log non devono contenere testo originale o mapping.
+- La decisione Opzione A resta valida; non riaprire Opzione B come default.
+
+### Stato aggiornato
+
+| Elemento | Stato dopo l'export chat |
+|---|---|
+| Microservizio Python | TESTATO STORICAMENTE in standalone |
+| Inferenza ONNX | TESTATA STORICAMENTE; checkpoint/hash attuale non verificato |
+| Suite servizio | 14/14 riportati superati |
+| Suite adapter | 6/6 riportati superati |
+| E2E sintetico prepare/restore | Superato; restore esatto e token monouso |
+| Pacchetto integrazione | Testato su copie/mock; installazione non completata |
+| Router Termux storico | Nessun gate PII dimostrato |
+| Router Termoose mantenuto | Nessuna integrazione PII nel tree GitHub |
+| Egress fail-closed reale | Non verificato |
+| Stato processo/porta corrente | Non verificato live |
