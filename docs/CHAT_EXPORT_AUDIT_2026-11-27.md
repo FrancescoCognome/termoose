@@ -29,7 +29,7 @@ L'archivio integrale resta fuori dal repository per dimensione e privacy. Il suo
 | RAG | 1 | 26 novembre | Architettura local-first con SQLite e backend MongoDB Atlas opzionale. Vedi `RAG_ARCHITECTURE_DECISION_2026-11-26.md`. |
 | Reranker GGUF | 1 | 26 novembre | Qwen3-Reranker-0.6B come primo candidato; mxbai 1.5B e Qwen 4B come alternative da benchmarkare. |
 | Likes Hugging Face | 1 | 26 novembre | Classificazione dei modelli installati, pianificati, da valutare e di riferimento; non è un inventario live. |
-| LanguageTool | 1 | 20 novembre | Dipendenza candidata e piano di valutazione; nessuna installazione o integrazione runtime. PR #12 resta separata e aperta. |
+| LanguageTool | 1 | 20 novembre | Dipendenza candidata e piano di valutazione; nessuna installazione o integrazione runtime. PR #12 è stata unita in main; l'installazione e l'integrazione runtime restano fuori ambito. |
 | Porte locali | 1 | 26 novembre | Richiesta e pubblicazione di `PORTS.md`; la nuova evidenza PII aggiunge l'assegnazione storica 8098. |
 | Liara Toolkit | 1 | 26 novembre | Dipendenza di riferimento e design del runtime compatibile; nessuna copia del toolkit o test Termux. |
 | Goose Markdown renderer | 1 | 25 novembre | Scelta utente di renderer Markdown nativo in tempo reale con estetica ibrida; non implementato. |
@@ -77,7 +77,7 @@ Il renderer Markdown nativo è una direzione approvata dall'utente, ma richiede 
 | TermSearch | Documentazione ampia; contenuti di tutte le 17 chat esportate più TermSearch (7) fornita separatamente; checkout locale dirty da preservare; d1 shadow non autorizzato |
 | RAG | Proposta architetturale, non implementazione |
 | Modelli/Reranker | Catalogo e shortlist; nessuna nuova installazione dimostrata |
-| LanguageTool | Piano documentale in PR separata; nessun runtime |
+| LanguageTool | Documentazione consolidata e PR #12 unita; nessun runtime |
 | Liara | Design e piano di test già registrati; Fase 0 del contratto modello ancora bloccante |
 | Goose Markdown renderer | Design approvato, non implementato |
 | Runtime Termux | Nessuna verifica live prodotta da questo export |
@@ -89,4 +89,4 @@ Il renderer Markdown nativo è una direzione approvata dall'utente, ma richiede 
 3. Una proposta dell'assistente non diventa decisione senza accettazione dell'utente.
 4. Un servizio testato in passato non è prova che sia ancora in esecuzione.
 5. Le conversazioni integrali non vengono copiate nel repository; si conservano hash, provenienza, decisioni, risultati e gap.
-6. La copertura testuale delle conversazioni OpenAI è ora 59/59 (58 nello ZIP più TermSearch (7) fornita separatamente). La convergenza della knowledge base resta **parziale** per il codice PII da revisionare, i gap runtime e gli altri checkout/integrazioni da verificare.
+6. La copertura testuale delle conversazioni OpenAI è ora 59/59 (58 nello ZIP più TermSearch (7) fornita separatamente). La convergenza documentale della knowledge base è **completa per il corpus di fonti disponibile e revisionato**. Il codice PII da revisionare, i gap runtime e gli altri checkout/integrazioni da verificare sono attività tecniche separate.
