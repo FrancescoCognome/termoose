@@ -1,0 +1,87 @@
+# Indice della documentazione Termoose
+
+Questo indice è il punto di ingresso per la documentazione mantenuta in `docs/`. I percorsi sono relativi alla root del repository.
+
+## Fonti canoniche per responsabilità
+
+| Dominio | Fonte canonica | Responsabilità |
+|---|---|---|
+| Visione e architettura | [VISION.md](VISION.md), [ARCHITECTURE.md](ARCHITECTURE.md), [REPOSITORY_STRUCTURE.md](REPOSITORY_STRUCTURE.md) | Scopo, componenti, confini modulari e struttura target |
+| Decisioni | [DECISIONS.md](DECISIONS.md) | Registro delle decisioni adottate; le proposte non approvate restano nei documenti di design |
+| Piano di lavoro | [EXECUTION_ROADMAP_2026-11-27.md](EXECUTION_ROADMAP_2026-11-27.md) | Backlog operativo corrente e gate per workstream |
+| Stato storico e ricostruzione | [RECONSTRUCTION_STATUS.md](RECONSTRUCTION_STATUS.md), audit datati elencati sotto | Evidenze storiche, limiti e stato al momento della cattura |
+| Contratti | [CONTRACTS.md](CONTRACTS.md) e `packages/contracts/v1/` | Schemi versionati; restano proposte finché producer e consumer indipendenti non li validano |
+| Fonti e provenienza | [SOURCE_REGISTER.md](SOURCE_REGISTER.md), [SOURCE_INVENTORY.md](SOURCE_INVENTORY.md), [manifest.json](manifest.json) | Fonti, hash, destinazioni, file locali e provenienza esterna |
+
+Quando due documenti si sovrappongono, prevale la responsabilità indicata qui: la roadmap governa le priorità; DECISIONS registra le scelte; i documenti tematici descrivono design e dominio; gli audit datati conservano le evidenze e non sostituiscono automaticamente la fonte canonica.
+
+## Architettura e sistemi
+
+- [ARCHITECTURE.md](ARCHITECTURE.md) — architettura complessiva.
+- [AGENTIC_SYSTEM.md](AGENTIC_SYSTEM.md) — Goose, agenti e strumenti.
+- [ROUTING.md](ROUTING.md) — routing e decision engine.
+- [GOOSE_ROUTER_INTEGRATION.md](GOOSE_ROUTER_INTEGRATION.md) — confine Goose/router.
+- [CONVERSATION_AND_COUNCIL.md](CONVERSATION_AND_COUNCIL.md) — gestione conversazioni e Council.
+- [CONTRACTS.md](CONTRACTS.md) — contratti tra componenti.
+- [REPOSITORY_STRUCTURE.md](REPOSITORY_STRUCTURE.md) — struttura e confini del monorepo.
+- [INFRASTRUCTURE.md](INFRASTRUCTURE.md) — infrastruttura e servizi.
+- [PORTS.md](PORTS.md) — registro storico e dichiarato delle porte; non prova listener attivi.
+
+## Domini funzionali
+
+- [AGENDA.md](AGENDA.md) — calendario, task e Mindwtr.
+- [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.md) — knowledge base e gestione della conoscenza.
+- [WEB_SEARCH.md](WEB_SEARCH.md) — ricerca web e TermSearch.
+- [LANGUAGE.md](LANGUAGE.md) — policy linguistica.
+- [PROMPT_ENGINEERING.md](PROMPT_ENGINEERING.md) — prompt.
+- [MODELS.md](MODELS.md) e [MODEL_SOURCES.md](MODEL_SOURCES.md) — catalogo e provenienza dei modelli.
+- [DEPENDENCIES.md](DEPENDENCIES.md) — dipendenze esterne e relativi stati.
+- [LANGUAGETOOL.md](LANGUAGETOOL.md) — valutazione e piano documentale LanguageTool.
+- [LIARA_THEORETICAL_DESIGN.md](LIARA_THEORETICAL_DESIGN.md), [LIARA_INTEGRATION_PROPOSAL.md](LIARA_INTEGRATION_PROPOSAL.md), [LIARA_TEST_PLAN.md](LIARA_TEST_PLAN.md), [LIARA_FAILURE_ANALYSIS.md](LIARA_FAILURE_ANALYSIS.md) — design, proposta, test plan e failure analysis Liara.
+- [RAG_ARCHITECTURE_DECISION_2026-11-26.md](RAG_ARCHITECTURE_DECISION_2026-11-26.md) — proposta architetturale RAG.
+- [GOOSE_MARKDOWN_RENDERER_DESIGN_2026-11-25.md](GOOSE_MARKDOWN_RENDERER_DESIGN_2026-11-25.md) — design renderer Markdown Goose.
+
+## Sviluppo e deployment
+
+- [development/DEVELOPMENT_WORKFLOW.md](development/DEVELOPMENT_WORKFLOW.md) — workflow di sviluppo.
+- [development/README.md](development/README.md) — ambito della directory di sviluppo.
+- [architecture/README.md](architecture/README.md) e [decisions/README.md](decisions/README.md) — directory predisposte, non repository di documenti già migrati.
+- [deployment/TERMUX_DEPLOYMENT_DESIGN.md](deployment/TERMUX_DEPLOYMENT_DESIGN.md) — design deployment Termux.
+- [deployment/README.md](deployment/README.md) — ambito della directory deployment.
+- [TERMUX_BASELINE.md](TERMUX_BASELINE.md) — baseline storica Termux.
+- [ROUTER_PATCH_HISTORY.md](ROUTER_PATCH_HISTORY.md) — cronologia patch router.
+- [ROUTER_RECONSTRUCTION.md](ROUTER_RECONSTRUCTION.md) — ricostruzione congelata del router storico.
+- [EXPERIMENTS.md](EXPERIMENTS.md) — esperimenti e risultati.
+
+## Audit e snapshot datati
+
+Gli audit sono fotografie con data e perimetro dichiarati. Non vanno trattati come inventari live; quando uno snapshot è superato, la sua sezione di stato deve indicarlo esplicitamente.
+
+- [REPOSITORY_DOCUMENTATION_COVERAGE_AUDIT_2026-11-27.md](REPOSITORY_DOCUMENTATION_COVERAGE_AUDIT_2026-11-27.md) — esito della migrazione documentale e mappa fonte-destinazione.
+- [KNOWLEDGE_BASE_AUDIT_2026-11-27.md](KNOWLEDGE_BASE_AUDIT_2026-11-27.md) — convergenza documentale, fonti e distinzione dal lavoro tecnico.
+- [CHAT_EXPORT_AUDIT_2026-11-27.md](CHAT_EXPORT_AUDIT_2026-11-27.md) — integrità e copertura dell'export chat.
+- [CHAT_CHRONOLOGY_AUDIT_2026-11-27.md](CHAT_CHRONOLOGY_AUDIT_2026-11-27.md) — cronologia e tracciabilità delle decisioni.
+- [TERMUX_EXPORT_V3_AUDIT_2026-11-27.md](TERMUX_EXPORT_V3_AUDIT_2026-11-27.md) — provenienza e integrità export Termux.
+- [PII_PIPELINE_AUDIT_2026-11-27.md](PII_PIPELINE_AUDIT_2026-11-27.md) — audit privacy e pre-egress.
+- [MODEL_INVENTORY_AUDIT_2026-11-27.md](MODEL_INVENTORY_AUDIT_2026-11-27.md) — inventario probatorio modelli.
+- [ROUTER_AUDIT_2026-11-26.md](ROUTER_AUDIT_2026-11-26.md) — audit sorgente router.
+- [AGENDA_REVIEW.md](AGENDA_REVIEW.md), [ROUTER_REVIEW.md](ROUTER_REVIEW.md) — review statiche dei componenti.
+
+## Decisioni e roadmap
+
+- [DECISIONS.md](DECISIONS.md) è il registro delle decisioni approvate.
+- [ROADMAP.md](ROADMAP.md) conserva la roadmap strategica sintetica.
+- [EXECUTION_ROADMAP_2026-11-27.md](EXECUTION_ROADMAP_2026-11-27.md) è la roadmap esecutiva dettagliata e prevale per stato/priorità operative.
+
+## Registri e inventari
+
+- [SOURCE_REGISTER.md](SOURCE_REGISTER.md) — registro narrativo delle fonti e delle loro destinazioni.
+- [SOURCE_INVENTORY.md](SOURCE_INVENTORY.md) — inventario operativo di sorgenti e artefatti.
+- [manifest.json](manifest.json) — manifest machine-readable; i riferimenti esterni non implicano che gli originali siano versionati.
+- [MODELS.md](MODELS.md), [MODEL_SOURCES.md](MODEL_SOURCES.md), [DEPENDENCIES.md](DEPENDENCIES.md), [PORTS.md](PORTS.md) — registri specifici di dominio.
+
+## Stato e affidabilità
+
+Le etichette `[CONFERMATO - TEST]`, `[DICHIARATO - DATA]`, `[DECISIONE]`, `[PROPOSTA]`, `[ESPERIMENTO]`, `[DA VERIFICARE]` e `[SUPERATO]` mantengono il significato definito nel [README principale](../README.md).
+
+La completezza documentale, la migrazione del codice, l'implementazione e la verifica runtime sono stati distinti. Un audit documentale completo non dimostra che servizi o modelli siano installati o attivi. Per lo stato sintetico consultare `manifest.json`; per le priorità tecniche consultare la roadmap esecutiva.
