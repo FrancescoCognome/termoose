@@ -8,7 +8,7 @@
 | Componente | Sorgente disponibile | Stato | Prossimo gate |
 |---|---|---|---|
 | Goose router | Ricostruzione compressa e cattura live del 26-11 in `docs/ROUTER_AUDIT_2026-11-26.md` | Sorgente live normalizzato con hash identico alla ricostruzione; tre duplicazioni ridondanti; nessuna verifica di esecuzione | Hardening e test offline prima della promozione in `apps/router/` |
-| Agenda | `archive/recovered-2026-11-22/agenda-v2.py` | Snapshot storico; test operativi documentati; revisione statica con rischi aperti | Confronto con il file runtime, test su copie/snapshot sintetici e revisione dei rischi |
+| Agenda | archive/recovered-2026-11-22/agenda-v2.py; cattura launcher 26-11 | Snapshot storico; test operativi documentati; revisione statica con rischi aperti | Confronto hash/diff tra scripts/agenda.py e agenda.json catturati il 26-11 e snapshot 22-11; test su copie/snapshot sintetici |
 | Script modelli | Launcher storici in `archive/recovered-2026-11-22/` e cattura read-only `termoose-launchers-audit-20261126-220758.tar.gz` analizzata in `docs/KNOWLEDGE_BASE_AUDIT_2026-11-26.md` | Argomenti Agenda/Coding derivati in `apps/router/termux_specs.py`; Chat e d1 restano multi-processo/non modellati | Test offline, lifecycle Chat + d1, poi revisione e deployment rehearsal autorizzata |
 | TermSearch | Repository esterno `DioNanos/termsearch`; checkout locale separato | Sorgente esterna; audit locale ricevuto come archivio; modifiche locali da preservare | Backup e confronto del checkout prima di qualsiasi patch; integrazione tramite adapter |
 | Goose | Progetto esterno | Dipendenza; installazione/configurazione Termux documentata storicamente | Fissare versione e interfaccia d'integrazione senza vendorizzare il progetto |
@@ -37,6 +37,17 @@
 - L'utente ha confermato che non ci sono state modifiche successive ai test documentati del 22 novembre. Non è stato eseguito un test funzionale live dei servizi.
 
 **Gate di migrazione:** acquisire il file runtime e configurazione senza modificarli; confrontare gli hash; creare fixture sintetiche Mindwtr/calendario; affrontare i rischi bloccanti; testare i percorsi rish/adb separatamente prima di spostare il codice in `apps/agenda/`.
+
+## Privacy / Rizzo-PII
+
+- Decisione utente: opzione A, microservizio Python separato, implementazione differita.
+- Cattura Library del 23-11: Testo incollato.txt (535 righe) contiene un benchmark contestuale sintetico da 24 casi, il phone detector contestuale e un estratto di 145 righe del detector ONNX; il checkpoint atteso è sotto ~/kai-ecosystem/models/rizzo-pii-onnx, ma la presenza del file non è provata.
+- Il benchmark non include il proprio output; lo scoring tratta BOUNDARY separatamente e non lo include nella precision, perciò la precision esatta sarebbe sovrastimata.
+- Testo incollato(1).txt contiene un router storico del 23-11: cloud forwarding diretto e shadow logging dei primi 300 caratteri di testo utente.
+- La cattura router del 26-11 conferma adapter PII non importato, dipendenza pseudonymizer mancante e suite PII non eseguita.
+- Nessun microservizio o gate PII è presente nel codice mantenuto.
+
+**Gate:** recuperare gli artefatti completi e il bundle 26-11; verificare checkpoint, pseudonymizer, dipendenze, output benchmark e flusso egress senza dati reali. Dettagli: PII_PIPELINE_AUDIT_2026-11-27.md.
 
 ## TermSearch e dipendenze esterne
 
