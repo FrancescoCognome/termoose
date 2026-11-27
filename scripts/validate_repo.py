@@ -137,30 +137,98 @@ def validate_manifest() -> None:
             seen.add(entry)
 
 
+def validate_manifest_coverage(files: list[Path]) -> None:
+    manifest_path = ROOT / "docs/manifest.json"
+    try:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except Exception:
+        return  # validate_manifest reports the parse/read failure
+
+    declared = set(manifest.get("documentation", []))
+    actual = {
+        path.relative_to(manifest_path.parent).as_posix()
+        for path in files
+        if path.is_file()
+        and path.suffix.lower() == ".md"
+        and path.is_relative_to(manifest_path.parent)
+    }
+    for path in sorted(actual - declared):
+        fail(f"docs/manifest.json: documentation file is not indexed: {path}")
+    for path in sorted(declared - actual):
+        fail(f"docs/manifest.json: indexed documentation is not a tracked Markdown file: {path}")
+
+    expected_statuses = {
+        "documentation_consolidation": "complete",
+        "knowledge_base_convergence": "complete",
+        "code_migration": "partial",
+        "implementation": "partial",
+        "runtime_execution": "not_verified",
+    }
+    for key, expected in expected_statuses.items():
+        actual_status = manifest.get(key)
+        if actual_status != expected:
+            fail(
+                f"docs/manifest.json: {key} must be {expected!r}, "
+                f"got {actual_status!r}"
+            )
+    semantics = manifest.get("status_semantics")
+    if not isinstance(semantics, dict):
+        fail("docs/manifest.json: status_semantics must be an object")
+    else:
+        for key in expected_statuses:
+            if not isinstance(semantics.get(key), str) or not semantics[key].strip():
+                fail(f"docs/manifest.json: status_semantics.{key} must be non-empty text")
+
+
+def markdown_heading_anchors(text: str) -> set[str]:
+    anchors: set[str] = set()
+    counts: dict[str, int] = {}
+    for line in text.splitlines():
+        match = re.match(r"^#{1,6}\\s+(.+?)\\s*#*\\s*$", line)
+        if not match:
+            continue
+        heading = match.group(1).strip().lower()
+        heading = re.sub(r"`([^`]*)`", r"\\1", heading)
+        slug = re.sub(r"[^\\w\\- ]", "", heading, flags=re.UNICODE)
+        slug = re.sub(r"\\s+", "-", slug.strip())
+        count = counts.get(slug, 0)
+        counts[slug] = count + 1
+        anchors.add(slug if count == 0 else f"{slug}-{count}")
+    return anchors
+
+
 def validate_markdown_links(files: list[Path]) -> None:
-    # Validate local file targets; external URLs and pure anchors are ignored.
-    link_re = re.compile(r"!??\[[^\]]*\]\(([^)]+)\)")
+    # Validate local file targets and heading fragments; external URLs are ignored.
+    link_re = re.compile(r"!??\\[[^\\]]*\\]\\(([^)]+)\\)")
     for path in files:
         if path.suffix.lower() != ".md":
             continue
         rel = path.relative_to(ROOT).as_posix()
-        text = path.read_text(encoding="utf-8")
-        for raw in link_re.findall(text):
+        source = path.read_text(encoding="utf-8")
+        for raw in link_re.findall(source):
             target = raw.strip().split(maxsplit=1)[0].strip("<>")
-            if not target or target.startswith(("http://", "https://", "mailto:", "#")):
+            if not target or target.startswith(("http://", "https://", "mailto:")):
                 continue
-            target = target.split("#", 1)[0].split("?", 1)[0]
-            if not target:
-                continue
-            candidate = (path.parent / target).resolve()
+            target_path, separator, fragment = target.partition("#")
+            target_path = target_path.split("?", 1)[0]
+            candidate = (path.parent / target_path).resolve() if target_path else path
             if not candidate.exists():
                 fail(f"{rel}: broken local Markdown link: {raw}")
+                continue
+            if separator and fragment and candidate.is_file() and candidate.suffix.lower() == ".md":
+                try:
+                    anchors = markdown_heading_anchors(candidate.read_text(encoding="utf-8"))
+                    if fragment not in anchors:
+                        fail(f"{rel}: broken Markdown heading anchor: {raw}")
+                except Exception as exc:
+                    fail(f"{rel}: cannot inspect Markdown anchor target {raw}: {exc}")
 
 
 def main() -> int:
     files = tracked_files()
     validate_json_and_yaml([p for p in files if p.is_file() and p.suffix in {".json", ".yaml", ".yml"}])
     validate_manifest()
+    validate_manifest_coverage(files)
     validate_markdown_links([p for p in files if p.is_file()])
     validate_contract_examples()
 
