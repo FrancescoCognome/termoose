@@ -13,7 +13,9 @@
     "EXPERIMENTS.md",
     "INFRASTRUCTURE.md",
     "KNOWLEDGE_BASE.md",
-    "KNOWLEDGE_BASE_AUDIT_2026-11-26.md",\n    "EXECUTION_ROADMAP_2026-11-27.md",\n    "TERMUX_EXPORT_V3_AUDIT_2026-11-27.md",
+    "KNOWLEDGE_BASE_AUDIT_2026-11-26.md",
+    "EXECUTION_ROADMAP_2026-11-27.md",
+    "TERMUX_EXPORT_V3_AUDIT_2026-11-27.md",
     "CHAT_CHRONOLOGY_AUDIT_2026-11-27.md",
     "PII_PIPELINE_AUDIT_2026-11-27.md",
     "MODEL_INVENTORY_AUDIT_2026-11-27.md",
@@ -86,6 +88,7 @@
     "Testo incollato(1).txt"
   ],
   "external_audit_artifacts": [
+    "termoose-lean-export-v3-20261127-105451.tar.gz",
     "termoose-launchers-audit-20261126-220758.tar.gz",
     "termoose-router-audit-20261126-192451.tar.gz"
   ],
