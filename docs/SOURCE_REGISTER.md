@@ -16,6 +16,8 @@
 11. **Audit cronologico chat — 27 novembre 2026** — `CHAT_CHRONOLOGY_AUDIT_2026-11-27.md`; ricostruzione delle tappe e delle decisioni principali dalle due esportazioni Kai+Goose, con riferimenti a righe, classificazione delle prove e mappa verso i documenti canonici.
 12. **Audit pipeline Rizzo-PII — 27 novembre 2026** — `PII_PIPELINE_AUDIT_2026-11-27.md`; decisione utente per opzione A (microservizio Python), stato di non-integrazione al 26-11, limiti delle prove e gate proposti per l'egress remoto.
 13. **Audit inventario modelli — 27 novembre 2026** — `MODEL_INVENTORY_AUDIT_2026-11-27.md`; confronto di ruoli, prove e configurazioni tra chat, memoria, catalogo e launcher catturati.
+14. **Cattura PII detector — Library, 23 novembre 2026** — `Testo incollato.txt` (15.497 byte, 535 righe); include benchmark contestuale sintetico, sorgente phone_detector.py e un estratto parziale di pii_detector.py. Non contiene output del benchmark né pseudonimizzatore completo.
+15. **Cattura router storico — Library, 23 novembre 2026** — `Testo incollato(1).txt` (13.309 byte, 238 righe); estratto del router con cloud_request, shadow, relay e chiamata diretta al provider; utile per verificare assenza di gate PII e presenza di log con testo utente.
 
 ## Provenienza e conflitti
 
