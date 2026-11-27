@@ -46,7 +46,7 @@ Le trascrizioni integrali, gli archivi grezzi e gli allegati privati restano fuo
 | Modelli | Catalogo installati/testati e audit sorgenti; Likes classificati | Inventario live, hash GGUF, benchmark comparativi e decisione reranker |
 | RAG/Knowledge | Visione e architettura candidata documentate | Nessun ingest/retrieval operativo; corpus, chunking, embedding e backend da benchmarkare |
 | Liara | Dipendenza e design/test plan documentati | Fase 0 del contratto training ancora bloccante; nessun nuovo test Termux |
-| LanguageTool | Dipendenza registrata; PR #12 con piano documentale ancora aperta | Java/runtime, RAM, qualità italiana, porta e primo consumer da verificare |
+| LanguageTool | Documentazione e valutazione consolidate; PR #12 unita in main | Java/runtime, RAM, qualità italiana, porta e primo consumer da verificare |
 | Goose Markdown renderer | Design approvato documentato | Recuperare sorgenti Goose 1.6.0, toolchain Rust, prototipo, test streaming e rollback |
 | Porte locali | Registro centrale aggiornato; 8098 aggiunta come test storico PII | Nessun inventario socket live |
 | Governance repository | Monorepo modulare, manifest, CI e roadmap | Issue #10, pin dipendenze/Actions, protezione branch e qualità metadata ancora da completare |
@@ -93,13 +93,14 @@ Lo snapshot storico sottostante è stato superato dalla successiva riconciliazio
 
 La baseline risultante è stata poi aggiornata con il commit `64157aecbf16df4175eea53c1160fd9409f976ee` (27-11-2026). La CI sul commit finale allora verificato è la run [46037523271](https://github.com/FrancescoCognome/termoose/actions/runs/46037523271), conclusa con successo. Il backlog tecnico e l'issue #13 restano distinti dalla convergenza documentale.
 
-## Criteri per dichiarare convergenza
+## Stato del lavoro tecnico successivo
 
-1. Copertura delle conversazioni: completata a livello di contenuto (58 chat nello ZIP + TermSearch (7) fornita separatamente); conservare separata la provenienza e l'hash dell'archivio originale.
-2. Revisionare i sorgenti PII completi, test e dipendenze; migrare solo una copia verificata in `apps/privacy/`.
-3. Integrare PII nel percorso outbound con fail-closed per ogni provider, log minimizzati e test sintetici end-to-end.
-4. Chiudere i gap Agenda e TermSearch senza sovrascrivere dati o working tree locali.
-5. Verificare che ogni decisione importante sia collegata a fonte, data, stato e documento canonico.
-6. Mantenere separati test storici, test CI, audit sorgente e verifiche runtime live.
+I seguenti elementi non sono criteri residui della migrazione documentale: sono workstream tecnici autonomi, già rappresentati nella roadmap esecutiva e nei documenti di dominio.
+
+1. Revisione e migrazione controllata dei sorgenti PII; integrazione pre-egress fail-closed.
+2. Chiusura dei gap Agenda e TermSearch senza sovrascrivere dati o working tree locali.
+3. Implementazione dei design RAG, LanguageTool e renderer Goose secondo priorità e autorizzazioni.
+4. Verifiche live Termux/Goose/modelli/servizi, da svolgere soltanto nel relativo workstream e con autorizzazione esplicita.
+5. Manutenzione della tracciabilità: aggiornare fonti, decisioni, stato e audit quando cambiano le evidenze.
 
 **Conclusione:** la convergenza documentale è **completa per il corpus di fonti disponibile e revisionato**. Il lavoro tecnico resta parziale: migrazione di codice, implementazione dei servizi e verifiche runtime sono workstream distinti e non riaprono la migrazione documentale.
