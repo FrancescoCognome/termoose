@@ -30,6 +30,7 @@ Cross-cutting services include routing, privacy/PII protection, mathematics, tra
 The curated baseline is in [docs/](docs/):
 
 - [Knowledge-base convergence audit — 26 November](docs/KNOWLEDGE_BASE_AUDIT_2026-11-26.md) — source coverage, provenance, conflicts and remaining gaps
+- [Chat chronology and decision traceability — 27 November](docs/CHAT_CHRONOLOGY_AUDIT_2026-11-27.md) — dated user decisions, confirmed tests, superseded proposals and reconciliation gaps
 - [Vision](docs/VISION.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [Repository structure and development boundaries](docs/REPOSITORY_STRUCTURE.md)
