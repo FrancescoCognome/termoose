@@ -76,4 +76,7 @@ Una sorgente può passare da archivio a codice mantenuto solo quando sono dispon
 - Nessun file runtime viene sostituito durante la migrazione documentale.
 - Nessuna API key, database personale, snapshot Mindwtr, calendario esportato, modello GGUF o log operativo va aggiunto al repository.
 - Nessuna dipendenza esterna viene vendorizzata per comodità.
-\n## Export v3 — 27 novembre 2026\n\nLa provenienza e l'integrità della cattura sono documentate in [TERMUX_EXPORT_V3_AUDIT_2026-11-27.md](TERMUX_EXPORT_V3_AUDIT_2026-11-27.md). L'export conferma l'hash del router live già auditato, chiude il confronto del sorgente Agenda con lo snapshot archiviato e rende disponibili i sorgenti completi PII. Non contiene il checkpoint ONNX né lo stato runtime completo.\n
+
+## Export v3 — 27 novembre 2026
+
+La provenienza e l'integrità della cattura sono documentate in [TERMUX_EXPORT_V3_AUDIT_2026-11-27.md](TERMUX_EXPORT_V3_AUDIT_2026-11-27.md). L'export conferma l'hash del router live già auditato, chiude il confronto del sorgente Agenda con lo snapshot archiviato e rende disponibili i sorgenti completi PII. Non contiene il checkpoint ONNX né lo stato runtime completo.
