@@ -184,13 +184,13 @@ def markdown_heading_anchors(text: str) -> set[str]:
     anchors: set[str] = set()
     counts: dict[str, int] = {}
     for line in text.splitlines():
-        match = re.match(r"^#{1,6}\\s+(.+?)\\s*#*\\s*$", line)
+        match = re.match(r"^#{1,6}\s+(.+?)\s*#*\s*$", line)
         if not match:
             continue
         heading = match.group(1).strip().lower()
-        heading = re.sub(r"`([^`]*)`", r"\\1", heading)
-        slug = re.sub(r"[^\\w\\- ]", "", heading, flags=re.UNICODE)
-        slug = re.sub(r"\\s+", "-", slug.strip())
+        heading = re.sub(r"`([^`]*)`", r"\1", heading)
+        slug = re.sub(r"[^\w\- ]", "", heading, flags=re.UNICODE)
+        slug = re.sub(r"\s+", "-", slug.strip())
         count = counts.get(slug, 0)
         counts[slug] = count + 1
         anchors.add(slug if count == 0 else f"{slug}-{count}")
@@ -199,7 +199,7 @@ def markdown_heading_anchors(text: str) -> set[str]:
 
 def validate_markdown_links(files: list[Path]) -> None:
     # Validate local file targets and heading fragments; external URLs are ignored.
-    link_re = re.compile(r"!??\\[[^\\]]*\\]\\(([^)]+)\\)")
+    link_re = re.compile(r"!??\[[^\]]*\]\(([^)]+)\)")
     for path in files:
         if path.suffix.lower() != ".md":
             continue
