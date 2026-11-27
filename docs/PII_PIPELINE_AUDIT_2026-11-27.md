@@ -180,9 +180,10 @@ Non sovrascrivere gli estratti Library né i file locali originali durante il re
 | Adapter sul dispositivo | PRESENTE NELLA CATTURA, non integrato | ROUTER_AUDIT_2026-11-26.md |
 | Dipendenza pseudonymizer | ASSENTE DAL BUNDLE AUDITATO | ROUTER_AUDIT_2026-11-26.md, sezione 2 |
 | Suite PII | NON ESEGUITA | ROUTER_AUDIT_2026-11-26.md, sezione 2 |
-| Sorgenti PII nel workspace Termux | ACQUISITI NEL V3; checkpoint e test funzionali non verificati | TERMUX_EXPORT_V3_AUDIT_2026-11-27.md |\n| Pipeline nel router mantenuto | ASSENTE | tree del repository main al 27-11; export v3 non prova integrazione; Testo incollato(1).txt:L129-L143 e L190-L195 |
+| Sorgenti PII nel workspace Termux | ACQUISITI NEL V3; checkpoint e test funzionali non verificati | TERMUX_EXPORT_V3_AUDIT_2026-11-27.md |
+| Pipeline nel router mantenuto | ASSENTE | tree del repository main al 27-11; export v3 non prova integrazione; Testo incollato(1).txt:L129-L143 e L190-L195 |
 | Protezione log | NON IMPLEMENTATA NEL ROUTER STORICO | ROUTER_AUDIT_2026-11-26.md, sezione 3 |
 | Egress fail-closed end-to-end | NON VERIFICATO | nessun test runtime |
-| Convergenza knowledge base PII | PARZIALE | audit presente, codice e test mancanti |
+| Convergenza knowledge base PII | PARZIALE | sorgenti acquisiti; checkpoint, dipendenze e test funzionali mancanti |
 
 **Conclusione aggiornata al 27-11:** la decisione architetturale è chiara e l'export v3 rende disponibile la famiglia completa dei sorgenti PII, superando il precedente gap di acquisizione del codice. Restano non verificati checkpoint/tokenizer, dipendenze, inferenza, test funzionali, collegamento al router e gate egress fail-closed. La pipeline end-to-end non è presente né verificata. Rizzo-PII resta un gap reale di privacy per ogni percorso che invia dati a provider remoti; la ZDR di Groq non chiude questo gap.
