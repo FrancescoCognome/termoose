@@ -52,7 +52,13 @@
     "LIARA_FAILURE_ANALYSIS.md",
     "LIARA_INTEGRATION_PROPOSAL.md",
     "LIARA_THEORETICAL_DESIGN.md",
-    "LIARA_TEST_PLAN.md"
+    "LIARA_TEST_PLAN.md",
+    "LANGUAGETOOL.md",
+    "TERMUX_BASELINE.md",
+    "architecture/README.md",
+    "decisions/README.md",
+    "deployment/README.md",
+    "development/README.md"
   ],
   "configuration": [
     "../config/models.yaml",
