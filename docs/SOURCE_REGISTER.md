@@ -15,6 +15,7 @@
 10. **TermSearch — conversazione di progetto del 20–25 novembre 2026** — scelte hybrid/Balanced, Qwen3.5-0.8B, ruoli dei modelli, schema JSON e escalation Quick/Balanced/Deep; stato ricostruito in `WEB_SEARCH.md` e `MODELS.md`.
 11. **Audit cronologico chat — 27 novembre 2026** — `CHAT_CHRONOLOGY_AUDIT_2026-11-27.md`; ricostruzione delle tappe e delle decisioni principali dalle due esportazioni Kai+Goose, con riferimenti a righe, classificazione delle prove e mappa verso i documenti canonici.
 12. **Audit pipeline Rizzo-PII — 27 novembre 2026** — `PII_PIPELINE_AUDIT_2026-11-27.md`; decisione utente per opzione A (microservizio Python), stato di non-integrazione al 26-11, limiti delle prove e gate proposti per l'egress remoto.
+13. **Audit inventario modelli — 27 novembre 2026** — `MODEL_INVENTORY_AUDIT_2026-11-27.md`; confronto di ruoli, prove e configurazioni tra chat, memoria, catalogo e launcher catturati.
 
 ## Provenienza e conflitti
 
