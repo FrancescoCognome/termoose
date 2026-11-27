@@ -23,17 +23,21 @@
 | D-015 | TermSearch è un sottoprogetto di Termoose, distinto dal router operativo Goose | Consolidata |
 | D-016 | TermSearch usa modalità hybrid e priorità Balanced iniziale, con Quick/Balanced/Deep | Consolidata |
 | D-017 | TermSearch: d1-600M primario, d1-3B fallback; AILO italiano, Obsessive ricerca fattuale inglese, Qwen estrazione/sintesi | Decisione architetturale; implementazione parziale |
-| D-018 | Il repository Termoose è la fonte ufficiale del codice proprietario; progetti esterni restano dipendenze separate. Struttura monorepo modulare, senza microservizi preventivi | Consolidata, 26-11-2026 |
+| D-018 | Il repository Termoose è la fonte ufficiale del codice proprietario; progetti esterni restano dipendenze separate. Struttura monorepo modulare, senza microservizi preventivi | Consolidata, 26-11-2026 |\n| D-019 | Rizzo-PII: usare l'opzione A, microservizio Python separato; implementazione differita, con audit del percorso e gate fail-closed prima dell'egress remoto | Decisione tecnica utente; non implementata |
 
 ## TermSearch come sottoprogetto
 
 TermSearch appartiene a Termoose, con repository e ciclo di sviluppo propri. La sua responsabilità è ricerca web ibrida, aggregazione con provenienza e sintesi. Non sostituisce il router agentico Goose. Architettura fissata: hybrid, Balanced iniziale; repository https://github.com/DioNanos/termsearch. d1-omni-600M è il decisore primario e d1-3B il fallback. AILO-152M-v2-ITA prepara query italiane/Quick; Obsessive-1.7B è il ricercatore fattuale in inglese; Qwen3.5-0.8B estrae e sintetizza evidenze. Quick passa a Balanced se la revisione finale d1 è insufficiente; Balanced passa a Deep dopo il secondo round insufficiente; Deep non ha limite fisso e prosegue oltre tre tentativi se d1 lo ritiene utile. Le soglie d1 e i budget round/query restano parametri da validare.
 
-## Priorità Rizzo-PII: conflitto temporale
+## D-019 — Rizzo-PII: scelta tecnica, priorità e stato
 
-La memoria del 22 novembre riportava Rizzo-PII in fondo alle priorità perché Groq risultava coperto da ZDR. Nella conversazione più recente l'utente aveva accettato di iniziare la fase successiva con il filtro dati personali.
+Nella conversazione del 15–16 novembre l'utente ha scelto esplicitamente **l'opzione A: microservizio Python separato** per Rizzo-PII 0.3B, rimandandone l'implementazione a una fase successiva. La scelta è motivata dal fatto che Rizzo-PII è token classification, non un modello generativo GGUF per llama.cpp. L'opzione B basata su privacy-filter.cpp non è la direzione approvata.
 
-**Decisione corrente documentata:** prossimo punto di implementazione, preceduto da audit del percorso dati e della ZDR effettiva. L'audit può concludere che il filtro è ridondante per alcuni flussi e necessario per altri. Non assumere che ZDR equivalga ad anonimizzazione o copra provider diversi da Groq.
+Il 20 novembre la priorità è stata abbassata perché Groq risultava coperto da ZDR. La documentazione più recente ha poi rimesso al centro l'audit del percorso dati prima di implementare il filtro.
+
+**Stato al 27 novembre:** decisione tecnica consolidata, servizio non implementato e non integrato. La cattura router del 26-11 mostra un adapter indipendente non importato dal router, una dipendenza mancante e suite PII non eseguita. Il repository mantenuto non contiene una pipeline PII integrata.
+
+ZDR non equivale ad anonimizzazione, non copre automaticamente provider diversi da Groq e non protegge i log locali. Prima dell'implementazione occorre completare l'audit di egress, provider, tool call e log. Dettagli ed evidenze: [PII_PIPELINE_AUDIT_2026-11-27.md](PII_PIPELINE_AUDIT_2026-11-27.md).
 
 ## D-018 — Repository proprietario e monorepo modulare
 
