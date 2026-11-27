@@ -13,6 +13,7 @@
 8. **Cattura router read-only 26-11-2026 19:24** — `termoose-router-audit-20261126-192451.tar.gz`; confronto del sorgente live con la ricostruzione congelata, configurazione Goose legacy e adattatore PII. Nessun test runtime o modifica al dispositivo.
 9. **Cattura launcher/config read-only 26-11-2026 22:07** — `termoose-launchers-audit-20261126-220758.tar.gz`; launcher modelli, router, `agenda.py`, `agenda.json` e configurazione Goose attiva. Hash SHA-256 `aefd9957f76171b8620cdeb5e346bd0f6a2c49f830387a2042cdaeacc45f97b9`. Nessun processo avviato o fermato.
 10. **TermSearch — conversazione di progetto del 20–25 novembre 2026** — scelte hybrid/Balanced, Qwen3.5-0.8B, ruoli dei modelli, schema JSON e escalation Quick/Balanced/Deep; stato ricostruito in `WEB_SEARCH.md` e `MODELS.md`.
+11. **Audit cronologico chat — 27 novembre 2026** — `CHAT_CHRONOLOGY_AUDIT_2026-11-27.md`; ricostruzione delle tappe e delle decisioni principali dalle due esportazioni Kai+Goose, con riferimenti a righe, classificazione delle prove e mappa verso i documenti canonici.
 
 ## Provenienza e conflitti
 
