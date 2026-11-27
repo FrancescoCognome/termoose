@@ -174,3 +174,31 @@ La configurazione non include ancora comandi/percorsi reali per Termux e non leg
 È stato aggiunto `tests/router/test_http_integration.py`: compone l'applicazione completa su porta effimera loopback, invia una richiesta HTTP reale al server locale e usa un opener finto per simulare d1 e il backend chat. Verifica anche `GET /status` e arresta il server al termine. Non effettua richieste esterne, non avvia modelli e non tocca Termux.
 
 Questo test copre il wiring HTTP → dispatcher → classifier → backend client → guardia risposta, ma non il comportamento di llama-server, d1 o Groq reali.
+
+
+## 19. Stato del router mantenuto — riconciliazione del 27 novembre 2026
+
+Le sezioni 7–10 descrivono le fasi in cui i moduli furono introdotti separatamente. Alcune frasi sul mancato collegamento sono state superate dalle successive modifiche del repository e non descrivono più lo stato del branch `main` al 27-11. Il confronto del codice mantenuto mostra:
+
+| Finding storico | Stato nel router mantenuto | Evidenza / limite residuo |
+|---|---|---|
+| Guardia distruttiva assente sullo streaming | **Collegata al boundary HTTP** | `process_chat_request()` chiama `guard_sse_body()` per le risposte stream; `test_http.py::test_stream_response_uses_sse_guard` verifica il blocco. La guardia bufferizza fino a 8 MiB e ritarda il time-to-first-token. |
+| Dieta strumenti fail-open | **Corretto nel filtro mantenuto** | `apply_tool_policy()` imposta lista vuota e `tool_choice=none` quando non resta alcun tool; test in `test_policy.py`. |
+| Body HTTP senza limite | **Corretto nel boundary mantenuto** | `make_handler()` usa `read_json_body()`, Content-Length obbligatorio e cap configurabile (default 1 MiB); la validazione request è collegata al POST. |
+| Conferma non vincolata al comando | **Blocco presente, approvazione non integrata** | Le risposte pericolose vengono rimosse/bloccate; il percorso HTTP non implementa un flusso di conferma utente collegato a una challenge esatta. Non dichiarare attiva l'autorizzazione. |
+| Autenticazione locale assente | **Aperto** | Il server è vincolato a loopback, ma non verifica un token per le richieste entranti. Loopback non equivale ad autenticazione tra processi locali. |
+| Concorrenza cloud non serializzata | **Aperto / da specificare** | Il dispatcher serializza il percorso locale con `_local_lock`; non applica un semaforo equivalente alle richieste cloud. Il prompt che chiede esecuzione sequenziale non è un vincolo runtime. |
+| Lifecycle fragile con `pkill` e `shell=True` | **Mitigato nel supervisor mantenuto** | `ProcessSupervisor` usa argv e possiede i soli processi avviati da esso; rifiuta backend noti non gestiti già sani. Le ProcessSpec specifiche Termux sono ancora parziali e il supervisor è opzionale. |
+| Log con testo e reasoning | **Parzialmente mitigato, audit residuo** | L'access log HTTP standard è disabilitato e gli errori interni sono sanitizzati. Questo non certifica che ogni provider, backend o processo esterno abbia log minimizzati. |
+| PII pre-egress assente | **Aperto / non integrato** | Nessuno stage PII è collegato al dispatcher o al provider cloud. Il gate fail-closed pre-egress resta bloccante prima dell'uso cloud con dati personali. |
+
+### Evidenze del codice mantenuto
+
+- `apps/router/http.py`: validazione della request, cap body/response, guardia JSON e guardia SSE prima del rilascio della risposta.
+- `apps/router/sse.py` e `apps/router/responses.py`: blocco dei tool call distruttivi nelle risposte stream e non-stream.
+- `apps/router/policy.py`: allowlist fail-closed per le definizioni tool.
+- `apps/router/dispatcher.py`: lock sul percorso locale; nessun lock/semaforo cloud equivalente.
+- `apps/router/processes.py`: supervisor per processi posseduti, senza comandi shell.
+- `apps/router/application.py`: composition root e bind loopback; nessuna autenticazione HTTP entrante e nessuna integrazione PII.
+
+Questa riconciliazione è una lettura statica del branch mantenuto e dei test versionati. Non è una nuova esecuzione della suite, un test con provider reali, una verifica Goose/Termux o una prova di deployment. I test HTTP/SSE citati sono test offline presenti nel repository.

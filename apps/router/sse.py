@@ -1,9 +1,9 @@
-"""Buffered SSE inspection to prevent forwarding unchecked tool calls.
+"""Buffered SSE inspection wired into the maintained HTTP response boundary.
 
 The guard buffers a bounded OpenAI-compatible stream, reconstructs fragmented
-tool-call arguments, and only then releases the original bytes. This trades
-time-to-first-token for a complete inspection point. It is not yet wired into
-the HTTP relay.
+tool-call arguments, and only then releases the original bytes. The HTTP
+adapter invokes it before returning a successful streaming response. This
+trades time-to-first-token for a complete inspection point.
 """
 from __future__ import annotations
 
