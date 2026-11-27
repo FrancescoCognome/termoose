@@ -50,40 +50,59 @@ Non vanno copiati nel repository:
 
 L'esclusione è corretta solo se il repository conserva provenienza, hash quando disponibile, data, ambito, limiti e una sintesi sufficiente a ricostruire decisioni e stato. Il manifest distingue ora `source_references` ed `external_audit_references` dai file effettivamente versionati: questi campi registrano fonti esterne, non percorsi che il repository dichiara di contenere. Il validator controlla la forma e l'unicità di questi riferimenti e verifica anche i percorsi `test_code`.
 
-## Lacune documentali e distinzioni
+## Esito finale dopo la riconciliazione — 27 novembre 2026
 
-## Differenze tra main e i branch PR aperti
+<badge> SÌ — documentazione consolidata in main </badge>
 
-Snapshot di `main` verificato: commit `7c6653efcbace0499273ac1e3b25eb254572129b`. I seguenti contenuti risultano nei branch di PR, ma non sono ancora pubblicati in `main`:
+La verifica che in precedenza dava esito negativo è stata ripetuta dopo l'integrazione delle quattro pull request. Quello snapshot negativo è superato: i documenti mancanti nei branch PR sono ora presenti nel branch `main`.
 
-| PR | Branch / dipendenza | Contenuto rilevante non ancora in main |
+### Integrazione GitHub verificata
+
+| PR | Contenuto | Merge commit |
 |---|---|---|
-| #12 | `docs/languagetool-evaluation`, base `main` | `docs/LANGUAGETOOL.md` (140 righe), valutazione, requisiti e piano; aggiornamenti a README, DEPENDENCIES, manifest e registro esterni |
-| #37 | `docs/roadmap-v3-reconciliation-2026-11-27`, base `main` | `docs/EXECUTION_ROADMAP_2026-11-27.md`, `docs/TERMUX_EXPORT_V3_AUDIT_2026-11-27.md` e riconciliazioni di PII, inventario fonti, roadmap e manifest |
-| #38 | `docs/router-maintained-status-2026-11-27`, base `main` | Aggiornamento di `docs/ROUTER_AUDIT_2026-11-26.md` e correzione in `apps/router/sse.py` |
-| #39 | `audit/full-chat-export-reconciliation-2026-11-27`, base PR #37 | Audit export chat, copertura documentale, cronologia aggiornata, Qwen reasoning, RAG, modelli Likes, renderer Goose, aggiornamenti ai registri e validator |
+| #12 | Valutazione LanguageTool e relativi registri | `28ea63ae7ed988f185574a9442ed99be74e33f4d` |
+| #37 | Export Termux v3, roadmap e riconciliazioni | `bbc3e3b5c44ebcb4c58c879aaf5d80605e3a52e7` |
+| #38 | Stato controlli router e integrazione SSE | `dd853b14e2a6ce239cc838670d0a77161f6bc3a0` |
+| #39 | Export chat OpenAI, audit di copertura, cronologia e sintesi dei filoni | `fcc6129b410a9a4d9dfc7af79359183852c769db` |
 
-PR #39 è stacked sulla #37. La sua assenza di workflow run è coerente con il workflow attuale, che attiva le pull request solo quando il target è `main`; dopo il merge della #37 dovrà essere retargettata e validata. PR #12, #37 e #38 hanno workflow conclusi con successo sui rispettivi head verificati.
+Tutte e quattro le PR risultano chiuse e unite. La #39 era stacked sulla #37: dopo il retarget su `main`, GitHub ha segnalato conflitti. Il branch è stato ricostruito a partire dal tree aggiornato di `main`, sovrapponendo i 22 file modificati dalla riconciliazione, senza alterare i contenuti della #38. La PR è stata quindi validata e unita.
 
-1. **Main non sincronizzato:** al momento della verifica, PR #12, #37, #38 e #39 sono aperte. Le nuove sintesi di PR #37/#39 e il documento LanguageTool della #12 non sono ancora pubblicati in `main`; la PR #39 è stacked sulla #37.
-2. **CI PR #39 assente:** per l'head `e29264ab52ee4c1e5377566c37f4d7f1defd597f` non risulta un workflow run. PR #12, #37 e #38 hanno invece workflow di validazione conclusi con successo sui rispettivi head verificati.
-3. **README sincronizzato nel branch PR #39:** baseline aggiornata al 27 novembre, audit knowledge base corrente, copertura 58/59 nello ZIP e 59/59 testuale, collegamento al manifest e all'audit di copertura.
-4. **Roadmap Fase 0 riallineata nel branch PR #39:** export chat, registrazione v3 e aggiornamento dei documenti sono marcati completati; restano la CI sul branch finale; gli issue #9/#10 sono stati aggiornati il 27-11 per distinguere attività concluse e residui.
-5. **Registro fonti:** la voce #10 è ora marcata esplicitamente come rinvio alla #6, non come fonte distinta; la serie TermSearch non viene conteggiata due volte.
-6. **Fonti esterne e codice non migrato:** il working tree locale TermSearch resta esterno e dirty; la famiglia PII è acquisita nell'export ma non promossa in `apps/privacy/`. Questi sono gap di codice/revisione, non documenti mancanti: il loro stato e i gate sono registrati.
-7. **Ridondanze dipendenze/decisioni:** nel branch PR #39 è stata rimossa la seconda voce YAML di LanguageTool, unificata la riga duplicata di rendergit, separato Tasks.org da SayWhen e chiarito che le righe D-018/D-019/D-020 sono indici sintetici delle sezioni di dettaglio. La tassonomia complessiva delle dipendenze e la sincronizzazione automatica tra YAML e Markdown restano migliorabili.\n8. **Stato runtime:** non è una lacuna documentale da colmare inventando verifiche. Le fonti distinguono correttamente audit statici, test storici, CI e runtime non verificato.
+### Validazione sul tree finale
 
-## Criteri per il «sì» definitivo
+- Commit finale di `main`: `fcc6129b410a9a4d9dfc7af79359183852c769db`.
+- CI della PR #39: run [46037331347](https://github.com/FrancescoCognome/termoose/actions/runs/46037331347), conclusa con successo.
+- CI sul commit finale di `main`: run [46037384665](https://github.com/FrancescoCognome/termoose/actions/runs/46037384665), conclusa con successo.
+- Manifest JSON valido; 48 documenti registrati.
+- 79 percorsi locali elencati nelle sezioni documentazione, configurazione, codice recuperato, codice applicativo e test: **0 mancanti**.
+- Riferimenti a fonti esterne: 9; riferimenti ad audit esterni: 3. Sono riferimenti di provenienza, non file che il manifest dichiara presenti nel repository.
+- Tutte le PR pertinenti (#12, #37, #38, #39) risultano `merged=true`.
 
-La risposta potrà essere **SÌ** solo quando:
-- ogni fonte elencata nel registro ha una destinazione canonica e una classificazione di affidabilità;
-- ogni filone delle chat è collegato a decisioni, prove, documenti e lacune;
-- README, manifest, source register e roadmap descrivono la stessa baseline;
-- i documenti delle PR pertinenti sono integrati nel branch `main`, non soltanto presenti in branch aperti;
-- la CI di validazione passa sul commit finale di `main`;
-- un ultimo controllo non trova link rotti, percorsi manifest mancanti, duplicazioni fuorvianti o decisioni prive di fonte;
-- le esclusioni di privacy e i progetti esterni sono espliciti, senza fingere che file non committati siano presenti.
+### Copertura delle conversazioni e delle fonti
 
-## Esito al 27 novembre 2026
+L'export OpenAI originale contiene 58 conversazioni su 59. La conversazione TermSearch (7), fallita nell'export, è stata recuperata separatamente e ricondotta al documento `TERMSEARCH_QWEN_REASONING_2026-11-25.md`. La copertura testuale effettiva è quindi **59/59**.
 
-**NO, non ancora.** La copertura delle fonti è ampia e la baseline storica e le 59 conversazioni testualmente disponibili sono state ricondotte a documenti canonici. Tuttavia, una parte della documentazione più recente è ancora confinata a PR aperte; la PR #39 non ha ancora una CI osservata e alcuni indici/checklist devono essere sincronizzati. Il prossimo gate è consolidare la documentazione nei branch corretti, validarla e poi integrarla in `main` con autorizzazione esplicita al merge.
+Le conversazioni non sono state copiate integralmente nel repository: decisioni, alternative, autorizzazioni, test, risultati negativi, limiti e stato sono stati sintetizzati nei documenti canonici, nella cronologia e nel registro delle fonti. Le fonti esterne e gli allegati privati sono registrati con la provenienza disponibile, senza fingere che siano file versionati.
+
+Sono esclusi intenzionalmente dal repository:
+- trascrizioni grezze e archivi contenenti dati personali o ridondanti;
+- credenziali, chiavi, mapping PII, database, log, backup e dati personali;
+- pesi dei modelli, cache e dipendenze installate;
+- copie integrali dei progetti esterni mantenuti separati.
+
+Queste esclusioni non costituiscono documentazione di progetto mancante: i contenuti rilevanti per decisioni e stato sono rappresentati nelle sintesi versionate, mentre gli originali restano fonti esterne/private.
+
+### Distinzione tra completezza documentale e lavoro tecnico residuo
+
+La documentazione è consolidata; ciò **non** significa che ogni componente sia implementato, migrato o verificato sul dispositivo. Restano attività tecniche e di governance già registrate, tra cui:
+- riconciliazione e migrazione controllata di codice esterno o locale (TermSearch e famiglia Rizzo-PII);
+- gate PII pre-egress del router, autenticazione locale e altri controlli residui;
+- verifica dei runtime Termux, Goose, modelli e servizi, che non si deduce da audit statici o test storici;
+- miglioramento della tassonomia delle dipendenze e della sincronizzazione automatica tra inventari YAML e documenti Markdown.
+
+Questi elementi sono lavoro residuo esplicitamente documentato, non lacune nella migrazione della conoscenza documentale.
+
+## Conclusione
+
+**SÌ. Tutta la documentazione di progetto disponibile e pertinente è ora consolidata e versionata nel repository GitHub, branch `main`, con copertura testuale delle 59 conversazioni, fonti e allegati registrati, manifest senza percorsi mancanti e CI superata sul commit finale.**
+
+La risposta non implica che i transcript grezzi, i segreti, i dati personali, i modelli o i repository esterni siano stati copiati nel progetto: sono esclusi intenzionalmente e la loro provenienza è documentata. Non restano PR documentali pertinenti aperte tra quelle esaminate in questo audit.
