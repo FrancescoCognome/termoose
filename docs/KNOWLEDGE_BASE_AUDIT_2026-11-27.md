@@ -2,17 +2,16 @@
 
 ## Esito sintetico
 
-**La knowledge base è confluita nel repository in misura ampia ma non completa.** L'export ZIP contiene 58 conversazioni su 59; il testo della 59ª (TermSearch (7)) è stato poi fornito separatamente, portando la copertura testuale a 59/59. La riconciliazione aggiorna la storia di Rizzo-PII e documenta RAG, reranking, catalogo dei Likes, LanguageTool, Liara, porte, renderer Markdown Goose e diagnosi Qwen.
+**La convergenza documentale della knowledge base è completa per il corpus di fonti disponibile e revisionato.** L'export ZIP contiene 58 conversazioni su 59; il testo integrale della 59ª (TermSearch (7)) è stato fornito separatamente, portando la copertura testuale effettiva a 59/59. Le informazioni pertinenti — decisioni, alternative, autorizzazioni, test, risultati negativi, vincoli e stato — sono state ricondotte ai documenti canonici, alla cronologia e ai registri di provenienza.
 
-Non considero la migrazione conclusa in senso assoluto:
-- lo ZIP ha omesso `TermSearch (7)` (`Failed to fetch`), ma il testo integrale è stato fornito separatamente il 27 novembre: copertura testuale effettiva 59/59;
-- il checkout locale TermSearch resta separato e con modifiche non committate da preservare;
-- il codice PII disponibile nel workspace Termux non è ancora stato revisionato e migrato in `apps/privacy/`;
-- Rizzo-PII è stato testato come servizio standalone, ma non è integrato nel router e non protegge l'egress;
-- RAG, LanguageTool e renderer Goose sono progetti documentati, non runtime implementati;
-- nessuna verifica live del telefono è stata eseguita durante questa riconciliazione.
+Questa dichiarazione riguarda esclusivamente la **documentazione e la conoscenza di progetto**, non la migrazione del codice né l'implementazione:
+- il checkout locale TermSearch resta un progetto separato e con modifiche non committate da preservare;
+- i sorgenti Rizzo-PII sono disponibili nella fonte acquisita, ma revisione, migrazione e integrazione nel router restano attività tecniche;
+- Rizzo-PII è stato testato storicamente come servizio standalone, ma non è integrato nel router e non protegge l'egress;
+- RAG, LanguageTool e renderer Goose sono documentati, non runtime implementati;
+- le verifiche live del telefono appartengono ai rispettivi workstream runtime e non sono un criterio per dichiarare conclusa la migrazione documentale.
 
-Le conversazioni integrali e gli archivi grezzi restano fuori da Git. Il repository conserva sintesi curate, decisioni, prove, hash e provenienza.
+Le trascrizioni integrali, gli archivi grezzi e gli allegati privati restano fuori da Git per scelta. Il repository conserva sintesi curate, decisioni, prove, hash e provenienza. La completezza documentale non certifica che ogni dettaglio di ogni sorgente sia stato trascritto parola per parola, né che il codice sia stato migrato.
 
 ## Fonti confrontate
 
@@ -81,14 +80,18 @@ La direzione del renderer Markdown in tempo reale con estetica ibrida è stata a
 
 La proposta d'integrazione shadow d1 TS-D01 termina con una richiesta di autorizzazione. L'export non contiene l'approvazione dell'utente né una patch successiva: non va registrata come implementata o autorizzata.
 
-## Stato PR e repository al momento dell'audit
+## Stato PR e repository — aggiornamento 27 novembre 2026
 
-- PR #37: roadmap e riconciliazione export Termux v3, CI risultata verde nella verifica precedente.
-- PR #38: riconciliazione stato sicurezza router/SSE, CI risultata verde nella verifica precedente.
-- PR #12: documentazione LanguageTool, ancora aperta.
-- PR #39: presente riconciliazione dell'export chat, aperta e basata sul branch della PR #37; la CI non risultava ancora associata al momento di questo audit.
-- Nessuna PR viene considerata integrata in `main` finché GitHub non riporta il merge.
-- Nessun file, processo, servizio o configurazione Termux è stato modificato.
+Lo snapshot storico sottostante è stato superato dalla successiva riconciliazione GitHub. Le PR documentali pertinenti #12, #37, #38 e #39 sono state tutte unite in `main`, ciascuna dopo CI verde. La PR #39 è stata ricostruita sul tree aggiornato di `main` dopo il conflitto di retargeting.
+
+| PR | Contenuto | Merge commit |
+|---|---|---|
+| #12 | Documentazione LanguageTool | `28ea63ae7ed988f185574a9442ed99be74e33f4d` |
+| #37 | Export Termux v3, roadmap e riconciliazioni | `bbc3e3b5c44ebcb4c58c879aaf5d80605e3a52e7` |
+| #38 | Router/SSE e stato sicurezza | `dd853b14e2a6ce239cc838670d0a77161f6bc3a0` |
+| #39 | Export chat e riconciliazione documentale | `fcc6129b410a9a4d9dfc7af79359183852c769db` |
+
+La baseline risultante è stata poi aggiornata con il commit `64157aecbf16df4175eea53c1160fd9409f976ee` (27-11-2026). La CI sul commit finale allora verificato è la run [46037523271](https://github.com/FrancescoCognome/termoose/actions/runs/46037523271), conclusa con successo. Il backlog tecnico e l'issue #13 restano distinti dalla convergenza documentale.
 
 ## Criteri per dichiarare convergenza
 
@@ -99,4 +102,4 @@ La proposta d'integrazione shadow d1 TS-D01 termina con una richiesta di autoriz
 5. Verificare che ogni decisione importante sia collegata a fonte, data, stato e documento canonico.
 6. Mantenere separati test storici, test CI, audit sorgente e verifiche runtime live.
 
-**Conclusione:** la copertura documentale è migliorata e la maggior parte della conoscenza utile delle 58 chat è stata ricondotta a documenti canonici. La knowledge base rimane **parzialmente convergente**, non completa e non equivalente a una distribuzione runtime riproducibile.
+**Conclusione:** la convergenza documentale è **completa per il corpus di fonti disponibile e revisionato**. Il lavoro tecnico resta parziale: migrazione di codice, implementazione dei servizi e verifiche runtime sono workstream distinti e non riaprono la migrazione documentale.
