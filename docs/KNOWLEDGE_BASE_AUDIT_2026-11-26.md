@@ -1,0 +1,67 @@
+# Audit di convergenza della knowledge base — 26 novembre 2026
+
+## Risposta sintetica
+
+**No: la knowledge base non è ancora confluita tutta nel repository.** Il repository contiene una baseline documentale curata e una parte consistente degli audit/codice ricostruito, ma non una trasposizione completa e verificata di tutte le informazioni presenti nelle due esportazioni di chat, nella memoria Claude e negli audit Termux.
+
+Questo è in parte intenzionale: le esportazioni integrali delle conversazioni non sono versionate nel repo per dimensione e privacy. Il manifest ne registra i nomi, ma il solo riferimento non equivale a ingestione semantica. La baseline del 22 novembre contiene 17 documenti curati; la manifestazione repo del 26 novembre ne elenca 30, oltre a inventari, audit e codice. La copertura è quindi ampia ma non completa.
+
+**Coerenza:** la struttura e i confini architetturali del repo sono generalmente coerenti con la cronologia più recente, ma restano lacune e alcune affermazioni da riconciliare. In particolare, l'audit dei launcher del 26 novembre non è ancora riconciliato con tutti gli snapshot precedenti; il working tree locale di TermSearch resta esterno; l'evoluzione storica di Liara/Rizzo-PII e il confine fra decisioni approvate e ipotesi richiedono ulteriori collegamenti alle prove.
+
+## Fonti esaminate in questo audit
+
+| Fonte | Identificativo | SHA-256 | Uso |
+|---|---|---|---|
+| Conversazione Parte 1 | `Kai + Goose - Parte 1.md` | `3e70f7b3222ebfe3ebe6b222f309f409cfe1f26a6aef4b35c4751aa92f25d6b3` | Cronologia iniziale, modelli, architetture e decisioni poi evolute |
+| Conversazione Parte 2 | `Kai + Goose - Parte 2.md` | `961a475ae7a24b9ccfea7e246d4c021f860c07c8939286f84b606aec6539e4b1` | Esperimenti Liara/Goose/router/agenda e passaggio al setup Termux |
+| Memoria Claude | `Memoria Claude.txt` | `8c8c181816b8284d587703e67cafe1c1e836cc0e61971ed798c101b4f755766d` | Sintesi dello stato al 22 novembre; non sostituisce le prove primarie |
+| Baseline documentale | `Kai_Termux_Documentazione_2026-11-22.zip` | `c97645e9b41711b863d6a43147d84d15c670f780bf318baf10a54c47f86fb84a` | 17 documenti Markdown e manifest |
+| Cattura launcher/config | `termoose-launchers-audit-20261126-220758.tar.gz` | `aefd9957f76171b8620cdeb5e346bd0f6a2c49f830387a2042cdaeacc45f97b9` | Launcher, router, agenda.py e configurazione Goose attiva; acquisizione read-only |
+| Cattura router | `termoose-router-audit-20261126-192451.tar.gz` | Registrato nel precedente audit router | Confronto sorgente router e configurazione storica; acquisizione read-only |
+
+Le esportazioni chat e gli archivi grezzi restano fuori dal repository. Gli hash sopra consentono di riconoscere esattamente le copie analizzate senza pubblicarne il contenuto integrale.
+
+## Matrice di copertura
+
+| Area | Copertura nel repo | Valutazione |
+|---|---|---|
+| Visione, principi e architettura | `VISION.md`, `ARCHITECTURE.md`, `DECISIONS.md` | Buona; distingue architettura target da implementazione |
+| Goose/router | Patch history, ricostruzione, audit 26-11, `apps/router/`, test | Buona per la storia del router; non è deployment né test runtime attuale |
+| Baseline Termux e configurazione Goose | `TERMUX_BASELINE.md`, `GOOSE_ROUTER_INTEGRATION.md` | Parziale: l'ultimo archivio launcher del 26-11 non era ancora incorporato come fonte versionata |
+| Agenda/Mindwtr/calendario | `AGENDA.md`, `AGENDA_REVIEW.md`, snapshot agenda v2 | Parziale: manca una riconciliazione formale fra `agenda.py` catturato il 26-11 e lo snapshot 22-11 |
+| Catalogo modelli e benchmark | `MODELS.md`, `MODEL_SOURCES.md`, `config/models.yaml` | Parziale: cronologia ricca, ma serve audit puntuale dei modelli scartati, installati, testati e solo pianificati |
+| TermSearch | `WEB_SEARCH.md`, `MODELS.md`, `deps/external-projects.yaml`, schema JSON e audit del repository esterno | Buona copertura documentale delle decisioni, dei ruoli dei modelli, dello stato noto al 25-11 e dei gap upstream; incompleta la convergenza con il working tree locale, che resta esterno e non è stato riacquisito in questa sessione |
+| Rizzo-PII/privacy | Proposte Liara, audit router e adapter PII catturato | Incompleta: non c'è ancora una ricostruzione end-to-end di detector, pseudonimizzazione, mapping locale, gateway, log e provider |
+| Liara-EuroLLM | Documenti teorici, proposta e test plan Liara | Parziale: il repo conserva il disegno, ma la cronologia di caricabilità, tool-call e limiti osservati va collegata alle prove |
+| Prompt, lingua e Council/fork | Documenti tematici | Buona come decisioni/target; non implementata nella baseline runtime |
+| Knowledge/RAG/memoria personale | `KNOWLEDGE_BASE.md`, roadmap e proposte | Buona come direzione, non come sistema operativo installato |
+| Dipendenze esterne e provenienza | `DEPENDENCIES.md`, registri YAML, source inventory | Buona; mantenere i repository esterni separati |
+
+## Riconciliazioni necessarie
+
+1. **TermSearch:** `WEB_SEARCH.md` e `MODELS.md` già contengono una ricostruzione sostanziale delle decisioni del 20–25 novembre: hybrid/Balanced, Qwen3.5-0.8B su 8093, reasoning, output F1–F8 + `SITES_AI:`, schema JSON non validato end-to-end, ruoli d1/AILO/Obsessive, escalation Quick/Balanced/Deep e provider Brave/Tavily non integrati. Questa copertura va mantenuta. Il gap non è principalmente documentale: il checkout locale TermSearch resta esterno, con modifiche non pubblicate da preservare, e non è stato riacquisito in questa sessione. I dati restano datati al 25 novembre, non sono una verifica live del 26 novembre.
+2. **Launcher:** la cattura read-only del 26 novembre documenta launcher e parametri reali per Gemma-Cal, MiniCPM5, LFM2.5 e LLaMAntino, oltre al router e alla configurazione Goose attiva. Non prova che i modelli siano attualmente in esecuzione. Agenda/Coding sono processi singoli; Chat è una coppia upstream+proxy; d1 è avviato direttamente dal router storico.
+3. **Agenda:** la cattura include `scripts/agenda.py` e `agenda.json`, ma il repo conserva uno snapshot 22-11. Prima di dichiarare equivalenza serve confronto hash/diff e revisione delle differenze.
+4. **Rizzo-PII:** non confondere la presenza dell'adattatore nel bundle con una pipeline completa. La cattura non include tutte le dipendenze importate dall'adattatore; la suite PII non è stata eseguita nell'audit del router. La ZDR riferita per Groq non dimostra copertura di altri provider né sostituisce la valutazione dei flussi.
+5. **Decisioni vs esperimenti:** le conversazioni contengono molte proposte iniziali poi superate (Alpine/Kai 9000/freebuff, allocazioni e porte provvisorie, modelli candidati). Vanno conservate nella cronologia, ma non elevate a decisioni correnti. La fonte più recente e una prova ripetibile prevalgono per lo stato operativo; i conflitti non vanno cancellati.
+6. **Goose:** la configurazione attiva catturata il 26-11 usa provider `kai_router`, modello `kai-router`, endpoint loopback 8080 e `GOOSE_ENABLE_ROUTER=false`. Questo disabilita il router interno Goose, non il custom provider Kai. Il provider JSON non dichiara `supports_streaming`: la compatibilità streaming resta da provare con Goose 1.6.0.
+
+## Cosa significa “confluita”
+
+Il repository deve contenere **la conoscenza operativa curata**, non necessariamente le esportazioni integrali o i dati personali. Per considerare completata la convergenza, ogni informazione rilevante deve avere:
+- una fonte identificabile (file, data, hash o riferimento);
+- una classificazione: test, stato riferito, decisione, proposta, esperimento, superato o da verificare;
+- un documento canonico o un artefatto di codice/test nel repo;
+- un collegamento fra la cronologia e lo stato corrente;
+- conflitti e lacune esplicitati, senza deduzioni silenziose.
+
+## Piano di chiusura
+
+1. Completare l'inventario delle conversazioni con mappa tema → documento canonico → fonte/data → stato.
+2. Riconciliare la cattura launcher del 26-11 e la cattura agenda con gli snapshot archiviati.
+3. Verificare che TermSearch e il registro modelli restino sincronizzati con l'ultimo round disponibile; preservare e non sovrascrivere il working tree esterno.
+4. Completare il registro Rizzo-PII con componenti presenti/mancanti, dipendenze, flussi dati e limiti delle prove.
+5. Aggiungere controlli CI che validino i riferimenti del manifest e segnalino documenti mancanti o stati contraddittori.
+6. Solo dopo dichiarare la knowledge base convergente; ogni nuova chat/audit deve alimentare il registro con delta datati.
+
+**Esito dell'audit:** convergenza parziale; nessuna dichiarazione di completezza. Il repository è una baseline di lavoro coerente in larga parte, ma non è ancora una rappresentazione completa e riconciliata di tutte le fonti caricate.

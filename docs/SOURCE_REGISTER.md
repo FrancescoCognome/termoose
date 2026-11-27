@@ -10,8 +10,13 @@
 
 6. **Conversazioni TermSearch del 20 e 25 novembre 2026** — decisioni su aggregatore hybrid, priorità Balanced, Quick/Balanced/Deep, modelli, escalation d1 e schema JSON 1.0. I prompt integrali e il codice multi-modello risultano in parte proposte, non implementazioni verificate.
 7. **Repository esterno [DioNanos/termsearch](https://github.com/DioNanos/termsearch)** — codice Node.js/Express ispezionato alla release 0.3.16, commit remoto main 21d9758e253f1ff9d7c5943e1935b453e5e61cf3. L'ispezione remota non certifica il working tree locale ~/termsearch né eventuali modifiche non pushate.
+8. **Cattura router read-only 26-11-2026 19:24** — `termoose-router-audit-20261126-192451.tar.gz`; confronto del sorgente live con la ricostruzione congelata, configurazione Goose legacy e adattatore PII. Nessun test runtime o modifica al dispositivo.
+9. **Cattura launcher/config read-only 26-11-2026 22:07** — `termoose-launchers-audit-20261126-220758.tar.gz`; launcher modelli, router, `agenda.py`, `agenda.json` e configurazione Goose attiva. Hash SHA-256 `aefd9957f76171b8620cdeb5e346bd0f6a2c49f830387a2042cdaeacc45f97b9`. Nessun processo avviato o fermato.
+10. **TermSearch — conversazione di progetto del 20–25 novembre 2026** — scelte hybrid/Balanced, Qwen3.5-0.8B, ruoli dei modelli, schema JSON e escalation Quick/Balanced/Deep; stato ricostruito in `WEB_SEARCH.md` e `MODELS.md`.
 
 ## Provenienza e conflitti
+
+Gli hash delle due esportazioni chat e della memoria Claude, insieme all'hash del bundle documentale 22-11 e alla matrice di copertura, sono registrati in `KNOWLEDGE_BASE_AUDIT_2026-11-26.md`.
 
 - Dati storici accompagnati da una data.
 - La memoria può comprimere o semplificare prove diverse.

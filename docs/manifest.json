@@ -13,6 +13,7 @@
     "EXPERIMENTS.md",
     "INFRASTRUCTURE.md",
     "KNOWLEDGE_BASE.md",
+    "KNOWLEDGE_BASE_AUDIT_2026-11-26.md",
     "LANGUAGE.md",
     "MODELS.md",
     "PROMPT_ENGINEERING.md",
@@ -68,15 +69,24 @@
     "../apps/router/dispatcher.py",
     "../apps/router/providers.py",
     "../apps/router/processes.py",
-    "../apps/router/application.py"
+    "../apps/router/application.py",
+    "../apps/router/termux_specs.py"
+  ],
+  "test_code": [
+    "../tests/router/test_termux_specs.py"
   ],
   "source_files": [
     "Kai + Goose - Parte 1.md",
     "Kai + Goose - Parte 2.md",
     "Memoria Claude.txt"
   ],
-  "runtime_audit_performed": false,
-  "notes": "Historical curated baseline. Recovered code is archived, not approved as current runtime. TermSearch is a Termoose subproject at https://github.com/DioNanos/termsearch; remote main pin and local checkout status are recorded in deps/external-projects.yaml. CLI-Anything is the preferred agent-CLI framework candidate over CLI Printing Press (no Docker prerequisite documented upstream; Termux compatibility unverified). rendergit is planned for mature-repository review and Termux deployment preparation. MongoDB Atlas CLI is deferred to the RAG phase. ThothDock and FluxLinux are parked low-priority Android/Linux environment experiments. No model weights, secrets, personal data or raw conversation exports. The latest documented 2026-11-22 Goose router revision has been reconstructed from the conversation patch sequence and archived as a compressed source artifact; a read-only live source capture on 2026-11-26 normalized to the exact frozen source hash after removing three duplicate insertions. No live execution or runtime modification was performed. Repository architecture: modular monorepo; proprietary Termoose code belongs here, external projects remain separate and are integrated through adapters. Directory skeleton is a target, not proof of migrated runtime components. The maintained router source in apps/router now includes HTTP composition, dispatcher, d1 classifier, local/Groq provider transports, TPM budget, owned-process supervisor and request/response safety policies. It is not yet deployed to Termux: device-specific ProcessSpecs, current launcher reconciliation, live Goose protocol validation, local authentication, trusted approval transport, log retention/redaction and rollback remain open. The active Goose provider is OpenAI Chat Completions at loopback; supports_streaming is not declared. Versioned cross-runtime contract schemas remain proposals until independent producers and consumers validate them. runtime_source_audit_performed=true records source capture/review; runtime_audit_performed=false and runtime_execution_verified=false mean no functional live runtime test or deployment was performed.",
+  "external_audit_artifacts": [
+    "termoose-launchers-audit-20261126-220758.tar.gz",
+    "termoose-router-audit-20261126-192451.tar.gz"
+  ],
   "runtime_source_audit_performed": true,
-  "runtime_execution_verified": false
+  "runtime_audit_performed": false,
+  "runtime_execution_verified": false,
+  "knowledge_base_convergence": "partial",
+  "notes": "Historical curated baseline. Raw conversation exports and audit bundles are source artifacts, not committed files; their hashes and coverage are recorded in docs/KNOWLEDGE_BASE_AUDIT_2026-11-26.md. Recovered code is archived, not approved as current runtime. TermSearch is a Termoose subproject at https://github.com/DioNanos/termsearch; remote main pin and local checkout status are recorded in deps/external-projects.yaml. CLI-Anything is the preferred agent-CLI framework candidate over CLI Printing Press (no Docker prerequisite documented upstream; Termux compatibility unverified). rendergit is planned for mature-repository review and Termux deployment preparation. MongoDB Atlas CLI is deferred to the RAG phase. ThothDock and FluxLinux are parked low-priority Android/Linux environment experiments. No model weights, secrets, personal data or raw conversation exports. The latest documented 2026-11-22 Goose router revision has been reconstructed from the conversation patch sequence and archived as a compressed source artifact; a read-only live source capture on 2026-11-26 normalized to the exact frozen source hash after removing three duplicate insertions. No live execution or runtime modification was performed. Repository architecture: modular monorepo; proprietary Termoose code belongs here, external projects remain separate and are integrated through adapters. Directory skeleton is a target, not proof of migrated runtime components. The maintained router source in apps/router includes HTTP composition, dispatcher, d1 classifier, local/Groq provider transports, TPM budget, owned-process supervisor and request/response safety policies. Configuration-only Termux ProcessSpecs currently cover Agenda and Coding only; Chat and d1 process lifecycles remain open. No deployment occurred. The active Goose provider is OpenAI Chat Completions at loopback; supports_streaming is not declared. Versioned cross-runtime contract schemas remain proposals until independent producers and consumers validate them. runtime_source_audit_performed=true records source capture/review; runtime_audit_performed=false and runtime_execution_verified=false mean no functional live runtime test or deployment was performed."
 }

@@ -29,6 +29,7 @@ Cross-cutting services include routing, privacy/PII protection, mathematics, tra
 
 The curated baseline is in [docs/](docs/):
 
+- [Knowledge-base convergence audit — 26 November](docs/KNOWLEDGE_BASE_AUDIT_2026-11-26.md) — source coverage, provenance, conflicts and remaining gaps
 - [Vision](docs/VISION.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [Repository structure and development boundaries](docs/REPOSITORY_STRUCTURE.md)
@@ -100,7 +101,7 @@ Commit source code, scripts, prompts, schemas, examples and curated documentatio
 
 ## Near-term starting point
 
-The maintained router under `apps/router/` now has an HTTP application composition root, request-level dispatcher, d1 classifier client, local/Groq provider transports, fail-closed tool policies, bounded request/response handling and an owned-process supervisor. CI includes unit tests and a loopback end-to-end HTTP test. The next step is to derive device-specific process specifications from the current Termux launchers, then perform a separately authorized deployment rehearsal. The live router remains untouched.
+The maintained router under `apps/router/` now has an HTTP application composition root, request-level dispatcher, d1 classifier client, local/Groq provider transports, fail-closed tool policies, bounded request/response handling and an owned-process supervisor. CI includes unit tests and a loopback end-to-end HTTP test. The 26 November launcher capture has now been translated into configuration-only ProcessSpecs for Agenda (8090) and Coding (8086) in `apps/router/termux_specs.py`. Chat (upstream 8097 + proxy 8087) and the d1 classifier (8083) are intentionally not specified yet because their multi-process/independent lifecycle needs explicit modelling. No Termux deployment or runtime change has occurred.
 
 ## Repository direction
 
