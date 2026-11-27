@@ -72,13 +72,15 @@ models:
     server:
       port: 8083
       host: "127.0.0.1"
+      binary: "~/llama.cpp/build/bin/llama-server"
+      launch_owner: "historical router.py"
       model_file: "~/llama.cpp/models/d1-omni/d1-omni-600M-Q8_0.gguf"
       mmproj_file: "~/llama.cpp/models/d1-omni/mmproj-d1-omni-600M-Q8_0.gguf"
       backend: "CPU in historical router launch; LD_LIBRARY_PATH empty"
       quantization: "Q8_0"
       multimodal_projector: true
       context_tokens: null
-      args: []
+      args: ["-m", "models/d1-omni/d1-omni-600M-Q8_0.gguf", "--mmproj", "models/d1-omni/mmproj-d1-omni-600M-Q8_0.gguf", "-ngl", "0", "-t", "4", "-b", "4096", "-ub", "4096", "--port", "8083", "--host", "127.0.0.1"]
     routing:
       policy: "intent2"
       confidence_threshold: 0.35
@@ -88,7 +90,7 @@ models:
   ailo_events_152m:
     display_name: "AILO-152M-Events-IT"
     role: "Italian event extraction"
-    status: "reported_endpoint"
+    status: "tested"
     server:
       port: 8084
       host: "127.0.0.1"
@@ -112,7 +114,7 @@ models:
       quantization: "Q8_0"
       kv_cache: "f16"
       context_tokens:
-        script_snapshot: 4096
+        legacy_config_snapshot_2026_11_22: 4096
         earlier_memory: 16384
         launcher_capture_2026_11_26: 8192
       note: "Conflicting context values across snapshots; do not silently pick one. Verify actual launcher and runtime."
