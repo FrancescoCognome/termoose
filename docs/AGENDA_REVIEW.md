@@ -3,6 +3,7 @@
 **Oggetto:** archive/recovered-2026-11-22/agenda-v2.py  
 **Hash registrato per lo snapshot archiviato:** 36676b33e89f45ff38fd6bec70e133b40451cbb8  
 **Metodo:** lettura statica del file; nessun comando eseguito, nessun accesso a Termux/Nextcloud/calendario.  
+**Provenienza:** il contenuto è stato confrontato il 27-11 con il blocco di codice v2 in Kai + Goose - Parte 2.md (L5824); corrispondenza esatta dopo normalizzazione dei newline. Questa verifica riguarda lo snapshot archiviato, non la cattura runtime del 26-11.  
 **Esito:** snapshot utile per ricostruire il comportamento, ma non approvato per promozione operativa senza correzioni e test.
 
 ## Funzioni presenti
