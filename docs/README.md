@@ -36,6 +36,7 @@ Quando due documenti si sovrappongono, prevale la responsabilità indicata qui: 
 - [PROMPT_ENGINEERING.md](PROMPT_ENGINEERING.md) — prompt.
 - [MODELS.md](MODELS.md) e [MODEL_SOURCES.md](MODEL_SOURCES.md) — catalogo e provenienza dei modelli.
 - [DEPENDENCIES.md](DEPENDENCIES.md) — dipendenze esterne e relativi stati.
+- [LANGUAGETOOL.md](LANGUAGETOOL.md) — valutazione e piano documentale LanguageTool.
 - [LIARA_THEORETICAL_DESIGN.md](LIARA_THEORETICAL_DESIGN.md), [LIARA_INTEGRATION_PROPOSAL.md](LIARA_INTEGRATION_PROPOSAL.md), [LIARA_TEST_PLAN.md](LIARA_TEST_PLAN.md), [LIARA_FAILURE_ANALYSIS.md](LIARA_FAILURE_ANALYSIS.md) — design, proposta, test plan e failure analysis Liara.
 - [RAG_ARCHITECTURE_DECISION_2026-11-26.md](RAG_ARCHITECTURE_DECISION_2026-11-26.md) — proposta architetturale RAG.
 - [GOOSE_MARKDOWN_RENDERER_DESIGN_2026-11-25.md](GOOSE_MARKDOWN_RENDERER_DESIGN_2026-11-25.md) — design renderer Markdown Goose.
@@ -43,7 +44,10 @@ Quando due documenti si sovrappongono, prevale la responsabilità indicata qui: 
 ## Sviluppo e deployment
 
 - [development/DEVELOPMENT_WORKFLOW.md](development/DEVELOPMENT_WORKFLOW.md) — workflow di sviluppo.
+- [development/README.md](development/README.md) — ambito della directory di sviluppo.
+- [architecture/README.md](architecture/README.md) e [decisions/README.md](decisions/README.md) — directory predisposte, non repository di documenti già migrati.
 - [deployment/TERMUX_DEPLOYMENT_DESIGN.md](deployment/TERMUX_DEPLOYMENT_DESIGN.md) — design deployment Termux.
+- [deployment/README.md](deployment/README.md) — ambito della directory deployment.
 - [TERMUX_BASELINE.md](TERMUX_BASELINE.md) — baseline storica Termux.
 - [ROUTER_PATCH_HISTORY.md](ROUTER_PATCH_HISTORY.md) — cronologia patch router.
 - [ROUTER_RECONSTRUCTION.md](ROUTER_RECONSTRUCTION.md) — ricostruzione congelata del router storico.
