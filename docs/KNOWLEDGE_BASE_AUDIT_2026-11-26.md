@@ -1,5 +1,7 @@
 # Audit di convergenza della knowledge base — baseline 26 novembre, aggiornamento 27 novembre 2026
 
+> **Snapshot storico superato:** questo audit fotografa lo stato al 26 novembre e precede l'export chat del 27 novembre, il recupero separato di TermSearch (7), le PR #12/#37/#38/#39 unite e l'audit di copertura documentale finale. Le conclusioni negative qui riportate non descrivono lo stato documentale corrente. Per lo stato aggiornato consultare [KNOWLEDGE_BASE_AUDIT_2026-11-27.md](KNOWLEDGE_BASE_AUDIT_2026-11-27.md), [REPOSITORY_DOCUMENTATION_COVERAGE_AUDIT_2026-11-27.md](REPOSITORY_DOCUMENTATION_COVERAGE_AUDIT_2026-11-27.md) e [l'indice documentale](README.md).
+
 ## Risposta sintetica
 
 **No: la knowledge base non è ancora confluita tutta nel repository.** L'export Termux lean v3 del 27 novembre amplia la copertura e chiude alcune riconciliazioni di sorgente, ma non completa la convergenza. Il repository contiene una baseline documentale curata e una parte consistente degli audit/codice ricostruito, ma non una trasposizione completa e verificata di tutte le informazioni presenti nelle due esportazioni di chat, nella memoria Claude e negli audit Termux.
