@@ -31,6 +31,7 @@ The curated baseline is in [docs/](docs/):
 
 - [Knowledge-base convergence audit — 26 November](docs/KNOWLEDGE_BASE_AUDIT_2026-11-26.md) — source coverage, provenance, conflicts and remaining gaps
 - [Chat chronology and decision traceability — 27 November](docs/CHAT_CHRONOLOGY_AUDIT_2026-11-27.md) — dated user decisions, confirmed tests, superseded proposals and reconciliation gaps
+- [Rizzo-PII egress pipeline audit — 27 November](docs/PII_PIPELINE_AUDIT_2026-11-27.md) — accepted Python-service decision, non-integration evidence and required security gates
 - [Vision](docs/VISION.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [Repository structure and development boundaries](docs/REPOSITORY_STRUCTURE.md)
