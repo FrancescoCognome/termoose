@@ -52,7 +52,7 @@ L'esclusione è corretta solo se il repository conserva provenienza, hash quando
 
 ## Esito finale dopo la riconciliazione — 27 novembre 2026
 
-<badge> SÌ — documentazione consolidata in main </badge>
+**SÌ — documentazione consolidata in main.**
 
 La verifica che in precedenza dava esito negativo è stata ripetuta dopo l'integrazione delle quattro pull request. Quello snapshot negativo è superato: i documenti mancanti nei branch PR sono ora presenti nel branch `main`.
 
