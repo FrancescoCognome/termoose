@@ -65,3 +65,12 @@ Il repository deve contenere **la conoscenza operativa curata**, non necessariam
 6. Solo dopo dichiarare la knowledge base convergente; ogni nuova chat/audit deve alimentare il registro con delta datati.
 
 **Esito dell'audit:** convergenza parziale; nessuna dichiarazione di completezza. Il repository è una baseline di lavoro coerente in larga parte, ma non è ancora una rappresentazione completa e riconciliata di tutte le fonti caricate.
+
+
+## Addendum — 27 novembre 2026
+
+La ricostruzione cronologica delle due esportazioni è stata aggiunta in [CHAT_CHRONOLOGY_AUDIT_2026-11-27.md](CHAT_CHRONOLOGY_AUDIT_2026-11-27.md). Il documento collega tappe e decisioni alle righe delle fonti, distingue decisioni dell'utente da proposte dell'assistente e annota i test con il loro perimetro.
+
+L'attività 1 del piano (“Completare l'inventario delle conversazioni”) è quindi **parzialmente completata** per la traiettoria Kai/Goose: sono state ricostruite le tappe principali dal 22 ottobre al 27 novembre. Non è un inventario esaustivo di ogni singolo turno e non copre la cronologia TermSearch oltre quanto già riportato in WEB_SEARCH.md e MODELS.md.
+
+Le altre lacune rimangono aperte: confronto dell'agenda catturata il 26-11 con lo snapshot 22-11; audit end-to-end Rizzo-PII; ledger probatorio modello-per-modello; nuova acquisizione read-only del working tree locale TermSearch. **La convergenza resta partial.**
