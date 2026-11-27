@@ -18,6 +18,7 @@
 13. **Audit inventario modelli — 27 novembre 2026** — `MODEL_INVENTORY_AUDIT_2026-11-27.md`; confronto di ruoli, prove e configurazioni tra chat, memoria, catalogo e launcher catturati.
 14. **Cattura PII detector — Library, 23 novembre 2026** — `Testo incollato.txt` (15.497 byte, 535 righe); include benchmark contestuale sintetico, sorgente phone_detector.py e un estratto parziale di pii_detector.py. Non contiene output del benchmark né pseudonimizzatore completo.
 15. **Cattura router storico — Library, 23 novembre 2026** — `Testo incollato(1).txt` (13.309 byte, 238 righe); estratto del router con cloud_request, shadow, relay e chiamata diretta al provider; utile per verificare assenza di gate PII e presenza di log con testo utente.
+16. **Export Termux lean v3 — 27 novembre 2026** — `termoose-lean-export-v3-20261127-105451.tar.gz`, SHA-256 `852721c9dd21064f0969c806eb449fe89ff46aeebe7031aabeee6dfc2ddf5c61`; acquisizione read-only dei workspace `kai-ecosystem` e `termsearch`, con manifest verificato. L'audit è in `TERMUX_EXPORT_V3_AUDIT_2026-11-27.md`. L'archivio grezzo non è committato; modelli, directory runtime, segreti, database, log, backup e dipendenze sono esclusi.
 
 ## Provenienza e conflitti
 
