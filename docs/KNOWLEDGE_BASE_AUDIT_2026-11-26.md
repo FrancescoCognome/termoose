@@ -74,3 +74,12 @@ La ricostruzione cronologica delle due esportazioni è stata aggiunta in [CHAT_C
 L'attività 1 del piano (“Completare l'inventario delle conversazioni”) è quindi **parzialmente completata** per la traiettoria Kai/Goose: sono state ricostruite le tappe principali dal 22 ottobre al 27 novembre. Non è un inventario esaustivo di ogni singolo turno e non copre la cronologia TermSearch oltre quanto già riportato in WEB_SEARCH.md e MODELS.md.
 
 Le altre lacune rimangono aperte: confronto dell'agenda catturata il 26-11 con lo snapshot 22-11; audit end-to-end Rizzo-PII; ledger probatorio modello-per-modello; nuova acquisizione read-only del working tree locale TermSearch. **La convergenza resta partial.**
+
+
+## Addendum — Rizzo-PII, 27 novembre 2026
+
+La cronologia ha chiarito che l'utente aveva approvato esplicitamente l'opzione A per Rizzo-PII: microservizio Python separato, da implementare in seguito (Parte 1, righe 17665–17667 e 17759–17761). L'opzione B non è la direzione approvata.
+
+Il nuovo [PII_PIPELINE_AUDIT_2026-11-27.md](PII_PIPELINE_AUDIT_2026-11-27.md) collega questa decisione alle evidenze del router audit del 26-11: adapter presente nella cattura ma non importato dal router; dipendenza pseudonymizer assente dal bundle; suite PII non eseguita; log router con estratti di testo, risposte, reasoning e tool call. La ricerca nel tree del repository mantenuto non ha trovato un'applicazione PII integrata.
+
+La ZDR di Groq spiega il rinvio temporaneo riportato il 20-11, ma non copre provider diversi né la persistenza locale nei log. La copertura PII resta incompleta e non deve essere dichiarata operativa.
