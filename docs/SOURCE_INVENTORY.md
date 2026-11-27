@@ -31,9 +31,11 @@
 
 - Snapshot disponibile: `archive/recovered-2026-11-22/agenda-v2.py`.
 - SHA256 registrato per lo snapshot: `36676b33e89f45ff38fd6bec70e133b40451cbb8`.
+- **Verifica provenienza 27-11:** il file archiviato è byte-per-byte identico al codice v2 fornito nella Parte 2 della chat (blocco iniziato a L5824). Il confronto è stato eseguito sulla copia del codice estratta dalla fonte chat e sul file versionato; esito `exact_match=true`.
+
 - Le cronologie documentano lettura e scrittura Mindwtr tramite snapshot WebDAV/Nextcloud/rclone, oltre alla creazione e rilettura di eventi calendario.
 - La revisione statica `docs/AGENDA_REVIEW.md` elenca rischi ancora da affrontare: concorrenza degli aggiornamenti snapshot, verifica restore, timezone, quoting shell, upload temporanei, validazione config e read-after-write calendario.
-- La cattura launcher del 26 novembre include `scripts/agenda.py` e `agenda.json`, ma non è ancora stato eseguito un confronto hash/diff con lo snapshot 22-11. L'equivalenza non è assunta.
+- La cattura launcher del 26 novembre include `scripts/agenda.py` e `agenda.json`, ma non è ancora stato eseguito un confronto hash/diff con lo snapshot 22-11. L'equivalenza non è assunta. La verifica byte-per-byte appena eseguita riguarda soltanto la copia archiviata 22-11 rispetto al codice della chat, non la cattura runtime del 26-11.
 - L'utente ha confermato che non ci sono state modifiche successive ai test documentati del 22 novembre. Non è stato eseguito un test funzionale live dei servizi.
 
 **Gate di migrazione:** acquisire il file runtime e configurazione senza modificarli; confrontare gli hash; creare fixture sintetiche Mindwtr/calendario; affrontare i rischi bloccanti; testare i percorsi rish/adb separatamente prima di spostare il codice in `apps/agenda/`.
