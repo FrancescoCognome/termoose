@@ -1,6 +1,6 @@
 # Catalogo modelli e configurazioni
 
-**Baseline documentale: 22 novembre 2026, aggiornata con TermSearch al 26 novembre.** Dati ricavati da conversazioni e memoria del progetto; non costituiscono un inventario live. I valori discordanti sono mantenuti come tali, non risolti per supposizione.
+**Baseline storica: 22 novembre 2026; riconciliazione documentale: 27 novembre 2026.** Dati ricavati da conversazioni, memoria e cattura statica launcher del 26-11; non costituiscono un inventario live. Vedi [audit probatorio modello-per-modello](MODEL_INVENTORY_AUDIT_2026-11-27.md). I valori discordanti sono mantenuti come tali, non risolti per supposizione.
 
 ## Modelli effettivamente usati o testati
 
@@ -10,12 +10,12 @@
 | LLaMAntino-3-ANITA-8B-Inst-DPO-ITA | Report e produzione italiana differita | 8081 | GGUF Q4_K_M; CPU `-ngl 0`; KV Q8_0 | [CONFERMATO - TEST] Contesto 8192 avviato dall'utente |
 | DeepSeek-R1-Distill-Llama-8B | Ragionamento/debug differito | 8082 | GGUF Q4_K_M; CPU `-ngl 0`; KV Q8_0; Jinja; reasoning budget 0 nel test | [CONFERMATO - TEST] Risposta terminata con stop; verificare output e budget in sessione |
 | LiquidAI d1-omni-600M | Routing e classificazione | 8083 | Q8_0 + mmproj; server llama.cpp | [CONFERMATO - TEST] 11/12 intent2 e 9/9 risposte con confidenza >=0,5 corrette nel test riportato; decisioni sì/no non affidabili |
-| AILO-152M-Events-IT | Estrazione eventi/intent in italiano | 8084 | GGUF non precisato nella memoria | [DICHIARATO] Endpoint riportato; stato e parametri da verificare |
-| MiniCPM5-2B base | Worker agentico junior, shell/tool calling | 8086 | GGUF Q8_0; Adreno/OpenCL; `-ngl 99`; KV f16 | [CONFERMATO - TEST] Tool calling e delega Goose riusciti |
+| AILO-152M-Events-IT | Estrazione eventi in italiano | 8084 | GGUF Q4_K_M; CPU; contesto nativo 512 | [CONFERMATO - TEST] JSON valido (57 token); data relativa non normalizzata |
+| MiniCPM5-2B base | Worker agentico junior, shell/tool calling | 8086 | GGUF Q8_0; Adreno/OpenCL; `-ngl 99`; KV f16; launcher 26-11 con contesto 8192 | [CONFERMATO - TEST] Tool calling e delega Goose riusciti |
 | LFM2.5-8B-A1B | Chat/supervisione candidata | 8087 proxy, upstream 8097 | GGUF Q4_K_M; proxy Python per stop strings; <think> | [CONFERMATO - TEST] Proxy e risposte testati; ruolo e stato da verificare |
-| gemma-cal E4B | Agenda/calendario in italiano | 8090 | GGUF Q4_K_M; CPU `-ngl 0` | [CONFERMATO - TEST] Circa 2–2,6 t/s CPU nel test |
+| gemma-cal E4B | Agenda/calendario in italiano | 8090 | GGUF Q4_K_M; launcher 26-11 `-ngl 99` ma `LD_LIBRARY_PATH` vuoto | [CONFERMATO - TEST] Estrazione multi-evento riuscita; offload GPU non dimostrato |
 | Liara EuroLLM-1.7B | Router/chat leggero sperimentale | 8091 | Q8_0 | [ESPERIMENTO] Tool-call formalmente corretta ma argomenti multi-campo errati |
-| LiquidAI d1-3B | Decisioni strutturate più accurate | 8092 di prova | Q8_0; GPU/OpenCL nella prova | [ESPERIMENTO] Risultati positivi su criteri espliciti, ma circa 2,2 GB RAM; Q4_K_M riportato guasto |
+| LiquidAI d1-3B | Decisioni strutturate più accurate | 8092 di prova | Q8_0; CPU e GPU/OpenCL testati | [ESPERIMENTO] GPU: 17/18 rischio2 e 15/15 requires_action2; Q4_K_M GPU fallito; circa 2,2 GB RAM |
 
 ## Modelli TermSearch e altri sottoprogetti
 
@@ -71,7 +71,7 @@ I dettagli completi e i valori da verificare sono in [`../config/models.yaml`](.
 --jinja --port 8086 --host 127.0.0.1
 ```
 
-Nota: la configurazione MiniCPM riportata in uno script usa `-c 4096`, mentre la memoria successiva indica 8192 e altrove 16384. È una discrepanza da risolvere con l'inventario live.
+Nota: la cronologia contiene 4096 e 16384 come valori precedenti; la modifica a 8192 è riportata nella prova di convivenza RAM e il launcher catturato il 26-11 usa 8192. Non dedurre che il processo sia attualmente avviato.
 
 ## Vincoli hardware e runtime
 
@@ -80,6 +80,10 @@ Nota: la configurazione MiniCPM riportata in uno script usa `-c 4096`, mentre la
 - Per OpenCL Adreno era necessario `LD_LIBRARY_PATH=/vendor/lib64`; `LD_LIBRARY_PATH=` era usato nei test CPU.
 - Un solo modello pesante alla volta: vincolo operativo osservato.
 - I modelli 7–8B erano destinati a elaborazioni offline/differite, non alla chat interattiva.
+
+## Audit modello-per-modello
+
+Le evidenze e le discrepanze tra conversazioni, memoria e launcher del 26-11 sono raccolte in [MODEL_INVENTORY_AUDIT_2026-11-27.md](MODEL_INVENTORY_AUDIT_2026-11-27.md). In particolare, AILO ha un test JSON riuscito ma non normalizza da solo la data relativa; Gemma-Cal non ha un offload GPU dimostrato; d1-3B Q8 è stato testato sia CPU sia GPU, mentre Q4_K_M su GPU è stato scartato.
 
 ## Regola di manutenzione
 
