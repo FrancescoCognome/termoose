@@ -31,7 +31,7 @@ Le esportazioni chat e gli archivi grezzi restano fuori dal repository. Gli hash
 | Agenda/Mindwtr/calendario | `AGENDA.md`, `AGENDA_REVIEW.md`, snapshot agenda v2 | Parziale: manca una riconciliazione formale fra `agenda.py` catturato il 26-11 e lo snapshot 22-11 |
 | Catalogo modelli e benchmark | `MODELS.md`, `MODEL_SOURCES.md`, `config/models.yaml` | Parziale: cronologia ricca, ma serve audit puntuale dei modelli scartati, installati, testati e solo pianificati |
 | TermSearch | `WEB_SEARCH.md`, `MODELS.md`, `deps/external-projects.yaml`, schema JSON e audit del repository esterno | Buona copertura documentale delle decisioni, dei ruoli dei modelli, dello stato noto al 25-11 e dei gap upstream; incompleta la convergenza con il working tree locale, che resta esterno e non è stato riacquisito in questa sessione |
-| Rizzo-PII/privacy | Proposte Liara, audit router e adapter PII catturato | Incompleta: non c'è ancora una ricostruzione end-to-end di detector, pseudonimizzazione, mapping locale, gateway, log e provider |
+| Rizzo-PII/privacy | Decisione opzione A; catture Library 23-11 (detector ONNX parziale e router); audit router 26-11; PII_PIPELINE_AUDIT | Parziale: detector Python/ONNX e phone detector ricostruiti solo in parte; checkpoint non verificato, benchmark senza output, pseudonymizer assente dal bundle 26-11 e nessun gate egress integrato |
 | Liara-EuroLLM | Documenti teorici, proposta e test plan Liara | Parziale: il repo conserva il disegno, ma la cronologia di caricabilità, tool-call e limiti osservati va collegata alle prove |
 | Prompt, lingua e Council/fork | Documenti tematici | Buona come decisioni/target; non implementata nella baseline runtime |
 | Knowledge/RAG/memoria personale | `KNOWLEDGE_BASE.md`, roadmap e proposte | Buona come direzione, non come sistema operativo installato |
@@ -91,6 +91,10 @@ Il documento [MODEL_INVENTORY_AUDIT_2026-11-27.md](MODEL_INVENTORY_AUDIT_2026-11
 
 Le modifiche aggiornano MODELS.md e config/models.yaml senza dichiarare processi attivi. Hash dei pesi, stato live e alcuni path restano da verificare. La convergenza rimane partial.
 
+
+## Addendum — inventario sorgenti Library, 27 novembre 2026
+
+Il manifest e SOURCE_INVENTORY registrano anche due file della Library caricati il 23-11: Testo incollato.txt (benchmark e codice detector parziale) e Testo incollato(1).txt (router storico). I file non sono copiati nel repo: restano sorgenti esterne con riferimenti nel registro.
 
 ## Addendum — evidenze PII Library del 23 novembre 2026
 
