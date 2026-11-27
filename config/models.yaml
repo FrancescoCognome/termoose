@@ -216,6 +216,17 @@ models:
       port: null
       note: "No local endpoint, path or launcher was recorded; --jinja and temperature 0 were proposed."
 
+privacy_components:
+  rizzo_pii:
+    status: "python_onnx_detector_code_captured_not_integrated"
+    runtime: ["python", "onnxruntime", "tokenizers", "numpy", "phonenumbers"]
+    expected_model_dir: "~/kai-ecosystem/models/rizzo-pii-onnx"
+    checkpoint_presence: "unverified"
+    pseudonymizer: "not present in 2026-11-26 audit bundle"
+    router_egress_gate: false
+    source_capture: "Library Testo incollato.txt, 2026-11-23"
+    note: "The captured detector excerpt ends at PIIDetector.__init__; do not infer full inference or pseudonymization behavior."
+
 planned_models:
   - "Rizzo-PII"
   - "Embedding Gemma 2"

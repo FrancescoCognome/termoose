@@ -90,3 +90,10 @@ La ZDR di Groq spiega il rinvio temporaneo riportato il 20-11, ma non copre prov
 Il documento [MODEL_INVENTORY_AUDIT_2026-11-27.md](MODEL_INVENTORY_AUDIT_2026-11-27.md) ricostruisce prove e configurazioni modello-per-modello. Sono state corrette alcune descrizioni: AILO ha un test JSON riuscito (ma restituisce una data relativa); MiniCPM usa 8192 token nel launcher catturato il 26-11, mentre 4096 e 16384 restano valori storici; d1-3B Q8 è stato testato su CPU e GPU/OpenCL, mentre Q4_K_M su GPU è fallito; il launcher Gemma-Cal richiede 99 layer ma usa LD_LIBRARY_PATH vuoto, quindi non prova l'offload GPU.
 
 Le modifiche aggiornano MODELS.md e config/models.yaml senza dichiarare processi attivi. Hash dei pesi, stato live e alcuni path restano da verificare. La convergenza rimane partial.
+
+
+## Addendum — evidenze PII Library del 23 novembre 2026
+
+Le catture Library Testo incollato.txt e Testo incollato(1).txt sono state aggiunte al registro fonti. La prima contiene uno script di benchmark sintetico (24 casi TARGA/DOCID/ID_DOC), il sorgente di un phone detector contestuale e un estratto incompleto del detector ONNX; non contiene output del benchmark né pseudonimizzatore. La seconda contiene un router che inoltra direttamente il body a Groq e registra testo utente (primi 300 caratteri) nei log shadow.
+
+Queste fonti rafforzano la conclusione di non-integrazione, ma non dimostrano l'esistenza del checkpoint ONNX né l'accuratezza del detector. È stato inoltre rilevato che lo scoring BOUNDARY esclude tali casi dalla precision, rendendola ottimistica rispetto all'esattezza degli span. Il documento PII_PIPELINE_AUDIT_2026-11-27.md è stato aggiornato con questi limiti e riferimenti.

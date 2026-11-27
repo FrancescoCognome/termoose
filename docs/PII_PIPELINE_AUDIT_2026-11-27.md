@@ -4,7 +4,7 @@
 
 **Rizzo-PII non è integrato nel percorso di uscita verso i provider remoti.** L'utente ha scelto esplicitamente l'opzione A — microservizio Python separato — da realizzare in una fase successiva. La cattura read-only del router del 26 novembre mostra che l'adapter PII presente sul dispositivo era indipendente e non importato dal router; inoltre mancava una sua dipendenza e la suite PII non è stata eseguita.
 
-Il repository mantenuto non contiene al momento un'applicazione PII né un adapter collegato al dispatcher/provider. Il modello è registrato come sorgente pianificata, non come checkpoint installato o servizio attivo. Non esiste quindi una protezione PII end-to-end da poter dichiarare operativa.
+Il repository mantenuto non contiene al momento un'applicazione PII né un adapter collegato al dispatcher/provider. Una cattura di codice del 23 novembre mostra un detector Python che si aspetta il modello ONNX in ~/kai-ecosystem/models/rizzo-pii-onnx; non dimostra però che il checkpoint fosse presente o caricabile. Non esiste quindi una protezione PII end-to-end da poter dichiarare operativa.
 
 ## 1. Requisito e decisione dell'utente
 
@@ -47,7 +47,33 @@ La ricerca sul repository mantenuto al 27 novembre mostra:
 
 Questo controllo del tree GitHub non prova l'assenza di eventuali file locali fuori dal repository; prova soltanto che la pipeline non è parte del codice mantenuto versionato.
 
-## 3. ZDR e priorità
+## 3. Evidenze aggiuntive dalle catture Library del 23 novembre
+
+Sono stati recuperati dalla Library due estratti di codice caricati il 23 novembre:
+
+- **Testo incollato.txt** (23-11, 535 righe): contiene il benchmark contestuale sintetico, il sorgente di phone_detector.py e le prime 145 righe di pii_detector.py. Il detector importa numpy, onnxruntime e tokenizers, oltre a phone_detector; il path atteso del modello è ~/kai-ecosystem/models/rizzo-pii-onnx. L'estratto si interrompe all'inizio di PIIDetector.__init__, quindi non mostra il caricamento del modello, il metodo detect completo, le soglie o la pseudonimizzazione.
+- **Testo incollato(1).txt** (23-11, 238 righe): contiene un estratto del router storico. Il metodo cloud() prepara il body e chiama cloud_request(body) senza uno stage PII visibile; il ramo principale chiama direttamente self.cloud(body). La funzione shadow() registra i primi 300 caratteri del testo utente in decisions.jsonl. L'estratto di relay/log_done mostra anche la raccolta di contenuto, tool call e reasoning per i log. Questo è un secondo riscontro indipendente, precedente alla cattura router del 26-11, della mancanza di un gate PII nell'egress.
+
+### Architettura detector effettivamente visibile
+
+Il codice disponibile permette di ricostruire soltanto una parte del detector:
+
+- **PII model:** Python + ONNX Runtime + tokenizer; BIO entity extraction usa gli offset dei token per ricostruire gli span nel testo originale.
+- **Telefono:** phone_detector.py usa regex per candidati, validazione phonenumbers con regione predefinita IT, protezione di URL/email e regole contestuali positive/negative. Le decisioni sono PHONE, NON_PHONE, AMBIGUOUS e NOT_VALID.
+- **Merge:** combine_entities() considera sia PHONE sia AMBIGUOUS come candidati da anonimizzare; le entità ONNX sovrapposte vengono eliminate e sostituite dalla rilevazione telefonica.
+- **Pseudonimizzazione:** nessun codice di sostituzione/reversibilità è visibile in questi due estratti. Il modulo pii_pseudonymizer citato dall'adapter nella cattura del 26-11 mancava dal bundle auditato.
+
+### Benchmark contestuale: cosa prova e cosa non prova
+
+Il file contiene uno script evaluate_pii_context.py con 24 casi sintetici contrastivi: 8 per TARGA, 8 per DOCID e 8 per ID_DOC, alternando contesto personale e contesto tecnico. Lo script esegue un'unica inferenza sul corpus concatenato e valuta gli span. **Nel materiale catturato non compare l'output del benchmark**, quindi non sono disponibili precision, recall o specificità osservate.
+
+È inoltre presente una particolarità nello scoring: i casi BOUNDARY (label corretta ma span non esatto) incrementano un contatore separato, ma non entrano né in TP né in FP; la precision è calcolata come TP/(TP+FP), mentre il recall usa tutti i positivi nel denominatore e solo i TP esatti al numeratore. La precisione riportata sarebbe quindi ottimistica rispetto a una metrica di span esatto. Correggere lo scoring prima di usare quei numeri per una decisione.
+
+Il benchmark copre soltanto targhe, numeri di fascicolo/protocollo e ID documento in contesti contrastivi. Non prova copertura per nomi, indirizzi, CF, IBAN, email, date o dati sanitari; il telefono è testato con esempi nel sorgente, ma il relativo output non è presente.
+
+Riferimenti di riga delle catture Library: Testo incollato.txt:L1-L179 (benchmark), L180-L389 (phone_detector), L390-L535 (estratto pii_detector); Testo incollato(1).txt:L52-L61 (shadow/log testo), L129-L143 (cloud_request), L190-L195 (invio cloud diretto).
+
+## 4. ZDR e priorità
 
 La memoria del 20 novembre registra che l'utente aveva abbassato la priorità di Rizzo-PII perché il piano Groq era descritto come ZDR. Questo spiega il rinvio temporaneo, ma non equivale a una decisione di rinunciare al filtro.
 
@@ -140,23 +166,23 @@ Non collegare il servizio al router finché:
 
 ## 6. Gap documentali e sorgenti mancanti
 
-Per chiudere l'audit del codice adapter è necessario ispezionare il bundle router originale, non soltanto la sintesi in docs/ROUTER_AUDIT_2026-11-26.md. Il bundle non è disponibile tra gli allegati montati in questa sessione; la sintesi documentale consente di affermare che l'adapter non era integrato e che mancava una dipendenza, ma non permette di ricostruire qui il comportamento interno di ogni funzione.
+Le catture Library del 23-11 forniscono codice parziale del detector e del router, ma non contengono la classe PIIDetector completa né il codice pseudonymizer. Per chiudere l'audit dell'adapter è ancora necessario ispezionare il bundle router originale termoose-router-audit-20261126-192451.tar.gz: la sintesi documentale consente di affermare che l'adapter non era integrato e che mancava una dipendenza, ma non permette di ricostruire il comportamento interno di ogni funzione.
 
-La prossima acquisizione necessaria è quindi il bundle termoose-router-audit-20261126-192451.tar.gz o una copia esatta dei moduli PII con dipendenze e test. Non modificare o sovrascrivere i file locali originali durante il recupero.
+Non sovrascrivere gli estratti Library né i file locali originali durante il recupero.
 
 ## 7. Stato finale
 
 | Elemento | Stato al 27-11-2026 | Evidenza |
 |---|---|---|
 | Requisito privacy pre-egress | DECISIONE UTENTE | Parte 1, 22-10 |
-| Modello Rizzo-PII 0.3B identificato | FONTE MODELLO | Parte 1, 15–16-11; deps/model-sources.yaml |
+| Modello Rizzo-PII 0.3B identificato | FONTE MODELLO; path ONNX atteso, checkpoint non verificato | Parte 1; Testo incollato.txt:L390-L535; deps/model-sources.yaml |
 | Opzione A microservizio Python | DECISIONE UTENTE, implementazione differita | Parte 1:L17665-L17667; L17759-L17761 |
 | Adapter sul dispositivo | PRESENTE NELLA CATTURA, non integrato | ROUTER_AUDIT_2026-11-26.md |
 | Dipendenza pseudonymizer | ASSENTE DAL BUNDLE AUDITATO | ROUTER_AUDIT_2026-11-26.md, sezione 2 |
 | Suite PII | NON ESEGUITA | ROUTER_AUDIT_2026-11-26.md, sezione 2 |
-| Pipeline nel router mantenuto | ASSENTE | tree del repository main al 27-11 |
+| Pipeline nel router mantenuto | ASSENTE | tree del repository main al 27-11; Testo incollato(1).txt:L129-L143 e L190-L195 |
 | Protezione log | NON IMPLEMENTATA NEL ROUTER STORICO | ROUTER_AUDIT_2026-11-26.md, sezione 3 |
 | Egress fail-closed end-to-end | NON VERIFICATO | nessun test runtime |
 | Convergenza knowledge base PII | PARZIALE | audit presente, codice e test mancanti |
 
-**Conclusione:** la decisione architetturale è chiara, ma l'implementazione non è presente né verificata. Rizzo-PII resta un gap reale di privacy per ogni percorso che invia dati a provider remoti; la ZDR di Groq non chiude questo gap.
+**Conclusione:** la decisione architetturale è chiara; esiste una base detector Python/ONNX e un phone detector contestuale catturati il 23-11, ma la classe è incompleta nell'estratto, il checkpoint non è verificato, la pseudonimizzazione non è documentata e il router invia il body cloud senza gate PII. La pipeline end-to-end non è presente né verificata. Rizzo-PII resta un gap reale di privacy per ogni percorso che invia dati a provider remoti; la ZDR di Groq non chiude questo gap.
