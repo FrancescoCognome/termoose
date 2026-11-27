@@ -6,7 +6,7 @@
 
 Questo è in parte intenzionale: le esportazioni integrali delle conversazioni non sono versionate nel repo per dimensione e privacy. Il manifest ne registra i nomi, ma il solo riferimento non equivale a ingestione semantica. La baseline del 22 novembre contiene 17 documenti curati; la manifestazione repo del 26 novembre ne elenca 30, oltre a inventari, audit e codice. La copertura è quindi ampia ma non completa.
 
-**Coerenza:** la struttura e i confini architetturali del repo sono generalmente coerenti con la cronologia più recente, ma restano lacune e alcune affermazioni da riconciliare. In particolare, l'audit dei launcher del 26 novembre non è ancora riconciliato con tutti gli snapshot precedenti; il working tree locale di TermSearch resta esterno; l'evoluzione storica di Liara/Rizzo-PII e il confine fra decisioni approvate e ipotesi richiedono ulteriori collegamenti alle prove.
+**Coerenza:** la struttura e i confini architetturali del repo sono generalmente coerenti con la cronologia più recente, ma restano lacune e alcune affermazioni da riconciliare. In particolare, il confronto di `agenda.py` è ora chiuso ma `agenda.json` e i test restano da verificare; il working tree locale di TermSearch è stato acquisito ma non ancora revisionato; Rizzo-PII ha i sorgenti acquisiti ma non checkpoint/test/integrità egress verificati; Liara resta bloccata dalla ricostruzione del contratto di fine-tuning.
 
 ## Fonti esaminate in questo audit
 
@@ -17,7 +17,8 @@ Questo è in parte intenzionale: le esportazioni integrali delle conversazioni n
 | Memoria Claude | `Memoria Claude.txt` | `8c8c181816b8284d587703e67cafe1c1e836cc0e61971ed798c101b4f755766d` | Sintesi dello stato al 22 novembre; non sostituisce le prove primarie |
 | Baseline documentale | `Kai_Termux_Documentazione_2026-11-22.zip` | `c97645e9b41711b863d6a43147d84d15c670f780bf318baf10a54c47f86fb84a` | 17 documenti Markdown e manifest |
 | Cattura launcher/config | `termoose-launchers-audit-20261126-220758.tar.gz` | `aefd9957f76171b8620cdeb5e346bd0f6a2c49f830387a2042cdaeacc45f97b9` | Launcher, router, agenda.py e configurazione Goose attiva; acquisizione read-only |
-| Cattura router | `termoose-router-audit-20261126-192451.tar.gz` | Registrato nel precedente audit router | Confronto sorgente router e configurazione storica; acquisizione read-only |\n| Export Termux lean v3 | `termoose-lean-export-v3-20261127-105451.tar.gz` | `852721c9dd21064f0969c806eb449fe89ff46aeebe7031aabeee6dfc2ddf5c61` | Workspace kai-ecosystem e TermSearch; manifest verificato; dettagli in TERMUX_EXPORT_V3_AUDIT_2026-11-27.md |
+| Cattura router | `termoose-router-audit-20261126-192451.tar.gz` | Registrato nel precedente audit router | Confronto sorgente router e configurazione storica; acquisizione read-only |
+| Export Termux lean v3 | `termoose-lean-export-v3-20261127-105451.tar.gz` | `852721c9dd21064f0969c806eb449fe89ff46aeebe7031aabeee6dfc2ddf5c61` | Workspace kai-ecosystem e TermSearch; manifest verificato; dettagli in TERMUX_EXPORT_V3_AUDIT_2026-11-27.md |
 
 Le esportazioni chat e gli archivi grezzi restano fuori dal repository. Gli hash sopra consentono di riconoscere esattamente le copie analizzate senza pubblicarne il contenuto integrale.
 
