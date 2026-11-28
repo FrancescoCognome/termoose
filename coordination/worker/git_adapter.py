@@ -193,14 +193,17 @@ class GitTransport:
             ):
                 raise GitAdapterError("invalid repository-relative scope pattern")
         self._git("show-ref", "--verify", f"refs/heads/{branch}")
+        head_sha = self._git("rev-parse", branch).stdout.strip()
+        if self._git("rev-parse", "HEAD").stdout.strip() != head_sha:
+            raise GitAdapterError("checkout HEAD must match the task branch being published")
         status = self._git("status", "--porcelain", "--untracked-files=all").stdout
         if status:
             raise GitAdapterError("refusing publication from a dirty checkout")
-        ancestor = self._git("merge-base", "--is-ancestor", expected_base, branch, check=False)
+        ancestor = self._git("merge-base", "--is-ancestor", expected_base, head_sha, check=False)
         if ancestor.returncode:
             raise GitAdapterError("branch is not descended from the expected base")
-        paths_raw = self._git_bytes("diff", "--name-only", "-z", f"{expected_base}...{branch}", "--")
-        paths = [item.decode("utf-8", "strict") for item in paths_raw.split(b"\\0") if item]
+        paths_raw = self._git_bytes("diff", "--name-only", "-z", f"{expected_base}...{head_sha}", "--")
+        paths = [item.decode("utf-8", "strict") for item in paths_raw.split(bytes([0])) if item]
         if not paths:
             raise GitAdapterError("refusing to publish an empty task diff")
         for path in paths:
@@ -211,8 +214,8 @@ class GitTransport:
         diff = self._git_bytes("diff", "--no-ext-diff", "--binary", f"{expected_base}...{branch}", "--")
         if any(pattern.search(diff) for pattern in _SECRET_PATTERNS):
             raise GitAdapterError("secret pattern detected in task diff; publication blocked")
-        self._git("push", self.remote, f"refs/heads/{branch}:refs/heads/{branch}")
-        return self._git("rev-parse", branch).stdout.strip()
+        self._git("push", self.remote, f"{head_sha}:refs/heads/{branch}")
+        return head_sha
 
 
 class GitHubCliPullRequestProvider:
