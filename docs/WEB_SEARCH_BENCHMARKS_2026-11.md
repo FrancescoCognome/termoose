@@ -354,6 +354,7 @@ Le dimensioni non vanno sommate in un unico punteggio: hanno significato diverso
 | Playwright + browser | 1 | 5 | 5 | 5 | 1 | API matura ma browser e runtime associato troppo onerosi come dipendenza ordinaria sul telefono |
 | Crawl4AI locale | 1 | 1 | 5 | 4 | 1 | Ottimo riferimento funzionale per Markdown, extraction e JS; stack Python/browser non proporzionato al runtime mobile |
 | CRW + renderer esterno | 2 | 3 | 4 | 3 | 1–2 | Possibile solo amministrando anche il renderer; non attribuire al single binary le capacità del profilo Docker |
+| crw-browse companion | 1 | 3 | 4 | 3 | 1 | Servizio distinto per browser actions stateful (click/form); non è incluso nel core API né nel single binary standalone; valutare solo su host separato |
 
 **Lettura:** il requisito di copertura JavaScript non implica che il browser debba essere locale. La strategia più razionale resta: rilevare il fallimento del percorso HTTP, provare Lightpanda solo se disponibile e stabile, altrimenti scegliere tra limite dichiarato e fallback remoto autorizzato. Playwright e Crawl4AI sono benchmark di riferimento su host esterno, non candidati da installare ora sul telefono.
 
@@ -370,6 +371,7 @@ Le dimensioni non vanno sommate in un unico punteggio: hanno significato diverso
 | Jina Reader | Lettura di URL noto | Markdown/testo pulito; engine diretto o browser secondo configurazione | Fallback semplice per URL difficili; s.jina.ai offre un endpoint Search distinto | Dipendenza da servizio remoto; latenza e limiti cambiano con engine, cache e piano |
 | Firecrawl Cloud | Scrape, batch scrape, Map, Crawl, Search e Interact | Markdown, HTML, link, dati strutturati e sessioni browser | Copertura API ampia e flussi asincroni per crawl | Più capacità di quante servano per il percorso ordinario; misurare costo per pagina utile, limiti e trattamento dei dati |
 | CRW Cloud | Search, Scrape, Map, Crawl, Extract | Markdown, link, metadata e output strutturati | API unificata con self-hosted compatibile e crediti gratuiti dichiarati | Distinguere il piano cloud dal binario locale; quote e dipendenza da provider restano |
+| crw-browse companion | Browser automation stateful: click, form fill e interazioni | Risultati di azioni browser e stato sessione | Copre interazioni che lo scraping HTTP non può svolgere | Servizio separato dal core CRW; non conteggiarlo come feature del single binary o come crawler leggero |
 
 **Conclusione cloud:** non esiste un vincitore unico. Exa e Brave LLM Context sono forti per *search + contesto pronto*; Tavily e Firecrawl sono più adatti quando serve una vera operazione di crawl su sito; Jina Reader è un fallback pratico per una singola URL. Brave Search classico è discovery, non scraping. Il benchmark deve confrontare endpoint equivalenti: non confrontare una ricerca Exa con un crawl Firecrawl e dichiarare un vincitore.
 
