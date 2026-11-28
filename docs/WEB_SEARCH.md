@@ -528,3 +528,15 @@ Non installare contemporaneamente tutti i candidati. Mantenere il registro e gli
 
 Questa sezione chiarisce e prevale su ogni formulazione precedente che potesse far intendere che la shortlist locale sostituisse la valutazione dell'intero insieme di opzioni.
 
+
+
+## Revisione e protocollo benchmark della pipeline — 28 novembre 2026
+
+La revisione documentale completa di tutti i candidati, i benchmark upstream disponibili, la matrice di idoneità, il protocollo di test Termux e l'ordine operativo delle prove sono in [docs/WEB_SEARCH_BENCHMARKS_2026-11.md](WEB_SEARCH_BENCHMARKS_2026-11.md).
+
+**Stato:** benchmark documentali upstream raccolti e classificati; benchmark comparativo sul dispositivo Android/Termux non ancora eseguito. I dati dei maintainer sono esplicitamente marcati come benchmark vendor e non certificano la compatibilità sul telefono. La decisione architetturale resta provvisoria: Node fetch/undici come baseline, Trafilatura/Crawlee/Spider/CRW come prove prioritarie, Lightpanda come esperimento separato e provider cloud come adapter remoti.
+
+
+### Distinzione CRW Cloud / crw-browse
+
+CRW Cloud è un provider remoto con endpoint Search/Scrape/Map/Crawl/Extract. crw-browse è un companion separato per interazioni browser stateful (click e form fill) e non va attribuito al single binary standalone.
