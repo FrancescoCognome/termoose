@@ -22,6 +22,7 @@ Quando due documenti si sovrappongono, prevale la responsabilità indicata qui: 
 - [TAB V1-B offline worker](../coordination/worker/README.md) — core offline, parser e state machine.
 - [TAB V1-C Git adapter](TAB_GIT_ADAPTER_V1-C.md) — fetch inbox, claim esclusivi, push branch e PR draft; nessuna invocazione Goose.
 - [TAB Goose security gate](TAB_GOOSE_SECURITY_GATE.md) — isolamento OS, rischio shell e autorizzazioni richieste prima dell'esecuzione.
+- [Goose come esecutore locale su Termux](GOOSE_TERMUX_EXECUTOR_ARCHITECTURE.md) — decisione D-022, audit e accesso per capacità.
 
 - [ARCHITECTURE.md](ARCHITECTURE.md) — architettura complessiva.
 - [AGENTIC_SYSTEM.md](AGENTIC_SYSTEM.md) — Goose, agenti e strumenti.
