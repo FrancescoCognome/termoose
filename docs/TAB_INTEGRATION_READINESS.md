@@ -220,3 +220,9 @@ Commit della tranche di hardening: 088b121, 2a05920, d7ffc9a, 5d03704, f40d89f (
 **Stato delle verifiche:** la suite GitHub Actions deve essere valutata sulla head finale della PR, non sui commit intermedi. Non sono ancora dichiarati test verdi per questa head. I test sintetici non dimostrano l'autenticazione reale su Termux né l'efficacia completa del controllo segreti.
 
 **Limiti residui:** non esiste ancora un orchestratore che derivi in modo verificabile lo scope da policy locale immutabile e dal task validato. Il chiamante della CLI deve quindi fornire pattern già approvati localmente; il task remoto non è autorizzazione. Prima dell'uso operativo restano necessari secret scanning dedicato, review dei pattern e dei casi limite Git, test su Termux in checkout sacrificabile e chiusura del gate Goose. Nessuna invocazione Goose, polling automatico, deployment, merge o modifica a main.
+
+### Esito CI intermedio e correzione fixture
+
+La run #222 (commit test `d7ffc9a`, merge ref della PR #46) ha superato repository validation e 102 test router, ma ha fallito 5 nuovi test Git adapter perché il clone sintetico `worker` non aveva `user.name`/`user.email` configurati prima di creare il commit fixture. La fixture è stata corretta nel commit `138ecf4`. Nel frattempo il metodo di push è stato ulteriormente irrobustito: verifica che HEAD coincida con il branch richiesto e pubblica/scansiona lo SHA esatto già verificato, evitando una risoluzione tardiva del ref locale.
+
+La run #222 non certifica la head corrente `138ecf4`: è un esito negativo su un commit precedente. Non è stata rilevata una nuova run associata alla head corrente al momento di questo addendum. La CI finale resta quindi da ottenere e verificare.
