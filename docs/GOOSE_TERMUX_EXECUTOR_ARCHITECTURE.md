@@ -75,7 +75,7 @@ Inventario comunicato dall'utente, raccolto con comandi di sola lettura:
 
 Il dato più rilevante è la versione Goose: la release upstream `v1.6.0` risale a circa 14 mesi prima del rilevamento, mentre il repository upstream pubblica `v1.60.2` il 20 novembre 2026. Non si deve confondere `1.6.0` con `1.60.0`: sono versioni distinte. Prima di progettare l'adapter contro la CLI locale occorre quindi verificare le differenze di versione e pianificare un aggiornamento controllato. **Nessun aggiornamento è autorizzato o è stato eseguito.**
 
-GitHub CLI è stato installato dall'utente tramite il pacchetto Termux (`gh 2.106.0`). L'autenticazione GitHub non è stata verificata in questo preflight: va controllata localmente con `gh auth status` e, se necessario, completata tramite il flusso interattivo `gh auth login`, con permessi minimi e senza inserire token in task, file versionati o log.
+GitHub CLI è stato installato dall'utente tramite il pacchetto Termux (`gh 2.106.0`). L'utente ha successivamente completato il login interattivo a `github.com` con `gh auth login --hostname github.com --git-protocol https --web`. `gh auth status` ha confermato l'account `FrancescoCognome`, protocollo HTTPS e scope `gist`, `read:org`, `repo`, `workflow`; `gh repo view FrancescoCognome/termoose` ha restituito correttamente i metadati del repository. L'accesso da Termux al repository è quindi verificato. GitHub CLI ha segnalato che le credenziali sono salvate in testo non cifrato nel file `~/.config/gh/hosts.yml`: proteggere il file, non copiarlo nel repository e non condividere token o contenuti del file.
 
 ### Esito del terzo preflight (28 novembre 2026)
 
@@ -89,7 +89,7 @@ Il controllo `gh auth status` ha confermato che GitHub CLI **non è ancora auten
 2. completato: raccolti localmente i nomi delle estensioni e i flag `enabled`, senza condividere valori di configurazione o segreti;
 3. verificare su una versione supportata la disponibilità e il comportamento effettivo di `GOOSE_PATH_ROOT`, dei filtri `available_tools` e delle opzioni per disabilitare le estensioni non necessarie;
 4. predisporre un profilo TAB separato senza copiare configurazione, sessioni o segreti personali;
-5. completato: `gh 2.106.0` installato dall'utente; resta da verificare lo stato di autenticazione e, se necessario, completare il login interattivo con scope stretti;
+5. completato: `gh 2.106.0` installato dall'utente; autenticazione HTTPS verificata e accesso al repository confermato con `gh repo view`. Gli scope effettivi sono `gist`, `read:org`, `repo`, `workflow`; non sono stati condivisi token. Le credenziali risultano salvate in testo non cifrato nel file locale di configurazione e devono restare fuori da Git;
 6. eseguire test di dry-run e audit sintetici prima di collegare task remoti a Goose.
 
 Riferimenti upstream consultati:
