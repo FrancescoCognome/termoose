@@ -18,7 +18,7 @@ python -m coordination.worker.git_cli --repo /percorso/checkout claim TAB-YYYYMM
 python -m coordination.worker.git_cli --repo /percorso/checkout publish agent/goose/TAB-YYYYMMDD-NNN --title "..." --body-file /percorso/report.md
 ```
 
-La CLI non crea checkout, non configura credenziali, non modifica la policy e non invoca Goose. `claim` crea `refs/heads/tab/claims/<task_id>` con un commit figlio del commit che contiene il task. Il ref è creato senza force; se esiste già, il worker si arresta e non effettua takeover. In caso di esito remoto incerto, verificare manualmente il ref prima di riprovare.
+La CLI non crea checkout, non configura credenziali, non modifica la policy e non invoca Goose. `claim` crea `refs/heads/tab/claims/<task_id>` con un commit figlio del commit che contiene il task. Il ref è creato con un empty force-with-lease, che impone atomicamente che il ref remoto non esista già; non può aggiornare un claim preesistente, neppure se il ref esistente punta a un antenato del commit tentato. Se esiste già, il worker si arresta e non effettua takeover. In caso di esito remoto incerto, verificare manualmente il ref prima di riprovare.
 
 ## Limiti
 
