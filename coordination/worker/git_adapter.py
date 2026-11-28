@@ -128,7 +128,7 @@ class GitTransport:
                 validate_task(task)
             except (UnicodeError, json.JSONDecodeError, TaskValidationError) as exc:
                 raise GitAdapterError(f"invalid task in inbox: {Path(path).name}") from exc
-            if Path(path).name != f"{task['task_id']}.json" or task["status"] != "pending":
+            if path != f"coordination/inbox/{task['task_id']}.json" or task["status"] != "pending":
                 raise GitAdapterError(f"inbox task path/status mismatch: {Path(path).name}")
             import hashlib
             tasks.append(RemoteTask(task, hashlib.sha256(encoded).hexdigest(), commit, path))
