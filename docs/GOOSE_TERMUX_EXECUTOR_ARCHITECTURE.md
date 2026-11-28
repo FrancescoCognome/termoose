@@ -1,0 +1,71 @@
+# Goose come esecutore locale su Termux
+
+**Stato:** decisione architetturale approvata il 28 novembre 2026; progettazione dei confini operativi da completare. Nessuna modifica runtime o deployment autorizzata da questo documento.
+
+## Decisione
+
+Goose resta il braccio esecutivo locale di Termoose e continua a essere eseguito su **Termux sul dispositivo Android**. È l'agente che materialmente svolge il lavoro delegato e gli audit: esplora il repository, esegue controlli e test, raccoglie evidenze, diagnostica problemi e prepara modifiche verificabili.
+
+Non si sposta l'intero agente su una VM o su un altro host e non si ricollocano i servizi Termux già distribuiti solo per introdurre TAB. L'architettura deve preservare il runtime esistente e aggiungere confini espliciti attorno alle capacità concesse a Goose.
+
+Questa decisione conferma il ruolo di Goose; **non** equivale ad autorizzare accesso illimitato al dispositivo, né risolve da sola il gate di sicurezza dell'esecuzione di task remoti.
+
+## Ruoli
+
+- **ChatGPT / supervisore:** definisce obiettivo, scope, criteri di accettazione e autorizzazioni; legge report e diff; decide merge e attività che richiedono approvazione.
+- **TAB worker su Termux:** riceve task Git, li valida secondo policy locale, acquisisce claim, applica limiti indipendenti dal modello e coordina l'esecuzione. Il task remoto è input non attendibile, non una concessione di permessi.
+- **Goose su Termux:** esegue materialmente il lavoro e gli audit nell'ambito delle capacità disponibili; non modifica la policy TAB e non amplia autonomamente il proprio scope.
+- **Servizi Termoose esistenti:** router, Agenda, Mindwtr, modelli e altri componenti restano dove sono. Non devono essere spostati o riconfigurati per soddisfare TAB.
+- **Adapter e gateway locali:** espongono, quando necessario, operazioni di servizio ristrette e verificabili senza distribuire credenziali generiche al modello.
+
+## Accesso per capacità e per incarico
+
+L'accesso viene concesso per singolo task, con il principio del minimo privilegio:
+
+1. **Repository:** checkout e branch dedicato; lettura e scrittura limitate ai path dichiarati.
+2. **Audit del runtime:** raccolta inizialmente read-only di inventari, configurazioni non segrete, stato dei servizi e risultati dei test. Le evidenze devono riportare fonte e data e non devono includere segreti o dati personali non necessari.
+3. **Servizi Termoose:** accesso tramite adapter/API locali con operazioni allowlist, validazione degli argomenti, limiti e autenticazione dedicata. Preferire endpoint di sola lettura per gli audit.
+4. **Operazioni mutative:** scrittura su calendario/Mindwtr, modifica di configurazioni, riavvio di servizi, installazioni, gestione processi, porte o modelli richiedono scope e autorizzazione espliciti separati. Un task non può auto-concederseli.
+5. **Dispositivo e dati personali:** nessun accesso general-purpose. Rish, ADB, filesystem condiviso, storage Android e credenziali sono capacità distinte da concedere solo quando indispensabili e autorizzate.
+
+Un gateway su loopback non è automaticamente un confine di sicurezza: occorrono autenticazione, ACL per operazione, scope per task, protezione da replay dove pertinente e verifica dei permessi effettivi del processo. Non inserire token o segreti nei task, prompt, report o log.
+
+## Audit come funzione primaria
+
+Goose è l'esecutore materiale degli audit, non l'autorità che certifica da solo il proprio lavoro. Un audit deve:
+
+- dichiarare obiettivo, perimetro, data, fonti e comandi/strumenti utilizzati;
+- distinguere osservazioni, inferenze, proposte e modifiche;
+- preferire raccolta read-only e fixture sintetiche;
+- conservare evidenze minimizzate e riproducibili, senza segreti;
+- riportare limiti, errori, copertura e controlli non eseguiti;
+- non correggere automaticamente ciò che individua, salvo che il task autorizzi separatamente la remediation;
+- produrre report e, per modifiche al repository, branch/PR con test e diff.
+
+Un audit che richiede accesso a dati personali o credenziali deve essere ristretto e motivato; il report contiene risultati minimizzati, non copie dei dati.
+
+## Sicurezza: vincolo ancora aperto
+
+Il fatto che Goose resti su Termux preserva l'architettura installata, ma significa anche che il processo può ereditare i permessi Android/Termux disponibili alla sua app. Il Developer Extension e la shell non sono confinati dal solo prompt, dalla working directory o dal branch Git. Le modalità di approvazione non sono sandbox OS.
+
+Prima che TAB invochi Goose automaticamente su task remoti occorre quindi:
+
+- verificare versione, percorso CLI ed estensioni effettivamente abilitate;
+- definire un profilo TAB separato dalla configurazione personale di Goose;
+- dimostrare controlli effettivi su filesystem, processi figli e rete, oppure mantenere TAB in modalità Git-only;
+- testare tentativi di accesso a `$HOME`, configurazioni, credenziali, storage condiviso e path esterni;
+- verificare timeout, arresto del process group, limiti output e comportamento fail-closed;
+- usare prima dry-run e fixture sintetiche.
+
+Non si presume che PRoot, un wrapper di comandi o un gateway API, da soli, forniscano isolamento OS. Se Termux non consente un confine verificabile per l'esecuzione automatica, si mantiene Goose su Termux per l'uso locale esplicitamente supervisionato e TAB non lo invoca automaticamente con privilegi non confinati. Un'eventuale accettazione del rischio non confinato richiede una decisione informata separata; non è inclusa in questa approvazione architetturale.
+
+## Conseguenze sul piano di lavoro
+
+- TAB coordinator e Git adapter restano locali a Termux e non devono interferire con router o servizi esistenti.
+- La prima capacità Goose da integrare è repository-only, seguita da dry-run e audit read-only su fixture.
+- Le integrazioni runtime avvengono una alla volta tramite adapter con contratti e test.
+- Ogni remediation è un task distinto dalla fase di audit.
+- V1-D (Goose adapter) resta bloccata dal gate di sicurezza; V1-E (deployment rehearsal) richiede piano, backup/rollback e autorizzazione separata.
+- Nessun merge, deployment, installazione o modifica al telefono deriva da questa decisione.
+
+Riferimenti: [design TAB](TERMOOSE_AGENT_BRIDGE_DESIGN.md), [gate sicurezza Goose](TAB_GOOSE_SECURITY_GATE.md), [registro decisioni](DECISIONS.md).
