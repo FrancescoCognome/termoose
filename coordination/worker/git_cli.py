@@ -32,8 +32,8 @@ def main(argv: list[str] | None = None) -> int:
             commit = transport.claim(args.task_id, args.task_ref)
             print(json.dumps({"task_id":args.task_id,"claim_commit":commit,"goose":"not-invoked"}, indent=2))
         else:
-            transport.push_task_branch(args.branch)
             body = args.body_file.read_text(encoding="utf-8")
+            transport.push_task_branch(args.branch)
             url = GitHubCliPullRequestProvider(args.repo).create_draft(args.branch,args.base,args.title,body)
             print(json.dumps({"branch":args.branch,"pull_request":url,"draft":True,"merge":"not-performed","goose":"not-invoked"}, indent=2))
         return 0
