@@ -160,3 +160,34 @@ Prossimo controllo locale, sempre read-only: verificare l'integrità rispetto al
 In seguito confrontare l'hash del file con il payload del pacchetto installato (se disponibile localmente) e con la ricetta/sorgente del repository Termux. Solo dopo si potrà stabilire se il binario Goose AI è stato installato manualmente in un path appartenente a un altro pacchetto, se il pacchetto Termux è stato modificato o se esiste un'altra spiegazione.
 
 Nessun aggiornamento o modifica runtime è stato eseguito o autorizzato.
+
+
+### Esito del quinto preflight: verifica dpkg e ricostruzione della cronologia (28 novembre 2026)
+
+L'utente ha completato i controlli read-only richiesti:
+
+| Controllo | Risultato |
+|---|---|
+| `dpkg -V goose` | `??5?????? /data/data/com.termux/files/usr/bin/goose` |
+| `dpkg -s goose` | `Package: goose`; `Status: install ok installed`; `Version: 3.29.0-1`; `Maintainer: @termux`; Homepage Pressly Goose |
+| `dpkg -L goose` | dichiara `/data/data/com.termux/files/usr/bin/goose` |
+| `apt-cache policy goose` | Installed `3.29.0-1`; Candidate `3.30.2`; repository `https://termux.danyael.xyz/termux/termux-main`, `stable/main aarch64` |
+
+Il carattere `5` nell'output di `dpkg -V` segnala una differenza nel checksum MD5 rispetto al valore registrato da dpkg per quel file. Gli altri caratteri `?` non forniscono verifiche positive. Questo è un riscontro concreto che il contenuto attuale di `/data/data/com.termux/files/usr/bin/goose` non coincide con il checksum atteso dal database del pacchetto installato. Non identifica però chi o quale operazione abbia modificato il file, né prova da solo la provenienza del binario corrente.
+
+La cronologia della conversazione allegata (`Kai + Goose - Parte 1.md`) aggiunge elementi importanti:
+
+1. **Installer CLI ufficiale:** in un passaggio precedente l'installer ha mostrato `Custom provider added: GroqCloud`, `Configuration saved successfully` nel percorso `~/.config/goose/config.yaml` e l'avviso che `~/.local/bin` non era nel PATH. La procedura proposta era aggiungere `$HOME/.local/bin` al PATH. Questo documenta un'installazione dell'agente CLI in `~/.local/bin` e la configurazione del provider, ma non dimostra che il binario presente oggi in `$PREFIX/bin/goose` sia lo stesso file.
+2. **Tentativo di compilazione da sorgente:** la cronologia registra un tentativo di build Rust in `~/goose`, con errore/panic relativo a `rustls-platform-verifier` su Termux. Non risulta una build da sorgente completata con successo in quel passaggio.
+3. **Download della build community:** è documentato il download dell'archivio `goose-termux-aarch64.tar.bz2` dalla release di `shawn111/goose` (circa 27,93 MiB). L'estrazione in `~` fallì perché esisteva già la directory `~/goose` del repository sorgente.
+4. **Comandi di installazione con esito problematico:** dopo il conflitto, la cronologia registra tentativi di spostare `goose` in `$PREFIX/bin`; l'analisi contestuale rilevò che il comando poteva aver spostato la directory del sorgente invece del binario. Fu poi impartita una pulizia di `$PREFIX/bin/goose`, seguita da tentativi di estrazione in `/tmp` che fallirono per `Permission denied`. Fu suggerito `$TMPDIR`, ma nei passaggi recuperati non è presente una conferma verificabile dell'estrazione riuscita e dell'installazione finale da quel percorso.
+5. **Errore di rete successivo:** la cronologia documenta un errore di connessione a `api.groq.com` e una risposta HTTP 404 al test `curl` su `/openai/v1/models`; questo non è una prova di integrità o provenienza del binario.
+
+**Interpretazione aggiornata:** l'ipotesi che il binario AI sia stato copiato manualmente sopra il path registrato dal pacchetto Termux è ora più plausibile, perché la verifica MD5 fallisce e la cronologia contiene tentativi di sostituzione manuale. Rimane tuttavia una ricostruzione, non una catena di custodia completa: l'installer ufficiale aveva anche usato `~/.local/bin`, e la cronologia disponibile non dimostra esattamente quale file sia stato copiato nell'attuale `$PREFIX/bin/goose` né quando.
+
+**Stato operativo e vincoli invariati:**
+- Non eseguire `pkg upgrade`, `apt install --only-upgrade goose`, `goose update`, reinstallazioni, copie o rimozioni finché non è stata ricostruita la provenienza.
+- Non cancellare `~/.local/bin/goose`, `$PREFIX/bin/goose`, `~/goose` o l'archivio scaricato: potrebbero essere utili per confronti read-only e rollback.
+- Non condividere `~/.config/goose/config.yaml`, file di credenziali, chiavi API o token.
+- Prossimo passo: confronto read-only dei metadati e degli hash di entrambi i percorsi, se `~/.local/bin/goose` esiste, e verifica dell'hash del payload del pacchetto Termux installato (se la cache .deb è disponibile). Verificare anche l'identità della build community tramite release/tag e checksum pubblicato, se presente.
+- Nessun aggiornamento o intervento runtime è stato eseguito o autorizzato.
