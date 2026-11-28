@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://term oose.invalid/schemas/tab-task-v1.schema.json",
+  "$id": "https://schemas.termoose.invalid/tab/task-v1.schema.json",
   "title": "Termoose Agent Bridge task v1",
   "description": "Untrusted, declarative work item for the supervised TAB worker. It is not an authorization grant.",
   "type": "object",
