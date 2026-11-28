@@ -325,3 +325,21 @@ L'utente ha eseguito un controllo read-only delle variabili `GOOSE_PATH_ROOT`, `
 L'utente riferisce inoltre che i due profili sono attivati rispettivamente tramite `goose session` e tramite il comando `kai`, ma nell'output condiviso non specifica quale directory corrisponda a ciascun comando. La cronologia disponibile documenta che `GOOSE_PATH_ROOT=$HOME/goose-local` non modificava il percorso di configurazione rilevato da `goose info`, mentre `XDG_CONFIG_HOME=$HOME/goose-xdg` selezionava `$HOME/goose-xdg/goose/config.yaml`. La stessa cronologia mostra che `kai` invocava `goose-auto.sh` e che `goose-auto.sh` era stato copiato da `goose-local.sh` dopo la riscrittura di quest'ultimo con `XDG_CONFIG_HOME="$HOME/goose-xdg"`. Questo suggerisce che `kai` utilizzasse `goose-xdg`, ma va considerato un riscontro storico e non una verifica dello stato attuale del wrapper. Non attribuire `goose-local` a `goose session` senza verificare il wrapper/comando effettivo: il precedente tentativo con `GOOSE_PATH_ROOT` risultava inefficace.
 
 **Prossimo controllo mirato:** leggere soltanto il contenuto degli script wrapper `~/kai-ecosystem/scripts/kai.sh`, `goose-auto.sh`, `goose-local.sh` e l'eventuale configurazione alias relativa a `kai`; non leggere i file `config.yaml`, `secrets.yaml`, history o log. Per il comando `goose session`, verificare se si tratta del binario diretto o di un alias/funzione che imposta variabili. Redigere prima di condividere l'output eventuali valori di credenziali o argomenti sensibili. Nessuna modifica runtime è stata eseguita o autorizzata.
+
+
+### Esito del dodicesimo preflight: verifica dei wrapper `kai` e Goose (28 novembre 2026)
+
+L'utente ha condiviso i contenuti di tre script e la definizione dell'alias `kai`:
+
+- `~/.zshrc` riga 529: `alias kai='/data/data/com.termux/files/home/kai-ecosystem/scripts/kai.sh'`.
+- `kai.sh`: acquisisce `termux-wake-lock` se disponibile; verifica `localhost:8080/status` e, se necessario, avvia `router-start.sh`; senza argomenti esegue `goose-auto.sh session`, altrimenti esegue `goose-auto.sh run -t "$*"`.
+- `goose-auto.sh`: imposta `XDG_CONFIG_HOME="$HOME/goose-xdg"`, `GOOSE_PROVIDER=kai_router`, `GOOSE_MODEL=kai-router`, `GOOSE_ENABLE_ROUTER=false`, `GOOSE_MODE=auto`, `GOOSE_CONTEXT_STRATEGY=summarize` e `KAI_ROUTER_KEY` (valore non riportato nel documento), poi esegue `goose` con gli argomenti ricevuti.
+- `goose-local.sh`: nel contenuto condiviso imposta esattamente le stesse variabili e lo stesso `XDG_CONFIG_HOME="$HOME/goose-xdg"`, quindi esegue anch'esso `goose`.
+
+**Conclusioni supportate:** il comando `kai` usa il profilo `goose-xdg` sia per avviare una sessione sia per eseguire un task. Anche `goose-local.sh`, per come è attualmente scritto nel contenuto condiviso, usa `goose-xdg`, non `goose-local`. Nessuno dei due wrapper mostrati imposta `GOOSE_PATH_ROOT`. Il valore di `KAI_ROUTER_KEY` è stato intenzionalmente omesso e non viene registrato.
+
+Questo corregge e precisa l'ipotesi del preflight precedente: non è corretto attribuire automaticamente la directory `$HOME/goose-local` al comando diretto `goose session`. L'utente riferisce che i due profili sono associati ai comandi `goose session` e `kai`, ma gli script forniti dimostrano soltanto che `kai` seleziona `goose-xdg`; non dimostrano quale meccanismo selezioni `goose-local` per il comando diretto. Inoltre, il controllo delle variabili nella shell interattiva (nessun valore) non contraddice i wrapper: questi impostano le variabili inline soltanto per il processo `goose` avviato tramite `exec`.
+
+**Prossimo controllo read-only:** verificare la risoluzione della shell per `goose` (`type -a goose`, `command -V goose`) e acquisire l'output non sensibile di `goose info` eseguito direttamente, senza avviare `goose session`. Se necessario, controllare soltanto alias/funzioni e script che precedono il binario nel `PATH`; non leggere configurazioni, `secrets.yaml`, history o log. Lo scopo è identificare il meccanismo che l'utente associa a `goose-local` senza avviare una sessione o modificare lo stato.
+
+Nessun wrapper, alias, profilo, file locale o servizio è stato modificato; nessun processo Goose è stato avviato.
