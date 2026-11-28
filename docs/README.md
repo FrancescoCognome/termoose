@@ -19,7 +19,8 @@ Quando due documenti si sovrappongono, prevale la responsabilità indicata qui: 
 
 - [Termoose Agent Bridge (TAB)](TERMOOSE_AGENT_BRIDGE_DESIGN.md) — coordinamento Git-native supervisionato tra ChatGPT e Goose; specifica V1-A.
 - [TAB coordination protocol](../coordination/README.md) — stati, schema task, claim, report e policy del worker.
-- [TAB V1-B offline worker](../coordination/worker/README.md) — core offline e comandi di test; nessuna integrazione Git/Goose.
+- [TAB V1-B offline worker](../coordination/worker/README.md) — core offline, parser e state machine.
+- [TAB V1-C Git adapter](../coordination/worker/GIT_ADAPTER.md) — fetch inbox, claim esclusivi, push branch e PR draft; nessuna invocazione Goose.
 
 - [ARCHITECTURE.md](ARCHITECTURE.md) — architettura complessiva.
 - [AGENTIC_SYSTEM.md](AGENTIC_SYSTEM.md) — Goose, agenti e strumenti.
