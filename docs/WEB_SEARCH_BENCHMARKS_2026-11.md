@@ -35,7 +35,6 @@ Trafilatura pubblica una valutazione su corpus di documenti editoriali, con segm
 | Sistema | Precision | Recall | Accuracy | F-score | Tempo relativo |
 |---|---:|---:|---:|---:|---:|
 | Raw HTML | 0,527 | 0,874 | 0,546 | 0,658 | baseline |
-| BeautifulSoup 4 non era il soggetto di questa tabella storica | — | — | — | — | — |
 | Readability-lxml 0.8.1 | 0,891 | 0,729 | 0,820 | 0,801 | 5,8x |
 | Trafilatura 1.2.2 fast | 0,914 | 0,886 | 0,902 | 0,900 | 4,8x |
 | Trafilatura 1.2.2 precision | 0,932 | 0,874 | 0,905 | 0,902 | 9,4x |
