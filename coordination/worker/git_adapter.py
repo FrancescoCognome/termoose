@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import hashlib
+import fnmatch
 import os
 import re
 import subprocess
@@ -12,6 +13,27 @@ from typing import Any
 from urllib.parse import urlsplit
 
 from .core import TaskValidationError, WorkerLock, _no_duplicate_pairs, validate_task
+
+def _controlled_env(*, github_cli: bool = False) -> dict[str, str]:
+    """Build a minimal subprocess environment; never inherit arbitrary task/worker vars."""
+    allowed = ("PATH", "HOME", "TMPDIR", "LANG", "LC_ALL", "SSH_AUTH_SOCK")
+    env = {key: os.environ[key] for key in allowed if os.environ.get(key)}
+    env["GIT_TERMINAL_PROMPT"] = "0"
+    env["GIT_OPTIONAL_LOCKS"] = "0"
+    env["GIT_CONFIG_NOSYSTEM"] = "1"
+    if github_cli:
+        env["GH_PROMPT_DISABLED"] = "1"
+    return env
+
+
+_SECRET_PATTERNS = (
+    re.compile(rb"-----BEGIN (?:RSA |OPENSSH |EC |DSA )?PRIVATE KEY-----"),
+    re.compile(rb"gh[pousr]_[A-Za-z0-9]{20,}"),
+    re.compile(rb"github_pat_[A-Za-z0-9_]{20,}"),
+    re.compile(rb"AKIA[0-9A-Z]{16}"),
+    re.compile(rb"xox[baprs]-[A-Za-z0-9-]{10,}"),
+)
+
 
 TASK_RE = re.compile(r"^TAB-[0-9]{8}-[0-9]{3}$")
 BRANCH_RE = re.compile(r"^(?:agent/goose|tab/claims)/TAB-[0-9]{8}-[0-9]{3}$")
@@ -53,9 +75,7 @@ class GitTransport:
             raise GitAdapterError("invalid remote URL")
 
     def _git_bytes(self, *args: str) -> bytes:
-        env = os.environ.copy()
-        env["GIT_TERMINAL_PROMPT"] = "0"
-        env["GIT_OPTIONAL_LOCKS"] = "0"
+        env = _controlled_env()
         try:
             result = subprocess.run(
                 ["git", "-C", str(self.repo), *args], stdin=subprocess.DEVNULL,
@@ -68,9 +88,7 @@ class GitTransport:
         return result.stdout
 
     def _git(self, *args: str, check: bool = True) -> subprocess.CompletedProcess[str]:
-        env = os.environ.copy()
-        env["GIT_TERMINAL_PROMPT"] = "0"
-        env["GIT_OPTIONAL_LOCKS"] = "0"
+        env = _controlled_env()
         try:
             result = subprocess.run(
                 ["git", "-C", str(self.repo), *args],
@@ -156,12 +174,43 @@ class GitTransport:
                 raise GitAdapterError("task already claimed by another worker; no takeover attempted")
             return commit
 
-    def push_task_branch(self, branch: str) -> str:
+    def push_task_branch(
+        self, branch: str, expected_base: str, include: list[str], exclude: list[str] | None = None
+    ) -> str:
+        """Publish only a clean, base-anchored branch whose diff stays in task scope."""
         if not BRANCH_RE.fullmatch(branch) or not branch.startswith("agent/goose/"):
             raise GitAdapterError("only agent/goose/TAB-... branches may be published")
-        if branch.endswith("/main") or branch == "main":
-            raise GitAdapterError("protected branch publication is forbidden")
+        if not re.fullmatch(r"[0-9a-f]{40,64}", expected_base):
+            raise GitAdapterError("expected base must be a full commit SHA")
+        if not isinstance(include, list) or not include:
+            raise GitAdapterError("a non-empty local scope.include is required")
+        exclude = [] if exclude is None else exclude
+        for pattern in [*include, *exclude]:
+            if (
+                not isinstance(pattern, str) or not pattern or len(pattern) > 240
+                or pattern.startswith(("/", "-", "\\\\")) or "\\\\" in pattern
+                or ".." in pattern.split("/")
+            ):
+                raise GitAdapterError("invalid repository-relative scope pattern")
         self._git("show-ref", "--verify", f"refs/heads/{branch}")
+        status = self._git("status", "--porcelain", "--untracked-files=all").stdout
+        if status:
+            raise GitAdapterError("refusing publication from a dirty checkout")
+        ancestor = self._git("merge-base", "--is-ancestor", expected_base, branch, check=False)
+        if ancestor.returncode:
+            raise GitAdapterError("branch is not descended from the expected base")
+        paths_raw = self._git_bytes("diff", "--name-only", "-z", f"{expected_base}...{branch}", "--")
+        paths = [item.decode("utf-8", "strict") for item in paths_raw.split(b"\\0") if item]
+        if not paths:
+            raise GitAdapterError("refusing to publish an empty task diff")
+        for path in paths:
+            if not any(fnmatch.fnmatchcase(path, pattern) for pattern in include):
+                raise GitAdapterError("task diff contains a path outside scope.include")
+            if any(fnmatch.fnmatchcase(path, pattern) for pattern in exclude):
+                raise GitAdapterError("task diff contains a path covered by scope.exclude")
+        diff = self._git_bytes("diff", "--no-ext-diff", "--binary", f"{expected_base}...{branch}", "--")
+        if any(pattern.search(diff) for pattern in _SECRET_PATTERNS):
+            raise GitAdapterError("secret pattern detected in task diff; publication blocked")
         self._git("push", self.remote, f"refs/heads/{branch}:refs/heads/{branch}")
         return self._git("rev-parse", branch).stdout.strip()
 
@@ -180,8 +229,7 @@ class GitHubCliPullRequestProvider:
             raise GitAdapterError("invalid PR base")
         if not title.strip() or len(title) > 200 or len(body) > 20000:
             raise GitAdapterError("invalid PR title/body")
-        env = os.environ.copy()
-        env["GH_PROMPT_DISABLED"] = "1"
+        env = _controlled_env(github_cli=True)
         try:
             result = subprocess.run(
                 ["gh", "pr", "create", "--draft", "--base", base, "--head", branch,
