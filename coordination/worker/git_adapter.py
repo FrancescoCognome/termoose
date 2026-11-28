@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import hashlib
 import os
 import re
 import subprocess
@@ -66,21 +67,6 @@ class GitTransport:
             raise GitAdapterError("git object read failed")
         return result.stdout
 
-    def _git_bytes(self, *args: str) -> bytes:
-        env = os.environ.copy()
-        env["GIT_TERMINAL_PROMPT"] = "0"
-        env["GIT_OPTIONAL_LOCKS"] = "0"
-        try:
-            result = subprocess.run(
-                ["git", "-C", str(self.repo), *args], stdin=subprocess.DEVNULL,
-                capture_output=True, timeout=self.timeout, env=env, check=False,
-            )
-        except (OSError, subprocess.TimeoutExpired) as exc:
-            raise GitAdapterError("git object read unavailable or timed out") from exc
-        if result.returncode:
-            raise GitAdapterError("git object read failed")
-        return result.stdout
-
     def _git(self, *args: str, check: bool = True) -> subprocess.CompletedProcess[str]:
         env = os.environ.copy()
         env["GIT_TERMINAL_PROMPT"] = "0"
@@ -117,12 +103,13 @@ class GitTransport:
         names = self._git("ls-tree", "-r", "--name-only", "FETCH_HEAD", "coordination/inbox").stdout.splitlines()
         tasks: list[RemoteTask] = []
         for path in names:
-            if not path.startswith("coordination/inbox/") or not path.endswith(".json"):
+            if not re.fullmatch(r"coordination/inbox/TAB-[0-9]{8}-[0-9]{3}\\.json", path):
                 continue
+            size_text = self._git("cat-file", "-s", f"FETCH_HEAD:{path}").stdout.strip()
+            if not size_text.isdigit() or int(size_text) > 65536:
+                raise GitAdapterError(f"task exceeds 64 KiB local policy limit: {Path(path).name}")
             encoded = self._git_bytes("show", f"FETCH_HEAD:{path}")
             try:
-                if len(encoded) > 65536:
-                    raise TaskValidationError("task exceeds 64 KiB local policy limit")
                 raw = encoded.decode("utf-8", errors="strict")
                 task = json.loads(raw, object_pairs_hook=_no_duplicate_pairs)
                 validate_task(task)
@@ -130,7 +117,6 @@ class GitTransport:
                 raise GitAdapterError(f"invalid task in inbox: {Path(path).name}") from exc
             if path != f"coordination/inbox/{task['task_id']}.json" or task["status"] != "pending":
                 raise GitAdapterError(f"inbox task path/status mismatch: {Path(path).name}")
-            import hashlib
             tasks.append(RemoteTask(task, hashlib.sha256(encoded).hexdigest(), commit, path))
         return sorted(tasks, key=lambda item: item.task["task_id"])
 
@@ -209,6 +195,7 @@ class GitHubCliPullRequestProvider:
         if result.returncode:
             raise GitAdapterError("draft PR creation failed; inspect gh auth and repository state")
         url = result.stdout.strip().splitlines()[-1] if result.stdout.strip() else ""
-        if not url.startswith(("https://github.com/", "https://")):
-            raise GitAdapterError("GitHub CLI returned no verifiable PR URL")
+        parsed = urlsplit(url)
+        if parsed.scheme != "https" or not parsed.netloc or parsed.username or parsed.password:
+            raise GitAdapterError("GitHub CLI returned no verifiable HTTPS PR URL")
         return url
