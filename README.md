@@ -64,6 +64,7 @@ The curated baseline is in [docs/](docs/):
 - [Agentic system and Goose](docs/AGENTIC_SYSTEM.md)
 - [Termoose Agent Bridge (TAB)](docs/TERMOOSE_AGENT_BRIDGE_DESIGN.md) — coordinamento Git-native supervisionato con Goose; V1-A/B e Git adapter V1-C in revisione, nessun deployment.
 - [Goose come esecutore locale su Termux](docs/GOOSE_TERMUX_EXECUTOR_ARCHITECTURE.md) — ruolo operativo, audit, accesso per capacità e gate di sicurezza.
+- [TAB integration readiness](docs/TAB_INTEGRATION_READINESS.md) — stato dell'integrazione, rilievi di review e checklist per Termux.
 - [Liara-inspired integration proposals](docs/LIARA_INTEGRATION_PROPOSAL.md) — tool runtime, Android/Mindwtr, filesystem, memory, MCP, email, RAG and vision (STT/TTS excluded)
 - [Liara theoretical design](docs/LIARA_THEORETICAL_DESIGN.md)
 - [Liara test plan](docs/LIARA_TEST_PLAN.md) — staged protocol, semantic-integrity, safety and Termux benchmark plan; not an execution report
