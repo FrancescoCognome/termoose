@@ -162,3 +162,43 @@ Dopo aver ricevuto gli esiti A–C:
 - Nessuna modifica runtime, installazione, aggiornamento o accesso a dati personali tramite task.
 - Nessuna credenziale nei task, report, log o repository.
 - Nessuna invocazione automatica di Goose prima del superamento documentato del gate e dell'autorizzazione separata.
+
+
+---
+
+## Addendum — riallineamento V1-C/V1-D (28 novembre 2026, commit 3d894c5)
+
+Questo addendum **supersede** le sezioni snapshot precedenti relative allo stato delle PR e all'allineamento delle branch. Le sezioni di inventario Termux e i rilievi statici restano evidenze raccolte in precedenza, salvo diversa indicazione.
+
+### Stato GitHub verificato
+
+- PR #43, #44, #45 e #46 risultano aperte e draft; nessuna è stata merged.
+- PR #46 ha head `3d894c5e4b00582123bb2094098dc7464fdddf11`, base `feature/tab-v1c-git-adapter` alla head `27bf9c0afaebc1245d6dfc7c985940e3075591c6`.
+- Compare #45 → #46: **41 commit ahead, 0 behind**. La precedente divergenza #45/#46 è risolta tramite merge commit non-forzato.
+- PR #46 è riportata da GitHub come `mergeable=true`, `mergeable_state=clean`, ancora draft e non merged.
+- GitHub Actions **run #218** (`Repository validation`) sul commit #46 `3d894c5`: **completed / success**.
+- La CI verde non equivale a review completa né chiude i finding di sicurezza V1-C o il gate Goose.
+
+### Verifiche locali sul commit 3d894c5
+
+- `python scripts/validate_repo.py`: superato; 177 file tracciati, 39 Python, 8 shell; 8 esempi contratto e 4 schema.
+- `python -m unittest discover -s tests/coordination -p 'test_*.py' -v`: **21/21 test superati** (8 Git adapter, 13 worker).
+- `git diff --cached --check`: superato prima del commit.
+- Merge commit: `3d894c5`, messaggio `Merge V1-C into TAB executor architecture`.
+- Push effettuato su `docs/goose-termux-executor-architecture`; nessun push a `main`.
+
+### Rilievi V1-C ancora aperti
+
+La revisione statica già descritta sopra resta valida e non è stata chiusa dal riallineamento:
+
+1. Definire un ambiente minimo e controllato per i subprocess Git/gh, evitando l'ereditarietà indiscriminata dell'ambiente del worker e mantenendo l'autenticazione nel meccanismo locale approvato.
+2. Imporre nell'orchestratore/policy, prima del push, checkout pulito, base SHA atteso, enforcement effettivo di `scope.include/exclude`, secret scanning e test.
+3. Definire recovery supervisionato per claim orfani; non introdurre takeover automatico.
+
+### Stato operativo e prossime azioni
+
+- V1-C resta una CLI esplicita: nessun polling continuo e nessuna invocazione Goose.
+- TAB non è autorizzato a eseguire task remoti tramite Goose.
+- Il gate `TAB_GOOSE_SECURITY_GATE.md` resta bloccante: isolamento OS e test avversariali non dimostrati.
+- Mantenere tutte le PR draft; nessun merge/auto-merge, deployment o modifica runtime.
+- Prossimo lavoro: chiudere e testare i rilievi V1-C, aggiornare la catena stacked quando necessario e mantenere il gate Goose separato.
