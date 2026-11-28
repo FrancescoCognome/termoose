@@ -26,6 +26,9 @@ class WorkerCoreTests(unittest.TestCase):
     def test_naive_datetime_rejected(self):
         task=valid_task(); task["created_at"]="2026-11-28T12:00:00"
         with self.assertRaises(TaskValidationError): validate_task(task)
+    def test_windows_path_separator_rejected(self):
+        task=valid_task(); task["scope"]["include"]=["docs\\\\secret.md"]
+        with self.assertRaises(TaskValidationError): validate_task(task)
     def test_only_legal_transitions(self):
         self.assertEqual(transition("pending","claimed"),"claimed")
         with self.assertRaises(ValueError): transition("review","running")
