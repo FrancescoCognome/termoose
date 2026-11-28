@@ -278,3 +278,21 @@ find /data/data/com.termux/cache/apt/archives -maxdepth 1 -type f -name 'goose*.
 ```
 
 Se il percorso esiste e restituisce un archivio, il passo successivo sarà esaminarne metadati e checksum del payload senza installarlo. Se non esiste, registrare il risultato limitatamente a quel percorso. Nessun aggiornamento, installazione, copia, rimozione o invocazione di Goose è stato eseguito o autorizzato.
+
+
+### Esito del nono preflight: ricerca mirata nella cache APT effettiva (28 novembre 2026)
+
+L'utente ha verificato il percorso ricavato da `apt-config dump`:
+
+| Controllo | Risultato |
+|---|---|
+| Directory `/data/data/com.termux/cache/apt/archives/` | esiste; contiene la sottodirectory/voce `archives` |
+| `find /data/data/com.termux/cache/apt/archives -maxdepth 1 -type f -name 'goose*.deb' -print` | nessun risultato |
+
+La ricerca è stata eseguita sul percorso APT effettivo individuato nel preflight precedente e non ha mostrato file regolari denominati `goose*.deb` direttamente al suo primo livello. Il risultato non dimostra che non esistano pacchetti in sottodirectory, in altre cache, in altri percorsi o con nomi diversi; non dimostra neppure che il pacchetto non sia mai stato scaricato. Per questa verifica circoscritta, tuttavia, non è disponibile un archivio `.deb` da usare per confrontare il payload con il binario corrente.
+
+**Stato della ricostruzione:** le ricerche già effettuate sotto `$HOME` (profondità massima 4, nomi `goose*.deb` e `goose-termux-aarch64.tar.bz2`) e nella directory di primo livello della cache APT effettiva non hanno restituito artefatti. La provenienza del binario dinamico in `$PREFIX/bin/goose` resta non determinata con le evidenze disponibili. Il mismatch MD5 segnalato da `dpkg -V goose` rimane un fatto distinto e confermato: il file attuale non coincide con il checksum registrato nel database dpkg.
+
+Non ampliare automaticamente la ricerca a tutto lo storage e non scaricare o reinstallare pacchetti per ricostruire la provenienza. Un eventuale ulteriore controllo dovrà essere mirato a un artefatto o a una fonte di distribuzione identificata. Restano vietati aggiornamenti, reinstallazioni, copie, rimozioni e invocazioni Goose senza autorizzazione esplicita separata.
+
+Nessun intervento sul runtime Termux è stato eseguito o autorizzato.
