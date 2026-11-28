@@ -241,3 +241,50 @@ Questo risultato certifica i test automatici del repository su GitHub Actions, n
 ### CI finale sulla head documentale aggiornata
 
 La run #232 (`Repository validation`) sul commit esatto `2188b31` ha concluso `success`. Tutti gli step sono verdi, inclusi repository validator, router regression tests e TAB worker tests: **28/28 test TAB superati**. La run #231 aveva già validato il codice di hardening; #232 conferma anche la head documentale aggiornata.
+
+---
+
+## Addendum — stato verificato e piano operativo (28 novembre 2026, head PR #46 f528651)
+
+Questo addendum supersede gli snapshot precedenti di stato PR/CI e riallineamento contenuti in questo documento. Le evidenze storiche restano conservate, ma non descrivono lo stato corrente.
+
+### Stato GitHub verificato
+
+| PR | Tranche | Head verificata | CI sulla head | Stato |
+|---|---|---|---|---|
+| #43 | V1-A protocollo/policy | d3c61d8436c831419bf224300277afd4e24918c9 | run #215 success | open, draft, non-merged |
+| #44 | V1-B worker offline | 579a7e3cd1ad574e6b629759ebcf0c4d506ee56d | run #216 success | open, draft, non-merged |
+| #45 | V1-C Git adapter | 27bf9c0afaebc1245d6dfc7c985940e3075591c6 | run #217 success | open, draft, non-merged |
+| #46 | V1-D architettura/hardening | f52865125c60783fbc37b7006c16ef776f7a853a | run #233 success | open, draft, non-merged |
+
+- Compare #45 → #46: 58 commit ahead, 0 behind; GitHub riporta #46 mergeable.
+- Review submission e thread inline: nessuno rilevato sulle PR #43–#46 al controllo.
+- Nessuna PR è stata approvata o integrata. La CI verde non equivale a review o certificazione di sicurezza.
+- La head PR #46 include l'hardening Git adapter: ambiente subprocess allowlist, remote/protocol restrictions, hook disabilitati, checkout/base SHA/scope checks e secret-pattern heuristic. La scansione segreti resta euristica e non sostituisce uno scanner dedicato.
+- La verifica locale comunicata dall'utente sul checkout Termux ha superato repository validator (177 file tracciati, 39 Python, 8 shell), 8 esempi/4 schemi e 21/21 test TAB. Il checkout locale mostrato era pulito sul branch feature/tab-v1d, ma il suo SHA non va confuso con la head GitHub PR #46 finché non viene verificato un nuovo fetch/compare.
+
+### Issue di coordinamento
+
+Aperta [issue #47 — Complete the supervised Git-only orchestrator before Goose integration](https://github.com/FrancescoCognome/termoose/issues/47), che raccoglie sequenza, criteri di accettazione e gate.
+
+### Piano prioritario
+
+1. **Consolidamento PR:** review cumulativa #43 → #44 → #45 → #46; aggiornare descrizioni e dipendenze; mantenere draft finché i rilievi non sono chiusi. Nessun merge/auto-merge.
+2. **Orchestratore Git-only one-shot:** integrare intake, validazione, policy locale indipendente, claim, workspace, controlli allowlist, report e pubblicazione branch/PR draft. Goose deve essere assente o hard-disabled in questa fase.
+3. **Policy e pubblicazione:** lo scope effettivo proviene dalla policy locale; il task remoto può soltanto restringerlo. Imporre checkout pulito, base SHA attesa, include/exclude, limiti di risorse, scanner segreti dedicato e test prima del push.
+4. **Lifecycle:** polling continuo non abilitato di default; nessun takeover automatico, retry di esecuzione incerta o doppia esecuzione; recovery claim solo supervisionato.
+5. **Test:** unit e synthetic end-to-end con bare remote/fake runner, inclusi casi avversariali per path/symlink, env injection, hook/protocol, scope expansion, output overflow, timeout e claim concorrenti.
+6. **Termux:** eseguire in seguito un test su checkout sacrificabile e verifica autenticazione senza mostrare credenziali. Nessuna installazione o modifica runtime in questa fase.
+7. **Goose e deployment:** gate OS su filesystem/processi/rete e test avversariali prima di qualsiasi adapter reale; deployment rehearsal e autorizzazione separata solo dopo il gate.
+
+### Limiti e confini attuali
+
+- V1-C resta una CLI esplicita: non esistono ancora polling, orchestratore e report automatici end-to-end.
+- Nessuna invocazione Goose è autorizzata; il gate in TAB_GOOSE_SECURITY_GATE.md resta bloccante.
+- Nessuna modifica runtime Termux/Android, installazione/aggiornamento Goose, accesso a dati personali o credenziali.
+- Nessun push a main, merge/auto-merge, force-push o takeover automatico.
+- I task e i contenuti del repository restano input non attendibili. La policy locale non è modificabile da remoto.
+
+### Stato attività programmata
+
+Le istruzioni dell'attività “Controllo Termoose” sono state aggiornate per proseguire con implementazioni incrementali nel repository, test e PR draft, non soltanto controlli di stato. La configurazione restituita indica tuttavia l'attività disabilitata/pausata; non va considerata un'esecuzione notturna attiva finché non viene riabilitata dal supervisore.
