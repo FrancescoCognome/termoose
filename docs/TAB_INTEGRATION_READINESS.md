@@ -202,3 +202,21 @@ La revisione statica già descritta sopra resta valida e non è stata chiusa dal
 - Il gate `TAB_GOOSE_SECURITY_GATE.md` resta bloccante: isolamento OS e test avversariali non dimostrati.
 - Mantenere tutte le PR draft; nessun merge/auto-merge, deployment o modifica runtime.
 - Prossimo lavoro: chiudere e testare i rilievi V1-C, aggiornare la catena stacked quando necessario e mantenere il gate Goose separato.
+
+---
+
+## Addendum — hardening del Git adapter (28 novembre 2026)
+
+La head della PR #46 contiene un primo hardening del trasporto V1-C:
+
+- I subprocess Git e GitHub CLI usano un ambiente allowlist (PATH, HOME, TMPDIR, locale e SSH_AUTH_SOCK), senza ereditare variabili arbitrarie come GIT_DIR, GIT_CONFIG_COUNT, GIT_TRACE, GH_TOKEN o GITHUB_TOKEN. La configurazione Git di sistema e il prompt terminale sono disabilitati; autenticazione via SSH agent/credential helper locale e profilo gh.
+- push_task_branch ora richiede base SHA completa e scope include/exclude; rifiuta checkout dirty (inclusi untracked), branch non discendenti dalla base, diff vuoto, path fuori include o coperti da exclude.
+- Prima del push esegue un controllo euristico di pattern per chiavi private e token comuni GitHub/AWS/Slack. Non è un secret scanner completo e non va presentato come tale.
+- La CLI publish richiede --expected-base, almeno un --include e accetta --exclude. I pattern devono essere approvati localmente e non copiati automaticamente dal task remoto.
+- Aggiunti test per allowlist ambiente, push valido, path fuori scope, exclude, pattern segreti e checkout dirty.
+
+Commit della tranche di hardening: 088b121, 2a05920, d7ffc9a, 5d03704, f40d89f (head aggiornata progressivamente durante la revisione).
+
+**Stato delle verifiche:** la suite GitHub Actions deve essere valutata sulla head finale della PR, non sui commit intermedi. Non sono ancora dichiarati test verdi per questa head. I test sintetici non dimostrano l'autenticazione reale su Termux né l'efficacia completa del controllo segreti.
+
+**Limiti residui:** non esiste ancora un orchestratore che derivi in modo verificabile lo scope da policy locale immutabile e dal task validato. Il chiamante della CLI deve quindi fornire pattern già approvati localmente; il task remoto non è autorizzazione. Prima dell'uso operativo restano necessari secret scanning dedicato, review dei pattern e dei casi limite Git, test su Termux in checkout sacrificabile e chiusura del gate Goose. Nessuna invocazione Goose, polling automatico, deployment, merge o modifica a main.
