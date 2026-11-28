@@ -119,7 +119,7 @@ TAB fornisce asincronia via Git, non un canale push verso una sessione ChatGPT g
 1. **V1-A — specifica e contratti:** questo design, protocollo, schema e policy; nessun codice eseguibile né modifica Termux.
 2. **V1-B — worker locale offline:** parser/validator, state machine, lock locale, persistenza atomica e test double Goose; implementato nel branch `feature/tab-v1b-offline-worker`. Nessuna rete e nessuna invocazione reale.
 3. **V1-C — Git adapter:** fetch inbox, validazione, claim esclusivo tramite ref Git non sovrascrivibile, push branch task e apertura draft PR tramite GitHub CLI; test con remote bare locale. Polling continuo e report automatizzati restano da completare.
-4. **V1-D — Goose adapter:** invocazione CLI con environment ridotto, timeout e output limitato; dry-run iniziale e gate esplicito per l'esecuzione reale. Nessuna invocazione finché non è risolto il confine di sicurezza della shell Goose.
+4. **V1-D — Goose adapter:** dry-run e fixture prima di ogni invocazione reale. Il [gate di sicurezza Goose](TAB_GOOSE_SECURITY_GATE.md) richiede un confine OS verificato oppure un'accettazione esplicita e informata del rischio non confinato. La sola directory di lavoro, il prompt e la modalità approve non costituiscono sandbox.
 5. **V1-E — deployment rehearsal:** piano, backup/rollback e autorizzazione esplicita separata prima di qualsiasi installazione o servizio Termux.
 
 Ogni fase richiede PR, CI, review e aggiornamento della documentazione. Il completamento di una fase non autorizza automaticamente la successiva.
