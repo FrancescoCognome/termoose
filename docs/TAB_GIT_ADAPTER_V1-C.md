@@ -6,7 +6,7 @@
 
 - Fetch del branch task configurato e lettura dei file JSON in `coordination/inbox/`.
 - Validazione UTF-8 strict, limite 64 KiB, chiavi duplicate, schema v1, path, nome file e stato `pending`.
-- Claim remoto con ref `refs/heads/tab/claims/<task_id>`, creato senza force e verificato rileggendo il remote.
+- Claim remoto con ref `refs/heads/tab/claims/<task_id>`, creato con empty force-with-lease: il server deve confermare atomicamente che il ref non esiste già; verificato rileggendo il remote.
 - Push limitato a branch `agent/goose/TAB-...`.
 - Apertura di PR draft tramite GitHub CLI (`gh`); autenticazione demandata al credential store locale.
 - Test con repository bare locale sintetico, senza rete o credenziali.
