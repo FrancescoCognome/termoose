@@ -228,3 +228,29 @@ Questi elementi rendono la sequenza più probabile: l'installer ufficiale aveva 
 3. Se esiste il pacchetto `.deb`, ispezionarne soltanto metadati e checksum del payload (estrazione in directory temporanea solo dopo aver verificato spazio/percorso e senza installare).
 4. Verificare release/tag e checksum pubblicati dal progetto community per confrontare la build statica storica; non assumere che coincida con il binario dinamico corrente.
 5. Evitare ancora `pkg upgrade`, aggiornamenti del pacchetto `goose`, `goose update`, reinstallazioni, copie o rimozioni. Nessuna modifica runtime è stata autorizzata o eseguita.
+
+### Esito del settimo preflight: cache APT non presente e conferma delle directory Goose (28 novembre 2026)
+
+L'utente ha eseguito ulteriori controlli locali di sola lettura:
+
+| Controllo | Risultato |
+|---|---|
+| `find "$PREFIX/var/cache/apt/archives" -maxdepth 1 -type f -name 'goose*.deb' -print` | `find: ‘/data/data/com.termux/files/usr/var/cache/apt/archives’: No such file or directory` |
+| `goose info` — versione | `1.6.0` |
+| Configurazione Goose | `$HOME/.config/goose/config.yaml` |
+| Directory sessioni | `$HOME/.local/share/goose/sessions` |
+| Directory log | `$HOME/.local/state/goose/logs` |
+
+L'assenza del percorso `$PREFIX/var/cache/apt/archives` significa che **quella directory di cache non esiste nel filesystem attuale**. Non significa che sia stata trovata una cache vuota e non dimostra che il pacchetto `.deb` non sia mai stato scaricato o che non esista in un'altra posizione. Il controllo precedente con il glob zsh non aveva risolto questa incertezza; il nuovo risultato restringe soltanto il fatto accertato al percorso esaminato.
+
+`goose info` conferma nuovamente che il comando attualmente risolto è una CLI Goose AI versione `1.6.0` e identifica le directory effettivamente utilizzate dal profilo personale. Questo rafforza la distinzione tra il programma eseguito dalla shell e il pacchetto Termux chiamato `goose`, i cui metadati APT indicano Pressly Goose. Non prova ancora la provenienza del binario, né che il file attuale sia una specifica build upstream/community.
+
+**Implicazioni per il gate TAB:**
+- Il profilo personale è localizzato in percorsi standard sotto `$HOME`; non è ancora stato creato né verificato un profilo TAB separato.
+- Non copiare, pubblicare o allegare `config.yaml`, sessioni o log: possono contenere configurazioni di provider, prompt, dati operativi o altri elementi sensibili. Per l'inventario sono sufficienti i percorsi e i nomi, non i contenuti.
+- L'assenza della cache APT nel percorso indicato impedisce il confronto locale del payload tramite quel percorso. Non improvvisare reinstallazioni o download sostitutivi per ricostruire la provenienza.
+- Restano invariati il divieto precauzionale di aggiornare/reinstallare Goose o il pacchetto Termux e il blocco dell'invocazione automatica da TAB finché non è superato il gate di sicurezza.
+
+**Prossimo controllo read-only facoltativo:** se si vuole continuare la ricostruzione della provenienza, cercare soltanto nomi e metadati di eventuali archivi `.deb` o archivi community in percorsi già noti (senza scansioni indiscriminate dell'intero storage), e verificare la ricetta/hash pubblicati dal progetto che ha distribuito la build. Se non esistono artefatti verificabili, registrare la provenienza come non determinabile con le evidenze disponibili.
+
+Nessun aggiornamento, installazione, copia, rimozione, modifica di configurazione o invocazione di task Goose è stato eseguito o autorizzato.
