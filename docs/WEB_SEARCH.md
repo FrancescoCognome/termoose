@@ -147,8 +147,7 @@ Esempio:
 
 Regole di validazione:
 - JSON valido e schema_version supportata;
-- ogni source_id deve esistere nel dossier;
-- ogni affermazione fattuale deve avere almeno una fonte;
+- ogni source_id deve esistere nel dossier;- ogni affermazione fattuale deve avere almeno una fonte;
 - conflitti e insufficienza devono essere dichiarati, non nascosti;
 - rifiutare output vuoti, troncati o con finish_reason=length;
 - mantenere reasoning_content separato dal content finale.
@@ -297,8 +296,7 @@ Aree: ricerca web; fetch URL; esecuzione JavaScript; automazione browser; parsin
 - claw-termux-agent dichiara scraping e ricerca; l'ispezione del codice mostra una pipeline essenziale, non un crawler/browser avanzato.
 
 **Crawling**
-- Scrapy, Crawlee, Crawl4AI, Spider e CRW sono i candidati con un vero motore di crawling.
-- Scrapy e Crawlee sono framework: il comportamento di estrazione è scritto dall'applicazione. Crawlee è interessante nell'ecosistema Node.js.
+- Scrapy, Crawlee, Crawl4AI, Spider e CRW sono i candidati con un vero motore di crawling.- Scrapy e Crawlee sono framework: il comportamento di estrazione è scritto dall'applicazione. Crawlee è interessante nell'ecosistema Node.js.
 - Crawl4AI integra browser, crawling, Markdown e strategie di estrazione; la sua ampiezza comporta una dipendenza consistente da Python e browser.
 - Spider è un crawler Rust locale, HTTP-first, con Chrome opzionale. Non richiede Spider Cloud per il crawling locale.
 - CRW separa il percorso single-binary minimale dai deployment Docker: il single binary non include automaticamente JS rendering né Search; il Docker standard integra Lightpanda e SearXNG, mentre Chrome/stealth richiedono profili ulteriori.
@@ -404,3 +402,59 @@ Non è una selezione finale. Prima di fissare lo stack servono prove riproducibi
 ### Limiti della verifica
 
 La matrice deriva da documentazione e codice upstream consultati il 28 novembre 2026. Non sono stati eseguiti benchmark comparativi sul dispositivo Android Termoose. Le capacità JS dei servizi cloud sono descritte come gestite dal provider, senza attribuire loro il browser interno. Compatibilità Android/Termux, consumo reale, qualità di estrazione e comportamento con siti difficili restano gate di test.
+
+## Filtro vincolante di fattibilità locale su Termux — 28 novembre 2026
+
+La selezione deve applicare un **gate di esclusione prima del punteggio**. Non basta che un progetto sia open-source, supporti Linux o abbia un binario ARM64: deve essere concretamente installabile, avviabile e mantenibile direttamente su Android/Termux, senza root e senza infrastruttura sproporzionata.
+
+### Condizioni di esclusione
+
+Escludere dal ruolo di componente locale qualsiasi soluzione che richieda, per il funzionamento ordinario:
+- Docker, Docker Compose, Kubernetes o un insieme di servizi/sidecar da mantenere;
+- un server esterno, VPS o un host desktop sempre acceso;
+- Chromium/Chrome o un browser completo con consumo RAM/CPU incompatibile con l'uso concorrente sul telefono;
+- requisiti hardware, storage o RAM elevati, non controllabili o non misurati;
+- dipendenze native non disponibili o non realisticamente compilabili/installabili su Android ARM64/Termux;
+- workaround fragili (container Linux completi, proot pesante, glibc layer non verificati) che trasformino una semplice libreria in una piattaforma da amministrare.
+
+Un componente non testato su dispositivo reale non è automaticamente approvato: resta **non verificato** e non può entrare nello stack di produzione finché non supera una prova pratica.
+
+### Classi di esito
+
+- **Ammesso al test locale:** installazione diretta o build ARM64 plausibile, dipendenze contenute, nessun servizio obbligatorio esterno al processo e footprint ragionevole da misurare.
+- **Condizionale / non verificato:** potrebbe funzionare, ma installazione Android, dipendenze native, stabilità o memoria non sono dimostrate. Non è parte dello stack finché il test non riesce.
+- **Escluso come componente locale:** richiede Docker/servizi multipli, browser pesante obbligatorio o infrastruttura/hardware non compatibile. Può essere considerato solo come servizio remoto opzionale, se previsto dal progetto.
+- **Primitiva, non soluzione autonoma:** librerie HTTP/parser/estrattori che possono essere ammesse come dipendenze leggere, ma non sostituiscono da sole il crawler o il renderer.
+
+### Riesame dei candidati alla luce del gate
+
+| Candidato | Esito locale aggiornato | Motivazione / condizione |
+|---|---|---|
+| **Trafilatura** | Ammesso al test | Libreria/CLI Python senza browser obbligatorio; verificare installazione delle dipendenze native Python su Termux e misurare footprint. |
+| **HTTPX** | Ammesso solo se serve Python | Client HTTP leggero; nel backend Node preferire fetch/undici nativo, quindi non introdurre un servizio Python solo per HTTPX. |
+| **BeautifulSoup** | Ammesso come primitiva | Parser leggero; non è crawler né estrattore semantico completo. |
+| **Spider (spider-rs)** | Condizionale / test ARM64 | Il core HTTP-only è il profilo da provare. Escludere Chrome dal requisito di base; build e dipendenze su Android/Termux non ancora dimostrate. |
+| **CRW single binary** | Condizionale / test ARM64 | Valutare esclusivamente il binario standalone, senza Docker. Verificare che build e funzioni richieste siano disponibili su Android; il profilo standalone non offre automaticamente Search o rendering JS. |
+| **Crawlee HTTP/Cheerio** | Condizionale | È Node.js e può funzionare senza browser nel percorso statico; verificare dipendenze e footprint. Le varianti Playwright/Puppeteer non sono ammesse come default locale. |
+| **Lightpanda + lightpanda-termux** | Condizionale ad alto rischio | Browser più leggero di Chromium ma beta; launcher basato su glibc-runner e compatibilità su telefono reale non provata. Non considerarlo requisito dello stack finché non supera test reali. |
+| **Scrapy** | Bassa priorità / condizionale | Può essere leggero in modalità HTTP, ma introduce un runtime Python separato in un progetto Node; ammettere solo se offre vantaggi misurabili rispetto alle opzioni più semplici. |
+| **markdown-crawler** | Non prioritario | Dipendenze semplici ma funzioni sovrapposte e nessun supporto JS; non giustifica un componente aggiuntivo. |
+| **claw-termux-agent** | Escluso dal core | Copertura troppo elementare rispetto ai requisiti; non risolve JS/crawling robusto. |
+| **Crawl4AI** | Escluso come runtime locale sul telefono | Browser Playwright e stack Python/browser non sono compatibili con il vincolo di footprint e semplicità del dispositivo. |
+| **Playwright** | Escluso come dipendenza locale ordinaria | Browser completi e dipendenze associate; non installarlo come requisito del percorso Termux. |
+| **Firecrawl self-hosted** | Escluso | Docker Compose e servizi multipli. |
+| **Exa, Tavily, Brave LLM Context, Jina Reader, Firecrawl Cloud** | Solo provider remoti opzionali | Non sono implementazioni locali; non possono essere conteggiati come soddisfacimento del requisito local-first. Il loro uso resta soggetto a policy egress, privacy, quote e costi. |
+
+### Direzione aggiornata
+
+La shortlist locale da verificare si restringe a:
+1. **Trafilatura** per estrazione e discovery leggera.
+2. **Spider HTTP-only** come candidato crawler, subordinato a build e test ARM64/Termux.
+3. **CRW standalone** come alternativa integrata, subordinata a build e test ARM64/Termux.
+4. **Crawlee senza browser** solo se serve un orchestratore Node e i test mostrano un vantaggio concreto.
+5. **Lightpanda** resta un esperimento separato e facoltativo per il requisito JavaScript; non è una dipendenza assunta.
+
+Il percorso di base deve restare realizzabile con Node.js nativo (fetch/undici), parsing/estrazione leggeri e crawler HTTP. Il rendering JavaScript va trattato come capacità condizionale: prima si verifica se Lightpanda è davvero sostenibile; se non lo è, non si sostituisce automaticamente con Chromium sul telefono. In quel caso si documenta il limite del percorso locale e si valuta un fallback remoto esplicito, senza presentarlo come esecuzione locale.
+
+I punteggi preliminari precedenti restano utili solo come confronto funzionale. **Non prevalgono su questo gate**: ogni candidato escluso o non verificato non va proposto come componente adottabile finché non dimostra fattibilità sul dispositivo Termux reale.
+
