@@ -17,6 +17,8 @@ Dalla root del repository:
 
 La CLI dichiara esplicitamente execution=not-performed, network=not-used e goose=not-invoked. La suite viene eseguita anche dal workflow GitHub Actions di validazione. Un lock già presente blocca l'acquisizione; non tentare di cancellarlo automaticamente.
 
+La suite CI usa lo stesso comando di test e valida anche la base documentale V1-A prima dei test del worker.
+
 ## Gate successivi
 
 Git adapter (V1-C), Goose adapter (V1-D) e qualsiasi deployment (V1-E) restano fasi separate con review e autorizzazione esplicita.
