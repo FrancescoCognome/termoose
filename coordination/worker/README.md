@@ -1,0 +1,22 @@
+# TAB V1-B — worker core offline
+
+**Stato:** implementazione locale/offline per test e revisione; non è un worker operativo e non va installata su Termux.
+
+## Perimetro
+
+Questa tranche implementa soltanto parsing JSON UTF-8 con rifiuto di chiavi duplicate e limite 64 KiB, validazione fail-closed del contratto task v1 e dei path relativi, state machine esplicita, lock locale esclusivo senza recupero automatico dei lock esistenti, persistenza atomica di stato locale non segreto e CLI di sola validazione.
+
+Non contiene Git adapter, polling, rete, invocazione Goose, shell runner, deployment o accesso a Termux. FakeGoose esiste soltanto come test double nelle fixture e non è collegato alla CLI.
+
+## Esecuzione
+
+Dalla root del repository:
+
+    python -m coordination.worker.cli validate coordination/templates/task-template.json
+    python -m unittest discover -s tests/coordination -p 'test_*.py' -v
+
+La CLI dichiara esplicitamente execution=not-performed, network=not-used e goose=not-invoked. Un lock già presente blocca l'acquisizione; non tentare di cancellarlo automaticamente.
+
+## Gate successivi
+
+Git adapter (V1-C), Goose adapter (V1-D) e qualsiasi deployment (V1-E) restano fasi separate con review e autorizzazione esplicita.
