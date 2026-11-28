@@ -4,7 +4,7 @@
 
 ## Componenti
 
-- `git_adapter.py`: Git CLI senza shell, fetch e validazione fail-closed dell'inbox, claim remoto su ref univoco non sovrascrivibile, push di soli branch `agent/goose/TAB-...`.
+- `git_adapter.py`: Git CLI senza shell, ambiente subprocess allowlist, fetch e validazione fail-closed dell'inbox, claim remoto su ref univoco non sovrascrivibile, push controllato di branch `agent/goose/TAB-...`.
 - `GitHubCliPullRequestProvider`: apre PR draft tramite `gh`; l'autenticazione è gestita da GitHub CLI e non viene passata come argomento.
 - `git_cli.py`: comandi espliciti `list`, `claim`, `publish`.
 
@@ -15,10 +15,10 @@ Il checkout deve essere dedicato al worker e già configurato con un remote aute
 ```bash
 python -m coordination.worker.git_cli --repo /percorso/checkout list
 python -m coordination.worker.git_cli --repo /percorso/checkout claim TAB-YYYYMMDD-NNN
-python -m coordination.worker.git_cli --repo /percorso/checkout publish agent/goose/TAB-YYYYMMDD-NNN --title "..." --body-file /percorso/report.md
+python -m coordination.worker.git_cli --repo /percorso/checkout publish agent/goose/TAB-YYYYMMDD-NNN --expected-base SHA_COMPLETO --include "docs/**" --exclude "docs/private/**" --title "..." --body-file /percorso/report.md
 ```
 
-La CLI non crea checkout, non configura credenziali, non modifica la policy e non invoca Goose. `claim` crea `refs/heads/tab/claims/<task_id>` con un commit figlio del commit che contiene il task. Il ref è creato con un empty force-with-lease, che impone atomicamente che il ref remoto non esista già; non può aggiornare un claim preesistente, neppure se il ref esistente punta a un antenato del commit tentato. Se esiste già, il worker si arresta e non effettua takeover. In caso di esito remoto incerto, verificare manualmente il ref prima di riprovare.
+La CLI non crea checkout, non configura credenziali, non modifica la policy e non invoca Goose. Il comando `publish` richiede la base SHA completa e almeno un pattern `--include`; `--exclude` prevale sempre. Questi pattern devono provenire da una decisione locale approvata, non essere copiati ciecamente dal task remoto. `claim` crea `refs/heads/tab/claims/<task_id>` con un commit figlio del commit che contiene il task. Il ref è creato con un empty force-with-lease, che impone atomicamente che il ref remoto non esista già; non può aggiornare un claim preesistente, neppure se il ref esistente punta a un antenato del commit tentato. Se esiste già, il worker si arresta e non effettua takeover. In caso di esito remoto incerto, verificare manualmente il ref prima di riprovare.
 
 ## Limiti
 
