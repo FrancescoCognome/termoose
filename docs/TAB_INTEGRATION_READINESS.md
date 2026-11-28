@@ -238,3 +238,6 @@ Ulteriori protezioni incluse nel codice validato: remote limitati a HTTPS/SSH/SC
 GitHub Actions run #231 (Repository validation) sul commit esatto 76d03f5 della head PR #46 ha concluso success. Tutti gli step sono verdi: repository validator, router regression tests e TAB worker tests. La suite TAB ha eseguito 28 test, tutti superati. Questo esito supersede le note precedenti che indicavano l'assenza di CI sulla head finale.
 
 Questo risultato certifica i test automatici del repository su GitHub Actions, non un test su Termux, non una certificazione di sicurezza e non chiude il gate Goose.
+### CI finale sulla head documentale aggiornata
+
+La run #232 (`Repository validation`) sul commit esatto `2188b31` ha concluso `success`. Tutti gli step sono verdi, inclusi repository validator, router regression tests e TAB worker tests: **28/28 test TAB superati**. La run #231 aveva già validato il codice di hardening; #232 conferma anche la head documentale aggiornata.
