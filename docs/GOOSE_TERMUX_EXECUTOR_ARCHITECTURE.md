@@ -61,6 +61,38 @@ Il profilo TAB dovrà inoltre usare un `GOOSE_PATH_ROOT` separato, non importare
 
 Non si presume che PRoot, un wrapper di comandi o un gateway API, da soli, forniscano isolamento OS. Se Termux non consente un confine verificabile per l'esecuzione automatica, si mantiene Goose su Termux per l'uso locale esplicitamente supervisionato e TAB non lo invoca automaticamente con privilegi non confinati. Un'eventuale accettazione del rischio non confinato richiede una decisione informata separata; non è inclusa in questa approvazione architetturale.
 
+## Preflight del dispositivo Termux (28 novembre 2026)
+
+Inventario comunicato dall'utente, raccolto con comandi di sola lettura:
+
+| Componente | Rilevamento |
+|---|---|
+| Goose CLI | `1.6.0`, in `/data/data/com.termux/files/usr/bin/goose` |
+| Git | `2.56.1` |
+| Python | `3.14.8` |
+| GitHub CLI (`gh`) | non installato |
+| `GOOSE_PATH_ROOT` | non configurato; Goose usa il profilo personale standard |
+
+Il dato più rilevante è la versione Goose: la release upstream `v1.6.0` risale a circa 14 mesi prima del rilevamento, mentre il repository upstream pubblica `v1.60.2` il 20 novembre 2026. Non si deve confondere `1.6.0` con `1.60.0`: sono versioni distinte. Prima di progettare l'adapter contro la CLI locale occorre quindi verificare le differenze di versione e pianificare un aggiornamento controllato. **Nessun aggiornamento è autorizzato o è stato eseguito.**
+
+GitHub CLI è disponibile come pacchetto della community Termux (`pkg install gh`). La sua installazione e l'autenticazione GitHub restano passaggi espliciti da eseguire sul dispositivo; non sono state eseguite. L'autenticazione dovrà usare il flusso interattivo di `gh auth login`, con permessi minimi, senza inserire token in task, file versionati o log.
+
+Prima di abilitare V1-D occorre completare questo preflight:
+
+1. autorizzare e pianificare l'aggiornamento Goose, conservando una via di rollback e verificando compatibilità con provider, modello, estensioni e sessioni esistenti;
+2. raccogliere localmente, senza condividere valori segreti, l'elenco dei soli nomi delle estensioni e i rispettivi flag `enabled`;
+3. verificare su una versione supportata la disponibilità e il comportamento effettivo di `GOOSE_PATH_ROOT`, dei filtri `available_tools` e delle opzioni per disabilitare le estensioni non necessarie;
+4. predisporre un profilo TAB separato senza copiare configurazione, sessioni o segreti personali;
+5. installare `gh` solo dopo approvazione e completare login interattivo con scope stretti;
+6. eseguire test di dry-run e audit sintetici prima di collegare task remoti a Goose.
+
+Riferimenti upstream consultati:
+- [Goose releases](https://github.com/aaif-goose/goose/releases) — release `v1.60.2` del 20 novembre 2026.
+- [Goose v1.6.0 release](https://newreleases.io/project/github/aaif-goose/goose/release/v1.6.0) — release storica, circa 14 mesi prima del preflight.
+- [GitHub CLI: installazione Android/Termux](https://github.com/cli/cli/blob/trunk/docs/install_linux.md#android) — pacchetto community `pkg install gh`.
+- [Goose configuration files](https://goose-docs.ai/docs/guides/config-files/) — configurazione estensioni e `available_tools`.
+- [Goose environment variables](https://goose-docs.ai/docs/guides/environment-variables/) — `GOOSE_PATH_ROOT`.
+
 ## Conseguenze sul piano di lavoro
 
 - TAB coordinator e Git adapter restano locali a Termux e non devono interferire con router o servizi esistenti.
