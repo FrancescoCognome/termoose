@@ -31,3 +31,5 @@ jobs:
         run: python scripts/validate_repo.py
       - name: Run offline router baseline regression tests
         run: python -m unittest discover -s tests/router -p "test_*.py" -v
+      - name: Run offline TAB worker tests
+        run: python -m unittest discover -s tests/coordination -p "test_*.py" -v
