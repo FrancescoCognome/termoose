@@ -57,6 +57,8 @@ Prima che TAB invochi Goose automaticamente su task remoti occorre quindi:
 - verificare timeout, arresto del process group, limiti output e comportamento fail-closed;
 - usare prima dry-run e fixture sintetiche.
 
+Il profilo TAB dovrà inoltre usare un `GOOSE_PATH_ROOT` separato, non importare segreti/configurazioni personali, disabilitare Developer ed Extension Manager e caricare soltanto estensioni MCP dedicate con strumenti allowlist. Queste misure riducono la superficie di attacco ma **non** sostituiscono il confine OS richiesto dal gate.
+
 Non si presume che PRoot, un wrapper di comandi o un gateway API, da soli, forniscano isolamento OS. Se Termux non consente un confine verificabile per l'esecuzione automatica, si mantiene Goose su Termux per l'uso locale esplicitamente supervisionato e TAB non lo invoca automaticamente con privilegi non confinati. Un'eventuale accettazione del rischio non confinato richiede una decisione informata separata; non è inclusa in questa approvazione architetturale.
 
 ## Conseguenze sul piano di lavoro
