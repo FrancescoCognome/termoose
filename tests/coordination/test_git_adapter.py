@@ -76,6 +76,22 @@ class GitAdapterTests(unittest.TestCase):
         with self.assertRaises(GitAdapterError):
             GitTransport(self.worker).fetch_tasks("main")
 
+    def test_duplicate_json_keys_fail_closed(self):
+        bad = self.seed/"coordination/inbox/TAB-20261128-007.json"
+        bad.write_text('{"schema_version":"1.0","schema_version":"1.0"}',encoding="utf-8")
+        run("git","add",".",cwd=self.seed); run("git","commit","-m","duplicate keys",cwd=self.seed)
+        run("git","push","origin","main",cwd=self.seed)
+        with self.assertRaises(GitAdapterError):
+            GitTransport(self.worker).fetch_tasks("main")
+
+    def test_oversized_blob_rejected_before_read(self):
+        bad = self.seed/"coordination/inbox/TAB-20261128-007.json"
+        bad.write_bytes(b" "*(65536+1))
+        run("git","add",".",cwd=self.seed); run("git","commit","-m","oversized task",cwd=self.seed)
+        run("git","push","origin","main",cwd=self.seed)
+        with self.assertRaises(GitAdapterError):
+            GitTransport(self.worker).fetch_tasks("main")
+
 
 if __name__ == "__main__":
     unittest.main()
