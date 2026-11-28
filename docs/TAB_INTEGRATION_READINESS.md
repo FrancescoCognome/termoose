@@ -1,0 +1,127 @@
+# TAB — stato d'integrazione e prossime azioni
+
+**Snapshot:** 28 novembre 2026.  
+**Stato:** collegamento GitHub da Termux verificato; TAB non ancora installato o operativo su Termux; Goose non invocato dal worker.  
+**Ambito:** preparazione e revisione. Questo documento non autorizza merge, deployment, modifiche al dispositivo o esecuzione remota.
+
+## Stato verificato
+
+### GitHub da Termux
+
+L'inventario comunicato il 28 novembre 2026 registra:
+
+- Git 2.56.1, Python 3.14.8 e GitHub CLI 2.106.0.
+- `gh auth login` completato per `github.com`; `gh auth status` ha confermato gli scope `gist`, `read:org`, `repo`, `workflow`.
+- `gh repo view FrancescoCognome/termoose` ha restituito i metadati del repository.
+- GitHub CLI ha segnalato che le credenziali sono conservate in `~/.config/gh/hosts.yml`; il file non deve essere letto/condiviso né versionato.
+
+L'autenticazione `gh` non dimostra da sola che il trasporto Git HTTPS sia configurato: verificare il remote del checkout dedicato e, se necessario, configurare il credential helper con `gh auth setup-git`. Se il remote usa SSH, verificare separatamente la chiave/agent senza mostrarne il contenuto.
+
+### PR e dipendenze
+
+| PR | Tranche | Dipendenza | Stato rilevato |
+|---|---|---|---|
+| #43 | V1-A, protocollo e policy | — | aperta, draft |
+| #44 | V1-B, worker offline | #43 | aperta, draft |
+| #45 | V1-C, trasporto Git e PR draft | #44 | aperta, draft |
+| #46 | D-022, Goose su Termux | #45 | aperta, draft |
+
+Al controllo del 28 novembre 2026, le quattro PR non avevano review submission né thread inline. La head di #46 (`49b0c0d6907e149bc9027135b9e7f636aa74f883`) aveva GitHub Actions run #197 conclusa con successo. Gli esiti CI storici delle altre tranche non sostituiscono una nuova verifica delle rispettive head dopo l'integrazione delle dipendenze.
+
+**Ordine di revisione/inserimento:** #43 → #44 → #45 → #46. Nessuna PR va integrata solo perché il CI è verde; non sono previsti merge automatici.
+
+## Esiti della prima revisione statica
+
+Questa è una prima passata sui diff e sui file principali, non una certificazione di sicurezza né una review esaustiva.
+
+1. **V1-B — lettura del task non realmente bounded:** `coordination/worker/core.py::load_task` usa `Path.read_bytes()` e controlla i 64 KiB soltanto dopo aver caricato l'intero file. Il limite protegge la validazione logica, ma non l'allocazione iniziale. Prima dell'uso su input non fidato, controllare la dimensione prima della lettura e leggere al massimo `MAX_TASK_BYTES + 1` byte, gestendo anche file che cambiano durante la lettura.
+2. **V1-B — cleanup del lock:** `WorkerLock.__exit__` chiude il descrittore e poi rimuove il path senza verificare che il file presente sia ancora quello creato dal worker. Rendere il cleanup identity-safe, così da non cancellare un lock sostitutivo creato da un altro processo.
+3. **V1-C — responsabilità di pubblicazione:** `GitTransport.push_task_branch` verifica il pattern del nome e l'esistenza del ref locale, ma non conosce il task né confronta il diff con `scope.include/exclude`. Il futuro orchestratore deve imporre checkout pulito, base commit atteso, path scope, controllo segreti e test prima di invocare push/PR. Non considerare il metodo da solo un enforcement dello scope.
+4. **V1-C — ambiente dei subprocess:** Git e gh ereditano l'ambiente completo del processo. Prima del worker operativo, definire un ambiente minimo e controllato, evitando variabili ambientali non necessarie e credenziali arbitrarie. L'autenticazione deve restare affidata al meccanismo locale approvato, mai ai task.
+5. **Funzioni ancora assenti:** V1-C è una CLI esplicita, non un servizio di polling. Non esiste ancora un orchestratore che unisca validazione, claim, esecuzione, verifica, report e pubblicazione. Non esiste ancora un adapter Goose.
+
+I punti 1 e 2 richiedono correzioni e test in V1-B; i punti 3 e 4 devono diventare invarianti/test dell'orchestratore e del deployment. Non aggirare questi rilievi modificando direttamente `main`.
+
+## Gate Goose ancora aperto
+
+Il gate `TAB_GOOSE_SECURITY_GATE.md` resta bloccante. Sono noti il percorso CLI e il profilo diretto/Kai, ma:
+
+- la provenienza del binario corrente resta incongruente con i metadati dpkg/APT;
+- il profilo TAB separato non è stato creato;
+- non è stato dimostrato un confine OS su filesystem, processi figli e rete;
+- non sono stati eseguiti test avversariali;
+- non è autorizzata l'invocazione automatica di Goose da task remoti.
+
+PRoot, working directory dedicata, prompt e approvazioni Goose non sono da soli una sandbox. Nessun aggiornamento/reinstallazione del binario è autorizzato da questo runbook.
+
+## Azioni richieste all'utente su Termux
+
+Eseguire i controlli in una shell Termux interattiva. Sono inventari read-only, salvo il comando `gh auth setup-git` indicato separatamente.
+
+### A. Verificare il trasporto Git senza esporre credenziali
+
+Nel checkout Termoose che si intende dedicare a TAB:
+
+```bash
+git -C /PERCORSO/DEL/CHECKOUT remote -v
+git -C /PERCORSO/DEL/CHECKOUT status --short --branch
+gh auth status --hostname github.com
+```
+
+Condividere solo URL remote senza userinfo/token e lo stato sintetico. Non condividere output di `git config --list`, `env`, `gh auth token` o file di credenziali.
+
+Se il remote è HTTPS e Git non riesce ad autenticarsi, eseguire consapevolmente:
+
+```bash
+gh auth setup-git
+```
+
+È una modifica alla configurazione Git dell'utente, non al repository. Poi verificare con un fetch esplicito solo dopo aver identificato il checkout e il remote corretti. Se il remote è SSH, non eseguire il setup HTTPS per automatismo.
+
+### B. Inventario delle possibilità di isolamento, senza installare nulla
+
+```bash
+printf '%s\n' '--- identity ---'
+id
+printf '%s\n' '--- kernel / Android ---'
+uname -a
+getprop ro.build.version.release
+getprop ro.build.version.sdk
+printf '%s\n' '--- available tools ---'
+for x in bwrap unshare nsjail firejail proot proot-distro docker podman; do
+  command -v "$x" 2>/dev/null || true
+done
+printf '%s\n' '--- Termux package metadata ---'
+pkg list-installed | grep -iE '^(termux-tools|proot|proot-distro|root-repo|tsu)/' || true
+```
+
+Questi risultati sono solo ricognizione: la presenza di un comando non dimostra che fornisca isolamento. Non installare pacchetti, non attivare root e non modificare permessi.
+
+### C. Confermare i metadati Goose senza leggere configurazioni
+
+```bash
+command -v goose
+goose --version
+goose info
+```
+
+Condividere solo versione e percorsi mostrati. Non condividere `config.yaml`, `secrets.yaml`, history, log, token o provider key. Non eseguire `goose update`, `pkg upgrade`, reinstallazioni o sessioni di test per questo controllo.
+
+## Lavoro successivo nel repository
+
+Dopo aver ricevuto gli esiti A–C:
+
+1. correggere V1-B su un branch dedicato e aggiungere test per lettura bounded e lock cleanup identity-safe;
+2. riallineare V1-C alla nuova head V1-B e rieseguire la CI della catena;
+3. completare review di protocollo, schema, policy e Git transport; mantenere PR draft fino a chiusura dei rilievi;
+4. progettare l'orchestratore Git-only senza invocare Goose, con ambiente controllato, scope enforcement, report e polling esplicitamente disattivato di default;
+5. decidere l'isolamento in base alle capacità effettivamente dimostrate sul dispositivo;
+6. solo dopo il superamento del gate, sviluppare e testare l'adapter Goose e pianificare separatamente il deployment.
+
+## Confini non negoziabili
+
+- Nessun push diretto su `main`, merge o auto-merge da TAB.
+- Nessun takeover automatico di claim orfani.
+- Nessuna modifica runtime, installazione, aggiornamento o accesso a dati personali tramite task.
+- Nessuna credenziale nei task, report, log o repository.
+- Nessuna invocazione automatica di Goose prima del superamento documentato del gate e dell'autorizzazione separata.
