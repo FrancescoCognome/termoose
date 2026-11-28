@@ -1,0 +1,182 @@
+"""Git-native TAB transport. Uses argv-only subprocess calls; never invokes a shell."""
+from __future__ import annotations
+
+import json
+import os
+import re
+import subprocess
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+from urllib.parse import urlsplit
+
+from .core import TaskValidationError, WorkerLock, validate_task
+
+TASK_RE = re.compile(r"^TAB-[0-9]{8}-[0-9]{3}$")
+BRANCH_RE = re.compile(r"^(?:agent/goose|tab/claims)/TAB-[0-9]{8}-[0-9]{3}$")
+
+
+class GitAdapterError(RuntimeError):
+    """Transport or repository invariant failure."""
+
+
+@dataclass(frozen=True)
+class RemoteTask:
+    task: dict[str, Any]
+    sha256: str
+    commit: str
+    path: str
+
+
+class GitTransport:
+    """Small Git CLI adapter for a pre-provisioned, dedicated checkout.
+
+    Authentication is delegated to the user's existing SSH agent or Git
+    credential helper. Credentials must never be embedded in remote URLs.
+    """
+
+    def __init__(self, repo: str | Path, remote: str = "origin", timeout: int = 30):
+        self.repo = Path(repo).expanduser().resolve()
+        self.remote = remote
+        self.timeout = timeout
+        if not self.repo.is_dir():
+            raise GitAdapterError("repository directory does not exist")
+        if not re.fullmatch(r"[A-Za-z0-9._-]{1,40}", remote):
+            raise GitAdapterError("invalid remote name")
+        self._git("rev-parse", "--is-inside-work-tree")
+        url = self._git("remote", "get-url", remote).stdout.strip()
+        parsed = urlsplit(url)
+        if parsed.scheme in {"http", "https"} and (parsed.username or parsed.password):
+            raise GitAdapterError("remote URL contains embedded credentials; configure a credential helper")
+        if not url or "\n" in url:
+            raise GitAdapterError("invalid remote URL")
+
+    def _git(self, *args: str, check: bool = True) -> subprocess.CompletedProcess[str]:
+        env = os.environ.copy()
+        env["GIT_TERMINAL_PROMPT"] = "0"
+        env["GIT_OPTIONAL_LOCKS"] = "0"
+        try:
+            result = subprocess.run(
+                ["git", "-C", str(self.repo), *args],
+                stdin=subprocess.DEVNULL,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=self.timeout,
+                env=env,
+                check=False,
+            )
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            raise GitAdapterError(f"git operation unavailable or timed out: {args[0]}") from exc
+        if check and result.returncode:
+            # Git output can contain remote diagnostics; do not copy it into reports.
+            raise GitAdapterError(f"git operation failed: {args[0]} (exit {result.returncode})")
+        return result
+
+    @staticmethod
+    def _validate_ref(ref: str) -> str:
+        if not isinstance(ref, str) or not re.fullmatch(r"[A-Za-z0-9._/-]{1,120}", ref) or ".." in ref or ref.startswith("-"):
+            raise GitAdapterError("invalid Git ref")
+        return ref
+
+    def fetch_tasks(self, task_ref: str = "main") -> list[RemoteTask]:
+        task_ref = self._validate_ref(task_ref)
+        self._git("fetch", "--no-tags", "--no-recurse-submodules", self.remote, task_ref)
+        commit = self._git("rev-parse", "FETCH_HEAD").stdout.strip()
+        names = self._git("ls-tree", "-r", "--name-only", "FETCH_HEAD", "coordination/inbox").stdout.splitlines()
+        tasks: list[RemoteTask] = []
+        for path in names:
+            if not path.startswith("coordination/inbox/") or not path.endswith(".json"):
+                continue
+            raw = self._git("show", f"FETCH_HEAD:{path}").stdout
+            try:
+                encoded = raw.encode("utf-8")
+                if len(encoded) > 65536:
+                    raise TaskValidationError("task exceeds 64 KiB local policy limit")
+                task = json.loads(raw)
+                validate_task(task)
+            except (UnicodeError, json.JSONDecodeError, TaskValidationError) as exc:
+                raise GitAdapterError(f"invalid task in inbox: {Path(path).name}") from exc
+            if Path(path).name != f"{task['task_id']}.json" or task["status"] != "pending":
+                raise GitAdapterError(f"inbox task path/status mismatch: {Path(path).name}")
+            import hashlib
+            tasks.append(RemoteTask(task, hashlib.sha256(encoded).hexdigest(), commit, path))
+        return sorted(tasks, key=lambda item: item.task["task_id"])
+
+    def claim(self, task_id: str, task_ref: str = "main", state_dir: str | Path | None = None) -> str:
+        if not TASK_RE.fullmatch(task_id):
+            raise GitAdapterError("invalid task ID")
+        lock_path = Path(state_dir or self.repo / ".tab-state") / "worker.lock"
+        with WorkerLock(lock_path, f"claim:{task_id}"):
+            matches = [item for item in self.fetch_tasks(task_ref) if item.task["task_id"] == task_id]
+            if len(matches) != 1:
+                raise GitAdapterError("task not found uniquely in pending inbox")
+            task = matches[0]
+            tree = self._git("rev-parse", f"{task.commit}^{{tree}}").stdout.strip()
+            import secrets
+            claim = {
+                "protocol": "TAB-claim-v1",
+                "task_id": task_id,
+                "task_sha256": task.sha256,
+                "task_commit": task.commit,
+                "claim_nonce": secrets.token_hex(16),
+            }
+            message = json.dumps(claim, sort_keys=True, separators=(",", ":"))
+            commit = self._git(
+                "-c", "user.name=TAB Worker",
+                "-c", "user.email=tab-worker@localhost",
+                "commit-tree", tree, "-p", task.commit, "-m", message,
+            ).stdout.strip()
+            ref = f"refs/heads/tab/claims/{task_id}"
+            pushed = self._git("push", self.remote, f"{commit}:{ref}", check=False)
+            remote = self._git("ls-remote", "--heads", self.remote, ref, check=False)
+            if remote.returncode:
+                raise GitAdapterError("claim result uncertain; stop and inspect remote manually")
+            remote_sha = remote.stdout.split()[0] if remote.stdout.split() else ""
+            if remote_sha != commit:
+                raise GitAdapterError("task already claimed by another worker; no takeover attempted")
+            return commit
+
+    def push_task_branch(self, branch: str) -> str:
+        if not BRANCH_RE.fullmatch(branch) or not branch.startswith("agent/goose/"):
+            raise GitAdapterError("only agent/goose/TAB-... branches may be published")
+        if branch.endswith("/main") or branch == "main":
+            raise GitAdapterError("protected branch publication is forbidden")
+        self._git("show-ref", "--verify", f"refs/heads/{branch}")
+        self._git("push", self.remote, f"refs/heads/{branch}:refs/heads/{branch}")
+        return self._git("rev-parse", branch).stdout.strip()
+
+
+class GitHubCliPullRequestProvider:
+    """GitHub/GHE PR adapter; gh owns authentication and never receives a token argument."""
+
+    def __init__(self, repo: str | Path, timeout: int = 45):
+        self.repo = Path(repo).expanduser().resolve()
+        self.timeout = timeout
+
+    def create_draft(self, branch: str, base: str, title: str, body: str) -> str:
+        if not BRANCH_RE.fullmatch(branch) or not branch.startswith("agent/goose/"):
+            raise GitAdapterError("invalid task branch")
+        if not re.fullmatch(r"[A-Za-z0-9._/-]{1,120}", base) or base.startswith("-") or ".." in base:
+            raise GitAdapterError("invalid PR base")
+        if not title.strip() or len(title) > 200 or len(body) > 20000:
+            raise GitAdapterError("invalid PR title/body")
+        env = os.environ.copy()
+        env["GH_PROMPT_DISABLED"] = "1"
+        try:
+            result = subprocess.run(
+                ["gh", "pr", "create", "--draft", "--base", base, "--head", branch,
+                 "--title", title, "--body", body],
+                cwd=self.repo, stdin=subprocess.DEVNULL, capture_output=True,
+                text=True, encoding="utf-8", errors="replace",
+                timeout=self.timeout, env=env, check=False,
+            )
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            raise GitAdapterError("GitHub CLI unavailable or timed out") from exc
+        if result.returncode:
+            raise GitAdapterError("draft PR creation failed; inspect gh auth and repository state")
+        url = result.stdout.strip().splitlines()[-1] if result.stdout.strip() else ""
+        if not url.startswith(("https://github.com/", "https://")):
+            raise GitAdapterError("GitHub CLI returned no verifiable PR URL")
+        return url
