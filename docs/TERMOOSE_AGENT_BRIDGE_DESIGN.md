@@ -1,6 +1,6 @@
 # Termoose Agent Bridge (TAB) — design v1
 
-**Stato:** V1-A specifica completata; V1-B core offline implementato e testato in branch dedicato; nessun adapter Git/Goose né deployment.  
+**Stato:** V1-A specifica completata; V1-B core offline e V1-C Git adapter implementati in branch stacked di revisione; nessuna invocazione Goose né deployment.  
 **Configurazione utente:** autonomia `supervised`; pubblicazione `pr`.  
 **Ambito:** coordinamento asincrono ChatGPT ↔ Goose attraverso il repository Git.
 
@@ -118,8 +118,8 @@ TAB fornisce asincronia via Git, non un canale push verso una sessione ChatGPT g
 
 1. **V1-A — specifica e contratti:** questo design, protocollo, schema e policy; nessun codice eseguibile né modifica Termux.
 2. **V1-B — worker locale offline:** parser/validator, state machine, lock locale, persistenza atomica e test double Goose; implementato nel branch `feature/tab-v1b-offline-worker`. Nessuna rete e nessuna invocazione reale.
-3. **V1-C — Git adapter:** polling e claim su repository di test, branch/PR e report; credenziali locali, test con remote isolato.
-4. **V1-D — Goose adapter:** invocazione CLI con environment ridotto, timeout, limiti e fixture; inizialmente dry-run.
+3. **V1-C — Git adapter:** fetch inbox, validazione, claim esclusivo tramite ref Git non sovrascrivibile, push branch task e apertura draft PR tramite GitHub CLI; test con remote bare locale. Polling continuo e report automatizzati restano da completare.
+4. **V1-D — Goose adapter:** invocazione CLI con environment ridotto, timeout e output limitato; dry-run iniziale e gate esplicito per l'esecuzione reale. Nessuna invocazione finché non è risolto il confine di sicurezza della shell Goose.
 5. **V1-E — deployment rehearsal:** piano, backup/rollback e autorizzazione esplicita separata prima di qualsiasi installazione o servizio Termux.
 
 Ogni fase richiede PR, CI, review e aggiornamento della documentazione. Il completamento di una fase non autorizza automaticamente la successiva.
@@ -132,5 +132,7 @@ Ogni fase richiede PR, CI, review e aggiornamento della documentazione. Il compl
 - [x] Regole fail-closed, recovery e limiti di runtime documentati.
 - [ ] Schema validato automaticamente in CI.
 - [x] Core offline V1-B implementato: parser/validator, state machine, lock, persistenza atomica e test sintetici.
-- [ ] Git adapter e polling (V1-C), Goose adapter (V1-D) e deployment rehearsal (V1-E) restano gate separati.
+- [x] Git adapter V1-C implementato: fetch/validate inbox, claim remoto, push branch e provider PR draft; test su remote bare locale.
+- [ ] Polling continuo e report automatizzati restano da completare.
+- [ ] Goose adapter V1-D e deployment rehearsal V1-E restano gate separati.
 - [ ] Compatibilità Goose/Termux verificata separatamente.
