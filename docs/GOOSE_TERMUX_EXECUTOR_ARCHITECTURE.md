@@ -67,7 +67,7 @@ Inventario comunicato dall'utente, raccolto con comandi di sola lettura:
 
 | Componente | Rilevamento |
 |---|---|
-| Goose CLI | `1.6.0`, in `/data/data/com.termux/files/usr/bin/goose` |
+| Goose CLI | versione upstream da riconfermare; il precedente rilevamento riportava `1.6.0`. Il pacchetto Termux proprietario del binario risulta ora `goose 3.29.0-1` (versione pacchetto, non automaticamente equivalente alla versione CLI upstream) |
 | Git | `2.56.1` |
 | Python | `3.14.8` |
 | GitHub CLI (`gh`) | `2.106.0`, installato dall'utente il 28 novembre 2026 |
@@ -76,6 +76,28 @@ Inventario comunicato dall'utente, raccolto con comandi di sola lettura:
 Il dato più rilevante è la versione Goose: la release upstream `v1.6.0` risale a circa 14 mesi prima del rilevamento. Al 28 novembre 2026, le release upstream più recenti individuate sono `v1.61.1` (26 novembre 2026), preceduta da `v1.61.0` (25 novembre) e `v1.60.2` (20 novembre). Non si deve confondere `1.6.0` con `1.60.0`: sono versioni distinte. Prima di progettare l'adapter contro la CLI locale occorre quindi verificare provenienza e compatibilità del binario Termux e pianificare un aggiornamento controllato. **Nessun aggiornamento è autorizzato o è stato eseguito.**
 
 GitHub CLI è stato installato dall'utente tramite il pacchetto Termux (`gh 2.106.0`). L'utente ha successivamente completato il login interattivo a `github.com` con `gh auth login --hostname github.com --git-protocol https --web`. `gh auth status` ha confermato l'account `FrancescoCognome`, protocollo HTTPS e scope `gist`, `read:org`, `repo`, `workflow`; `gh repo view FrancescoCognome/termoose` ha restituito correttamente i metadati del repository. L'accesso da Termux al repository è quindi verificato. GitHub CLI ha segnalato che le credenziali sono salvate in testo non cifrato nel file `~/.config/gh/hosts.yml`: proteggere il file, non copiarlo nel repository e non condividere token o contenuti del file.
+
+### Esito del controllo di provenienza e aggiornabilità del binario (28 novembre 2026)
+
+L'utente ha eseguito un controllo locale di sola lettura sul binario Goose:
+
+| Campo | Evidenza |
+|---|---|
+| Percorso risolto da `command -v goose` | `/data/data/com.termux/files/usr/bin/goose` |
+| Formato | ELF 64-bit LSB PIE, ARM AArch64, dinamicamente collegato |
+| Target Android | interpreter `/system/bin/linker64`, Android API 24 |
+| Toolchain dichiarata nel binario | Android NDK r28 (13676358) |
+| SHA-256 | `fe0576cdeca1168a5cebb49b2b11d0c3fe5e18a6b78afba8b82aae64def9ec27` |
+| Proprietario dpkg | pacchetto Termux `goose` |
+| Versione pacchetto installata | `3.29.0-1` |
+| Versione pacchetto disponibile | `3.30.2` |
+| `GOOSE_PATH_ROOT` | non configurato |
+
+Il binario è quindi gestito dal package manager Termux. Il numero `3.29.0-1` identifica la versione del pacchetto installato e **non va interpretato senza verifica come versione upstream della Goose CLI**. Il precedente dato `1.6.0` riportato nel preflight resta da riconciliare con l'output di `goose --version` e con i metadati del pacchetto; non è corretto dedurre una corrispondenza tra le due numerazioni.
+
+`goose update --help` documenta un updater interno della CLI, con opzione stabile predefinita e opzione canary. Questo meccanismo è distinto dall'aggiornamento del pacchetto Termux tramite `pkg`. L'esistenza di un pacchetto aggiornabile a `3.30.2` non dimostra che tale aggiornamento sia compatibile con il profilo, le estensioni, il provider o le sessioni locali.
+
+**Esito e vincoli:** nessun aggiornamento è stato eseguito; non è stato invocato `goose update` né `pkg upgrade`. La versione upstream effettiva, la provenienza del pacchetto rispetto al progetto upstream e la compatibilità dell'aggiornamento restano da verificare. Prima di scegliere il canale di aggiornamento occorre acquisire `goose --version` e i metadati non sensibili del pacchetto (`apt show goose` o equivalente), quindi confrontare il changelog e le istruzioni del repository Termux che distribuisce il pacchetto. Non condividere configurazioni Goose, token o credenziali.
 
 ### Esito del terzo preflight (28 novembre 2026)
 
