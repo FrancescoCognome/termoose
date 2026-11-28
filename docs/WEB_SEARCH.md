@@ -240,70 +240,167 @@ Questi candidati si aggiungono alle alternative da confrontare nel report (fra c
 Prima di scegliere lo stack occorre: verificare sorgenti e manutenzione upstream; licenza; installabilità Termux/ARM64; consumo RAM/CPU/rete; copertura JS; qualità dell'estrazione; controlli di crawling; limiti e prezzi cloud; testare il comportamento con un corpus riproducibile. La selezione finale dovrà privilegiare il minor numero di componenti che copre i casi d'uso, con escalation misurabile e fallback espliciti.
 
 
-## Mappatura funzionale delle opzioni crawling/scraping (28 novembre 2026)
 
-Questa mappa precede deliberatamente la valutazione di pro e contro. Descrive le aree funzionali dichiarate da documentazione e README upstream; non costituisce una verifica pratica di qualità, prestazioni o compatibilità Termux.
+## Mappatura funzionale delle opzioni crawling/scraping — revisione (28 novembre 2026)
 
-### Inventario e copertura primaria
+Questa revisione sostituisce la mappatura precedente, che conteneva attribuzioni troppo generiche o non verificate. La prima classificazione è per aree funzionali; il punteggio successivo è una stima preliminare di idoneità a Termoose, non un benchmark né una prova di installazione sul telefono.
 
-| Opzione | Ricerca/discovery | Fetch | Rendering JS | Estrazione/normalizzazione | Crawl multi-pagina | Natura |
-|---|---|---|---|---|---|---|
-| Exa | Search API | Contents/Search con contenuti | Gestito | Testo, highlights, summary, JSON schema, metadata | Subpages | API cloud integrata |
-| Tavily | Search | Extract/Crawl | Gestito dal servizio | Contenuto estratto, chunk e Markdown | Crawl e Map | API cloud integrata |
-| Brave Search | Web Search; LLM Context | Passaggi da indice | Non è la funzione principale | Passaggi rilevanti pre-selezionati | No | API di ricerca/context |
-| Jina Reader | SERP tramite s.jina.ai | Reader su URL | Gestito dal servizio | Testo leggibile per LLM, immagini descritte | Non è un crawler general-purpose | API cloud di lettura |
-| Firecrawl | Search | Scrape | Gestito | Markdown, HTML, JSON strutturato | Crawl e Map | API cloud integrata |
-| fastCRW / CRW | Search | Scrape | Renderer configurabili; cloud gestisce rendering/proxy | Markdown, HTML, link, screenshot, JSON schema | Crawl e Map | Engine Rust locale + API cloud |
-| httpx | No | Client HTTP sync/async, HTTP/1.1 e HTTP/2 | No | No | No | Libreria di trasporto |
-| requests | No | Client HTTP sync | No | No | No | Libreria di trasporto |
-| BeautifulSoup | No | No | No | Parsing e navigazione DOM HTML/XML; regole definite dal codice chiamante | No | Parser |
-| Trafilatura | Discovery/download di base | Download semplice disponibile; riceve anche HTML | No | Estrazione automatica del contenuto principale, metadata, commenti e Markdown | Funzioni di crawling/discovery di base | Estrattore di contenuto |
-| Scrapy | Link discovery tramite spider | Downloader e scheduler | Non nativamente | Selector/pipeline definiti dall'applicazione | Sì | Framework crawler |
-| Crawlee | Link discovery | HTTP crawler | Sì, Playwright/Puppeteer | Handler, parser e storage configurabili | Sì | Framework crawler/browser automation |
-| Crawl4AI | URL seeding, sitemap, domain mapping | Sì | Sì | Markdown, filtri, CSS/XPath/LLM JSON extraction, chunking | Sì, BFS/DFS/best-first e adaptive crawl | Framework scraping/crawling |
-| Spider (spider-rs) | Link discovery | HTTP-first | Chrome opzionale quando necessario | Contenuto e formati strutturati/Markdown | Sì | Engine crawler Rust |
-| Playwright | No | Attraverso il browser | Sì | DOM tramite script/selector | No, non fornisce da solo il crawler | Browser automation library |
-| Lightpanda | Non è un search engine | Fetch e navigazione browser | Sì, JavaScript + DOM senza rendering grafico | DOM/API e script; richiede logica estrattiva | Non è un framework crawler completo | Browser headless |
-| lightpanda-termux | — | — | Packaging/launcher per Lightpanda in Termux | — | — | Adattamento di installazione, non motore separato |
-| markdown-crawler | Link discovery | HTTP via requests | Non documentato; User-Agent browser-like non equivale a esecuzione JS | HTML→Markdown con BeautifulSoup/markdownify | Sì, ricorsivo con profondità/path/domain configurabili | Crawler CLI semplice |
-| claw-termux-agent | Search | Scrape HTTP dichiarato | Non documentato | Markdown e sintesi AI locale/API | Monitoraggio periodico di URL; non documentato un crawler general-purpose | CLI/daemon agentico Termux |
+### Legenda
 
-### Sovrapposizioni principali
+- **N**: funzione nativa/documentata.
+- **O**: funzione opzionale o configurabile.
+- **D**: ottenibile tramite dipendenza, companion o codice applicativo.
+- **C**: funzione eseguita da un servizio cloud.
+- **—**: non è una funzione propria del componente.
+- **?**: documentazione o implementazione insufficiente per confermarla.
 
-1. **Ricerca web:** Exa, Tavily, Brave, Jina Reader (SERP), Firecrawl e fastCRW. La sovrapposizione è solo parziale: Brave è soprattutto indice/search e LLM Context; gli altri combinano in misura diversa ricerca e recupero dei contenuti.
-2. **Lettura di una singola URL:** Exa Contents, Tavily Extract, Jina Reader, Firecrawl Scrape, CRW Scrape e il percorso locale HTTPX/Requests + parser/estrattore. È l'area con la maggiore sovrapposizione tra servizi cloud e pipeline locale.
-3. **Crawling di un sito:** Tavily Crawl/Map, Exa Subpages, Firecrawl Crawl/Map, CRW Crawl/Map, Scrapy, Crawlee, Crawl4AI, Spider e markdown-crawler. Non sono equivalenti per gestione di code, profondità, persistenza, rendering e controlli.
-4. **JavaScript/browser:** Playwright è il driver; Lightpanda e Chromium sono browser/runtime; Crawlee e Crawl4AI orchestrano il browser; Spider può passare da HTTP a Chrome. Firecrawl, Exa, Tavily e Jina offrono la capacità come servizio remoto, senza esporre necessariamente il browser sottostante.
-5. **Estrazione e pulizia:** Trafilatura, BeautifulSoup, i generatori Markdown di Crawl4AI/Firecrawl/CRW e le funzioni di lettura di Exa/Jina si sovrappongono sul risultato, ma non sul metodo: parser DOM, estrattore semantico locale e servizio gestito sono livelli diversi.
-6. **Integrazione Termux:** claw-termux-agent è una CLI/daemon che combina ricerca, scrape, sintesi e monitoraggio; lightpanda-termux è solo packaging del browser. Entrambi vanno valutati come progetti integrabili, non come sostituti diretti dei componenti elementari.
+Aree: ricerca web; fetch URL; esecuzione JavaScript; automazione browser; parsing HTML/DOM; estrazione del contenuto principale; conversione Markdown/testo/JSON; crawling e discovery multi-pagina; orchestrazione (concorrenza, code, deduplica, limiti, ripresa); modalità di esecuzione.
 
-### Complementarità architetturali
+### Matrice funzionale
 
-- **Trasporto + parsing:** HTTPX oppure Requests acquisisce la risposta; BeautifulSoup naviga il DOM; Trafilatura estrae il testo principale. Sono livelli complementari, non tre crawler alternativi.
-- **Crawler + estrattore:** Scrapy/Crawlee/Spider possono occuparsi di discovery, code, fetch e limiti; Trafilatura o un parser specializzato può occuparsi dell'estrazione del contenuto.
-- **Browser + orchestratore:** Playwright o Lightpanda forniscono il runtime browser; un crawler/orchestratore decide quando usarlo, quali URL visitare e come applicare limiti.
-- **Locale + cloud:** la pipeline locale copre il percorso predefinito; Exa/Tavily/Firecrawl/CRW/Jina possono essere adapter remoti per contenuti non raggiungibili localmente, previa policy di egress.
-- **Ricerca + acquisizione:** un provider di search può individuare URL; un fetcher/reader li acquisisce; un crawler esplora le pagine collegate. Alcuni servizi integrano più passaggi, ma TermSearch può mantenerli separati.
+| Progetto | Ricerca web | Fetch URL | JavaScript | Browser automation | Parsing HTML/DOM | Estrazione contenuto | Markdown / JSON | Crawl / discovery | Orchestrazione | Esecuzione |
+|---|---|---|---|---|---|---|---|---|---|---|
+| **Exa** | N | C | C/? | — | C | C | C: text, highlights, summary, output strutturato | —: non è crawler general-purpose | C: API/agent/websets, non crawl frontier locale | Cloud |
+| **Tavily** | N | C | C/? | — | C | C | C: chunk/testo/Markdown | N: Crawl e Map | C: traversal gestito, depth/breadth/limit | Cloud |
+| **Brave Search** | N | — | — | — | C | C: LLM Context fornisce chunk estratti dall'indice | C: testo, tabelle, codice e JSON nel contesto | — | — | Cloud |
+| **Jina Reader** | N via s.jina.ai | C via Reader | C: browser engine e wait selector | —: non espone browser interattivo general-purpose | C | C | C: contenuto LLM-friendly/Markdown e JSON | —: SERP e lettura URL, non crawl siti | C | Cloud |
+| **Firecrawl** | C: Search | C: Scrape | C; locale dipende dalla configurazione | C: actions/interact; non attribuire automaticamente tutto al self-host | C | C | C: Markdown, HTML, links, JSON schema, documenti | C: Crawl e Map | C; locale con stack/queue | Cloud o self-host Docker |
+| **fastCRW / CRW** | N con provider; Docker standard integra SearXNG | N | O: renderer; profili diversi | O: companion crw-browse/browser tier secondo deployment | N | N | N: Markdown, HTML, links, screenshot e JSON secondo endpoint/capability | N: Crawl e Map | N: crawl asincrono, limiti configurabili | Engine Rust locale/self-host + cloud |
+| **HTTPX** | — | N: client sync/async | — | — | — | — | — | — | D: pooling/async, non crawl scheduler | Libreria Python |
+| **Requests** | — | N: client HTTP sync | — | — | — | — | — | — | D: sessioni/pooling, non crawl scheduler | Libreria Python |
+| **BeautifulSoup** | — | — | — | — | N: parsing e navigazione DOM HTML/XML | D: selezione/regole da scrivere; non è main-content extractor | D: output costruito dal chiamante | — | — | Libreria Python |
+| **Trafilatura** | — | N: download URL e input HTML | — | — | N: parsing integrato | N: main text, metadata e struttura; fallback jusText/readability | N: TXT, Markdown, CSV, JSON, HTML, XML/TEI | N/O: feeds, sitemap e crawling focused/link-following | O: parallelismo, deduplica URL, politeness | Libreria/CLI Python |
+| **Scrapy** | — | N: downloader | D: integrazione browser esterna, es. Playwright | D | N: selector XPath/CSS | D: regole spider/item pipeline | N/D: feed export; schema definito dall'app | N: crawling general-purpose | N: engine, scheduler, queue, middleware, pipeline | Framework Python |
+| **Crawlee** | — | N: Cheerio/HTTP crawler | O: Playwright/Puppeteer crawler | O: browser crawler | N/D: Cheerio o DOM browser | D: handler e strategie applicative | D: storage/export configurabile | N: request queue e link discovery | N: queue, storage, retry, concurrency | Framework Node.js/Python |
+| **Crawl4AI** | — | N | N: browser Playwright | O: interazioni, wait, scroll e script | N | N: filtri, CSS/XPath e strategie scraping | N: Markdown, HTML, output strutturato/LLM | N: crawl, sitemap, link discovery | N: dispatcher, batch, cache e limiti | Framework Python/Docker; cloud separato |
+| **Spider (spider-rs)** | — | N: HTTP-first | O: feature Chrome; modalità smart HTTP→Chrome | O: Chrome/CDP secondo feature | N | N/D: dati pagina; estrazione specifica configurabile | N: raw, text, CommonMark/Markdown, XML, JSON/serde, WARC secondo modulo | N: crawler multi-pagina e link discovery | N: concurrency, depth, budget, delay, robots, streaming | Engine Rust locale; cloud non necessario |
+| **Playwright** | — | N: navigazione browser | N | N: click, form, scroll, eventi, screenshot | N: DOM/selector/script | D: logica applicativa | D: output costruito dal chiamante | —: non è crawler | D: queue, limiti e persistenza a carico chiamante | Libreria browser; supporto dipende dalla piattaforma |
+| **Lightpanda** | — | N | N: runtime JS e DOM, Web API parziali | N/O: CDP, click e form; compatibilità driver in evoluzione | N | D: script/selector del chiamante | N/O: dump HTML/Markdown, DOM/script | —: non è crawler general-purpose | D | Browser headless locale senza rendering grafico |
+| **lightpanda-termux** | — | — | D: installa/avvia Lightpanda | D: tramite Lightpanda/CDP | — | — | — | — | — | Installer/launcher Termux, non motore separato |
+| **markdown-crawler** | — | N: usa Requests | —: User-Agent browser-like non esegue JS | — | N: BeautifulSoup | D: selettore CSS target-content, non estrazione semantica general-purpose | N: Markdown per pagina via markdownify | N: ricorsivo, depth/path/domain, ripresa | N: threading, resume, filtri | CLI/libreria Python |
+| **claw-termux-agent** | N: scraping HTML DuckDuckGo | N: fetch HTTP | — nel codice ispezionato | — | N: BeautifulSoup | D: regole semplici su titoli, paragrafi e link | N: Markdown rudimentale; sintesi AI separata | —: monitor URL periodico, non crawler link | N limitata: daemon/log/notification | CLI/daemon Python |
 
-### Precisazioni e limiti della mappa
+### Lettura delle sovrapposizioni
 
-- “Spider” è qui interpretato come [spider-rs/spider](https://github.com/spider-rs/spider), crawler Rust. Se l'opzione originaria indicava un altro progetto chiamato Spider, la riga va corretta.
-- “CRW/FastCRW” è interpretato come [fastcrw/crw](https://github.com/fastcrw/crw).
-- Il README di [lightpanda-termux](https://github.com/cimon-bkr/lightpanda-termux) dichiara stato preview e non test su un telefono reale: l'esistenza del pacchetto non prova la compatibilità sul dispositivo Termoose.
-- Il README di [claw-termux-agent](https://github.com/apravint/claw-termux-agent) dichiara scraping leggero, ricerca, conversione Markdown, sintesi e monitoraggio; non documenta un browser JavaScript o un crawler profondo. Le capacità effettive del codice non sono state ancora sottoposte ad audit.
-- Le capacità cloud sono quelle dichiarate dalle rispettive documentazioni e possono dipendere dal piano e dalla versione API. Prezzi, quote, licenze, manutenzione, qualità e prestazioni restano fuori da questa mappa e saranno valutati nella fase successiva.
-- La mappa non certifica che i componenti siano installabili su Android ARM64/Termux, né che siano già integrati in TermSearch.
+**Ricerca web**
+- Exa, Tavily, Brave, Jina, Firecrawl e CRW possono fornire risultati di ricerca, ma non sono intercambiabili.
+- Brave LLM Context è distinto dal Web Search tradizionale: restituisce chunk estratti e metadati per grounding LLM. Non è un crawler.
+- Exa Search può allegare testo, highlights e summary; Exa Contents recupera URL forniti dal chiamante. La documentazione API consultata non espone un endpoint di crawling general-purpose: il campo subpages non equivale a un crawl engine.
+- Tavily ha endpoint distinti Search, Extract, Crawl e Map: traversal gestito dal servizio.
+- Jina separa s.jina.ai (SERP) da r.jina.ai (lettura URL); Reader permette selezione del browser engine e attese su selettori, ma non è un framework browser interattivo controllato dal client.
+- Firecrawl Search può restituire risultati con contenuto acquisito; Search, Scrape, Crawl, Map e Interact sono funzioni distinte.
 
-### Fonti upstream consultate
+**Fetch, parsing ed estrazione**
+- HTTPX/Requests scaricano la risposta. BeautifulSoup interpreta il markup. Trafilatura estrae il contenuto editoriale principale. Sono livelli complementari.
+- Trafilatura è più di un parser: include download, scoperta da feed/sitemap, crawling focused e un estrattore semantico con fallback.
+- markdown-crawler usa Requests, BeautifulSoup e markdownify: è un piccolo crawler pronto all'uso, ma non aggiunge un motore JS.
+- claw-termux-agent dichiara scraping e ricerca; l'ispezione del codice mostra una pipeline essenziale, non un crawler/browser avanzato.
 
-- [Exa Contents](https://exa.ai/products/contents)
-- [Tavily API skills — Crawl/Map](https://github.com/tavily-ai/skills)
-- [Brave Search API](https://api-dashboard.search.brave.com/app/documentation/web-search)
-- [Jina Reader](https://jina.ai/en-US/reader/)
-- [Firecrawl docs](https://github.com/firecrawl/firecrawl-docs)
-- [fastCRW](https://github.com/fastcrw/crw)
-- [HTTPX](https://www.python-httpx.org/) · [Requests](https://docs.python-requests.org/en/latest/)
-- [BeautifulSoup](https://www.crummy.com/software/BeautifulSoup/bs4/doc/) · [Trafilatura](https://trafilatura.readthedocs.io/en/stable/)
-- [Scrapy](https://docs.scrapy.org/en/master/topics/architecture.html) · [Crawlee](https://github.com/apify/crawlee) · [Crawl4AI](https://github.com/unclecode/crawl4ai)
-- [Spider](https://github.com/spider-rs/spider) · [Playwright](https://playwright.dev/) · [Lightpanda](https://lightpanda.io/docs/)
-- [lightpanda-termux](https://github.com/cimon-bkr/lightpanda-termux) · [markdown-crawler](https://github.com/paulpierre/markdown-crawler) · [claw-termux-agent](https://github.com/apravint/claw-termux-agent)
+**Crawling**
+- Scrapy, Crawlee, Crawl4AI, Spider e CRW sono i candidati con un vero motore di crawling.
+- Scrapy e Crawlee sono framework: il comportamento di estrazione è scritto dall'applicazione. Crawlee è interessante nell'ecosistema Node.js.
+- Crawl4AI integra browser, crawling, Markdown e strategie di estrazione; la sua ampiezza comporta una dipendenza consistente da Python e browser.
+- Spider è un crawler Rust locale, HTTP-first, con Chrome opzionale. Non richiede Spider Cloud per il crawling locale.
+- CRW separa il percorso single-binary minimale dai deployment Docker: il single binary non include automaticamente JS rendering né Search; il Docker standard integra Lightpanda e SearXNG, mentre Chrome/stealth richiedono profili ulteriori.
+
+**JavaScript e browser**
+- Playwright è un driver/browser automation framework, non crawler né search engine.
+- Lightpanda è un browser headless senza rendering grafico, con JavaScript e DOM, ma copertura Web API parziale.
+- lightpanda-termux scarica il binario ufficiale Linux ARM64 e lo esegue tramite glibc-runner; il README segnala stato preview e test non ancora effettuati su un telefono reale. È un rischio da verificare, non compatibilità Termux già acquisita.
+- Spider usa Chrome come feature opzionale. CRW può usare Lightpanda e/o Chrome secondo deployment. Crawl4AI e Crawlee possono orchestrare browser tramite Playwright/Puppeteer.
+
+### Correzioni sostanziali rispetto alla mappa precedente
+
+1. **Exa non è un crawler di siti.** Search + Contents coprono ricerca e recupero di URL, non una frontier di crawling general-purpose.
+2. **Brave Search e Brave LLM Context vanno separati.** Il secondo fornisce contenuti/chunk pre-estratti dall'indice; non è un crawler.
+3. **Jina Reader non è un crawler.** Offre lettura di URL e un endpoint SERP distinto.
+4. **Tavily Crawl/Map sono API cloud**, non un motore locale.
+5. **Firecrawl è open-source/self-hostable oltre che cloud.** Il self-host richiede Docker Compose e diversi servizi; non equivale a installare un singolo binario su Termux. Le funzioni cloud non vanno automaticamente attribuite al self-host.
+6. **CRW single binary e CRW Docker non hanno la stessa copertura.** Single binary: scrape/crawl/map; Search richiede SearXNG configurato. Docker standard aggiunge SearXNG e Lightpanda; Chrome e stealth hanno profili ulteriori.
+7. **Spider è locale e utilizzabile senza Spider Cloud.** Il percorso predefinito è HTTP; Chrome è opzionale.
+8. **Lightpanda e lightpanda-termux sono due livelli distinti.** Il secondo è packaging Android/Termux e non prova ancora il funzionamento su un dispositivo reale.
+9. **claw-termux-agent è stato controllato nel codice, non solo nel README.** Non risulta un browser headless, un crawler di link o un motore JS; la ricerca usa HTML DuckDuckGo e lo scraper usa fetch HTTP + BeautifulSoup.
+10. **Trafilatura è un componente di crawling/discovery oltre che di estrazione.**
+11. **Requests, HTTPX e BeautifulSoup sono primitive**, non alternative autonome ai crawler.
+
+### Punteggio preliminare di idoneità a Termoose
+
+Scala 1–5: stima del valore del componente nel ruolo corretto, considerando local-first, leggerezza, compatibilità Termux/Android ARM64, copertura utile, integrazione/manutenibilità e requisito JS a livello di stack. Non misura qualità effettiva dell'estrazione né performance sul OnePlus Nord 4. I punteggi con compatibilità non provata sono conservativi.
+
+| Candidato | Fit preliminare | Ruolo in cui ha senso | Motivo / rischio principale |
+|---|---:|---|---|
+| **CRW locale** | **4.4** | Motore integrato scrape/crawl/map/extract | Copertura ampia, Rust e footprint dichiarato ridotto; single binary senza Search/JS pronto, Termux Android da verificare |
+| **Spider locale** | **4.2** | Crawler HTTP-first | Motore locale completo e configurabile; compilazione Rust e Chrome opzionale possono complicare Android |
+| **Trafilatura** | **4.5** | Estrattore principale + discovery leggera | Ottimo rapporto funzioni/peso e output; non risolve pagine JS |
+| **Lightpanda + launcher Termux** | **3.6** | Renderer JS on-demand | Browser senza grafica; beta, Web API parziali, launcher non provato su telefono reale |
+| **Crawlee** | **3.8** | Orchestrazione crawler Node.js | Integrazione naturale con TermSearch/Node e modularità; browser Playwright/Puppeteer su Termux è il rischio maggiore |
+| **Scrapy** | **3.5** | Crawler HTTP maturo | Scheduler e pipeline robusti; Python/Twisted e JS demandato a integrazioni |
+| **Crawl4AI** | **3.2** | Soluzione integrata browser + estrazione | Copertura funzionale alta; stack Python/browser e footprint/complessità elevati per il ruolo di default su telefono |
+| **Playwright** | **3.3** | Browser automation separata | Copertura browser ampia; non è crawler e browser ufficiali su Termux non sono garantiti |
+| **HTTPX** | **4.4** | Trasporto HTTP Python | Async, pooling e HTTP/2; utile solo se serve un componente Python, non per il backend Node esistente |
+| **BeautifulSoup** | **4.1** | Parsing HTML di fallback | Semplice e leggero; non estrae da solo il testo principale |
+| **Requests** | **3.8** | Trasporto HTTP sincrono | Semplice e maturo, ma ridondante se si sceglie HTTPX o fetch nativo Node |
+| **markdown-crawler** | **3.0** | Crawler CLI elementare | Semplice, ma sovrappone funzioni ottenibili con Trafilatura/Spider e non gestisce JS |
+| **claw-termux-agent** | **2.2** | Spunti/utility di monitoraggio | Target Termux e codice semplice; ricerca/scraping elementari, nessun JS o crawling general-purpose verificato |
+| **Firecrawl self-hosted** | **2.4** | Server esterno/VPS, non telefono | Ampio set di funzioni, ma Docker Compose e servizi multipli; non adatto come default locale Termux |
+| **Firecrawl Cloud** | **3.3** | Fallback remoto | Copertura ampia e interazione; cloud, quote e invio dei dati |
+| **Exa** | **3.5** | Search + contenuti pronti per LLM | Riduce chiamate e parsing; cloud, niente crawl general-purpose |
+| **Tavily** | **3.5** | Search + extract/crawl cloud | Copertura API ampia; cloud-only e costi/quote per pagine |
+| **Brave LLM Context** | **3.8** | Ricerca e grounding remoto | Una richiesta fornisce contesto già estratto; non recupera URL arbitrari né esegue crawl |
+| **Jina Reader** | **3.3** | Lettura remota URL / SERP | Conversione diretta in input LLM e opzioni browser gestite; non è crawler locale |
+
+I punteggi non vanno sommati: diversi elementi sono livelli complementari e alcuni sono alternative nello stesso livello. HTTPX, BeautifulSoup e Trafilatura, per esempio, non competono con Spider nello stesso ruolo.
+
+### Scrematura provvisoria per priorità
+
+**Da portare alla fase di test locale**
+1. **CRW**: prima prova come motore integrato; testare il binario ARM64 su Termux, il profilo single-binary, il renderer Lightpanda e il deployment Docker solo come confronto.
+2. **Spider**: seconda prova come crawler locale alternativo, con HTTP-only e Chrome disabilitato; verificare build ARM64, RAM, CPU, throughput e output.
+3. **Trafilatura**: prova come estrattore locale da affiancare ai crawler e come percorso leggero per pagine statiche/feed/sitemap.
+4. **Lightpanda**: test isolato di compatibilità reale su Termux, memoria e siti di prova; nessuna adozione finché browser e launcher non superano test su dispositivo.
+5. **Crawlee**: valutare come alternativa Node-first se CRW/Spider richiedono troppa integrazione o serve controllo più fine del flusso.
+
+**Alternative specialistiche**
+- Scrapy, se emerge la necessità di un crawler Python con scheduler/pipeline complessi.
+- Crawl4AI, se la qualità di estrazione e la gestione delle pagine dinamiche valgono il costo operativo.
+- Playwright, come browser driver alternativo solo se il runtime è installabile/gestibile; non come crawler autonomo.
+
+**Provider remoti opzionali**
+- Brave LLM Context per query fattuali con contenuto già pronto per il modello.
+- Exa o Tavily per ricerca e acquisizione remota, in base ai test comparativi e alle quote.
+- Jina Reader per conversione di URL specifiche in Markdown.
+- Firecrawl Cloud come fallback quando il percorso locale non raggiunge la pagina.
+
+**Da non adottare come nucleo**
+- claw-termux-agent e markdown-crawler: non aggiungono copertura sufficiente rispetto ai componenti più solidi.
+- Requests e HTTPX non vanno entrambi introdotti senza una ragione concreta. Nel backend TermSearch Node.js va prima valutato fetch nativo Node/undici; le librerie Python hanno senso solo se si introduce un servizio Python.
+- BeautifulSoup è utile se serve parsing HTML custom; Trafilatura copre già parte del lavoro di estrazione.
+
+### Stack candidato per la prova, non ancora decisione
+
+La combinazione più coerente con le priorità è un'architettura a livelli:
+- **fetch/crawl locale:** CRW oppure Spider (sceglierne uno dopo test comparativi);
+- **estrazione contenuti:** Trafilatura come baseline e benchmark di qualità rispetto all'estrazione integrata;
+- **JavaScript:** Lightpanda on-demand, subordinato alla verifica Termux reale; Chrome/Playwright non è il default;
+- **ricerca:** mantenere l'aggregatore TermSearch e testare separatamente Brave LLM Context / Exa / Tavily come adapter remoti;
+- **fallback cloud:** Firecrawl o altro provider soltanto quando il planner determina che il percorso locale non è sufficiente e la policy di sicurezza consente l'egress.
+
+Non è una selezione finale. Prima di fissare lo stack servono prove riproducibili su un corpus comune: articolo statico, pagina SPA, pagina con lazy loading, sito con sitemap, paginazione, redirect, PDF e pagina bloccata. Misurare RAM idle/picco, CPU, tempo, bytes trasferiti, percentuale di testo utile, link scoperti, errori e consumo API.
+
+### Fonti upstream verificate
+
+- Exa: [Search API](https://exa.ai/docs/reference/search) · [API docs](https://exa.ai/docs)
+- Tavily: [Search](https://docs.tavily.com/documentation/api-reference/endpoint/search) · [Extract](https://docs.tavily.com/documentation/api-reference/endpoint/extract) · [Crawl](https://docs.tavily.com/documentation/api-reference/endpoint/crawl) · [Map](https://docs.tavily.com/documentation/api-reference/endpoint/map)
+- Brave: [Web Search](https://api-dashboard.search.brave.com/app/documentation/web-search) · [LLM Context](https://api-dashboard.search.brave.com/documentation/services/llm-context)
+- Jina: [Reader](https://jina.ai/reader/)
+- Firecrawl: [Search](https://docs.firecrawl.dev/features/search) · [Scrape](https://docs.firecrawl.dev/features/scrape) · [Crawl](https://docs.firecrawl.dev/features/crawl) · [Map](https://docs.firecrawl.dev/features/map) · [Self-hosting](https://docs.firecrawl.dev/contributing/self-host)
+- CRW: [Repository](https://github.com/fastcrw/crw) · [Self-hosting/capabilities](https://docs.fastcrw.com/self-hosting/)
+- HTTPX: [Documentation](https://www.python-httpx.org/) · Requests: [Documentation](https://docs.python-requests.org/en/latest/)
+- BeautifulSoup: [Documentation](https://www.crummy.com/software/BeautifulSoup/bs4/doc/) · Trafilatura: [Features](https://trafilatura.readthedocs.io/en/stable/index.html) · [Crawling](https://trafilatura.readthedocs.io/en/latest/crawls.html)
+- Scrapy: [Architecture](https://docs.scrapy.org/en/latest/topics/architecture.html) · Crawlee: [Repository](https://github.com/apify/crawlee) · Crawl4AI: [Repository](https://github.com/unclecode/crawl4ai)
+- Spider: [Repository](https://github.com/spider-rs/spider) · Playwright: [Documentation](https://playwright.dev/docs/intro) · Lightpanda: [Repository](https://github.com/lightpanda-io/browser)
+- lightpanda-termux: [Repository](https://github.com/cimon-bkr/lightpanda-termux) · markdown-crawler: [Repository](https://github.com/paulpierre/markdown-crawler) · claw-termux-agent: [Repository](https://github.com/apravint/claw-termux-agent)
+
+### Limiti della verifica
+
+La matrice deriva da documentazione e codice upstream consultati il 28 novembre 2026. Non sono stati eseguiti benchmark comparativi sul dispositivo Android Termoose. Le capacità JS dei servizi cloud sono descritte come gestite dal provider, senza attribuire loro il browser interno. Compatibilità Android/Termux, consumo reale, qualità di estrazione e comportamento con siti difficili restano gate di test.
