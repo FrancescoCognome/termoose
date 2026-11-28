@@ -211,7 +211,7 @@ class GitTransport:
                 raise GitAdapterError("task diff contains a path outside scope.include")
             if any(fnmatch.fnmatchcase(path, pattern) for pattern in exclude):
                 raise GitAdapterError("task diff contains a path covered by scope.exclude")
-        diff = self._git_bytes("diff", "--no-ext-diff", "--binary", f"{expected_base}...{branch}", "--")
+        diff = self._git_bytes("diff", "--no-ext-diff", "--binary", f"{expected_base}...{head_sha}", "--")
         if any(pattern.search(diff) for pattern in _SECRET_PATTERNS):
             raise GitAdapterError("secret pattern detected in task diff; publication blocked")
         self._git("push", self.remote, f"{head_sha}:refs/heads/{branch}")
