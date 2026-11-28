@@ -26,7 +26,7 @@ L'autenticazione `gh` non dimostra da sola che il trasporto Git HTTPS sia config
 | #45 | V1-C, trasporto Git e PR draft | #44 | aperta, draft |
 | #46 | D-022, Goose su Termux | #45 | aperta, draft |
 
-Al controllo del 28 novembre 2026, le quattro PR non avevano review submission né thread inline. La head di #46 (`49b0c0d6907e149bc9027135b9e7f636aa74f883`) aveva GitHub Actions run #197 conclusa con successo. Gli esiti CI storici delle altre tranche non sostituiscono una nuova verifica delle rispettive head dopo l'integrazione delle dipendenze.
+Al controllo del 28 novembre 2026, le quattro PR non avevano review submission né thread inline. La CI #204 della PR #44 è fallita nello step manifest coverage; il log riporta che il benchmark crawling era presente nel checkout ma non indicizzato nel manifest della base usata dal merge ref. La correzione è stata aggiunta al branch #43; il nuovo esito CI non è ancora disponibile. La head di #46 (`49b0c0d6907e149bc9027135b9e7f636aa74f883`) aveva GitHub Actions run #197 conclusa con successo. Gli esiti CI storici delle altre tranche non sostituiscono una nuova verifica delle rispettive head dopo l'integrazione delle dipendenze.
 
 **Ordine di revisione/inserimento:** #43 → #44 → #45 → #46. Nessuna PR va integrata solo perché il CI è verde; non sono previsti merge automatici.
 
