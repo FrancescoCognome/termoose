@@ -145,7 +145,7 @@ class GitTransport:
                 "commit-tree", tree, "-p", task.commit, "-m", message,
             ).stdout.strip()
             ref = f"refs/heads/tab/claims/{task_id}"
-            pushed = self._git("push", self.remote, f"{commit}:{ref}", check=False)
+            pushed = self._git("push", f"--force-with-lease={ref}:", self.remote, f"{commit}:{ref}", check=False)
             remote = self._git("ls-remote", "--heads", self.remote, ref, check=False)
             if remote.returncode:
                 raise GitAdapterError("claim result uncertain; stop and inspect remote manually")
