@@ -226,3 +226,10 @@ Commit della tranche di hardening: 088b121, 2a05920, d7ffc9a, 5d03704, f40d89f (
 La run #222 (commit test `d7ffc9a`, merge ref della PR #46) ha superato repository validation e 102 test router, ma ha fallito 5 nuovi test Git adapter perché il clone sintetico `worker` non aveva `user.name`/`user.email` configurati prima di creare il commit fixture. La fixture è stata corretta nel commit `138ecf4`. Nel frattempo il metodo di push è stato ulteriormente irrobustito: verifica che HEAD coincida con il branch richiesto e pubblica/scansiona lo SHA esatto già verificato, evitando una risoluzione tardiva del ref locale.
 
 La run #222 non certifica la head corrente `138ecf4`: è un esito negativo su un commit precedente. Non è stata rilevata una nuova run associata alla head corrente al momento di questo addendum. La CI finale resta quindi da ottenere e verificare.
+### CI aggiornata — run #229
+
+GitHub Actions run #229 (`Repository validation`) ha concluso `success` sul commit `faaf4c3`. Tutti gli step sono verdi: repository validator, router regression tests e TAB worker tests. La suite TAB su quel commit comprende i nuovi test per ambiente allowlist e pubblicazione controllata; la run precedente #222 resta un fallimento storico dovuto alla fixture priva di identità Git.
+
+La head corrente `2a3a8bd` è successiva al commit verificato da #229 e aggiunge un test specifico per il rifiuto del protocollo remoto `ext::` e un aggiornamento documentale. Il codice di produzione in `git_adapter.py` è quello già validato da #229; il nuovo test aggiunto dopo #229 non è ancora incluso in una run CI. Non dichiarare quindi CI sulla head esatta.
+
+Ulteriori protezioni incluse nel codice validato: remote limitati a HTTPS/SSH/SCP o path locali assoluti per fixture; protocollo Git ext rifiutato; hook del repository disabilitati nei subprocess; scope.exclude validato come lista; SHA del branch fissato prima dei controlli e usato per diff, secret-pattern scan e push.
