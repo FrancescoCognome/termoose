@@ -254,3 +254,27 @@ L'assenza del percorso `$PREFIX/var/cache/apt/archives` significa che **quella d
 **Prossimo controllo read-only facoltativo:** se si vuole continuare la ricostruzione della provenienza, cercare soltanto nomi e metadati di eventuali archivi `.deb` o archivi community in percorsi già noti (senza scansioni indiscriminate dell'intero storage), e verificare la ricetta/hash pubblicati dal progetto che ha distribuito la build. Se non esistono artefatti verificabili, registrare la provenienza come non determinabile con le evidenze disponibili.
 
 Nessun aggiornamento, installazione, copia, rimozione, modifica di configurazione o invocazione di task Goose è stato eseguito o autorizzato.
+
+
+### Esito dell'ottavo preflight: individuazione del percorso APT effettivo (28 novembre 2026)
+
+L'utente ha fornito l'output di `apt-config dump`:
+
+```
+Dir::Cache "data/data/com.termux/cache/apt";
+Dir::Cache::archives "archives/";
+Dir::Cache::srcpkgcache "srcpkgcache.bin";
+Dir::Cache::pkgcache "pkgcache.bin";
+```
+
+Questo corregge l'ipotesi del controllo precedente: la cache APT non è configurata sotto `$PREFIX/var/cache/apt`, ma sotto il percorso Termux indicato dalla configurazione APT, normalmente risolto rispetto alla root dell'ambiente come `/data/data/com.termux/cache/apt`; la sottodirectory degli archivi è `archives/`. Il precedente errore di `find` riguardava quindi il percorso sbagliato e **non** dimostra che la cache APT effettiva sia assente.
+
+L'utente ha inoltre eseguito una ricerca sotto `$HOME`, limitata a profondità 4, per i nomi `goose*.deb` e `goose-termux-aarch64.tar.bz2`. Nell'output condiviso non compaiono risultati. Questo consente soltanto di dire che la ricerca così delimitata non ha mostrato corrispondenze; non esclude archivi in percorsi più profondi, fuori da `$HOME` o con nomi differenti.
+
+**Prossimo controllo read-only mirato:** interrogare il percorso ricavato da APT, senza creare directory né modificare file:
+
+```bash
+find /data/data/com.termux/cache/apt/archives -maxdepth 1 -type f -name 'goose*.deb' -print
+```
+
+Se il percorso esiste e restituisce un archivio, il passo successivo sarà esaminarne metadati e checksum del payload senza installarlo. Se non esiste, registrare il risultato limitatamente a quel percorso. Nessun aggiornamento, installazione, copia, rimozione o invocazione di Goose è stato eseguito o autorizzato.
