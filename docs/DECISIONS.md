@@ -26,6 +26,7 @@
 | D-018 | Repository Termoose come fonte del codice proprietario e monorepo modulare (dettagli nella sezione D-018) | Consolidata, 26-11-2026 |
 | D-019 | Rizzo-PII: microservizio Python separato; implementazione differita (dettagli nella sezione D-019) | Decisione tecnica utente; servizio standalone testato storicamente, router non integrato |
 | D-020 | Goose: renderer Markdown nativo in tempo reale, estetica ibrida (dettagli nella sezione D-020) | Design approvato dall'utente; non implementato |
+| D-021 | Termoose Agent Bridge: coordinamento Git-native ChatGPT ↔ Goose, autonomia supervised e pubblicazione via PR | Approvata per progettazione V1-A; worker non implementato |
 
 ## TermSearch come sottoprogetto
 
@@ -60,3 +61,11 @@ Ruoli definitivi di Spark-X, Bonsai e LFM2.5; attivazione d1-3B; stack RAG/wiki/
 ## Regola
 
 Ogni nuova decisione riporta data, motivazione, alternative, conseguenze, stato e documenti da aggiornare.
+
+## D-021 — Termoose Agent Bridge (TAB)
+
+Il 28 novembre 2026 l'utente ha approvato la progettazione di TAB con **autonomia supervised** e **pubblicazione tramite Pull Request**. Il repository Termoose funge da coda persistente e registro di task, stati e report tra ChatGPT e Goose su Termux. Goose e TermSearch mantengono repository e lifecycle separati.
+
+La V1 è suddivisa in tranche: specifica/contratti; worker locale offline; Git adapter; adapter Goose; eventuale deployment rehearsal. Il worker non può modificare la propria policy, fare merge o push su `main`, né effettuare modifiche runtime. Ogni task è input non attendibile e non costituisce un'autorizzazione. Claim ambigui, errori e stati incoerenti sono fail-closed; nessun takeover automatico di claim orfani.
+
+La prima tranche V1-A contiene design, protocollo, schema JSON e policy. Non introduce codice eseguibile, non installa servizi e non modifica Termux o Goose. Le fasi successive richiedono PR, test, revisione e autorizzazione distinta per qualunque attività sul dispositivo. Riferimento: [design TAB](TERMOOSE_AGENT_BRIDGE_DESIGN.md) e [protocollo](../coordination/PROTOCOL.md).
