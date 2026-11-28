@@ -130,6 +130,11 @@ class GitAdapterTests(unittest.TestCase):
         with self.assertRaises(GitAdapterError):
             GitTransport(self.worker2).claim("TAB-20261128-007","main",self.worker2/".tab-state")
 
+    def test_unsupported_remote_protocol_rejected(self):
+        run("git", "remote", "set-url", "origin", "ext::sh -c 'echo unsafe'", cwd=self.worker)
+        with self.assertRaises(GitAdapterError):
+            GitTransport(self.worker)
+
     def test_embedded_https_credentials_rejected(self):
         run("git","remote","set-url","origin","https://user:secret@example.invalid/repo.git",cwd=self.worker)
         with self.assertRaises(GitAdapterError):
