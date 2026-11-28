@@ -62,7 +62,7 @@
     "development/README.md",
     "TERMOOSE_AGENT_BRIDGE_DESIGN.md",
     "WEB_SEARCH_BENCHMARKS_2026-11.md",
-    "../coordination/worker/GIT_ADAPTER.md"
+    "TAB_GIT_ADAPTER_V1-C.md"
   ],
   "configuration": [
     "../config/models.yaml",
