@@ -66,6 +66,7 @@ Non si presume che PRoot, un wrapper di comandi o un gateway API, da soli, forni
 - Le integrazioni runtime avvengono una alla volta tramite adapter con contratti e test.
 - Ogni remediation è un task distinto dalla fase di audit.
 - V1-D (Goose adapter) resta bloccata dal gate di sicurezza; V1-E (deployment rehearsal) richiede piano, backup/rollback e autorizzazione separata.
+- I check CI verificano il repository e i test sintetici: **non** dimostrano i permessi effettivi di Goose su Android/Termux né sostituiscono le prove sul dispositivo.
 - Nessun merge, deployment, installazione o modifica al telefono deriva da questa decisione.
 
 Riferimenti: [design TAB](TERMOOSE_AGENT_BRIDGE_DESIGN.md), [gate sicurezza Goose](TAB_GOOSE_SECURITY_GATE.md), [registro decisioni](DECISIONS.md).
