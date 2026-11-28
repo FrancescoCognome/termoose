@@ -70,20 +70,20 @@ Inventario comunicato dall'utente, raccolto con comandi di sola lettura:
 | Goose CLI | `1.6.0`, in `/data/data/com.termux/files/usr/bin/goose` |
 | Git | `2.56.1` |
 | Python | `3.14.8` |
-| GitHub CLI (`gh`) | non installato |
+| GitHub CLI (`gh`) | `2.106.0`, installato dall'utente il 28 novembre 2026 |
 | `GOOSE_PATH_ROOT` | non configurato; Goose usa il profilo personale standard |
 
 Il dato più rilevante è la versione Goose: la release upstream `v1.6.0` risale a circa 14 mesi prima del rilevamento, mentre il repository upstream pubblica `v1.60.2` il 20 novembre 2026. Non si deve confondere `1.6.0` con `1.60.0`: sono versioni distinte. Prima di progettare l'adapter contro la CLI locale occorre quindi verificare le differenze di versione e pianificare un aggiornamento controllato. **Nessun aggiornamento è autorizzato o è stato eseguito.**
 
-GitHub CLI è disponibile come pacchetto della community Termux (`pkg install gh`). La sua installazione e l'autenticazione GitHub restano passaggi espliciti da eseguire sul dispositivo; non sono state eseguite. L'autenticazione dovrà usare il flusso interattivo di `gh auth login`, con permessi minimi, senza inserire token in task, file versionati o log.
+GitHub CLI è stato installato dall'utente tramite il pacchetto Termux (`gh 2.106.0`). L'autenticazione GitHub non è stata verificata in questo preflight: va controllata localmente con `gh auth status` e, se necessario, completata tramite il flusso interattivo `gh auth login`, con permessi minimi e senza inserire token in task, file versionati o log.
 
-Prima di abilitare V1-D occorre completare questo preflight:
+### Esito del secondo preflight (28 novembre 2026)\n\nL'utente ha eseguito `goose --help` e un'ispezione locale dei soli nomi delle estensioni e dei relativi flag. La CLI espone i sottocomandi `run`, `update`, `session`, `mcp` e `schedule`; questo conferma la presenza di un'interfaccia non interattiva (`run`), ma non ne documenta ancora in modo sufficiente il contratto né i limiti di sicurezza. Le estensioni rilevate sono `autovisualiser enabled=true` e `developer enabled=true`. Il comando di estrazione ha stampato due volte l'ultima voce per un difetto nel flush finale dello script `awk`; il duplicato non è evidenza di due istanze Developer.\n\n**Finding operativo:** Developer risulta abilitata nel profilo personale. In coerenza con il gate, non collegare task remoti a questo profilo e non invocare `goose run` da TAB. Occorre prima definire un profilo TAB separato e dimostrare i confini OS effettivi. Nessun comando Goose è stato eseguito per svolgere task e nessuna configurazione è stata modificata.\n\nPrima di abilitare V1-D occorre completare questo preflight:
 
 1. autorizzare e pianificare l'aggiornamento Goose, conservando una via di rollback e verificando compatibilità con provider, modello, estensioni e sessioni esistenti;
-2. raccogliere localmente, senza condividere valori segreti, l'elenco dei soli nomi delle estensioni e i rispettivi flag `enabled`;
+2. completato: raccolti localmente i nomi delle estensioni e i flag `enabled`, senza condividere valori di configurazione o segreti;
 3. verificare su una versione supportata la disponibilità e il comportamento effettivo di `GOOSE_PATH_ROOT`, dei filtri `available_tools` e delle opzioni per disabilitare le estensioni non necessarie;
 4. predisporre un profilo TAB separato senza copiare configurazione, sessioni o segreti personali;
-5. installare `gh` solo dopo approvazione e completare login interattivo con scope stretti;
+5. completato: `gh 2.106.0` installato dall'utente; resta da verificare lo stato di autenticazione e, se necessario, completare il login interattivo con scope stretti;
 6. eseguire test di dry-run e audit sintetici prima di collegare task remoti a Goose.
 
 Riferimenti upstream consultati:
