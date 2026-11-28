@@ -45,7 +45,7 @@ def _string_list(value, name, minimum=0, maximum=30, item_max=500):
 
 def _safe_relative_path(value, name):
     _bounded_string(value, name, 1, 240)
-    if value.startswith(("/", "\\\\")) or "\\\\" in value or chr(0) in value:
+    if value.startswith(("/", "\\")) or "\\" in value or chr(0) in value:
         raise TaskValidationError(f"{name} must be a safe repository-relative path")
     parts = value.rstrip("/").split("/")
     if not parts or any(part in {"", ".", ".."} for part in parts) or re.match(r"^[A-Za-z]:", value):
