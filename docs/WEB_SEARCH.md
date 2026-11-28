@@ -187,3 +187,54 @@ La conversazione TermSearch (14) documenta un audit del codice esistente e una p
 **[TESTATO LOCALMENTE NELLE CONVERSAZIONI]** Qwen3.5-0.8B su 8093, Q4_0, contesto 8192, GPU 99, reasoning attivo; endpoint health OK.  
 **[DECISO MA NON INTEGRATO]** d1 router, AILO e Obsessive come ruoli separati, Quick/Balanced/Deep, escalation, schema JSON 1.0.  
 **[DA FARE]** prima preservare e confrontare il checkout locale, poi integrare e testare Brave e Tavily nel setup TermSearch; successivamente implementare il routing multi-modello in modo incrementale dentro il repository esistente, con test e senza audit live del telefono in questa fase.
+
+
+## Crawling e scraping — requisiti e direzione architetturale (28 novembre 2026)
+
+Questa sezione registra i requisiti emersi per completare l'acquisizione delle pagine. È una direzione di progettazione e un perimetro di valutazione: **non** dichiara selezionati, installati o integrati i candidati elencati.
+
+### Priorità confermate
+
+1. **Local-first:** il percorso ordinario deve funzionare senza servizi cloud a pagamento.
+2. **Efficienza:** fetch e parsing leggeri sono il percorso predefinito; browser headless e crawling profondo si attivano soltanto quando il caso lo richiede.
+3. **Copertura completa:** pagine statiche, siti complessi e contenuti JavaScript devono essere coperti dallo stack. La copertura JavaScript è un requisito non negoziabile, ma non implica rendering browser per ogni URL.
+4. **Qualità e provenienza:** conservare URL canonico, titolo, metadati, contenuto estratto, timestamp, origine/provider e collegamento stabile al dossier evidenze.
+5. **Sicurezza:** SSRF/DNS rebinding, redirect, destinazioni private, limiti di byte/tempo/profondità/concorrenza, rate limit e policy di accesso devono essere controllati deterministicamente.
+6. **Modularità e manutenibilità:** componenti sostituibili tramite adapter; preferire progetti mantenuti, licenze compatibili e installazione riproducibile su Android ARM64/Termux senza root.
+7. **Cloud selettivo:** usare servizi remoti quando migliorano materialmente copertura o affidabilità, con quote, costi e trasferimento dati espliciti.
+
+### Architettura top-down adattiva
+
+Il sistema da progettare è una pipeline a livelli, non un singolo crawler monolitico:
+
+1. **Planner / policy:** valuta la richiesta e assegna un profilo operativo (fetch singolo, estrazione, rendering browser, crawl multi-pagina o servizio cloud).
+2. **Fetch HTTP leggero:** primo tentativo per HTML e risorse accessibili senza JavaScript.
+3. **Estrazione:** parsing, pulizia e normalizzazione del contenuto, preservando metadati e provenienza.
+4. **Escalation browser:** rendering headless solo se il fetch leggero produce una pagina vuota/incompleta, richiede JavaScript o non espone il contenuto utile.
+5. **Crawling controllato:** scoperta di link, sitemap e paginazione solo quando la richiesta richiede più pagine; limiti espliciti di dominio, profondità, numero di URL e budget.
+6. **Fallback cloud:** provider come Firecrawl per casi in cui i percorsi locali falliscono, sono troppo costosi in risorse o non raggiungono il contenuto.
+7. **Dossier e cache:** normalizzazione, deduplicazione senza perdere le provenienze multiple, cache e output strutturato consumabile da TermSearch.
+
+### Ruolo adattivo di d1
+
+**Direzione proposta da validare:** riutilizzare il Decision Engine d1 già previsto in TermSearch (d1-omni-600M primario, d1-3B fallback) per scegliere il livello minimo sufficiente della pipeline e per decidere eventuali escalation o stop.
+
+d1 può ricevere segnali compatti e non il contenuto integrale della pagina: tipo di richiesta, URL/host, esito HTTP, content-type, dimensione, segnali di contenuto vuoto o incompleto, presenza di indicatori JavaScript, numero di link candidati, errori e budget residuo. Può restituire un piano strutturato con azione, motivazione sintetica, limiti suggeriti e condizioni di escalation.
+
+Esempi di decisione: non avviare un browser per un articolo già estratto correttamente; passare al rendering se la risposta è solo uno shell HTML; avviare un crawl limitato se l'utente chiede una sezione o un intero sito; usare Firecrawl se il percorso locale non riesce e la policy consente l'egress.
+
+**Confine inderogabile:** d1 è un pianificatore, non un'autorità di sicurezza. Non può ampliare allowlist, superare limiti massimi, autorizzare host privati, disabilitare controlli SSRF/robots o decidere autonomamente l'invio di dati sensibili a servizi cloud. Il codice deterministico applica policy, tetti e validazione dello schema; output d1 invalido, timeout o bassa confidenza comportano fallback conservativo (fetch leggero o stop), non escalation permissiva. Il modello non deve ricevere segreti né contenuti non necessari.
+
+La proposta è coerente con le decisioni generali D-003 (d1 non è autorità di sicurezza), D-004 (routing gerarchico) e D-006 (budget adattivo). Non costituisce ancora una nuova integrazione d1 né autorizza l'attivazione dello shadow mode già menzionato sopra.
+
+### Candidati aggiunti al perimetro di valutazione
+
+- **Firecrawl API (piano gratuito dichiarato):** candidato cloud per Search/Scrape/Crawl/Map/Extract e fallback per pagine o siti difficili. Quote, rate limit, costo per pagina, trattamento dei dati e disponibilità effettiva dei singoli endpoint devono essere verificati al momento della selezione. Non è un componente adottato.
+- **[lightpanda-termux](https://github.com/cimon-bkr/lightpanda-termux):** progetto di packaging/avvio Termux da esaminare per verificare compatibilità reale ARM64, dipendenze, stabilità e uso come renderer browser on-demand. Non equivale a una decisione di adottare Lightpanda.
+- **[claw-termux-agent](https://github.com/apravint/claw-termux-agent):** progetto da ispezionare per eventuali componenti riutilizzabili di crawling, scraping o orchestrazione. Nessun riuso è ancora verificato.
+
+Questi candidati si aggiungono alle alternative da confrontare nel report (fra cui Exa, Tavily, Brave Search, Jina Reader, Scrapy, Crawlee, Crawl4AI, Playwright, parser HTML e strumenti di estrazione). La lista è un perimetro di ricerca, non una shortlist né una raccomandazione.
+
+### Stato e gate di selezione
+
+Prima di scegliere lo stack occorre: verificare sorgenti e manutenzione upstream; licenza; installabilità Termux/ARM64; consumo RAM/CPU/rete; copertura JS; qualità dell'estrazione; controlli di crawling; limiti e prezzi cloud; testare il comportamento con un corpus riproducibile. La selezione finale dovrà privilegiare il minor numero di componenti che copre i casi d'uso, con escalation misurabile e fallback espliciti.
