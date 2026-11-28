@@ -60,7 +60,7 @@
     "decisions/README.md",
     "deployment/README.md",
     "development/README.md",
-    "TERMOOSE_AGENT_BRIDGE_DESIGN.md",
+    "TERMOOSE_AGENT_BRIDGE_DESIGN.md"
   ],
   "configuration": [
     "../config/models.yaml",
