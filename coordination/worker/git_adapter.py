@@ -188,7 +188,7 @@ class GitTransport:
         for pattern in [*include, *exclude]:
             if (
                 not isinstance(pattern, str) or not pattern or len(pattern) > 240
-                or pattern.startswith(("/", "-", "\\\\")) or "\\\\" in pattern
+                or pattern.startswith(("/", "-", chr(92))) or chr(92) in pattern
                 or ".." in pattern.split("/")
             ):
                 raise GitAdapterError("invalid repository-relative scope pattern")
