@@ -30,6 +30,18 @@ Al controllo del 28 novembre 2026, le quattro PR non avevano review submission n
 
 **Ordine di revisione/inserimento:** #43 → #44 → #45 → #46. Nessuna PR va integrata solo perché il CI è verde; non sono previsti merge automatici.
 
+### Allineamento delle branch
+
+Il confronto GitHub tra le branch, dopo l'aggiornamento di #43, segnala divergenza in tutti e tre gli anelli successivi:
+
+| Confronto base → head | Head avanti | Base avanti | Stato |
+|---|---:|---:|---|
+| #43 → #44 | 18 commit | 5 commit | diverged |
+| #44 → #45 | 34 commit | 4 commit | diverged |
+| #45 → #46 | 34 commit | 3 commit | diverged |
+
+La PR #44 è stata rilevata `mergeable=false` dopo lo spostamento della base; non tentare il merge. Le branch stacked devono essere riallineate in ordine con merge commit non-forzati o con nuove branch sostitutive e review dei diff. Non usare force-push per “riparare” la catena. Il connettore GitHub disponibile in questa sessione non espone un'operazione sicura di rebase/update-branch per questa catena; il riallineamento richiede un checkout Git locale o un intervento GitHub esplicito.
+
 ## Esiti della prima revisione statica
 
 Questa è una prima passata sui diff e sui file principali, non una certificazione di sicurezza né una review esaustiva.
