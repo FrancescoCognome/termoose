@@ -118,7 +118,6 @@ Sono budget iniziali, non limiti rigidi.
 - Deep non ha un limite fisso: oltre il terzo tentativo continua se d1 ritiene utile proseguire, nel rispetto delle protezioni tecniche configurabili.
 
 ## Contratto JSON Qwen / AILO — versione 1.0
-
 Schema concordato:
 - schema_version: string;
 - direct_answer: object con text:string e source_ids:string[];
@@ -239,7 +238,6 @@ Questi candidati si aggiungono alle alternative da confrontare nel report (fra c
 Prima di scegliere lo stack occorre: verificare sorgenti e manutenzione upstream; licenza; installabilità Termux/ARM64; consumo RAM/CPU/rete; copertura JS; qualità dell'estrazione; controlli di crawling; limiti e prezzi cloud; testare il comportamento con un corpus riproducibile. La selezione finale dovrà privilegiare il minor numero di componenti che copre i casi d'uso, con escalation misurabile e fallback espliciti.
 
 
-
 ## Mappatura funzionale delle opzioni crawling/scraping — revisione (28 novembre 2026)
 
 Questa revisione sostituisce la mappatura precedente, che conteneva attribuzioni troppo generiche o non verificate. La prima classificazione è per aree funzionali; il punteggio successivo è una stima preliminare di idoneità a Termoose, non un benchmark né una prova di installazione sul telefono.
@@ -357,7 +355,6 @@ I punteggi non vanno sommati: diversi elementi sono livelli complementari e alcu
 3. **Trafilatura**: prova come estrattore locale da affiancare ai crawler e come percorso leggero per pagine statiche/feed/sitemap.
 4. **Lightpanda**: test isolato di compatibilità reale su Termux, memoria e siti di prova; nessuna adozione finché browser e launcher non superano test su dispositivo.
 5. **Crawlee**: valutare come alternativa Node-first se CRW/Spider richiedono troppa integrazione o serve controllo più fine del flusso.
-
 **Alternative specialistiche**
 - Scrapy, se emerge la necessità di un crawler Python con scheduler/pipeline complessi.
 - Crawl4AI, se la qualità di estrazione e la gestione delle pagine dinamiche valgono il costo operativo.
@@ -457,4 +454,77 @@ La shortlist locale da verificare si restringe a:
 Il percorso di base deve restare realizzabile con Node.js nativo (fetch/undici), parsing/estrazione leggeri e crawler HTTP. Il rendering JavaScript va trattato come capacità condizionale: prima si verifica se Lightpanda è davvero sostenibile; se non lo è, non si sostituisce automaticamente con Chromium sul telefono. In quel caso si documenta il limite del percorso locale e si valuta un fallback remoto esplicito, senza presentarlo come esecuzione locale.
 
 I punteggi preliminari precedenti restano utili solo come confronto funzionale. **Non prevalgono su questo gate**: ogni candidato escluso o non verificato non va proposto come componente adottabile finché non dimostra fattibilità sul dispositivo Termux reale.
+
+## Architettura gerarchica adattiva e registro completo dei componenti — chiarimento (28 novembre 2026)
+
+Il filtro di fattibilità locale non deve essere interpretato come una riduzione della valutazione ai soli candidati CRW, Spider e Trafilatura. **La lista completa dei candidati resta nel perimetro**: le opzioni leggere hanno un ruolo centrale e possono essere preferibili ai framework integrati. La scelta va fatta per capacità e livello operativo, non eleggendo un unico crawler che debba fare tutto.
+
+La complessità deve crescere in modo gerarchico e adattivo. d1 seleziona il livello minimo sufficiente in base alla richiesta, ai risultati osservati e al budget residuo. Un livello più complesso viene attivato soltanto quando il livello precedente non copre il caso o quando la richiesta lo esige esplicitamente.
+
+### Livelli operativi
+
+| Livello | Quando usarlo | Componenti candidati | Costo relativo |
+|---|---|---|---|
+| **L0 — Fetch essenziale** | URL singolo, pagina statica, controllo rapido | Node.js nativo `fetch`/undici; in alternativa Requests o HTTPX solo in un eventuale modulo Python | Minimo |
+| **L1 — Parsing ed estrazione** | HTML già disponibile; serve testo pulito, metadati o Markdown | Trafilatura; BeautifulSoup + regole mirate; parser HTML Node leggero; Jina Reader solo come servizio remoto opzionale per URL difficili | Basso |
+| **L2 — Discovery e crawl leggero** | Sitemap, feed, paginazione o poche pagine correlate | Trafilatura (feed/sitemap/focused crawling); markdown-crawler per casi semplici; Crawlee HTTP/Cheerio se serve queue, retry e orchestrazione Node; Spider HTTP-only o CRW standalone solo se i test ne giustificano l'installazione | Basso–medio |
+| **L3 — Crawl articolato** | Molte pagine, profondità, limiti, deduplica, ripresa e gestione errori | Spider o CRW standalone; Crawlee HTTP/Cheerio; Scrapy come alternativa Python specializzata | Medio, da misurare |
+| **L4 — JavaScript dinamico** | Shell HTML vuoto, contenuto caricato via JS, interazioni indispensabili | Lightpanda on-demand, soltanto se il launcher supera i test reali su Termux; eventuali servizi remoti di rendering come fallback | Alto; mai percorso predefinito |
+| **L5 — Fallback remoto** | I livelli locali falliscono o sono sproporzionati rispetto al valore della richiesta | Brave LLM Context, Exa, Tavily, Jina Reader, Firecrawl Cloud secondo il tipo di operazione e la policy | Rete, quota/costo e trasferimento dati |
+
+I livelli non sono una sequenza obbligatoria. Per esempio, una richiesta di ricerca generale può partire direttamente dall'aggregatore di search; un URL noto può iniziare da L0; una richiesta esplicita di intero sito può partire da L2/L3 con limiti predefiniti. L4 e L5 sono escalation, non dipendenze sempre attive.
+
+### Registro completo: mantenere le opzioni leggere
+
+- **Node.js fetch/undici:** prima scelta per il trasporto HTTP nel backend TermSearch già esistente; evita di introdurre un runtime Python solo per scaricare pagine.
+- **Requests:** opzione semplice per piccoli script Python o strumenti esistenti; non introdurla come servizio separato nel percorso Node.
+- **HTTPX:** alternativa Python quando servono async, HTTP/2 o pooling; non affiancare Requests senza un requisito distinto.
+- **BeautifulSoup:** parser DOM leggero e utile per selettori/regole custom; non sostituisce un estrattore editoriale.
+- **Trafilatura:** candidato leggero di prima fascia per download, estrazione del testo principale, metadati, feed/sitemap e crawling mirato; verificare le dipendenze Python su Termux.
+- **markdown-crawler:** resta nel registro come crawler ricorsivo minimale per siti semplici e output Markdown; non gestisce JavaScript e non va scartato solo perché meno completo. Usarlo se la semplicità è un vantaggio e i suoi limiti sono sufficienti.
+- **claw-termux-agent:** resta nel registro come codice/utility Termux da cui eventualmente riusare idee o funzioni semplici; non considerarlo motore di crawling completo né soluzione per JS.
+- **Crawlee HTTP/Cheerio:** opzione Node per aggiungere request queue, retry, concorrenza e discovery senza installare un browser; valutare se queste funzioni servono davvero rispetto a una piccola implementazione nativa.
+- **Scrapy:** alternativa HTTP-only matura quando il crawl richiede scheduler, middleware e pipeline articolate; il costo di un runtime Python separato va giustificato.
+- **Spider e CRW standalone:** motori locali più completi, da confrontare come livello L2/L3 e non da avviare per ogni URL. Restano condizionali alla compatibilità ARM64/Termux reale.
+- **Lightpanda:** unico esperimento locale individuato per il livello JS leggero, ma resta non verificato e facoltativo; non deve diventare prerequisito.
+- **Crawl4AI e Playwright:** conservati nel registro come riferimenti funzionali/alternative per ambienti più capienti, ma esclusi dal runtime ordinario sul telefono per il costo del browser e delle dipendenze.
+- **Firecrawl self-hosted:** conservato come opzione per server/VPS, escluso dall'installazione locale Termux per Docker e servizi multipli.
+- **Exa, Tavily, Brave LLM Context, Jina Reader e Firecrawl Cloud:** provider remoti, non componenti locali. Valutarli per singole capacità e solo quando l'escalation remota è autorizzata.
+
+### Politica di pianificazione d1
+
+d1 non deve scegliere il componente più potente in astratto, ma un piano minimale e progressivo. L'input dovrebbe contenere segnali sintetici: intento (URL singolo/sezione/sito/ricerca), numero di URL attesi, esito HTTP, content-type, dimensione, qualità/quantità del testo estratto, indicatori di shell JS, link e sitemap trovati, errori, tempo e budget residuo.
+
+Output previsto (contratto concettuale, non ancora implementato):
+- `level`: livello richiesto L0–L5;
+- `actions`: operazioni e adapter ammessi;
+- `limits`: timeout, byte massimi, URL massimi, profondità e concorrenza proposti;
+- `escalate_if`: condizioni osservabili che giustificano il passaggio successivo;
+- `stop_if`: condizioni di arresto o sufficienza;
+- `reason_code`: motivazione sintetica e machine-readable.
+
+Esempio di progressione:
+1. d1 sceglie L0 per un URL singolo.
+2. Il fetch restituisce HTML; L1 estrae titolo e testo.
+3. Se il testo è sufficiente, stop: nessun crawler o browser.
+4. Se la richiesta riguarda una sezione, L2 scopre e acquisisce le pagine pertinenti con budget limitato.
+5. Se l'HTML è solo uno shell JS e il contenuto è indispensabile, d1 può proporre L4; il runtime verifica che Lightpanda sia disponibile e entro il budget. Se non lo è, stop o fallback L5 secondo policy.
+6. L3 si usa per crawl estesi solo se profondità, numero di pagine e valore atteso lo giustificano.
+
+### Vincoli deterministici
+
+d1 è un planner, non una security boundary. Può proporre un livello e limiti inferiori ai massimi, ma non può:
+- allargare allowlist o autorizzare destinazioni private;
+- superare timeout, byte, profondità, URL, concorrenza o budget massimi fissati dal codice;
+- ignorare robots/policy o validazione SSRF e redirect;
+- avviare un browser o un servizio cloud non disponibile o non autorizzato;
+- inviare contenuti a provider remoti senza policy egress e consenso/configurazione applicabile.
+
+Se d1 non risponde, produce uno schema invalido o ha confidenza insufficiente, il sistema usa il fallback deterministico più conservativo. La scelta del livello è adattiva; i controlli di sicurezza e i limiti non lo sono.
+
+### Principio di selezione
+
+Non installare contemporaneamente tutti i candidati. Mantenere il registro e gli adapter concettuali, ma installare soltanto i componenti che dimostrano un vantaggio concreto. Preferire primitive native e strumenti leggeri ai framework quando coprono il caso. Il gate Termux esclude l'uso locale ordinario delle soluzioni pesanti, ma non cancella dal confronto i loro ruoli specialistici o remoti.
+
+Questa sezione chiarisce e prevale su ogni formulazione precedente che potesse far intendere che la shortlist locale sostituisse la valutazione dell'intero insieme di opzioni.
 
