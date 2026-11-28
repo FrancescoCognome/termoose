@@ -233,3 +233,8 @@ GitHub Actions run #229 (`Repository validation`) ha concluso `success` sul comm
 La head corrente `2a3a8bd` è successiva al commit verificato da #229 e aggiunge un test specifico per il rifiuto del protocollo remoto `ext::` e un aggiornamento documentale. Il codice di produzione in `git_adapter.py` è quello già validato da #229; il nuovo test aggiunto dopo #229 non è ancora incluso in una run CI. Non dichiarare quindi CI sulla head esatta.
 
 Ulteriori protezioni incluse nel codice validato: remote limitati a HTTPS/SSH/SCP o path locali assoluti per fixture; protocollo Git ext rifiutato; hook del repository disabilitati nei subprocess; scope.exclude validato come lista; SHA del branch fissato prima dei controlli e usato per diff, secret-pattern scan e push.
+### Verifica conclusiva CI sulla head corrente
+
+GitHub Actions run #231 (Repository validation) sul commit esatto 76d03f5 della head PR #46 ha concluso success. Tutti gli step sono verdi: repository validator, router regression tests e TAB worker tests. La suite TAB ha eseguito 28 test, tutti superati. Questo esito supersede le note precedenti che indicavano l'assenza di CI sulla head finale.
+
+Questo risultato certifica i test automatici del repository su GitHub Actions, non un test su Termux, non una certificazione di sicurezza e non chiude il gate Goose.
