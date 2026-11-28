@@ -92,6 +92,14 @@ class GitAdapterTests(unittest.TestCase):
         with self.assertRaises(GitAdapterError):
             GitTransport(self.worker).fetch_tasks("main")
 
+    def test_preexisting_ancestor_claim_ref_is_not_overwritten(self):
+        original = run("git","rev-parse","main",cwd=self.seed)
+        run("git","push","origin",f"{original}:refs/heads/tab/claims/TAB-20261128-007",cwd=self.seed)
+        with self.assertRaises(GitAdapterError):
+            GitTransport(self.worker).claim("TAB-20261128-007","main",self.worker/".tab-state")
+        current = run("git","ls-remote","--heads",str(self.remote),"refs/heads/tab/claims/TAB-20261128-007",cwd=self.worker)
+        self.assertTrue(current.startswith(original))
+
 
 if __name__ == "__main__":
     unittest.main()
