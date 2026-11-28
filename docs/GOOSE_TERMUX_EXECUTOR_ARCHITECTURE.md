@@ -296,3 +296,23 @@ La ricerca è stata eseguita sul percorso APT effettivo individuato nel prefligh
 Non ampliare automaticamente la ricerca a tutto lo storage e non scaricare o reinstallare pacchetti per ricostruire la provenienza. Un eventuale ulteriore controllo dovrà essere mirato a un artefatto o a una fonte di distribuzione identificata. Restano vietati aggiornamenti, reinstallazioni, copie, rimozioni e invocazioni Goose senza autorizzazione esplicita separata.
 
 Nessun intervento sul runtime Termux è stato eseguito o autorizzato.
+
+
+### Esito del decimo preflight: individuazione di due root Goose nella home (28 novembre 2026)
+
+L'utente ha fornito un inventario read-only di `$HOME/goose-local` e `$HOME/goose-xdg`, limitato a tipo, dimensione e percorso degli elementi fino a profondità 3. Non sono stati letti i contenuti dei file.
+
+| Percorso | Elementi osservati |
+|---|---|
+| `$HOME/goose-local` | directory `config/`, `config/custom_providers/` con `kai_router.json` (282 byte), `config/config.yaml` (554 byte), directory `data/` |
+| `$HOME/goose-xdg` | directory `goose/`, `goose/config.yaml` (554 byte), `goose/custom_providers/kai_router.json` (282 byte), `goose/secrets.yaml` (154 byte), `goose/history.txt` (839 byte) |
+
+Le due strutture sono compatibili con due root/configurazioni Goose distinte: una con layout `config/` e `data/`, l'altra con un albero `goose/` che include configurazione, provider personalizzato, secrets e history. La sola struttura non dimostra quale variabile d'ambiente o versione della CLI abbia creato o utilizzato ciascuna directory, né se siano profili attivi, copie o residui storici. Le dimensioni identiche dei due `config.yaml` e dei due `kai_router.json` non dimostrano che i contenuti siano uguali.
+
+Le directory risultano modificate rispettivamente il 18 novembre 2026 alle 20:58 e alle 21:20, secondo il listing condiviso. Questi timestamp sono metadati filesystem e non stabiliscono la data di installazione o la provenienza del binario.
+
+**Protezione dei dati:** `goose-xdg/goose/secrets.yaml` è potenzialmente sensibile; non leggerlo, stamparlo, copiarlo o inserirlo nel repository. La stessa cautela vale per i contenuti dei file di configurazione, provider e history, che non sono necessari per l'inventario corrente.
+
+**Prossimo controllo read-only proposto:** verificare soltanto i metadati dei percorsi (variabili `GOOSE_PATH_ROOT`, `XDG_CONFIG_HOME`, `XDG_DATA_HOME` e `XDG_STATE_HOME` limitatamente ai valori dei percorsi, senza dump dell'ambiente completo) e l'eventuale presenza di eseguibili sotto queste due root. Non eseguire i binari trovati e non leggere i file di configurazione o secrets. Lo scopo è capire se queste directory siano state predisposte come profili separati e se contengano artefatti utili alla ricostruzione, senza alterare lo stato attuale.
+
+Nessun file locale è stato modificato e nessuna operazione Goose è stata eseguita o autorizzata.
