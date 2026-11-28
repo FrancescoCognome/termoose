@@ -191,3 +191,40 @@ La cronologia della conversazione allegata (`Kai + Goose - Parte 1.md`) aggiunge
 - Non condividere `~/.config/goose/config.yaml`, file di credenziali, chiavi API o token.
 - Prossimo passo: confronto read-only dei metadati e degli hash di entrambi i percorsi, se `~/.local/bin/goose` esiste, e verifica dell'hash del payload del pacchetto Termux installato (se la cache .deb è disponibile). Verificare anche l'identità della build community tramite release/tag e checksum pubblicato, se presente.
 - Nessun aggiornamento o intervento runtime è stato eseguito o autorizzato.
+
+
+### Esito del sesto preflight: percorsi multipli e identificazione storica della build (28 novembre 2026)
+
+L'utente ha fornito ulteriori verifiche read-only sullo stato corrente:
+
+| Controllo | Risultato |
+|---|---|
+| `command -v goose` | `/data/data/com.termux/files/usr/bin/goose` |
+| `ls -l $PREFIX/bin/goose` | file regolare, 96.862.592 byte, timestamp filesystem `Aug 28 2025`, permessi `-rwx------` |
+| `file $PREFIX/bin/goose` | ELF 64-bit PIE, AArch64, dinamicamente collegato, interpreter Android `/system/bin/linker64`, Android 24, NDK r28c |
+| SHA-256 | `fe0576cdeca1168a5cebb49b2b11d0c3fe5e18a6b78afba8b82aae64def9ec27` |
+| `$HOME/.local/bin/goose` | al momento del controllo non esiste |
+| glob cache `.deb` | il comando `ls .../goose*.deb` non ha prodotto un inventario: zsh ha interrotto l'espansione con `no matches found`; non concludere ancora che la cache sia vuota |
+
+La cronologia completa in `Kai + Goose - Parte 1.md` consente di precisare la ricostruzione precedente e correggere una sua ambiguità:
+
+- In una fase successiva ai tentativi con la build community, l'utente ha effettivamente verificato `which goose` in `$HOME/.local/bin/goose` e `goose --version` = `1.56.0`.
+- Nella stessa fase `which -a goose` ha mostrato **due eseguibili contemporaneamente**: prima `$HOME/.local/bin/goose`, poi `$PREFIX/bin/goose`.
+- Il file in `$HOME/.local/bin/goose`, allora effettivamente eseguito, era ELF AArch64 **statically linked** con BuildID SHA-1 `13bc58959f89436259c16c0bf7238c74e1ac5a38`. La conversazione lo collegava alla build community scaricata per Termux; l'identità esatta del payload non è però certificata da checksum upstream.
+- Il file in `$PREFIX/bin/goose` è il secondo eseguibile, distinto. Al controllo attuale è dinamico e ha dimensione/hash/timestamp riportati nella tabella. Non è stato fornito un suo `--version` diretto in questa sessione.
+- L'utente ha successivamente segnalato che il binario statico in `~/.local/bin` causava problemi di risoluzione DNS su Termux; il suggerimento fu di preferire il binario dinamico in `$PREFIX/bin`. Il successivo stato corrente conferma che `~/.local/bin/goose` non è più presente e che la shell risolve il percorso dinamico in `$PREFIX/bin/goose`.
+
+Questi elementi rendono la sequenza più probabile: l'installer ufficiale aveva creato inizialmente una copia in `~/.local/bin`; in una fase successiva coesisteva una build statica community in quel percorso e un secondo binario dinamico in `$PREFIX/bin`; oggi la copia in `~/.local/bin` non esiste più. La provenienza del binario dinamico resta da stabilire. Il timestamp del filesystem (28 agosto 2025) non è una prova affidabile della data di installazione o della release sorgente.
+
+**Interpretazione:** il precedente resoconto che descriveva solo tentativi falliti di estrazione in `$TMPDIR` era incompleto: non aveva incorporato il successivo riscontro esplicito di Goose `1.56.0` in `~/.local/bin` e la presenza simultanea dei due percorsi. Ora sappiamo che la build statica in `~/.local/bin` è stata effettivamente eseguita in una fase storica, ma non possiamo attribuirle il file dinamico attuale in `$PREFIX/bin`. Il fallimento MD5 di `dpkg -V` continua a dimostrare che quest'ultimo non corrisponde al checksum atteso dal pacchetto Termux installato.
+
+**Prossimi controlli read-only, senza alterare file:**
+
+1. Per evitare il glob non compatibile con zsh, usare:
+   ```bash
+   find "$PREFIX/var/cache/apt/archives" -maxdepth 1 -type f -name 'goose*.deb' -print
+   ```
+2. Acquisire metadati/hash del binario corrente e dell'eventuale archivio community ancora presente, senza eseguirlo o sostituirlo.
+3. Se esiste il pacchetto `.deb`, ispezionarne soltanto metadati e checksum del payload (estrazione in directory temporanea solo dopo aver verificato spazio/percorso e senza installare).
+4. Verificare release/tag e checksum pubblicati dal progetto community per confrontare la build statica storica; non assumere che coincida con il binario dinamico corrente.
+5. Evitare ancora `pkg upgrade`, aggiornamenti del pacchetto `goose`, `goose update`, reinstallazioni, copie o rimozioni. Nessuna modifica runtime è stata autorizzata o eseguita.
