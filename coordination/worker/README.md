@@ -15,7 +15,7 @@ Dalla root del repository:
     python -m coordination.worker.cli validate coordination/templates/task-template.json
     python -m unittest discover -s tests/coordination -p 'test_*.py' -v
 
-La CLI dichiara esplicitamente execution=not-performed, network=not-used e goose=not-invoked. Un lock già presente blocca l'acquisizione; non tentare di cancellarlo automaticamente.
+La CLI dichiara esplicitamente execution=not-performed, network=not-used e goose=not-invoked. La suite viene eseguita anche dal workflow GitHub Actions di validazione. Un lock già presente blocca l'acquisizione; non tentare di cancellarlo automaticamente.
 
 ## Gate successivi
 
