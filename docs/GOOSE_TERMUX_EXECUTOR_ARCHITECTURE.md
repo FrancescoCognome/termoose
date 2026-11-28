@@ -67,7 +67,7 @@ Inventario comunicato dall'utente, raccolto con comandi di sola lettura:
 
 | Componente | Rilevamento |
 |---|---|
-| Goose CLI | versione upstream da riconfermare; il precedente rilevamento riportava `1.6.0`. Il pacchetto Termux proprietario del binario risulta ora `goose 3.29.0-1` (versione pacchetto, non automaticamente equivalente alla versione CLI upstream) |
+| Goose CLI | `goose --version` restituisce `1.6.0`; l'associazione dpkg del percorso al pacchetto `goose` è in conflitto con i metadati del pacchetto Termux `pressly/goose` (tool per migrazioni DB). Provenienza effettiva del file non ancora dimostrata |
 | Git | `2.56.1` |
 | Python | `3.14.8` |
 | GitHub CLI (`gh`) | `2.106.0`, installato dall'utente il 28 novembre 2026 |
@@ -93,7 +93,7 @@ L'utente ha eseguito un controllo locale di sola lettura sul binario Goose:
 | Versione pacchetto disponibile | `3.30.2` |
 | `GOOSE_PATH_ROOT` | non configurato |
 
-Il binario è quindi gestito dal package manager Termux. Il numero `3.29.0-1` identifica la versione del pacchetto installato e **non va interpretato senza verifica come versione upstream della Goose CLI**. Il precedente dato `1.6.0` riportato nel preflight resta da riconciliare con l'output di `goose --version` e con i metadati del pacchetto; non è corretto dedurre una corrispondenza tra le due numerazioni.
+Il controllo successivo ha mostrato che `goose --version` restituisce `1.6.0`. `dpkg -S` associa il percorso al pacchetto Termux `goose`, ma questa sola associazione **non dimostra che i byte attualmente presenti siano quelli installati dal pacchetto**. La metadata APT identifica infatti il pacchetto `goose` come `pressly/goose` (Homepage `https://pressly.github.io/goose`), cioè il tool di migrazione database, non Goose AI di Block. Il numero CLI `1.6.0` e il pacchetto Termux `3.29.0-1`/candidato `3.30.2` appartengono quindi a identificatori/versionamenti non riconciliati e potenzialmente a software differenti. È possibile che il binario sia stato sovrascritto dopo l'installazione del pacchetto, ma questa è un'ipotesi da verificare, non un fatto accertato.
 
 `goose update --help` documenta un updater interno della CLI, con opzione stabile predefinita e opzione canary. Questo meccanismo è distinto dall'aggiornamento del pacchetto Termux tramite `pkg`. L'esistenza di un pacchetto aggiornabile a `3.30.2` non dimostra che tale aggiornamento sia compatibile con il profilo, le estensioni, il provider o le sessioni locali.
 
@@ -132,3 +132,31 @@ Riferimenti upstream consultati:
 - Nessun merge, deployment, installazione o modifica al telefono deriva da questa decisione.
 
 Riferimenti: [design TAB](TERMOOSE_AGENT_BRIDGE_DESIGN.md), [gate sicurezza Goose](TAB_GOOSE_SECURITY_GATE.md), [registro decisioni](DECISIONS.md).
+
+
+### Esito del quarto preflight: collisione del nome pacchetto/binario (28 novembre 2026)
+
+L'utente ha completato i controlli read-only seguenti:
+
+| Comando | Risultato |
+|---|---|
+| `goose --version` | `1.6.0` |
+| `apt show goose` | `Package: goose`; `Version: 3.30.2`; `Maintainer: @termux`; `Homepage: https://pressly.github.io/goose`; sorgente APT `https://termux.danyael.xyz/termux/termux-main`, suite `stable/main aarch64` |
+| `pkg list-installed` (controllo precedente, stesso preflight) | `goose 3.29.0-1` installato, aggiornabile a `3.30.2` |
+| `dpkg -S /data/data/com.termux/files/usr/bin/goose` | associa il percorso al pacchetto `goose` |
+
+La versione riportata da `apt show` è la versione candidata disponibile nel repository, non la versione installata: la versione installata resta `3.29.0-1` secondo `pkg list-installed`. La Homepage identifica il pacchetto Termux come **Pressly Goose**, un tool di migrazione database, distinto da **Goose AI** (agente di Block). Il comando `goose --version` restituisce invece `1.6.0`.
+
+**Conclusione provvisoria:** esiste una collisione o incongruenza tra il nome del pacchetto Termux e il binario attualmente risolto dalla shell. `dpkg -S` indica solo quale pacchetto dichiara di possedere il path; non verifica che il file presente corrisponda al payload installato. Il formato ELF Android e l'hash SHA-256 già raccolti identificano il file corrente, ma da soli non ne provano la provenienza. Una possibile sovrascrittura manuale del binario è da verificare.
+
+**Divieto precauzionale:** non eseguire `pkg upgrade`, `apt install --only-upgrade goose`, `goose update` o reinstallazioni finché la discrepanza non è chiarita. L'upgrade del pacchetto Pressly potrebbe sostituire il binario Goose AI, se il percorso è stato sovrascritto; l'updater interno potrebbe invece agire sul binario AI. Non assumere che i due meccanismi siano intercambiabili.
+
+Prossimo controllo locale, sempre read-only: verificare l'integrità rispetto al database dpkg e il contenuto dichiarato dal pacchetto, senza mostrare configurazioni o segreti:
+- `dpkg -V goose`
+- `dpkg -s goose`
+- `dpkg -L goose | grep -E '/bin/goose$'`
+- `apt-cache policy goose`
+
+In seguito confrontare l'hash del file con il payload del pacchetto installato (se disponibile localmente) e con la ricetta/sorgente del repository Termux. Solo dopo si potrà stabilire se il binario Goose AI è stato installato manualmente in un path appartenente a un altro pacchetto, se il pacchetto Termux è stato modificato o se esiste un'altra spiegazione.
+
+Nessun aggiornamento o modifica runtime è stato eseguito o autorizzato.
