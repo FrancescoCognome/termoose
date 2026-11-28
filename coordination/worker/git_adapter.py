@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
-from .core import TaskValidationError, WorkerLock, validate_task
+from .core import TaskValidationError, WorkerLock, _no_duplicate_pairs, validate_task
 
 TASK_RE = re.compile(r"^TAB-[0-9]{8}-[0-9]{3}$")
 BRANCH_RE = re.compile(r"^(?:agent/goose|tab/claims)/TAB-[0-9]{8}-[0-9]{3}$")
@@ -51,6 +51,21 @@ class GitTransport:
         if not url or "\n" in url:
             raise GitAdapterError("invalid remote URL")
 
+    def _git_bytes(self, *args: str) -> bytes:
+        env = os.environ.copy()
+        env["GIT_TERMINAL_PROMPT"] = "0"
+        env["GIT_OPTIONAL_LOCKS"] = "0"
+        try:
+            result = subprocess.run(
+                ["git", "-C", str(self.repo), *args], stdin=subprocess.DEVNULL,
+                capture_output=True, timeout=self.timeout, env=env, check=False,
+            )
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            raise GitAdapterError("git object read unavailable or timed out") from exc
+        if result.returncode:
+            raise GitAdapterError("git object read failed")
+        return result.stdout
+
     def _git(self, *args: str, check: bool = True) -> subprocess.CompletedProcess[str]:
         env = os.environ.copy()
         env["GIT_TERMINAL_PROMPT"] = "0"
@@ -89,12 +104,12 @@ class GitTransport:
         for path in names:
             if not path.startswith("coordination/inbox/") or not path.endswith(".json"):
                 continue
-            raw = self._git("show", f"FETCH_HEAD:{path}").stdout
+            encoded = self._git_bytes("show", f"FETCH_HEAD:{path}")
             try:
-                encoded = raw.encode("utf-8")
                 if len(encoded) > 65536:
                     raise TaskValidationError("task exceeds 64 KiB local policy limit")
-                task = json.loads(raw)
+                raw = encoded.decode("utf-8", errors="strict")
+                task = json.loads(raw, object_pairs_hook=_no_duplicate_pairs)
                 validate_task(task)
             except (UnicodeError, json.JSONDecodeError, TaskValidationError) as exc:
                 raise GitAdapterError(f"invalid task in inbox: {Path(path).name}") from exc
@@ -135,6 +150,8 @@ class GitTransport:
                 raise GitAdapterError("claim result uncertain; stop and inspect remote manually")
             remote_sha = remote.stdout.split()[0] if remote.stdout.split() else ""
             if remote_sha != commit:
+                if not remote_sha and pushed.returncode:
+                    raise GitAdapterError("claim push failed and no remote claim is visible; inspect transport before retrying")
                 raise GitAdapterError("task already claimed by another worker; no takeover attempted")
             return commit
 
