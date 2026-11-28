@@ -60,7 +60,8 @@
     "decisions/README.md",
     "deployment/README.md",
     "development/README.md",
-    "TERMOOSE_AGENT_BRIDGE_DESIGN.md"
+    "TERMOOSE_AGENT_BRIDGE_DESIGN.md",
+    "WEB_SEARCH_BENCHMARKS_2026-11.md"
   ],
   "configuration": [
     "../config/models.yaml",
