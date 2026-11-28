@@ -40,7 +40,32 @@ Il confronto GitHub tra le branch, dopo l'aggiornamento di #43, segnala divergen
 | #44 → #45 | 34 commit | 4 commit | diverged |
 | #45 → #46 | 34 commit | 3 commit | diverged |
 
-La PR #44 è stata rilevata `mergeable=false` dopo lo spostamento della base; non tentare il merge. Le branch stacked devono essere riallineate in ordine con merge commit non-forzati o con nuove branch sostitutive e review dei diff. Non usare force-push per “riparare” la catena. Il connettore GitHub disponibile in questa sessione non espone un'operazione sicura di rebase/update-branch per questa catena; il riallineamento richiede un checkout Git locale o un intervento GitHub esplicito.
+La PR #44 è stata rilevata `mergeable=false` dopo lo spostamento della base; non tentare il merge. Le branch stacked devono essere riallineate in ordine con merge commit non-forzati o con nuove branch sostitutive e review dei diff. Non usare force-push per “riparare” la catena. Il connettore GitHub disponibile in questa sessione non espone un'operazione sicura di rebase/update-branch per questa catena; il riallineamento richiede un checkout Git locale o un intervento GitHub esplicito. Con checkout pulito, la sequenza non-forzata è:
+
+```bash
+git fetch origin --prune
+
+git switch feature/tab-v1b-offline-worker
+git merge --no-ff origin/feature/termose-agent-bridge-v1
+python scripts/validate_repo.py
+python -m unittest discover -s tests/coordination -p 'test_*.py' -v
+git push origin feature/tab-v1b-offline-worker
+
+git fetch origin --prune
+git switch feature/tab-v1c-git-adapter
+git merge --no-ff origin/feature/tab-v1b-offline-worker
+python scripts/validate_repo.py
+python -m unittest discover -s tests/coordination -p 'test_*.py' -v
+git push origin feature/tab-v1c-git-adapter
+
+git fetch origin --prune
+git switch docs/goose-termux-executor-architecture
+git merge --no-ff origin/feature/tab-v1c-git-adapter
+python scripts/validate_repo.py
+git push origin docs/goose-termux-executor-architecture
+```
+
+Se una merge produce conflitti, fermarsi, risolverli e rieseguire tutti i test prima del push. Non usare `git push --force` o `--force-with-lease`. Se una branch locale non esiste, crearla tracciando il corrispondente `origin/<branch>`; non lavorare con modifiche locali non committate.
 
 ## Esiti della prima revisione statica
 
