@@ -66,6 +66,21 @@ class GitTransport:
             raise GitAdapterError("git object read failed")
         return result.stdout
 
+    def _git_bytes(self, *args: str) -> bytes:
+        env = os.environ.copy()
+        env["GIT_TERMINAL_PROMPT"] = "0"
+        env["GIT_OPTIONAL_LOCKS"] = "0"
+        try:
+            result = subprocess.run(
+                ["git", "-C", str(self.repo), *args], stdin=subprocess.DEVNULL,
+                capture_output=True, timeout=self.timeout, env=env, check=False,
+            )
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            raise GitAdapterError("git object read unavailable or timed out") from exc
+        if result.returncode:
+            raise GitAdapterError("git object read failed")
+        return result.stdout
+
     def _git(self, *args: str, check: bool = True) -> subprocess.CompletedProcess[str]:
         env = os.environ.copy()
         env["GIT_TERMINAL_PROMPT"] = "0"
