@@ -69,16 +69,29 @@ class GitTransport:
         self._git("rev-parse", "--is-inside-work-tree")
         url = self._git("remote", "get-url", remote).stdout.strip()
         parsed = urlsplit(url)
-        if parsed.scheme in {"http", "https"} and (parsed.username or parsed.password):
-            raise GitAdapterError("remote URL contains embedded credentials; configure a credential helper")
-        if not url or "\n" in url:
+        if not url or chr(10) in url:
             raise GitAdapterError("invalid remote URL")
+        if parsed.scheme in {"http", "https"}:
+            if not parsed.hostname or parsed.username or parsed.password:
+                raise GitAdapterError("invalid HTTPS remote; embedded credentials are forbidden")
+        elif parsed.scheme == "ssh":
+            if not parsed.hostname or parsed.username is None:
+                raise GitAdapterError("invalid SSH remote")
+        elif parsed.scheme == "file":
+            if not Path(parsed.path).is_absolute():
+                raise GitAdapterError("file remote must use an absolute path")
+        elif parsed.scheme:
+            raise GitAdapterError("unsupported Git remote protocol")
+        elif not Path(url).is_absolute() and not re.fullmatch(
+            r"(?:[A-Za-z0-9._-]+@)?[A-Za-z0-9.-]+:[A-Za-z0-9._/-]+", url
+        ):
+            raise GitAdapterError("unsupported Git remote URL form")
 
     def _git_bytes(self, *args: str) -> bytes:
         env = _controlled_env()
         try:
             result = subprocess.run(
-                ["git", "-C", str(self.repo), *args], stdin=subprocess.DEVNULL,
+                ["git", "-c", "core.hooksPath=/dev/null", "-c", "protocol.ext.allow=never", "-C", str(self.repo), *args], stdin=subprocess.DEVNULL,
                 capture_output=True, timeout=self.timeout, env=env, check=False,
             )
         except (OSError, subprocess.TimeoutExpired) as exc:
@@ -91,7 +104,7 @@ class GitTransport:
         env = _controlled_env()
         try:
             result = subprocess.run(
-                ["git", "-C", str(self.repo), *args],
+                ["git", "-c", "core.hooksPath=/dev/null", "-c", "protocol.ext.allow=never", "-C", str(self.repo), *args],
                 stdin=subprocess.DEVNULL,
                 capture_output=True,
                 text=True,
@@ -184,6 +197,8 @@ class GitTransport:
             raise GitAdapterError("expected base must be a full commit SHA")
         if not isinstance(include, list) or not include:
             raise GitAdapterError("a non-empty local scope.include is required")
+        if exclude is not None and not isinstance(exclude, list):
+            raise GitAdapterError("scope.exclude must be a list")
         exclude = [] if exclude is None else exclude
         for pattern in [*include, *exclude]:
             if (
