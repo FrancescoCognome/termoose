@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
+    branches: [main, 'feature/termose-agent-bridge-v1']
   workflow_dispatch:
 
 permissions:
