@@ -343,3 +343,36 @@ Questo corregge e precisa l'ipotesi del preflight precedente: non è corretto at
 **Prossimo controllo read-only:** verificare la risoluzione della shell per `goose` (`type -a goose`, `command -V goose`) e acquisire l'output non sensibile di `goose info` eseguito direttamente, senza avviare `goose session`. Se necessario, controllare soltanto alias/funzioni e script che precedono il binario nel `PATH`; non leggere configurazioni, `secrets.yaml`, history o log. Lo scopo è identificare il meccanismo che l'utente associa a `goose-local` senza avviare una sessione o modificare lo stato.
 
 Nessun wrapper, alias, profilo, file locale o servizio è stato modificato; nessun processo Goose è stato avviato.
+
+
+### Esito del tredicesimo preflight: risoluzione CLI e profili effettivi (28 novembre 2026)
+
+L'utente ha verificato la risoluzione del comando e interrogato **goose info** direttamente dalla shell, senza avviare una sessione:
+
+| Controllo | Risultato |
+|---|---|
+| **type -a goose** | un solo risultato: **/data/data/com.termux/files/usr/bin/goose** |
+| **command -V goose** | **goose** risolve allo stesso binario in **$PREFIX/bin** |
+| **goose info** — versione | **1.6.0** |
+| **goose info** — config | **$HOME/.config/goose/config.yaml** |
+| **goose info** — sessions | **$HOME/.local/share/goose/sessions** |
+| **goose info** — logs | **$HOME/.local/state/goose/logs** |
+
+L'output dimostra che l'invocazione diretta della CLI, nell'ambiente interattivo corrente, usa il percorso di configurazione predefinito **$HOME/.config/goose/config.yaml**. Non dimostra che **$HOME/goose-local** sia attivo: nessun wrapper o variabile osservata finora seleziona quella directory, e il precedente tentativo con **GOOSE_PATH_ROOT** non aveva modificato il percorso mostrato da **goose info**.
+
+Per il comando **kai**, invece, la catena è dimostrata dagli script condivisi: alias **kai** → **kai.sh** → **goose-auto.sh** → **exec goose**, con **XDG_CONFIG_HOME="$HOME/goose-xdg"** e provider **kai_router**. Di conseguenza il profilo Kai usa **$HOME/goose-xdg/goose/** (incluso il suo **config.yaml** e il file **secrets.yaml**, che resta fuori dalla documentazione e non va condiviso).
+
+La descrizione iniziale dell'utente — secondo cui un profilo si attiva con **goose session** e l'altro con **kai** — va quindi precisata: l'output di **goose info** è stato acquisito senza variabili XDG e mostra **$HOME/.config/goose**, non **$HOME/goose-local**. È possibile che **goose-local** sia una root storica, un profilo predisposto ma non selezionato dal comando diretto, oppure venga selezionato da un meccanismo non ancora individuato. Non scegliere tra queste ipotesi senza ulteriori evidenze.
+
+**Mappa attualmente supportata:**
+
+- **goose** diretto (e quindi **goose session** se invocato direttamente senza wrapper): profilo predefinito **$HOME/.config/goose**.
+- **kai**: profilo XDG **$HOME/goose-xdg/goose**, con provider **kai_router**.
+- **goose-local.sh**: nel contenuto condiviso imposta anch'esso **XDG_CONFIG_HOME="$HOME/goose-xdg"**; non seleziona la directory **$HOME/goose-local**.
+- **$HOME/goose-local**: presenza e struttura confermate, ma utilizzo attuale non dimostrato.
+
+Le variabili Goose/XDG risultavano vuote nella shell interattiva; ciò è coerente con il wrapper Kai, che le imposta inline soltanto per il processo avviato. La ricerca di eseguibili sotto **goose-local** e **goose-xdg** non aveva restituito file eseguibili. Non sono stati letti i contenuti di configurazioni, provider, secrets o history.
+
+**Prossimo controllo facoltativo, solo se si vuole identificare l'origine di goose-local:** cercare nei soli script di avvio e nei file di configurazione della shell riferimenti letterali a **goose-local** o **GOOSE_PATH_ROOT**, senza stampare configurazioni Goose, segreti o history. Non è necessario per usare o documentare i due percorsi già verificati.
+
+Nessun file locale, wrapper, profilo, servizio o processo è stato modificato; non è stata avviata una sessione Goose.
