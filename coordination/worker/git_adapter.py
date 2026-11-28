@@ -137,7 +137,7 @@ class GitTransport:
     def claim(self, task_id: str, task_ref: str = "main", state_dir: str | Path | None = None) -> str:
         if not TASK_RE.fullmatch(task_id):
             raise GitAdapterError("invalid task ID")
-        lock_path = Path(state_dir or self.repo / ".tab-state") / "worker.lock"
+        lock_path = Path(state_dir or self.repo / ".git") / "tab-worker.lock"
         with WorkerLock(lock_path, f"claim:{task_id}"):
             matches = [item for item in self.fetch_tasks(task_ref) if item.task["task_id"] == task_id]
             if len(matches) != 1:
