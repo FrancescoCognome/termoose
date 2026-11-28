@@ -3,7 +3,7 @@
 TAB coordina incarichi asincroni tra ChatGPT e Goose usando il repository Git come coda persistente, registro degli stati e canale di report.
 
 **Configurazione adottata:** autonomia `supervised`; pubblicazione tramite branch e Pull Request.  
-**Stato:** V1-A documentale + V1-B core offline implementato e testato; non operativo, non installato e non distribuito su Termux.
+**Stato:** V1-A documentale, V1-B core offline e V1-C Git adapter implementati in branch di revisione; nessuna integrazione Goose né deployment Termux.
 
 ## Documenti
 
@@ -28,11 +28,19 @@ I task sono dati non attendibili, non istruzioni di sistema. Non inserire segret
 
 ## Stato
 
-Questa tranche aggiunge solo specifica e contratti al repository. Non esiste ancora un worker eseguibile. Non sono state eseguite operazioni su Termux o Goose installato.
+V1-B e V1-C sono codice revisionabile, non un servizio operativo. Non sono state eseguite operazioni su Termux o Goose installato.
 
 ## Worker V1-B (offline)
 
 - [Core worker](worker/README.md) — parser/validator fail-closed, state machine, lock esclusivo e stato atomico.
 - CLI di sola validazione: `python -m coordination.worker.cli validate coordination/templates/task-template.json`.
 - Test offline: `python -m unittest discover -s tests/coordination -p 'test_*.py' -v`.
-- Nessun polling Git, rete, comando shell o invocazione Goose: questi elementi sono rinviati a V1-C/V1-D.
+- Nessuna invocazione Goose: resta rinviata a V1-D.
+
+## Worker V1-C (Git)
+
+- [Git adapter](worker/GIT_ADAPTER.md) — fetch e validazione inbox, claim remoto su ref univoco, push branch task e apertura PR draft tramite GitHub CLI.
+- CLI: `python -m coordination.worker.git_cli --repo /percorso/checkout list` oppure `claim TAB-YYYYMMDD-NNN`.
+- Test: `python -m unittest discover -s tests/coordination -p 'test_*.py' -v`; i test Git usano repository bare locali.
+- Richiede checkout dedicato e credenziali configurate dall'utente; non installa né configura strumenti o credenziali.
+- Non esegue polling continuo, non invoca Goose e non esegue task. Nessun merge o deployment.
