@@ -1,6 +1,6 @@
 """Fail-closed, offline TAB primitives. No Git, network, shell, or Goose calls."""
 from __future__ import annotations
-import hashlib, json, os, re, tempfile
+import hashlib, json, os, re, stat, tempfile
 from contextlib import AbstractContextManager
 from datetime import datetime
 from pathlib import Path
@@ -90,7 +90,10 @@ def validate_task(task: Any) -> dict[str, Any]:
 
 def load_task(path: str | Path):
     """Read bounded UTF-8 JSON, reject duplicate keys, return task and SHA-256."""
-    raw = Path(path).read_bytes()
+    # Read at most limit + 1 bytes: checking len(read_bytes()) would allocate
+    # the entire untrusted file before enforcing the local size limit.
+    with Path(path).open("rb") as stream:
+        raw = stream.read(MAX_TASK_BYTES + 1)
     if len(raw) > MAX_TASK_BYTES: raise TaskValidationError("task exceeds 64 KiB local policy limit")
     try: task = json.loads(raw.decode("utf-8"), object_pairs_hook=_no_duplicate_pairs)
     except (UnicodeDecodeError,json.JSONDecodeError) as exc: raise TaskValidationError(f"invalid UTF-8 JSON: {exc}") from exc
@@ -104,6 +107,15 @@ def transition(current: str, target: str) -> str:
 class WorkerLock(AbstractContextManager):
     """Exclusive local lock; existing locks are never stolen automatically."""
     def __init__(self,path,owner): self.path,self.owner,self._fd=Path(path),owner,None
+    def _unlink_if_owned(self):
+        if self._fd is None: return
+        try:
+            owned=os.fstat(self._fd)
+            current=os.stat(self.path,follow_symlinks=False)
+            if stat.S_ISREG(current.st_mode) and (current.st_dev,current.st_ino)==(owned.st_dev,owned.st_ino):
+                self.path.unlink()
+        except FileNotFoundError:
+            pass
     def __enter__(self):
         self.path.parent.mkdir(parents=True,exist_ok=True)
         payload=json.dumps({"owner":self.owner,"pid":os.getpid()},sort_keys=True).encode()
@@ -111,11 +123,14 @@ class WorkerLock(AbstractContextManager):
         except FileExistsError as exc: raise RuntimeError("worker lock exists; manual recovery required") from exc
         try: os.write(self._fd,payload); os.fsync(self._fd)
         except Exception:
-            os.close(self._fd); self._fd=None; self.path.unlink(missing_ok=True); raise
+            self._unlink_if_owned()
+            os.close(self._fd); self._fd=None
+            raise
         return self
     def __exit__(self,exc_type,exc,tb):
-        if self._fd is not None: os.close(self._fd); self._fd=None
-        self.path.unlink(missing_ok=True)
+        if self._fd is not None:
+            self._unlink_if_owned()
+            os.close(self._fd); self._fd=None
 
 class StateStore:
     """Atomic local JSON state persistence; no credentials."""

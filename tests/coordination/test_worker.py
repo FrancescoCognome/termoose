@@ -38,7 +38,8 @@ class WorkerCoreTests(unittest.TestCase):
             with self.assertRaises(TaskValidationError): load_task(path)
     def test_task_size_limit(self):
         with tempfile.TemporaryDirectory() as tmp:
-            path=Path(tmp)/"large.json"; path.write_bytes(b" "*(MAX_TASK_BYTES+1))
+            path=Path(tmp)/"large.json"
+            with path.open("wb") as stream: stream.truncate(MAX_TASK_BYTES * 128)
             with self.assertRaises(TaskValidationError): load_task(path)
     def test_lock_exclusive_and_not_stolen(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -47,6 +48,14 @@ class WorkerCoreTests(unittest.TestCase):
                 with self.assertRaises(RuntimeError):
                     with WorkerLock(path,"other"): pass
             self.assertFalse(path.exists())
+    def test_lock_cleanup_does_not_remove_replacement_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path=Path(tmp)/"worker.lock"
+            with WorkerLock(path,"test"):
+                path.unlink()
+                path.write_text("replacement",encoding="utf-8")
+            self.assertEqual(path.read_text(encoding="utf-8"),"replacement")
+
     def test_state_store_atomic_roundtrip(self):
         with tempfile.TemporaryDirectory() as tmp:
             store=StateStore(Path(tmp)/"state.json"); store.write({"task_id":"TAB-20261128-001","status":"claimed"})
