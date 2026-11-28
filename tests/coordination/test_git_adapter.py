@@ -54,6 +54,8 @@ class GitAdapterTests(unittest.TestCase):
         base = run("git", "rev-parse", "HEAD", cwd=self.worker)
         branch = "agent/goose/TAB-20261128-007"
         run("git", "checkout", "-b", branch, cwd=self.worker)
+        run("git", "config", "user.name", "TAB tests", cwd=self.worker)
+        run("git", "config", "user.email", "tab-tests@localhost", cwd=self.worker)
         target = self.worker/path
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(content, encoding="utf-8")
