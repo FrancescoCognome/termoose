@@ -38,10 +38,10 @@ def make_task(requested=None):
 
 
 def make_policy(extra=()):
-    checks = ("workspace-integrity", "path-scope", "python-syntax", "json-syntax", *extra)
+    checks = ("workspace-integrity", "path-scope", "secret-scan", "python-syntax", "json-syntax", *extra)
     return LocalPolicy(
         "static-test-v1", checks, ("src/**",),
-        ("workspace-integrity", "path-scope"),
+        ("workspace-integrity", "path-scope", "secret-scan"),
         ("src/private/**",),
     )
 
@@ -87,7 +87,7 @@ class StaticCheckTests(unittest.TestCase):
         )
         self.assertEqual(result.report.status, "passed")
         self.assertEqual([x.status for x in result.report.approved_checks],
-                         ["passed", "passed", "passed", "passed"])
+                         ["passed", "passed", "passed", "passed", "passed"])
         self.assertFalse(sentinel.exists(), "static syntax validation must never execute source")
         self.assertTrue(Path(result.report_path).is_file())
         saved = json.loads(Path(result.report_path).read_text(encoding="utf-8"))
@@ -118,6 +118,7 @@ class StaticCheckTests(unittest.TestCase):
         statuses = {item.check_id: item.status for item in result.report.approved_checks}
         self.assertEqual(result.report.status, "failed")
         self.assertEqual(statuses["path-scope"], "failed")
+        self.assertEqual(statuses["secret-scan"], "skipped")
         self.assertEqual(statuses["python-syntax"], "skipped")
         self.assertEqual(statuses["json-syntax"], "skipped")
 
@@ -143,6 +144,36 @@ class StaticCheckTests(unittest.TestCase):
         self.assertEqual(result.report.status, "failed")
         self.assertEqual(statuses["workspace-integrity"], "failed")
         self.assertEqual(statuses["path-scope"], "skipped")
+
+    def test_secret_scan_redacts_detected_values(self):
+        token = "ghp_" + "A" * 36
+        (self.root_path / "src" / "main.py").write_text(
+            f'TOKEN = "{token}"\nKEY = "-----BEGIN PRIVATE KEY-----"\n',
+            encoding="utf-8",
+        )
+        result = run_static_checks(
+            self.repo, self.workspace, plan=self.plan, policy=self.policy,
+            task=self.task, task_commit=self.base,
+        )
+        findings = {(item.path, item.rule_id) for item in result.secret_findings}
+        self.assertIn(("src/main.py", "github-token"), findings)
+        self.assertIn(("src/main.py", "private-key"), findings)
+        self.assertEqual(result.report.status, "failed")
+        serialized = json.dumps(result.report.to_dict())
+        self.assertNotIn(token, serialized)
+        self.assertNotIn("-----BEGIN PRIVATE KEY-----", serialized)
+
+    def test_secret_scan_ignores_placeholder_credentials(self):
+        (self.root_path / "src" / "main.py").write_text(
+            'API_KEY = "YOUR_API_KEY_EXAMPLE"\n',
+            encoding="utf-8",
+        )
+        result = run_static_checks(
+            self.repo, self.workspace, plan=self.plan, policy=self.policy,
+            task=self.task, task_commit=self.base,
+        )
+        self.assertEqual(result.report.status, "passed")
+        self.assertEqual(result.secret_findings, ())
 
     def test_policy_must_require_mandatory_workspace_checks(self):
         policy = LocalPolicy(
