@@ -237,3 +237,11 @@ La documentazione di OwnDroid elenca la gestione/creazione degli utenti tra le f
 **Decisione operativa:** non creare ancora l'utente e non provare a cancellare/toggle le restrizioni. Prima occorre verificare in sola lettura quali capacità esponga lo specifico stub Shevery a OwnDroid e se la schermata Users di OwnDroid riconosca la restrizione come imposta dal sistema. Il fatto che OwnDroid sia «operativo» via Dhizuku non equivale a una verifica della capacità di creare utenti. Nessun comando mutativo, root, modifica policy o intervento su Shevery è autorizzato da questa valutazione.
 
 **Stato:** [DICHIARATO - UTENTE, 29-11-2026] OwnDroid operativo tramite Dhizuku usando lo stub di Shevery. [DA VERIFICARE] privilegi effettivamente esposti dallo stub per la gestione utenti e compatibilità con le restrizioni effettive già rilevate.
+
+### Chiarimento UI OwnDroid — comando Create user visibile (29 novembre 2026)
+
+L'utente precisa che nella schermata Users di OwnDroid il comando **Create user è effettivamente disponibile**; la proposta di usare OwnDroid era già basata su questa disponibilità. La precedente richiesta di verificare nuovamente la presenza del comando era quindi ridondante.
+
+La presenza del comando nell'interfaccia conferma che OwnDroid espone l'azione, ma non prova che l'operazione venga accettata dal servizio Dhizuku/stub Shevery o dal sistema Android, né che possa superare `no_add_user`. Non è stato premuto il comando e non è stata avviata alcuna creazione.
+
+**Stato aggiornato:** interfaccia OwnDroid mostra Create user; esito dell'operazione non verificato. La creazione resta una possibile prova da valutare, ma prima occorre decidere se il tentativo sia reversibile e quali effetti collaterali possa avere sul dispositivo. Nessun workaround root o modifica delle restrizioni.
