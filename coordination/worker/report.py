@@ -36,7 +36,7 @@ class CheckResult:
             raise ReportError("invalid check status")
         if not isinstance(self.summary, str) or not self.summary or len(self.summary) > 240:
             raise ReportError("check summary must be 1..240 characters")
-        if any(ord(char) < 32 and char not in "\\t" for char in self.summary):
+        if any(ord(char) < 32 and char != chr(9) for char in self.summary):
             raise ReportError("check summary contains control characters")
 
 
@@ -151,7 +151,7 @@ def write_report(repository: str | Path, report: AuditReport) -> Path:
         raise ReportError("report directory must be a user-owned private directory (0700)")
 
     payload = (json.dumps(report.to_dict(), ensure_ascii=False, sort_keys=True,
-                          separators=(",", ":")) + "\\n").encode("utf-8")
+                          separators=(",", ":")) + chr(10)).encode("utf-8")
     if len(payload) > 65536:
         raise ReportError("audit report exceeds 64 KiB")
     destination = directory / f"{report.task_id}.{report.report_id}.json"
