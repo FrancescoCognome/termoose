@@ -14,7 +14,8 @@ import stat
 from typing import Any
 
 from .core import StateStore
-from .git_adapter import GitAdapterError, GitTransport, RemoteTask
+from .git_adapter import (ClaimNotCreatedError, ClaimResultUncertainError,
+                         GitAdapterError, GitTransport, RemoteTask)
 from .orchestrator import PlanningError, plan_digest, plan_task
 from .policy import LocalPolicy
 from .report import CheckResult, ReportError, report_from_blocked_task, report_from_plan, write_report
@@ -160,8 +161,20 @@ def claim_task(transport: GitTransport, *, policy: LocalPolicy, task_id: str,
             task_id, task_ref, state_dir,
             expected_task_sha256=item.sha256,
         )
+    except ClaimResultUncertainError as exc:
+        raise ClaimOutcomeUncertainError(
+            "remote claim may exist; preserve workspace and inspect remote manually"
+        ) from exc
+    except ClaimNotCreatedError as exc:
+        raise OrchestrationError(
+            "remote claim was not created; pre-claim workspace may be cleaned up"
+        ) from exc
     except GitAdapterError as exc:
-        raise ClaimOutcomeUncertainError("remote claim failed or is uncertain; preserve workspace and inspect remote manually") from exc
+        # Unknown adapter failures remain conservative: do not discard the
+        # only local recovery snapshot unless non-mutation is proven.
+        raise ClaimOutcomeUncertainError(
+            "remote claim outcome is unknown; preserve workspace and inspect remote manually"
+        ) from exc
 
     receipt = ClaimReceipt(
         task_id=task_id,
