@@ -30,7 +30,7 @@ Il piano dichiara sempre:
 
 lifecycle.py collega il fetch one-shot di V1-C alla policy locale e consente un claim esplicito solo dopo la pianificazione. Il claim viene vincolato allo stesso SHA-256 del task: se il task cambia tra planning e claim, GitTransport rifiuta l'operazione. Lo stato locale minimale viene scritto sotto .git/tab-state con directory privata 0700; stato già esistente blocca un secondo claim e richiede recovery manuale. Un esito remoto incerto non viene ritentato automaticamente.
 
-La CLI orchestrator_cli.py espone soltanto i comandi espliciti plan e claim. plan legge l'inbox e produce ready-to-claim/blocked; claim richiede un task ID preciso. Nessun comando avvia un runner, Goose, polling o pubblicazione.
+La CLI orchestrator_cli.py espone plan e il successivo lifecycle prepare. Il vecchio comando claim-only è stato disabilitato dopo V1-K: creava una prenotazione remota permanente senza workspace e non esisteva un percorso per completare quella preparazione. plan legge l'inbox e produce ready-to-claim/blocked; prepare applica la policy, acquisisce il claim e materializza workspace e stato. Nessun comando avvia un runner, Goose, polling o pubblicazione.
 
 ## Verifiche
 
@@ -51,6 +51,6 @@ Goose resta assente e hard-disabled. Nessun polling, merge, push a main, deploym
 Dalla root del repository, con checkout dedicato e policy locale assoluta esterna al checkout:
 
     python -m coordination.worker.orchestrator_cli --repo /path/to/checkout --policy /absolute/path/to/tab-policy.json plan
-    python -m coordination.worker.orchestrator_cli --repo /path/to/checkout --policy /absolute/path/to/tab-policy.json claim TAB-YYYYMMDD-NNN
+    python -m coordination.worker.orchestrator_cli --repo /path/to/checkout --policy /absolute/path/to/tab-policy.json prepare TAB-YYYYMMDD-NNN
 
-Il comando plan non crea claim. Il comando claim effettua una sola acquisizione esplicita e registra lo stato locale; non esegue controlli e non avvia Goose. Un claim preesistente o uno stato locale già presente bloccano l'operazione.
+Il comando plan non crea claim. Il comando prepare effettua l'acquisizione esplicita, crea la snapshot workspace e registra lo stato locale; non esegue task o Goose. Un claim preesistente o uno stato locale già presente bloccano l'operazione. Le API interne claim_task restano primitive del lifecycle, non un comando operativo standalone.
