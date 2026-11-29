@@ -8,7 +8,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from coordination.worker.git_adapter import RemoteTask
+from coordination.worker.git_adapter import GitAdapterError, RemoteTask
 from coordination.worker.lifecycle import OrchestrationError, claim_task, plan_pending_tasks, prepare_task
 from coordination.worker.policy import LocalPolicy
 
@@ -60,7 +60,7 @@ class FakeTransport:
 
     def fetch_commit(self, ref):
         if ref != "main" or self.base_commit is None:
-            raise RuntimeError("unapproved or unavailable base")
+            raise GitAdapterError("unapproved or unavailable base")
         return self.base_commit
 
 
@@ -159,6 +159,12 @@ class LifecycleTests(unittest.TestCase):
             [RemoteTask(blocked_task, "d" * 64, "b" * 40, "coordination/inbox/TAB-20261129-001.json")],
         )
         transport.base_commit = self.transport.base_commit
+        with self.assertRaises(OrchestrationError):
+            prepare_task(transport, policy=policy(), task_id="TAB-20261129-001")
+        self.assertEqual(transport.claim_calls, [])
+
+    def test_missing_base_ref_fails_before_remote_claim(self):
+        transport = FakeTransport(self.repo, [self.item])
         with self.assertRaises(OrchestrationError):
             prepare_task(transport, policy=policy(), task_id="TAB-20261129-001")
         self.assertEqual(transport.claim_calls, [])
