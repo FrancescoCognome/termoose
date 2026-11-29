@@ -113,6 +113,9 @@ def validate_changed_paths(paths: list[str], *, plan: ExecutionPlan,
         raise PlanningError("task failed contract validation") from exc
     if plan.task_id != validated["task_id"] or plan.policy_id != policy.policy_id:
         raise PlanningError("plan, task and local policy do not match")
+    expected_base_ref = validated.get("base_ref", "main")
+    if plan.base_ref != expected_base_ref or plan.base_ref not in policy.allowed_base_refs:
+        raise PlanningError("plan base ref does not match the task and local allowlist")
     if plan.local_include_constraints != policy.allowed_include:
         raise PlanningError("plan local scope does not match current policy")
     if (
