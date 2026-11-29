@@ -36,7 +36,9 @@ V1-K aggiunge la CLI esplicita `prepare TASK_ID`: valida, acquisisce claim diges
 
 V1-L aggiunge `check TASK_ID`: verifica stato/digest, controlla il diff e invoca soltanto la registry statica V1-J; aggiorna report e stato locale. Non esegue task o Goose.
 
-V1-M rende `secret-scan` obbligatorio nella policy locale: pattern provider comuni ed euristica entropy sui file changed, findings redatti path/line/rule. È un layer euristico non esaustivo, non una garanzia completa.\n\nV1-N aggiunge `publish-plan TASK_ID`: ripete i check, verifica report/base/scope/required checks e produce un candidato branch con hash del diff e del report. Non crea commit, non fa push e non apre PR; `publication` resta `not-authorized`.
+V1-M rende `secret-scan` obbligatorio nella policy locale: pattern provider comuni ed euristica entropy sui file changed, findings redatti path/line/rule. È un layer euristico non esaustivo, non una garanzia completa.
+
+V1-N aggiunge `publish-plan TASK_ID`: ripete i check, verifica report/base/scope/required checks e produce un candidato branch con hash del diff e del report. Non crea commit, non fa push e non apre PR; `publication` resta `not-authorized`.
 
 
 **Gate di pubblicazione:** `publish-plan` è soltanto un preflight non mutante. Il vecchio comando `git_cli publish` fallisce chiuso prima di aprire il checkout o contattare GitHub. Non usare direttamente le primitive Python di push/PR come sostituto del gate: il publisher integrato deve verificare report, plan, policy, base e diff nello stesso flusso.
