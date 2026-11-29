@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
+import hashlib
 from datetime import datetime, timezone
 import json
 import os
@@ -151,6 +152,45 @@ def report_from_plan(plan: ExecutionPlan, *, task_commit: str,
         max_output_bytes=plan.max_output_bytes,
     )
 
+
+
+def report_from_blocked_task(task: dict[str, Any], *, task_sha256: str,
+                             task_commit: str, policy: Any) -> AuditReport:
+    """Create a non-executing audit record for a task denied by local policy."""
+    task_id = task.get("task_id") if isinstance(task, dict) else None
+    scope = task.get("scope") if isinstance(task, dict) else None
+    if not isinstance(task_id, str) or not isinstance(scope, dict):
+        raise ReportError("blocked task metadata is invalid")
+    task_include = scope.get("include")
+    task_exclude = scope.get("exclude")
+    if (not isinstance(task_include, list) or not isinstance(task_exclude, list)
+            or any(not isinstance(item, str) for item in (*task_include, *task_exclude))):
+        raise ReportError("blocked task scope is invalid")
+    blocked_identity = json.dumps(
+        {"task_sha256": task_sha256, "policy_id": policy.policy_id, "status": "blocked"},
+        sort_keys=True, separators=(",", ":"),
+    ).encode("utf-8")
+    return AuditReport(
+        report_id=uuid.uuid4().hex,
+        created_at=datetime.now(timezone.utc).isoformat(),
+        task_id=task_id,
+        task_sha256=task_sha256,
+        task_commit=task_commit,
+        policy_id=policy.policy_id,
+        plan_sha256=hashlib.sha256(blocked_identity).hexdigest(),
+        phase="planned",
+        status="blocked",
+        approved_checks=tuple(
+            CheckResult(check_id, "not-run", "Task blocked by local policy")
+            for check_id in policy.required_checks
+        ),
+        local_include_constraints=policy.allowed_include,
+        task_include_constraints=tuple(task_include),
+        denied_path_constraints=tuple(dict.fromkeys((*policy.denied_paths, *task_exclude))),
+        max_changed_files=policy.max_changed_files,
+        max_runtime_seconds=policy.max_runtime_seconds,
+        max_output_bytes=policy.max_output_bytes,
+    )
 
 def write_report(repository: str | Path, report: AuditReport) -> Path:
     """Persist one private, append-only JSON report below the real .git directory."""
