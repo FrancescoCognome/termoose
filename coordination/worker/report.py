@@ -64,6 +64,7 @@ class AuditReport:
     polling: str = "not-started"
     publication: str = "not-authorized"
     schema: str = "TAB-audit-report-v1"
+    base_ref: str = "main"
 
     def __post_init__(self) -> None:
         if not isinstance(self.report_id, str) or not re.fullmatch(r"[0-9a-f]{32}", self.report_id):
@@ -81,6 +82,9 @@ class AuditReport:
             raise ReportError("invalid task commit")
         if not isinstance(self.policy_id, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}", self.policy_id):
             raise ReportError("invalid policy ID")
+        if (not isinstance(self.base_ref, str) or not re.fullmatch(r"[A-Za-z0-9._/-]{1,120}", self.base_ref)
+                or self.base_ref.startswith("-") or ".." in self.base_ref):
+            raise ReportError("invalid report base ref")
         if not isinstance(self.phase, str) or self.phase not in {"planned", "claimed", "checks", "publication"}:
             raise ReportError("invalid report phase")
         if not isinstance(self.status, str) or self.status not in {"ready-to-claim", "claimed", "blocked", "passed", "failed"}:
@@ -150,6 +154,7 @@ def report_from_plan(plan: ExecutionPlan, *, task_commit: str,
         max_changed_files=plan.max_changed_files,
         max_runtime_seconds=plan.max_runtime_seconds,
         max_output_bytes=plan.max_output_bytes,
+        base_ref=plan.base_ref,
     )
 
 
@@ -190,6 +195,7 @@ def report_from_blocked_task(task: dict[str, Any], *, task_sha256: str,
         max_changed_files=policy.max_changed_files,
         max_runtime_seconds=policy.max_runtime_seconds,
         max_output_bytes=policy.max_output_bytes,
+        base_ref=task.get("base_ref", "main"),
     )
 
 def write_report(repository: str | Path, report: AuditReport) -> Path:
