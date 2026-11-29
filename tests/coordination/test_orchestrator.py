@@ -119,7 +119,7 @@ class LocalPolicyPlannerTests(unittest.TestCase):
 
     def test_boolean_policy_limit_rejected(self):
         with self.assertRaises(ValueError):
-            LocalPolicy("bad", ("repository-validation",), ("docs/**",), max_runtime_seconds=True)
+            LocalPolicy("bad", ("repository-validation",), ("docs/**",), ("repository-validation",), max_runtime_seconds=True)
 
     def test_local_policy_rejects_unsafe_patterns(self):
         with self.assertRaises(ValueError):
