@@ -43,6 +43,14 @@ class GitAdapterError(RuntimeError):
     """Transport or repository invariant failure."""
 
 
+class ClaimNotCreatedError(GitAdapterError):
+    """Claim was rejected before this worker created a remote claim ref."""
+
+
+class ClaimResultUncertainError(GitAdapterError):
+    """Remote claim mutation may have succeeded; preserve recovery artifacts."""
+
+
 @dataclass(frozen=True)
 class RemoteTask:
     task: dict[str, Any]
@@ -169,47 +177,72 @@ class GitTransport:
         self, task_id: str, task_ref: str = "main", state_dir: str | Path | None = None,
         expected_task_sha256: str | None = None,
     ) -> str:
-        if not TASK_RE.fullmatch(task_id):
-            raise GitAdapterError("invalid task ID")
-        if expected_task_sha256 is not None and (
-            not isinstance(expected_task_sha256, str)
-            or not re.fullmatch(r"[0-9a-f]{64}", expected_task_sha256)
-        ):
-            raise GitAdapterError("expected task digest must be a full lowercase SHA-256")
-        lock_path = Path(state_dir or self.repo / ".git") / "tab-worker.lock"
-        with WorkerLock(lock_path, f"claim:{task_id}"):
-            matches = [item for item in self.fetch_tasks(task_ref) if item.task["task_id"] == task_id]
-            if len(matches) != 1:
-                raise GitAdapterError("task not found uniquely in pending inbox")
-            task = matches[0]
-            if expected_task_sha256 is not None and task.sha256 != expected_task_sha256:
-                raise GitAdapterError("task changed after policy planning; no claim was created")
-            tree = self._git("rev-parse", f"{task.commit}^{{tree}}").stdout.strip()
-            import secrets
-            claim = {
-                "protocol": "TAB-claim-v1",
-                "task_id": task_id,
-                "task_sha256": task.sha256,
-                "task_commit": task.commit,
-                "claim_nonce": secrets.token_hex(16),
-            }
-            message = json.dumps(claim, sort_keys=True, separators=(",", ":"))
-            commit = self._git(
-                "-c", "user.name=TAB Worker",
-                "-c", "user.email=tab-worker@localhost",
-                "commit-tree", tree, "-p", task.commit, "-m", message,
-            ).stdout.strip()
-            ref = f"refs/heads/tab/claims/{task_id}"
-            pushed = self._git("push", f"--force-with-lease={ref}:", self.remote, f"{commit}:{ref}", check=False)
-            remote = self._git("ls-remote", "--heads", self.remote, ref, check=False)
-            if remote.returncode:
-                raise GitAdapterError("claim result uncertain; stop and inspect remote manually")
-            remote_sha = remote.stdout.split()[0] if remote.stdout.split() else ""
-            if remote_sha != commit:
-                if not remote_sha and pushed.returncode:
-                    raise GitAdapterError("claim push failed and no remote claim is visible; inspect transport before retrying")
-                raise GitAdapterError("task already claimed by another worker; no takeover attempted")
-            return commit
+        """Create a claim ref and classify pre-mutation vs uncertain outcomes."""
+        mutation_started = False
+        try:
+            if not TASK_RE.fullmatch(task_id):
+                raise GitAdapterError("invalid task ID")
+            if expected_task_sha256 is not None and (
+                not isinstance(expected_task_sha256, str)
+                or not re.fullmatch(r"[0-9a-f]{64}", expected_task_sha256)
+            ):
+                raise GitAdapterError("expected task digest must be a full lowercase SHA-256")
+            lock_path = Path(state_dir or self.repo / ".git") / "tab-worker.lock"
+            with WorkerLock(lock_path, f"claim:{task_id}"):
+                matches = [item for item in self.fetch_tasks(task_ref) if item.task["task_id"] == task_id]
+                if len(matches) != 1:
+                    raise GitAdapterError("task not found uniquely in pending inbox")
+                task = matches[0]
+                if expected_task_sha256 is not None and task.sha256 != expected_task_sha256:
+                    raise GitAdapterError("task changed after policy planning; no claim was created")
+                tree = self._git("rev-parse", f"{task.commit}^{{tree}}").stdout.strip()
+                import secrets
+                claim = {
+                    "protocol": "TAB-claim-v1",
+                    "task_id": task_id,
+                    "task_sha256": task.sha256,
+                    "task_commit": task.commit,
+                    "claim_nonce": secrets.token_hex(16),
+                }
+                message = json.dumps(claim, sort_keys=True, separators=(",", ":"))
+                commit = self._git(
+                    "-c", "user.name=TAB Worker",
+                    "-c", "user.email=tab-worker@localhost",
+                    "commit-tree", tree, "-p", task.commit, "-m", message,
+                ).stdout.strip()
+                ref = f"refs/heads/tab/claims/{task_id}"
+                # From this point onward, a transport error can no longer prove
+                # that the remote ref was not created.
+                mutation_started = True
+                pushed = self._git(
+                    "push", f"--force-with-lease={ref}:", self.remote,
+                    f"{commit}:{ref}", check=False,
+                )
+                remote = self._git("ls-remote", "--heads", self.remote, ref, check=False)
+                if remote.returncode:
+                    raise ClaimResultUncertainError(
+                        "claim result uncertain; stop and inspect remote manually"
+                    )
+                remote_sha = remote.stdout.split()[0] if remote.stdout.split() else ""
+                if remote_sha != commit:
+                    if not remote_sha and pushed.returncode:
+                        raise ClaimResultUncertainError(
+                            "claim push failed and remote state could not confirm the outcome"
+                        )
+                    raise ClaimNotCreatedError(
+                        "task already claimed by another worker; no takeover attempted"
+                    )
+                return commit
+        except (ClaimNotCreatedError, ClaimResultUncertainError):
+            raise
+        except GitAdapterError as exc:
+            if mutation_started:
+                raise ClaimResultUncertainError(
+                    "claim mutation outcome is uncertain; preserve artifacts and inspect remote manually"
+                ) from exc
+            raise ClaimNotCreatedError(
+                "claim was not created; no remote mutation was attempted"
+            ) from exc
 
     def push_task_branch(
         self, branch: str, expected_base: str, include: list[str], exclude: list[str] | None = None
