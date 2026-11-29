@@ -70,39 +70,39 @@ class LocalPolicyPlannerTests(unittest.TestCase):
     def test_path_must_satisfy_both_include_sets(self):
         value = task()
         plan = plan_task(value, task_sha256="a" * 64, policy=policy())
-        validate_changed_paths(["docs/safe/readme.md"], plan=plan, policy=policy(), task=value)
+        validate_changed_paths(["docs/safe/readme.md"], plan=plan, policy=policy(), task=value, task_sha256="a" * 64)
 
     def test_either_exclusion_denies_path(self):
         value = task()
         plan = plan_task(value, task_sha256="a" * 64, policy=policy())
         with self.assertRaises(PlanningError):
-            validate_changed_paths(["docs/safe/private/file.md"], plan=plan, policy=policy(), task=value)
+            validate_changed_paths(["docs/safe/private/file.md"], plan=plan, policy=policy(), task=value, task_sha256="a" * 64)
 
     def test_local_exclusion_denies_path(self):
         value = task()
         plan = plan_task(value, task_sha256="a" * 64, policy=policy())
         with self.assertRaises(PlanningError):
-            validate_changed_paths(["docs/safe/credentials/token.txt"], plan=plan, policy=policy(), task=value)
+            validate_changed_paths(["docs/safe/credentials/token.txt"], plan=plan, policy=policy(), task=value, task_sha256="a" * 64)
 
     def test_plan_cannot_be_reused_with_different_policy(self):
         value = task()
         plan = plan_task(value, task_sha256="a" * 64, policy=policy())
         other = LocalPolicy("other", ("repository-validation",), ("docs/**",))
         with self.assertRaises(PlanningError):
-            validate_changed_paths(["docs/safe/readme.md"], plan=plan, policy=other, task=value)
+            validate_changed_paths(["docs/safe/readme.md"], plan=plan, policy=other, task=value, task_sha256="a" * 64)
 
     def test_task_scope_mutation_after_planning_is_rejected(self):
         value = task()
         plan = plan_task(value, task_sha256="a" * 64, policy=policy())
         value["scope"]["include"] = ["**"]
         with self.assertRaises(PlanningError):
-            validate_changed_paths(["docs/safe/readme.md"], plan=plan, policy=policy(), task=value)
+            validate_changed_paths(["docs/safe/readme.md"], plan=plan, policy=policy(), task=value, task_sha256="a" * 64)
 
     def test_changed_file_limit_is_local(self):
         value = task()
         plan = plan_task(value, task_sha256="a" * 64, policy=policy())
         with self.assertRaises(PlanningError):
-            validate_changed_paths([f"docs/safe/{i}.md" for i in range(9)], plan=plan, policy=policy(), task=value)
+            validate_changed_paths([f"docs/safe/{i}.md" for i in range(9)], plan=plan, policy=policy(), task=value, task_sha256="a" * 64)
 
     def test_task_digest_must_match_plan(self):
         value = task()
