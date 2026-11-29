@@ -67,7 +67,11 @@ class GitTransport:
         if not re.fullmatch(r"[A-Za-z0-9._-]{1,40}", remote):
             raise GitAdapterError("invalid remote name")
         self._git("rev-parse", "--is-inside-work-tree")
-        url = self._git("remote", "get-url", remote).stdout.strip()
+        fetch_urls = self._git("remote", "get-url", "--all", remote).stdout.splitlines()
+        push_urls = self._git("remote", "get-url", "--push", "--all", remote).stdout.splitlines()
+        if len(fetch_urls) != 1 or len(push_urls) != 1 or fetch_urls[0] != push_urls[0]:
+            raise GitAdapterError("remote must have exactly one identical fetch and push URL")
+        url = fetch_urls[0].strip()
         parsed = urlsplit(url)
         if not url or chr(10) in url:
             raise GitAdapterError("invalid remote URL")

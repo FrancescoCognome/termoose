@@ -29,3 +29,10 @@ La CLI non crea checkout, non configura credenziali, non modifica la policy e no
 - Nessun merge, auto-merge, push a `main`, deploy o modifica runtime.
 - Goose non viene avviato.
 - Test di integrazione usano un remote Git bare locale sintetico, senza rete o credenziali.
+
+
+## Integrità del remote — V1-P
+
+Il trasporto rifiuta configurazioni con più URL di fetch, più URL di push o URL di push diverso dall'unico URL di fetch. Il confronto usa gli URL effettivi restituiti da Git (incluse le regole `insteadOf` risolte), così un `pushurl` separato non può deviare la pubblicazione verso un host differente.
+
+La configurazione Git locale del checkout resta comunque una radice di fiducia: checkout e remote devono essere predisposti dall'operatore e non importati da repository/task non attendibili. Questo controllo non sostituisce un'allowlist dell'host né un isolamento OS.

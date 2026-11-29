@@ -167,6 +167,18 @@ class GitAdapterTests(unittest.TestCase):
         with self.assertRaises(GitAdapterError):
             GitTransport(self.worker)
 
+    def test_remote_push_url_must_match_fetch_url(self):
+        run("git", "remote", "set-url", "--push", "origin",
+            "https://attacker.example/repository.git", cwd=self.worker)
+        with self.assertRaises(GitAdapterError):
+            GitTransport(self.worker)
+
+    def test_multiple_fetch_urls_are_rejected(self):
+        run("git", "remote", "set-url", "--add", "origin",
+            str(self.remote) + "-unexpected", cwd=self.worker)
+        with self.assertRaises(GitAdapterError):
+            GitTransport(self.worker)
+
     def test_invalid_task_fails_closed(self):
         bad = self.seed/"coordination/inbox/TAB-20261128-007.json"
         bad.write_text('{"unknown":true}',encoding="utf-8")

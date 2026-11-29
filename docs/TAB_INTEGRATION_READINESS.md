@@ -545,3 +545,12 @@ La review della catena Git-only ha rilevato un bypass concreto: `coordination/wo
 **Conseguenza:** V1-N produce ancora soltanto un candidato non mutante. Non esiste un publisher attivo. Un'eventuale integrazione futura deve consumare nel medesimo flusso il report verificato, plan/policy/task digest, base SHA, changed paths e secret scan; deve poi creare solo branch dedicata e PR draft. Merge e main restano esclusi.
 
 La CI è stata estesa per includere le branch di trust model e V1-O, perché la configurazione precedente non attivava il workflow per tutte le PR stacked recenti.
+
+
+## Revisione V1-P — integrità URL fetch/push Git (29 novembre 2026)
+
+La review ha rilevato che il trasporto validava il solo URL restituito da `git remote get-url`, senza confrontarlo con gli URL di push effettivi. Una configurazione locale `remote.<name>.pushurl` differente poteva quindi instradare un eventuale push verso un endpoint diverso da quello usato per il fetch.
+
+**Mitigazione in PR V1-P:** il costruttore `GitTransport` richiede esattamente un URL fetch e un URL push, identici dopo la risoluzione Git. Configurazioni multi-fetch, multi-push o con pushurl separato falliscono prima di ogni operazione remota. Aggiunti test sintetici per pushurl divergente e fetch URL multipli.
+
+**Limiti residui:** la configurazione Git locale del checkout resta una radice di fiducia; questo controllo non impone un'allowlist di host, non neutralizza tutte le direttive di configurazione Git e non è un confine OS. Non usare checkout importati da task o repository non attendibili.
