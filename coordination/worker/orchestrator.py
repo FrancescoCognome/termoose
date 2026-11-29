@@ -89,8 +89,11 @@ def plan_digest(plan: ExecutionPlan) -> str:
 
 
 def validate_changed_paths(paths: list[str], *, plan: ExecutionPlan,
-                           policy: LocalPolicy, task: dict[str, Any]) -> None:
+                           policy: LocalPolicy, task: dict[str, Any],
+                           task_sha256: str) -> None:
     """Fail closed if a concrete diff exceeds the conjunction of local/task scope."""
+    if not isinstance(task_sha256, str) or task_sha256 != plan.task_sha256:
+        raise PlanningError("task digest does not match the approved plan")
     if not isinstance(paths, list) or not paths:
         raise PlanningError("empty or invalid changed-path list")
     if len(paths) > plan.max_changed_files:
