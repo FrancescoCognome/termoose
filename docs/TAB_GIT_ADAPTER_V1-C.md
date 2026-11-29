@@ -36,6 +36,7 @@ python -m coordination.worker.git_cli --repo /percorso/checkout list
 - URL HTTPS con username/password incorporati rifiutati.
 - Task remoti non sono autorizzazioni; ogni task invalido blocca l'intero intake.
 - Claim esistenti o ambigui bloccano il task; nessun takeover automatico.
+- Il vecchio comando CLI `git_cli claim` non è un percorso autorizzato: è disabilitato perché non applicava la policy locale né persisteva il lifecycle supervisionato.
 - Il claim è un ref immutabile, non una lease: claim orfani richiedono recovery supervisionato.
 - Nessun polling continuo, invocazione Goose, merge, auto-merge, push a `main`, deploy o modifica runtime.
 - GitHub CLI è il provider PR iniziale; un adapter futuro può supportare Gitea/Forgejo senza cambiare il protocollo Git.
