@@ -227,8 +227,9 @@ def prepare_task(transport: GitTransport, *, policy: LocalPolicy, task_id: str,
     )
     try:
         tasks = [item for item in transport.fetch_tasks(task_ref) if item.task["task_id"] == task_id]
-        if len(tasks) != 1 or tasks[0].sha256 != claim.task_sha256:
-            raise OrchestrationError("task changed after claim; manual recovery required")
+        if (len(tasks) != 1 or tasks[0].sha256 != claim.task_sha256
+                or tasks[0].commit != claim.task_commit):
+            raise OrchestrationError("task or inbox commit changed after claim; manual recovery required")
         item = tasks[0]
         plan = plan_task(item.task, task_sha256=item.sha256, policy=policy)
         if plan_digest(plan) != claim.plan_sha256 or plan.base_ref != planned_plan.base_ref:
@@ -296,8 +297,9 @@ def check_prepared_task(transport: GitTransport, *, policy: LocalPolicy, task_id
     if state.get("policy_id") != policy.policy_id or state.get("task_id") != task_id:
         raise OrchestrationError("prepared task state does not match the current local policy/task")
     tasks = [item for item in transport.fetch_tasks(task_ref) if item.task["task_id"] == task_id]
-    if len(tasks) != 1 or tasks[0].sha256 != state.get("task_sha256"):
-        raise OrchestrationError("inbox task changed or disappeared; manual recovery required")
+    if (len(tasks) != 1 or tasks[0].sha256 != state.get("task_sha256")
+            or tasks[0].commit != state.get("task_commit")):
+        raise OrchestrationError("inbox task or commit changed; manual recovery required")
     item = tasks[0]
     try:
         plan = plan_task(item.task, task_sha256=item.sha256, policy=policy)
