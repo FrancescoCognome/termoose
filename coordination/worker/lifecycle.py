@@ -283,7 +283,10 @@ def check_prepared_task(transport: GitTransport, *, policy: LocalPolicy, task_id
     if (not stat.S_ISREG(info.st_mode) or stat.S_ISLNK(info.st_mode)
             or info.st_uid != os.getuid() or info.st_mode & 0o077):
         raise OrchestrationError("prepared task state must be a private regular file")
-    state = StateStore(state_path).read()
+    try:
+        state = StateStore(state_path).read()
+    except (OSError, ValueError) as exc:
+        raise OrchestrationError("prepared task state is corrupt or unreadable") from exc
     if not isinstance(state, dict) or state.get("status") not in {
         "claimed", "checks-passed", "checks-failed", "checks-blocked"
     }:
