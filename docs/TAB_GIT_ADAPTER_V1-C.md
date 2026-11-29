@@ -77,3 +77,8 @@ La primitiva `push_task_branch` non deve affidarsi soltanto al diff del tree fin
 V1-V richiede che il branch task sia esattamente un singolo commit snapshot il cui unico parent è il base SHA approvato. Branch con commit intermedi, merge o parent differente vengono rifiutati prima di calcolare il diff e prima del push. In questo modo ogni nuovo blob raggiungibile dal branch appartiene al tree finale confrontato con la base e sottoposto al controllo segreti.
 
 Questa è una difesa aggiuntiva della primitiva low-level, non un publisher autorizzato: il comando CLI publish resta disabilitato e il futuro publisher dovrà comunque consumare il report/policy V1-N e ripetere i controlli immediatamente prima della mutazione.
+
+
+## Esito claim: rifiuto certo vs mutazione incerta — V1-W
+
+Il trasporto distingue ora due errori tipizzati: `ClaimNotCreatedError` per le condizioni che dimostrano che il worker non ha creato un claim remoto (validazione, lock, fetch, digest, task già claimato da un altro worker); `ClaimResultUncertainError` quando un errore avviene dopo l'inizio del push e non è possibile stabilire con certezza l'esito remoto. Il lifecycle pulisce la snapshot pre-claim solo nel primo caso e conserva workspace/manifest nel secondo. Errori adapter non classificati restano conservativi e preservano gli artefatti. Test dedicati coprono entrambi i percorsi.
