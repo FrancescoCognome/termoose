@@ -5,7 +5,8 @@ import tempfile
 import unittest
 from unittest.mock import patch
 from pathlib import Path
-from coordination.worker.git_adapter import GitAdapterError, GitTransport, _controlled_env
+from coordination.worker.git_adapter import (ClaimNotCreatedError, ClaimResultUncertainError,
+                                             GitAdapterError, GitTransport, _controlled_env)
 
 
 def run(*args, cwd):
@@ -164,7 +165,7 @@ class GitAdapterTests(unittest.TestCase):
         run("git", "add", ".", cwd=self.seed)
         run("git", "commit", "-m", "change task after plan", cwd=self.seed)
         run("git", "push", "origin", "main", cwd=self.seed)
-        with self.assertRaises(GitAdapterError):
+        with self.assertRaises(ClaimNotCreatedError):
             transport.claim(
                 "TAB-20261128-007", "main", self.worker/".tab-state",
                 expected_task_sha256=planned.sha256,
@@ -177,6 +178,20 @@ class GitAdapterTests(unittest.TestCase):
         GitTransport(self.worker).claim("TAB-20261128-007","main",self.worker/".tab-state")
         with self.assertRaises(GitAdapterError):
             GitTransport(self.worker2).claim("TAB-20261128-007","main",self.worker2/".tab-state")
+
+    def test_claim_transport_failure_after_push_attempt_is_uncertain(self):
+        transport = GitTransport(self.worker)
+        original = transport._git
+
+        def fail_push(*args, **kwargs):
+            if args and args[0] == "push":
+                raise GitAdapterError("simulated push timeout")
+            return original(*args, **kwargs)
+
+        with patch.object(transport, "_git", side_effect=fail_push):
+            with self.assertRaises(ClaimResultUncertainError):
+                transport.claim("TAB-20261128-007", "main", self.worker/".tab-state")
+
 
     def test_unsupported_remote_protocol_rejected(self):
         run("git", "remote", "set-url", "origin", "ext::sh -c 'echo unsafe'", cwd=self.worker)
