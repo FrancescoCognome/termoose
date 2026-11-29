@@ -305,3 +305,14 @@ La branch `feature/tab-v1e-local-policy` introduce una prima base dell'orchestra
 **Limite esplicito:** è soltanto planning. Non integra fetch Git, claim, workspace, runner, timeout/output enforcement runtime, secret scanner, report, pubblicazione o polling. Non invoca Goose. La policy non ha ancora un loader: il prossimo passo è definire come il chiamante locale fidato la fornisce e protegge, senza collocarla nel repository remoto.
 
 La branch deriva dalla head PR #46 `4039d625649e29c84085ff292daed032ca07c4a7`; la PR stacked V1-E deve avere come base `docs/goose-termux-executor-architecture`. Test e CI vanno dichiarati solo dopo l'esito sulla head esatta della PR. Nessun merge, push a main, deployment o modifica Termux.
+
+
+### Verifica CI V1-E — codice e test
+
+La head di codice `e15e66c90db4e021eb73be281363662f1e706ea6` ha superato:
+- GitHub Actions run #249 (push) e #250 (pull_request), entrambe success.
+- Repository validator: 181 file tracciati, 42 file Python, 8 shell; 8 esempi contratto e 4 schemi.
+- Test router: 102/102.
+- Test coordinamento TAB: 42/42, inclusi i nuovi test V1-E.
+
+La suite verifica la policy locale immutabile, la congiunzione degli scope, il binding del piano a task/hash/policy e i limiti. Questi risultati non attestano un orchestratore end-to-end né test Termux/Goose. Il successivo aggiornamento documentale di questo addendum richiede una nuova CI sulla head aggiornata.
