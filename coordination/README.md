@@ -76,3 +76,8 @@ Ogni snapshot V1-H ha un sidecar privato con hash SHA-256 dei blob iniziali. `in
 ## TAB V1-J — controlli statici trusted
 
 `worker.run_static_checks` applica integrity, scope locale/task e parser statici Python/JSON. Non esegue script del repository; check non implementati sono bloccati. I parser sono bounded ma non isolati a livello OS. Specifica: `../docs/TAB_STATIC_CHECKS_V1J.md`.
+
+
+## Contratto check ID
+
+`requested_checks` accetta solo ID non eseguibili, mai comandi o stringhe shell. Il core li valida; la LocalPolicy decide quali sono ammessi e obbligatori. La registry V1-J blocca check non implementati.
