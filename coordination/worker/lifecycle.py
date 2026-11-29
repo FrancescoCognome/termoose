@@ -274,6 +274,8 @@ def prepare_task(transport: GitTransport, *, policy: LocalPolicy, task_id: str,
 def check_prepared_task(transport: GitTransport, *, policy: LocalPolicy, task_id: str,
                         task_ref: str = "main") -> StaticCheckReceipt:
     """Run only the trusted static registry against an existing claimed workspace."""
+    if not isinstance(task_id, str) or not re.fullmatch(r"TAB-[0-9]{8}-[0-9]{3}", task_id):
+        raise OrchestrationError("invalid task ID")
     state_dir = _private_state_dir(transport)
     state_path = state_dir / f"{task_id}.json"
     try:
