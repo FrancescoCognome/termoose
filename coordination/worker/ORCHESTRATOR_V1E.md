@@ -33,7 +33,7 @@ La CLI orchestrator_cli.py espone soltanto i comandi espliciti plan e claim. pla
 
 ## Verifiche
 
-Le suite tests/coordination/test_orchestrator.py e test_policy_store.py coprono allowlist dei controlli, hash task, scope AND locale/remoto, esclusioni, limiti, mutazione task, policy mismatch, ownership/perms, symlink, path nel checkout, dimensione, UTF-8 e chiavi duplicate. La CI sulla head della PR è il gate per il risultato effettivo; non dichiarare i test superati prima del completamento della run.
+Le suite tests/coordination/test_orchestrator.py, test_policy_store.py e test_lifecycle.py coprono allowlist dei controlli, hash task, scope AND locale/remoto, esclusioni, limiti, mutazione task, policy mismatch, ownership/perms, symlink, path nel checkout, dimensione, UTF-8, chiavi duplicate, plan senza claim, claim esplicito, persistenza stato, blocco di stato preesistente e metadati Git non sicuri. La suite Git adapter verifica anche il rifiuto del claim se il task cambia dopo il planning. La CI sulla head della PR è il gate per il risultato effettivo; non dichiarare i test superati prima del completamento della run.
 
 ## Passi successivi
 
