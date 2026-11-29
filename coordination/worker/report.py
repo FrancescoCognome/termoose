@@ -82,8 +82,8 @@ class AuditReport:
             raise ReportError("invalid task commit")
         if not isinstance(self.policy_id, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}", self.policy_id):
             raise ReportError("invalid policy ID")
-        if (not isinstance(self.base_ref, str) or not re.fullmatch(r"[A-Za-z0-9._/-]{1,120}", self.base_ref)
-                or self.base_ref.startswith("-") or ".." in self.base_ref):
+        if (not isinstance(self.base_ref, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._/-]{0,119}", self.base_ref)
+                or any(part in {"", ".", ".."} for part in self.base_ref.split("/"))):
             raise ReportError("invalid report base ref")
         if not isinstance(self.phase, str) or self.phase not in {"planned", "claimed", "checks", "publication"}:
             raise ReportError("invalid report phase")
