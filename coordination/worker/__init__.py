@@ -6,6 +6,7 @@ from .orchestrator import ExecutionPlan, PlanningError, plan_digest, plan_task, 
 from .lifecycle import ClaimReceipt, OrchestrationError, PreparedTaskReceipt, claim_task, check_prepared_task, plan_pending_tasks, prepare_task
 from .workspace import WorkspaceDiff, WorkspaceError, WorkspaceReceipt, create_workspace, inspect_workspace_changes
 from .static_checks import SecretFinding, StaticCheckError, StaticCheckReceipt, run_static_checks
+from .publication import PublicationGateError, PublicationPlan, build_publication_plan
 
 __all__ = [
     "MAX_TASK_BYTES", "StateStore", "WorkerLock", "TaskValidationError",
@@ -15,4 +16,5 @@ __all__ = [
     "ClaimReceipt", "OrchestrationError", "PreparedTaskReceipt", "claim_task", "check_prepared_task", "plan_pending_tasks", "prepare_task",
     "WorkspaceDiff", "WorkspaceError", "WorkspaceReceipt", "create_workspace", "inspect_workspace_changes",
     "SecretFinding", "StaticCheckError", "StaticCheckReceipt", "run_static_checks",
+    "PublicationGateError", "PublicationPlan", "build_publication_plan",
 ]
