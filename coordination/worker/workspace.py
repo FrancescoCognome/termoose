@@ -191,12 +191,15 @@ def create_workspace(
     resolved_base = _git(repo, "rev-parse", "--verify", f"{expected_base}^{{commit}}", timeout=timeout)
     if resolved_source != source_commit or resolved_base != expected_base:
         raise WorkspaceError("commit identifiers did not resolve exactly")
-    ancestry = subprocess.run(
-        ["git", "-c", "core.hooksPath=" + os.devnull, "-c", "protocol.ext.allow=never",
-         "-C", str(repo), "merge-base", "--is-ancestor", expected_base, source_commit],
-        stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-        timeout=timeout, env=_environment(), check=False,
-    )
+    try:
+        ancestry = subprocess.run(
+            ["git", "-c", "core.hooksPath=" + os.devnull, "-c", "protocol.ext.allow=never",
+             "-C", str(repo), "merge-base", "--is-ancestor", expected_base, source_commit],
+            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            timeout=timeout, env=_environment(), check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise WorkspaceError("Git ancestry check failed or timed out") from exc
     if ancestry.returncode:
         raise WorkspaceError("source commit is not descended from the expected base")
 
