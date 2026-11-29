@@ -63,7 +63,7 @@ class LocalPolicyPlannerTests(unittest.TestCase):
         value = task()
         plan = plan_task(value, task_sha256="a" * 64, policy=policy())
         with self.assertRaises(PlanningError):
-            validate_changed_paths(["docs/private/secret.md"], plan=plan, policy=policy(), task=value)
+            validate_changed_paths(["docs/private/secret.md"], plan=plan, policy=policy(), task=value, task_sha256='a' * 64)
         with self.assertRaises(PlanningError):
             validate_changed_paths(["docs/ordinary.md"], plan=plan, policy=policy(), task=value)
 
@@ -103,6 +103,16 @@ class LocalPolicyPlannerTests(unittest.TestCase):
         plan = plan_task(value, task_sha256="a" * 64, policy=policy())
         with self.assertRaises(PlanningError):
             validate_changed_paths([f"docs/safe/{i}.md" for i in range(9)], plan=plan, policy=policy(), task=value)
+
+    def test_task_digest_must_match_plan(self):
+        value = task()
+        plan = plan_task(value, task_sha256="a" * 64, policy=policy())
+        with self.assertRaises(PlanningError):
+            validate_changed_paths(["docs/safe/readme.md"], plan=plan, policy=policy(), task=value, task_sha256="b" * 64)
+
+    def test_boolean_policy_limit_rejected(self):
+        with self.assertRaises(ValueError):
+            LocalPolicy("bad", ("repository-validation",), ("docs/**",), max_runtime_seconds=True)
 
     def test_local_policy_rejects_unsafe_patterns(self):
         with self.assertRaises(ValueError):
