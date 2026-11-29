@@ -6,7 +6,7 @@
 
 - V1-B: parsing JSON UTF-8 bounded, rifiuto chiavi duplicate, validazione task v1, state machine, lock esclusivo e stato atomico.
 - V1-C: trasporto Git esplicito, fetch inbox, claim remoto esclusivo e pubblicazione branch/PR draft tramite CLI separata.
-- V1-E (prima tranche): LocalPolicy immutabile, pianificazione deterministica e controllo congiunto degli scope locale/remoto. Vedi ORCHESTRATOR_V1E.md.
+- V1-E (prima tranche): LocalPolicy immutabile, loader da file locale esterno al checkout con controlli ownership/permessi e parsing rigoroso, pianificazione deterministica e controllo congiunto degli scope locale/remoto. Vedi ORCHESTRATOR_V1E.md.
 
 La policy è fornita dal chiamante locale fidato, non dal task né dal repository remoto. Il task può restringere allowlist e scope, mai ampliarli.
 
