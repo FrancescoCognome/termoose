@@ -571,6 +571,6 @@ Test di regressione: cleanup quando lo stato locale blocca il claim; conservazio
 
 La review cumulativa ha rilevato che `coordination.worker.git_cli claim` invocava direttamente `GitTransport.claim()`, senza passare dalla LocalPolicy né creare lo stato/workspace del lifecycle `prepare_task()`. Pur non eseguendo codice, il comando poteva creare un claim remoto permanente fuori dal percorso supervisionato e lasciare il task senza stato locale correlato.
 
-**Mitigazione in PR V1-T:** il comando legacy `claim` ora fallisce chiuso prima di aprire il checkout o contattare GitHub. `list` resta disponibile in sola lettura. L'acquisizione dei task passa esclusivamente da `orchestrator_cli prepare`, che applica la policy locale e lega il claim al digest del task.
+**Mitigazione in PR V1-T:** il comando legacy `claim` ora fallisce chiuso prima di aprire il checkout o contattare GitHub. `list` resta disponibile in sola lettura. L'acquisizione dei task passa esclusivamente da `orchestrator_cli prepare`, che applica la policy locale e lega il claim al digest del task. È stato inoltre disabilitato il comando `orchestrator_cli claim` claim-only: pur applicando LocalPolicy, lasciava un task claimed senza workspace e non esisteva un percorso di completamento tramite `prepare`.
 
 Test di regressione con percorso repository inesistente: il comando legacy restituisce exit code 2 senza accesso al repository. Nessun claim remoto è stato creato durante la verifica.
