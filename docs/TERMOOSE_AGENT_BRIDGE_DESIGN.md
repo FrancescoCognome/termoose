@@ -1,12 +1,12 @@
 # Termoose Agent Bridge (TAB) — design v1
 
-**Stato:** V1-A specifica completata; V1-B core offline e V1-C Git adapter implementati in branch stacked di revisione; nessuna invocazione Goose né deployment.  
+**Stato:** specifica V1-A e tranche Git-only V1-B–V1-N in branch stacked di revisione; V1-O disabilita il publisher legacy non integrato. Nessuna invocazione Goose né deployment. V1-N è soltanto un preflight non mutante; non esiste un publisher operativo.  
 **Configurazione utente:** autonomia `supervised`; pubblicazione `pr`.  
 **Ambito:** coordinamento asincrono ChatGPT ↔ Goose attraverso il repository Git.
 
 ## 1. Obiettivo
 
-TAB rende il repository Termoose un canale persistente e revisionabile per assegnare lavoro a Goose su Termux e ricevere risultati. ChatGPT prepara gli incarichi e legge i report; un worker locale li acquisisce e invoca Goose CLI. Il repository è il protocollo condiviso, non un message broker né un'autorità di sicurezza.
+TAB è progettato per rendere il repository Termoose un canale persistente e revisionabile per coordinare incarichi e risultati. L'obiettivo futuro è assegnare lavoro a Goose su Termux; l'implementazione attuale resta Git-only e non esecutiva: il worker valida, applica policy, acquisisce claim, prepara workspace, esegue soltanto controlli statici trusted e produce publication preflight. Goose non è invocato e non esiste un publisher attivo. Il repository è il protocollo condiviso, non un message broker né un'autorità di sicurezza.
 
 La prima versione non richiede database, broker, server aggiuntivi o un servizio cloud proprietario.
 
@@ -15,8 +15,8 @@ La prima versione non richiede database, broker, server aggiuntivi o un servizio
 | Attore | Responsabilità | Non è autorizzato a fare |
 |---|---|---|
 | ChatGPT | Preparare task circoscritti, leggere report, rivedere diff/PR e aggiornare la documentazione | Eseguire o autorizzare implicitamente operazioni sul dispositivo |
-| TAB worker | Polling Git, validazione, claim, invocazione controllata di Goose, raccolta report e pubblicazione branch/PR | Modificare la propria policy, leggere segreti non necessari, fare merge o deployment |
-| Goose CLI | Svolgere il task assegnato nell'ambiente di lavoro delimitato | Cambiare policy TAB, ampliare lo scope, accedere a credenziali o dati personali fuori autorizzazione |
+| TAB worker | Attuale: intake Git one-shot, validazione, policy, claim, workspace, controlli statici e preflight non mutante. Futuro: adapter confinato e pubblicazione draft dopo gate | Attuale: non invoca Goose, non esegue codice task, non fa push/PR; sempre: non modifica policy, non legge segreti non necessari, non fa merge/deployment |
+| Goose CLI | Futuro esecutore per task autorizzati, solo dopo gate OS verificato | Attualmente non è collegato a TAB; non può cambiare policy, ampliare scope o accedere a credenziali/dati personali fuori autorizzazione |
 | Git remote | Conservare task, stati, report e branch/PR | Sostituire i controlli locali o garantire l'esecuzione continua |
 
 Goose e TermSearch mantengono repository e lifecycle indipendenti. TAB è codice/integrazione proprietaria Termoose e non incorpora il sorgente upstream.
@@ -132,7 +132,7 @@ Ogni fase richiede PR, CI, review e aggiornamento della documentazione. Il compl
 - [x] Regole fail-closed, recovery e limiti di runtime documentati.
 - [ ] Schema validato automaticamente in CI.
 - [x] Core offline V1-B implementato: parser/validator, state machine, lock, persistenza atomica e test sintetici.
-- [x] Git adapter V1-C implementato: fetch/validate inbox, claim remoto, push branch e provider PR draft; test su remote bare locale.
-- [ ] Polling continuo e report automatizzati restano da completare.
+- [x] Git adapter V1-C implementato per fetch/validate inbox e claim remoto; primitive push/PR esistono ma il publisher CLI è disabilitato finché non è integrato con V1-N.
+- [x] V1-N publication preflight non mutante; publisher effettivo non disponibile (V1-O blocca il bypass legacy).\n- [ ] Publisher draft integrato e polling continuo restano da completare.
 - [ ] Goose adapter V1-D e deployment rehearsal V1-E restano gate separati.
 - [ ] Compatibilità Goose/Termux verificata separatamente.
