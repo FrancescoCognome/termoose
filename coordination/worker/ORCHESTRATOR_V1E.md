@@ -1,6 +1,6 @@
 # TAB V1-E — local policy and planning foundation
 
-**Stato:** prima tranche implementata su branch di sviluppo; pianificazione soltanto. Non è un orchestratore operativo e non va installata su Termux.
+**Stato:** fondazione V1-E implementata su branch di sviluppo: policy locale protetta, planning, intake one-shot e claim esplicito. Non esegue task e non è un worker da installare su Termux.
 
 ## Confine di fiducia
 
@@ -27,7 +27,9 @@ Il piano dichiara sempre:
 - publication=not-authorized
 - polling=not-started
 
-Non esistono runner, workspace manager, polling, claim automatico, retry o provider di pubblicazione in questo modulo. La creazione di un piano non autorizza alcuna esecuzione. Il Git adapter V1-C resta una CLI separata e non viene invocato da questo planner.
+lifecycle.py collega il fetch one-shot di V1-C alla policy locale e consente un claim esplicito solo dopo la pianificazione. Il claim viene vincolato allo stesso SHA-256 del task: se il task cambia tra planning e claim, GitTransport rifiuta l'operazione. Lo stato locale minimale viene scritto sotto .git/tab-state con directory privata 0700; stato già esistente blocca un secondo claim e richiede recovery manuale. Un esito remoto incerto non viene ritentato automaticamente.
+
+La CLI orchestrator_cli.py espone soltanto i comandi espliciti plan e claim. plan legge l'inbox e produce ready-to-claim/blocked; claim richiede un task ID preciso. Nessun comando avvia un runner, Goose, polling o pubblicazione.
 
 ## Verifiche
 
@@ -35,11 +37,19 @@ Le suite tests/coordination/test_orchestrator.py e test_policy_store.py coprono 
 
 ## Passi successivi
 
-1. Integrare intake V1-C e piano policy senza appiattire gli scope.
-2. Aggiungere state machine orchestrata, claim esplicito e recovery solo supervisionato.
-3. Implementare workspace isolato e runner argv-only con comandi nominati e allowlist fissa; nessuna shell generica.
-4. Aggiungere scanner segreti dedicato, limiti effettivi di timeout/output e report.
-5. Integrare la pubblicazione draft soltanto dopo tutte le verifiche.
-6. Test sintetici avversariali e, separatamente, test read-only su checkout sacrificabile Termux.
+1. Integrare una state machine orchestrata persistente con recovery esclusivamente supervisionato.
+2. Implementare workspace dedicato e runner argv-only con comandi nominati e allowlist fissa; nessuna shell generica.
+3. Aggiungere scanner segreti dedicato, limiti effettivi di timeout/output e report.
+4. Integrare la pubblicazione draft soltanto dopo tutte le verifiche.
+5. Aggiungere test sintetici avversariali end-to-end e, separatamente, test read-only su checkout sacrificabile Termux.
 
 Goose resta assente e hard-disabled. Nessun polling, merge, push a main, deployment o modifica runtime.
+
+## CLI one-shot
+
+Dalla root del repository, con checkout dedicato e policy locale assoluta esterna al checkout:
+
+    python -m coordination.worker.orchestrator_cli --repo /path/to/checkout --policy /absolute/path/to/tab-policy.json plan
+    python -m coordination.worker.orchestrator_cli --repo /path/to/checkout --policy /absolute/path/to/tab-policy.json claim TAB-YYYYMMDD-NNN
+
+Il comando plan non crea claim. Il comando claim effettua una sola acquisizione esplicita e registra lo stato locale; non esegue controlli e non avvia Goose. Un claim preesistente o uno stato locale già presente bloccano l'operazione.
