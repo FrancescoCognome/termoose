@@ -91,3 +91,8 @@ La CLI `orchestrator_cli prepare TASK_ID` esegue claim esplicito, fetch della ba
 ## TAB V1-L — check one-shot
 
 La CLI `orchestrator_cli check TASK_ID` ricarica task e policy, verifica digest e workspace, esegue i soli check statici trusted V1-J e persiste report/stato. Non esegue codice del task. Specifica: `../docs/TAB_CHECK_COMMAND_V1L.md`.
+
+
+## TAB V1-M — secret scan redatto
+
+Il check `secret-scan` è obbligatorio nella policy locale. Scansiona i file changed con regole provider e high-entropy heuristics; non espone valori segreti. È euristico e non sostituisce uno scanner completo o review umana. Specifica: `../docs/TAB_SECRET_SCAN_V1M.md`.
