@@ -262,6 +262,14 @@ class GitTransport:
                 return commit
         except (ClaimNotCreatedError, ClaimResultUncertainError):
             raise
+        except (RuntimeError, OSError) as exc:
+            if mutation_started:
+                raise ClaimResultUncertainError(
+                    "claim operation failed after mutation began; preserve artifacts and inspect remote manually"
+                ) from exc
+            raise ClaimNotCreatedError(
+                "claim lock or local preflight failed; no remote mutation was attempted"
+            ) from exc
         except GitAdapterError as exc:
             if mutation_started:
                 raise ClaimResultUncertainError(
