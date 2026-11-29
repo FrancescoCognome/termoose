@@ -27,7 +27,7 @@ TAB non configura né legge credenziali, non installa strumenti e non modifica i
 python -m coordination.worker.git_cli --repo /percorso/checkout list
 ```
 
-`list` e `claim` sono operazioni esplicite, non un demone di polling. Il comando `publish` è riconosciuto ma disabilitato e restituisce exit code 2 prima di accedere al checkout o alla rete. V1-N produce soltanto un piano non mutante; non esiste attualmente un publisher operativo.
+`list` resta una lettura esplicita, non un demone di polling. I comandi legacy `claim` e `publish` sono riconosciuti ma disabilitati e restituiscono exit code 2 prima di aprire il checkout o contattare GitHub. Per acquisire un task usare esclusivamente `orchestrator_cli prepare` con policy locale indipendente. V1-N produce soltanto un piano non mutante; non esiste attualmente un publisher operativo.
 
 ## Sicurezza e limiti
 
