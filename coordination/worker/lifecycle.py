@@ -341,6 +341,7 @@ def check_prepared_task(transport: GitTransport, *, policy: LocalPolicy, task_id
                 "blocked": "checks-blocked",
             }[result.report.status],
             "checks_report_path": result.report_path,
+            "secret_findings_count": len(result.secret_findings),
             "checks_completed_at": datetime.now(timezone.utc).isoformat(),
         })
         StateStore(state_path).write(state)
