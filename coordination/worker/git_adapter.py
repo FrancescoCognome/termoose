@@ -123,7 +123,8 @@ class GitTransport:
 
     @staticmethod
     def _validate_ref(ref: str) -> str:
-        if not isinstance(ref, str) or not re.fullmatch(r"[A-Za-z0-9._/-]{1,120}", ref) or ".." in ref or ref.startswith("-"):
+        if (not isinstance(ref, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._/-]{0,119}", ref)
+                or any(part in {"", ".", ".."} for part in ref.split("/"))):
             raise GitAdapterError("invalid Git ref")
         return ref
 
