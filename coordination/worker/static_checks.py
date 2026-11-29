@@ -214,7 +214,10 @@ def run_static_checks(
         overall = "failed"
     else:
         overall = "passed"
-    base_report = report_from_plan(plan, task_commit=task_commit, checks=ordered)
+    base_report = report_from_plan(
+        plan, task_commit=task_commit, checks=ordered,
+        base_commit=workspace.source_commit,
+    )
     report = replace(base_report, phase="checks", status=overall, approved_checks=ordered)
     report_path: str | None = None
     if persist_report:
