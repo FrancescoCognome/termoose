@@ -33,6 +33,7 @@ class WorkspaceDiff:
     added: tuple[str, ...]
     modified: tuple[str, ...]
     deleted: tuple[str, ...]
+    changed_file_sha256: tuple[tuple[str, str], ...] = ()
 
     @property
     def changed_paths(self) -> tuple[str, ...]:
@@ -589,4 +590,8 @@ def inspect_workspace_changes(
         path for path in set(current) & set(baseline)
         if any(current[path][key] != baseline[path][key] for key in ("sha256", "size", "executable"))
     )
-    return WorkspaceDiff(tuple(added), tuple(modified), tuple(deleted))
+    present_changes = sorted((*added, *modified))
+    return WorkspaceDiff(
+        tuple(added), tuple(modified), tuple(deleted),
+        tuple((path, str(current[path]["sha256"])) for path in present_changes),
+    )
