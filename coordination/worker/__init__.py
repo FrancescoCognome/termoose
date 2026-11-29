@@ -3,7 +3,7 @@ from .core import MAX_TASK_BYTES, StateStore, WorkerLock, TaskValidationError, l
 from .policy import LocalPolicy, path_is_allowed
 from .policy_store import PolicyLoadError, load_local_policy
 from .orchestrator import ExecutionPlan, PlanningError, plan_digest, plan_task, validate_changed_paths
-from .lifecycle import ClaimReceipt, OrchestrationError, PreparedTaskReceipt, claim_task, plan_pending_tasks, prepare_task
+from .lifecycle import ClaimReceipt, OrchestrationError, PreparedTaskReceipt, claim_task, check_prepared_task, plan_pending_tasks, prepare_task
 from .workspace import WorkspaceDiff, WorkspaceError, WorkspaceReceipt, create_workspace, inspect_workspace_changes
 from .static_checks import StaticCheckError, StaticCheckReceipt, run_static_checks
 
@@ -12,7 +12,7 @@ __all__ = [
     "load_task", "validate_task", "transition", "LocalPolicy", "path_is_allowed",
     "PolicyLoadError", "load_local_policy",
     "ExecutionPlan", "PlanningError", "plan_digest", "plan_task", "validate_changed_paths",
-    "ClaimReceipt", "OrchestrationError", "PreparedTaskReceipt", "claim_task", "plan_pending_tasks", "prepare_task",
+    "ClaimReceipt", "OrchestrationError", "PreparedTaskReceipt", "claim_task", "check_prepared_task", "plan_pending_tasks", "prepare_task",
     "WorkspaceDiff", "WorkspaceError", "WorkspaceReceipt", "create_workspace", "inspect_workspace_changes",
     "StaticCheckError", "StaticCheckReceipt", "run_static_checks",
 ]

@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 
 from coordination.worker.git_adapter import GitAdapterError, RemoteTask
-from coordination.worker.lifecycle import OrchestrationError, claim_task, plan_pending_tasks, prepare_task
+from coordination.worker.lifecycle import OrchestrationError, check_prepared_task, claim_task, plan_pending_tasks, prepare_task
 from coordination.worker.policy import LocalPolicy
 
 
@@ -40,6 +40,16 @@ def policy():
         ("repository-validation",),
         ("docs/**",),
         ("repository-validation",),
+        ("docs/credentials/**",),
+    )
+
+
+def static_policy():
+    return LocalPolicy(
+        "test-static-policy-v1",
+        ("workspace-integrity", "path-scope", "python-syntax", "json-syntax"),
+        ("docs/**",),
+        ("workspace-integrity", "path-scope"),
         ("docs/credentials/**",),
     )
 
@@ -160,6 +170,56 @@ class LifecycleTests(unittest.TestCase):
         self.assertEqual(report["base_commit"], self.transport.base_commit)
         self.assertTrue(all(item["status"] == "not-run" for item in report["approved_checks"]))
         self.assertEqual(len(self.transport.claim_calls), 1)
+
+    def test_check_command_runs_static_registry_and_updates_state(self):
+        static_task = task(requested=["python-syntax", "json-syntax"])
+        transport = FakeTransport(
+            self.repo,
+            [RemoteTask(static_task, "d" * 64, "b" * 40, "coordination/inbox/TAB-20261129-001.json")],
+        )
+        transport.base_commit = self.transport.base_commit
+        prepared = prepare_task(
+            transport, policy=static_policy(), task_id="TAB-20261129-001"
+        )
+        workspace_path = Path(prepared.workspace.path)
+        (workspace_path / "docs" / "base.md").write_text("modified by fixture\n", encoding="utf-8")
+        os.chmod(workspace_path / "docs" / "base.md", 0o600)
+        checked = check_prepared_task(
+            transport, policy=static_policy(), task_id="TAB-20261129-001"
+        )
+        self.assertEqual(checked.report.status, "passed")
+        self.assertEqual(checked.report.phase, "checks")
+        self.assertEqual(checked.report.base_commit, prepared.base_commit)
+        self.assertEqual(checked.diff.modified, ("docs/base.md",))
+        self.assertTrue(Path(checked.report_path).is_file())
+        state = json.loads(Path(prepared.claim.state_path).read_text(encoding="utf-8"))
+        self.assertEqual(state["status"], "checks-passed")
+        self.assertEqual(state["checks_report_path"], checked.report_path)
+        self.assertEqual(state["execution"], "not-performed")
+        self.assertEqual(state["goose"], "not-invoked")
+
+    def test_check_command_fails_closed_on_out_of_scope_workspace_change(self):
+        static_task = task(requested=["python-syntax", "json-syntax"])
+        transport = FakeTransport(
+            self.repo,
+            [RemoteTask(static_task, "e" * 64, "b" * 40, "coordination/inbox/TAB-20261129-001.json")],
+        )
+        transport.base_commit = self.transport.base_commit
+        prepared = prepare_task(
+            transport, policy=static_policy(), task_id="TAB-20261129-001"
+        )
+        outside = Path(prepared.workspace.path) / "README.md"
+        outside.write_text("outside scope\n", encoding="utf-8")
+        os.chmod(outside, 0o600)
+        checked = check_prepared_task(
+            transport, policy=static_policy(), task_id="TAB-20261129-001"
+        )
+        statuses = {item.check_id: item.status for item in checked.report.approved_checks}
+        self.assertEqual(checked.report.status, "failed")
+        self.assertEqual(statuses["path-scope"], "failed")
+        self.assertEqual(statuses["python-syntax"], "skipped")
+        state = json.loads(Path(prepared.claim.state_path).read_text(encoding="utf-8"))
+        self.assertEqual(state["status"], "checks-failed")
 
     def test_unapproved_task_base_ref_is_blocked_before_claim(self):
         blocked_task = task(base_ref="feature/unapproved")

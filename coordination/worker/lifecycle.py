@@ -6,6 +6,7 @@ caller action and is bound to the exact task digest that was planned.
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass, replace
+from datetime import datetime, timezone
 import os
 import re
 from pathlib import Path
@@ -17,6 +18,7 @@ from .git_adapter import GitAdapterError, GitTransport, RemoteTask
 from .orchestrator import PlanningError, plan_digest, plan_task
 from .policy import LocalPolicy
 from .report import CheckResult, ReportError, report_from_blocked_task, report_from_plan, write_report
+from .static_checks import StaticCheckError, StaticCheckReceipt, run_static_checks
 from .workspace import WorkspaceError, WorkspaceReceipt, create_workspace
 
 
@@ -225,8 +227,9 @@ def prepare_task(transport: GitTransport, *, policy: LocalPolicy, task_id: str,
     )
     try:
         tasks = [item for item in transport.fetch_tasks(task_ref) if item.task["task_id"] == task_id]
-        if len(tasks) != 1 or tasks[0].sha256 != claim.task_sha256:
-            raise OrchestrationError("task changed after claim; manual recovery required")
+        if (len(tasks) != 1 or tasks[0].sha256 != claim.task_sha256
+                or tasks[0].commit != claim.task_commit):
+            raise OrchestrationError("task or inbox commit changed after claim; manual recovery required")
         item = tasks[0]
         plan = plan_task(item.task, task_sha256=item.sha256, policy=policy)
         if plan_digest(plan) != claim.plan_sha256 or plan.base_ref != planned_plan.base_ref:
@@ -267,3 +270,80 @@ def prepare_task(transport: GitTransport, *, policy: LocalPolicy, task_id: str,
         raise OrchestrationError(
             "task is claimed but workspace preparation failed; inspect local/remote state manually"
         ) from exc
+
+
+def check_prepared_task(transport: GitTransport, *, policy: LocalPolicy, task_id: str,
+                        task_ref: str = "main") -> StaticCheckReceipt:
+    """Run only the trusted static registry against an existing claimed workspace."""
+    if not isinstance(task_id, str) or not re.fullmatch(r"TAB-[0-9]{8}-[0-9]{3}", task_id):
+        raise OrchestrationError("invalid task ID")
+    state_dir = _private_state_dir(transport)
+    state_path = state_dir / f"{task_id}.json"
+    try:
+        info = state_path.lstat()
+    except OSError as exc:
+        raise OrchestrationError("prepared task state is unavailable") from exc
+    if (not stat.S_ISREG(info.st_mode) or stat.S_ISLNK(info.st_mode)
+            or info.st_uid != os.getuid() or info.st_mode & 0o077):
+        raise OrchestrationError("prepared task state must be a private regular file")
+    try:
+        state = StateStore(state_path).read()
+    except (OSError, ValueError) as exc:
+        raise OrchestrationError("prepared task state is corrupt or unreadable") from exc
+    if not isinstance(state, dict) or state.get("status") not in {
+        "claimed", "checks-passed", "checks-failed", "checks-blocked"
+    }:
+        raise OrchestrationError("task is not in a checkable claimed state")
+    if state.get("policy_id") != policy.policy_id or state.get("task_id") != task_id:
+        raise OrchestrationError("prepared task state does not match the current local policy/task")
+    tasks = [item for item in transport.fetch_tasks(task_ref) if item.task["task_id"] == task_id]
+    if (len(tasks) != 1 or tasks[0].sha256 != state.get("task_sha256")
+            or tasks[0].commit != state.get("task_commit")):
+        raise OrchestrationError("inbox task or commit changed; manual recovery required")
+    item = tasks[0]
+    try:
+        plan = plan_task(item.task, task_sha256=item.sha256, policy=policy)
+    except PlanningError as exc:
+        raise OrchestrationError("task is no longer permitted by the current local policy") from exc
+    if plan_digest(plan) != state.get("plan_sha256") or plan.base_ref != state.get("base_ref"):
+        raise OrchestrationError("prepared plan no longer matches task/policy; manual recovery required")
+    base_commit = state.get("base_commit")
+    workspace_path = state.get("workspace_path")
+    manifest_path = state.get("workspace_manifest_path")
+    manifest_sha256 = state.get("workspace_manifest_sha256")
+    file_count = state.get("workspace_file_count")
+    total_bytes = state.get("workspace_total_bytes")
+    if (not isinstance(base_commit, str) or not re.fullmatch(r"[0-9a-f]{40,64}", base_commit)
+            or not isinstance(workspace_path, str) or not isinstance(manifest_path, str)
+            or not isinstance(manifest_sha256, str) or not re.fullmatch(r"[0-9a-f]{64}", manifest_sha256)
+            or type(file_count) is not int or type(total_bytes) is not int
+            or state.get("workspace_prepared") is not True):
+        raise OrchestrationError("prepared workspace receipt is incomplete")
+    workspace = WorkspaceReceipt(
+        task_id=task_id,
+        source_commit=base_commit,
+        expected_base=base_commit,
+        path=workspace_path,
+        file_count=file_count,
+        total_bytes=total_bytes,
+        manifest_path=manifest_path,
+        manifest_sha256=manifest_sha256,
+    )
+    try:
+        result = run_static_checks(
+            transport.repo, workspace, plan=plan, policy=policy,
+            task=item.task, task_commit=item.commit, persist_report=True,
+        )
+        state.update({
+            "status": {
+                "passed": "checks-passed",
+                "failed": "checks-failed",
+                "blocked": "checks-blocked",
+            }[result.report.status],
+            "checks_report_path": result.report_path,
+            "checks_completed_at": datetime.now(timezone.utc).isoformat(),
+        })
+        StateStore(state_path).write(state)
+        return result
+    except (StaticCheckError, ReportError, OSError) as exc:
+        raise OrchestrationError("static checks or local audit-state persistence failed") from exc
