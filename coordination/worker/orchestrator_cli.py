@@ -30,12 +30,14 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "plan":
             result = {
                 "tasks": plan_pending_tasks(
-                    transport, policy=policy, task_ref=args.task_ref, task_id=args.task_id
+                    transport, policy=policy, task_ref=args.task_ref, task_id=args.task_id,
+                    persist_reports=True,
                 ),
                 "network": "used",
                 "execution": "not-performed",
                 "goose": "not-invoked",
                 "polling": "not-started",
+                "audit_reports": "written-locally-under-.git/tab-reports",
             }
         else:
             result = claim_task(
