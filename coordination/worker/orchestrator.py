@@ -103,9 +103,18 @@ def validate_changed_paths(paths: list[str], *, plan: ExecutionPlan,
         raise PlanningError("plan, task and local policy do not match")
     if plan.local_include_constraints != policy.allowed_include:
         raise PlanningError("plan local scope does not match current policy")
-    if plan.max_changed_files != policy.max_changed_files:
+    if (
+        plan.max_changed_files != policy.max_changed_files
+        or plan.max_runtime_seconds != policy.max_runtime_seconds
+        or plan.max_output_bytes != policy.max_output_bytes
+    ):
         raise PlanningError("plan limits do not match current policy")
     scope = validated["scope"]
+    if tuple(scope["include"]) != plan.task_include_constraints:
+        raise PlanningError("plan task scope does not match validated task")
+    expected_denied = tuple(dict.fromkeys((*policy.denied_paths, *scope["exclude"])))
+    if expected_denied != plan.denied_path_constraints:
+        raise PlanningError("plan exclusions do not match validated task and policy")
     for path in paths:
         if not path_is_allowed(
             path, policy=policy,
