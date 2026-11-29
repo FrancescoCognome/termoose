@@ -70,8 +70,8 @@ class LocalPolicy:
                 or len(self.allowed_base_refs) > 20):
             raise ValueError("allowed_base_refs must be a non-empty tuple of at most 20 refs")
         for ref in self.allowed_base_refs:
-            if (not isinstance(ref, str) or not re.fullmatch(r"[A-Za-z0-9._/-]{1,120}", ref)
-                    or ref.startswith("-") or ".." in ref):
+            if (not isinstance(ref, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._/-]{0,119}", ref)
+                    or any(part in {"", ".", ".."} for part in ref.split("/"))):
                 raise ValueError("allowed_base_refs contains an unsafe Git ref")
         if len(set(self.allowed_base_refs)) != len(self.allowed_base_refs):
             raise ValueError("allowed_base_refs contains duplicates")
