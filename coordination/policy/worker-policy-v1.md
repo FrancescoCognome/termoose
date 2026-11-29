@@ -72,3 +72,5 @@ Fermare il task e produrre report quando una regola non è applicabile, un contr
 ## Base ref
 
 La policy locale definisce `allowed_base_refs` (default `main`). Un task può selezionare soltanto una ref presente in tale allowlist; il worker risolve la ref a commit SHA completo prima di creare la workspace. Ref malformate o fuori allowlist bloccano il task prima del claim.
+
+La policy locale deve inoltre rendere obbligatorio `secret-scan` prima di considerare un workspace verificato. Il task non può sopprimere questo check. Il risultato è euristico e non autorizza da solo la pubblicazione.
