@@ -180,6 +180,9 @@ def scan_workspace_secrets(root: Path, diff: WorkspaceDiff) -> tuple[SecretFindi
             candidate = match.group(0)
             if _PLACEHOLDER.search(candidate):
                 continue
+            # Local workspace paths are identifiers, not credentials.
+            if b"tab-workspaces/" in candidate or b"/tmp/" in candidate:
+                continue
             if len(candidate) in {40, 64, 128} and re.fullmatch(rb"[0-9a-fA-F]+", candidate):
                 continue
             if _shannon_entropy(candidate) >= 4.3:
