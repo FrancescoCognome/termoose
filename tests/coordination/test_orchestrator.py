@@ -65,7 +65,7 @@ class LocalPolicyPlannerTests(unittest.TestCase):
         with self.assertRaises(PlanningError):
             validate_changed_paths(["docs/private/secret.md"], plan=plan, policy=policy(), task=value, task_sha256='a' * 64)
         with self.assertRaises(PlanningError):
-            validate_changed_paths(["docs/ordinary.md"], plan=plan, policy=policy(), task=value)
+            validate_changed_paths(["docs/ordinary.md"], plan=plan, policy=policy(), task=value, task_sha256="a" * 64)
 
     def test_path_must_satisfy_both_include_sets(self):
         value = task()
