@@ -125,9 +125,12 @@ def report_from_plan(plan: ExecutionPlan, *, task_commit: str,
             CheckResult(check_id, "not-run", "Not executed by the V1-F report layer")
             for check_id in plan.approved_checks
         )
-    if not isinstance(checks, tuple) or len(checks) != len(set(item.check_id for item in checks)):
-        raise ReportError("check results must be a tuple with unique check identifiers")
-    if any(not isinstance(item, CheckResult) or item.check_id not in plan.approved_checks for item in checks):
+    if not isinstance(checks, tuple) or any(not isinstance(item, CheckResult) for item in checks):
+        raise ReportError("check results must be a tuple of CheckResult values")
+    identifiers = [item.check_id for item in checks]
+    if len(identifiers) != len(set(identifiers)):
+        raise ReportError("check results must have unique identifiers")
+    if any(item.check_id not in plan.approved_checks for item in checks):
         raise ReportError("check result is not present in the approved plan")
     return AuditReport(
         report_id=uuid.uuid4().hex,
