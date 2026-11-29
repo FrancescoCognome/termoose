@@ -14,7 +14,7 @@ policy.py definisce un oggetto LocalPolicy immutabile che deve essere costruito 
 
 ## API
 
-plan_task(task, task_sha256=..., policy=...) restituisce un ExecutionPlan deterministico. validate_changed_paths(...) applica la congiunzione degli scope su path concreti prima di qualunque futura fase di staging/pubblicazione.
+plan_task(task, task_sha256=..., policy=...) restituisce un ExecutionPlan deterministico. validate_changed_paths(...) richiede nuovamente lo stesso SHA-256 del task e applica la congiunzione degli scope su path concreti prima di qualunque futura fase di staging/pubblicazione. Piano, task, hash e policy devono corrispondere; un task mutato dopo la pianificazione viene rifiutato.
 
 La policy è passata come oggetto Python dal chiamante. Questa tranche non introduce un loader di policy: evitare che un file remoto o una configurazione presente nel checkout possa diventare accidentalmente autorità locale.
 
