@@ -65,3 +65,6 @@ V1-R materializza la snapshot locale prima del claim remoto, così un tree non m
 V1-S aggiunge una pulizia vincolata alla receipt: verifica il percorso sotto `.git/tab-workspaces`, ownership e permessi privati, identità del manifest e digest prima di rimuovere snapshot e manifest. Gli errori di `claim_task` precedenti alla mutazione remota attivano la pulizia. Se l'esito del claim è incerto o la persistenza dello stato locale fallisce dopo il claim, gli artefatti vengono conservati per recovery supervisionato.
 
 La pulizia è manutenzione locale, non una barriera contro processi ostili con lo stesso UID. Nessun takeover automatico e nessuna esecuzione Goose.
+
+
+Il comando `orchestrator_cli claim` claim-only è disabilitato insieme al claim Git CLI legacy: riservava il task senza creare una workspace, e il successivo `prepare` non poteva riprendere uno stato già claimed. Usare `orchestrator_cli prepare` come unico percorso operativo di acquisizione.
