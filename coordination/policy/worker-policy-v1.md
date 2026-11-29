@@ -67,3 +67,8 @@ Fermare il task e produrre report quando una regola non è applicabile, un contr
 ## Check ID
 
 `requested_checks` contiene identificatori non eseguibili, non comandi. La LocalPolicy definisce allowlist e required checks. `workspace-integrity` e `path-scope` sono obbligatori per i controlli workspace. Check senza implementazione trusted sono bloccati; script repository e test dinamici non vengono eseguiti dalla registry V1-J.
+
+
+## Base ref
+
+La policy locale definisce `allowed_base_refs` (default `main`). Un task può selezionare soltanto una ref presente in tale allowlist; il worker risolve la ref a commit SHA completo prima di creare la workspace. Ref malformate o fuori allowlist bloccano il task prima del claim.
