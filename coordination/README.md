@@ -86,3 +86,8 @@ Ogni snapshot V1-H ha un sidecar privato con hash SHA-256 dei blob iniziali. `in
 ## TAB V1-K — preparazione supervisionata
 
 La CLI `orchestrator_cli prepare TASK_ID` esegue claim esplicito, fetch della base ref consentita dalla LocalPolicy, snapshot workspace e report claimed. È one-shot, non esegue codice, non avvia Goose o polling. I base ref remoti sono limitati da `allowed_base_refs` nella policy locale. Specifica: `../docs/TAB_PREPARATION_V1K.md`.
+
+
+## TAB V1-L — check one-shot
+
+La CLI `orchestrator_cli check TASK_ID` ricarica task e policy, verifica digest e workspace, esegue i soli check statici trusted V1-J e persiste report/stato. Non esegue codice del task. Specifica: `../docs/TAB_CHECK_COMMAND_V1L.md`.
