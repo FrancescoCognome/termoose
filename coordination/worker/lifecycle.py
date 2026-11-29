@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from dataclasses import asdict, dataclass, replace
 import os
+import re
 from pathlib import Path
 import stat
 from typing import Any
@@ -122,17 +123,26 @@ def _private_state_dir(transport: GitTransport) -> Path:
 
 
 def claim_task(transport: GitTransport, *, policy: LocalPolicy, task_id: str,
-               task_ref: str = "main") -> ClaimReceipt:
+               task_ref: str = "main", expected_task_sha256: str | None = None,
+               expected_plan_sha256: str | None = None) -> ClaimReceipt:
     """Plan, then explicitly claim one task; never executes or publishes it."""
+    for digest in (expected_task_sha256, expected_plan_sha256):
+        if digest is not None and (not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest)):
+            raise OrchestrationError("expected task/plan digest must be a full lowercase SHA-256")
     tasks = [item for item in transport.fetch_tasks(task_ref) if item.task["task_id"] == task_id]
     if len(tasks) != 1:
         raise OrchestrationError("task is not present exactly once in pending inbox")
     item: RemoteTask = tasks[0]
+    if expected_task_sha256 is not None and item.sha256 != expected_task_sha256:
+        raise OrchestrationError("task changed after preparation planning; no claim was attempted")
     try:
         plan = plan_task(item.task, task_sha256=item.sha256, policy=policy)
     except PlanningError as exc:
         raise OrchestrationError("task is blocked by local policy; no claim was attempted") from exc
 
+    digest = plan_digest(plan)
+    if expected_plan_sha256 is not None and digest != expected_plan_sha256:
+        raise OrchestrationError("plan changed after preparation planning; no claim was attempted")
     state_dir = _private_state_dir(transport)
     state_path = state_dir / f"{task_id}.json"
     if state_path.exists() or state_path.is_symlink():
@@ -150,7 +160,7 @@ def claim_task(transport: GitTransport, *, policy: LocalPolicy, task_id: str,
         task_id=task_id,
         task_sha256=item.sha256,
         policy_id=policy.policy_id,
-        plan_sha256=plan_digest(plan),
+        plan_sha256=digest,
         task_commit=item.commit,
         claim_commit=claim_commit,
         state_path=str(state_path),
