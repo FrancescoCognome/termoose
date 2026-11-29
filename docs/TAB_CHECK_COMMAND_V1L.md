@@ -6,7 +6,7 @@
 
 `check_prepared_task`:
 1. verifica il file di stato locale privato in `.git/tab-state`;
-2. rifetch inbox e confronta task SHA-256;
+2. rifetch inbox e confronta task SHA-256 e commit inbox esatto;
 3. ricalcola il piano con la policy locale corrente e confronta plan digest/base ref;
 4. ricostruisce il receipt workspace da stato locale;
 5. verifica manifest e filesystem e rileva il diff V1-I;
