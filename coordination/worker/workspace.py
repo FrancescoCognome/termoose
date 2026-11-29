@@ -7,6 +7,8 @@ submodules, or task-controlled commands. This is filesystem hygiene, not a sandb
 from __future__ import annotations
 
 from dataclasses import dataclass
+import hashlib
+import json
 import os
 from pathlib import Path, PurePosixPath
 import re
@@ -27,6 +29,17 @@ class WorkspaceError(RuntimeError):
 
 
 @dataclass(frozen=True, slots=True)
+class WorkspaceDiff:
+    added: tuple[str, ...]
+    modified: tuple[str, ...]
+    deleted: tuple[str, ...]
+
+    @property
+    def changed_paths(self) -> tuple[str, ...]:
+        return tuple(sorted((*self.added, *self.modified, *self.deleted)))
+
+
+@dataclass(frozen=True, slots=True)
 class WorkspaceReceipt:
     task_id: str
     source_commit: str
@@ -34,6 +47,8 @@ class WorkspaceReceipt:
     path: str
     file_count: int
     total_bytes: int
+    manifest_path: str
+    manifest_sha256: str
     git_metadata: str = "absent"
     execution: str = "not-performed"
     goose: str = "not-invoked"
@@ -124,7 +139,7 @@ def _ensure_directory(root: Path, parts: tuple[str, ...]) -> Path:
 
 
 def _write_blob(root: Path, path: str, source: BinaryIO, size: int,
-                *, executable: bool) -> None:
+                *, executable: bool) -> str:
     parts = _safe_member_path(path)
     parent = _ensure_directory(root, parts[:-1])
     destination = parent / parts[-1]
@@ -134,6 +149,7 @@ def _write_blob(root: Path, path: str, source: BinaryIO, size: int,
     except OSError as exc:
         raise WorkspaceError("Git tree contains duplicate or unsafe file paths") from exc
     remaining = size
+    digest = hashlib.sha256()
     try:
         with os.fdopen(descriptor, "wb") as stream:
             while remaining:
@@ -141,11 +157,13 @@ def _write_blob(root: Path, path: str, source: BinaryIO, size: int,
                 if not chunk:
                     raise WorkspaceError("Git blob ended before its declared size")
                 stream.write(chunk)
+                digest.update(chunk)
                 remaining -= len(chunk)
             stream.flush()
             os.fsync(stream.fileno())
     except OSError as exc:
         raise WorkspaceError("could not safely write Git blob") from exc
+    return digest.hexdigest()
 
 
 def create_workspace(
@@ -267,7 +285,9 @@ def create_workspace(
     process: subprocess.Popen[bytes] | None = None
     writer: threading.Thread | None = None
     timer: threading.Timer | None = None
+    manifest_path: Path | None = None
     writer_errors: list[BaseException] = []
+    manifest_files: list[dict[str, object]] = []
     try:
         process = subprocess.Popen(
             ["git", "-c", "core.hooksPath=" + os.devnull, "-c", "protocol.ext.allow=never",
@@ -307,7 +327,10 @@ def create_workspace(
                 raise WorkspaceError("Git returned an invalid blob stream header") from exc
             if found_id != object_id or object_type != "blob" or found_size != size:
                 raise WorkspaceError("Git blob stream does not match the verified tree")
-            _write_blob(workspace, path, process.stdout, size, executable=executable)
+            blob_sha256 = _write_blob(workspace, path, process.stdout, size, executable=executable)
+            manifest_files.append({
+                "path": path, "sha256": blob_sha256, "size": size, "executable": executable,
+            })
             if process.stdout.read(1) != b"\n":
                 raise WorkspaceError("Git blob stream separator is invalid")
         writer.join(timeout=timeout)
@@ -321,18 +344,45 @@ def create_workspace(
             raise WorkspaceError("Git blob stream timed out") from exc
         if return_code:
             raise WorkspaceError("Git blob stream failed")
+        manifest = {
+            "schema": "TAB-workspace-manifest-v1",
+            "task_id": task_id,
+            "source_commit": source_commit,
+            "expected_base": expected_base,
+            "file_count": len(entries),
+            "total_bytes": total_bytes,
+            "files": manifest_files,
+        }
+        manifest_payload = (
+            json.dumps(manifest, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + chr(10)
+        ).encode("utf-8")
+        manifest_path = workspace_root / (workspace.name + ".manifest.json")
+        flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0)
+        descriptor = os.open(manifest_path, flags, 0o600)
+        with os.fdopen(descriptor, "wb") as stream:
+            stream.write(manifest_payload)
+            stream.flush()
+            os.fsync(stream.fileno())
         return WorkspaceReceipt(
             task_id=task_id, source_commit=source_commit, expected_base=expected_base,
             path=str(workspace), file_count=len(entries), total_bytes=total_bytes,
+            manifest_path=str(manifest_path),
+            manifest_sha256=hashlib.sha256(manifest_payload).hexdigest(),
         )
     except WorkspaceError:
         shutil.rmtree(workspace, ignore_errors=True)
+        if manifest_path is not None:
+            manifest_path.unlink(missing_ok=True)
         raise
     except (OSError, subprocess.SubprocessError) as exc:
         shutil.rmtree(workspace, ignore_errors=True)
+        if manifest_path is not None:
+            manifest_path.unlink(missing_ok=True)
         raise WorkspaceError("workspace could not be safely materialized") from exc
     except BaseException:
         shutil.rmtree(workspace, ignore_errors=True)
+        if manifest_path is not None:
+            manifest_path.unlink(missing_ok=True)
         raise
     finally:
         if timer is not None:
