@@ -176,7 +176,7 @@ class GitAdapterTests(unittest.TestCase):
 
     def test_second_worker_cannot_take_existing_claim(self):
         GitTransport(self.worker).claim("TAB-20261128-007","main",self.worker/".tab-state")
-        with self.assertRaises(GitAdapterError):
+        with self.assertRaises(ClaimNotCreatedError):
             GitTransport(self.worker2).claim("TAB-20261128-007","main",self.worker2/".tab-state")
 
     def test_claim_transport_failure_after_push_attempt_is_uncertain(self):
