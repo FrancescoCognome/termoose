@@ -122,14 +122,21 @@ def run_static_checks(
     task: dict[str, Any],
     task_commit: str,
     persist_report: bool = False,
+    max_workspace_files: int = 5000,
+    max_workspace_bytes: int = 50 * 1024 * 1024,
 ) -> StaticCheckReceipt:
     """Run only the built-in trusted static-check registry; never execute task code."""
     if type(persist_report) is not bool:
         raise StaticCheckError("persist_report must be a boolean")
     if not isinstance(workspace, WorkspaceReceipt):
         raise StaticCheckError("a verified workspace receipt is required")
-    if plan.policy_id != policy.policy_id or plan.task_sha256 == "":
-        raise StaticCheckError("plan does not match the current local policy")
+    if (type(max_workspace_files) is not int or not 1 <= max_workspace_files <= 10000
+            or type(max_workspace_bytes) is not int or not 1 <= max_workspace_bytes <= 512 * 1024 * 1024):
+        raise StaticCheckError("workspace limits are outside the local hard bounds")
+    if (plan.policy_id != policy.policy_id
+            or not isinstance(plan.task_sha256, str) or len(plan.task_sha256) != 64
+            or workspace.task_id != plan.task_id):
+        raise StaticCheckError("workspace, plan and current local policy do not match")
     mandatory = {"workspace-integrity", "path-scope"}
     if not mandatory.issubset(set(policy.required_checks)):
         raise StaticCheckError("local policy must require workspace-integrity and path-scope")
@@ -143,8 +150,8 @@ def run_static_checks(
             workspace.path,
             workspace.manifest_path,
             expected_manifest_sha256=workspace.manifest_sha256,
-            max_files=plan.max_changed_files,
-            max_bytes=policy.max_output_bytes,
+            max_files=max_workspace_files,
+            max_bytes=max_workspace_bytes,
         )
         results["workspace-integrity"] = CheckResult(
             "workspace-integrity", "passed",
