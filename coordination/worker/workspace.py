@@ -331,6 +331,9 @@ def create_workspace(
     except (OSError, subprocess.SubprocessError) as exc:
         shutil.rmtree(workspace, ignore_errors=True)
         raise WorkspaceError("workspace could not be safely materialized") from exc
+    except BaseException:
+        shutil.rmtree(workspace, ignore_errors=True)
+        raise
     finally:
         if timer is not None:
             timer.cancel()
