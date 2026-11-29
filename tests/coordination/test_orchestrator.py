@@ -41,6 +41,25 @@ def policy():
 
 
 class LocalPolicyPlannerTests(unittest.TestCase):
+    def test_task_cannot_select_unapproved_base_ref(self):
+        value = task()
+        value["base_ref"] = "release/unapproved"
+        with self.assertRaises(PlanningError):
+            plan_task(value, task_sha256="a" * 64, policy=policy())
+
+    def test_locally_allowlisted_base_ref_is_bound_to_plan(self):
+        value = task()
+        value["base_ref"] = "release/2026"
+        local = LocalPolicy(
+            policy_id="ci-default-v1",
+            allowed_checks=("repository-validation", "coordination-tests"),
+            allowed_include=("docs/safe/**",),
+            required_checks=("repository-validation",),
+            allowed_base_refs=("main", "release/2026"),
+        )
+        plan = plan_task(value, task_sha256="a" * 64, policy=local)
+        self.assertEqual(plan.base_ref, "release/2026")
+
     def test_plan_is_bound_to_local_policy_and_task_hash(self):
         plan = plan_task(task(), task_sha256="a" * 64, policy=policy())
         self.assertEqual(plan.approved_checks, ("repository-validation",))
