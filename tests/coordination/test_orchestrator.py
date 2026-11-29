@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from dataclasses import replace
 import unittest
 
 from coordination.worker.core import validate_task
@@ -59,6 +60,15 @@ class LocalPolicyPlannerTests(unittest.TestCase):
         )
         plan = plan_task(value, task_sha256="a" * 64, policy=local)
         self.assertEqual(plan.base_ref, "release/2026")
+
+    def test_changed_path_validation_rejects_plan_base_ref_mutation(self):
+        plan = plan_task(task(), task_sha256="a" * 64, policy=policy())
+        altered = replace(plan, base_ref="release/unapproved")
+        with self.assertRaises(PlanningError):
+            validate_changed_paths(
+                ["docs/safe/readme.md"], plan=altered, policy=policy(),
+                task=task(), task_sha256="a" * 64,
+            )
 
     def test_plan_is_bound_to_local_policy_and_task_hash(self):
         plan = plan_task(task(), task_sha256="a" * 64, policy=policy())
