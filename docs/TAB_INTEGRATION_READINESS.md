@@ -315,4 +315,6 @@ La head di codice `e15e66c90db4e021eb73be281363662f1e706ea6` ha superato:
 - Test router: 102/102.
 - Test coordinamento TAB: 42/42, inclusi i nuovi test V1-E.
 
-La suite verifica la policy locale immutabile, la congiunzione degli scope, il binding del piano a task/hash/policy e i limiti. Questi risultati non attestano un orchestratore end-to-end né test Termux/Goose. Il successivo aggiornamento documentale di questo addendum richiede una nuova CI sulla head aggiornata.
+La suite verifica la policy locale immutabile, la congiunzione degli scope, il binding del piano a task/hash/policy e i limiti. Questi risultati non attestano un orchestratore end-to-end né test Termux/Goose.
+
+L'aggiornamento documentale che ha prodotto la head 0caf28b63a889dfc79a20931030bd79c49160b5c è stato validato dalla run #251 (push), anch'essa success: 181 file tracciati, 42 Python, 8 shell, 8 esempi/4 schemi, 102 test router e 42 test TAB. La run #251 è riferita esattamente a quella head.
