@@ -351,3 +351,20 @@ Verifica sulla head `8d9665aba9b1417cfe6b09b8519db68dba7b98df`:
 - TAB coordination: 62/62.
 
 Questa nota è documentale; la head aggiornata deve superare una nuova run CI.
+
+
+---
+
+## Addendum — V1-H workspace snapshot non esecutiva (29 novembre 2026)
+
+La branch `feature/tab-v1h-safe-workspaces`, stacked su V1-G, introduce `coordination.worker.create_workspace`:
+
+- Verifica checkout dedicato, ownership e permessi di `.git`, identità dei commit e ancestry `source_commit` → `expected_base`.
+- Legge l'albero tramite `git ls-tree` e i blob tramite `git cat-file --batch`, evitando checkout/worktree/archive, hook, filtri smudge e attributi `export-ignore/export-subst`.
+- Crea una snapshot privata sotto `.git/tab-workspaces`, senza metadata Git, branch, remote o hook.
+- Rifiuta symlink, submodule, mode non supportati, path non UTF-8/assoluti/traversal, componenti `.git`, duplicati e limiti file/byte superati.
+- Nessun file viene eseguito. La snapshot non è una sandbox OS e non limita processi, rete o syscall.
+
+Test aggiunti in `tests/coordination/test_workspace.py`: snapshot dal commit e non dal working tree, assenza di `.git`, permessi, rifiuto symlink/traversal, ancestry, limiti e protezione dagli attributi Git archive.
+
+**Non ancora collegato:** lifecycle, claim, report, runner, commit/push e cleanup supervisionato. Non è stato eseguito alcun task né invocato Goose. La CI sulla head finale di V1-H deve essere verificata prima di dichiarare la tranche validata.
