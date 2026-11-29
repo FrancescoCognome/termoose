@@ -68,3 +68,12 @@ La pulizia è manutenzione locale, non una barriera contro processi ostili con l
 
 
 Il comando `orchestrator_cli claim` claim-only è disabilitato insieme al claim Git CLI legacy: riservava il task senza creare una workspace, e il successivo `prepare` non poteva riprendere uno stato già claimed. Usare `orchestrator_cli prepare` come unico percorso operativo di acquisizione.
+
+
+## Storia branch e secret-scan — V1-V
+
+La primitiva `push_task_branch` non deve affidarsi soltanto al diff del tree finale: una credenziale introdotta in un commit intermedio e poi rimossa non compare nel diff finale, ma il blob resta raggiungibile dalla storia che verrebbe trasferita.
+
+V1-V richiede che il branch task sia esattamente un singolo commit snapshot il cui unico parent è il base SHA approvato. Branch con commit intermedi, merge o parent differente vengono rifiutati prima di calcolare il diff e prima del push. In questo modo ogni nuovo blob raggiungibile dal branch appartiene al tree finale confrontato con la base e sottoposto al controllo segreti.
+
+Questa è una difesa aggiuntiva della primitiva low-level, non un publisher autorizzato: il comando CLI publish resta disabilitato e il futuro publisher dovrà comunque consumare il report/policy V1-N e ripetere i controlli immediatamente prima della mutazione.

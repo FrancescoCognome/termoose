@@ -88,6 +88,27 @@ class GitAdapterTests(unittest.TestCase):
         refs = run("git", "ls-remote", "--heads", str(self.remote), branch, cwd=self.worker)
         self.assertTrue(refs.startswith(published))
 
+    def test_publish_rejects_intermediate_secret_commit_even_if_final_tree_is_clean(self):
+        base = run("git", "rev-parse", "HEAD", cwd=self.worker)
+        branch = "agent/goose/TAB-20261128-007"
+        run("git", "checkout", "-b", branch, cwd=self.worker)
+        run("git", "config", "user.name", "TAB tests", cwd=self.worker)
+        run("git", "config", "user.email", "tab-tests@localhost", cwd=self.worker)
+        target = self.worker / "docs" / "example.md"
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text("-----BEGIN PRIVATE KEY-----\nintermediate secret\n", encoding="utf-8")
+        run("git", "add", "docs/example.md", cwd=self.worker)
+        run("git", "commit", "-m", "temporary secret", cwd=self.worker)
+        target.write_text("safe final content\n", encoding="utf-8")
+        run("git", "add", "docs/example.md", cwd=self.worker)
+        run("git", "commit", "-m", "remove temporary secret", cwd=self.worker)
+
+        with self.assertRaisesRegex(GitAdapterError, "single snapshot commit"):
+            GitTransport(self.worker).push_task_branch(branch, base, ["docs/**"], [])
+
+        refs = run("git", "ls-remote", "--heads", str(self.remote), branch, cwd=self.worker)
+        self.assertEqual(refs, "")
+
     def test_publish_rejects_out_of_scope_path(self):
         base, branch = self._make_task_branch(path="src/outside.py")
         with self.assertRaises(GitAdapterError):
