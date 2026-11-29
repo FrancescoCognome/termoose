@@ -1,6 +1,6 @@
 # TAB V1-C — Git adapter
 
-**Stato:** trasporto Git implementato in PR draft #45; non installato né eseguito su Termux. Il publisher legacy è disabilitato da V1-O perché non integrato con il preflight V1-N.
+**Stato:** trasporto Git implementato in PR draft #45; non installato né eseguito su Termux. I comandi legacy `claim` e `publish` sono disabilitati: il primo non applicava la policy locale/lifecycle V1-E+, il secondo non consumava il preflight V1-N.
 
 ## Funzioni
 
