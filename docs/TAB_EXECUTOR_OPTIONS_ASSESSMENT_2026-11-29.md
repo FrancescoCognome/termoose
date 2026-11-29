@@ -223,3 +223,17 @@ L'utente ha inoltre confermato che **Shevery è aggiornato all'ultima versione d
 - Non tentare di aggirarle con root, `pm set-user-restriction`, rimozione/trasferimento del Device Owner o installazione di un secondo DPC.
 - La causa precisa resta non attribuita; il dato `Device policy restrictions: none` riduce il supporto all'ipotesi che le restrizioni provengano dalle policy DPM di Shevery, ma non identifica da solo il componente che le ha impostate.
 - Shevery resta installato, aggiornato e invariato. Nessuna modifica al dispositivo è stata effettuata.
+
+
+### Addendum — modalità Dhizuku di OwnDroid tramite stub Shevery (29 novembre 2026)
+
+L'utente chiarisce che **OwnDroid è operativo in modalità Dhizuku tramite lo stub di Shevery**. Questo identifica il canale usato da OwnDroid, ma non dimostra che l'app disponga dei privilegi necessari a creare un utente secondario né che possa rimuovere le restrizioni di sistema.
+
+La documentazione di OwnDroid elenca la gestione/creazione degli utenti tra le funzioni dell'app, ma specifica che le restrizioni impostate dal sistema non sono modificabili dal Device Owner; l'eventuale creazione deve essere tentata dall'interfaccia OwnDroid solo quando esiste una base tecnica per ritenerla consentita. Il manutentore ha inoltre documentato, in un caso Android 16, crash intermittenti attribuiti a Dhizuku durante operazioni sulle restrizioni; ha ribadito che OwnDroid non può disattivare restrizioni utente impostate dal sistema:
+- OwnDroid README, sezione Users e Create work profile / user: https://github.com/BinTianqi/OwnDroid/blob/master/Readme.md
+- OwnDroid issue #226, discussione del manutentore su restrizioni di sistema e crash Dhizuku: https://github.com/BinTianqi/OwnDroid/issues/226
+- Documentazione Shevery sul Device Owner e App Delegation: https://github.com/HmnDev-Tech/shevery/blob/main/docs/device-owner.md
+
+**Decisione operativa:** non creare ancora l'utente e non provare a cancellare/toggle le restrizioni. Prima occorre verificare in sola lettura quali capacità esponga lo specifico stub Shevery a OwnDroid e se la schermata Users di OwnDroid riconosca la restrizione come imposta dal sistema. Il fatto che OwnDroid sia «operativo» via Dhizuku non equivale a una verifica della capacità di creare utenti. Nessun comando mutativo, root, modifica policy o intervento su Shevery è autorizzato da questa valutazione.
+
+**Stato:** [DICHIARATO - UTENTE, 29-11-2026] OwnDroid operativo tramite Dhizuku usando lo stub di Shevery. [DA VERIFICARE] privilegi effettivamente esposti dallo stub per la gestione utenti e compatibilità con le restrizioni effettive già rilevate.
