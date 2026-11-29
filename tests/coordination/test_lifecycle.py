@@ -149,6 +149,7 @@ class LifecycleTests(unittest.TestCase):
         self.assertEqual(report["phase"], "claimed")
         self.assertEqual(report["status"], "claimed")
         self.assertEqual(report["base_ref"], "main")
+        self.assertEqual(report["base_commit"], self.transport.base_commit)
         self.assertTrue(all(item["status"] == "not-run" for item in report["approved_checks"]))
         self.assertEqual(len(self.transport.claim_calls), 1)
 
