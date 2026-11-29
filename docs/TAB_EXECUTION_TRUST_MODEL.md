@@ -157,3 +157,8 @@ Il piano è completato quando:
 ## Aggiornamento review V1-O — pubblicazione fail-closed
 
 La review cumulativa ha rilevato che il vecchio comando V1-C `git_cli publish` poteva effettuare push e creare una PR senza consumare l'evidenza V1-N. Il comando è stato disabilitato prima di ogni accesso al checkout/rete. V1-N resta un preflight non mutante; nessun publisher operativo è attivo. Questo chiude il percorso CLI più diretto di bypass, ma non equivale a una certificazione dell'intera catena né autorizza l'uso diretto delle primitive Python di trasporto.
+
+
+## Aggiornamento — valutazione delle alternative executor (29 novembre 2026)
+
+La valutazione preliminare delle opzioni è registrata in [TAB_EXECUTOR_OPTIONS_ASSESSMENT_2026-11-29.md](TAB_EXECUTOR_OPTIONS_ASSESSMENT_2026-11-29.md). Il candidato locale da studiare per primo è un secondo Termux in un profilo Android di lavoro, ma filesystem, loopback, rete, processi e accesso tra profili devono essere verificati sul dispositivo. Un runner GitHub-hosted effimero resta un fallback per coding repository-only, senza segreti nel job non attendibile e senza accesso ai servizi locali. Nessuna delle due opzioni è approvata o installata; D-022 resta invariata.
