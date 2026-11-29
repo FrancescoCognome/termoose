@@ -201,3 +201,25 @@ Prima di installare DPC aggiuntivi o modificare policy, acquisire in sola lettur
 Fino a questa verifica, non usare comandi `pm set-user-restriction`, root, rimozione del Device Owner o procedure di ownership transfer.
 
 **Stato:** [DICHIARATO - UTENTE, 29-11-2026] Shevery è Device Owner; «Add user» non è visibile. [DA VERIFICARE] origine e nome della restrizione. Nessuna modifica al telefono.
+
+
+### Esito diagnostica read-only (29 novembre 2026)
+
+L'output fornito dall'utente di `adb shell dumpsys user` mostra, per l'utente interrogato:
+
+- `no_add_user` tra le restrizioni effettive;
+- `no_add_managed_profile` tra le restrizioni effettive;
+- anche `no_add_private_profile` e `no_add_clone_profile` tra le restrizioni effettive;
+- la sezione **Device policy restrictions** riporta `none`;
+- `Can have profile: true`.
+
+Quindi l'assenza di «Add user» è coerente con `no_add_user` effettivamente applicata; anche la creazione di un managed Work Profile è ostacolata da `no_add_managed_profile`. Tuttavia, poiché la sezione Device policy restrictions è `none`, questo output **non attribuisce tali restrizioni a Shevery/Device Owner**: non è corretto concludere che Shevery le abbia impostate. L'origine può essere una restrizione di sistema/OEM o un'altra sorgente non identificata da questo estratto. `Can have profile: true` non annulla le restrizioni esplicite elencate.
+
+L'utente ha inoltre confermato che **Shevery è aggiornato all'ultima versione disponibile** al 29 novembre 2026. La versione numerica non è stata fornita e non viene quindi inventata.
+
+### Impatto operativo
+
+- Utente secondario e Work Profile non sono attualmente percorsi praticabili tramite i normali menu/API finché le restrizioni effettive restano attive.
+- Non tentare di aggirarle con root, `pm set-user-restriction`, rimozione/trasferimento del Device Owner o installazione di un secondo DPC.
+- La causa precisa resta non attribuita; il dato `Device policy restrictions: none` riduce il supporto all'ipotesi che le restrizioni provengano dalle policy DPM di Shevery, ma non identifica da solo il componente che le ha impostate.
+- Shevery resta installato, aggiornato e invariato. Nessuna modifica al dispositivo è stata effettuata.
