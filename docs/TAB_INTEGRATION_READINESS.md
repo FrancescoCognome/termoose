@@ -512,3 +512,25 @@ Le prove indipendenti eseguite da Termux con util-linux 2.42.4 hanno restituito:
 I test mount/PID/network sono stati eseguiti senza un user namespace preliminare e quindi i risultati sono indipendenti. L'interpretazione è limitata al contesto Termux provato: user namespace fallisce con EINVAL, mentre mount/PID/network sono negati con EPERM. Non si conclude che il kernel sia privo del supporto; si conclude che il processo Termux corrente non può creare i namespace richiesti con questi comandi.
 
 **Decisione:** la sandbox basata su `unshare` non è disponibile nel contesto verificato. Il gate Goose resta bloccante; nessuna esecuzione remota, invocazione Goose, polling operativo, escalation, installazione o modifica runtime. PRoot e approval modes non sono sostituti di un confine OS. Le alternative (TAB Git-only, executor remoto isolato o altro confine verificabile) restano da valutare, non approvate per deployment. Dettagli: `docs/TAB_ANDROID_NAMESPACE_RESULTS_2026-11-29.md`.
+
+
+---
+
+## Aggiornamento — modello di fiducia e piano esecuzione (29 novembre 2026)
+
+Il piano distingue tre modalità che non devono essere confuse:
+
+1. **TAB Git-only:** percorso di sviluppo immediato, non esegue codice dei task e non invoca Goose.
+2. **Goose manuale supervisionato:** resta possibile come uso diretto dell'utente su Termux, ma non costituisce un executor confinato né abilita TAB.
+3. **Goose automatico tramite TAB:** resta bloccato fino a un confine OS verificato su filesystem, processi, rete e risorse.
+
+Le prove indipendenti `unshare` hanno escluso questa strategia nel contesto Termux testato. Non sono autorizzati workaround con root/escalation, PRoot come presunta sandbox, installazioni o modifiche runtime.
+
+**Prossime tranche:**
+- completare e rivedere la catena TAB Git-only indipendentemente da Goose;
+- valutare soltanto a livello progettuale alternative di confinamento Android/Linux/remoto;
+- documentare impatto sui servizi locali e sui trust boundary;
+- sottoporre all'utente qualsiasi scelta di executor o revisione D-022;
+- prototipo, Goose adapter e deployment solo dopo decisione e gate espliciti.
+
+Dettagli e criteri di accettazione: [TAB_EXECUTION_TRUST_MODEL.md](TAB_EXECUTION_TRUST_MODEL.md). Nessun task remoto è stato eseguito e nessuna invocazione Goose è avvenuta.
