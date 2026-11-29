@@ -95,7 +95,17 @@ def validate_changed_paths(paths: list[str], *, plan: ExecutionPlan,
         raise PlanningError("empty or invalid changed-path list")
     if len(paths) > plan.max_changed_files:
         raise PlanningError("changed-file count exceeds local policy")
-    scope = task["scope"]
+    try:
+        validated = validate_task(task)
+    except TaskValidationError as exc:
+        raise PlanningError("task failed contract validation") from exc
+    if plan.task_id != validated["task_id"] or plan.policy_id != policy.policy_id:
+        raise PlanningError("plan, task and local policy do not match")
+    if plan.local_include_constraints != policy.allowed_include:
+        raise PlanningError("plan local scope does not match current policy")
+    if plan.max_changed_files != policy.max_changed_files:
+        raise PlanningError("plan limits do not match current policy")
+    scope = validated["scope"]
     for path in paths:
         if not path_is_allowed(
             path, policy=policy,
