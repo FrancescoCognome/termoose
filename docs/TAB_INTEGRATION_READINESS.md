@@ -574,3 +574,12 @@ La review cumulativa ha rilevato che `coordination.worker.git_cli claim` invocav
 **Mitigazione in PR V1-T:** il comando legacy `claim` ora fallisce chiuso prima di aprire il checkout o contattare GitHub. `list` resta disponibile in sola lettura. L'acquisizione dei task passa esclusivamente da `orchestrator_cli prepare`, che applica la policy locale e lega il claim al digest del task. È stato inoltre disabilitato il comando `orchestrator_cli claim` claim-only: pur applicando LocalPolicy, lasciava un task claimed senza workspace e non esisteva un percorso di completamento tramite `prepare`.
 
 Test di regressione con percorso repository inesistente: il comando legacy restituisce exit code 2 senza accesso al repository. Nessun claim remoto è stato creato durante la verifica.
+
+
+## Revisione V1-U — binding del preflight al commit inbox verificato (29 novembre 2026)
+
+La CLI `publish-plan` eseguiva `check_prepared_task()` e poi rifetch dell'inbox per ricostruire il piano. Tra le due letture, il task poteva essere ri-committato con contenuto identico: il digest restava uguale, ma il commit di provenienza del report non coincideva più con quello usato dal piano.
+
+**Mitigazione in PR V1-U:** prima di costruire il piano, la CLI confronta il commit inbox e il digest del task rifetched con i valori del report static-check. Ogni differenza blocca il preflight e richiede di ripetere i controlli. Test sintetico con commit differente e digest invariato.
+
+Il controllo riduce una finestra di stale evidence nel preflight non mutante; non sostituisce la ri-validazione immediatamente prima di qualsiasi futura mutazione di pubblicazione.
