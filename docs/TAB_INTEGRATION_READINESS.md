@@ -318,3 +318,23 @@ La head di codice `e15e66c90db4e021eb73be281363662f1e706ea6` ha superato:
 La suite verifica la policy locale immutabile, la congiunzione degli scope, il binding del piano a task/hash/policy e i limiti. Questi risultati non attestano un orchestratore end-to-end né test Termux/Goose.
 
 L'aggiornamento documentale che ha prodotto la head 0caf28b63a889dfc79a20931030bd79c49160b5c è stato validato dalla run #251 (push), anch'essa success: 181 file tracciati, 42 Python, 8 shell, 8 esempi/4 schemi, 102 test router e 42 test TAB. La run #251 è riferita esattamente a quella head.
+
+
+### Addendum — V1-E intake one-shot e claim supervisionato (29 novembre 2026)
+
+La branch V1-E collega ora le primitive precedenti in un lifecycle esplicito, senza esecuzione:
+
+- `plan_pending_tasks` esegue un fetch singolo, applica LocalPolicy e classifica i task come `ready-to-claim` o `blocked`; non crea claim.
+- `claim_task` richiede un task ID esplicito, riapplica la policy e invoca il claim Git soltanto dopo esito positivo.
+- Il claim rifà il fetch e verifica `expected_task_sha256`: una modifica del task tra planning e claim blocca l'acquisizione.
+- Lo stato minimale viene scritto sotto `.git/tab-state`; checkout con .git non reale, metadata non posseduti dall'utente, directory non privata o stato preesistente vengono rifiutati.
+- Un claim remoto incerto o una persistenza locale fallita richiedono ispezione manuale; nessun retry/takeover automatico.
+- La CLI `coordination.worker.orchestrator_cli` espone soltanto `plan` e `claim TASK_ID`. Nessun runner, polling, Goose o pubblicazione orchestrata.
+
+Verifica sulla head codice `969c9c894d4a9689acf6c0200fc539d20870dd87`:
+- GitHub Actions run #296 (push): success.
+- Repository validator: 186 file tracciati, 47 Python, 8 shell; 8 esempi contratto e 4 schemi.
+- Router regression: 102/102.
+- TAB coordination: 60/60.
+
+La presente appendice aggiorna soltanto lo stato documentale; la nuova head richiede una nuova run CI prima di considerare aggiornata la readiness.
