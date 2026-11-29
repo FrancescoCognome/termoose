@@ -33,3 +33,8 @@ Collegare la registry al lifecycle supervisionato, poi implementare un secret sc
 ## Task contract
 
 `requested_checks` è una lista di ID (`[a-z][a-z0-9_-]{0,63}`), non una lista di comandi. Il core e lo schema rifiutano stringhe come `python scripts/validate_repo.py`. Il template usa `python-syntax` e `json-syntax`; la LocalPolicy aggiunge comunque i required checks non sopprimibili.
+
+
+## Addendum V1-M — secret scan required
+
+La registry è stata estesa in V1-M con `secret-scan`, che deve essere required dalla LocalPolicy insieme a `workspace-integrity` e `path-scope`. Vedi `TAB_SECRET_SCAN_V1M.md` per regole, redazione e limiti. Il check non è esaustivo e non sostituisce un gate di pubblicazione.
