@@ -554,3 +554,14 @@ La review ha rilevato che il trasporto validava il solo URL restituito da `git r
 **Mitigazione in PR V1-P:** il costruttore `GitTransport` richiede esattamente un URL fetch e un URL push, identici dopo la risoluzione Git. Configurazioni multi-fetch, multi-push o con pushurl separato falliscono prima di ogni operazione remota. Aggiunti test sintetici per pushurl divergente e fetch URL multipli.
 
 **Limiti residui:** la configurazione Git locale del checkout resta una radice di fiducia; questo controllo non impone un'allowlist di host, non neutralizza tutte le direttive di configurazione Git e non è un confine OS. Non usare checkout importati da task o repository non attendibili.
+
+
+## Revisione V1-S — pulizia workspace se il claim non avviene (29 novembre 2026)
+
+La sequenza V1-R crea e valida la snapshot prima del claim remoto. Se `claim_task()` si arresta con un errore locale certo prima della mutazione (per esempio uno stato locale già esistente), la snapshot appena creata e il manifest restavano però orfani in `.git/tab-workspaces`.
+
+**Mitigazione in PR V1-S:** aggiunta una routine di cleanup che accetta soltanto la receipt appena prodotta e verifica directory privata, percorso atteso, ownership, tipo/permessi del manifest e SHA-256 prima della rimozione. Gli errori pre-mutation certi attivano la pulizia. Gli esiti remoti incerti e i fallimenti di persistenza successivi al claim conservano invece la snapshot per il recovery manuale.
+
+Test di regressione: cleanup quando lo stato locale blocca il claim; conservazione della snapshot quando il trasporto segnala un esito remoto incerto.
+
+**Limiti:** non è una protezione da processi ostili con lo stesso UID e non introduce recovery automatico. Goose, polling esecutivo e publisher restano disabilitati.
