@@ -190,6 +190,8 @@ class LifecycleTests(unittest.TestCase):
         self.assertEqual(checked.report.status, "passed")
         self.assertEqual(checked.report.phase, "checks")
         self.assertEqual(checked.report.base_commit, prepared.base_commit)
+        self.assertTrue(any(item.check_id == "secret-scan" and item.status == "passed"
+                            for item in checked.report.approved_checks))
         self.assertEqual(checked.diff.modified, ("docs/base.md",))
         self.assertTrue(Path(checked.report_path).is_file())
         state = json.loads(Path(prepared.claim.state_path).read_text(encoding="utf-8"))
@@ -217,6 +219,7 @@ class LifecycleTests(unittest.TestCase):
         statuses = {item.check_id: item.status for item in checked.report.approved_checks}
         self.assertEqual(checked.report.status, "failed")
         self.assertEqual(statuses["path-scope"], "failed")
+        self.assertEqual(statuses["secret-scan"], "skipped")
         self.assertEqual(statuses["python-syntax"], "skipped")
         state = json.loads(Path(prepared.claim.state_path).read_text(encoding="utf-8"))
         self.assertEqual(state["status"], "checks-failed")
