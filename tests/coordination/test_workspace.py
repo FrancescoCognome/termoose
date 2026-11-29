@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import os
 from pathlib import Path
 import subprocess
 import tempfile
@@ -51,7 +50,7 @@ class WorkspaceTests(unittest.TestCase):
         self.assertEqual(receipt.goose, "not-invoked")
         self.assertEqual((path / "docs" / "guide.md").stat().st_mode & 0o777, 0o600)
 
-    def test_rejects_symlink_tree_and_removes_partial_workspace(self):
+    def test_rejects_symlink_tree_before_materialization(self):
         (self.repo / "escape").symlink_to("/etc/passwd")
         run("git", "add", "escape", cwd=self.repo)
         run("git", "commit", "-m", "symlink", cwd=self.repo)
@@ -93,12 +92,12 @@ class WorkspaceTests(unittest.TestCase):
                 source_commit=source, expected_base=self.base, max_bytes=4,
             )
         root = self.repo / ".git" / "tab-workspaces"
-        self.assertEqual(list(root.iterdir()), [])
+        self.assertEqual(list(root.iterdir()) if root.exists() else [], [])
 
-    def test_rejects_symlink_and_traversal_archive_names(self):
+    def test_rejects_symlink_and_traversal_git_paths(self):
         for name in ("/absolute", "../escape", "docs/../escape", ".git/config", "docs//bad", "docs\\bad"):
             with self.subTest(name=name), self.assertRaises(WorkspaceError):
-                _safe_member_path(name, is_directory=False)
+                _safe_member_path(name)
 
     def test_rejects_invalid_ids_and_non_commit_objects(self):
         with self.assertRaises(WorkspaceError):
