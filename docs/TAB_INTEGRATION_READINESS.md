@@ -338,3 +338,16 @@ Verifica sulla head codice `969c9c894d4a9689acf6c0200fc539d20870dd87`:
 - TAB coordination: 60/60.
 
 La presente appendice aggiorna soltanto lo stato documentale; la nuova head richiede una nuova run CI prima di considerare aggiornata la readiness.
+
+
+### Nota V1-E — controlli baseline obbligatori (29 novembre 2026)
+
+La LocalPolicy richiede ora uno o più `required_checks`, che devono essere inclusi nell'allowlist locale. Il piano li aggiunge sempre ai controlli richiesti dal task: il task non può sopprimere i controlli baseline omettendoli da `requested_checks`.
+
+Verifica sulla head `8d9665aba9b1417cfe6b09b8519db68dba7b98df`:
+- GitHub Actions run #312 (push) e #313 (pull_request): success.
+- Repository validator: 186 file tracciati, 47 Python, 8 shell; 8 esempi/4 schemi.
+- Router regression: 102/102.
+- TAB coordination: 62/62.
+
+Questa nota è documentale; la head aggiornata deve superare una nuova run CI.
