@@ -432,3 +432,8 @@ V1-K collega claim e workspace in una CLI esplicita `prepare TASK_ID`:
 - scrive report locale `phase=claimed`, con base ref e commit SHA esatto, check `not-run`, execution non avvenuta e Goose non invocato.
 
 Se il fetch base fallisce, il claim non viene creato. Se il claim remoto riesce ma la preparazione workspace/persistenza fallisce, lo stato resta claimed e richiede recovery manuale. Nessun retry/takeover. La CLI non esegue task, check, runner o Goose; non crea branch/commit/PR e non avvia polling. La workspace resta una snapshot non sandbox.
+
+
+### Verifica CI V1-K — head codice
+
+Head codice PR #54 `b6905b01ff8f96a6023d5b92c9a48d45de042b95`: run #410 (push) e #411 (pull_request) success; repository validator 198 file/53 Python/8 shell, 8 esempi/4 schemi; router 102/102; TAB coordination 96/96. La head successiva di sola documentazione richiederà la nuova CI automatica.
