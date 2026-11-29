@@ -74,7 +74,8 @@
     "TAB_STATIC_CHECKS_V1J.md",
     "TAB_PREPARATION_V1K.md",
     "TAB_CHECK_COMMAND_V1L.md",
-    "TAB_SECRET_SCAN_V1M.md"
+    "TAB_SECRET_SCAN_V1M.md",
+    "TAB_PUBLICATION_PREFLIGHT_V1N.md"
   ],
   "configuration": [
     "../config/models.yaml",
@@ -124,7 +125,8 @@
     "../coordination/worker/orchestrator_cli.py",
     "../coordination/worker/report.py",
     "../coordination/worker/workspace.py",
-    "../coordination/worker/static_checks.py"
+    "../coordination/worker/static_checks.py",
+    "../coordination/worker/publication.py"
   ],
   "test_code": [
     "../tests/router/test_termux_specs.py",
@@ -135,7 +137,8 @@
     "../tests/coordination/test_lifecycle.py",
     "../tests/coordination/test_report.py",
     "../tests/coordination/test_workspace.py",
-    "../tests/coordination/test_static_checks.py"
+    "../tests/coordination/test_static_checks.py",
+    "../tests/coordination/test_publication.py"
   ],
   "source_references": [
     "Kai + Goose - Parte 1.md",
