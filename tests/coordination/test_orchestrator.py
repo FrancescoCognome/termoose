@@ -32,6 +32,7 @@ def policy():
         policy_id="ci-default-v1",
         allowed_checks=("repository-validation", "coordination-tests"),
         allowed_include=("docs/safe/**",),
+        required_checks=("repository-validation",),
         denied_paths=("docs/safe/credentials/**",),
         max_changed_files=8,
         max_runtime_seconds=90,
@@ -48,6 +49,12 @@ class LocalPolicyPlannerTests(unittest.TestCase):
         self.assertEqual(plan.goose, "not-invoked")
         self.assertEqual(plan.publication, "not-authorized")
         self.assertEqual(len(plan_digest(plan)), 64)
+
+    def test_task_cannot_suppress_mandatory_local_check(self):
+        value = task()
+        value["requested_checks"] = []
+        plan = plan_task(value, task_sha256="a" * 64, policy=policy())
+        self.assertEqual(plan.approved_checks, ("repository-validation",))
 
     def test_remote_task_cannot_add_check(self):
         value = task()
@@ -87,7 +94,7 @@ class LocalPolicyPlannerTests(unittest.TestCase):
     def test_plan_cannot_be_reused_with_different_policy(self):
         value = task()
         plan = plan_task(value, task_sha256="a" * 64, policy=policy())
-        other = LocalPolicy("other", ("repository-validation",), ("docs/**",))
+        other = LocalPolicy("other", ("repository-validation",), ("docs/**",), ("repository-validation",))
         with self.assertRaises(PlanningError):
             validate_changed_paths(["docs/safe/readme.md"], plan=plan, policy=other, task=value, task_sha256="a" * 64)
 
@@ -116,7 +123,11 @@ class LocalPolicyPlannerTests(unittest.TestCase):
 
     def test_local_policy_rejects_unsafe_patterns(self):
         with self.assertRaises(ValueError):
-            LocalPolicy("bad", ("repository-validation",), ("../**",))
+            LocalPolicy("bad", ("repository-validation",), ("../**",), ("repository-validation",))
+
+    def test_required_check_must_be_in_local_allowlist(self):
+        with self.assertRaises(ValueError):
+            LocalPolicy("bad", ("repository-validation",), ("docs/**",), ("arbitrary-shell",))
 
     def test_task_validation_remains_separate(self):
         self.assertEqual(validate_task(task())["task_id"], "TAB-20261129-001")
