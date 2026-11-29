@@ -255,3 +255,15 @@ L'esito è un forte indizio che la creazione sia stata accettata; non è ancora 
 **Prossimo controllo, in sola lettura:** verificare che Android elenchi l'utente 1003 (ad esempio con adb shell pm list users) e acquisirne lo stato con adb shell dumpsys user. Non avviare/switchare l'utente, non installare app, non modificare policy e non intervenire su Shevery finché la registrazione e il tipo di utente non sono confermati. I test di isolamento richiesti per l'executor restano comunque obbligatori.
 
 **Stato aggiornato:** [DICHIARATO - UTENTE, 29-11-2026] OwnDroid ha segnalato la creazione e restituito ID 1003. [DA VERIFICARE - READ-ONLY] presenza e stato dell'utente 1003 nella lista utenti Android. Nessuna ulteriore modifica al dispositivo è stata richiesta.
+
+
+### Verifica Android successiva — discrepanza ID OwnDroid (29 novembre 2026)
+
+L'utente ha fornito l'output di `adb shell pm list users`:
+
+- `UserInfo{0:Francesco:4c13} running`
+- `UserInfo{10:termoose:400}`
+
+L'elenco mostra l'utente principale 0 e un utente denominato `termoose` con ID Android 10; **non mostra un utente con ID 1003**. Questo non conferma quindi che `1003`, restituito da OwnDroid, sia l'ID Android dell'utente appena creato. Resta possibile che OwnDroid mostri un identificativo differente (ad esempio un seriale) oppure che la creazione non abbia generato un nuovo utente visibile nell'elenco; non scegliere tra queste ipotesi senza ulteriori dati.
+
+**Prossimo controllo read-only:** confrontare l'output completo di `adb shell dumpsys user` per gli utenti 10 e 1003, se presente, e i relativi campi ID/serial. Non avviare o cambiare utente e non installare app finché l'identità dell'utente creato non è chiarita.
