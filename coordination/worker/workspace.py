@@ -257,10 +257,13 @@ def create_workspace(
             task_id=task_id, source_commit=source_commit, expected_base=expected_base,
             path=str(workspace), file_count=file_count, total_bytes=total_bytes,
         )
+    except WorkspaceError:
+        shutil.rmtree(workspace, ignore_errors=True)
+        raise
     except (OSError, tarfile.TarError) as exc:
+        shutil.rmtree(workspace, ignore_errors=True)
         raise WorkspaceError("workspace archive could not be safely materialized") from exc
     finally:
         if process is not None and process.poll() is None:
             process.kill()
             process.wait()
-    # On an exception, remove the incomplete snapshot. On success it remains.
