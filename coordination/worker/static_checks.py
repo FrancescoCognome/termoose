@@ -10,6 +10,8 @@ import hashlib
 import io
 import json
 import os
+import math
+import re
 from pathlib import Path, PurePosixPath
 import stat
 import tokenize
@@ -22,7 +24,24 @@ from .workspace import WorkspaceDiff, WorkspaceError, WorkspaceReceipt, inspect_
 
 _MAX_SOURCE_FILE = 1 * 1024 * 1024
 _MAX_SYNTAX_BYTES = 10 * 1024 * 1024
-_SUPPORTED_CHECKS = {"workspace-integrity", "path-scope", "python-syntax", "json-syntax"}
+_SUPPORTED_CHECKS = {"workspace-integrity", "path-scope", "secret-scan", "python-syntax", "json-syntax"}
+_SECRET_RULES = (
+    ("private-key", re.compile(rb"-----BEGIN (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----")),
+    ("aws-access-key", re.compile(rb"AKIA[0-9A-Z]{16}")),
+    ("aws-secret-key", re.compile(rb"(?i)aws_secret_access_key\s*[:=]\s*['\"]?([A-Za-z0-9/+=]{40})")),
+    ("github-pat", re.compile(rb"(?i)github_pat_[A-Za-z0-9_]{20,}")),
+    ("github-token", re.compile(rb"(?i)gh[pousr]_[A-Za-z0-9]{20,}")),
+    ("slack-token", re.compile(rb"xox[baprs]-[A-Za-z0-9-]{10,}")),
+    ("google-api-key", re.compile(rb"AIza[0-9A-Za-z_-]{35}")),
+    ("stripe-live-key", re.compile(rb"(?i)(?:sk|rk)_live_[A-Za-z0-9]{16,}")),
+    ("twilio-api-key", re.compile(rb"SK[0-9a-fA-F]{32}")),
+    ("jwt", re.compile(rb"eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}")),
+    ("credential-assignment", re.compile(
+        rb"(?i)(?:api[_-]?key|access[_-]?token|client[_-]?secret|password|secret)\s*[:=]\s*['\"]([^'\"\r\n]{16,})['\"]"
+    )),
+)
+_HIGH_ENTROPY_TOKEN = re.compile(rb"[A-Za-z0-9_+/=-]{32,256}")
+_PLACEHOLDER = re.compile(rb"(?i)(?:example|placeholder|changeme|your[_-]|replace[_-]?me|dummy|fake[_-]|test[_-]|xxx)")
 
 
 class StaticCheckError(RuntimeError):
@@ -30,10 +49,18 @@ class StaticCheckError(RuntimeError):
 
 
 @dataclass(frozen=True, slots=True)
+class SecretFinding:
+    path: str
+    line: int
+    rule_id: str
+
+
+@dataclass(frozen=True, slots=True)
 class StaticCheckReceipt:
     diff: WorkspaceDiff | None
     report: AuditReport
     report_path: str | None = None
+    secret_findings: tuple[SecretFinding, ...] = ()
 
 
 def _duplicate_json_pairs(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
@@ -113,6 +140,68 @@ def _run_json_syntax(root: Path, diff: WorkspaceDiff) -> CheckResult:
     return CheckResult("json-syntax", "passed", f"JSON syntax checked for {len(sources)} changed file(s)")
 
 
+
+def _shannon_entropy(value: bytes) -> float:
+    if not value:
+        return 0.0
+    counts: dict[int, int] = {}
+    for byte in value:
+        counts[byte] = counts.get(byte, 0) + 1
+    length = len(value)
+    return -sum((count / length) * math.log2(count / length) for count in counts.values())
+
+
+def scan_workspace_secrets(root: Path, diff: WorkspaceDiff) -> tuple[SecretFinding, ...]:
+    """Scan changed text files for curated credential patterns and entropy candidates.
+
+    Findings contain only path, line and rule ID; matched values are never retained.
+    This is a conservative heuristic, not a complete secret-scanning guarantee.
+    """
+    findings: set[SecretFinding] = set()
+    total = 0
+    for path, digest in diff.changed_file_sha256:
+        payload = _read_changed_file(root, path, digest, remaining_bytes=_MAX_SYNTAX_BYTES - total)
+        total += len(payload)
+        if b"\x00" in payload:
+            continue
+        for rule_id, pattern in _SECRET_RULES:
+            for match in pattern.finditer(payload):
+                candidate = match.group(1) if rule_id in {"aws-secret-key", "credential-assignment"} else match.group(0)
+                if _PLACEHOLDER.search(candidate):
+                    continue
+                line = payload.count(b"\n", 0, match.start()) + 1
+                findings.add(SecretFinding(path, line, rule_id))
+                if len(findings) >= 100:
+                    return tuple(sorted(findings, key=lambda item: (item.path, item.line, item.rule_id)))
+        for match in _HIGH_ENTROPY_TOKEN.finditer(payload):
+            candidate = match.group(0)
+            if _PLACEHOLDER.search(candidate):
+                continue
+            if len(candidate) in {40, 64, 128} and re.fullmatch(rb"[0-9a-fA-F]+", candidate):
+                continue
+            if _shannon_entropy(candidate) >= 4.3:
+                line = payload.count(b"\n", 0, match.start()) + 1
+                findings.add(SecretFinding(path, line, "high-entropy-token"))
+                if len(findings) >= 100:
+                    return tuple(sorted(findings, key=lambda item: (item.path, item.line, item.rule_id)))
+    return tuple(sorted(findings, key=lambda item: (item.path, item.line, item.rule_id)))
+
+
+def _run_secret_scan(root: Path, diff: WorkspaceDiff) -> tuple[CheckResult, tuple[SecretFinding, ...]]:
+    try:
+        findings = scan_workspace_secrets(root, diff)
+    except StaticCheckError:
+        return CheckResult("secret-scan", "failed", "Secret scan could not safely read the bounded changed files"), ()
+    if findings:
+        return CheckResult(
+            "secret-scan", "failed",
+            f"{len(findings)} potential secret finding(s); values redacted, inspect paths and lines",
+        ), findings
+    return CheckResult(
+        "secret-scan", "passed",
+        "No configured secret patterns or high-entropy candidates found; heuristic scan is not exhaustive",
+    ), ()
+
 def run_static_checks(
     repository: str | Path,
     workspace: WorkspaceReceipt,
@@ -137,13 +226,14 @@ def run_static_checks(
             or not isinstance(plan.task_sha256, str) or len(plan.task_sha256) != 64
             or workspace.task_id != plan.task_id):
         raise StaticCheckError("workspace, plan and current local policy do not match")
-    mandatory = {"workspace-integrity", "path-scope"}
+    mandatory = {"workspace-integrity", "path-scope", "secret-scan"}
     if not mandatory.issubset(set(policy.required_checks)):
-        raise StaticCheckError("local policy must require workspace-integrity and path-scope")
+        raise StaticCheckError("local policy must require workspace-integrity, path-scope and secret-scan")
     if not mandatory.issubset(set(plan.approved_checks)):
         raise StaticCheckError("approved plan is missing mandatory workspace checks")
 
     results: dict[str, CheckResult] = {}
+    secret_findings: tuple[SecretFinding, ...] = ()
     diff: WorkspaceDiff | None = None
     try:
         diff = inspect_workspace_changes(
@@ -225,4 +315,7 @@ def run_static_checks(
             report_path = str(write_report(repository, report))
         except ReportError as exc:
             raise StaticCheckError("static-check audit report could not be persisted") from exc
-    return StaticCheckReceipt(diff=diff, report=report, report_path=report_path)
+    return StaticCheckReceipt(
+        diff=diff, report=report, report_path=report_path,
+        secret_findings=secret_findings,
+    )
