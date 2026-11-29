@@ -33,6 +33,17 @@ def main(argv: list[str] | None = None) -> int:
     publish_plan.add_argument("task_id")
     args = parser.parse_args(argv)
 
+    # A claim-only operation leaves a permanent remote reservation without
+    # the workspace required by the later check/prepare lifecycle. Keep the
+    # legacy command name only to fail closed; use prepare for acquisition.
+    if args.command == "claim":
+        print(
+            "TAB ERROR: claim-only mode is disabled; use the policy-bound "
+            "prepare command to claim and materialize the workspace",
+            file=sys.stderr,
+        )
+        return 2
+
     try:
         policy = load_local_policy(args.policy, repository_root=args.repo)
         transport = GitTransport(args.repo, args.remote)

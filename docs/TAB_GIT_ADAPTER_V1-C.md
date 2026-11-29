@@ -1,6 +1,6 @@
 # TAB V1-C — Git adapter
 
-**Stato:** trasporto Git implementato in PR draft #45; non installato né eseguito su Termux. Il publisher legacy è disabilitato da V1-O perché non integrato con il preflight V1-N.
+**Stato:** trasporto Git implementato in PR draft #45; non installato né eseguito su Termux. I comandi legacy `claim` e `publish` sono disabilitati: il primo non applicava la policy locale/lifecycle V1-E+, il secondo non consumava il preflight V1-N.
 
 ## Funzioni
 
@@ -25,10 +25,9 @@ TAB non configura né legge credenziali, non installa strumenti e non modifica i
 
 ```bash
 python -m coordination.worker.git_cli --repo /percorso/checkout list
-python -m coordination.worker.git_cli --repo /percorso/checkout claim TAB-YYYYMMDD-NNN
 ```
 
-`list` e `claim` sono operazioni esplicite, non un demone di polling. Il comando `publish` è riconosciuto ma disabilitato e restituisce exit code 2 prima di accedere al checkout o alla rete. V1-N produce soltanto un piano non mutante; non esiste attualmente un publisher operativo.
+`list` resta una lettura esplicita, non un demone di polling. I comandi legacy `claim` e `publish` sono riconosciuti ma disabilitati e restituiscono exit code 2 prima di aprire il checkout o contattare GitHub. Per acquisire un task usare esclusivamente `orchestrator_cli prepare` con policy locale indipendente. V1-N produce soltanto un piano non mutante; non esiste attualmente un publisher operativo.
 
 ## Sicurezza e limiti
 
@@ -37,6 +36,7 @@ python -m coordination.worker.git_cli --repo /percorso/checkout claim TAB-YYYYMM
 - URL HTTPS con username/password incorporati rifiutati.
 - Task remoti non sono autorizzazioni; ogni task invalido blocca l'intero intake.
 - Claim esistenti o ambigui bloccano il task; nessun takeover automatico.
+- Il vecchio comando CLI `git_cli claim` non è un percorso autorizzato: è disabilitato perché non applicava la policy locale né persisteva il lifecycle supervisionato.
 - Il claim è un ref immutabile, non una lease: claim orfani richiedono recovery supervisionato.
 - Nessun polling continuo, invocazione Goose, merge, auto-merge, push a `main`, deploy o modifica runtime.
 - GitHub CLI è il provider PR iniziale; un adapter futuro può supportare Gitea/Forgejo senza cambiare il protocollo Git.
@@ -65,3 +65,6 @@ V1-R materializza la snapshot locale prima del claim remoto, così un tree non m
 V1-S aggiunge una pulizia vincolata alla receipt: verifica il percorso sotto `.git/tab-workspaces`, ownership e permessi privati, identità del manifest e digest prima di rimuovere snapshot e manifest. Gli errori di `claim_task` precedenti alla mutazione remota attivano la pulizia. Se l'esito del claim è incerto o la persistenza dello stato locale fallisce dopo il claim, gli artefatti vengono conservati per recovery supervisionato.
 
 La pulizia è manutenzione locale, non una barriera contro processi ostili con lo stesso UID. Nessun takeover automatico e nessuna esecuzione Goose.
+
+
+Il comando `orchestrator_cli claim` claim-only è disabilitato insieme al claim Git CLI legacy: riservava il task senza creare una workspace, e il successivo `prepare` non poteva riprendere uno stato già claimed. Usare `orchestrator_cli prepare` come unico percorso operativo di acquisizione.

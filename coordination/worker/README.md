@@ -5,7 +5,7 @@
 ## Componenti
 
 - V1-B: parsing JSON UTF-8 bounded, rifiuto chiavi duplicate, validazione task v1, state machine, lock esclusivo e stato atomico.
-- V1-C: trasporto Git esplicito, fetch inbox e claim remoto esclusivo. Il comando legacy `git_cli publish` è disabilitato: saltava il report e il gate integrato V1-N. Non esiste ancora un publisher operativo.
+- V1-C: trasporto Git esplicito e fetch inbox. I comandi legacy `git_cli claim` e `git_cli publish` sono disabilitati: il primo bypassava la policy locale e il lifecycle `prepare`, il secondo saltava il report e il gate integrato V1-N. Il percorso di acquisizione task è `orchestrator_cli prepare` con policy locale. Non esiste ancora un publisher operativo.
 - V1-E (prima tranche): LocalPolicy immutabile, loader protetto da file esterno al checkout, planning one-shot, claim esplicito legato al digest del task e stato locale sotto .git/tab-state. Vedi ORCHESTRATOR_V1E.md, ../../docs/TAB_ORCHESTRATOR_V1F.md, ../../docs/TAB_ORCHESTRATOR_V1G.md, ../../docs/TAB_WORKSPACE_V1H.md e ../../docs/TAB_WORKSPACE_V1I.md e ../../docs/TAB_STATIC_CHECKS_V1J.md e ../../docs/TAB_PREPARATION_V1K.md e ../../docs/TAB_CHECK_COMMAND_V1L.md e ../../docs/TAB_SECRET_SCAN_V1M.md e ../../docs/TAB_PUBLICATION_PREFLIGHT_V1N.md.
 
 La policy è fornita dal chiamante locale fidato, non dal task né dal repository remoto. Il task può restringere allowlist e scope, mai ampliarli; i required_checks definiti dalla policy locale restano obbligatori anche se il task non li richiede.
@@ -42,3 +42,5 @@ V1-N aggiunge `publish-plan TASK_ID`: ripete i check, verifica report/base/scope
 
 
 **Gate di pubblicazione:** `publish-plan` è soltanto un preflight non mutante. Il vecchio comando `git_cli publish` fallisce chiuso prima di aprire il checkout o contattare GitHub. Non usare direttamente le primitive Python di push/PR come sostituto del gate: il publisher integrato deve verificare report, plan, policy, base e diff nello stesso flusso.
+
+- Il comando `orchestrator_cli claim` claim-only è disabilitato: lasciava un task claimed senza workspace, non completabile da `prepare`. Usare `orchestrator_cli prepare` per acquisizione e materializzazione atomiche dal punto di vista del lifecycle.

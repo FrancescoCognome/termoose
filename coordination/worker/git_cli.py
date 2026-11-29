@@ -22,10 +22,16 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
 
-    # The legacy V1-C publisher accepted caller-supplied scope flags and could
-    # push/create a PR without a V1-N check report. Keep the command name only
-    # to fail closed for existing scripts; do this before opening the checkout
-    # or contacting GitHub.
+    # Legacy V1-C mutations bypass the local-policy lifecycle. Keep their
+    # command names only to fail closed for existing scripts; do this before
+    # opening the checkout or contacting GitHub.
+    if args.command == "claim":
+        print(
+            "TAB ERROR: direct claim is disabled; use the policy-bound "
+            "orchestrator prepare command",
+            file=sys.stderr,
+        )
+        return 2
     if args.command == "publish":
         print(
             "TAB ERROR: direct publish is disabled; run the V1-N publication "
