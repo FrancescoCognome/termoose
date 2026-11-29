@@ -254,6 +254,24 @@ class LifecycleTests(unittest.TestCase):
         state = json.loads(Path(prepared.claim.state_path).read_text(encoding="utf-8"))
         self.assertEqual(state["status"], "checks-failed")
 
+    def test_unmaterializable_base_tree_is_rejected_before_remote_claim(self):
+        escape = self.repo / "docs" / "escape"
+        escape.symlink_to("/etc/passwd")
+        subprocess.run(["git", "add", "docs/escape"], cwd=self.repo, check=True)
+        subprocess.run(["git", "commit", "-m", "unsupported symlink tree"], cwd=self.repo,
+                       check=True, capture_output=True)
+        self.transport.base_commit = subprocess.run(
+            ["git", "rev-parse", "HEAD"], cwd=self.repo, check=True,
+            capture_output=True, text=True,
+        ).stdout.strip()
+
+        with self.assertRaises(OrchestrationError):
+            prepare_task(self.transport, policy=policy(), task_id="TAB-20261129-001")
+
+        self.assertEqual(self.transport.claim_calls, [])
+        workspace_root = self.repo / ".git" / "tab-workspaces"
+        self.assertEqual(list(workspace_root.iterdir()) if workspace_root.exists() else [], [])
+
     def test_unapproved_task_base_ref_is_blocked_before_claim(self):
         blocked_task = task(base_ref="feature/unapproved")
         transport = FakeTransport(
