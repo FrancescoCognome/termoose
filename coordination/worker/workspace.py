@@ -1,8 +1,8 @@
 """Safe, non-executing source snapshots for TAB task workspaces.
 
-The builder materializes a commit tree as ordinary files under .git/tab-workspaces.
-It deliberately creates no Git metadata, hooks, remotes, or executable processes.
-This is filesystem hygiene, not an OS sandbox.
+The builder copies Git blob objects directly into a private directory outside the
+checkout. It does not use checkout, archive attributes, smudge filters, hooks,
+submodules, or task-controlled commands. This is filesystem hygiene, not a sandbox.
 """
 from __future__ import annotations
 
@@ -13,8 +13,8 @@ import re
 import shutil
 import stat
 import subprocess
-import tarfile
 import tempfile
+import threading
 from typing import BinaryIO
 
 _SHA = re.compile(r"^[0-9a-f]{40}(?:[0-9a-f]{24})?$")
@@ -66,6 +66,21 @@ def _git(repo: Path, *args: str, timeout: int) -> str:
     return result.stdout.strip()
 
 
+def _git_bytes(repo: Path, *args: str, timeout: int) -> bytes:
+    try:
+        result = subprocess.run(
+            ["git", "-c", "core.hooksPath=" + os.devnull,
+             "-c", "protocol.ext.allow=never", "-C", str(repo), *args],
+            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+            timeout=timeout, env=_environment(), check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise WorkspaceError("local Git tree listing failed or timed out") from exc
+    if result.returncode:
+        raise WorkspaceError("local Git tree listing failed")
+    return result.stdout
+
+
 def _private_directory(path: Path, *, create: bool) -> None:
     try:
         if create:
@@ -79,21 +94,18 @@ def _private_directory(path: Path, *, create: bool) -> None:
         raise WorkspaceError("workspace directories must be real, user-owned and mode 0700")
 
 
-def _safe_member_path(name: str, *, is_directory: bool) -> tuple[str, ...]:
+def _safe_member_path(name: str) -> tuple[str, ...]:
     if not isinstance(name, str) or not name or len(name) > 4096:
-        raise WorkspaceError("archive contains an invalid path")
-    if is_directory and name.endswith("/"):
-        name = name[:-1]
-    if (not name or name.startswith("/") or chr(92) in name or chr(0) in name
+        raise WorkspaceError("Git tree contains an invalid path")
+    if (name.startswith("/") or chr(92) in name or chr(0) in name
             or any(ord(char) < 32 or ord(char) == 127 for char in name)):
-        raise WorkspaceError("archive contains an unsafe path")
+        raise WorkspaceError("Git tree contains an unsafe path")
     parts = tuple(name.split("/"))
     if any(part in {"", ".", "..", ".git"} for part in parts):
-        raise WorkspaceError("archive contains traversal or Git metadata path")
-    # PurePosixPath is used only as a second, platform-independent sanity check.
+        raise WorkspaceError("Git tree contains traversal or Git metadata path")
     parsed = PurePosixPath(name)
     if parsed.is_absolute() or tuple(parsed.parts) != parts:
-        raise WorkspaceError("archive path is not canonical")
+        raise WorkspaceError("Git tree path is not canonical")
     return parts
 
 
@@ -107,38 +119,33 @@ def _ensure_directory(root: Path, parts: tuple[str, ...]) -> Path:
         except OSError as exc:
             raise WorkspaceError("could not create workspace directory") from exc
         if not stat.S_ISDIR(info.st_mode) or stat.S_ISLNK(info.st_mode):
-            raise WorkspaceError("archive path collides with a non-directory")
+            raise WorkspaceError("Git tree path collides with a non-directory")
     return current
 
 
-def _write_member(root: Path, member: tarfile.TarInfo, source: BinaryIO,
-                  parts: tuple[str, ...], *, remaining_bytes: int) -> int:
-    if member.size < 0 or member.size > remaining_bytes:
-        raise WorkspaceError("archive exceeds the configured byte limit")
+def _write_blob(root: Path, path: str, source: BinaryIO, size: int,
+                *, executable: bool) -> None:
+    parts = _safe_member_path(path)
     parent = _ensure_directory(root, parts[:-1])
     destination = parent / parts[-1]
     flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0)
-    mode = 0o700 if member.mode & 0o111 else 0o600
     try:
-        descriptor = os.open(destination, flags, mode)
+        descriptor = os.open(destination, flags, 0o700 if executable else 0o600)
     except OSError as exc:
-        raise WorkspaceError("archive contains duplicate or unsafe file paths") from exc
-    written = 0
+        raise WorkspaceError("Git tree contains duplicate or unsafe file paths") from exc
+    remaining = size
     try:
         with os.fdopen(descriptor, "wb") as stream:
-            while written < member.size:
-                chunk = source.read(min(_CHUNK, member.size - written))
+            while remaining:
+                chunk = source.read(min(_CHUNK, remaining))
                 if not chunk:
-                    raise WorkspaceError("archive file ended before its declared size")
+                    raise WorkspaceError("Git blob ended before its declared size")
                 stream.write(chunk)
-                written += len(chunk)
+                remaining -= len(chunk)
             stream.flush()
             os.fsync(stream.fileno())
-    except (OSError, tarfile.TarError) as exc:
-        raise WorkspaceError("could not safely write archive file") from exc
-    if written != member.size:
-        raise WorkspaceError("archive file size mismatch")
-    return written
+    except OSError as exc:
+        raise WorkspaceError("could not safely write Git blob") from exc
 
 
 def create_workspace(
@@ -151,10 +158,10 @@ def create_workspace(
     max_bytes: int = 50 * 1024 * 1024,
     timeout: int = 60,
 ) -> WorkspaceReceipt:
-    """Create a bounded, symlink-free snapshot of a commit descended from expected_base.
+    """Create a bounded, symlink-free snapshot descended from expected_base.
 
-    The result is a plain directory outside the checkout, under its private .git
-    metadata. No hooks, filters, submodules, Git config, or task commands are run.
+    Git tree/blob objects are read directly, avoiding checkout filters and
+    export-ignore/export-subst attributes. The output has no .git directory.
     """
     if not isinstance(task_id, str) or not _TASK_ID.fullmatch(task_id):
         raise WorkspaceError("invalid task ID")
@@ -162,8 +169,8 @@ def create_workspace(
         raise WorkspaceError("source_commit must be a full Git object ID")
     if not isinstance(expected_base, str) or not _SHA.fullmatch(expected_base):
         raise WorkspaceError("expected_base must be a full Git object ID")
-    if type(max_files) is not int or not 1 <= max_files <= 50000:
-        raise WorkspaceError("max_files must be in 1..50000")
+    if type(max_files) is not int or not 1 <= max_files <= 10000:
+        raise WorkspaceError("max_files must be in 1..10000")
     if type(max_bytes) is not int or not 1 <= max_bytes <= 512 * 1024 * 1024:
         raise WorkspaceError("max_bytes must be in 1..512 MiB")
     if type(timeout) is not int or not 1 <= timeout <= 600:
@@ -184,9 +191,6 @@ def create_workspace(
     resolved_base = _git(repo, "rev-parse", "--verify", f"{expected_base}^{{commit}}", timeout=timeout)
     if resolved_source != source_commit or resolved_base != expected_base:
         raise WorkspaceError("commit identifiers did not resolve exactly")
-    modes = _git(repo, "ls-tree", "-r", "--format=%(objectmode)", source_commit, timeout=timeout).splitlines()
-    if any(mode not in {"100644", "100755"} for mode in modes):
-        raise WorkspaceError("source tree contains a symlink, submodule or unsupported Git object mode")
     ancestry = subprocess.run(
         ["git", "-c", "core.hooksPath=" + os.devnull, "-c", "protocol.ext.allow=never",
          "-C", str(repo), "merge-base", "--is-ancestor", expected_base, source_commit],
@@ -196,76 +200,121 @@ def create_workspace(
     if ancestry.returncode:
         raise WorkspaceError("source commit is not descended from the expected base")
 
+    raw_tree = _git_bytes(repo, "ls-tree", "-rz", "-r", "--full-tree", source_commit, timeout=timeout)
+    if len(raw_tree) > max_files * 4200:
+        raise WorkspaceError("Git tree listing exceeds the configured metadata bound")
+    records = raw_tree.split(bytes([0]))
+    if records and records[-1] == b"":
+        records.pop()
+    if not records or len(records) > max_files:
+        raise WorkspaceError("Git tree is empty or exceeds the configured file-count limit")
+
+    entries: list[tuple[str, str, bool]] = []
+    object_ids: list[str] = []
+    seen: set[str] = set()
+    for record in records:
+        try:
+            metadata, raw_path = record.split(b"\t", 1)
+            mode, object_type, object_id = metadata.decode("ascii").split(" ")
+            path = raw_path.decode("utf-8", errors="strict")
+        except (ValueError, UnicodeError) as exc:
+            raise WorkspaceError("Git tree contains malformed metadata or a non-UTF-8 path") from exc
+        if mode not in {"100644", "100755"} or object_type != "blob" or not re.fullmatch(r"[0-9a-f]{40,64}", object_id):
+            raise WorkspaceError("source tree contains a symlink, submodule or unsupported Git object mode")
+        _safe_member_path(path)
+        if path in seen:
+            raise WorkspaceError("Git tree contains duplicate paths")
+        seen.add(path)
+        entries.append((path, object_id, mode == "100755"))
+        object_ids.append(object_id)
+
+    check_input = b"".join(item.encode("ascii") + b"\n" for item in object_ids)
+    try:
+        checked = subprocess.run(
+            ["git", "-c", "core.hooksPath=" + os.devnull, "-c", "protocol.ext.allow=never",
+             "-C", str(repo), "cat-file", "--batch-check"],
+            input=check_input, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+            timeout=timeout, env=_environment(), check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise WorkspaceError("Git blob size verification failed or timed out") from exc
+    if checked.returncode:
+        raise WorkspaceError("Git blob size verification failed")
+    sizes: list[int] = []
+    try:
+        lines = checked.stdout.splitlines()
+        if len(lines) != len(entries):
+            raise ValueError("blob count mismatch")
+        for line, (_, object_id, _) in zip(lines, entries):
+            found_id, object_type, size_text = line.decode("ascii").split(" ")
+            size = int(size_text)
+            if found_id != object_id or object_type != "blob" or size < 0:
+                raise ValueError("invalid blob metadata")
+            sizes.append(size)
+    except (ValueError, UnicodeError) as exc:
+        raise WorkspaceError("Git returned invalid blob metadata") from exc
+    total_bytes = sum(sizes)
+    if total_bytes > max_bytes:
+        raise WorkspaceError("source tree exceeds the configured byte limit")
+
     workspace_root = git_dir / "tab-workspaces"
     _private_directory(workspace_root, create=True)
     workspace = Path(tempfile.mkdtemp(prefix=task_id + ".", dir=workspace_root))
     os.chmod(workspace, 0o700)
-    file_count = 0
-    total_bytes = 0
-    seen: set[str] = set()
     process: subprocess.Popen[bytes] | None = None
+    writer: threading.Thread | None = None
+    writer_errors: list[BaseException] = []
     try:
         process = subprocess.Popen(
-            ["git", "-c", "core.hooksPath=" + os.devnull,
-             "-c", "protocol.ext.allow=never", "-C", str(repo),
-             "archive", "--format=tar", source_commit],
-            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+            ["git", "-c", "core.hooksPath=" + os.devnull, "-c", "protocol.ext.allow=never",
+             "-C", str(repo), "cat-file", "--batch"],
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
             env=_environment(),
         )
-        assert process.stdout is not None
-        with tarfile.open(fileobj=process.stdout, mode="r|") as archive:
-            entries = 0
-            for member in archive:
-                entries += 1
-                if entries > max_files * 2 + 100:
-                    raise WorkspaceError("archive contains too many entries")
-                if member.pax_headers:
-                    raise WorkspaceError("archive extended headers are not accepted")
-                if member.isdir():
-                    parts = _safe_member_path(member.name, is_directory=True)
-                    key = "/".join(parts)
-                    if key in seen:
-                        raise WorkspaceError("archive contains duplicate paths")
-                    seen.add(key)
-                    _ensure_directory(workspace, parts)
-                    continue
-                if member.type not in (tarfile.REGTYPE, tarfile.AREGTYPE):
-                    raise WorkspaceError("archive contains a symlink, hardlink or special file")
-                parts = _safe_member_path(member.name, is_directory=False)
-                key = "/".join(parts)
-                if key in seen:
-                    raise WorkspaceError("archive contains duplicate paths")
-                seen.add(key)
-                if file_count >= max_files:
-                    raise WorkspaceError("archive exceeds the configured file-count limit")
-                source = archive.extractfile(member)
-                if source is None:
-                    raise WorkspaceError("archive file content is unavailable")
-                total_bytes += _write_member(
-                    workspace, member, source, parts, remaining_bytes=max_bytes - total_bytes
-                )
-                file_count += 1
-        process.stdout.close()
+        assert process.stdin is not None and process.stdout is not None
+
+        def feed_objects() -> None:
+            try:
+                process.stdin.write(check_input)
+                process.stdin.close()
+            except (BrokenPipeError, OSError) as exc:
+                writer_errors.append(exc)
+
+        writer = threading.Thread(target=feed_objects, name="tab-cat-file-input", daemon=True)
+        writer.start()
+        for (path, object_id, executable), size in zip(entries, sizes):
+            header = process.stdout.readline(256)
+            try:
+                found_id, object_type, size_text = header.decode("ascii").rstrip("\n").split(" ")
+                found_size = int(size_text)
+            except (ValueError, UnicodeError) as exc:
+                raise WorkspaceError("Git returned an invalid blob stream header") from exc
+            if found_id != object_id or object_type != "blob" or found_size != size:
+                raise WorkspaceError("Git blob stream does not match the verified tree")
+            _write_blob(workspace, path, process.stdout, size, executable=executable)
+            if process.stdout.read(1) != b"\n":
+                raise WorkspaceError("Git blob stream separator is invalid")
+        writer.join(timeout=timeout)
+        if writer.is_alive() or writer_errors:
+            raise WorkspaceError("Git blob input stream did not complete")
         try:
             return_code = process.wait(timeout=timeout)
         except subprocess.TimeoutExpired as exc:
             process.kill()
             process.wait()
-            raise WorkspaceError("git archive timed out") from exc
+            raise WorkspaceError("Git blob stream timed out") from exc
         if return_code:
-            raise WorkspaceError("git archive failed")
-        if file_count == 0:
-            raise WorkspaceError("refusing to create an empty workspace")
+            raise WorkspaceError("Git blob stream failed")
         return WorkspaceReceipt(
             task_id=task_id, source_commit=source_commit, expected_base=expected_base,
-            path=str(workspace), file_count=file_count, total_bytes=total_bytes,
+            path=str(workspace), file_count=len(entries), total_bytes=total_bytes,
         )
     except WorkspaceError:
         shutil.rmtree(workspace, ignore_errors=True)
         raise
-    except (OSError, tarfile.TarError) as exc:
+    except (OSError, subprocess.SubprocessError) as exc:
         shutil.rmtree(workspace, ignore_errors=True)
-        raise WorkspaceError("workspace archive could not be safely materialized") from exc
+        raise WorkspaceError("workspace could not be safely materialized") from exc
     finally:
         if process is not None and process.poll() is None:
             process.kill()
