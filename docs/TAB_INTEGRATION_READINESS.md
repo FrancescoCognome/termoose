@@ -534,3 +534,14 @@ Le prove indipendenti `unshare` hanno escluso questa strategia nel contesto Term
 - prototipo, Goose adapter e deployment solo dopo decisione e gate espliciti.
 
 Dettagli e criteri di accettazione: [TAB_EXECUTION_TRUST_MODEL.md](TAB_EXECUTION_TRUST_MODEL.md). Nessun task remoto è stato eseguito e nessuna invocazione Goose è avvenuta.
+
+
+## Revisione cumulativa V1-N — blocco publisher legacy (29 novembre 2026)
+
+La review della catena Git-only ha rilevato un bypass concreto: `coordination/worker/git_cli.py publish` eseguiva push del branch e creazione PR usando pattern `--include/--exclude` passati dal chiamante, senza richiedere il report `checks=passed`, il plan digest, la policy locale caricata dal file fidato o l'evidenza `publish-plan` V1-N. Il controllo scope interno a `GitTransport.push_task_branch` non sostituisce il gate end-to-end.
+
+**Mitigazione in PR V1-O:** il comando legacy `publish` è disabilitato e restituisce errore prima di inizializzare GitTransport, leggere il body file, effettuare push o contattare GitHub. Le primitive di trasporto restano API di basso livello e non sono un publisher autorizzato.
+
+**Conseguenza:** V1-N produce ancora soltanto un candidato non mutante. Non esiste un publisher attivo. Un'eventuale integrazione futura deve consumare nel medesimo flusso il report verificato, plan/policy/task digest, base SHA, changed paths e secret scan; deve poi creare solo branch dedicata e PR draft. Merge e main restano esclusi.
+
+La CI è stata estesa per includere le branch di trust model e V1-O, perché la configurazione precedente non attivava il workflow per tutte le PR stacked recenti.
