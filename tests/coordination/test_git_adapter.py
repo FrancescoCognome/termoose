@@ -125,6 +125,25 @@ class GitAdapterTests(unittest.TestCase):
         refs = run("git","ls-remote","--heads",str(self.remote),"refs/heads/tab/claims/TAB-20261128-007",cwd=self.worker)
         self.assertTrue(refs.startswith(commit))
 
+    def test_claim_rejects_task_changed_after_planning(self):
+        transport = GitTransport(self.worker)
+        planned = transport.fetch_tasks("main")[0]
+        changed = self.seed/"coordination/inbox/TAB-20261128-007.json"
+        value = task()
+        value["title"] = "Changed after policy planning"
+        changed.write_text(json.dumps(value), encoding="utf-8")
+        run("git", "add", ".", cwd=self.seed)
+        run("git", "commit", "-m", "change task after plan", cwd=self.seed)
+        run("git", "push", "origin", "main", cwd=self.seed)
+        with self.assertRaises(GitAdapterError):
+            transport.claim(
+                "TAB-20261128-007", "main", self.worker/".tab-state",
+                expected_task_sha256=planned.sha256,
+            )
+        refs = run("git", "ls-remote", "--heads", str(self.remote),
+                   "refs/heads/tab/claims/TAB-20261128-007", cwd=self.worker)
+        self.assertEqual(refs, "")
+
     def test_second_worker_cannot_take_existing_claim(self):
         GitTransport(self.worker).claim("TAB-20261128-007","main",self.worker/".tab-state")
         with self.assertRaises(GitAdapterError):
