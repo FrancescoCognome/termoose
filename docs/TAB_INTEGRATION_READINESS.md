@@ -410,3 +410,8 @@ La branch V1-J aggiunge `run_static_checks`, registry locale con implementazioni
 La policy deve richiedere `workspace-integrity` e `path-scope`. Check approvati ma non implementati (ad esempio `repository-validation`) vengono bloccati, mai delegati a script presenti nella workspace. I parser sono limitati a 1 MiB per file e 10 MiB complessivi, ma non hanno ancora hard CPU timeout né isolamento OS; non sono una sandbox contro exploit dei parser. I report possono essere persistiti localmente e continuano a dichiarare execution non avvenuta e Goose non invocato.
 
 Nessun task code viene eseguito; nessun shell/subprocess, runner, test dinamico, secret scanner, commit, push, polling o Goose. La CI sulla head codice `f4cec5641bc0f2f55301a15faef3d803fe440b4a` è verde: run #358 (push) e #359 (pull_request) success; validator 197 file/53 Python/8 shell, 8 esempi/4 schemi; router 102/102; TAB 84/84.
+
+
+### V1-J — hardening del contratto dei check
+
+Il campo task `requested_checks` ora accetta esclusivamente ID lowercase (`[a-z][a-z0-9_-]{0,63}`), mai comandi shell o stringhe eseguibili. Lo schema v1, il core validator e il template sono allineati; aggiunto test negativo. Il protocollo chiarisce che gli ID senza implementazione trusted sono bloccati, non delegati a script nel repository.
