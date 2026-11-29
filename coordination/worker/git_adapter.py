@@ -224,11 +224,14 @@ class GitTransport:
                         "claim result uncertain; stop and inspect remote manually"
                     )
                 remote_sha = remote.stdout.split()[0] if remote.stdout.split() else ""
+                if not remote_sha:
+                    # An empty read-back is not proof of rejection: even a
+                    # successful push followed by an empty ls-remote is
+                    # contradictory and must be recovered manually.
+                    raise ClaimResultUncertainError(
+                        "claim push/read-back did not confirm a remote claim ref"
+                    )
                 if remote_sha != commit:
-                    if not remote_sha and pushed.returncode:
-                        raise ClaimResultUncertainError(
-                            "claim push failed and remote state could not confirm the outcome"
-                        )
                     raise ClaimNotCreatedError(
                         "task already claimed by another worker; no takeover attempted"
                     )
