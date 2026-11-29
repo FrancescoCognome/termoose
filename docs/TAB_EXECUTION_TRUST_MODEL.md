@@ -152,3 +152,8 @@ Il piano è completato quando:
 - `TAB_INTEGRATION_READINESS.md`
 - `TAB_ANDROID_NAMESPACE_RESULTS_2026-11-29.md`
 - `TERMOOSE_AGENT_BRIDGE_DESIGN.md`
+
+
+## Aggiornamento review V1-O — pubblicazione fail-closed
+
+La review cumulativa ha rilevato che il vecchio comando V1-C `git_cli publish` poteva effettuare push e creare una PR senza consumare l'evidenza V1-N. Il comando è stato disabilitato prima di ogni accesso al checkout/rete. V1-N resta un preflight non mutante; nessun publisher operativo è attivo. Questo chiude il percorso CLI più diretto di bypass, ma non equivale a una certificazione dell'intera catena né autorizza l'uso diretto delle primitive Python di trasporto.

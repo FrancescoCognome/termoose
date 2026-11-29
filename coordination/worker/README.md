@@ -5,7 +5,7 @@
 ## Componenti
 
 - V1-B: parsing JSON UTF-8 bounded, rifiuto chiavi duplicate, validazione task v1, state machine, lock esclusivo e stato atomico.
-- V1-C: trasporto Git esplicito, fetch inbox, claim remoto esclusivo e pubblicazione branch/PR draft tramite CLI separata.
+- V1-C: trasporto Git esplicito, fetch inbox e claim remoto esclusivo. Il comando legacy `git_cli publish` è disabilitato: saltava il report e il gate integrato V1-N. Non esiste ancora un publisher operativo.
 - V1-E (prima tranche): LocalPolicy immutabile, loader protetto da file esterno al checkout, planning one-shot, claim esplicito legato al digest del task e stato locale sotto .git/tab-state. Vedi ORCHESTRATOR_V1E.md, ../../docs/TAB_ORCHESTRATOR_V1F.md, ../../docs/TAB_ORCHESTRATOR_V1G.md, ../../docs/TAB_WORKSPACE_V1H.md e ../../docs/TAB_WORKSPACE_V1I.md e ../../docs/TAB_STATIC_CHECKS_V1J.md e ../../docs/TAB_PREPARATION_V1K.md e ../../docs/TAB_CHECK_COMMAND_V1L.md e ../../docs/TAB_SECRET_SCAN_V1M.md e ../../docs/TAB_PUBLICATION_PREFLIGHT_V1N.md.
 
 La policy è fornita dal chiamante locale fidato, non dal task né dal repository remoto. Il task può restringere allowlist e scope, mai ampliarli; i required_checks definiti dalla policy locale restano obbligatori anche se il task non li richiede.
@@ -36,4 +36,9 @@ V1-K aggiunge la CLI esplicita `prepare TASK_ID`: valida, acquisisce claim diges
 
 V1-L aggiunge `check TASK_ID`: verifica stato/digest, controlla il diff e invoca soltanto la registry statica V1-J; aggiorna report e stato locale. Non esegue task o Goose.
 
-V1-M rende `secret-scan` obbligatorio nella policy locale: pattern provider comuni ed euristica entropy sui file changed, findings redatti path/line/rule. È un layer euristico non esaustivo, non una garanzia completa.\n\nV1-N aggiunge `publish-plan TASK_ID`: ripete i check, verifica report/base/scope/required checks e produce un candidato branch con hash del diff e del report. Non crea commit, non fa push e non apre PR; `publication` resta `not-authorized`.
+V1-M rende `secret-scan` obbligatorio nella policy locale: pattern provider comuni ed euristica entropy sui file changed, findings redatti path/line/rule. È un layer euristico non esaustivo, non una garanzia completa.
+
+V1-N aggiunge `publish-plan TASK_ID`: ripete i check, verifica report/base/scope/required checks e produce un candidato branch con hash del diff e del report. Non crea commit, non fa push e non apre PR; `publication` resta `not-authorized`.
+
+
+**Gate di pubblicazione:** `publish-plan` è soltanto un preflight non mutante. Il vecchio comando `git_cli publish` fallisce chiuso prima di aprire il checkout o contattare GitHub. Non usare direttamente le primitive Python di push/PR come sostituto del gate: il publisher integrato deve verificare report, plan, policy, base e diff nello stesso flusso.
