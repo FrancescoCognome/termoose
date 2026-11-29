@@ -150,6 +150,9 @@ def run_static_checks(
             workspace.path,
             workspace.manifest_path,
             expected_manifest_sha256=workspace.manifest_sha256,
+            expected_task_id=workspace.task_id,
+            expected_source_commit=workspace.source_commit,
+            expected_base=workspace.expected_base,
             max_files=max_workspace_files,
             max_bytes=max_workspace_bytes,
         )
