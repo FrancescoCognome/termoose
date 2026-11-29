@@ -29,3 +29,5 @@ V1-H espone `create_workspace`: copia i blob di un commit in una snapshot privat
 V1-I associa alla snapshot un manifest con SHA-256 per file e rileva in sola lettura file aggiunti/modificati/eliminati. Il digest del manifest deve essere conservato dal chiamante fidato; non è un confine contro processi con lo stesso UID.
 
 V1-J aggiunge `run_static_checks`: integrity, path scope, sintassi Python e JSON, senza eseguire sorgenti o script del repository. Check senza implementazione trusted sono bloccati. Non è un sandbox OS e non offre un hard CPU timeout.
+
+I task devono usare check ID (`python-syntax`, `json-syntax`), non comandi (`python scripts/...`). Il validator rifiuta stringhe comando e la registry blocca ID senza implementazione trusted.
