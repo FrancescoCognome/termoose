@@ -78,6 +78,11 @@ def _private_state_dir(transport: GitTransport) -> Path:
     git_dir = transport.repo / ".git"
     if git_dir.is_symlink() or not git_dir.is_dir():
         raise OrchestrationError("TAB requires a dedicated checkout with a real .git directory")
+    git_info = git_dir.lstat()
+    if not hasattr(os, "getuid") or git_info.st_uid != os.getuid():
+        raise OrchestrationError("Git metadata directory must be owned by the current user")
+    if git_info.st_mode & (stat.S_IWGRP | stat.S_IWOTH):
+        raise OrchestrationError("Git metadata directory must not be group/world writable")
     state_dir = git_dir / "tab-state"
     try:
         state_dir.mkdir(mode=0o700, exist_ok=True)
