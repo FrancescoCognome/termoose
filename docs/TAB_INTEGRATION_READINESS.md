@@ -415,3 +415,20 @@ Nessun task code viene eseguito; nessun shell/subprocess, runner, test dinamico,
 ### V1-J — hardening del contratto dei check
 
 Il campo task `requested_checks` ora accetta esclusivamente ID lowercase (`[a-z][a-z0-9_-]{0,63}`), mai comandi shell o stringhe eseguibili. Lo schema v1, il core validator e il template sono allineati; aggiunto test negativo. Il protocollo chiarisce che gli ID senza implementazione trusted sono bloccati, non delegati a script nel repository.
+
+
+---
+
+## Addendum — V1-K preparazione supervisionata one-shot (29 novembre 2026)
+
+V1-K collega claim e workspace in una CLI esplicita `prepare TASK_ID`:
+- valida il task contro LocalPolicy;
+- limita il campo task `base_ref` a `LocalPolicy.allowed_base_refs` (default main);
+- crea claim remoto esclusivo legato al digest del task;
+- ripete fetch e verifica task/plan digest;
+- fetch della base approvata e risoluzione a commit SHA completo;
+- snapshot privata V1-H con manifest V1-I;
+- persiste receipt workspace e base commit in `.git/tab-state`;
+- scrive report locale `phase=claimed`, check `not-run`, execution non avvenuta e Goose non invocato.
+
+Se il claim remoto riesce ma la preparazione successiva fallisce, lo stato resta claimed e richiede recovery manuale. Nessun retry/takeover. La CLI non esegue task, check, runner o Goose; non crea branch/commit/PR e non avvia polling. La workspace resta una snapshot non sandbox.
