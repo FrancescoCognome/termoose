@@ -62,7 +62,8 @@ The curated baseline is in [docs/](docs/):
 - [External dependency inventory](docs/DEPENDENCIES.md) — roles, status and provenance
 - [scripts/](scripts/README.md) and [archive/recovered-2026-11-22/](archive/recovered-2026-11-22/README.md) — code layout and recovered historical snapshots
 - [Agentic system and Goose](docs/AGENTIC_SYSTEM.md)
-- [Termoose Agent Bridge (TAB)](docs/TERMOOSE_AGENT_BRIDGE_DESIGN.md) — percorso Git-only non esecutivo in revisione; publisher legacy disabilitato, Goose automatico bloccato dal gate OS.\n- [TAB execution trust model](docs/TAB_EXECUTION_TRUST_MODEL.md) — modalità operative, threat model e roadmap per l'executor confinato.
+- [Termoose Agent Bridge (TAB)](docs/TERMOOSE_AGENT_BRIDGE_DESIGN.md) — percorso Git-only non esecutivo in revisione; publisher legacy disabilitato, Goose automatico bloccato dal gate OS.
+- [TAB execution trust model](docs/TAB_EXECUTION_TRUST_MODEL.md) — modalità operative, threat model e roadmap per l'executor confinato.
 - [Goose come esecutore locale su Termux](docs/GOOSE_TERMUX_EXECUTOR_ARCHITECTURE.md) — ruolo operativo, audit, accesso per capacità e gate di sicurezza.
 - [TAB integration readiness](docs/TAB_INTEGRATION_READINESS.md) — stato dell'integrazione, rilievi di review e checklist per Termux.
 - [Liara-inspired integration proposals](docs/LIARA_INTEGRATION_PROPOSAL.md) — tool runtime, Android/Mindwtr, filesystem, memory, MCP, email, RAG and vision (STT/TTS excluded)
