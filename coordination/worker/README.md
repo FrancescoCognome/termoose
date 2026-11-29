@@ -6,7 +6,7 @@
 
 - V1-B: parsing JSON UTF-8 bounded, rifiuto chiavi duplicate, validazione task v1, state machine, lock esclusivo e stato atomico.
 - V1-C: trasporto Git esplicito, fetch inbox, claim remoto esclusivo e pubblicazione branch/PR draft tramite CLI separata.
-- V1-E (prima tranche): LocalPolicy immutabile, loader da file locale esterno al checkout con controlli ownership/permessi e parsing rigoroso, pianificazione deterministica e controllo congiunto degli scope locale/remoto. Vedi ORCHESTRATOR_V1E.md.
+- V1-E (prima tranche): LocalPolicy immutabile, loader protetto da file esterno al checkout, planning one-shot, claim esplicito legato al digest del task e stato locale sotto .git/tab-state. Vedi ORCHESTRATOR_V1E.md.
 
 La policy è fornita dal chiamante locale fidato, non dal task né dal repository remoto. Il task può restringere allowlist e scope, mai ampliarli.
 
@@ -21,4 +21,4 @@ La CLI V1-B dichiara execution=not-performed, network=not-used e goose=not-invok
 
 ## Limiti
 
-V1-E non integra ancora intake Git, claim, workspace, runner, report o pubblicazione. Non esegue comandi, non avvia polling e non invoca Goose. Il Git adapter V1-C rimane una CLI separata. Il gate Goose e l'eventuale deployment Termux restano indipendenti e bloccati.
+V1-E integra intake Git one-shot e claim esplicito dopo policy validation; non integra workspace, runner, report completo o pubblicazione orchestrata. Non esegue comandi, non avvia polling e non invoca Goose. Il claim viene verificato sul task digest per evitare race tra planning e acquisizione. Il gate Goose e l'eventuale deployment Termux restano indipendenti e bloccati.
