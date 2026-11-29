@@ -381,3 +381,17 @@ Head PR #51: `11b825ec7afe6c8919db52350733110ea3f3d6cf`.
 - Nessun ResourceWarning residuo nei test workspace.
 
 La PR #51 resta draft/non-merged, 19 commit ahead e 0 behind rispetto alla base V1-G, mergeable=true, zero review thread. La CI verifica il comportamento sintetico su GitHub Actions; non prova isolamento OS, autenticazione Termux, esecuzione Goose o deployment.
+
+
+---
+
+## Addendum — V1-I manifest e rilevamento diff workspace (29 novembre 2026)
+
+V1-I estende la snapshot V1-H con:
+- sidecar JSON privato e append-only per workspace, contenente task ID, commit base/source, path, SHA-256, dimensione e bit eseguibile di ogni blob;
+- digest SHA-256 del manifest incluso nella WorkspaceReceipt;
+- `inspect_workspace_changes`, che valida il digest e restituisce added/modified/deleted con ordinamento deterministico;
+- rifiuto di symlink, hardlink, file speciali, path non validi, ownership/perms non privati e limiti superati;
+- test per diff, integrità manifest, symlink e hardlink.
+
+La funzione è read-only e non esegue file. Il digest è un controllo d'integrità rispetto al receipt fidato, non un confine contro un processo ostile con lo stesso UID. Non è collegata al lifecycle, non effettua check statici, commit, push o pubblicazione. Cleanup supervisionato e gate OS restano aperti.
