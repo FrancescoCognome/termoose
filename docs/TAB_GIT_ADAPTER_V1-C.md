@@ -25,7 +25,6 @@ TAB non configura né legge credenziali, non installa strumenti e non modifica i
 
 ```bash
 python -m coordination.worker.git_cli --repo /percorso/checkout list
-python -m coordination.worker.git_cli --repo /percorso/checkout claim TAB-YYYYMMDD-NNN
 ```
 
 `list` e `claim` sono operazioni esplicite, non un demone di polling. Il comando `publish` è riconosciuto ma disabilitato e restituisce exit code 2 prima di accedere al checkout o alla rete. V1-N produce soltanto un piano non mutante; non esiste attualmente un publisher operativo.
