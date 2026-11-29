@@ -133,3 +133,45 @@ Solo dopo che un executor supera i test OS e un piano backup/rollback è stato a
 - **Prossimo gate:** completare il publisher Git-only e preparare una checklist di fattibilità del work profile che non richieda ancora modifiche al telefono.
 
 Questa valutazione è una proposta basata su documentazione pubblica e sul preflight Termux già registrato. Non è una verifica del comportamento effettivo del OnePlus Nord 4, del work profile, della VPN o di Goose in un profilo separato.
+
+
+## Addendum — rivalutazione: utente Android secondario prima del Work Profile (29 novembre 2026)
+
+La documentazione Android consultata dopo la prima stesura indica un candidato locale più semplice e potenzialmente più adatto: **un utente Android secondario dedicato a TAB/Goose**, invece di un managed Work Profile.
+
+### Evidenze
+
+- AOSP descrive ogni utente Android come ambiente con dati delle app distinti; gli utenti secondari possono essere rimossi e possono restare in background mentre un altro utente è attivo, mantenendo la connettività di rete quando il sistema li lascia in esecuzione: https://source.android.com/docs/devices/admin/multi-user
+- Android 16 CDD impone, sui dispositivi che implementano multi-user, directory di storage condiviso separate e isolate per ciascun utente e vieta alle app di un utente di leggere/scrivere i file di un altro utente: https://source.android.com/docs/compatibility/16/android-16-cdd
+- Android consente una VPN distinta per ciascun utente o work profile. Always-on VPN con blocco delle connessioni non-VPN può fornire un comportamento fail-closed, se configurato e verificato: https://developer.android.com/develop/connectivity/vpn
+- Il manuale Nord 4 disponibile pubblicamente documenta il percorso Settings → Users & accounts → Multiple users e la creazione di utenti aggiuntivi. È una copia non ospitata sul dominio OnePlus e precede Android 16: va verificato che il menu sia ancora presente nel firmware effettivo del dispositivo: https://www.devicemanuals.eu/wp-content/uploads/2024/11/oneplus-nord4.pdf
+
+### Architettura locale candidata aggiornata
+
+- Utente principale: resta invariato; Termux attuale, router, modelli, Agenda, Mindwtr, rish/Shevery e dati personali non vengono spostati.
+- Utente secondario dedicato: seconda installazione Termux con checkout TAB e Goose separati, senza copiare HOME, configurazioni, cronologia o credenziali personali.
+- Rete dell'utente secondario: VPN per-utente con always-on e lockdown; policy di egress limitata agli endpoint indispensabili. Il lockdown impedisce traffico non-VPN, ma la allowlist delle destinazioni deve essere implementata dal provider VPN e verificata.
+- Comunicazione tra utenti: nessuna condivisione diretta di filesystem. In una fase successiva, solo bundle o API brokerizzate e allowlist.
+- Device bridge: rish, Shevery e ADB restano disabilitati nell'utente secondario. Non si concede al worker un'identità shell privilegiata. Le automazioni sul dispositivo richiedono un adapter separato, ristretto e autorizzato.
+
+### Perché è preferibile al Work Profile come primo candidato
+
+Un utente secondario è un utente Android autonomo, non un profilo gestito legato all'utente principale; non richiede Shelter o un DPC di terze parti per creare il confine tra i dati dei due utenti. La documentazione AOSP esplicita la separazione dei dati e la possibilità di esecuzione in background. Per un profilo di lavoro, invece, le policy gestite e l'imposizione della VPN always-on dipendono dal DPC/profile owner.
+
+### Limiti che restano da provare sul OnePlus Nord 4
+
+1. Il menu Multiple users deve essere effettivamente disponibile nell'attuale OxygenOS 16; la documentazione del modello non prova lo stato del firmware installato.
+2. Termux deve poter essere installato/abilitato nell'utente secondario e mantenere i processi necessari senza che Android li sospenda in modo incompatibile con il worker.
+3. Il test deve provare che l'utente secondario non possa leggere file privati, storage condiviso, config, processi o socket Unix dell'utente principale.
+4. **Loopback e servizi locali:** la separazione dei file tra utenti non dimostra che un processo secondario non possa raggiungere servizi TCP in ascolto su 127.0.0.1 o sulla LAN. Questo test è obbligatorio.
+5. La VPN deve essere per-utente, always-on e lockdown; l'egress deve essere allowlist e il test deve verificare che una VPN non disponibile blocchi il traffico.
+6. La connettività in background descritta da AOSP non garantisce che Android non termini processi per memoria, Doze o politiche OEM; servono test di durata e ripresa.
+7. rish/Shevery/ADB devono restare assenti o disabilitati nell'utente secondario; non presumere che un bridge autorizzato nell'utente principale sia confinato automaticamente.
+
+### Stato aggiornato della raccomandazione
+
+**[CANDIDATO PRIORITARIO DA PROVARE]** Utente Android secondario dedicato a TAB/Goose.  
+**[ALTERNATIVA]** Work Profile gestito, se l'utente secondario non è disponibile o non supera i test.  
+**[FALLBACK]** Runner GitHub-hosted effimero per coding repository-only.
+
+La raccomandazione resta solo progettuale. Non creare l'utente, installare Termux/Goose, configurare VPN o modificare D-022 senza piano reversibile e autorizzazione esplicita. Il primo test sul dispositivo dovrà limitarsi a verificare la disponibilità del menu e la possibilità di creare/rimuovere un utente vuoto; i test di isolamento richiedono poi un protocollo separato.
