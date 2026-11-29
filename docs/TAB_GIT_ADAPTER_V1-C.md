@@ -50,3 +50,8 @@ I test del trasporto usano remote bare locali temporanei e non necessitano di cr
 
 
 **Nota V1-O:** il comando `git_cli publish` è disabilitato perché la precedente CLI accettava scope passati dal chiamante e poteva effettuare push/creare PR senza consumare il report, il plan digest e la policy locale verificati da V1-N. Una futura integrazione dovrà applicare il gate end-to-end e creare soltanto PR draft.
+
+
+## Integrità del remote — V1-P
+
+Prima di qualsiasi fetch o push, il trasporto richiede un solo URL di fetch e un solo URL di push, identici dopo la risoluzione Git. Rifiuta quindi `pushurl` separati e configurazioni multi-URL. Il checkout e la sua configurazione Git locale restano trusted input predisposti dall'operatore; questo controllo non è una sandbox né un'allowlist di host.
