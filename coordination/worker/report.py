@@ -128,7 +128,8 @@ class AuditReport:
 
 def report_from_plan(plan: ExecutionPlan, *, task_commit: str,
                      status: str = "ready-to-claim",
-                     checks: tuple[CheckResult, ...] | None = None) -> AuditReport:
+                     checks: tuple[CheckResult, ...] | None = None,
+                     base_commit: str | None = None) -> AuditReport:
     """Create a report containing metadata and bounded summaries, never raw output."""
     if checks is None:
         checks = tuple(
