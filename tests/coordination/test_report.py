@@ -47,6 +47,17 @@ class AuditReportTests(unittest.TestCase):
         self.assertNotIn("secrets", value)
         self.assertEqual(value["approved_checks"][0]["status"], "not-run")
 
+    def test_report_marks_all_approved_checks_not_run_by_default(self):
+        report = report_from_plan(self.make_plan(), task_commit="b" * 40)
+        self.assertEqual(
+            [item["check_id"] for item in report.to_dict()["approved_checks"]],
+            ["diff_paths", "git_diff_check"],
+        )
+        self.assertTrue(all(
+            item["status"] == "not-run"
+            for item in report.to_dict()["approved_checks"]
+        ))
+
     def test_write_report_uses_private_append_only_file(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
