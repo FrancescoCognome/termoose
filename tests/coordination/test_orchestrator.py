@@ -91,6 +91,13 @@ class LocalPolicyPlannerTests(unittest.TestCase):
         with self.assertRaises(PlanningError):
             validate_changed_paths(["docs/safe/readme.md"], plan=plan, policy=other, task=value)
 
+    def test_task_scope_mutation_after_planning_is_rejected(self):
+        value = task()
+        plan = plan_task(value, task_sha256="a" * 64, policy=policy())
+        value["scope"]["include"] = ["**"]
+        with self.assertRaises(PlanningError):
+            validate_changed_paths(["docs/safe/readme.md"], plan=plan, policy=policy(), task=value)
+
     def test_changed_file_limit_is_local(self):
         value = task()
         plan = plan_task(value, task_sha256="a" * 64, policy=policy())
