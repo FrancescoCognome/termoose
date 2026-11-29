@@ -140,23 +140,36 @@ class GitTransport:
             raise GitAdapterError("invalid Git ref")
         return ref
 
-    def fetch_commit(self, ref: str) -> str:
-        """Fetch one locally approved branch/ref and return its exact commit SHA."""
-        ref = self._validate_ref(ref)
+    def _fetch_commit_unlocked(self, ref: str) -> str:
         self._git("fetch", "--no-tags", "--no-recurse-submodules", self.remote, ref)
         commit = self._git("rev-parse", "--verify", "FETCH_HEAD^{commit}").stdout.strip()
         if not re.fullmatch(r"[0-9a-f]{40,64}", commit):
             raise GitAdapterError("fetched base ref did not resolve to a full commit SHA")
         return commit
 
-    def fetch_tasks(self, task_ref: str = "main") -> list[RemoteTask]:
+    def fetch_commit(self, ref: str) -> str:
+        """Fetch one locally approved ref while holding the shared FETCH_HEAD lock."""
+        ref = self._validate_ref(ref)
+        try:
+            with WorkerLock(self._worker_lock_path(), f"fetch-commit:{ref}"):
+                return self._fetch_commit_unlocked(ref)
+        except (RuntimeError, OSError) as exc:
+            raise GitAdapterError("another TAB Git operation is in progress; base fetch was not attempted") from exc
+
+    def _worker_lock_path(self) -> Path:
+        git_dir = self.repo / ".git"
+        if git_dir.is_symlink() or not git_dir.is_dir():
+            raise GitAdapterError("TAB requires a dedicated checkout with a real .git directory")
+        return git_dir / "tab-worker.lock"
+
+    def _fetch_tasks_unlocked(self, task_ref: str) -> list[RemoteTask]:
         task_ref = self._validate_ref(task_ref)
         self._git("fetch", "--no-tags", "--no-recurse-submodules", self.remote, task_ref)
         commit = self._git("rev-parse", "FETCH_HEAD").stdout.strip()
         names = self._git("ls-tree", "-r", "--name-only", "FETCH_HEAD", "coordination/inbox").stdout.splitlines()
         tasks: list[RemoteTask] = []
         for path in names:
-            if not re.fullmatch(r"coordination/inbox/TAB-[0-9]{8}-[0-9]{3}\.json", path):
+            if not re.fullmatch(r"coordination/inbox/TAB-[0-9]{8}-[0-9]{3}\\.json", path):
                 continue
             size_text = self._git("cat-file", "-s", f"FETCH_HEAD:{path}").stdout.strip()
             if not size_text.isdigit() or int(size_text) > 65536:
@@ -173,6 +186,14 @@ class GitTransport:
             tasks.append(RemoteTask(task, hashlib.sha256(encoded).hexdigest(), commit, path))
         return sorted(tasks, key=lambda item: item.task["task_id"])
 
+    def fetch_tasks(self, task_ref: str = "main") -> list[RemoteTask]:
+        task_ref = self._validate_ref(task_ref)
+        try:
+            with WorkerLock(self._worker_lock_path(), f"fetch-tasks:{task_ref}"):
+                return self._fetch_tasks_unlocked(task_ref)
+        except (RuntimeError, OSError) as exc:
+            raise GitAdapterError("another TAB Git operation is in progress; fetch was not attempted") from exc
+
     def claim(
         self, task_id: str, task_ref: str = "main", state_dir: str | Path | None = None,
         expected_task_sha256: str | None = None,
@@ -187,9 +208,12 @@ class GitTransport:
                 or not re.fullmatch(r"[0-9a-f]{64}", expected_task_sha256)
             ):
                 raise GitAdapterError("expected task digest must be a full lowercase SHA-256")
-            lock_path = Path(state_dir or self.repo / ".git") / "tab-worker.lock"
+            lock_path = self._worker_lock_path()
+            legacy_lock_path = Path(state_dir or self.repo / ".git") / "tab-worker.lock"
+            if legacy_lock_path != lock_path and (legacy_lock_path.exists() or legacy_lock_path.is_symlink()):
+                raise GitAdapterError("legacy claim lock exists; manual recovery required")
             with WorkerLock(lock_path, f"claim:{task_id}"):
-                matches = [item for item in self.fetch_tasks(task_ref) if item.task["task_id"] == task_id]
+                matches = [item for item in self._fetch_tasks_unlocked(task_ref) if item.task["task_id"] == task_id]
                 if len(matches) != 1:
                     raise GitAdapterError("task not found uniquely in pending inbox")
                 task = matches[0]
