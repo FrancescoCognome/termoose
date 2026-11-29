@@ -511,65 +511,62 @@ def inspect_workspace_changes(
 
     current: dict[str, dict[str, object]] = {}
     total_bytes = 0
+    stack: list[tuple[Path, str]] = [(root, "")]
 
-    def scan(directory: Path, prefix: str = "") -> None:
-        nonlocal total_bytes
+    while stack:
+        directory, prefix = stack.pop()
         try:
-            entries = sorted(os.scandir(directory), key=lambda entry: entry.name)
+            with os.scandir(directory) as iterator:
+                entries = sorted(iterator, key=lambda entry: entry.name)
         except OSError as exc:
             raise WorkspaceError("workspace directory could not be scanned") from exc
-        with_entries = entries
-        try:
-            for entry in with_entries:
-                relative = f"{prefix}/{entry.name}" if prefix else entry.name
-                _safe_member_path(relative)
-                try:
-                    info = entry.stat(follow_symlinks=False)
-                except OSError as exc:
-                    raise WorkspaceError("workspace entry metadata is unavailable") from exc
-                if stat.S_ISLNK(info.st_mode):
-                    raise WorkspaceError("workspace contains a symlink")
-                if info.st_uid != os.getuid() or info.st_mode & 0o077:
-                    raise WorkspaceError("workspace entry ownership or permissions are unsafe")
-                if stat.S_ISDIR(info.st_mode):
-                    scan(Path(entry.path), relative)
-                    continue
-                if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
-                    raise WorkspaceError("workspace contains a special file or hardlink")
-                if len(current) >= max_files:
-                    raise WorkspaceError("workspace exceeds the configured file-count limit")
-                total_bytes += info.st_size
-                if total_bytes > max_bytes:
-                    raise WorkspaceError("workspace exceeds the configured byte limit")
-                flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
-                try:
-                    descriptor = os.open(entry.path, flags)
-                    digest = hashlib.sha256()
-                    with os.fdopen(descriptor, "rb") as stream:
-                        before = os.fstat(stream.fileno())
-                        while True:
-                            chunk = stream.read(_CHUNK)
-                            if not chunk:
-                                break
-                            digest.update(chunk)
-                        after = os.fstat(stream.fileno())
-                except OSError as exc:
-                    raise WorkspaceError("workspace file could not be read safely") from exc
-                if (before.st_ino != after.st_ino or before.st_size != after.st_size
-                        or before.st_mtime_ns != after.st_mtime_ns or before.st_mode != after.st_mode
-                        or after.st_size != info.st_size):
-                    raise WorkspaceError("workspace changed while it was being inspected")
-                current[relative] = {
-                    "sha256": digest.hexdigest(),
-                    "size": after.st_size,
-                    "executable": bool(after.st_mode & 0o111),
-                }
-        finally:
-            # Close the scandir iterator even when a nested entry is rejected.
-            if hasattr(entries, "close"):
-                entries.close()
-
-    scan(root)
+        for entry in entries:
+            relative = f"{prefix}/{entry.name}" if prefix else entry.name
+            _safe_member_path(relative)
+            try:
+                info = entry.stat(follow_symlinks=False)
+            except OSError as exc:
+                raise WorkspaceError("workspace entry metadata is unavailable") from exc
+            if stat.S_ISLNK(info.st_mode):
+                raise WorkspaceError("workspace contains a symlink")
+            if info.st_uid != os.getuid() or info.st_mode & 0o077:
+                raise WorkspaceError("workspace entry ownership or permissions are unsafe")
+            if stat.S_ISDIR(info.st_mode):
+                stack.append((Path(entry.path), relative))
+                continue
+            if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+                raise WorkspaceError("workspace contains a special file or hardlink")
+            if len(current) >= max_files:
+                raise WorkspaceError("workspace exceeds the configured file-count limit")
+            total_bytes += info.st_size
+            if total_bytes > max_bytes:
+                raise WorkspaceError("workspace exceeds the configured byte limit")
+            flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
+            try:
+                descriptor = os.open(entry.path, flags)
+                digest = hashlib.sha256()
+                with os.fdopen(descriptor, "rb") as stream:
+                    before = os.fstat(stream.fileno())
+                    if (before.st_dev != info.st_dev or before.st_ino != info.st_ino
+                            or before.st_uid != os.getuid() or before.st_nlink != 1):
+                        raise WorkspaceError("workspace file changed during inspection")
+                    while True:
+                        chunk = stream.read(_CHUNK)
+                        if not chunk:
+                            break
+                        digest.update(chunk)
+                    after = os.fstat(stream.fileno())
+            except OSError as exc:
+                raise WorkspaceError("workspace file could not be read safely") from exc
+            if (before.st_dev != after.st_dev or before.st_ino != after.st_ino
+                    or before.st_size != after.st_size or before.st_mtime_ns != after.st_mtime_ns
+                    or before.st_mode != after.st_mode or after.st_size != info.st_size):
+                raise WorkspaceError("workspace changed while it was being inspected")
+            current[relative] = {
+                "sha256": digest.hexdigest(),
+                "size": after.st_size,
+                "executable": bool(after.st_mode & 0o111),
+            }
     if len(current) > max_files or len(baseline) > max_files:
         raise WorkspaceError("workspace manifest exceeds the configured file-count limit")
     if value["total_bytes"] > max_bytes:
