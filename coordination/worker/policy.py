@@ -63,7 +63,10 @@ class LocalPolicy:
 def path_is_allowed(path: str, *, policy: LocalPolicy, task_include: tuple[str, ...],
                     task_exclude: tuple[str, ...]) -> bool:
     """A path must satisfy BOTH include sets; either exclusion denies it."""
-    if not isinstance(path, str) or not path or path.startswith("/") or chr(92) in path:
+    if (
+        not isinstance(path, str) or not path or path.startswith("/")
+        or chr(92) in path or any(ord(char) < 32 or ord(char) == 127 for char in path)
+    ):
         return False
     if any(part in {"", ".", ".."} for part in path.split("/")):
         return False
