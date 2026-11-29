@@ -42,3 +42,5 @@ V1-N aggiunge `publish-plan TASK_ID`: ripete i check, verifica report/base/scope
 
 
 **Gate di pubblicazione:** `publish-plan` è soltanto un preflight non mutante. Il vecchio comando `git_cli publish` fallisce chiuso prima di aprire il checkout o contattare GitHub. Non usare direttamente le primitive Python di push/PR come sostituto del gate: il publisher integrato deve verificare report, plan, policy, base e diff nello stesso flusso.
+
+- Il comando `orchestrator_cli claim` claim-only è disabilitato: lasciava un task claimed senza workspace, non completabile da `prepare`. Usare `orchestrator_cli prepare` per acquisizione e materializzazione atomiche dal punto di vista del lifecycle.
