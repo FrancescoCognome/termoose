@@ -22,7 +22,8 @@ def _validate_patterns(name: str, patterns: tuple[str, ...], *, required: bool) 
         if (
             not isinstance(pattern, str) or not pattern or len(pattern) > 240
             or pattern.startswith(("/", "-", chr(92))) or chr(92) in pattern
-            or chr(0) in pattern or any(part in {"", ".", ".."} for part in pattern.split("/"))
+            or any(ord(char) < 32 or ord(char) == 127 for char in pattern)
+            or any(part in {"", ".", ".."} for part in pattern.split("/"))
         ):
             raise ValueError(f"{name} contains an unsafe repository-relative pattern")
 
@@ -51,12 +52,12 @@ class LocalPolicy:
             raise ValueError("duplicate local check identifier")
         _validate_patterns("allowed_include", self.allowed_include, required=True)
         _validate_patterns("denied_paths", self.denied_paths, required=False)
-        if not 1 <= self.max_changed_files <= 500:
-            raise ValueError("max_changed_files must be 1..500")
-        if not 1 <= self.max_runtime_seconds <= 3600:
-            raise ValueError("max_runtime_seconds must be 1..3600")
-        if not 1024 <= self.max_output_bytes <= 10_485_760:
-            raise ValueError("max_output_bytes must be 1024..10485760")
+        if type(self.max_changed_files) is not int or not 1 <= self.max_changed_files <= 500:
+            raise ValueError("max_changed_files must be an integer in 1..500")
+        if type(self.max_runtime_seconds) is not int or not 1 <= self.max_runtime_seconds <= 3600:
+            raise ValueError("max_runtime_seconds must be an integer in 1..3600")
+        if type(self.max_output_bytes) is not int or not 1024 <= self.max_output_bytes <= 10_485_760:
+            raise ValueError("max_output_bytes must be an integer in 1024..10485760")
 
 
 def path_is_allowed(path: str, *, policy: LocalPolicy, task_include: tuple[str, ...],
