@@ -437,3 +437,17 @@ Se il fetch base fallisce, il claim non viene creato. Se il claim remoto riesce 
 ### Verifica CI V1-K — head codice
 
 Head codice PR #54 `b6905b01ff8f96a6023d5b92c9a48d45de042b95`: run #410 (push) e #411 (pull_request) success; repository validator 198 file/53 Python/8 shell, 8 esempi/4 schemi; router 102/102; TAB coordination 96/96. La head successiva di sola documentazione richiederà la nuova CI automatica.
+
+
+---
+
+## Addendum — V1-L check one-shot (29 novembre 2026)
+
+V1-L aggiunge `check TASK_ID` per task già claimed/prepared:
+- verifica stato locale privato, task digest e plan digest rispetto alla policy corrente;
+- ricostruisce il receipt workspace e verifica manifest/diff;
+- invoca esclusivamente la registry statica V1-J;
+- scrive report append-only e aggiorna stato a checks-passed/failed/blocked;
+- exit code 0 solo per checks passed, 1 per failed/blocked, 2 per errore lifecycle.
+
+Non crea claim, non effettua retry/polling, non esegue script/test del repository, codice task o Goose. I parser sono bounded ma in-process, senza hard CPU timeout o isolamento OS. CI sulla head V1-L da verificare.
