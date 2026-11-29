@@ -592,3 +592,12 @@ La review della primitiva `GitTransport.push_task_branch()` ha confermato il lim
 **Mitigazione in PR V1-V:** la primitiva accetta soltanto un branch composto da un singolo commit snapshot con parent esattamente uguale al base SHA approvato. Storie multi-commit, merge o parent differenti sono rifiutati prima del diff e del push. Test sintetico: commit intermedio contenente una private-key marker, rimosso nel commit successivo; il push viene bloccato.
 
 Questo riduce il rischio nella primitiva low-level, ma non la rende un publisher autorizzato. Il CLI publisher resta disabilitato; un futuro publisher deve creare lo snapshot dal workspace verificato, consumare report/policy e ri-validare immediatamente prima della mutazione.
+
+
+## Revisione V1-W — classificazione esito del claim (29 novembre 2026)
+
+La review di V1-S ha mostrato che `claim_task()` convertiva ogni `GitAdapterError` di `GitTransport.claim()` in esito remoto incerto. Anche errori avvenuti prima del push (per esempio task cambiato dopo il planning, lock o fetch fallito) lasciavano quindi workspace e manifest orfani, pur senza un claim creato dal worker.
+
+V1-W introduce `ClaimNotCreatedError` per i rifiuti pre-mutation e per il caso in cui un altro worker abbia vinto il claim; `ClaimResultUncertainError` per errori dopo l'inizio del push o per verifica remota non conclusiva. Il lifecycle esegue cleanup receipt-bound solo per il primo tipo; preserva gli artefatti per il secondo e per errori adapter non classificati. I test sintetici verificano che il rifiuto certo rimuova workspace/manifest e che l'esito incerto li conservi.
+
+La classificazione riduce residui locali e recovery manuale, ma non risolve claim orfani remoti né introduce takeover/retry automatici. Nessun task viene eseguito; Goose, polling e publisher restano disabilitati.
