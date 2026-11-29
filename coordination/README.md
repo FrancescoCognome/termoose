@@ -71,3 +71,8 @@ La primitiva `worker.create_workspace` crea una snapshot privata da oggetti Git,
 ## TAB V1-I — manifest e diff workspace
 
 Ogni snapshot V1-H ha un sidecar privato con hash SHA-256 dei blob iniziali. `inspect_workspace_changes` rileva added/modified/deleted senza metadata Git nella workspace e senza eseguire file. Non è un confine contro processi con lo stesso UID. Specifica: `../docs/TAB_WORKSPACE_V1I.md`.
+
+
+## TAB V1-J — controlli statici trusted
+
+`worker.run_static_checks` applica integrity, scope locale/task e parser statici Python/JSON. Non esegue script del repository; check non implementati sono bloccati. I parser sono bounded ma non isolati a livello OS. Specifica: `../docs/TAB_STATIC_CHECKS_V1J.md`.
