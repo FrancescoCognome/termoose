@@ -62,6 +62,7 @@ def main(argv: list[str] | None = None) -> int:
                 "report": checked.report.to_dict(),
                 "report_path": checked.report_path,
                 "diff": asdict(checked.diff) if checked.diff is not None else None,
+                "secret_findings": [asdict(item) for item in checked.secret_findings],
                 "execution": "not-performed",
                 "goose": "not-invoked",
                 "polling": "not-started",

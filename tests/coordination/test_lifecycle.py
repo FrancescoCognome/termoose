@@ -47,9 +47,9 @@ def policy():
 def static_policy():
     return LocalPolicy(
         "test-static-policy-v1",
-        ("workspace-integrity", "path-scope", "python-syntax", "json-syntax"),
+        ("workspace-integrity", "path-scope", "secret-scan", "python-syntax", "json-syntax"),
         ("docs/**",),
-        ("workspace-integrity", "path-scope"),
+        ("workspace-integrity", "path-scope", "secret-scan"),
         ("docs/credentials/**",),
     )
 
@@ -190,6 +190,8 @@ class LifecycleTests(unittest.TestCase):
         self.assertEqual(checked.report.status, "passed")
         self.assertEqual(checked.report.phase, "checks")
         self.assertEqual(checked.report.base_commit, prepared.base_commit)
+        self.assertTrue(any(item.check_id == "secret-scan" and item.status == "passed"
+                            for item in checked.report.approved_checks))
         self.assertEqual(checked.diff.modified, ("docs/base.md",))
         self.assertTrue(Path(checked.report_path).is_file())
         state = json.loads(Path(prepared.claim.state_path).read_text(encoding="utf-8"))
@@ -197,6 +199,36 @@ class LifecycleTests(unittest.TestCase):
         self.assertEqual(state["checks_report_path"], checked.report_path)
         self.assertEqual(state["execution"], "not-performed")
         self.assertEqual(state["goose"], "not-invoked")
+
+    def test_check_command_reports_redacted_secret_findings(self):
+        static_task = task(requested=["python-syntax", "json-syntax"])
+        transport = FakeTransport(
+            self.repo,
+            [RemoteTask(static_task, "f" * 64, "b" * 40, "coordination/inbox/TAB-20261129-001.json")],
+        )
+        transport.base_commit = self.transport.base_commit
+        prepared = prepare_task(
+            transport, policy=static_policy(), task_id="TAB-20261129-001"
+        )
+        token = "ghp_" + "A" * 36
+        changed = Path(prepared.workspace.path) / "docs" / "base.md"
+        changed.write_text(
+            f'TOKEN = "{token}"\nPRIVATE = "-----BEGIN PRIVATE KEY-----"\n',
+            encoding="utf-8",
+        )
+        os.chmod(changed, 0o600)
+        checked = check_prepared_task(
+            transport, policy=static_policy(), task_id="TAB-20261129-001"
+        )
+        self.assertEqual(checked.report.status, "failed")
+        self.assertTrue(any(item.rule_id == "github-token" for item in checked.secret_findings))
+        self.assertTrue(any(item.rule_id == "private-key" for item in checked.secret_findings))
+        report_text = Path(checked.report_path).read_text(encoding="utf-8")
+        self.assertNotIn(token, report_text)
+        self.assertNotIn("-----BEGIN PRIVATE KEY-----", report_text)
+        state = json.loads(Path(prepared.claim.state_path).read_text(encoding="utf-8"))
+        self.assertEqual(state["secret_findings_count"], len(checked.secret_findings))
+        self.assertEqual(state["status"], "checks-failed")
 
     def test_check_command_fails_closed_on_out_of_scope_workspace_change(self):
         static_task = task(requested=["python-syntax", "json-syntax"])
@@ -217,6 +249,7 @@ class LifecycleTests(unittest.TestCase):
         statuses = {item.check_id: item.status for item in checked.report.approved_checks}
         self.assertEqual(checked.report.status, "failed")
         self.assertEqual(statuses["path-scope"], "failed")
+        self.assertEqual(statuses["secret-scan"], "skipped")
         self.assertEqual(statuses["python-syntax"], "skipped")
         state = json.loads(Path(prepared.claim.state_path).read_text(encoding="utf-8"))
         self.assertEqual(state["status"], "checks-failed")

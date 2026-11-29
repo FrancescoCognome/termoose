@@ -21,8 +21,8 @@ Il loader accetta il nuovo campo opzionale `allowed_base_refs`, default `["main"
 ```json
 {
   "policy_id": "termux-local-v1",
-  "allowed_checks": ["workspace-integrity", "path-scope", "python-syntax", "json-syntax"],
-  "required_checks": ["workspace-integrity", "path-scope"],
+  "allowed_checks": ["workspace-integrity", "path-scope", "secret-scan", "python-syntax", "json-syntax"],
+  "required_checks": ["workspace-integrity", "path-scope", "secret-scan"],
   "allowed_include": ["docs/**", "coordination/**"],
   "denied_paths": ["docs/private/**"],
   "allowed_base_refs": ["main"]

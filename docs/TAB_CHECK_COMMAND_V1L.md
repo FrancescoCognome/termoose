@@ -1,6 +1,6 @@
 # TAB V1-L — comando check per workspace preparate
 
-**Stato:** aggiunge un comando one-shot che carica lo stato locale di un task già claimed/prepared, verifica task e plan digest, ricostruisce il receipt workspace e invoca esclusivamente la registry statica V1-J.
+**Stato:** aggiunge un comando one-shot che carica lo stato locale di un task già claimed/prepared, verifica task e plan digest, ricostruisce il receipt workspace e invoca esclusivamente la registry statica V1-J, incluso il secret-scan redatto obbligatorio V1-M.
 
 ## Flusso
 
@@ -24,3 +24,5 @@ Exit code 0 solo quando il report ha status `passed`; exit code 1 per check fail
 Nessun claim nuovo, retry, polling, task code, shell, script repository, test dinamico o Goose. Il comando legge workspace e task, scrive report e stato locali. Se il task inbox o la policy sono cambiati, il check viene bloccato e richiede recovery manuale.
 
 I parser Python/JSON restano bounded ma in-process: nessun hard CPU timeout e nessun isolamento OS. Non è un runner di task né un gate di sicurezza OS.
+
+Il check locale richiede che `secret-scan` sia required dalla policy. I findings riportano solo path/line/rule, mai il valore; scanner euristico non esaustivo.
