@@ -193,6 +193,20 @@ class GitAdapterTests(unittest.TestCase):
                 transport.claim("TAB-20261128-007", "main", self.worker/".tab-state")
 
 
+    def test_claim_successful_push_with_empty_readback_is_uncertain(self):
+        transport = GitTransport(self.worker)
+        original = transport._git
+
+        def empty_readback(*args, **kwargs):
+            if args and args[0] in {"push", "ls-remote"}:
+                return subprocess.CompletedProcess(args, 0, "", "")
+            return original(*args, **kwargs)
+
+        with patch.object(transport, "_git", side_effect=empty_readback):
+            with self.assertRaises(ClaimResultUncertainError):
+                transport.claim("TAB-20261128-007", "main", self.worker/".tab-state")
+
+
     def test_unsupported_remote_protocol_rejected(self):
         run("git", "remote", "set-url", "origin", "ext::sh -c 'echo unsafe'", cwd=self.worker)
         with self.assertRaises(GitAdapterError):
