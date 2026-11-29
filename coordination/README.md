@@ -81,3 +81,8 @@ Ogni snapshot V1-H ha un sidecar privato con hash SHA-256 dei blob iniziali. `in
 ## Contratto check ID
 
 `requested_checks` accetta solo ID non eseguibili, mai comandi o stringhe shell. Il core li valida; la LocalPolicy decide quali sono ammessi e obbligatori. La registry V1-J blocca check non implementati.
+
+
+## TAB V1-K — preparazione supervisionata
+
+La CLI `orchestrator_cli prepare TASK_ID` esegue claim esplicito, fetch della base ref consentita dalla LocalPolicy, snapshot workspace e report claimed. È one-shot, non esegue codice, non avvia Goose o polling. I base ref remoti sono limitati da `allowed_base_refs` nella policy locale. Specifica: `../docs/TAB_PREPARATION_V1K.md`.
