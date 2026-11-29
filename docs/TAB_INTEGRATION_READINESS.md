@@ -494,3 +494,21 @@ Il controllo Termux ha identificato `unshare` di util-linux 2.42.4 in `$PREFIX/b
 Nel processo corrente sono leggibili i riferimenti `mnt:[4026535629]` e `net:[4026531840]`; i riferimenti user e pid non sono stati restituiti da `readlink`. I due sysctl `user.max_user_namespaces` e `kernel.unprivileged_userns_clone` non sono leggibili/disponibili da Termux. Questi dati non determinano da soli la causa del fallimento e non dimostrano che i namespace mnt/net siano creabili.
 
 È documentato un successivo test read-only indipendente per `--user`, `--mount`, `--pid --fork` e `--net`, senza anteporre un user namespace agli ultimi tre. Fino a quando non saranno verificati isolamento filesystem/processi/rete e limiti di risorse, il gate Goose resta bloccante: nessuna esecuzione di task remoti, nessuna invocazione Goose e nessuna modifica runtime. Dettagli e output di riferimento: `docs/TAB_ANDROID_NAMESPACE_PREFLIGHT_2026-11-29.md`.
+
+
+---
+
+## Addendum — esito prove indipendenti namespace Android/Termux (29 novembre 2026)
+
+Le prove indipendenti eseguite da Termux con util-linux 2.42.4 hanno restituito:
+
+| Namespace | Risultato | Exit |
+|---|---|---:|
+| user (`--user`) | `Invalid argument` | 1 |
+| mount (`--mount`) | `Operation not permitted` | 1 |
+| PID (`--pid --fork`) | `Operation not permitted` | 1 |
+| network (`--net`) | `Operation not permitted` | 1 |
+
+I test mount/PID/network sono stati eseguiti senza un user namespace preliminare e quindi i risultati sono indipendenti. L'interpretazione è limitata al contesto Termux provato: user namespace fallisce con EINVAL, mentre mount/PID/network sono negati con EPERM. Non si conclude che il kernel sia privo del supporto; si conclude che il processo Termux corrente non può creare i namespace richiesti con questi comandi.
+
+**Decisione:** la sandbox basata su `unshare` non è disponibile nel contesto verificato. Il gate Goose resta bloccante; nessuna esecuzione remota, invocazione Goose, polling operativo, escalation, installazione o modifica runtime. PRoot e approval modes non sono sostituti di un confine OS. Le alternative (TAB Git-only, executor remoto isolato o altro confine verificabile) restano da valutare, non approvate per deployment. Dettagli: `docs/TAB_ANDROID_NAMESPACE_RESULTS_2026-11-29.md`.
