@@ -395,3 +395,18 @@ V1-I estende la snapshot V1-H con:
 - test per diff, integrità manifest, symlink e hardlink.
 
 La funzione è read-only e non esegue file. Il digest è un controllo d'integrità rispetto al receipt fidato, non un confine contro un processo ostile con lo stesso UID. Non è collegata al lifecycle, non effettua check statici, commit, push o pubblicazione. Cleanup supervisionato e gate OS restano aperti.
+
+
+---
+
+## Addendum — V1-J controlli statici trusted (29 novembre 2026)
+
+La branch V1-J aggiunge `run_static_checks`, registry locale con implementazioni built-in per:
+- integrity del manifest/filesystem;
+- scope AND tra policy locale e task remoto;
+- sintassi Python via tokenizer/compiler senza esecuzione;
+- sintassi JSON UTF-8 con rifiuto chiavi duplicate e costanti non standard.
+
+La policy deve richiedere `workspace-integrity` e `path-scope`. Check approvati ma non implementati (ad esempio `repository-validation`) vengono bloccati, mai delegati a script presenti nella workspace. I parser sono limitati a 1 MiB per file e 10 MiB complessivi, ma non hanno ancora hard CPU timeout né isolamento OS; non sono una sandbox contro exploit dei parser. I report possono essere persistiti localmente e continuano a dichiarare execution non avvenuta e Goose non invocato.
+
+Nessun task code viene eseguito; nessun shell/subprocess, runner, test dinamico, secret scanner, commit, push, polling o Goose. La CI sulla head finale V1-J resta da verificare.
