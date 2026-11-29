@@ -248,13 +248,13 @@ La presenza del comando nell'interfaccia conferma che OwnDroid espone l'azione, 
 
 ### Esito creazione utente tramite OwnDroid (29 novembre 2026)
 
-L'utente riferisce che ha avviato **Create user** dalla schermata Users di OwnDroid (modalità Dhizuku tramite stub Shevery) e che OwnDroid ha segnalato il completamento, restituendo **user ID 1003**. Questo aggiorna l'evidenza precedente: il percorso OwnDroid non è soltanto un comando visibile nell'interfaccia, ma ha restituito un ID a seguito dell'operazione.
+L'utente riferisce che ha avviato **Create user** dalla schermata Users di OwnDroid (modalità Dhizuku tramite stub Shevery) e che OwnDroid ha segnalato il completamento e mostrato il serial number **1003**; il vero Android user ID è **10**. Questo aggiorna l'evidenza precedente: il percorso OwnDroid non è soltanto un comando visibile nell'interfaccia, ma ha restituito un ID a seguito dell'operazione.
 
 L'esito è un forte indizio che la creazione sia stata accettata; non è ancora una verifica indipendente dello stato Android né della natura/attivazione dell'utente. Non concludere ancora che il profilo sia pronto per TAB/Goose, che sia un utente secondario completo o che le restrizioni no_add_user siano state rimosse: la loro origine e il loro stato dopo l'operazione non sono stati nuovamente diagnosticati.
 
 **Prossimo controllo, in sola lettura:** verificare che Android elenchi l'utente 1003 (ad esempio con adb shell pm list users) e acquisirne lo stato con adb shell dumpsys user. Non avviare/switchare l'utente, non installare app, non modificare policy e non intervenire su Shevery finché la registrazione e il tipo di utente non sono confermati. I test di isolamento richiesti per l'executor restano comunque obbligatori.
 
-**Stato aggiornato:** [DICHIARATO - UTENTE, 29-11-2026] OwnDroid ha segnalato la creazione e restituito ID 1003. [DA VERIFICARE - READ-ONLY] presenza e stato dell'utente 1003 nella lista utenti Android. Nessuna ulteriore modifica al dispositivo è stata richiesta.
+**Stato aggiornato:** [DICHIARATO - UTENTE, 29-11-2026] OwnDroid ha segnalato la creazione; il serial number mostrato era 1003, mentre l'Android user ID effettivo è 10. [DA VERIFICARE - READ-ONLY] presenza e stato dell'utente 1003 nella lista utenti Android. Nessuna ulteriore modifica al dispositivo è stata richiesta.
 
 
 ### Verifica Android successiva — discrepanza ID OwnDroid (29 novembre 2026)
@@ -267,3 +267,15 @@ L'utente ha fornito l'output di `adb shell pm list users`:
 L'elenco mostra l'utente principale 0 e un utente denominato `termoose` con ID Android 10; **non mostra un utente con ID 1003**. Questo non conferma quindi che `1003`, restituito da OwnDroid, sia l'ID Android dell'utente appena creato. Resta possibile che OwnDroid mostri un identificativo differente (ad esempio un seriale) oppure che la creazione non abbia generato un nuovo utente visibile nell'elenco; non scegliere tra queste ipotesi senza ulteriori dati.
 
 **Prossimo controllo read-only:** confrontare l'output completo di `adb shell dumpsys user` per gli utenti 10 e 1003, se presente, e i relativi campi ID/serial. Non avviare o cambiare utente e non installare app finché l'identità dell'utente creato non è chiarita.
+
+
+### Correzione identificativo utente (29 novembre 2026)
+
+L'utente corregge l'identificativo comunicato nel messaggio precedente: **1003 è il serial number, non l'Android user ID**. L'output di `adb shell pm list users` mostra:
+
+- `UserInfo{0:Francesco:4c13} running`
+- `UserInfo{10:termoose:400}`
+
+Pertanto l'utente Android secondario è **ID 10**, con nome `termoose`; l'utente principale è ID 0 (`Francesco`) ed è indicato come `running`. La lista non indica `running` per l'utente 10, quindi non va desunto che sia attivo o avviato. La presenza di `UserInfo{10:termoose:400}` conferma che Android registra l'utente secondario. Il serial number 1003 va trattato separatamente dall'user ID.
+
+**Stato:** [VERIFICATO - OUTPUT ADB FORNITO, 29-11-2026] Android elenca l'utente `termoose`, ID 10. Nessuna prova ancora di avvio, installazione app o isolamento effettivo per TAB/Goose.
