@@ -40,7 +40,8 @@ V1-B e V1-C sono codice revisionabile, non un servizio operativo. Non sono state
 ## Worker V1-E (policy e planning)
 
 - [Fondazione orchestratore V1-E](worker/ORCHESTRATOR_V1E.md) — policy locale immutabile, loader protetto fuori dal checkout, piano deterministico e scope AND tra policy locale e task remoto.
-- API: LocalPolicy, plan_task, validate_changed_paths; nessun runner, claim, polling o pubblicazione integrati.
+- API: LocalPolicy, load_local_policy, plan_task, plan_pending_tasks, claim_task, validate_changed_paths.
+- CLI one-shot: coordination.worker.orchestrator_cli ... plan oppure claim TASK_ID; nessun runner, polling, Goose o pubblicazione orchestrata.
 - Test: inclusi nella suite tests/coordination.
 
 ## Worker V1-C (Git)
