@@ -255,7 +255,10 @@ def prepare_task(transport: GitTransport, *, policy: LocalPolicy, task_id: str,
             for check_id in plan.approved_checks
         )
         report = replace(
-            report_from_plan(plan, task_commit=item.commit, status="claimed", checks=checks),
+            report_from_plan(
+                plan, task_commit=item.commit, status="claimed", checks=checks,
+                base_commit=base_commit,
+            ),
             phase="claimed",
         )
         report_path = write_report(transport.repo, report)
