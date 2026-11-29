@@ -19,11 +19,16 @@ from .orchestrator import PlanningError, plan_digest, plan_task
 from .policy import LocalPolicy
 from .report import CheckResult, ReportError, report_from_blocked_task, report_from_plan, write_report
 from .static_checks import StaticCheckError, StaticCheckReceipt, run_static_checks
-from .workspace import WorkspaceError, WorkspaceReceipt, create_workspace
+from .workspace import (WorkspaceError, WorkspaceReceipt, create_workspace,
+                        discard_preclaim_workspace)
 
 
 class OrchestrationError(RuntimeError):
     """One-shot TAB orchestration could not safely continue."""
+
+
+class ClaimOutcomeUncertainError(OrchestrationError):
+    """Remote claim may exist; preserve artifacts for supervised recovery."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -156,7 +161,7 @@ def claim_task(transport: GitTransport, *, policy: LocalPolicy, task_id: str,
             expected_task_sha256=item.sha256,
         )
     except GitAdapterError as exc:
-        raise OrchestrationError("remote claim failed or is uncertain; inspect it before retrying") from exc
+        raise ClaimOutcomeUncertainError("remote claim failed or is uncertain; preserve workspace and inspect remote manually") from exc
 
     receipt = ClaimReceipt(
         task_id=task_id,
@@ -174,8 +179,8 @@ def claim_task(transport: GitTransport, *, policy: LocalPolicy, task_id: str,
             "status": "claimed",
         })
     except OSError as exc:
-        raise OrchestrationError(
-            "remote claim exists but local state persistence failed; manual recovery required"
+        raise ClaimOutcomeUncertainError(
+            "remote claim exists but local state persistence failed; preserve workspace for manual recovery"
         ) from exc
     return receipt
 
