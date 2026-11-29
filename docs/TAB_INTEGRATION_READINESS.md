@@ -451,3 +451,12 @@ V1-L aggiunge `check TASK_ID` per task già claimed/prepared:
 - exit code 0 solo per checks passed, 1 per failed/blocked, 2 per errore lifecycle.
 
 Non crea claim, non effettua retry/polling, non esegue script/test del repository, codice task o Goose. I parser sono bounded ma in-process, senza hard CPU timeout o isolamento OS. CI sulla head codice `fbc0b11824cded6bccdd9e553634ebe53828782f` verde: run #420 (push) e #421 (pull_request) success; validator 199 file/53 Python/8 shell, 8 esempi/4 schemi; router 102/102; TAB 98/98.
+
+
+---
+
+## Addendum — V1-M secret scanner redatto (29 novembre 2026)
+
+La registry V1-J include ora `secret-scan`, obbligatorio nella policy locale insieme a integrity e scope. Scansiona i file changed con regole provider per private key, AWS, GitHub, OpenAI, Anthropic, npm, Slack, Google, Stripe, Twilio, JWT e assegnazioni generiche; aggiunge euristica Shannon entropy. File sorgente max 1 MiB, totale 10 MiB. Findings esposti solo come path/line/rule; report contiene solo conteggio e riepilogo, lo stato solo il conteggio. Valori segreti non vengono registrati.
+
+È uno scanner euristico non esaustivo, con possibili falsi positivi/negativi e file binari con NUL esclusi; non è garanzia di assenza segreti e non sostituisce Gitleaks/TruffleHog/GitHub secret scanning o review umana. Nessuna pubblicazione è autorizzata da questo check da solo. CI sulla head V1-M da verificare.
