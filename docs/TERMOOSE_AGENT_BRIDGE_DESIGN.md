@@ -137,6 +137,7 @@ Ogni fase richiede PR, CI, review e aggiornamento della documentazione. Il compl
 - [ ] Schema validato automaticamente in CI.
 - [x] Core offline V1-B implementato: parser/validator, state machine, lock, persistenza atomica e test sintetici.
 - [x] Git adapter V1-C implementato per fetch/validate inbox e claim remoto; primitive push/PR esistono ma il publisher CLI è disabilitato finché non è integrato con V1-N.
-- [x] V1-N publication preflight non mutante; publisher effettivo non disponibile (V1-O blocca il bypass legacy).\n- [ ] Publisher draft integrato e polling continuo restano da completare.
+- [x] V1-N publication preflight non mutante; publisher effettivo non disponibile (V1-O blocca il bypass legacy).
+- [ ] Publisher draft integrato e polling continuo restano da completare.
 - [ ] Goose adapter V1-D e deployment rehearsal V1-E restano gate separati.
 - [ ] Compatibilità Goose/Termux verificata separatamente.
