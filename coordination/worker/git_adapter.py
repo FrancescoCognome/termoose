@@ -169,7 +169,7 @@ class GitTransport:
         names = self._git("ls-tree", "-r", "--name-only", "FETCH_HEAD", "coordination/inbox").stdout.splitlines()
         tasks: list[RemoteTask] = []
         for path in names:
-            if not re.fullmatch(r"coordination/inbox/TAB-[0-9]{8}-[0-9]{3}\\.json", path):
+            if not re.fullmatch(r"coordination/inbox/TAB-[0-9]{8}-[0-9]{3}\.json", path):
                 continue
             size_text = self._git("cat-file", "-s", f"FETCH_HEAD:{path}").stdout.strip()
             if not size_text.isdigit() or int(size_text) > 65536:
