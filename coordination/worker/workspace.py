@@ -184,6 +184,9 @@ def create_workspace(
     resolved_base = _git(repo, "rev-parse", "--verify", f"{expected_base}^{{commit}}", timeout=timeout)
     if resolved_source != source_commit or resolved_base != expected_base:
         raise WorkspaceError("commit identifiers did not resolve exactly")
+    modes = _git(repo, "ls-tree", "-r", "--format=%(objectmode)", source_commit, timeout=timeout).splitlines()
+    if any(mode not in {"100644", "100755"} for mode in modes):
+        raise WorkspaceError("source tree contains a symlink, submodule or unsupported Git object mode")
     ancestry = subprocess.run(
         ["git", "-c", "core.hooksPath=" + os.devnull, "-c", "protocol.ext.allow=never",
          "-C", str(repo), "merge-base", "--is-ancestor", expected_base, source_commit],
