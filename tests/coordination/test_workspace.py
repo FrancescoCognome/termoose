@@ -60,7 +60,7 @@ class WorkspaceTests(unittest.TestCase):
                 source_commit=source, expected_base=self.base,
             )
         root = self.repo / ".git" / "tab-workspaces"
-        self.assertEqual(list(root.iterdir()), [])
+        self.assertEqual(list(root.iterdir()) if root.exists() else [], [])
 
     def test_rejects_non_ancestor_base(self):
         run("git", "checkout", "--orphan", "unrelated", cwd=self.repo)
