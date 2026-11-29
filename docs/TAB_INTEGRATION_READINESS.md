@@ -483,3 +483,14 @@ La CLI `publish-plan TASK_ID` ripete i controlli e restituisce il candidato. Non
 5. **Termux deployment:** TAB non è installato né operativo sul dispositivo. Nessun comando operativo è richiesto all'utente in questa fase.
 
 Non integrare le PR automaticamente solo perché la CI è verde. Nessun merge su `main`, nessuna invocazione Goose e nessuna modifica al runtime Termux.
+
+
+---
+
+## Addendum — preflight namespace Android/Termux (29 novembre 2026)
+
+Il controllo Termux ha identificato `unshare` di util-linux 2.42.4 in `$PREFIX/bin/unshare`. Il tentativo combinato `--user --map-root-user` fallisce con `Invalid argument`. I tentativi precedenti di mount, PID e network erano tutti subordinati alla creazione del namespace utente e quindi non costituiscono test indipendenti.
+
+Nel processo corrente sono leggibili i riferimenti `mnt:[4026535629]` e `net:[4026531840]`; i riferimenti user e pid non sono stati restituiti da `readlink`. I due sysctl `user.max_user_namespaces` e `kernel.unprivileged_userns_clone` non sono leggibili/disponibili da Termux. Questi dati non determinano da soli la causa del fallimento e non dimostrano che i namespace mnt/net siano creabili.
+
+È documentato un successivo test read-only indipendente per `--user`, `--mount`, `--pid --fork` e `--net`, senza anteporre un user namespace agli ultimi tre. Fino a quando non saranno verificati isolamento filesystem/processi/rete e limiti di risorse, il gate Goose resta bloccante: nessuna esecuzione di task remoti, nessuna invocazione Goose e nessuna modifica runtime. Dettagli e output di riferimento: `docs/TAB_ANDROID_NAMESPACE_PREFLIGHT_2026-11-29.md`.
