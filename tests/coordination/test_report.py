@@ -58,6 +58,10 @@ class AuditReportTests(unittest.TestCase):
             for item in report.to_dict()["approved_checks"]
         ))
 
+    def test_report_records_plan_base_ref(self):
+        report = report_from_plan(self.make_plan(), task_commit="b" * 40)
+        self.assertEqual(report.to_dict()["base_ref"], "main")
+
     def test_write_report_uses_private_append_only_file(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
