@@ -112,6 +112,10 @@ def _private_directory(path: Path, *, create: bool) -> None:
 def _safe_member_path(name: str) -> tuple[str, ...]:
     if not isinstance(name, str) or not name or len(name) > 4096:
         raise WorkspaceError("Git tree contains an invalid path")
+    try:
+        name.encode("utf-8", errors="strict")
+    except UnicodeError as exc:
+        raise WorkspaceError("Git tree path is not valid UTF-8") from exc
     if (name.startswith("/") or chr(92) in name or chr(0) in name
             or any(ord(char) < 32 or ord(char) == 127 for char in name)):
         raise WorkspaceError("Git tree contains an unsafe path")
@@ -419,7 +423,15 @@ def _read_manifest(path: Path, expected_sha256: str) -> dict[str, object]:
     try:
         descriptor = os.open(path, flags)
         with os.fdopen(descriptor, "rb") as stream:
+            opened = os.fstat(stream.fileno())
+            if (not stat.S_ISREG(opened.st_mode) or opened.st_uid != os.getuid()
+                    or opened.st_nlink != 1 or opened.st_mode & 0o077
+                    or opened.st_ino != info.st_ino or opened.st_dev != info.st_dev):
+                raise WorkspaceError("workspace manifest changed during open")
             payload = stream.read(4 * 1024 * 1024 + 1)
+            after = os.fstat(stream.fileno())
+            if opened.st_ino != after.st_ino or opened.st_size != after.st_size:
+                raise WorkspaceError("workspace manifest changed while being read")
     except OSError as exc:
         raise WorkspaceError("workspace manifest could not be read safely") from exc
     if len(payload) > 4 * 1024 * 1024 or hashlib.sha256(payload).hexdigest() != expected_sha256:
