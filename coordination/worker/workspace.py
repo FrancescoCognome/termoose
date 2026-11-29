@@ -340,3 +340,5 @@ def create_workspace(
         if process is not None and process.poll() is None:
             process.kill()
             process.wait()
+        if process is not None and process.stdout is not None:
+            process.stdout.close()
