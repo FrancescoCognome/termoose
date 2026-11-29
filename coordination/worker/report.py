@@ -65,6 +65,7 @@ class AuditReport:
     publication: str = "not-authorized"
     schema: str = "TAB-audit-report-v1"
     base_ref: str = "main"
+    base_commit: str | None = None
 
     def __post_init__(self) -> None:
         if not isinstance(self.report_id, str) or not re.fullmatch(r"[0-9a-f]{32}", self.report_id):
@@ -85,6 +86,10 @@ class AuditReport:
         if (not isinstance(self.base_ref, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._/-]{0,119}", self.base_ref)
                 or any(part in {"", ".", ".."} for part in self.base_ref.split("/"))):
             raise ReportError("invalid report base ref")
+        if self.base_commit is not None and (
+            not isinstance(self.base_commit, str) or not re.fullmatch(r"[0-9a-f]{40,64}", self.base_commit)
+        ):
+            raise ReportError("invalid report base commit")
         if not isinstance(self.phase, str) or self.phase not in {"planned", "claimed", "checks", "publication"}:
             raise ReportError("invalid report phase")
         if not isinstance(self.status, str) or self.status not in {"ready-to-claim", "claimed", "blocked", "passed", "failed"}:
@@ -155,6 +160,7 @@ def report_from_plan(plan: ExecutionPlan, *, task_commit: str,
         max_runtime_seconds=plan.max_runtime_seconds,
         max_output_bytes=plan.max_output_bytes,
         base_ref=plan.base_ref,
+        base_commit=base_commit,
     )
 
 
