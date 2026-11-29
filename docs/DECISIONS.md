@@ -81,3 +81,16 @@ L'accesso di Goose viene progettato per capacità e per singolo incarico: reposi
 Questa decisione definisce il ruolo e la collocazione di Goose, ma non autorizza accesso illimitato né esecuzione automatica non confinata di task remoti. Il gate di sicurezza Goose resta obbligatorio: versione/configurazione da verificare, profilo TAB separato, confine OS dimostrato oppure TAB Git-only, dry-run e test avversariali. L'accettazione del rischio non confinato richiede una decisione informata separata. Nessun deployment o cambiamento runtime è autorizzato.
 
 Riferimento: [architettura Goose esecutore Termux](GOOSE_TERMUX_EXECUTOR_ARCHITECTURE.md).
+
+
+## D-023 — Modello di fiducia e modalità di esecuzione TAB (29 novembre 2026)
+
+**Stato:** proposta architetturale documentata in PR draft; non sostituisce né modifica D-022.
+
+Si distinguono tre modalità con gate separati: (1) TAB Git-only non esecutivo, che non invoca Goose né esegue codice dei task; (2) Goose usato manualmente dall'utente su Termux, che resta fuori dall'automazione TAB e non è considerato confinato; (3) invocazione automatica Goose da TAB, non abilitata finché non è dimostrato un confine OS su filesystem, processi, rete e risorse.
+
+Le prove indipendenti del 29 novembre mostrano che il contesto Termux testato non crea i namespace richiesti da `unshare`; non si deduce l'assenza generale di supporto nel kernel. La strategia `unshare` è quindi esclusa per il contesto attuale. PRoot e profili separati sono mitigazioni, non sandbox.
+
+**Percorso proposto:** completare TAB Git-only e valutare in parallelo executor confinati alternativi senza spostare i servizi Termoose. Un executor remoto resta un'opzione subordinata a decisione esplicita e possibile revisione di D-022. Nessuna installazione, deployment, invocazione Goose, modifica runtime o accettazione del rischio non confinato è autorizzata.
+
+Riferimento: [modello di fiducia e piano TAB](TAB_EXECUTION_TRUST_MODEL.md).
