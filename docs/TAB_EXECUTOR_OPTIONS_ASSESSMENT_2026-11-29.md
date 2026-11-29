@@ -279,3 +279,12 @@ L'utente corregge l'identificativo comunicato nel messaggio precedente: **1003 �
 Pertanto l'utente Android secondario è **ID 10**, con nome `termoose`; l'utente principale è ID 0 (`Francesco`) ed è indicato come `running`. La lista non indica `running` per l'utente 10, quindi non va desunto che sia attivo o avviato. La presenza di `UserInfo{10:termoose:400}` conferma che Android registra l'utente secondario. Il serial number 1003 va trattato separatamente dall'user ID.
 
 **Stato:** [VERIFICATO - OUTPUT ADB FORNITO, 29-11-2026] Android elenca l'utente `termoose`, ID 10. Nessuna prova ancora di avvio, installazione app o isolamento effettivo per TAB/Goose.
+
+
+### Avvio dell'utente secondario (29 novembre 2026)
+
+L'utente conferma che l'utente Android **termoose (ID 10) si avvia correttamente**. L'ambiente è al momento vuoto: non sono ancora state installate app né configurati Termux, Goose o TAB.
+
+Questo aggiorna la precedente nota secondo cui l'avvio non era ancora verificato. È confermata la possibilità di avviare l'utente secondario, ma non è ancora dimostrato che costituisca un sandbox adeguato per l'executor: restano da verificare separazione filesystem/processi, accesso a loopback e LAN, VPN/egress fail-closed, comportamento in background e assenza di canali laterali verso Shevery/rish/ADB.
+
+**Stato:** [VERIFICATO - CONFERMA UTENTE, 29-11-2026] l'utente 10 si avvia; ambiente vuoto. [NON ESEGUITO] installazione/configurazione di Termux, Goose o TAB e test di isolamento. Nessuna modifica alle policy o a Shevery.
