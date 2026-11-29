@@ -32,7 +32,7 @@ class CheckResult:
     def __post_init__(self) -> None:
         if not isinstance(self.check_id, str) or not _CHECK_ID.fullmatch(self.check_id):
             raise ReportError("invalid check identifier")
-        if self.status not in _STATUSES:
+        if not isinstance(self.status, str) or self.status not in _STATUSES:
             raise ReportError("invalid check status")
         if not isinstance(self.summary, str) or not self.summary or len(self.summary) > 240:
             raise ReportError("check summary must be 1..240 characters")
@@ -74,9 +74,9 @@ class AuditReport:
             raise ReportError("invalid task commit")
         if not isinstance(self.policy_id, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}", self.policy_id):
             raise ReportError("invalid policy ID")
-        if self.phase not in {"planned", "claimed", "checks", "publication"}:
+        if not isinstance(self.phase, str) or self.phase not in {"planned", "claimed", "checks", "publication"}:
             raise ReportError("invalid report phase")
-        if self.status not in {"ready-to-claim", "claimed", "blocked", "passed", "failed"}:
+        if not isinstance(self.status, str) or self.status not in {"ready-to-claim", "claimed", "blocked", "passed", "failed"}:
             raise ReportError("invalid report status")
         if self.execution != "not-performed" or self.goose != "not-invoked":
             raise ReportError("this report version cannot attest to task execution or Goose")
