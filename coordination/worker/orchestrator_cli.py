@@ -10,6 +10,8 @@ from pathlib import Path
 from .git_adapter import GitAdapterError, GitTransport
 from .lifecycle import OrchestrationError, check_prepared_task, claim_task, plan_pending_tasks, prepare_task
 from .policy_store import PolicyLoadError, load_local_policy
+from .orchestrator import PlanningError, plan_task
+from .publication import PublicationGateError, build_publication_plan
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -27,6 +29,8 @@ def main(argv: list[str] | None = None) -> int:
     prepare.add_argument("task_id")
     check = sub.add_parser("check", help="run trusted static checks on an already prepared workspace")
     check.add_argument("task_id")
+    publish_plan = sub.add_parser("publish-plan", help="validate publication readiness without creating commits or pushing")
+    publish_plan.add_argument("task_id")
     args = parser.parse_args(argv)
 
     try:
@@ -52,7 +56,7 @@ def main(argv: list[str] | None = None) -> int:
             result = prepare_task(
                 transport, policy=policy, task_id=args.task_id, task_ref=args.task_ref
             ).to_dict()
-        else:
+        elif args.command == "check":
             checked = check_prepared_task(
                 transport, policy=policy, task_id=args.task_id, task_ref=args.task_ref
             )
@@ -68,11 +72,27 @@ def main(argv: list[str] | None = None) -> int:
                 "polling": "not-started",
                 "publication": "not-authorized",
             }
+        else:
+            checked = check_prepared_task(
+                transport, policy=policy, task_id=args.task_id, task_ref=args.task_ref
+            )
+            matches = [item for item in transport.fetch_tasks(args.task_ref)
+                       if item.task["task_id"] == args.task_id]
+            if len(matches) != 1:
+                raise PublicationGateError("task is not present exactly once in the pending inbox")
+            task_item = matches[0]
+            approved_plan = plan_task(task_item.task, task_sha256=task_item.sha256, policy=policy)
+            if checked.report.base_commit is None:
+                raise PublicationGateError("checked workspace has no recorded base commit")
+            result = build_publication_plan(
+                task=task_item.task, plan=approved_plan, policy=policy,
+                checks=checked, expected_base_commit=checked.report.base_commit,
+            ).to_dict()
         print(json.dumps(result, ensure_ascii=False, sort_keys=True, indent=2))
-        if args.command == "check" and result["status"] != "passed":
+        if args.command in {"check", "publish-plan"} and result.get("status") not in {"passed", "preflight-passed"}:
             return 1
         return 0
-    except (GitAdapterError, PolicyLoadError, OrchestrationError, OSError) as exc:
+    except (GitAdapterError, PolicyLoadError, OrchestrationError, PublicationGateError, PlanningError, OSError) as exc:
         print(f"TAB ERROR: {exc}", file=sys.stderr)
         return 2
 
