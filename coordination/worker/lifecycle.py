@@ -215,8 +215,14 @@ def prepare_task(transport: GitTransport, *, policy: LocalPolicy, task_id: str,
             planned_item.task, task_sha256=planned_item.sha256, policy=policy
         )
         planned_digest = plan_digest(planned_plan)
-        # Resolve the approved base before claiming, so a missing base cannot orphan a claim.
+        # Resolve and fully materialize the approved base before the remote claim.
+        # Tree/path/size failures are deterministic local failures and must not
+        # leave a permanent remote claim that requires manual recovery.
         base_commit = transport.fetch_commit(planned_plan.base_ref)
+        workspace = create_workspace(
+            transport.repo, task_id=task_id,
+            source_commit=base_commit, expected_base=base_commit,
+        )
     except (GitAdapterError, PlanningError, WorkspaceError, OSError) as exc:
         raise OrchestrationError("preparation preflight failed; no claim was attempted") from exc
 
@@ -234,10 +240,6 @@ def prepare_task(transport: GitTransport, *, policy: LocalPolicy, task_id: str,
         plan = plan_task(item.task, task_sha256=item.sha256, policy=policy)
         if plan_digest(plan) != claim.plan_sha256 or plan.base_ref != planned_plan.base_ref:
             raise OrchestrationError("local plan changed after claim; manual recovery required")
-        workspace = create_workspace(
-            transport.repo, task_id=task_id,
-            source_commit=base_commit, expected_base=base_commit,
-        )
         state_store = StateStore(claim.state_path)
         state = state_store.read()
         if not isinstance(state, dict) or state.get("task_sha256") != claim.task_sha256:

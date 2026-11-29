@@ -7,6 +7,7 @@
 - Fetch del branch task configurato e lettura dei file JSON in `coordination/inbox/`.
 - Validazione UTF-8 strict, limite 64 KiB, chiavi duplicate, schema v1, path, nome file e stato `pending`.
 - Claim remoto con ref `refs/heads/tab/claims/<task_id>`, creato con empty force-with-lease: il server deve confermare atomicamente che il ref non esiste già; verificato rileggendo il remote.
+- `prepare_task` risolve e materializza la workspace snapshot prima di creare il claim remoto; tree non supportati, path non sicuri e limiti locali falliscono senza lasciare un claim orfano. Un eventuale errore successivo al claim resta invece soggetto a recovery supervisionato.
 - Primitive di basso livello per push limitato a branch `agent/goose/TAB-...`; non costituiscono un publisher autorizzato e non devono essere invocate direttamente.
 - Il provider GitHub CLI per PR draft esiste come primitiva di basso livello, ma non è esposto dal percorso operativo: il publisher legacy è disabilitato fino all'integrazione col gate V1-N.
 - Test con repository bare locale sintetico, senza rete o credenziali.
