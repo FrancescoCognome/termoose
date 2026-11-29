@@ -450,4 +450,4 @@ V1-L aggiunge `check TASK_ID` per task già claimed/prepared:
 - scrive report append-only e aggiorna stato a checks-passed/failed/blocked;
 - exit code 0 solo per checks passed, 1 per failed/blocked, 2 per errore lifecycle.
 
-Non crea claim, non effettua retry/polling, non esegue script/test del repository, codice task o Goose. I parser sono bounded ma in-process, senza hard CPU timeout o isolamento OS. CI sulla head V1-L da verificare.
+Non crea claim, non effettua retry/polling, non esegue script/test del repository, codice task o Goose. I parser sono bounded ma in-process, senza hard CPU timeout o isolamento OS. CI sulla head codice `fbc0b11824cded6bccdd9e553634ebe53828782f` verde: run #420 (push) e #421 (pull_request) success; validator 199 file/53 Python/8 shell, 8 esempi/4 schemi; router 102/102; TAB 98/98.
