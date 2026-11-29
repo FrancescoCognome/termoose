@@ -18,7 +18,7 @@ def task():
         "priority": "normal",
         "title": "Local policy planner test",
         "objective": "Verify local policy is independent from remote task instructions.",
-        "scope": {"include": ["docs/**"], "exclude": ["docs/private/**"]},
+        "scope": {"include": ["docs/**"], "exclude": ["docs/safe/private/**"]},
         "acceptance_criteria": ["Planning remains fail-closed."],
         "constraints": [],
         "requested_checks": ["repository-validation"],
@@ -32,7 +32,7 @@ def policy():
         policy_id="ci-default-v1",
         allowed_checks=("repository-validation", "coordination-tests"),
         allowed_include=("docs/safe/**",),
-        denied_paths=("docs/credentials/**",),
+        denied_paths=("docs/safe/credentials/**",),
         max_changed_files=8,
         max_runtime_seconds=90,
         max_output_bytes=4096,
@@ -76,7 +76,20 @@ class LocalPolicyPlannerTests(unittest.TestCase):
         value = task()
         plan = plan_task(value, task_sha256="a" * 64, policy=policy())
         with self.assertRaises(PlanningError):
-            validate_changed_paths(["docs/safe/docs/private/file.md"], plan=plan, policy=policy(), task=value)
+            validate_changed_paths(["docs/safe/private/file.md"], plan=plan, policy=policy(), task=value)
+
+    def test_local_exclusion_denies_path(self):
+        value = task()
+        plan = plan_task(value, task_sha256="a" * 64, policy=policy())
+        with self.assertRaises(PlanningError):
+            validate_changed_paths(["docs/safe/credentials/token.txt"], plan=plan, policy=policy(), task=value)
+
+    def test_plan_cannot_be_reused_with_different_policy(self):
+        value = task()
+        plan = plan_task(value, task_sha256="a" * 64, policy=policy())
+        other = LocalPolicy("other", ("repository-validation",), ("docs/**",))
+        with self.assertRaises(PlanningError):
+            validate_changed_paths(["docs/safe/readme.md"], plan=plan, policy=other, task=value)
 
     def test_changed_file_limit_is_local(self):
         value = task()
