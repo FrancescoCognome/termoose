@@ -35,3 +35,10 @@ Il comando ripete i controlli statici trusted e produce un candidato branch `age
 ## Prossimo gate
 
 Prima del publisher effettivo servono: runner confinato a livello OS, limiti CPU/memoria/tempo/output applicati fuori dal processo task, scanner segreti dedicato o integrazione verificata, commit-tree costruito dalla sola workspace verificata, controllo remoto della base e pubblicazione esclusivamente draft. Goose resta bloccato finché non è dimostrato l'isolamento OS.
+
+
+## Gate aggiuntivo — publisher legacy disabilitato
+
+La review cumulativa ha individuato che il comando V1-C `git_cli publish` poteva effettuare push e creare una PR usando scope passato via CLI, senza consumare l'evidenza del report V1-N. Questo percorso è disabilitato in V1-O e fallisce prima di qualsiasi accesso al repository o alla rete.
+
+`publish-plan` resta l'unico percorso di preparazione pubblicazione documentato, ma non muta GitHub. Non esiste ancora un publisher operativo. Le primitive Git di basso livello non devono essere invocate come sostituto del gate: una futura integrazione dovrà verificare nuovamente report, task, plan, policy, base SHA, scope e secret scan prima di qualsiasi push, creando esclusivamente PR draft.
