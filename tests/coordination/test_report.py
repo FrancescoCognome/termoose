@@ -73,6 +73,10 @@ class AuditReportTests(unittest.TestCase):
         from dataclasses import replace
         with self.assertRaises(ReportError):
             replace(report, goose="invoked")
+        with self.assertRaises(ReportError):
+            replace(report, report_id="../outside")
+        with self.assertRaises(ReportError):
+            replace(report, local_include_constraints=("../outside",))
 
     def test_report_rejects_symlink_git_directory(self):
         with tempfile.TemporaryDirectory() as temporary:
