@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 from .git_adapter import GitAdapterError, GitTransport
-from .lifecycle import OrchestrationError, claim_task, plan_pending_tasks
+from .lifecycle import OrchestrationError, claim_task, plan_pending_tasks, prepare_task
 from .policy_store import PolicyLoadError, load_local_policy
 
 
@@ -22,6 +22,8 @@ def main(argv: list[str] | None = None) -> int:
     plan.add_argument("--task-id")
     claim = sub.add_parser("claim", help="explicitly claim one task after local policy validation")
     claim.add_argument("task_id")
+    prepare = sub.add_parser("prepare", help="claim a task and create a private base workspace; never executes it")
+    prepare.add_argument("task_id")
     args = parser.parse_args(argv)
 
     try:
@@ -39,8 +41,12 @@ def main(argv: list[str] | None = None) -> int:
                 "polling": "not-started",
                 "audit_reports": "written-locally-under-.git/tab-reports",
             }
-        else:
+        elif args.command == "claim":
             result = claim_task(
+                transport, policy=policy, task_id=args.task_id, task_ref=args.task_ref
+            ).to_dict()
+        else:
+            result = prepare_task(
                 transport, policy=policy, task_id=args.task_id, task_ref=args.task_ref
             ).to_dict()
         print(json.dumps(result, ensure_ascii=False, sort_keys=True, indent=2))
