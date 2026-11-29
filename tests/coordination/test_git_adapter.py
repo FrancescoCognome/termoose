@@ -95,6 +95,7 @@ class GitAdapterTests(unittest.TestCase):
         run("git", "config", "user.name", "TAB tests", cwd=self.worker)
         run("git", "config", "user.email", "tab-tests@localhost", cwd=self.worker)
         target = self.worker / "docs" / "example.md"
+        target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text("-----BEGIN PRIVATE KEY-----\nintermediate secret\n", encoding="utf-8")
         run("git", "add", "docs/example.md", cwd=self.worker)
         run("git", "commit", "-m", "temporary secret", cwd=self.worker)
