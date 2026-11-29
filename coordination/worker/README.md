@@ -1,4 +1,4 @@
-# TAB worker — V1-B core, V1-C Git adapter e V1-E planning, V1-F/V1-G audit reports, V1-H/V1-I workspace snapshot/diff, V1-J controlli statici trusted e V1-K prepare supervisionato
+# TAB worker — V1-B core, V1-C Git adapter e V1-E planning, V1-F/V1-G audit reports, V1-H/V1-I workspace snapshot/diff, V1-J controlli statici trusted, V1-K prepare supervisionato e V1-L check one-shot
 
 **Stato:** V1-B e V1-C sono componenti revisionabili; V1-E aggiunge una prima API di pianificazione con policy locale indipendente. Non è ancora un worker operativo e non va installato su Termux.
 
@@ -6,7 +6,7 @@
 
 - V1-B: parsing JSON UTF-8 bounded, rifiuto chiavi duplicate, validazione task v1, state machine, lock esclusivo e stato atomico.
 - V1-C: trasporto Git esplicito, fetch inbox, claim remoto esclusivo e pubblicazione branch/PR draft tramite CLI separata.
-- V1-E (prima tranche): LocalPolicy immutabile, loader protetto da file esterno al checkout, planning one-shot, claim esplicito legato al digest del task e stato locale sotto .git/tab-state. Vedi ORCHESTRATOR_V1E.md, ../../docs/TAB_ORCHESTRATOR_V1F.md, ../../docs/TAB_ORCHESTRATOR_V1G.md, ../../docs/TAB_WORKSPACE_V1H.md e ../../docs/TAB_WORKSPACE_V1I.md e ../../docs/TAB_STATIC_CHECKS_V1J.md e ../../docs/TAB_PREPARATION_V1K.md.
+- V1-E (prima tranche): LocalPolicy immutabile, loader protetto da file esterno al checkout, planning one-shot, claim esplicito legato al digest del task e stato locale sotto .git/tab-state. Vedi ORCHESTRATOR_V1E.md, ../../docs/TAB_ORCHESTRATOR_V1F.md, ../../docs/TAB_ORCHESTRATOR_V1G.md, ../../docs/TAB_WORKSPACE_V1H.md e ../../docs/TAB_WORKSPACE_V1I.md e ../../docs/TAB_STATIC_CHECKS_V1J.md e ../../docs/TAB_PREPARATION_V1K.md e ../../docs/TAB_CHECK_COMMAND_V1L.md.
 
 La policy è fornita dal chiamante locale fidato, non dal task né dal repository remoto. Il task può restringere allowlist e scope, mai ampliarli; i required_checks definiti dalla policy locale restano obbligatori anche se il task non li richiede.
 
@@ -33,3 +33,5 @@ V1-J aggiunge `run_static_checks`: integrity, path scope, sintassi Python e JSON
 I task devono usare check ID (`python-syntax`, `json-syntax`), non comandi (`python scripts/...`). Il validator rifiuta stringhe comando e la registry blocca ID senza implementazione trusted.
 
 V1-K aggiunge la CLI esplicita `prepare TASK_ID`: valida, acquisisce claim digest-bound, recupera una base ref in allowlist locale, crea workspace/manifest e report claimed. Se un passaggio fallisce dopo il claim, recovery manuale; nessun retry/takeover. Non avvia Goose, runner o check.
+
+V1-L aggiunge `check TASK_ID`: verifica stato/digest, controlla il diff e invoca soltanto la registry statica V1-J; aggiorna report e stato locale. Non esegue task o Goose.
