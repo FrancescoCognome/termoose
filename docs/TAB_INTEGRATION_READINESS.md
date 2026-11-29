@@ -288,3 +288,20 @@ Aperta [issue #47 — Complete the supervised Git-only orchestrator before Goose
 ### Stato attività programmata
 
 Le istruzioni dell'attività “Controllo Termoose” sono state aggiornate per proseguire con implementazioni incrementali nel repository, test e PR draft, non soltanto controlli di stato. La configurazione restituita indica tuttavia l'attività disabilitata/pausata; non va considerata un'esecuzione notturna attiva finché non viene riabilitata dal supervisore.
+
+
+---
+
+## Addendum — V1-E prima tranche: policy locale e planning (29 novembre 2026)
+
+La branch `feature/tab-v1e-local-policy` introduce una prima base dell'orchestratore Git-only:
+
+- `coordination/worker/policy.py`: LocalPolicy immutabile, costruita dal chiamante locale fidato; allowlist dei controlli, include/exclude e limiti di risorse.
+- `coordination/worker/orchestrator.py`: piano deterministico associato a task SHA-256 e policy ID; rifiuta check fuori allowlist e mantiene distinti i due insiemi include.
+- Un path concreto deve soddisfare contemporaneamente include locale e include task; qualsiasi esclusione locale/remota prevale.
+- `tests/coordination/test_orchestrator.py`: test per espansione scope, allowlist, hash, limiti file, esclusioni e mismatch tra piano/policy.
+- Documentazione worker, indice e manifest aggiornati.
+
+**Limite esplicito:** è soltanto planning. Non integra fetch Git, claim, workspace, runner, timeout/output enforcement runtime, secret scanner, report, pubblicazione o polling. Non invoca Goose. La policy non ha ancora un loader: il prossimo passo è definire come il chiamante locale fidato la fornisce e protegge, senza collocarla nel repository remoto.
+
+La branch deriva dalla head PR #46 `4039d625649e29c84085ff292daed032ca07c4a7`; la PR stacked V1-E deve avere come base `docs/goose-termux-executor-architecture`. Test e CI vanno dichiarati solo dopo l'esito sulla head esatta della PR. Nessun merge, push a main, deployment o modifica Termux.
