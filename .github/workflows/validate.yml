@@ -2,9 +2,9 @@ name: Repository validation
 
 on:
   push:
-    branches: [main, 'feature/termose-agent-bridge-v1', 'feature/tab-v1c-git-adapter', 'feature/tab-v1e-local-policy', 'feature/tab-v1f-audit-reports']
+    branches: [main, 'feature/termose-agent-bridge-v1', 'feature/tab-v1c-git-adapter', 'feature/tab-v1e-local-policy', 'feature/tab-v1f-audit-reports', 'feature/tab-v1g-plan-report-integration']
   pull_request:
-    branches: [main, 'feature/termose-agent-bridge-v1', 'feature/tab-v1b-offline-worker', 'feature/tab-v1c-git-adapter', 'docs/goose-termux-executor-architecture', 'feature/tab-v1e-local-policy']
+    branches: [main, 'feature/termose-agent-bridge-v1', 'feature/tab-v1b-offline-worker', 'feature/tab-v1c-git-adapter', 'docs/goose-termux-executor-architecture', 'feature/tab-v1e-local-policy', 'feature/tab-v1f-audit-reports']
   workflow_dispatch:
 
 permissions:
