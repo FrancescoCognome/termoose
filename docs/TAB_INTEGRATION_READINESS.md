@@ -583,3 +583,12 @@ La CLI `publish-plan` eseguiva `check_prepared_task()` e poi rifetch dell'inbox 
 **Mitigazione in PR V1-U:** prima di costruire il piano, la CLI confronta il commit inbox e il digest del task rifetched con i valori del report static-check. Ogni differenza blocca il preflight e richiede di ripetere i controlli. Test sintetico con commit differente e digest invariato.
 
 Il controllo riduce una finestra di stale evidence nel preflight non mutante; non sostituisce la ri-validazione immediatamente prima di qualsiasi futura mutazione di pubblicazione.
+
+
+## Revisione V1-V — blob segreti in commit intermedi del branch (29 novembre 2026)
+
+La review della primitiva `GitTransport.push_task_branch()` ha confermato il limite V1-Q: lo scanner esaminava il diff del tree finale. Un segreto introdotto e poi rimosso in commit successivi non compariva nel diff finale, ma il blob sarebbe rimasto raggiungibile nella storia trasferita dal push.
+
+**Mitigazione in PR V1-V:** la primitiva accetta soltanto un branch composto da un singolo commit snapshot con parent esattamente uguale al base SHA approvato. Storie multi-commit, merge o parent differenti sono rifiutati prima del diff e del push. Test sintetico: commit intermedio contenente una private-key marker, rimosso nel commit successivo; il push viene bloccato.
+
+Questo riduce il rischio nella primitiva low-level, ma non la rende un publisher autorizzato. Il CLI publisher resta disabilitato; un futuro publisher deve creare lo snapshot dal workspace verificato, consumare report/policy e ri-validare immediatamente prima della mutazione.
