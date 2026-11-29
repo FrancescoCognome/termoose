@@ -1,0 +1,139 @@
+"""One-shot TAB intake, local-policy planning and explicit claim lifecycle.
+
+This layer never executes checks or starts Goose. Claiming is an explicit
+caller action and is bound to the exact task digest that was planned.
+"""
+from __future__ import annotations
+
+from dataclasses import asdict, dataclass
+import os
+from pathlib import Path
+import stat
+from typing import Any
+
+from .core import StateStore
+from .git_adapter import GitAdapterError, GitTransport, RemoteTask
+from .orchestrator import PlanningError, plan_digest, plan_task
+from .policy import LocalPolicy
+
+
+class OrchestrationError(RuntimeError):
+    """One-shot TAB orchestration could not safely continue."""
+
+
+@dataclass(frozen=True, slots=True)
+class ClaimReceipt:
+    task_id: str
+    task_sha256: str
+    policy_id: str
+    plan_sha256: str
+    task_commit: str
+    claim_commit: str
+    state_path: str
+    execution: str = "not-performed"
+    goose: str = "not-invoked"
+    polling: str = "not-started"
+    publication: str = "not-authorized"
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+def plan_pending_tasks(transport: GitTransport, *, policy: LocalPolicy,
+                       task_ref: str = "main", task_id: str | None = None) -> list[dict[str, Any]]:
+    """Fetch once and classify inbox tasks without claiming or executing them."""
+    tasks = transport.fetch_tasks(task_ref)
+    if task_id is not None:
+        tasks = [item for item in tasks if item.task["task_id"] == task_id]
+        if not tasks:
+            raise OrchestrationError("requested task is not present exactly once in pending inbox")
+    results = []
+    for item in tasks:
+        try:
+            plan = plan_task(item.task, task_sha256=item.sha256, policy=policy)
+        except PlanningError:
+            results.append({
+                "task_id": item.task["task_id"],
+                "task_sha256": item.sha256,
+                "status": "blocked",
+                "reason": "task is not permitted by local policy",
+                "execution": "not-performed",
+                "goose": "not-invoked",
+            })
+            continue
+        results.append({
+            "task_id": item.task["task_id"],
+            "task_sha256": item.sha256,
+            "task_commit": item.commit,
+            "plan_sha256": plan_digest(plan),
+            "approved_checks": list(plan.approved_checks),
+            "status": "ready-to-claim",
+            "execution": "not-performed",
+            "goose": "not-invoked",
+        })
+    return results
+
+
+def _private_state_dir(transport: GitTransport) -> Path:
+    git_dir = transport.repo / ".git"
+    if git_dir.is_symlink() or not git_dir.is_dir():
+        raise OrchestrationError("TAB requires a dedicated checkout with a real .git directory")
+    state_dir = git_dir / "tab-state"
+    try:
+        state_dir.mkdir(mode=0o700, exist_ok=True)
+        info = state_dir.lstat()
+    except OSError as exc:
+        raise OrchestrationError("TAB local state directory is unavailable") from exc
+    if not stat.S_ISDIR(info.st_mode) or stat.S_ISLNK(info.st_mode):
+        raise OrchestrationError("TAB local state path must be a real directory")
+    if not hasattr(os, "getuid") or info.st_uid != os.getuid():
+        raise OrchestrationError("TAB local state directory must be owned by the current user")
+    if info.st_mode & 0o077:
+        raise OrchestrationError("TAB local state directory must have private permissions (0700)")
+    return state_dir
+
+
+def claim_task(transport: GitTransport, *, policy: LocalPolicy, task_id: str,
+               task_ref: str = "main") -> ClaimReceipt:
+    """Plan, then explicitly claim one task; never executes or publishes it."""
+    tasks = [item for item in transport.fetch_tasks(task_ref) if item.task["task_id"] == task_id]
+    if len(tasks) != 1:
+        raise OrchestrationError("task is not present exactly once in pending inbox")
+    item: RemoteTask = tasks[0]
+    try:
+        plan = plan_task(item.task, task_sha256=item.sha256, policy=policy)
+    except PlanningError as exc:
+        raise OrchestrationError("task is blocked by local policy; no claim was attempted") from exc
+
+    state_dir = _private_state_dir(transport)
+    state_path = state_dir / f"{task_id}.json"
+    if state_path.exists() or state_path.is_symlink():
+        raise OrchestrationError("local task state already exists; manual recovery required")
+
+    try:
+        claim_commit = transport.claim(
+            task_id, task_ref, state_dir,
+            expected_task_sha256=item.sha256,
+        )
+    except GitAdapterError as exc:
+        raise OrchestrationError("remote claim failed or is uncertain; inspect it before retrying") from exc
+
+    receipt = ClaimReceipt(
+        task_id=task_id,
+        task_sha256=item.sha256,
+        policy_id=policy.policy_id,
+        plan_sha256=plan_digest(plan),
+        task_commit=item.commit,
+        claim_commit=claim_commit,
+        state_path=str(state_path),
+    )
+    try:
+        StateStore(state_path).write({
+            **receipt.to_dict(),
+            "status": "claimed",
+        })
+    except OSError as exc:
+        raise OrchestrationError(
+            "remote claim exists but local state persistence failed; manual recovery required"
+        ) from exc
+    return receipt
