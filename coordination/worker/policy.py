@@ -35,6 +35,7 @@ class LocalPolicy:
     policy_id: str
     allowed_checks: tuple[str, ...]
     allowed_include: tuple[str, ...]
+    required_checks: tuple[str, ...]
     denied_paths: tuple[str, ...] = ()
     max_changed_files: int = 50
     max_runtime_seconds: int = 300
@@ -50,6 +51,12 @@ class LocalPolicy:
                 raise ValueError("invalid local check identifier")
         if len(set(self.allowed_checks)) != len(self.allowed_checks):
             raise ValueError("duplicate local check identifier")
+        if not isinstance(self.required_checks, tuple) or not self.required_checks:
+            raise ValueError("required_checks must be a non-empty tuple")
+        if any(check not in self.allowed_checks for check in self.required_checks):
+            raise ValueError("required_checks must be a subset of allowed_checks")
+        if len(set(self.required_checks)) != len(self.required_checks):
+            raise ValueError("duplicate required check identifier")
         _validate_patterns("allowed_include", self.allowed_include, required=True)
         _validate_patterns("denied_paths", self.denied_paths, required=False)
         if type(self.max_changed_files) is not int or not 1 <= self.max_changed_files <= 500:
