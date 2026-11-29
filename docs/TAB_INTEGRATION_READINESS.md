@@ -460,3 +460,26 @@ Non crea claim, non effettua retry/polling, non esegue script/test del repositor
 La registry V1-J include ora `secret-scan`, obbligatorio nella policy locale insieme a integrity e scope. Scansiona i file changed con regole provider per private key, AWS, GitHub, OpenAI, Anthropic, npm, Slack, Google, Stripe, Twilio, JWT e assegnazioni generiche; aggiunge euristica Shannon entropy. File sorgente max 1 MiB, totale 10 MiB. Findings esposti solo come path/line/rule; report contiene solo conteggio e riepilogo, lo stato solo il conteggio. Valori segreti non vengono registrati.
 
 È uno scanner euristico non esaustivo, con possibili falsi positivi/negativi e file binari con NUL esclusi; non è garanzia di assenza segreti e non sostituisce Gitleaks/TruffleHog/GitHub secret scanning o review umana. Nessuna pubblicazione è autorizzata da questo check da solo. CI sulla head codice `f0cb3ae3f79087eb5948ddd549c903532accf157` verde: run #431 (push) e #432 (pull_request) success; validator 200 file/53 Python/8 shell, 8 esempi/4 schemi; router 102/102; TAB 101/101.
+
+
+## Aggiornamento V1-N — 29 novembre 2026
+
+La catena TAB prosegue oltre V1-M; le tranche più recenti sono PR #51–#56. V1-N aggiunge un gate di preflight della pubblicazione, senza effettuare pubblicazione.
+
+- Verifica che il report sia della fase `checks` e abbia stato `passed`.
+- Verifica task digest, plan digest, policy ID e base commit.
+- Richiede il passaggio di tutti i controlli `required_checks`, incluso `secret-scan`.
+- Ricontrolla lo scope e rifiuta diff vuoti o oltre il limite locale.
+- Produce un candidato `agent/goose/TAB-...` e hash SHA-256 del diff e del report.
+
+La CLI `publish-plan TASK_ID` ripete i controlli e restituisce il candidato. Non crea commit, non modifica branch, non esegue push, non apre PR e non invoca Goose. Il report mantiene `publication=not-authorized`.
+
+### Gate ancora aperti
+
+1. **Runner/Goose:** nessun task code viene eseguito. Serve un isolamento OS verificato su processi figli, filesystem e rete; PRoot, prompt e approval modes non bastano.
+2. **Pubblicazione effettiva:** manca la conversione controllata della workspace verificata in commit, il push con base/diff ricontrollati e la creazione orchestrata della PR draft.
+3. **Secret scanning:** V1-M resta euristico; non costituisce garanzia completa né sostituisce un controllo dedicato.
+4. **Polling/recovery:** non implementati; nessun takeover o retry automatico.
+5. **Termux deployment:** TAB non è installato né operativo sul dispositivo. Nessun comando operativo è richiesto all'utente in questa fase.
+
+Non integrare le PR automaticamente solo perché la CI è verde. Nessun merge su `main`, nessuna invocazione Goose e nessuna modifica al runtime Termux.
