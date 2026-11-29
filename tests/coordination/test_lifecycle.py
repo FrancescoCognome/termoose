@@ -71,6 +71,30 @@ class LifecycleTests(unittest.TestCase):
         self.assertEqual(result[0]["status"], "ready-to-claim")
         self.assertEqual(self.transport.claim_calls, [])
 
+    def test_plan_persists_private_audit_report_when_requested(self):
+        result = plan_pending_tasks(self.transport, policy=policy(), persist_reports=True)
+        report_path = Path(result[0]["report_path"])
+        self.assertTrue(report_path.is_file())
+        self.assertEqual(report_path.parent, self.repo / ".git" / "tab-reports")
+        report = json.loads(report_path.read_text(encoding="utf-8"))
+        self.assertEqual(report["status"], "ready-to-claim")
+        self.assertEqual(report["execution"], "not-performed")
+        self.assertEqual(report["goose"], "not-invoked")
+        self.assertEqual(report["polling"], "not-started")
+        self.assertEqual(report["publication"], "not-authorized")
+        self.assertTrue(all(item["status"] == "not-run" for item in report["approved_checks"]))
+
+    def test_blocked_plan_persists_audit_report_when_requested(self):
+        blocked = RemoteTask(task(requested=["arbitrary-shell"]), "a" * 64, "b" * 40, "inbox.json")
+        transport = FakeTransport(self.repo, [blocked])
+        result = plan_pending_tasks(transport, policy=policy(), persist_reports=True)
+        report = json.loads(Path(result[0]["report_path"]).read_text(encoding="utf-8"))
+        self.assertEqual(result[0]["status"], "blocked")
+        self.assertEqual(report["status"], "blocked")
+        self.assertEqual(report["execution"], "not-performed")
+        self.assertEqual(report["goose"], "not-invoked")
+        self.assertEqual(transport.claim_calls, [])
+
     def test_policy_blocked_task_is_not_claimed(self):
         blocked = RemoteTask(task(requested=["arbitrary-shell"]), "a" * 64, "b" * 40, "inbox.json")
         transport = FakeTransport(self.repo, [blocked])
