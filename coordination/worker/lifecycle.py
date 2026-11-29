@@ -200,17 +200,37 @@ class PreparedTaskReceipt:
 
 def prepare_task(transport: GitTransport, *, policy: LocalPolicy, task_id: str,
                  task_ref: str = "main") -> PreparedTaskReceipt:
-    """Explicitly claim a task and prepare a private base snapshot; never execute it."""
-    claim = claim_task(transport, policy=policy, task_id=task_id, task_ref=task_ref)
+    """Preflight base, then explicitly claim and prepare a private snapshot; never executes it."""
+    try:
+        planned_tasks = [
+            item for item in transport.fetch_tasks(task_ref)
+            if item.task["task_id"] == task_id
+        ]
+        if len(planned_tasks) != 1:
+            raise OrchestrationError("task is not present exactly once in pending inbox")
+        planned_item = planned_tasks[0]
+        planned_plan = plan_task(
+            planned_item.task, task_sha256=planned_item.sha256, policy=policy
+        )
+        planned_digest = plan_digest(planned_plan)
+        # Resolve the approved base before claiming, so a missing base cannot orphan a claim.
+        base_commit = transport.fetch_commit(planned_plan.base_ref)
+    except (GitAdapterError, PlanningError, WorkspaceError, OSError) as exc:
+        raise OrchestrationError("preparation preflight failed; no claim was attempted") from exc
+
+    claim = claim_task(
+        transport, policy=policy, task_id=task_id, task_ref=task_ref,
+        expected_task_sha256=planned_item.sha256,
+        expected_plan_sha256=planned_digest,
+    )
     try:
         tasks = [item for item in transport.fetch_tasks(task_ref) if item.task["task_id"] == task_id]
         if len(tasks) != 1 or tasks[0].sha256 != claim.task_sha256:
             raise OrchestrationError("task changed after claim; manual recovery required")
         item = tasks[0]
         plan = plan_task(item.task, task_sha256=item.sha256, policy=policy)
-        if plan_digest(plan) != claim.plan_sha256:
+        if plan_digest(plan) != claim.plan_sha256 or plan.base_ref != planned_plan.base_ref:
             raise OrchestrationError("local plan changed after claim; manual recovery required")
-        base_commit = transport.fetch_commit(plan.base_ref)
         workspace = create_workspace(
             transport.repo, task_id=task_id,
             source_commit=base_commit, expected_base=base_commit,
