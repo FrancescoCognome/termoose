@@ -157,7 +157,10 @@ class GitTransport:
     ) -> str:
         if not TASK_RE.fullmatch(task_id):
             raise GitAdapterError("invalid task ID")
-        if expected_task_sha256 is not None and not re.fullmatch(r"[0-9a-f]{64}", expected_task_sha256):
+        if expected_task_sha256 is not None and (
+            not isinstance(expected_task_sha256, str)
+            or not re.fullmatch(r"[0-9a-f]{64}", expected_task_sha256)
+        ):
             raise GitAdapterError("expected task digest must be a full lowercase SHA-256")
         lock_path = Path(state_dir or self.repo / ".git") / "tab-worker.lock"
         with WorkerLock(lock_path, f"claim:{task_id}"):
