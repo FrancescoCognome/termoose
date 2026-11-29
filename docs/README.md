@@ -25,6 +25,7 @@ Quando due documenti si sovrappongono, prevale la responsabilità indicata qui: 
 - [TAB Goose security gate](TAB_GOOSE_SECURITY_GATE.md) — isolamento OS, rischio shell e autorizzazioni richieste prima dell'esecuzione.
 - [Goose come esecutore locale su Termux](GOOSE_TERMUX_EXECUTOR_ARCHITECTURE.md) — decisione D-022, audit e accesso per capacità.
 - [TAB execution trust model](TAB_EXECUTION_TRUST_MODEL.md) — modalità Git-only, Goose manuale e Goose automatico, requisiti e roadmap dell'executor.
+- [TAB executor options assessment — 29 novembre](TAB_EXECUTOR_OPTIONS_ASSESSMENT_2026-11-29.md) — confronto preliminare tra work profile Android e runner GitHub-hosted effimero; nessuna piattaforma approvata.
 - [TAB integration readiness](TAB_INTEGRATION_READINESS.md) — stato verificato, rilievi di review, gate aperti e checklist Termux.
 
 - [ARCHITECTURE.md](ARCHITECTURE.md) — architettura complessiva.
