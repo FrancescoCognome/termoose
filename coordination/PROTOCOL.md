@@ -31,7 +31,7 @@ Il worker non può auto-promuovere `review` a `completed`, né inferire accettaz
 
 ## 3. Acquisizione e claim
 
-1. Leggere il task da remote e validare schema, ID, timestamp, branch target e limiti.
+1. Leggere il task da remote e validare schema, ID, timestamp, branch target e limiti. `requested_checks` contiene esclusivamente identificatori (`[a-z][a-z0-9_-]{0,63}`), mai comandi o stringhe shell.
 2. Verificare che non esistano già claim o stati incompatibili.
 3. Creare il ref claim univoco con operazione create-if-absent. Un ref già esistente significa claim non acquisito; non aggiornare né forzare.
 4. Scrivere la copia in `active/` con stato `claimed`, claim ID e timestamp.
