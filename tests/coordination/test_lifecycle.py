@@ -47,9 +47,9 @@ def policy():
 def static_policy():
     return LocalPolicy(
         "test-static-policy-v1",
-        ("workspace-integrity", "path-scope", "python-syntax", "json-syntax"),
+        ("workspace-integrity", "path-scope", "secret-scan", "python-syntax", "json-syntax"),
         ("docs/**",),
-        ("workspace-integrity", "path-scope"),
+        ("workspace-integrity", "path-scope", "secret-scan"),
         ("docs/credentials/**",),
     )
 
