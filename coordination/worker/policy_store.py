@@ -12,7 +12,7 @@ from .policy import LocalPolicy
 
 
 MAX_POLICY_BYTES = 16 * 1024
-_REQUIRED_KEYS = {"policy_id", "allowed_checks", "allowed_include"}
+_REQUIRED_KEYS = {"policy_id", "allowed_checks", "allowed_include", "required_checks"}
 _OPTIONAL_KEYS = {
     "denied_paths", "max_changed_files", "max_runtime_seconds", "max_output_bytes"
 }
@@ -99,6 +99,7 @@ def load_local_policy(path: str | Path, *, repository_root: str | Path) -> Local
             policy_id=value["policy_id"],
             allowed_checks=_string_tuple(value["allowed_checks"], "allowed_checks"),
             allowed_include=_string_tuple(value["allowed_include"], "allowed_include"),
+            required_checks=_string_tuple(value["required_checks"], "required_checks"),
             denied_paths=_string_tuple(value.get("denied_paths", []), "denied_paths"),
             max_changed_files=value.get("max_changed_files", 50),
             max_runtime_seconds=value.get("max_runtime_seconds", 300),
