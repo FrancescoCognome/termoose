@@ -200,6 +200,36 @@ class LifecycleTests(unittest.TestCase):
         self.assertEqual(state["execution"], "not-performed")
         self.assertEqual(state["goose"], "not-invoked")
 
+    def test_check_command_reports_redacted_secret_findings(self):
+        static_task = task(requested=["python-syntax", "json-syntax"])
+        transport = FakeTransport(
+            self.repo,
+            [RemoteTask(static_task, "f" * 64, "b" * 40, "coordination/inbox/TAB-20261129-001.json")],
+        )
+        transport.base_commit = self.transport.base_commit
+        prepared = prepare_task(
+            transport, policy=static_policy(), task_id="TAB-20261129-001"
+        )
+        token = "ghp_" + "A" * 36
+        changed = Path(prepared.workspace.path) / "docs" / "base.md"
+        changed.write_text(
+            f'TOKEN = "{token}"\nPRIVATE = "-----BEGIN PRIVATE KEY-----"\n',
+            encoding="utf-8",
+        )
+        os.chmod(changed, 0o600)
+        checked = check_prepared_task(
+            transport, policy=static_policy(), task_id="TAB-20261129-001"
+        )
+        self.assertEqual(checked.report.status, "failed")
+        self.assertTrue(any(item.rule_id == "github-token" for item in checked.secret_findings))
+        self.assertTrue(any(item.rule_id == "private-key" for item in checked.secret_findings))
+        report_text = Path(checked.report_path).read_text(encoding="utf-8")
+        self.assertNotIn(token, report_text)
+        self.assertNotIn("-----BEGIN PRIVATE KEY-----", report_text)
+        state = json.loads(Path(prepared.claim.state_path).read_text(encoding="utf-8"))
+        self.assertEqual(state["secret_findings_count"], len(checked.secret_findings))
+        self.assertEqual(state["status"], "checks-failed")
+
     def test_check_command_fails_closed_on_out_of_scope_workspace_change(self):
         static_task = task(requested=["python-syntax", "json-syntax"])
         transport = FakeTransport(
