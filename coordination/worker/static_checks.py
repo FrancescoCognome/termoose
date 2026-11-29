@@ -278,7 +278,12 @@ def run_static_checks(
     for check_id in plan.approved_checks:
         if check_id in results:
             continue
-        if check_id == "python-syntax":
+        if check_id == "secret-scan":
+            if scope_passed and diff is not None:
+                results[check_id], secret_findings = _run_secret_scan(root, diff)
+            else:
+                results[check_id] = CheckResult(check_id, "skipped", "Skipped because workspace integrity or scope failed")
+        elif check_id == "python-syntax":
             results[check_id] = (
                 _run_python_syntax(root, diff) if scope_passed and diff is not None
                 else CheckResult(check_id, "skipped", "Skipped because workspace integrity or scope failed")
