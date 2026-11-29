@@ -266,6 +266,7 @@ def create_workspace(
     os.chmod(workspace, 0o700)
     process: subprocess.Popen[bytes] | None = None
     writer: threading.Thread | None = None
+    timer: threading.Timer | None = None
     writer_errors: list[BaseException] = []
     try:
         process = subprocess.Popen(
@@ -274,7 +275,19 @@ def create_workspace(
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
             env=_environment(),
         )
-        assert process.stdin is not None and process.stdout is not None
+        if process.stdin is None or process.stdout is None:
+            raise WorkspaceError("Git blob stream pipes are unavailable")
+
+        def kill_if_running() -> None:
+            if process is not None and process.poll() is None:
+                try:
+                    process.kill()
+                except OSError:
+                    pass
+
+        timer = threading.Timer(timeout, kill_if_running)
+        timer.daemon = True
+        timer.start()
 
         def feed_objects() -> None:
             try:
@@ -319,6 +332,8 @@ def create_workspace(
         shutil.rmtree(workspace, ignore_errors=True)
         raise WorkspaceError("workspace could not be safely materialized") from exc
     finally:
+        if timer is not None:
+            timer.cancel()
         if process is not None and process.poll() is None:
             process.kill()
             process.wait()
