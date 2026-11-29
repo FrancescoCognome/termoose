@@ -56,3 +56,12 @@ I test del trasporto usano remote bare locali temporanei e non necessitano di cr
 ## Integrità del remote — V1-P
 
 Prima di qualsiasi fetch o push, il trasporto richiede un solo URL di fetch e un solo URL di push, identici dopo la risoluzione Git. Rifiuta quindi `pushurl` separati e configurazioni multi-URL. Il checkout e la sua configurazione Git locale restano trusted input predisposti dall'operatore; questo controllo non è una sandbox né un'allowlist di host.
+
+
+## Workspace pre-claim cleanup — V1-S
+
+V1-R materializza la snapshot locale prima del claim remoto, così un tree non materializzabile non lascia un claim permanente senza workspace. La review successiva ha rilevato il caso complementare: se il claim viene rifiutato con certezza (ad esempio perché esiste già uno stato locale), la snapshot appena creata non deve restare orfana.
+
+V1-S aggiunge una pulizia vincolata alla receipt: verifica il percorso sotto `.git/tab-workspaces`, ownership e permessi privati, identità del manifest e digest prima di rimuovere snapshot e manifest. Gli errori di `claim_task` precedenti alla mutazione remota attivano la pulizia. Se l'esito del claim è incerto o la persistenza dello stato locale fallisce dopo il claim, gli artefatti vengono conservati per recovery supervisionato.
+
+La pulizia è manutenzione locale, non una barriera contro processi ostili con lo stesso UID. Nessun takeover automatico e nessuna esecuzione Goose.
