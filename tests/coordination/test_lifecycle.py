@@ -8,7 +8,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from coordination.worker.git_adapter import GitAdapterError, RemoteTask
+from coordination.worker.git_adapter import (ClaimNotCreatedError, ClaimResultUncertainError,
+                                             GitAdapterError, RemoteTask)
 from coordination.worker.lifecycle import OrchestrationError, check_prepared_task, claim_task, plan_pending_tasks, prepare_task
 from coordination.worker.policy import LocalPolicy
 
@@ -289,7 +290,7 @@ class LifecycleTests(unittest.TestCase):
         self.assertEqual(list(workspace_root.iterdir()) if workspace_root.exists() else [], [])
 
     def test_prepare_task_preserves_workspace_when_remote_claim_outcome_is_uncertain(self):
-        self.transport.claim_error = GitAdapterError("simulated uncertain remote claim")
+        self.transport.claim_error = ClaimResultUncertainError("simulated uncertain remote claim")
 
         with self.assertRaises(OrchestrationError):
             prepare_task(self.transport, policy=policy(), task_id="TAB-20261129-001")
@@ -300,6 +301,16 @@ class LifecycleTests(unittest.TestCase):
         self.assertEqual(len(snapshots), 2)
         self.assertTrue(any(path.is_dir() for path in snapshots))
         self.assertTrue(any(path.is_file() for path in snapshots))
+
+    def test_prepare_task_cleans_workspace_when_claim_was_definitely_not_created(self):
+        self.transport.claim_error = ClaimNotCreatedError("task changed before remote claim")
+
+        with self.assertRaises(OrchestrationError):
+            prepare_task(self.transport, policy=policy(), task_id="TAB-20261129-001")
+
+        self.assertEqual(len(self.transport.claim_calls), 1)
+        workspace_root = self.repo / ".git" / "tab-workspaces"
+        self.assertEqual(list(workspace_root.iterdir()), [])
 
     def test_unapproved_task_base_ref_is_blocked_before_claim(self):
         blocked_task = task(base_ref="feature/unapproved")
