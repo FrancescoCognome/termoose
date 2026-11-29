@@ -138,6 +138,7 @@
     "../tests/coordination/test_orchestrator.py",
     "../tests/coordination/test_policy_store.py",
     "../tests/coordination/test_lifecycle.py",
+    "../tests/coordination/test_orchestrator_cli.py",
     "../tests/coordination/test_report.py",
     "../tests/coordination/test_workspace.py",
     "../tests/coordination/test_static_checks.py",
