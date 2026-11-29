@@ -5,7 +5,7 @@ caller action and is bound to the exact task digest that was planned.
 """
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 import os
 from pathlib import Path
 import stat
@@ -15,7 +15,8 @@ from .core import StateStore
 from .git_adapter import GitAdapterError, GitTransport, RemoteTask
 from .orchestrator import PlanningError, plan_digest, plan_task
 from .policy import LocalPolicy
-from .report import ReportError, report_from_blocked_task, report_from_plan, write_report
+from .report import CheckResult, ReportError, report_from_blocked_task, report_from_plan, write_report
+from .workspace import WorkspaceError, WorkspaceReceipt, create_workspace
 
 
 class OrchestrationError(RuntimeError):
@@ -35,6 +36,7 @@ class ClaimReceipt:
     goose: str = "not-invoked"
     polling: str = "not-started"
     publication: str = "not-authorized"
+    base_ref: str = "main"
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -151,6 +153,7 @@ def claim_task(transport: GitTransport, *, policy: LocalPolicy, task_id: str,
         task_commit=item.commit,
         claim_commit=claim_commit,
         state_path=str(state_path),
+        base_ref=plan.base_ref,
     )
     try:
         StateStore(state_path).write({
@@ -162,3 +165,71 @@ def claim_task(transport: GitTransport, *, policy: LocalPolicy, task_id: str,
             "remote claim exists but local state persistence failed; manual recovery required"
         ) from exc
     return receipt
+
+
+@dataclass(frozen=True, slots=True)
+class PreparedTaskReceipt:
+    claim: ClaimReceipt
+    base_commit: str
+    workspace: WorkspaceReceipt
+    report_path: str
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "claim": self.claim.to_dict(),
+            "base_commit": self.base_commit,
+            "workspace": asdict(self.workspace),
+            "report_path": self.report_path,
+            "execution": "not-performed",
+            "goose": "not-invoked",
+            "polling": "not-started",
+            "publication": "not-authorized",
+        }
+
+
+def prepare_task(transport: GitTransport, *, policy: LocalPolicy, task_id: str,
+                 task_ref: str = "main") -> PreparedTaskReceipt:
+    """Explicitly claim a task and prepare a private base snapshot; never execute it."""
+    claim = claim_task(transport, policy=policy, task_id=task_id, task_ref=task_ref)
+    try:
+        tasks = [item for item in transport.fetch_tasks(task_ref) if item.task["task_id"] == task_id]
+        if len(tasks) != 1 or tasks[0].sha256 != claim.task_sha256:
+            raise OrchestrationError("task changed after claim; manual recovery required")
+        item = tasks[0]
+        plan = plan_task(item.task, task_sha256=item.sha256, policy=policy)
+        if plan_digest(plan) != claim.plan_sha256:
+            raise OrchestrationError("local plan changed after claim; manual recovery required")
+        base_commit = transport.fetch_commit(plan.base_ref)
+        workspace = create_workspace(
+            transport.repo, task_id=task_id,
+            source_commit=base_commit, expected_base=base_commit,
+        )
+        state_store = StateStore(claim.state_path)
+        state = state_store.read()
+        if not isinstance(state, dict) or state.get("task_sha256") != claim.task_sha256:
+            raise OrchestrationError("claimed local state is missing or inconsistent")
+        state.update({
+            "base_ref": plan.base_ref,
+            "base_commit": base_commit,
+            "workspace_path": workspace.path,
+            "workspace_manifest_path": workspace.manifest_path,
+            "workspace_manifest_sha256": workspace.manifest_sha256,
+            "workspace_file_count": workspace.file_count,
+            "workspace_total_bytes": workspace.total_bytes,
+            "workspace_prepared": True,
+        })
+        state_store.write(state)
+        checks = tuple(
+            CheckResult(check_id, "not-run", "Not run; Goose execution remains disabled")
+            for check_id in plan.approved_checks
+        )
+        report = replace(
+            report_from_plan(plan, task_commit=item.commit, status="claimed", checks=checks),
+            phase="claimed",
+        )
+        report_path = write_report(transport.repo, report)
+        return PreparedTaskReceipt(claim, base_commit, workspace, str(report_path))
+    except (GitAdapterError, PlanningError, WorkspaceError, ReportError, OSError) as exc:
+        raise OrchestrationError(
+            "task is claimed but workspace preparation failed; inspect local/remote state manually"
+        ) from exc
