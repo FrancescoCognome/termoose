@@ -1,4 +1,4 @@
-# TAB worker — V1-B core, V1-C Git adapter e V1-E planning e V1-F/V1-G audit reports
+# TAB worker — V1-B core, V1-C Git adapter e V1-E planning, V1-F/V1-G audit reports e V1-H workspace snapshot
 
 **Stato:** V1-B e V1-C sono componenti revisionabili; V1-E aggiunge una prima API di pianificazione con policy locale indipendente. Non è ancora un worker operativo e non va installato su Termux.
 
@@ -6,7 +6,7 @@
 
 - V1-B: parsing JSON UTF-8 bounded, rifiuto chiavi duplicate, validazione task v1, state machine, lock esclusivo e stato atomico.
 - V1-C: trasporto Git esplicito, fetch inbox, claim remoto esclusivo e pubblicazione branch/PR draft tramite CLI separata.
-- V1-E (prima tranche): LocalPolicy immutabile, loader protetto da file esterno al checkout, planning one-shot, claim esplicito legato al digest del task e stato locale sotto .git/tab-state. Vedi ORCHESTRATOR_V1E.md, ../../docs/TAB_ORCHESTRATOR_V1F.md e ../../docs/TAB_ORCHESTRATOR_V1G.md.
+- V1-E (prima tranche): LocalPolicy immutabile, loader protetto da file esterno al checkout, planning one-shot, claim esplicito legato al digest del task e stato locale sotto .git/tab-state. Vedi ORCHESTRATOR_V1E.md, ../../docs/TAB_ORCHESTRATOR_V1F.md, ../../docs/TAB_ORCHESTRATOR_V1G.md e ../../docs/TAB_WORKSPACE_V1H.md.
 
 La policy è fornita dal chiamante locale fidato, non dal task né dal repository remoto. Il task può restringere allowlist e scope, mai ampliarli; i required_checks definiti dalla policy locale restano obbligatori anche se il task non li richiede.
 
@@ -21,4 +21,7 @@ La CLI V1-B dichiara execution=not-performed, network=not-used e goose=not-invok
 
 ## Limiti
 
-V1-E integra intake Git one-shot e claim esplicito dopo policy validation; non integra workspace, runner, report automatico nel lifecycle o pubblicazione orchestrata. V1-F aggiunge primitive di report JSON bounded e append-only, e la CLI `plan` le persiste automaticamente in `.git/tab-reports` per task ammessi e bloccati. Non esegue comandi, non avvia polling e non invoca Goose. Il claim viene verificato sul task digest per evitare race tra planning e acquisizione. Il gate Goose e l'eventuale deployment Termux restano indipendenti e bloccati.
+V1-E integra intake Git one-shot e claim esplicito dopo policy validation; non integra runner o pubblicazione orchestrata. V1-H aggiunge una snapshot workspace non esecutiva, ancora non collegata al lifecycle. V1-F aggiunge primitive di report JSON bounded e append-only, e la CLI `plan` le persiste automaticamente in `.git/tab-reports` per task ammessi e bloccati. Non esegue comandi, non avvia polling e non invoca Goose. Il claim viene verificato sul task digest per evitare race tra planning e acquisizione. Il gate Goose e l'eventuale deployment Termux restano indipendenti e bloccati.
+
+
+V1-H espone `create_workspace`: copia i blob di un commit in una snapshot privata senza checkout, hook, filtri, submodule o metadata Git. Rifiuta symlink, path traversal e limiti superati. È una primitiva non esecutiva, non è una sandbox OS e non è ancora collegata al lifecycle.
