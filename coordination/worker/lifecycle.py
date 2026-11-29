@@ -231,11 +231,25 @@ def prepare_task(transport: GitTransport, *, policy: LocalPolicy, task_id: str,
     except (GitAdapterError, PlanningError, WorkspaceError, OSError) as exc:
         raise OrchestrationError("preparation preflight failed; no claim was attempted") from exc
 
-    claim = claim_task(
-        transport, policy=policy, task_id=task_id, task_ref=task_ref,
-        expected_task_sha256=planned_item.sha256,
-        expected_plan_sha256=planned_digest,
-    )
+    try:
+        claim = claim_task(
+            transport, policy=policy, task_id=task_id, task_ref=task_ref,
+            expected_task_sha256=planned_item.sha256,
+            expected_plan_sha256=planned_digest,
+        )
+    except ClaimOutcomeUncertainError:
+        # A claim may have reached the remote. Keep the snapshot for supervised
+        # recovery; deleting it could destroy the only local recovery artifact.
+        raise
+    except OrchestrationError:
+        # All other claim_task failures occur before the remote mutation.
+        try:
+            discard_preclaim_workspace(transport.repo, workspace)
+        except WorkspaceError as cleanup_exc:
+            raise OrchestrationError(
+                "claim was not created, but pre-claim workspace cleanup failed; inspect local artifacts"
+            ) from cleanup_exc
+        raise
     try:
         tasks = [item for item in transport.fetch_tasks(task_ref) if item.task["task_id"] == task_id]
         if (len(tasks) != 1 or tasks[0].sha256 != claim.task_sha256
