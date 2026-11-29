@@ -175,3 +175,29 @@ Un utente secondario è un utente Android autonomo, non un profilo gestito legat
 **[FALLBACK]** Runner GitHub-hosted effimero per coding repository-only.
 
 La raccomandazione resta solo progettuale. Non creare l'utente, installare Termux/Goose, configurare VPN o modificare D-022 senza piano reversibile e autorizzazione esplicita. Il primo test sul dispositivo dovrà limitarsi a verificare la disponibilità del menu e la possibilità di creare/rimuovere un utente vuoto; i test di isolamento richiedono poi un protocollo separato.
+
+
+## Addendum — Device Owner Shevery e menu utenti assente (29 novembre 2026)
+
+L'utente ha confermato che **Shevery è configurato come Device Owner** sul OnePlus Nord 4. Ha inoltre riferito che in Settings → Users & accounts → Multiple users compare «Add account», ma non «Add user», anche dopo aver abilitato «Multiple users».
+
+Questi due elementi rendono plausibile che una policy del Device Owner stia impedendo l'aggiunta di utenti o profili gestiti, ma **non dimostrano ancora quale restrizione sia attiva**. Non attribuire automaticamente il menu assente a Shevery: possono intervenire anche personalizzazioni OxygenOS o limiti del firmware.
+
+### Conseguenze per la valutazione
+
+- Non è possibile registrare OwnDroid come un secondo Device Owner: Android ammette un solo Device Owner.
+- Non presumere che OwnDroid possa creare un Work Profile mentre Shevery mantiene il Device Owner; una policy di sistema o del DPC può impedirlo.
+- Non disattivare, rimuovere o trasferire Shevery come tentativo esplorativo. Il Device Owner esistente fa parte dell'infrastruttura Android già usata e va preservato.
+- La creazione di un utente Android secondario resta non verificata e non va più trattata come percorso prioritario operativo finché non si identifica la policy che nasconde/blocca «Add user».
+- MDPC, essendo un fork di OwnDroid, non costituisce un workaround dimostrato per il vincolo del Device Owner.
+
+### Diagnostica non mutativa richiesta
+
+Prima di installare DPC aggiuntivi o modificare policy, acquisire in sola lettura lo stato delle restrizioni utente e del Device Policy Manager, cercando almeno `no_add_user` e `no_add_managed_profile`. La diagnosi deve distinguere:
+1. restrizione effettivamente impostata dal Device Owner;
+2. restrizione imposta dal sistema/OEM;
+3. funzione multi-user disabilitata o non esposta da OxygenOS.
+
+Fino a questa verifica, non usare comandi `pm set-user-restriction`, root, rimozione del Device Owner o procedure di ownership transfer.
+
+**Stato:** [DICHIARATO - UTENTE, 29-11-2026] Shevery è Device Owner; «Add user» non è visibile. [DA VERIFICARE] origine e nome della restrizione. Nessuna modifica al telefono.
