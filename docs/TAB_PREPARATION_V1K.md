@@ -11,7 +11,7 @@
 5. Re-fetch inbox e verifica task digest e plan digest.
 6. Creazione snapshot privata V1-H da quel commit, con manifest V1-I.
 7. Aggiornamento dello stato locale sotto `.git/tab-state` con base commit e receipt workspace.
-8. Report locale `phase=claimed`, check tutti `not-run`, execution non avvenuta e Goose non invocato.
+8. Report locale `phase=claimed`, con base ref e commit SHA esatto, check tutti `not-run`, execution non avvenuta e Goose non invocato.
 
 Se il fetch base fallisce, il claim non viene creato. Se il claim riesce ma la workspace o la persistenza falliscono, il task resta claimed e richiede recovery manuale. Non vengono creati nuovi claim né tentati retry automatici.
 
