@@ -7,6 +7,7 @@
 policy.py definisce un oggetto LocalPolicy immutabile che deve essere costruito dal chiamante locale fidato. Non legge policy dal task, dall'inbox Git o da file presenti nel repository remoto. Il task è validato separatamente da V1-B e può soltanto restringere le capacità locali.
 
 - I controlli richiesti dal task devono essere un sottoinsieme dell'allowlist locale.
+- La policy locale definisce uno o più required_checks obbligatori; il task non può sopprimerli omettendoli da requested_checks.
 - Un path modificato deve soddisfare contemporaneamente almeno un pattern LocalPolicy.allowed_include e almeno un pattern task.scope.include.
 - Un path è rifiutato se corrisponde a una esclusione locale o remota.
 - Numero di file, durata massima e output massimo provengono soltanto dalla policy locale.
