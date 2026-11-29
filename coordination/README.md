@@ -51,3 +51,8 @@ V1-B e V1-C sono codice revisionabile, non un servizio operativo. Non sono state
 - Test: `python -m unittest discover -s tests/coordination -p 'test_*.py' -v`; i test Git usano repository bare locali.
 - Richiede checkout dedicato e credenziali configurate dall'utente; non installa né configura strumenti o credenziali.
 - Non esegue polling continuo, non invoca Goose e non esegue task. Nessun merge o deployment.
+
+
+## TAB V1-F — audit report
+
+Le primitive di report JSON bounded e append-only sono documentate in `worker/ORCHESTRATOR_V1F.md`. Sono correlate a task/policy/piano, non includono output grezzo e dichiarano esplicitamente che execution/Goose/polling/publication non sono avvenuti. Non sono ancora collegate automaticamente al lifecycle.
