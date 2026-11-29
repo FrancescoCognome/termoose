@@ -6,14 +6,14 @@
 
 1. Fetch singolo dell'inbox e verifica task/policy.
 2. Il campo opzionale task `base_ref` (default `main`) deve appartenere a `LocalPolicy.allowed_base_refs`, definito nel file locale esterno al checkout.
-3. Claim remoto esclusivo legato allo SHA-256 esatto del task; nessun takeover o retry.
-4. Re-fetch inbox e verifica task digest e plan digest.
-5. Fetch della base approvata e risoluzione a commit SHA completo.
+3. Fetch della base approvata e risoluzione a commit SHA completo, prima di creare il claim.
+4. Claim remoto esclusivo legato allo SHA-256 esatto del task e del piano; nessun takeover o retry.
+5. Re-fetch inbox e verifica task digest e plan digest.
 6. Creazione snapshot privata V1-H da quel commit, con manifest V1-I.
 7. Aggiornamento dello stato locale sotto `.git/tab-state` con base commit e receipt workspace.
 8. Report locale `phase=claimed`, check tutti `not-run`, execution non avvenuta e Goose non invocato.
 
-Se il claim riesce ma il fetch base, la workspace o la persistenza falliscono, il task resta claimed e richiede recovery manuale. Non vengono creati nuovi claim né tentati retry automatici.
+Se il fetch base fallisce, il claim non viene creato. Se il claim riesce ma la workspace o la persistenza falliscono, il task resta claimed e richiede recovery manuale. Non vengono creati nuovi claim né tentati retry automatici.
 
 ## Policy locale
 
