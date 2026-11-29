@@ -150,10 +150,31 @@ class GitAdapterTests(unittest.TestCase):
         self.assertEqual([x.task["task_id"] for x in items],["TAB-20261128-007"])
         self.assertEqual(len(items[0].sha256),64)
 
+    def test_fetch_tasks_and_base_fetch_share_one_lock(self):
+        lock = self.worker / ".git" / "tab-worker.lock"
+        lock.write_text("held by another TAB operation", encoding="utf-8")
+        with self.assertRaisesRegex(GitAdapterError, "another TAB Git operation"):
+            GitTransport(self.worker).fetch_tasks("main")
+        with self.assertRaisesRegex(GitAdapterError, "another TAB Git operation"):
+            GitTransport(self.worker).fetch_commit("main")
+
+
     def test_claim_creates_unique_remote_ref(self):
         commit = GitTransport(self.worker).claim("TAB-20261128-007","main",self.worker/".tab-state")
         refs = run("git","ls-remote","--heads",str(self.remote),"refs/heads/tab/claims/TAB-20261128-007",cwd=self.worker)
         self.assertTrue(refs.startswith(commit))
+
+    def test_claim_lock_contention_is_a_definite_pre_mutation_rejection(self):
+        lock = self.worker / ".git" / "tab-worker.lock"
+        lock.write_text("held by another TAB operation", encoding="utf-8")
+        with self.assertRaises(ClaimNotCreatedError):
+            GitTransport(self.worker).claim(
+                "TAB-20261128-007", "main", self.worker/".tab-state"
+            )
+        refs = run("git", "ls-remote", "--heads", str(self.remote),
+                   "refs/heads/tab/claims/TAB-20261128-007", cwd=self.worker)
+        self.assertEqual(refs, "")
+
 
     def test_claim_rejects_task_changed_after_planning(self):
         transport = GitTransport(self.worker)

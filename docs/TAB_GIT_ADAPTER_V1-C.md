@@ -82,3 +82,8 @@ Questa è una difesa aggiuntiva della primitiva low-level, non un publisher auto
 ## Esito claim: rifiuto certo vs mutazione incerta — V1-W
 
 Il trasporto distingue ora due errori tipizzati: `ClaimNotCreatedError` per le condizioni che dimostrano che il worker non ha creato un claim remoto (validazione, lock, fetch, digest, task già claimato da un altro worker); `ClaimResultUncertainError` quando un errore avviene dopo l'inizio del push e non è possibile stabilire con certezza l'esito remoto. Il lifecycle pulisce la snapshot pre-claim solo nel primo caso e conserva workspace/manifest nel secondo. Errori adapter non classificati restano conservativi e preservano gli artefatti. Test dedicati coprono entrambi i percorsi.
+
+
+## Serializzazione delle fetch su FETCH_HEAD — V1-X
+
+`fetch_tasks()` e `fetch_commit()` usano FETCH_HEAD e lo leggono in più comandi Git. Tutte le operazioni TAB che scrivono/leggono FETCH_HEAD condividono ora `.git/tab-worker.lock`; il claim usa lo stesso lock e chiama la variante interna non-locking per evitare deadlock. Le fetch concorrenti che trovano il lock falliscono prima della rete. Il vecchio lock path sotto la directory di stato viene rifiutato dal claim se ancora presente, per richiedere recovery esplicito invece di ignorare un lock storico. Questo serializza le operazioni TAB nello stesso checkout; non coordina processi Git esterni che ignorino il lock, quindi il checkout deve restare dedicato al worker.

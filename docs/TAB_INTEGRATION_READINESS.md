@@ -601,3 +601,12 @@ La review di V1-S ha mostrato che `claim_task()` convertiva ogni `GitAdapterErro
 V1-W introduce `ClaimNotCreatedError` per i rifiuti pre-mutation e per il caso in cui un altro worker abbia vinto il claim; `ClaimResultUncertainError` per errori dopo l'inizio del push o per verifica remota non conclusiva. Il lifecycle esegue cleanup receipt-bound solo per il primo tipo; preserva gli artefatti per il secondo e per errori adapter non classificati. I test sintetici verificano che il rifiuto certo rimuova workspace/manifest e che l'esito incerto li conservi.
 
 La classificazione riduce residui locali e recovery manuale, ma non risolve claim orfani remoti né introduce takeover/retry automatici. Nessun task viene eseguito; Goose, polling e publisher restano disabilitati.
+
+
+## Revisione V1-X — FETCH_HEAD condiviso tra operazioni concorrenti (29 novembre 2026)
+
+`fetch_tasks()` e `fetch_commit()` usavano FETCH_HEAD come stato implicito condiviso senza un lock comune. Il claim aveva un lock proprio, ma le fetch read-only non lo rispettavano: un'altra invocazione TAB poteva sostituire FETCH_HEAD tra `fetch` e `rev-parse`/`ls-tree`/`cat-file`, mescolando commit e contenuti durante la lettura dell'inbox.
+
+V1-X introduce un lock unico `.git/tab-worker.lock` per `fetch_tasks()`, `fetch_commit()` e `claim()`. Il claim chiama la variante interna non-locking di `fetch_tasks()` mentre detiene già il lock. Lock contention causa un errore fail-closed prima di iniziare la fetch o il claim; un vecchio lock nel path precedente viene rilevato dal claim e richiede recovery manuale. Test dedicati verificano che entrambe le fetch rispettino il lock e che il claim non crei un ref quando il lock è occupato.
+
+Il lock coordina solo le operazioni TAB che lo rispettano nello stesso checkout; non protegge da comandi Git esterni che modificano FETCH_HEAD senza usare il lock. Il checkout deve quindi restare dedicato al worker. Nessun polling, Goose o task execution.
