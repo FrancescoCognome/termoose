@@ -68,8 +68,10 @@ def validate_task(task: Any) -> dict[str, Any]:
     except (AttributeError, TypeError, ValueError) as exc: raise TaskValidationError("created_at must be offset-aware ISO-8601") from exc
     _bounded_string(task["title"], "title", 5, 120)
     _bounded_string(task["objective"], "objective", 20, 4000)
-    for key, maximum, item_max in (("context",20,1000),("source_refs",20,500),("constraints",30,500),("requested_checks",30,300),("documentation_targets",20,240)):
+    for key, maximum, item_max in (("context",20,1000),("source_refs",20,500),("constraints",30,500),("requested_checks",30,64),("documentation_targets",20,240)):
         if key in task: _string_list(task[key], key, maximum=maximum, item_max=item_max)
+    if any(not re.fullmatch(r"[a-z][a-z0-9_-]{0,63}", check) for check in task["requested_checks"]):
+        raise TaskValidationError("requested_checks must contain check identifiers, never command strings")
     scope = task["scope"]
     if not isinstance(scope, dict) or set(scope) != {"include","exclude"}: raise TaskValidationError("scope must contain only include and exclude")
     for key, minimum in (("include",1),("exclude",0)):
