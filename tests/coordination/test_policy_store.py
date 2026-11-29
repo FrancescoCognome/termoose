@@ -26,6 +26,7 @@ class LocalPolicyStoreTests(unittest.TestCase):
             "policy_id": "termux-local-v1",
             "allowed_checks": ["repository-validation", "coordination-tests"],
             "allowed_include": ["docs/**", "coordination/**"],
+            "required_checks": ["repository-validation"],
             "denied_paths": ["docs/private/**"],
             "max_changed_files": 12,
             "max_runtime_seconds": 120,
@@ -46,6 +47,7 @@ class LocalPolicyStoreTests(unittest.TestCase):
         self.assertEqual(value.policy_id, "termux-local-v1")
         self.assertEqual(value.allowed_checks, ("repository-validation", "coordination-tests"))
         self.assertEqual(value.allowed_include, ("docs/**", "coordination/**"))
+        self.assertEqual(value.required_checks, ("repository-validation",))
         self.assertEqual(value.max_runtime_seconds, 120)
 
     def test_relative_path_rejected(self):
@@ -79,7 +81,7 @@ class LocalPolicyStoreTests(unittest.TestCase):
             self.load()
 
     def test_duplicate_json_keys_rejected(self):
-        self.write_policy(b'{"policy_id":"one","policy_id":"two","allowed_checks":[],"allowed_include":["docs/**"]}')
+        self.write_policy(b'{"policy_id":"one","policy_id":"two","allowed_checks":[],"allowed_include":["docs/**"],"required_checks":["repository-validation"]}')
         with self.assertRaises(PolicyLoadError):
             self.load()
 
