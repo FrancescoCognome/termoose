@@ -28,3 +28,8 @@ Se integrity fallisce, scope e parser vengono skipped. Se scope fallisce, i pars
 ## Prossimo gate
 
 Collegare la registry al lifecycle supervisionato, poi implementare un secret scanner dedicato e test sintetici end-to-end. Nessuna invocazione Goose finché il gate OS non è superato.
+
+
+## Task contract
+
+`requested_checks` è una lista di ID (`[a-z][a-z0-9_-]{0,63}`), non una lista di comandi. Il core e lo schema rifiutano stringhe come `python scripts/validate_repo.py`. Il template usa `python-syntax` e `json-syntax`; la LocalPolicy aggiunge comunque i required checks non sopprimibili.
