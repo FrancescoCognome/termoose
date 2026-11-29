@@ -107,6 +107,12 @@ class LifecycleTests(unittest.TestCase):
             claim_task(self.transport, policy=policy(), task_id="TAB-20261129-001")
         self.assertEqual(self.transport.claim_calls, [])
 
+    def test_group_writable_git_metadata_blocks_claim(self):
+        os.chmod(self.repo / ".git", 0o777)
+        with self.assertRaises(OrchestrationError):
+            claim_task(self.transport, policy=policy(), task_id="TAB-20261129-001")
+        self.assertEqual(self.transport.claim_calls, [])
+
     def test_unknown_task_is_not_claimed(self):
         with self.assertRaises(OrchestrationError):
             claim_task(self.transport, policy=policy(), task_id="TAB-20261129-999")
