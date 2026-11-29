@@ -245,3 +245,13 @@ L'utente precisa che nella schermata Users di OwnDroid il comando **Create user 
 La presenza del comando nell'interfaccia conferma che OwnDroid espone l'azione, ma non prova che l'operazione venga accettata dal servizio Dhizuku/stub Shevery o dal sistema Android, né che possa superare `no_add_user`. Non è stato premuto il comando e non è stata avviata alcuna creazione.
 
 **Stato aggiornato:** interfaccia OwnDroid mostra Create user; esito dell'operazione non verificato. La creazione resta una possibile prova da valutare, ma prima occorre decidere se il tentativo sia reversibile e quali effetti collaterali possa avere sul dispositivo. Nessun workaround root o modifica delle restrizioni.
+
+### Esito creazione utente tramite OwnDroid (29 novembre 2026)
+
+L'utente riferisce che ha avviato **Create user** dalla schermata Users di OwnDroid (modalità Dhizuku tramite stub Shevery) e che OwnDroid ha segnalato il completamento, restituendo **user ID 1003**. Questo aggiorna l'evidenza precedente: il percorso OwnDroid non è soltanto un comando visibile nell'interfaccia, ma ha restituito un ID a seguito dell'operazione.
+
+L'esito è un forte indizio che la creazione sia stata accettata; non è ancora una verifica indipendente dello stato Android né della natura/attivazione dell'utente. Non concludere ancora che il profilo sia pronto per TAB/Goose, che sia un utente secondario completo o che le restrizioni no_add_user siano state rimosse: la loro origine e il loro stato dopo l'operazione non sono stati nuovamente diagnosticati.
+
+**Prossimo controllo, in sola lettura:** verificare che Android elenchi l'utente 1003 (ad esempio con adb shell pm list users) e acquisirne lo stato con adb shell dumpsys user. Non avviare/switchare l'utente, non installare app, non modificare policy e non intervenire su Shevery finché la registrazione e il tipo di utente non sono confermati. I test di isolamento richiesti per l'executor restano comunque obbligatori.
+
+**Stato aggiornato:** [DICHIARATO - UTENTE, 29-11-2026] OwnDroid ha segnalato la creazione e restituito ID 1003. [DA VERIFICARE - READ-ONLY] presenza e stato dell'utente 1003 nella lista utenti Android. Nessuna ulteriore modifica al dispositivo è stata richiesta.
