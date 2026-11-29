@@ -39,6 +39,7 @@ class ExecutionPlan:
     goose: str = "not-invoked"
     publication: str = "not-authorized"
     polling: str = "not-started"
+    base_ref: str = "main"
 
     def to_dict(self) -> dict[str, Any]:
         value = asdict(self)
@@ -62,6 +63,10 @@ def plan_task(task: Any, *, task_sha256: str, policy: LocalPolicy) -> ExecutionP
     if unknown_checks:
         raise PlanningError("task requests checks outside the local allowlist")
 
+    base_ref = validated.get("base_ref", "main")
+    if base_ref not in policy.allowed_base_refs:
+        raise PlanningError("task base_ref is outside the local base-ref allowlist")
+
     scope = validated["scope"]
     task_include = tuple(scope["include"])
     task_exclude = tuple(scope["exclude"])
@@ -82,6 +87,7 @@ def plan_task(task: Any, *, task_sha256: str, policy: LocalPolicy) -> ExecutionP
         max_changed_files=policy.max_changed_files,
         max_runtime_seconds=policy.max_runtime_seconds,
         max_output_bytes=policy.max_output_bytes,
+        base_ref=base_ref,
     )
 
 
