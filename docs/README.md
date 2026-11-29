@@ -17,14 +17,14 @@ Quando due documenti si sovrappongono, prevale la responsabilità indicata qui: 
 
 ## Architettura e sistemi
 
-- [Termoose Agent Bridge (TAB)](TERMOOSE_AGENT_BRIDGE_DESIGN.md) — coordinamento Git-native supervisionato tra ChatGPT e Goose; specifica V1-A.
+- [Termoose Agent Bridge (TAB)](TERMOOSE_AGENT_BRIDGE_DESIGN.md) — design aggiornato: percorso Git-only non esecutivo; Goose automatico resta bloccato.
 - [TAB coordination protocol](../coordination/README.md) — stati, schema task, claim, report e policy del worker.
 - [TAB V1-B offline worker](../coordination/worker/README.md) — core offline, parser e state machine.
-- [TAB V1-C Git adapter](TAB_GIT_ADAPTER_V1-C.md) — fetch inbox, claim esclusivi, push branch e PR draft; nessuna invocazione Goose.
+- [TAB V1-C Git adapter](TAB_GIT_ADAPTER_V1-C.md) — fetch inbox e claim esclusivi; publisher legacy disabilitato, nessuna invocazione Goose.
 - [TAB V1-E policy e planning](../coordination/worker/ORCHESTRATOR_V1E.md) — prima tranche dell'orchestratore Git-only, con policy locale indipendente e scope non ampliabile dal task.
 - [TAB Goose security gate](TAB_GOOSE_SECURITY_GATE.md) — isolamento OS, rischio shell e autorizzazioni richieste prima dell'esecuzione.
 - [Goose come esecutore locale su Termux](GOOSE_TERMUX_EXECUTOR_ARCHITECTURE.md) — decisione D-022, audit e accesso per capacità.
-- [TAB integration readiness](TAB_INTEGRATION_READINESS.md) — stato verificato, prima review statica, gate aperti e checklist Termux.
+- [TAB execution trust model](TAB_EXECUTION_TRUST_MODEL.md) — modalità Git-only, Goose manuale e Goose automatico, requisiti e roadmap dell'executor.\n- [TAB integration readiness](TAB_INTEGRATION_READINESS.md) — stato verificato, rilievi di review, gate aperti e checklist Termux.
 
 - [ARCHITECTURE.md](ARCHITECTURE.md) — architettura complessiva.
 - [AGENTIC_SYSTEM.md](AGENTIC_SYSTEM.md) — Goose, agenti e strumenti.
