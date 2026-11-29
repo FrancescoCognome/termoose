@@ -72,7 +72,10 @@ def plan_task(task: Any, *, task_sha256: str, policy: LocalPolicy) -> ExecutionP
         task_id=validated["task_id"],
         task_sha256=task_sha256,
         policy_id=policy.policy_id,
-        approved_checks=tuple(check for check in policy.allowed_checks if check in requested),
+        approved_checks=tuple(
+            check for check in policy.allowed_checks
+            if check in set(policy.required_checks) | set(requested)
+        ),
         local_include_constraints=policy.allowed_include,
         task_include_constraints=task_include,
         denied_path_constraints=tuple(dict.fromkeys((*policy.denied_paths, *task_exclude))),
