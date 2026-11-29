@@ -19,11 +19,16 @@ from .orchestrator import PlanningError, plan_digest, plan_task
 from .policy import LocalPolicy
 from .report import CheckResult, ReportError, report_from_blocked_task, report_from_plan, write_report
 from .static_checks import StaticCheckError, StaticCheckReceipt, run_static_checks
-from .workspace import WorkspaceError, WorkspaceReceipt, create_workspace
+from .workspace import (WorkspaceError, WorkspaceReceipt, create_workspace,
+                        discard_preclaim_workspace)
 
 
 class OrchestrationError(RuntimeError):
     """One-shot TAB orchestration could not safely continue."""
+
+
+class ClaimOutcomeUncertainError(OrchestrationError):
+    """Remote claim may exist; preserve artifacts for supervised recovery."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -156,7 +161,7 @@ def claim_task(transport: GitTransport, *, policy: LocalPolicy, task_id: str,
             expected_task_sha256=item.sha256,
         )
     except GitAdapterError as exc:
-        raise OrchestrationError("remote claim failed or is uncertain; inspect it before retrying") from exc
+        raise ClaimOutcomeUncertainError("remote claim failed or is uncertain; preserve workspace and inspect remote manually") from exc
 
     receipt = ClaimReceipt(
         task_id=task_id,
@@ -174,8 +179,8 @@ def claim_task(transport: GitTransport, *, policy: LocalPolicy, task_id: str,
             "status": "claimed",
         })
     except OSError as exc:
-        raise OrchestrationError(
-            "remote claim exists but local state persistence failed; manual recovery required"
+        raise ClaimOutcomeUncertainError(
+            "remote claim exists but local state persistence failed; preserve workspace for manual recovery"
         ) from exc
     return receipt
 
@@ -226,11 +231,25 @@ def prepare_task(transport: GitTransport, *, policy: LocalPolicy, task_id: str,
     except (GitAdapterError, PlanningError, WorkspaceError, OSError) as exc:
         raise OrchestrationError("preparation preflight failed; no claim was attempted") from exc
 
-    claim = claim_task(
-        transport, policy=policy, task_id=task_id, task_ref=task_ref,
-        expected_task_sha256=planned_item.sha256,
-        expected_plan_sha256=planned_digest,
-    )
+    try:
+        claim = claim_task(
+            transport, policy=policy, task_id=task_id, task_ref=task_ref,
+            expected_task_sha256=planned_item.sha256,
+            expected_plan_sha256=planned_digest,
+        )
+    except ClaimOutcomeUncertainError:
+        # A claim may have reached the remote. Keep the snapshot for supervised
+        # recovery; deleting it could destroy the only local recovery artifact.
+        raise
+    except OrchestrationError:
+        # All other claim_task failures occur before the remote mutation.
+        try:
+            discard_preclaim_workspace(transport.repo, workspace)
+        except WorkspaceError as cleanup_exc:
+            raise OrchestrationError(
+                "claim was not created, but pre-claim workspace cleanup failed; inspect local artifacts"
+            ) from cleanup_exc
+        raise
     try:
         tasks = [item for item in transport.fetch_tasks(task_ref) if item.task["task_id"] == task_id]
         if (len(tasks) != 1 or tasks[0].sha256 != claim.task_sha256

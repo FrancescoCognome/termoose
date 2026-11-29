@@ -60,12 +60,15 @@ class FakeTransport:
         self.items = items
         self.claim_calls = []
         self.base_commit = None
+        self.claim_error = None
 
     def fetch_tasks(self, task_ref):
         return list(self.items)
 
     def claim(self, task_id, task_ref, state_dir, expected_task_sha256=None):
         self.claim_calls.append((task_id, task_ref, expected_task_sha256))
+        if self.claim_error is not None:
+            raise self.claim_error
         return "c" * 40
 
     def fetch_commit(self, ref):
@@ -271,6 +274,32 @@ class LifecycleTests(unittest.TestCase):
         self.assertEqual(self.transport.claim_calls, [])
         workspace_root = self.repo / ".git" / "tab-workspaces"
         self.assertEqual(list(workspace_root.iterdir()) if workspace_root.exists() else [], [])
+
+    def test_prepare_task_cleans_workspace_when_local_state_blocks_claim(self):
+        state_dir = self.repo / ".git" / "tab-state"
+        state_dir.mkdir(mode=0o700)
+        (state_dir / "TAB-20261129-001.json").write_text("{}\n", encoding="utf-8")
+        os.chmod(state_dir, 0o700)
+
+        with self.assertRaises(OrchestrationError):
+            prepare_task(self.transport, policy=policy(), task_id="TAB-20261129-001")
+
+        self.assertEqual(self.transport.claim_calls, [])
+        workspace_root = self.repo / ".git" / "tab-workspaces"
+        self.assertEqual(list(workspace_root.iterdir()) if workspace_root.exists() else [], [])
+
+    def test_prepare_task_preserves_workspace_when_remote_claim_outcome_is_uncertain(self):
+        self.transport.claim_error = GitAdapterError("simulated uncertain remote claim")
+
+        with self.assertRaises(OrchestrationError):
+            prepare_task(self.transport, policy=policy(), task_id="TAB-20261129-001")
+
+        self.assertEqual(len(self.transport.claim_calls), 1)
+        workspace_root = self.repo / ".git" / "tab-workspaces"
+        snapshots = list(workspace_root.glob("TAB-20261129-001.*"))
+        self.assertEqual(len(snapshots), 2)
+        self.assertTrue(any(path.is_dir() for path in snapshots))
+        self.assertTrue(any(path.is_file() for path in snapshots))
 
     def test_unapproved_task_base_ref_is_blocked_before_claim(self):
         blocked_task = task(base_ref="feature/unapproved")

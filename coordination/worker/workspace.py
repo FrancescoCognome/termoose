@@ -400,6 +400,59 @@ def create_workspace(
 
 
 
+
+def discard_preclaim_workspace(repository: str | Path, receipt: WorkspaceReceipt) -> None:
+    """Remove only an intact private snapshot when a remote claim was not attempted.
+
+    Uncertain claim outcomes must never call this helper: the snapshot may be
+    needed for supervised recovery of a claim that reached the remote.
+    """
+    if not isinstance(receipt, WorkspaceReceipt) or not _TASK_ID.fullmatch(receipt.task_id):
+        raise WorkspaceError("invalid pre-claim workspace receipt")
+    try:
+        repo = Path(repository).expanduser().resolve(strict=True)
+        git_dir = repo / ".git"
+        git_info = git_dir.lstat()
+        workspace_root = git_dir / "tab-workspaces"
+        _private_directory(workspace_root, create=False)
+        workspace = Path(receipt.path)
+        manifest = Path(receipt.manifest_path)
+        workspace_info = workspace.lstat()
+        manifest_info = manifest.lstat()
+    except OSError as exc:
+        raise WorkspaceError("pre-claim workspace cleanup target is unavailable") from exc
+    if (not stat.S_ISDIR(git_info.st_mode) or stat.S_ISLNK(git_info.st_mode)
+            or git_info.st_uid != os.getuid()
+            or workspace.parent != workspace_root
+            or not workspace.name.startswith(receipt.task_id + ".")
+            or manifest != workspace_root / (workspace.name + ".manifest.json")
+            or not stat.S_ISDIR(workspace_info.st_mode) or stat.S_ISLNK(workspace_info.st_mode)
+            or workspace_info.st_uid != os.getuid() or workspace_info.st_mode & 0o077
+            or not stat.S_ISREG(manifest_info.st_mode) or stat.S_ISLNK(manifest_info.st_mode)
+            or manifest_info.st_uid != os.getuid() or manifest_info.st_nlink != 1
+            or manifest_info.st_mode & 0o077 or manifest_info.st_size > 4 * 1024 * 1024):
+        raise WorkspaceError("pre-claim workspace cleanup target failed private-path validation")
+    try:
+        descriptor = os.open(manifest, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
+        with os.fdopen(descriptor, "rb") as stream:
+            opened = os.fstat(stream.fileno())
+            payload = stream.read(4 * 1024 * 1024 + 1)
+            after = os.fstat(stream.fileno())
+    except OSError as exc:
+        raise WorkspaceError("pre-claim workspace manifest could not be verified") from exc
+    if (opened.st_ino != manifest_info.st_ino or opened.st_dev != manifest_info.st_dev
+            or opened.st_nlink != 1 or opened.st_uid != os.getuid() or opened.st_mode & 0o077
+            or opened.st_size != manifest_info.st_size or after.st_ino != opened.st_ino
+            or after.st_size != opened.st_size
+            or hashlib.sha256(payload).hexdigest() != receipt.manifest_sha256):
+        raise WorkspaceError("pre-claim workspace manifest changed; cleanup refused")
+    try:
+        shutil.rmtree(workspace)
+        manifest.unlink()
+    except OSError as exc:
+        raise WorkspaceError("pre-claim workspace cleanup was incomplete") from exc
+
+
 def _unique_json_pairs(pairs: list[tuple[str, object]]) -> dict[str, object]:
     result: dict[str, object] = {}
     for key, value in pairs:
