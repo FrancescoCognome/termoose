@@ -2,12 +2,13 @@
 from __future__ import annotations
 
 import argparse
+from dataclasses import asdict
 import json
 import sys
 from pathlib import Path
 
 from .git_adapter import GitAdapterError, GitTransport
-from .lifecycle import OrchestrationError, claim_task, plan_pending_tasks, prepare_task
+from .lifecycle import OrchestrationError, check_prepared_task, claim_task, plan_pending_tasks, prepare_task
 from .policy_store import PolicyLoadError, load_local_policy
 
 
@@ -24,6 +25,8 @@ def main(argv: list[str] | None = None) -> int:
     claim.add_argument("task_id")
     prepare = sub.add_parser("prepare", help="claim a task and create a private base workspace; never executes it")
     prepare.add_argument("task_id")
+    check = sub.add_parser("check", help="run trusted static checks on an already prepared workspace")
+    check.add_argument("task_id")
     args = parser.parse_args(argv)
 
     try:
@@ -45,11 +48,28 @@ def main(argv: list[str] | None = None) -> int:
             result = claim_task(
                 transport, policy=policy, task_id=args.task_id, task_ref=args.task_ref
             ).to_dict()
-        else:
+        elif args.command == "prepare":
             result = prepare_task(
                 transport, policy=policy, task_id=args.task_id, task_ref=args.task_ref
             ).to_dict()
+        else:
+            checked = check_prepared_task(
+                transport, policy=policy, task_id=args.task_id, task_ref=args.task_ref
+            )
+            result = {
+                "task_id": args.task_id,
+                "status": checked.report.status,
+                "report": checked.report.to_dict(),
+                "report_path": checked.report_path,
+                "diff": asdict(checked.diff) if checked.diff is not None else None,
+                "execution": "not-performed",
+                "goose": "not-invoked",
+                "polling": "not-started",
+                "publication": "not-authorized",
+            }
         print(json.dumps(result, ensure_ascii=False, sort_keys=True, indent=2))
+        if args.command == "check" and result["status"] != "passed":
+            return 1
         return 0
     except (GitAdapterError, PolicyLoadError, OrchestrationError, OSError) as exc:
         print(f"TAB ERROR: {exc}", file=sys.stderr)
