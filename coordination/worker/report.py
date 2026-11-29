@@ -65,7 +65,13 @@ class AuditReport:
     schema: str = "TAB-audit-report-v1"
 
     def __post_init__(self) -> None:
-        if not _TASK_ID.fullmatch(self.task_id):
+        if not isinstance(self.report_id, str) or not re.fullmatch(r"[0-9a-f]{32}", self.report_id):
+            raise ReportError("invalid report ID")
+        if not isinstance(self.created_at, str) or not self.created_at or len(self.created_at) > 40:
+            raise ReportError("invalid report timestamp")
+        if any(ord(char) < 32 for char in self.created_at):
+            raise ReportError("invalid report timestamp")
+        if not isinstance(self.task_id, str) or not _TASK_ID.fullmatch(self.task_id):
             raise ReportError("invalid task ID")
         for value in (self.task_sha256, self.plan_sha256):
             if not isinstance(value, str) or not _SHA.fullmatch(value):
@@ -82,12 +88,21 @@ class AuditReport:
             raise ReportError("this report version cannot attest to task execution or Goose")
         if self.polling != "not-started" or self.publication != "not-authorized":
             raise ReportError("this report version cannot authorize polling or publication")
-        if len(self.approved_checks) > 30:
-            raise ReportError("too many check results")
-        for value in (*self.local_include_constraints, *self.task_include_constraints,
-                      *self.denied_path_constraints):
-            if not isinstance(value, str) or not value or len(value) > 240:
-                raise ReportError("invalid scope constraint")
+        if self.schema != "TAB-audit-report-v1":
+            raise ReportError("unsupported report schema")
+        if not isinstance(self.approved_checks, tuple) or len(self.approved_checks) > 30:
+            raise ReportError("check results must be a tuple of at most 30 entries")
+        if any(not isinstance(item, CheckResult) for item in self.approved_checks):
+            raise ReportError("invalid check result")
+        for patterns in (self.local_include_constraints, self.task_include_constraints,
+                         self.denied_path_constraints):
+            if not isinstance(patterns, tuple) or len(patterns) > 100:
+                raise ReportError("scope constraints must be tuples of at most 100 entries")
+            for value in patterns:
+                if (not isinstance(value, str) or not value or len(value) > 240
+                        or value.startswith(("/", "-", chr(92))) or chr(92) in value
+                        or any(part in {"", ".", ".."} for part in value.split("/"))):
+                    raise ReportError("invalid scope constraint")
         for limit in (self.max_changed_files, self.max_runtime_seconds, self.max_output_bytes):
             if type(limit) is not int or limit < 1:
                 raise ReportError("invalid policy limit")
