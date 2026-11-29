@@ -1,0 +1,154 @@
+# TAB — modello di fiducia e piano di esecuzione Goose
+
+**Data:** 29 novembre 2026  
+**Stato:** proposta architetturale per review; non autorizza invocazioni Goose, deployment o modifiche runtime.  
+**Dipendenze:** D-021, D-022; PR #58 e #59 (prove namespace Android/Termux).
+
+## 1. Decisione operativa immediata
+
+TAB mantiene una separazione netta tra tre modalità, con gate diversi:
+
+1. **Git-only non esecutiva (disponibile come obiettivo della V1 corrente):** intake, validazione, policy locale, claim supervisionato, workspace snapshot, controlli statici trusted, secret scan e publication preflight. Nessun codice del task viene eseguito e Goose non viene invocato.
+2. **Goose locale supervisionato (uso manuale separato da TAB):** l'utente può continuare a usare Goose direttamente secondo la propria valutazione. Non è un'autorizzazione per TAB a invocarlo, né una modalità confinata. Fino a quando la provenienza/versione/configurazione del binario non è chiarita, evitare modifiche o aggiornamenti al binario e al profilo personale. Per eventuali prove future si richiede un profilo TAB separato e fixture non sensibili, ma ciò riduce la contaminazione e non crea una sandbox.
+3. **Esecuzione automatica TAB → Goose (non abilitata):** task remoti o contenuti di repository possono influenzare il modello e i tool. Richiede un confine OS esterno al modello, testato e indipendente da prompt, cwd, branch Git e approval mode.
+
+La modalità 2 non è un prerequisito per completare la modalità 1. La modalità 3 non deve bloccare il lavoro Git-only.
+
+## 2. Evidenze e vincoli attuali
+
+Le prove indipendenti eseguite nel contesto Termux il 29 novembre 2026 hanno dato EINVAL per `unshare --user` ed EPERM per `--mount`, `--pid --fork` e `--net`. Questo dimostra che le invocazioni testate non creano i namespace richiesti dal processo Termux corrente; non dimostra l'assenza generale di supporto nel kernel Android.
+
+Conseguenza: non pianificare un sandbox `unshare` su questo contesto come se fosse disponibile. Non tentare workaround tramite root, escalation, modifiche kernel o installazioni non autorizzate. PRoot, directory dedicate, profilo Goose separato, allowlist di tool e prompt sono difese utili ma non equivalgono a un confine OS.
+
+Restano inoltre aperti la provenienza/versione effettiva del binario Goose e la sua configurazione locale. Non leggere o trasferire segreti/sessioni personali per risolverli; qualsiasi ispezione futura deve essere minimizzata e read-only.
+
+## 3. Threat model minimo
+
+**Asset da proteggere**
+- configurazioni e credenziali Goose/GitHub e token di provider;
+- file privati e storage Android accessibili all'UID Termux;
+- servizi Termoose locali e relative API;
+- processi, porte, modelli e configurazioni runtime;
+- integrità del repository, policy locale e stato TAB.
+
+**Attori e input non attendibili**
+- task e metadati Git remoti;
+- codice, README, issue, documentazione, test e fixture del repository;
+- output di tool e contenuti recuperati dal web;
+- istruzioni indirette/prompt injection incorporate nei contenuti.
+
+**Evento da contenere**
+Un modello o un tool interpreta contenuto ostile e tenta di leggere/scrivere path esterni, eseguire processi, esfiltrare dati o raggiungere servizi non necessari al task.
+
+**Obiettivo di sicurezza**
+Un task repository-only non deve ottenere, per effetto del solo prompt o della decisione del modello, capacità ulteriori rispetto alla policy locale del singolo incarico. Il contenimento deve essere applicato fuori dal processo Goose e verificato con test negativi.
+
+## 4. Matrice delle capacità
+
+| Capacità | Git-only | Goose manuale supervisionato | Goose automatico TAB |
+|---|---|---|---|
+| Leggere task e repository | Sì, con parser/limiti | Sì, manualmente | Sì, workspace dedicata |
+| Scrivere file | Solo metadata TAB e branch secondo policy | Secondo permessi utente | Solo workspace/task scope |
+| Eseguire codice del repository | No | Solo scelta esplicita dell'utente | Solo dopo gate OS e policy |
+| Shell/processi figli | No runner task | Disponibili secondo profilo manuale | Controllati e terminabili dal supervisor |
+| Accesso a HOME/config personali | Nessun bisogno | Possibile per i permessi del processo | Negato dal confine OS |
+| Rete | Git remoto strettamente necessario | Secondo ambiente manuale | Egress deny-by-default con allowlist |
+| Servizi Termoose locali | Nessun accesso implicito | Solo uso manuale | Adapter dedicato per operazione e task |
+| Dati personali/device/ADB/rish | No | Fuori dallo scope TAB | Negati per default; grant separato non previsto in v1 |
+| Pubblicazione | Solo preflight oggi | Nessuna pubblicazione automatica | Branch/PR draft dopo controlli indipendenti |
+
+## 5. Requisiti per l'executor automatico
+
+Non imporre una tecnologia specifica. Accettare un meccanismo solo se dimostra tutti i requisiti seguenti:
+
+1. **Filesystem:** vista filesystem dedicata; workspace scrivibile; nessuna lettura di HOME, profili Goose personali, credenziali, storage condiviso o dati non necessari. Protezione da symlink, hardlink, mount e path escape.
+2. **Processi:** process tree/process group identificabile; timeout hard; terminazione affidabile di tutti i discendenti; nessun processo persistente oltre il task.
+3. **Rete:** deny-by-default; allowlist esplicita per endpoint/protocollo; nessun accesso automatico a loopback/servizi Termoose o LAN. Git/provider necessari passano da broker o proxy con credenziali non esposte al modello.
+4. **Risorse:** limiti imposti fuori dal modello per CPU, memoria, durata, output, spazio disco e numero di processi.
+5. **Identità e segreti:** profilo TAB dedicato; nessun secret personale montato nella sandbox; credenziali effimere o brokerizzate per il solo push branch/PR.
+6. **Integrità:** policy locale immutabile rispetto al task; workspace costruita da commit SHA verificato; output estratto come dati non eseguibili; ricontrollo diff/base/scope prima della pubblicazione.
+7. **Verifica:** test avversariali che tentino lettura di HOME/config/segreti, path traversal, symlink escape, processi figli persistenti, connessioni non allowlist e accesso a loopback; ogni violazione deve essere negata e registrata senza contenere segreti.
+8. **Operatività:** dry-run e fixture sintetiche; kill switch; stato incerto fail-closed; nessun retry/takeover automatico; audit di ogni grant e risultato.
+
+Una semplice directory dedicata, PRoot, un container senza limiti di rete/filesystem verificati, un prompt, `cwd`, un branch Git o la modalità Goose `approve` non soddisfano da soli questi requisiti.
+
+## 6. Architetture candidate e scelta
+
+| Candidato | Vantaggi | Limiti / stato |
+|---|---|---|
+| A. Termux + namespace `unshare` | Mantiene tutto sul dispositivo | Non disponibile nelle prove effettuate; scartato per il contesto attuale |
+| B. Termux + PRoot | Semplice da provare, filesystem virtualizzato | Non è un confine di sicurezza contro codice ostile con stesso UID; non accettato come executor remoto |
+| C. Executor OS-isolated separato | Può offrire filesystem/processi/rete confinati | Richiede valutazione concreta; non deciso se locale Android o remoto |
+| D. TAB Git-only + Goose manuale | Mantiene D-022, nessuna esecuzione remota non confinata | Non offre ancora automazione end-to-end |
+
+**Percorso raccomandato:** D come stato immediato. In parallelo, studio tecnico non mutativo di C, dando priorità a un executor separato che non richieda di spostare i servizi Termoose. L'executor remoto è un fallback da sottoporre a decisione esplicita perché modifica il modello di collocazione operativa implicito in D-022; non va implementato né adottato per inferenza.
+
+## 7. Roadmap incrementale e gate
+
+### Fase 0 — consolidare il perimetro (adesso)
+- [x] Registrare i risultati namespace Termux.
+- [x] Separare modalità Git-only, uso manuale e invocazione automatica.
+- [ ] Mantenere Goose adapter e polling esecutivo disabilitati.
+- [ ] Conservare le PR stacked come draft; nessun merge automatico.
+
+**Uscita:** documentazione coerente; nessuna modifica runtime.
+
+### Fase 1 — completare TAB non esecutivo
+- Completare review cumulativa delle tranche Git-only.
+- Verificare che CLI, policy e comandi non possano invocare runner/Goose indirettamente.
+- Rafforzare scanner segreti e controlli pubblicazione; secret scan euristico non è garanzia.
+- Testare path/symlink, environment injection, hook/protocol Git, base SHA, scope, output e claim incerti.
+- Mantenere pubblicazione branch/PR draft separata da merge e deployment.
+
+**Gate:** tutti i controlli locali richiesti e CI sulla head esatta; nessuna esecuzione del codice task.
+
+### Fase 2 — valutazione executor (solo progettazione)
+- Confrontare opzioni Android app/processo isolato, ambiente Linux dedicato e runner remoto effimero.
+- Per ciascuna opzione verificare concretamente filesystem, processi, rete, risorse, gestione segreti, costo/latency e integrazione Git.
+- Mappare quali servizi locali Termoose non sarebbero raggiungibili dal runner; se indispensabili, definire adapter con API ristrette e autenticazione per task.
+- Non installare, avviare o configurare alcun runner durante questa fase.
+
+**Gate:** proposta con evidenze tecniche e threat model; decisione dell'utente prima di implementare o cambiare D-022.
+
+### Fase 3 — prototipo confinato con fixture
+- Solo dopo scelta esplicita della piattaforma e piano backup/rollback.
+- Test sintetici offline prima; poi rete allowlist in ambiente di prova.
+- Verificare tutti i requisiti della sezione 5, inclusi tentativi avversariali.
+- Non usare repository/credenziali/dati personali reali nel primo prototipo.
+
+**Gate:** review indipendente dei risultati; nessun task remoto reale.
+
+### Fase 4 — Goose adapter e deployment supervisionato
+- Chiarire provenienza/versione CLI e compatibilità senza aggiornare automaticamente il binario.
+- Profilo TAB isolato dai dati personali; estensioni ridotte e allowlist.
+- Adapter one-shot, timeout hard, process-tree cleanup, limiti output e kill switch.
+- Dry-run, poi task sintetico autorizzato; infine task reale esplicitamente approvato.
+- Ogni task mantiene branch/PR draft; merge e runtime restano separati.
+
+**Gate:** autorizzazione esplicita per piattaforma, adapter, credenziali, rete e primo task.
+
+## 8. Decisioni non prese
+
+- Non è approvato l'uso di Goose non confinato in automatico, neppure con task considerati fidati.
+- Non è approvato spostare Goose o i servizi Termoose su una VM.
+- Non è approvato un executor remoto; resta un candidato subordinato a revisione di D-022.
+- Non è approvato PRoot come sandbox.
+- Non è approvato alcun accesso di Goose a dati personali, ADB/rish, storage Android o API mutative in v1.
+- Non è autorizzata alcuna installazione, upgrade, escalation, modifica runtime o deployment.
+
+## 9. Criteri di completamento del piano
+
+Il piano è completato quando:
+- le tre modalità e i relativi trust boundary sono documentati;
+- TAB Git-only può essere sviluppato e verificato indipendentemente da Goose;
+- la scelta dell'executor automatico è sostenuta da prove, non da supposizioni;
+- la decisione di deployment e l'eventuale revisione D-022 sono esplicite;
+- i gate e le autorizzazioni non possono essere ampliati da task remoti.
+
+## Riferimenti
+
+- `TAB_GOOSE_SECURITY_GATE.md`
+- `GOOSE_TERMUX_EXECUTOR_ARCHITECTURE.md`
+- `TAB_INTEGRATION_READINESS.md`
+- `TAB_ANDROID_NAMESPACE_RESULTS_2026-11-29.md`
+- `TERMOOSE_AGENT_BRIDGE_DESIGN.md`
