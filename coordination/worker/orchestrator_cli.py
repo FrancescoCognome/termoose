@@ -92,6 +92,15 @@ def main(argv: list[str] | None = None) -> int:
             if len(matches) != 1:
                 raise PublicationGateError("task is not present exactly once in the pending inbox")
             task_item = matches[0]
+            # check_prepared_task fetched and validated a specific inbox commit.
+            # Bind the publication preflight to that same commit and task digest;
+            # otherwise a same-content re-commit between the two fetches could
+            # produce a candidate from stale audit provenance.
+            if (task_item.commit != checked.report.task_commit
+                    or task_item.sha256 != checked.report.task_sha256):
+                raise PublicationGateError(
+                    "task inbox commit or digest changed after static checks; rerun checks"
+                )
             approved_plan = plan_task(task_item.task, task_sha256=task_item.sha256, policy=policy)
             if checked.report.base_commit is None:
                 raise PublicationGateError("checked workspace has no recorded base commit")
