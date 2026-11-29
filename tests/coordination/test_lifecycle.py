@@ -36,6 +36,7 @@ def policy():
         "test-policy-v1",
         ("repository-validation",),
         ("docs/**",),
+        ("repository-validation",),
         ("docs/credentials/**",),
     )
 
