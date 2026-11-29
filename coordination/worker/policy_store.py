@@ -43,7 +43,7 @@ def load_local_policy(path: str | Path, *, repository_root: str | Path) -> Local
         lexical = Path(os.path.abspath(source))
         resolved = source.resolve(strict=True)
         initial = source.lstat()
-    except OSError as exc:
+    except (OSError, RuntimeError, ValueError) as exc:
         raise PolicyLoadError("local policy path or repository root is unavailable") from exc
 
     if lexical == root or root in lexical.parents or resolved == root or root in resolved.parents:
@@ -84,7 +84,7 @@ def load_local_policy(path: str | Path, *, repository_root: str | Path) -> Local
 
     try:
         value = json.loads(raw.decode("utf-8", errors="strict"), object_pairs_hook=_no_duplicate_pairs)
-    except (UnicodeError, json.JSONDecodeError, TaskValidationError) as exc:
+    except (UnicodeError, json.JSONDecodeError, TaskValidationError, RecursionError) as exc:
         raise PolicyLoadError("local policy must be strict UTF-8 JSON without duplicate keys") from exc
 
     if not isinstance(value, dict):
