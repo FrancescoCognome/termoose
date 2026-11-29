@@ -1,14 +1,14 @@
 # TAB V1-C — Git adapter
 
-**Stato:** codice implementato in PR draft #45; non installato né eseguito su Termux.
+**Stato:** trasporto Git implementato in PR draft #45; non installato né eseguito su Termux. Il publisher legacy è disabilitato da V1-O perché non integrato con il preflight V1-N.
 
 ## Funzioni
 
 - Fetch del branch task configurato e lettura dei file JSON in `coordination/inbox/`.
 - Validazione UTF-8 strict, limite 64 KiB, chiavi duplicate, schema v1, path, nome file e stato `pending`.
 - Claim remoto con ref `refs/heads/tab/claims/<task_id>`, creato con empty force-with-lease: il server deve confermare atomicamente che il ref non esiste già; verificato rileggendo il remote.
-- Push limitato a branch `agent/goose/TAB-...`.
-- Apertura di PR draft tramite GitHub CLI (`gh`); autenticazione demandata al credential store locale.
+- Primitive di basso livello per push limitato a branch `agent/goose/TAB-...`; non costituiscono un publisher autorizzato e non devono essere invocate direttamente.
+- Il provider GitHub CLI per PR draft esiste come primitiva di basso livello, ma non è esposto dal percorso operativo: il publisher legacy è disabilitato fino all'integrazione col gate V1-N.
 - Test con repository bare locale sintetico, senza rete o credenziali.
 
 ## Prerequisiti locali (non ancora da eseguire)
@@ -25,10 +25,9 @@ TAB non configura né legge credenziali, non installa strumenti e non modifica i
 ```bash
 python -m coordination.worker.git_cli --repo /percorso/checkout list
 python -m coordination.worker.git_cli --repo /percorso/checkout claim TAB-YYYYMMDD-NNN
-python -m coordination.worker.git_cli --repo /percorso/checkout publish agent/goose/TAB-YYYYMMDD-NNN --title "Titolo" --body-file /percorso/report.md
 ```
 
-`list` e `claim` sono operazioni esplicite, non un demone di polling. Il branch da pubblicare deve esistere già localmente e contenere le modifiche e il report. La PR viene sempre aperta in bozza.
+`list` e `claim` sono operazioni esplicite, non un demone di polling. Il comando `publish` è riconosciuto ma disabilitato e restituisce exit code 2 prima di accedere al checkout o alla rete. V1-N produce soltanto un piano non mutante; non esiste attualmente un publisher operativo.
 
 ## Sicurezza e limiti
 
@@ -48,3 +47,6 @@ python -m unittest discover -s tests/coordination -p 'test_*.py' -v
 ```
 
 I test del trasporto usano remote bare locali temporanei e non necessitano di credenziali reali.
+
+
+**Nota V1-O:** il comando `git_cli publish` è disabilitato perché la precedente CLI accettava scope passati dal chiamante e poteva effettuare push/creare PR senza consumare il report, il plan digest e la policy locale verificati da V1-N. Una futura integrazione dovrà applicare il gate end-to-end e creare soltanto PR draft.
