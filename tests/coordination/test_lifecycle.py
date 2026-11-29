@@ -189,6 +189,7 @@ class LifecycleTests(unittest.TestCase):
         )
         self.assertEqual(checked.report.status, "passed")
         self.assertEqual(checked.report.phase, "checks")
+        self.assertEqual(checked.report.base_commit, prepared.base_commit)
         self.assertEqual(checked.diff.modified, ("docs/base.md",))
         self.assertTrue(Path(checked.report_path).is_file())
         state = json.loads(Path(prepared.claim.state_path).read_text(encoding="utf-8"))
