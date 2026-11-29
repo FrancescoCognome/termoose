@@ -8,7 +8,7 @@
 - V1-C: trasporto Git esplicito, fetch inbox, claim remoto esclusivo e pubblicazione branch/PR draft tramite CLI separata.
 - V1-E (prima tranche): LocalPolicy immutabile, loader protetto da file esterno al checkout, planning one-shot, claim esplicito legato al digest del task e stato locale sotto .git/tab-state. Vedi ORCHESTRATOR_V1E.md.
 
-La policy è fornita dal chiamante locale fidato, non dal task né dal repository remoto. Il task può restringere allowlist e scope, mai ampliarli.
+La policy è fornita dal chiamante locale fidato, non dal task né dal repository remoto. Il task può restringere allowlist e scope, mai ampliarli; i required_checks definiti dalla policy locale restano obbligatori anche se il task non li richiede.
 
 ## Verifiche
 
