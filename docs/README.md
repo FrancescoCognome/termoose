@@ -24,7 +24,8 @@ Quando due documenti si sovrappongono, prevale la responsabilità indicata qui: 
 - [TAB V1-E policy e planning](../coordination/worker/ORCHESTRATOR_V1E.md) — prima tranche dell'orchestratore Git-only, con policy locale indipendente e scope non ampliabile dal task.
 - [TAB Goose security gate](TAB_GOOSE_SECURITY_GATE.md) — isolamento OS, rischio shell e autorizzazioni richieste prima dell'esecuzione.
 - [Goose come esecutore locale su Termux](GOOSE_TERMUX_EXECUTOR_ARCHITECTURE.md) — decisione D-022, audit e accesso per capacità.
-- [TAB execution trust model](TAB_EXECUTION_TRUST_MODEL.md) — modalità Git-only, Goose manuale e Goose automatico, requisiti e roadmap dell'executor.\n- [TAB integration readiness](TAB_INTEGRATION_READINESS.md) — stato verificato, rilievi di review, gate aperti e checklist Termux.
+- [TAB execution trust model](TAB_EXECUTION_TRUST_MODEL.md) — modalità Git-only, Goose manuale e Goose automatico, requisiti e roadmap dell'executor.
+- [TAB integration readiness](TAB_INTEGRATION_READINESS.md) — stato verificato, rilievi di review, gate aperti e checklist Termux.
 
 - [ARCHITECTURE.md](ARCHITECTURE.md) — architettura complessiva.
 - [AGENTIC_SYSTEM.md](AGENTIC_SYSTEM.md) — Goose, agenti e strumenti.
