@@ -67,7 +67,7 @@
     "TAB_GOOSE_SECURITY_GATE.md",
     "GOOSE_TERMUX_EXECUTOR_ARCHITECTURE.md",
     "TAB_INTEGRATION_READINESS.md",
-    "coordination/worker/ORCHESTRATOR_V1F.md"
+    "../coordination/worker/ORCHESTRATOR_V1F.md"
   ],
   "configuration": [
     "../config/models.yaml",
