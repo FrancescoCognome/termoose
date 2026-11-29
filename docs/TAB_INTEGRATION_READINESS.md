@@ -429,6 +429,6 @@ V1-K collega claim e workspace in una CLI esplicita `prepare TASK_ID`:
 - ripete fetch e verifica task/plan digest;
 - snapshot privata V1-H con manifest V1-I;
 - persiste receipt workspace e base commit in `.git/tab-state`;
-- scrive report locale `phase=claimed`, check `not-run`, execution non avvenuta e Goose non invocato.
+- scrive report locale `phase=claimed`, con base ref e commit SHA esatto, check `not-run`, execution non avvenuta e Goose non invocato.
 
 Se il fetch base fallisce, il claim non viene creato. Se il claim remoto riesce ma la preparazione workspace/persistenza fallisce, lo stato resta claimed e richiede recovery manuale. Nessun retry/takeover. La CLI non esegue task, check, runner o Goose; non crea branch/commit/PR e non avvia polling. La workspace resta una snapshot non sandbox.
