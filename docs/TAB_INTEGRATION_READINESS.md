@@ -444,7 +444,7 @@ Head codice PR #54 `b6905b01ff8f96a6023d5b92c9a48d45de042b95`: run #410 (push) e
 ## Addendum — V1-L check one-shot (29 novembre 2026)
 
 V1-L aggiunge `check TASK_ID` per task già claimed/prepared:
-- verifica stato locale privato, task digest e plan digest rispetto alla policy corrente;
+- verifica stato locale privato, task SHA-256, commit inbox esatto e plan digest rispetto alla policy corrente;
 - ricostruisce il receipt workspace e verifica manifest/diff;
 - invoca esclusivamente la registry statica V1-J;
 - scrive report append-only e aggiorna stato a checks-passed/failed/blocked;
