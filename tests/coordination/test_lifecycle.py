@@ -120,6 +120,14 @@ class LifecycleTests(unittest.TestCase):
         self.assertEqual(result[0]["status"], "blocked")
         self.assertEqual(transport.claim_calls, [])
 
+    def test_claim_rejects_mismatched_preflight_digest_before_remote_claim(self):
+        with self.assertRaises(OrchestrationError):
+            claim_task(
+                self.transport, policy=policy(), task_id="TAB-20261129-001",
+                expected_task_sha256="a" * 64, expected_plan_sha256="0" * 64,
+            )
+        self.assertEqual(self.transport.claim_calls, [])
+
     def test_explicit_claim_persists_minimal_state_without_execution(self):
         receipt = claim_task(
             self.transport, policy=policy(), task_id="TAB-20261129-001"
