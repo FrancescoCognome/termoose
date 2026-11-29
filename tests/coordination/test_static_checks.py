@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from pathlib import Path
 import subprocess
 import tempfile
@@ -131,6 +132,17 @@ class StaticCheckTests(unittest.TestCase):
         statuses = {item.check_id: item.status for item in result.report.approved_checks}
         self.assertEqual(result.report.status, "blocked")
         self.assertEqual(statuses["repository-validation"], "blocked")
+
+    def test_receipt_commit_identity_must_match_manifest(self):
+        forged = replace(self.workspace, source_commit="d" * 40)
+        result = run_static_checks(
+            self.repo, forged, plan=self.plan, policy=self.policy,
+            task=self.task, task_commit=self.base,
+        )
+        statuses = {item.check_id: item.status for item in result.report.approved_checks}
+        self.assertEqual(result.report.status, "failed")
+        self.assertEqual(statuses["workspace-integrity"], "failed")
+        self.assertEqual(statuses["path-scope"], "skipped")
 
     def test_policy_must_require_mandatory_workspace_checks(self):
         policy = LocalPolicy(
