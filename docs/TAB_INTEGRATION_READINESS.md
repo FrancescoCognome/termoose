@@ -368,3 +368,16 @@ La branch `feature/tab-v1h-safe-workspaces`, stacked su V1-G, introduce `coordin
 Test aggiunti in `tests/coordination/test_workspace.py`: snapshot dal commit e non dal working tree, assenza di `.git`, permessi, rifiuto symlink/traversal, ancestry, limiti e protezione dagli attributi Git archive.
 
 **Non ancora collegato:** lifecycle, claim, report, runner, commit/push e cleanup supervisionato. Non è stato eseguito alcun task né invocato Goose. La CI sulla head finale di V1-H deve essere verificata prima di dichiarare la tranche validata.
+
+
+### Verifica CI V1-H — head esatta
+
+Head PR #51: `11b825ec7afe6c8919db52350733110ea3f3d6cf`.
+- GitHub Actions run #344 (push): success.
+- GitHub Actions run #345 (pull_request): success.
+- Repository validator: 193 file tracciati, 51 Python, 8 shell; 8 esempi contratto e 4 schemi.
+- Router regression: 102/102.
+- TAB coordination: 75/75, inclusi i 6 test workspace.
+- Nessun ResourceWarning residuo nei test workspace.
+
+La PR #51 resta draft/non-merged, 19 commit ahead e 0 behind rispetto alla base V1-G, mergeable=true, zero review thread. La CI verifica il comportamento sintetico su GitHub Actions; non prova isolamento OS, autenticazione Termux, esecuzione Goose o deployment.
