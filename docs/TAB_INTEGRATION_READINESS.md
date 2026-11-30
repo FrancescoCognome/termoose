@@ -1,7 +1,7 @@
 # TAB — stato d'integrazione e prossime azioni
 
-**Snapshot:** 28 novembre 2026.  
-**Stato:** collegamento GitHub da Termux verificato; TAB non ancora installato o operativo su Termux; Goose non invocato dal worker.  
+**Snapshot storico:** 28 novembre 2026 (superato dall'aggiornamento verificato del 30 novembre in fondo al documento).  
+**Stato storico al 28 novembre:** collegamento GitHub da Termux verificato; TAB non ancora installato o operativo su Termux; Goose non invocato dal worker.  
 **Ambito:** preparazione e revisione. Questo documento non autorizza merge, deployment, modifiche al dispositivo o esecuzione remota.
 
 ## Stato verificato
@@ -669,3 +669,81 @@ Branch: `feature/tab-v1z-one-shot-orchestrator`, based exactly on PR #71 head `c
 - TAB worker suite: 129/129 passed, including the new commit-binding, pipeline and CLI tests.
 - No review submissions or inline review threads were returned for PR #72 at this check.
 - The readiness/manifest documentation follow-up is a separate documentation-only commit after the tested implementation head; the final PR head must retain its own CI result. No runtime or Termux operation was performed.
+
+---
+
+## Verifica corrente — 30 novembre 2026 (fonte operativa aggiornata)
+
+Questa sezione supersede gli snapshot GitHub precedenti del 28–29 novembre. Le evidenze runtime e i preflight Android conservano invece la propria data e il proprio perimetro: non sono stati ripetuti in questo controllo.
+
+### Repository e catena PR
+
+- `main` osservato a `7e1d943e70db5f8a948bf1f842e3f36ced5fba20`.
+- Tutte le PR TAB elencate sotto sono open, draft, non merged e `mergeable=true` al momento del controllo.
+- La catena #43 → #44 → #45 → #46 è lineare e non divergente: i base SHA coincidono esattamente con l'head della PR precedente; compare restituisce 0 commit behind per ciascun anello.
+- Il successivo stack #48 → #72 mantiene le dipendenze dichiarate nei metadati delle PR. La PR #47 è l'issue di coordinamento, ancora aperta.
+- Il branch `feature/tab-v1y-supervised-publisher` esiste già ma punta esattamente alla head #71 `c71dac3dc65f57e4be0ddedb46b4a7603fc0cca2`; rispetto alla head #72 è indietro di 20 commit. Non creare un branch omonimo. Prima di riutilizzarlo, fast-forward non-forzato con lease sullo SHA corrente, poi basare la tranche publisher sulla head #72.
+
+### PR TAB: head e CI sulla revisione esatta
+
+| PR | Head SHA completo | Workflow run sulla head | Esito |
+|---:|---|---:|---|
+| #43 | `d3c61d8436c831419bf224300277afd4e24918c9` | [46187220846](https://github.com/FrancescoCognome/termoose/actions/runs/46187220846) | success |
+| #44 | `579a7e3cd1ad574e6b629759ebcf0c4d506ee56d` | [46190966370](https://github.com/FrancescoCognome/termoose/actions/runs/46190966370) | success |
+| #45 | `27bf9c0afaebc1245d6dfc7c985940e3075591c6` | [46191305468](https://github.com/FrancescoCognome/termoose/actions/runs/46191305468) | success |
+| #46 | `4039d625649e29c84085ff292daed032ca07c4a7` | [46196591835](https://github.com/FrancescoCognome/termoose/actions/runs/46196591835) | success |
+| #48 | `029a30bf26ec15d187bb32719121748c3676d2d8` | [46244769716](https://github.com/FrancescoCognome/termoose/actions/runs/46244769716) | success |
+| #49 | `ce0e88604871ff2e320fcadd9d45a2fc16ab9ac2` | [46245387477](https://github.com/FrancescoCognome/termoose/actions/runs/46245387477) | success |
+| #50 | `0fefe416b3653f9a3e86f665f9b6bcffbb894a46` | [46245576194](https://github.com/FrancescoCognome/termoose/actions/runs/46245576194) | success |
+| #51 | `0a0c5ab15bc95228b76bca6756cb5c23f6cfd402` | [46247867958](https://github.com/FrancescoCognome/termoose/actions/runs/46247867958) | success |
+| #52 | `d47d1469ec57881a93c1a2c71f6c4b34b71200be` | [46248252589](https://github.com/FrancescoCognome/termoose/actions/runs/46248252589) | success |
+| #53 | `86184c4638bda67ec513eece0aac300dfdc8787e` | [46248974888](https://github.com/FrancescoCognome/termoose/actions/runs/46248974888) | success |
+| #54 | `05120d0b82aec3582fd83b98df1a2fc1d15386e5` | [46249822898](https://github.com/FrancescoCognome/termoose/actions/runs/46249822898) | success |
+| #55 | `62b5726821161985132a70f72a8b6f64488cff45` | [46250271435](https://github.com/FrancescoCognome/termoose/actions/runs/46250271435) | success |
+| #56 | `08787744f0969df8f5785dd3ed3f2dbe159aea3b` | [46250893969](https://github.com/FrancescoCognome/termoose/actions/runs/46250893969) | success |
+| #57 | `5febf93a8c18eda51a756c77b611a00328eee9e5` | [46255374556](https://github.com/FrancescoCognome/termoose/actions/runs/46255374556) | success |
+| #58 | `a7c5c99d767e1a0b68cebdebda625a16b02e93f1` | [46257545648](https://github.com/FrancescoCognome/termoose/actions/runs/46257545648) | success |
+| #59 | `bf3daf469b35ee1e5dab72feabcb6058e2406571` | nessun run PR trovato | non verificato |
+| #60 | `5748d0d4006147084eada907c5533040ab389f91` | nessun run PR trovato | non verificato |
+| #61 | `4537f09c80830cb68daab916c1720f59a30e10b3` | [46260646365](https://github.com/FrancescoCognome/termoose/actions/runs/46260646365) | success |
+| #62 | `f109555d381cfde00e1acd9b4a8887dde18b4356` | [46260819971](https://github.com/FrancescoCognome/termoose/actions/runs/46260819971) | success |
+| #63 | `dc0d48b98b91d3999f5cdec6130538c1b84b0aa7` | [46269057709](https://github.com/FrancescoCognome/termoose/actions/runs/46269057709) | success |
+| #64 | `420672cc25259a0122c3df30bf01cdbaa4920bf8` | [46286244166](https://github.com/FrancescoCognome/termoose/actions/runs/46286244166) | success |
+| #65 | `bb25db7734f046e2e1f7e546eaa0cca510ee56bf` | [46286642867](https://github.com/FrancescoCognome/termoose/actions/runs/46286642867) | success |
+| #66 | `8abeea59c8bd06c4c04a8e8ba53a08871d56a3c6` | [46286854764](https://github.com/FrancescoCognome/termoose/actions/runs/46286854764) | success |
+| #67 | `b66909bc558574d05b87b525f74cbf206c859cf4` | [46287065300](https://github.com/FrancescoCognome/termoose/actions/runs/46287065300) | success |
+| #68 | `6007cc21d25ffe863824b1f6e65db85124278d3c` | [46287691828](https://github.com/FrancescoCognome/termoose/actions/runs/46287691828) | success |
+| #69 | `266d0f35b4f2c87d431ebafebec73019e38e1b1e` | [46287946958](https://github.com/FrancescoCognome/termoose/actions/runs/46287946958) | success |
+| #70 | `c3dcdb38757dbd7ebcb37279a5d4e29db61c5f91` | [46288240921](https://github.com/FrancescoCognome/termoose/actions/runs/46288240921) | success |
+| #71 | `c71dac3dc65f57e4be0ddedb46b4a7603fc0cca2` | [46315933923](https://github.com/FrancescoCognome/termoose/actions/runs/46315933923) | success |
+| #72 | `c3361abf2c969f9281e8594b6a1d11f53af50f06` | [46348661856](https://github.com/FrancescoCognome/termoose/actions/runs/46348661856) | success |
+
+I run #59 e #60 non sono stati trovati dall'endpoint dei workflow PR sulla rispettiva head; non vanno descritti come CI verde. Tutte le altre righe riportano un run completato con successo sulla SHA indicata.
+
+### Review, issue e finding della catena
+
+- Review submission vuote su #43, #44 e #48–#72, salvo i due COMMENT aggiunti in questo controllo a #45 e #46. Non è stata inviata alcuna APPROVE o REQUEST_CHANGES; nessuna PR è stata approvata o resa pronta.
+- #45: commento di review sulla CLI publish V1-C, che nella tranche iniziale chiamava direttamente primitive di push/PR senza prova di policy/report/task scope.
+- #46: commento di review sul fatto che --include/--exclude erano parametri del chiamante e che la scansione del solo diff finale non copriva blob in commit intermedi. Le mitigazioni sono nelle PR successive #61 (disabilitazione del publisher legacy) e #67 (unico commit snapshot parentato al base); non retroagiscono nei diff delle PR #45/#46.
+- Issue [#47](https://github.com/FrancescoCognome/termoose/issues/47) resta aperta. È stato aggiunto un commento con lo stato V1-Z e i finding della review.
+- Il branch search tab ha restituito 28 branch e nessuna pagina successiva. Sono presenti anche branch di fix V1-R/V1-S/V1-T/V1-U/V1-V/V1-W/V1-X e il branch V1-Y preesistente, che non ha una PR propria.
+
+### V1-Z — stato implementativo verificato
+
+PR [#72](https://github.com/FrancescoCognome/termoose/pull/72), branch `feature/tab-v1z-one-shot-orchestrator`, head `c3361abf2c969f9281e8594b6a1d11f53af50f06`, base esatta #71 `c71dac3dc65f57e4be0ddedb46b4a7603fc0cca2`.
+
+Il comando `orchestrator_cli run TASK_ID` collega intake Git one-shot, LocalPolicy indipendente, prepare/claim legato a digest e commit inbox, controlli statici trusted, report e publication preflight non mutante. La run CI #46348661856 è completata con successo sulla head esatta; il job di validazione, la regressione router e la suite TAB risultano tutti verdi.
+
+Limiti effettivi: `execution=not-performed`, `goose=not-invoked`, `polling=not-started`, `publication=not-authorized`. Il comando può creare claim remoto e workspace/report locali; non crea commit, non fa push e non apre PR. Il publisher integrato non è ancora implementato.
+
+### Direzione Goose e gate OS
+
+D-022 resta la direzione approvata: Goose è l'agente operativo locale su Termux e l'esecutore materiale degli audit; i servizi Termux esistenti non vengono ricollocati. La valutazione dell'utente Android secondario in PR #71 riguarda un possibile contesto separato per task remoti non attendibili, non sostituisce automaticamente l'istanza Goose operativa né dimostra che tale istanza possa auditare processi/dati privati dell'utente principale. Se i servizi primari devono essere verificati da un executor separato, servono interfacce/capability gateway esplicite; loopback, processi e VPN restano da provare.
+
+Il gate `TAB_GOOSE_SECURITY_GATE.md` resta bloccante per l'invocazione automatica di Goose da task remoti. Le prove `unshare` del 29 novembre hanno fallito nel contesto Termux testato; PRoot, prompt, cwd, directory dedicate e approval modes non sono una sandbox. Nessuna invocazione Goose, nessun task remoto, nessun polling o deployment è avvenuto in questo controllo.
+
+### Verifiche non eseguite e prossimo passo
+
+- I test locali non sono stati eseguiti: il tentativo read-only di `git ls-remote` nel container non ha risolto `github.com`. La CI GitHub sulla head esatta è l'evidenza disponibile; non viene dichiarato un esito locale.
+- Nessun controllo Termux è stato richiesto o eseguito; nessuna credenziale, dato personale o configurazione privata è stata letta.
+- Prossimo intervento: riutilizzare il branch V1-Y esistente con fast-forward non-forzato fino alla head #72, quindi implementare un publisher one-shot supervisionato. Il comando dovrà richiedere `allow_publication` nella LocalPolicy locale (default false) e una invocazione esplicita; rifare check di task/plan/report/policy/base/diff/scope/secret-scan immediatamente prima della mutazione; creare un solo commit snapshot con parent esatto al base; creare il ref branch solo se assente; verificare il read-back; aprire e verificare una sola PR draft. Qualunque esito push/PR incerto resta in recovery manuale. Nessun Goose, polling, merge, force-push, push a `main` o deployment.
