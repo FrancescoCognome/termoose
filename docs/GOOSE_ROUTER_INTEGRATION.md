@@ -31,6 +31,32 @@ Il file `config.yaml` attivo riporta inoltre:
 
 `GOOSE_ENABLE_ROUTER` controlla la distinta funzionalità sperimentale Goose di selezione intelligente degli strumenti; non seleziona né disattiva il provider LLM. Il provider resta selezionato tramite `GOOSE_PROVIDER=kai_router`.
 
+## Diagnostica: router strumenti interno di Goose
+
+Il **router degli strumenti di Goose** è distinto dal Kai Router HTTP su `127.0.0.1:8080`.
+
+Quando la funzionalità Goose *Tool Selection Strategy* è attiva, Goose espone al modello lo strumento interno `router__llm_search`. Il modello lo usa per cercare gli strumenti pertinenti in un'estensione (per esempio `developer`); Goose restituisce poi le definizioni selezionate al modello. La funzionalità è controllata da `GOOSE_ENABLE_ROUTER` e non cambia il provider LLM. Riferimento: [Goose — Research → Plan → Implement, sezione LLM Tool Discovery](https://goose-docs.ai/docs/tutorials/rpi/).
+
+Indizi diagnostici:
+
+- L'output CLI `llm_search | router` con `extension_name`, `k` e `query` identifica la ricerca strumenti interna di Goose, non una richiesta al dispatcher Termoose `apps/router/dispatcher.py`.
+- L'errore `tool_use_failed: attempted to call tool 'NOME' which was not in request.tools` significa che il provider ha rifiutato una tool call il cui nome non era presente nell'elenco degli strumenti della richiesta corrente. Da solo non dimostra se il nome errato provenga da una selezione obsoleta, da un risultato di ricerca strumenti non corretto o da una tool call generata dal modello.
+- Il nome `todo__read` non è una tool call del Kai Router e non compare nell'allowlist del dispatcher Termoose. Non va aggiunto all'allowlist per aggirare l'errore.
+
+### Profili Goose distinti
+
+Il profilo predefinito `~/.config/goose` e il profilo dedicato `~/goose-xdg/goose` sono configurazioni separate. Senza `XDG_CONFIG_HOME=$HOME/goose-xdg`, il comando `goose` usa il profilo predefinito. `GOOSE_PATH_ROOT` non seleziona il profilo XDG.
+
+Il registro storico Kai + Goose documenta questa sequenza:
+
+1. Una prova avviata senza il profilo XDG dedicato ha mostrato `llm_search | router` e l'errore `todo__read` non presente in `request.tools`.
+2. Un'altra prova con il selettore interno attivo ha prodotto lo stesso tipo di errore per `developer__shell`.
+3. Dopo aver copiato la configurazione dedicata in `~/goose-xdg/goose/config.yaml`, con `GOOSE_ENABLE_ROUTER: 'false'`, e aver avviato Goose con `XDG_CONFIG_HOME=$HOME/goose-xdg`, la prova è riuscita: l'output ha mostrato `shell | developer` e il router Kai ha ricevuto la richiesta.
+
+La prova storica riuscita è evidenza del percorso corretto, non una verifica dello stato attuale del dispositivo. L'ultimo tentativo analizzato in questa sessione ha invocato `goose run` senza `XDG_CONFIG_HOME`; quindi non ha selezionato esplicitamente il profilo dedicato. La verifica della configurazione effettiva usata da quel tentativo resta necessaria.
+
+**Regola operativa:** per usare il profilo Kai dedicato, invocare Goose tramite il launcher che imposta `XDG_CONFIG_HOME=$HOME/goose-xdg`, oppure impostare esplicitamente tale variabile. Verificare che il relativo `config.yaml` contenga `GOOSE_ENABLE_ROUTER: 'false'`. Non affidarsi alla sola variabile d'ambiente omonima: nel registro storico una sua impostazione senza selezionare il profilo XDG non ha impedito l'uso del selettore interno. Non avviare test live finché il Kai Router non è disponibile e il test non è autorizzato.
+
 ## Conseguenze architetturali
 
 1. Il confine esterno da mantenere è l'API OpenAI Chat Completions su loopback, non il contratto interno Termoose `message-envelope-v1`.
