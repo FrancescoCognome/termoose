@@ -86,3 +86,15 @@ La documentazione Goose descrive i custom provider OpenAI-compatible come file J
 
 - [Goose — Configure LLM Provider / Custom Provider](https://goose.vcorp.ai/docs/getting-started/providers/)
 - [Goose — Environment Variables](https://goose.vcorp.ai/docs/guides/environment-variables/)
+
+
+### Comandi operativi: `goose session` e `kai`
+
+Sul dispositivo sono presenti due percorsi distinti:
+
+- **`goose session`** avvia una sessione Goose direttamente. Se `XDG_CONFIG_HOME` non è impostata, usa il profilo predefinito `~/.config/goose` (nel controllo del 30 novembre 2026: provider `groq`, modello `openai/gpt-oss-120b`, `GOOSE_ENABLE_ROUTER=true`). È il percorso standard, non quello del Kai Router locale.
+- **`kai`** passa attraverso il launcher Kai e seleziona il profilo dedicato `~/goose-xdg/goose`. I launcher verificati `goose-auto.sh` e `goose-local.sh` impostano `XDG_CONFIG_HOME=$HOME/goose-xdg`, `GOOSE_PROVIDER=kai_router`, `GOOSE_MODEL=kai-router` e `GOOSE_ENABLE_ROUTER=false`.
+
+Per una chiamata CLI non interattiva al provider locale, usare esplicitamente `$HOME/kai-ecosystem/scripts/goose-local.sh run ...`; non sostituirla con `goose run ...` diretto. Per la sessione interattiva dell'ecosistema usare `kai`. Non confondere i due profili e non copiare la configurazione privata nel repository.
+
+La verifica del 30 novembre 2026 ha confermato che il comando diretto `goose run` senza XDG ha usato il profilo predefinito, mentre i file dei launcher puntano al profilo Kai. I valori runtime sono una fotografia di quella verifica e possono cambiare.
