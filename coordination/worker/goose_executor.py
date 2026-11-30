@@ -149,6 +149,28 @@ def _kill_and_reap(process: subprocess.Popen[bytes]) -> None:
             raise GooseExecutionError("Goose process group could not be reaped after termination") from exc
 
 
+def preflight_goose(
+    *,
+    goose_bin: str | Path,
+    expected_android_user_id: int,
+    uid: int | None = None,
+) -> tuple[Path, Path, Path, str, str]:
+    """Validate profile, binary and supported CLI syntax without claiming a task."""
+    if type(expected_android_user_id) is not int or expected_android_user_id != 10:
+        raise GooseExecutionError("Goose execution is restricted to the dedicated Android user ID 10")
+    if android_user_id(uid) != expected_android_user_id:
+        raise GooseExecutionError("current Android user does not match local executor policy")
+    home, prefix, binary = _validate_home_and_binary(goose_bin)
+    version_output = _probe(binary, ("--version",))
+    help_output = _probe(binary, ("run", "--help"))
+    if "-i" not in help_output and "--instructions" not in help_output:
+        raise GooseExecutionError("installed Goose CLI does not advertise stdin instruction support")
+    version_lines = version_output.strip().splitlines()
+    if not version_lines:
+        raise GooseExecutionError("Goose CLI did not report a version")
+    return home, prefix, binary, version_lines[0][:120], help_output
+
+
 def execute_goose(
     *,
     goose_bin: str | Path,
@@ -166,10 +188,9 @@ def execute_goose(
     kernel sandbox. Goose extensions retain the permissions of this Android
     app UID. Network access is not isolated by this adapter.
     """
-    if type(expected_android_user_id) is not int or expected_android_user_id != 10:
-        raise GooseExecutionError("Goose execution is restricted to the dedicated Android user ID 10")
-    if android_user_id(uid) != expected_android_user_id:
-        raise GooseExecutionError("current Android user does not match local executor policy")
+    home, prefix, binary, version, help_output = preflight_goose(
+        goose_bin=goose_bin, expected_android_user_id=expected_android_user_id, uid=uid
+    )
     if type(max_runtime_seconds) is not int or not 1 <= max_runtime_seconds <= 3600:
         raise GooseExecutionError("Goose runtime limit is invalid")
     if type(max_output_bytes) is not int or not 1024 <= max_output_bytes <= 10_485_760:
@@ -179,7 +200,6 @@ def execute_goose(
     if not isinstance(prompt, str) or not prompt or len(prompt.encode("utf-8")) > 20 * 1024:
         raise GooseExecutionError("Goose prompt is empty or exceeds 20 KiB")
 
-    home, prefix, binary = _validate_home_and_binary(goose_bin)
     workspace_input = Path(workspace)
     if workspace_input.is_symlink():
         raise GooseExecutionError("workspace path must not be a symbolic link")
@@ -189,14 +209,6 @@ def execute_goose(
             or workspace_info.st_uid != os.getuid() or not _inside(workspace_path, home)):
         raise GooseExecutionError("workspace must be a real user-owned directory inside private HOME")
 
-    version_output = _probe(binary, ("--version",))
-    help_output = _probe(binary, ("run", "--help"))
-    if "-i" not in help_output and "--instructions" not in help_output:
-        raise GooseExecutionError("installed Goose CLI does not advertise stdin instruction support")
-    version_lines = version_output.strip().splitlines()
-    if not version_lines:
-        raise GooseExecutionError("Goose CLI did not report a version")
-    version = version_lines[0][:120]
     command = [str(binary), "run"]
     if "--no-session" in help_output:
         command.append("--no-session")
