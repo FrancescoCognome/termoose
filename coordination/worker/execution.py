@@ -5,6 +5,7 @@ from typing import Any
 from pathlib import Path
 import os
 
+from .core import StateStore
 from .git_adapter import GitHubCliPullRequestProvider, GitTransport
 from .goose_executor import GooseExecutionError, build_task_prompt, execute_goose, preflight_goose
 from .lifecycle import OrchestrationError, check_prepared_task
@@ -15,6 +16,33 @@ from .publisher import PublicationError, publish_prepared_task
 
 class TaskExecutionError(RuntimeError):
     """TAB could not execute a task while preserving its provenance."""
+
+
+def _record_execution_state(
+    prepared: dict[str, Any],
+    *,
+    task_id: str,
+    status: str,
+    receipt: dict[str, Any] | None = None,
+    post_checks_status: str | None = None,
+) -> None:
+    claim = prepared.get("claim")
+    state_path = claim.get("state_path") if isinstance(claim, dict) else None
+    if not isinstance(state_path, str):
+        raise TaskExecutionError("prepared state path is unavailable for execution audit")
+    try:
+        store = StateStore(state_path)
+        state = store.read()
+        if not isinstance(state, dict) or state.get("task_id") != task_id:
+            raise TaskExecutionError("prepared state identity changed during Goose execution")
+        state["goose_execution_status"] = status
+        if receipt is not None:
+            state["goose_execution_receipt"] = receipt
+        if post_checks_status is not None:
+            state["goose_post_checks_status"] = post_checks_status
+        store.write(state)
+    except (OSError, ValueError) as exc:
+        raise TaskExecutionError("could not persist the local Goose execution audit state") from exc
 
 
 def execute_task_once(
@@ -98,11 +126,18 @@ def execute_task_once(
             max_turns=policy.max_goose_turns,
         )
     except GooseExecutionError as exc:
+        _record_execution_state(
+            prepared, task_id=task_id, status="uncertain"
+        )
         raise TaskExecutionError(
             "Goose execution did not complete safely; inspect the workspace manually and do not retry automatically"
         ) from exc
 
     result["goose_receipt"] = receipt.to_dict()
+    _record_execution_state(
+        prepared, task_id=task_id, status=receipt.status,
+        receipt=receipt.to_dict(),
+    )
     result["goose"] = "invoked"
     result["execution"] = receipt.status
     if receipt.exit_code != 0:
@@ -115,9 +150,17 @@ def execute_task_once(
             transport, policy=policy, task_id=task_id, task_ref=task_ref
         )
     except OrchestrationError as exc:
+        _record_execution_state(
+            prepared, task_id=task_id, status="completed",
+            receipt=receipt.to_dict(), post_checks_status="uncertain",
+        )
         raise TaskExecutionError(
             "Goose finished but post-execution checks could not be completed; do not publish"
         ) from exc
+    _record_execution_state(
+        prepared, task_id=task_id, status="completed",
+        receipt=receipt.to_dict(), post_checks_status=checked.report.status,
+    )
     result["post_execution_checks"] = {
         "status": checked.report.status,
         "report": checked.report.to_dict(),
