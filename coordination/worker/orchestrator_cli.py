@@ -12,6 +12,7 @@ from .lifecycle import OrchestrationError, check_prepared_task, claim_task, plan
 from .policy_store import PolicyLoadError, load_local_policy
 from .orchestrator import PlanningError, plan_task
 from .publication import PublicationGateError, build_publication_plan
+from .pipeline import PipelineError, run_task_once
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -31,6 +32,11 @@ def main(argv: list[str] | None = None) -> int:
     check.add_argument("task_id")
     publish_plan = sub.add_parser("publish-plan", help="validate publication readiness without creating commits or pushing")
     publish_plan.add_argument("task_id")
+    run = sub.add_parser(
+        "run",
+        help="one-shot intake, prepare, static checks and publication preflight; never runs Goose or publishes",
+    )
+    run.add_argument("task_id")
     args = parser.parse_args(argv)
 
     # A claim-only operation leaves a permanent remote reservation without
@@ -67,6 +73,10 @@ def main(argv: list[str] | None = None) -> int:
             result = prepare_task(
                 transport, policy=policy, task_id=args.task_id, task_ref=args.task_ref
             ).to_dict()
+        elif args.command == "run":
+            result = run_task_once(
+                transport, policy=policy, task_id=args.task_id, task_ref=args.task_ref
+            )
         elif args.command == "check":
             checked = check_prepared_task(
                 transport, policy=policy, task_id=args.task_id, task_ref=args.task_ref
@@ -109,10 +119,10 @@ def main(argv: list[str] | None = None) -> int:
                 checks=checked, expected_base_commit=checked.report.base_commit,
             ).to_dict()
         print(json.dumps(result, ensure_ascii=False, sort_keys=True, indent=2))
-        if args.command in {"check", "publish-plan"} and result.get("status") not in {"passed", "preflight-passed"}:
+        if args.command in {"check", "publish-plan", "run"} and result.get("status") not in {"passed", "preflight-passed"}:
             return 1
         return 0
-    except (GitAdapterError, PolicyLoadError, OrchestrationError, PublicationGateError, PlanningError, OSError) as exc:
+    except (GitAdapterError, PolicyLoadError, OrchestrationError, PublicationGateError, PlanningError, PipelineError, OSError) as exc:
         print(f"TAB ERROR: {exc}", file=sys.stderr)
         return 2
 

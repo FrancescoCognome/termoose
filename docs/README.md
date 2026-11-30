@@ -22,6 +22,7 @@ Quando due documenti si sovrappongono, prevale la responsabilità indicata qui: 
 - [TAB V1-B offline worker](../coordination/worker/README.md) — core offline, parser e state machine.
 - [TAB V1-C Git adapter](TAB_GIT_ADAPTER_V1-C.md) — fetch inbox e claim esclusivi; publisher legacy disabilitato, nessuna invocazione Goose.
 - [TAB V1-E policy e planning](../coordination/worker/ORCHESTRATOR_V1E.md) — prima tranche dell'orchestratore Git-only, con policy locale indipendente e scope non ampliabile dal task.
+- [TAB V1-Z orchestratore one-shot](TAB_ORCHESTRATOR_V1Z.md) — pipeline esplicita intake → prepare/claim → controlli statici → publication preflight; nessun runner, Goose, polling o push/PR.
 - [TAB Goose security gate](TAB_GOOSE_SECURITY_GATE.md) — isolamento OS, rischio shell e autorizzazioni richieste prima dell'esecuzione.
 - [Goose come esecutore locale su Termux](GOOSE_TERMUX_EXECUTOR_ARCHITECTURE.md) — decisione D-022, audit e accesso per capacità.
 - [TAB execution trust model](TAB_EXECUTION_TRUST_MODEL.md) — modalità Git-only, Goose manuale e Goose automatico, requisiti e roadmap dell'executor.

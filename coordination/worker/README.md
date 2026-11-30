@@ -1,4 +1,4 @@
-# TAB worker — V1-B core, V1-C Git adapter e V1-E planning, V1-F/V1-G audit reports, V1-H/V1-I workspace snapshot/diff, V1-J controlli statici trusted, V1-K prepare supervisionato, V1-L check one-shot, V1-M secret-scan redatto e V1-N publication preflight
+# TAB worker — V1-B core, V1-C Git adapter, V1-E planning, V1-F/V1-G audit reports, V1-H/V1-I workspace snapshot/diff, V1-J controlli statici trusted, V1-K prepare supervisionato, V1-L check one-shot, V1-M secret-scan redatto, V1-N publication preflight e V1-Z pipeline one-shot
 
 **Stato:** V1-B e V1-C sono componenti revisionabili; V1-E aggiunge una prima API di pianificazione con policy locale indipendente. Non è ancora un worker operativo e non va installato su Termux.
 
@@ -40,7 +40,10 @@ V1-M rende `secret-scan` obbligatorio nella policy locale: pattern provider comu
 
 V1-N aggiunge `publish-plan TASK_ID`: ripete i check, verifica report/base/scope/required checks e produce un candidato branch con hash del diff e del report. Non crea commit, non fa push e non apre PR; `publication` resta `not-authorized`.
 
+V1-Z aggiunge `orchestrator_cli run TASK_ID`: collega intake, LocalPolicy, prepare/claim, controlli statici e publication preflight in un unico comando esplicito one-shot. Il commit inbox e il digest esatti dell'intake sono vincolati fino al claim; dopo i check vengono rifetchati e confrontati prima di creare il candidato. Se intake o check falliscono, il flusso si arresta fail-closed. Il risultato mantiene `execution=not-performed`, `goose=not-invoked`, `polling=not-started` e `publication=not-authorized`. Non esegue task, non avvia Goose, non fa push e non crea PR.
+
 
 **Gate di pubblicazione:** `publish-plan` è soltanto un preflight non mutante. Il vecchio comando `git_cli publish` fallisce chiuso prima di aprire il checkout o contattare GitHub. Non usare direttamente le primitive Python di push/PR come sostituto del gate: il publisher integrato deve verificare report, plan, policy, base e diff nello stesso flusso.
 
 - Il comando `orchestrator_cli claim` claim-only è disabilitato: lasciava un task claimed senza workspace, non completabile da `prepare`. Usare `orchestrator_cli prepare` per acquisizione e materializzazione atomiche dal punto di vista del lifecycle.
+- `orchestrator_cli run TASK_ID` è il percorso integrato one-shot per intake → prepare → check → publication preflight. È un comando esplicito, non un servizio; il claim remoto è una mutazione supervisionata. Il publisher mutante resta assente.

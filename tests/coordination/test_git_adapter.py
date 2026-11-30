@@ -176,6 +176,23 @@ class GitAdapterTests(unittest.TestCase):
         self.assertEqual(refs, "")
 
 
+    def test_claim_rejects_same_content_recommit_after_planning(self):
+        transport = GitTransport(self.worker)
+        planned = transport.fetch_tasks("main")[0]
+        run("git", "commit", "--allow-empty", "-m", "same task content recommit", cwd=self.seed)
+        run("git", "push", "origin", "main", cwd=self.seed)
+
+        with self.assertRaises(ClaimNotCreatedError):
+            transport.claim(
+                "TAB-20261128-007", "main", self.worker / ".tab-state",
+                expected_task_sha256=planned.sha256,
+                expected_task_commit=planned.commit,
+            )
+
+        refs = run("git", "ls-remote", "--heads", str(self.remote),
+                   "refs/heads/tab/claims/TAB-20261128-007", cwd=self.worker)
+        self.assertEqual(refs, "")
+
     def test_claim_rejects_task_changed_after_planning(self):
         transport = GitTransport(self.worker)
         planned = transport.fetch_tasks("main")[0]

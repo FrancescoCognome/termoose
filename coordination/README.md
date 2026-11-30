@@ -3,7 +3,7 @@
 TAB coordina incarichi asincroni tra ChatGPT e Goose usando il repository Git come coda persistente, registro degli stati e canale di report.
 
 **Configurazione adottata:** autonomia `supervised`; pubblicazione tramite branch e Pull Request.  
-**Stato:** V1-A/B/C in revisione; V1-E ha una prima tranche di policy locale e planning. Nessuna integrazione Goose né deployment Termux.
+**Stato:** V1-A/B/C e le tranche Git-only successive sono in revisione stacked; V1-Z collega intake, prepare/claim, controlli statici e publication preflight one-shot. Nessuna integrazione Goose, publisher mutante né deployment Termux.
 
 ## Documenti
 
@@ -41,13 +41,13 @@ V1-B e V1-C sono codice revisionabile, non un servizio operativo. Non sono state
 
 - [Fondazione orchestratore V1-E](worker/ORCHESTRATOR_V1E.md) — policy locale immutabile, loader protetto fuori dal checkout, piano deterministico e scope AND tra policy locale e task remoto.
 - API: LocalPolicy, load_local_policy, plan_task, plan_pending_tasks, claim_task, validate_changed_paths.
-- CLI one-shot: coordination.worker.orchestrator_cli ... plan oppure claim TASK_ID; nessun runner, polling, Goose o pubblicazione orchestrata.
+- CLI one-shot: `plan`, `prepare TASK_ID`, `check TASK_ID`, `publish-plan TASK_ID` e `run TASK_ID`. Il comando claim-only è disabilitato; nessun runner, polling, Goose o pubblicazione mutante.
 - Test: inclusi nella suite tests/coordination.
 
 ## Worker V1-C (Git)
 
 - [Git adapter](worker/GIT_ADAPTER.md) — fetch e validazione inbox, claim remoto su ref univoco, push branch task e apertura PR draft tramite GitHub CLI.
-- CLI: `python -m coordination.worker.git_cli --repo /percorso/checkout list` oppure `claim TAB-YYYYMMDD-NNN`.
+- CLI: `python -m coordination.worker.git_cli --repo /percorso/checkout list` (sola lettura). Il claim diretto legacy è disabilitato; acquisizione via `orchestrator_cli prepare` o `run`.
 - Test: `python -m unittest discover -s tests/coordination -p 'test_*.py' -v`; i test Git usano repository bare locali.
 - Richiede checkout dedicato e credenziali configurate dall'utente; non installa né configura strumenti o credenziali.
 - Non esegue polling continuo, non invoca Goose e non esegue task. Nessun merge o deployment.
@@ -96,3 +96,8 @@ La CLI `orchestrator_cli check TASK_ID` ricarica task e policy, verifica digest 
 ## TAB V1-M — secret scan redatto
 
 Il check `secret-scan` è obbligatorio nella policy locale. Scansiona i file changed con regole provider e high-entropy heuristics; non espone valori segreti. È euristico e non sostituisce uno scanner completo o review umana. Specifica: `../docs/TAB_SECRET_SCAN_V1M.md`.
+
+
+## TAB V1-Z — pipeline one-shot
+
+`orchestrator_cli run TASK_ID` collega intake e report, LocalPolicy indipendente, prepare/claim legato al digest e al commit inbox, controlli statici trusted e publication preflight. È un comando esplicito: può creare un claim remoto e una workspace locale, ma non esegue il task, non invoca Goose, non avvia polling, non crea commit, non fa push e non apre PR. Il publisher mutante resta una tranche separata. Specifica: `../docs/TAB_ORCHESTRATOR_V1Z.md`.
