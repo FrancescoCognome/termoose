@@ -98,3 +98,12 @@ Sul dispositivo sono presenti due percorsi distinti:
 Per una chiamata CLI non interattiva al provider locale, usare esplicitamente `$HOME/kai-ecosystem/scripts/goose-local.sh run ...`; non sostituirla con `goose run ...` diretto. Per la sessione interattiva dell'ecosistema usare `kai`. Non confondere i due profili e non copiare la configurazione privata nel repository.
 
 La verifica del 30 novembre 2026 ha confermato che il comando diretto `goose run` senza XDG ha usato il profilo predefinito, mentre i file dei launcher puntano al profilo Kai. I valori runtime sono una fotografia di quella verifica e possono cambiare.
+
+
+### Verifica end-to-end minima (30 novembre 2026)
+
+Dopo l'avvio supervisionato del Kai Router con `KAI_CLOUD=1`, il controllo `GET http://127.0.0.1:8080/status` ha restituito `cloud: true`; il processo `scripts/router.py` risultava attivo. I backend `agenda`, `coding` e `chat` erano indicati come inattivi in quel momento.
+
+È stato poi eseguito, con autorizzazione, un singolo test non interattivo tramite `$HOME/kai-ecosystem/scripts/goose-local.sh run`, con `--no-session`, un solo turno e istruzione esplicita di non chiamare strumenti. La risposta ricevuta è stata esattamente `KAI_ROUTER_OK`.
+
+**Esito:** percorso base Goose → Kai Router → provider cloud Groq verificato per una risposta testuale senza tool call. Questo test non valida il protocollo tool-calling, lo streaming, né i backend agenda/coding/chat. Non è stato avviato un test con strumenti.
