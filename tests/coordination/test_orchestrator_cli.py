@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-from contextlib import redirect_stderr
+from contextlib import redirect_stderr, redirect_stdout
+import json
 from io import StringIO
 import unittest
 from types import SimpleNamespace
@@ -54,6 +55,40 @@ class OrchestratorCliClaimGateTests(unittest.TestCase):
         self.assertEqual(result, 2)
         self.assertIn("claim-only mode is disabled", error.getvalue())
         self.assertIn("prepare command", error.getvalue())
+
+
+    def test_run_command_dispatches_one_shot_pipeline_without_execution(self):
+        task_id = "TAB-20261130-001"
+        policy_value = object()
+        transport = SimpleNamespace()
+        expected = {
+            "task_id": task_id,
+            "status": "preflight-passed",
+            "execution": "not-performed",
+            "goose": "not-invoked",
+            "polling": "not-started",
+            "publication": "not-authorized",
+        }
+        output = StringIO()
+        with (
+            patch("coordination.worker.orchestrator_cli.load_local_policy", return_value=policy_value),
+            patch("coordination.worker.orchestrator_cli.GitTransport", return_value=transport),
+            patch("coordination.worker.orchestrator_cli.run_task_once", return_value=expected) as run_pipeline,
+            redirect_stdout(output),
+        ):
+            result = main([
+                "--repo", "/unused/repo",
+                "--policy", "/unused/policy.json",
+                "run", task_id,
+            ])
+
+        self.assertEqual(result, 0)
+        run_pipeline.assert_called_once_with(
+            transport, policy=policy_value, task_id=task_id, task_ref="main"
+        )
+        self.assertEqual(json.loads(output.getvalue()), expected)
+        self.assertEqual(expected["goose"], "not-invoked")
+        self.assertEqual(expected["publication"], "not-authorized")
 
 
 if __name__ == "__main__":
