@@ -92,6 +92,17 @@ class RouterHTTPIntegrationTests(unittest.TestCase):
                 "POST",
                 "/v1/chat/completions",
                 body=request_body,
+                headers={"Content-Type": "application/json"},
+            )
+            unauthorized_chat = connection.getresponse()
+            self.assertEqual(unauthorized_chat.status, 401)
+            unauthorized_chat.read()
+            self.assertEqual(requests, [])
+
+            connection.request(
+                "POST",
+                "/v1/chat/completions",
+                body=request_body,
                 headers={
                     "Content-Type": "application/json",
                     "Authorization": f"Bearer {router_token}",
@@ -109,6 +120,28 @@ class RouterHTTPIntegrationTests(unittest.TestCase):
             health = connection.getresponse()
             self.assertEqual(health.status, 200)
             self.assertEqual(json.loads(health.read()), {"status": "ok"})
+        finally:
+            connection.close()
+            app.shutdown()
+            thread.join(timeout=5)
+            self.assertFalse(thread.is_alive())
+
+
+    def test_api_fails_closed_when_token_provider_is_unavailable(self) -> None:
+        app = build_application(RouterRuntimeConfig(port=0), opener=lambda *_args, **_kwargs: None)
+        thread = threading.Thread(target=app.serve_forever, daemon=True)
+        thread.start()
+        connection = http.client.HTTPConnection("127.0.0.1", app.server.server_address[1], timeout=5)
+        try:
+            connection.request("GET", "/v1/models", headers={"Authorization": "Bearer any-token"})
+            response = connection.getresponse()
+            self.assertEqual(response.status, 503)
+            payload = json.loads(response.read())
+            self.assertEqual(payload["error"]["code"], "AUTH_UNAVAILABLE")
+
+            connection.request("GET", "/status")
+            health = connection.getresponse()
+            self.assertEqual(health.status, 200)
         finally:
             connection.close()
             app.shutdown()
