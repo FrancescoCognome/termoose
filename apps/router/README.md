@@ -8,7 +8,7 @@
 |---|---|
 | `application.py` | Composizione esplicita di server, dispatcher, provider e supervisor; costruisce ma non avvia |
 | `http.py` | API Chat Completions, /status, /v1/models, parsing e limiti HTTP |
-| `dispatcher.py` | Orchestrazione request-level, routing, prompt e fallback |
+| `dispatcher.py` | Orchestrazione request-level, routing, prompt e fallback; chiamate cloud serializzate nel singolo processo |
 | `routing.py` | Planner puro per route agentiche, cloud, utility, sticky e classifier |
 | `classifier.py` | Client d1 systemone, endpoint loopback e validazione confidence |
 | `providers.py` | Trasporti OpenAI-compatible locali/Groq, TPM budget e retry 429 |
@@ -46,6 +46,7 @@ Queste esclusioni sono intenzionali: non si dichiara copertura completa dei proc
 - **Sicurezza shell:** il rilevamento distruttivo è euristico, non è un parser completo né una sandbox.
 - **Streaming:** lo stream SSE è bufferizzato fino a 8 MiB prima di essere rilasciato; questo protegge l'ispezione dei tool call ma aumenta il time-to-first-token.
 - **Groq:** TPM budget 8.000 e retry 429 sono approssimazioni configurabili; non sono stati verificati con un account live.
+- **Concorrenza cloud:** il dispatcher serializza le richieste cloud una alla volta nel singolo processo, coerentemente con il prompt dell'agente principale. Non coordina istanze router distinte e non limita la coda HTTP in attesa.
 - **Logging:** l'access log HTTP è disabilitato, ma retention e redazione dei log del provider/processi devono essere configurate prima del deploy.
 - **Goose:** il provider attivo dichiara OpenAI Chat Completions ma non specifica `supports_streaming`; il comportamento effettivo della versione installata va verificato.
 - **Readiness e conflitti:** i test del supervisor usano processi sintetici; non provano il comportamento con llama.cpp o con processi già presenti sul dispositivo.
