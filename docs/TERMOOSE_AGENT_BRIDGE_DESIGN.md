@@ -1,12 +1,12 @@
 # Termoose Agent Bridge (TAB) — design v1
 
-**Stato:** specifica V1-A e tranche Git-only V1-B–V1-N in branch stacked di revisione; V1-O disabilita il publisher legacy non integrato. Nessuna invocazione Goose né deployment. V1-N è soltanto un preflight non mutante; non esiste un publisher operativo.  
+**Stato:** specifica V1-A e tranche Git-only V1-B–V1-N/V1-Z in branch stacked di revisione; V1-O disabilita il publisher legacy non integrato. V1-Z compone intake, prepare/claim, controlli statici e publication preflight one-shot. Nessuna invocazione Goose né deployment. V1-N/V1-Z restano non mutanti; non esiste un publisher operativo.  
 **Configurazione utente:** autonomia `supervised`; pubblicazione `pr`.  
 **Ambito:** coordinamento asincrono ChatGPT ↔ Goose attraverso il repository Git.
 
 ## 1. Obiettivo
 
-TAB è progettato per rendere il repository Termoose un canale persistente e revisionabile per coordinare incarichi e risultati. L'obiettivo futuro è assegnare lavoro a Goose su Termux; l'implementazione attuale resta Git-only e non esecutiva: il worker valida, applica policy, acquisisce claim, prepara workspace, esegue soltanto controlli statici trusted e produce publication preflight. Goose non è invocato e non esiste un publisher attivo. Il repository è il protocollo condiviso, non un message broker né un'autorità di sicurezza.
+TAB è progettato per rendere il repository Termoose un canale persistente e revisionabile per coordinare incarichi e risultati. L'obiettivo futuro è assegnare lavoro a Goose su Termux; l'implementazione attuale resta Git-only e non esecutiva: il worker valida, applica policy, acquisisce claim, prepara workspace, esegue soltanto controlli statici trusted e produce publication preflight. V1-Z compone queste fasi in un comando one-shot e vincola il claim al commit e al digest esatti dell'intake. Goose non è invocato e non esiste un publisher attivo. Il repository è il protocollo condiviso, non un message broker né un'autorità di sicurezza.
 
 La prima versione non richiede database, broker, server aggiuntivi o un servizio cloud proprietario.
 
@@ -29,7 +29,7 @@ Goose e TermSearch mantengono repository e lifecycle indipendenti. TAB è codice
 4. Il worker crea una workspace snapshot non esecutiva a partire dal commit verificato.
 5. **Passo futuro bloccato:** Goose non viene invocato e nessun codice del task viene eseguito finché non è disponibile un confine OS verificato e un'autorizzazione separata.
 6. Il worker esegue soltanto i controlli statici built-in, verifica integrità/scope/segreti e registra un report.
-7. V1-N produce un publication preflight non mutante. Il publisher legacy è disabilitato; nessun branch push o PR viene creato dal worker.
+7. V1-N produce un publication preflight non mutante. V1-Z collega le fasi precedenti in un singolo comando one-shot e rifà il fetch dell'inbox prima di produrre il candidato. Il publisher legacy è disabilitato; nessun branch push o PR viene creato dal worker.
 8. ChatGPT esamina report, CI, diff e rischi. Qualsiasi futura pubblicazione sarà draft; merge e deployment restano decisioni separate.
 
 Il worker non deve considerare la presenza di un file in inbox come autorizzazione ad eseguire comandi arbitrari.
@@ -120,7 +120,7 @@ TAB fornisce asincronia via Git, non un canale push verso una sessione ChatGPT g
 
 1. **V1-A — specifica e contratti:** protocollo, schema e policy.
 2. **V1-B–V1-C — worker offline e trasporto Git:** parsing, state machine, fetch inbox e claim esclusivo; nessuna esecuzione Goose.
-3. **V1-E–V1-N — orchestrazione Git-only:** policy locale, audit report, workspace snapshot, controlli statici, secret scan e publication preflight non mutante.
+3. **V1-E–V1-N/V1-Z — orchestrazione Git-only:** policy locale, audit report, workspace snapshot, controlli statici, secret scan, claim legato a commit/digest e pipeline one-shot fino al publication preflight non mutante.
 4. **V1-O — hardening publisher:** disabilitazione del percorso legacy che poteva bypassare il preflight; nessun publisher operativo attivo.
 5. **Executor evaluation:** confronto non mutativo di confini OS Android/Linux/remoti; eventuale executor remoto richiede revisione esplicita di D-022.
 6. **Goose adapter:** solo dopo gate OS verificato, profilo separato, fixture avversariali, timeout hard, process cleanup e autorizzazione distinta.
@@ -137,7 +137,8 @@ Ogni fase richiede PR, CI, review e aggiornamento della documentazione. Il compl
 - [ ] Schema validato automaticamente in CI.
 - [x] Core offline V1-B implementato: parser/validator, state machine, lock, persistenza atomica e test sintetici.
 - [x] Git adapter V1-C implementato per fetch/validate inbox e claim remoto; primitive push/PR esistono ma il publisher CLI è disabilitato finché non è integrato con V1-N.
-- [x] V1-N publication preflight non mutante; publisher effettivo non disponibile (V1-O blocca il bypass legacy).
+- [x] V1-N publication preflight non mutante; V1-Z pipeline one-shot fino al preflight, con execution/Goose/polling/publication ancora disabilitati.
+- [ ] Publisher effettivo non disponibile (V1-O blocca il bypass legacy).
 - [ ] Publisher draft integrato e polling continuo restano da completare.
 - [ ] Goose adapter V1-D e deployment rehearsal V1-E restano gate separati.
 - [ ] Compatibilità Goose/Termux verificata separatamente.
