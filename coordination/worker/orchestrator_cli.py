@@ -7,12 +7,13 @@ import json
 import sys
 from pathlib import Path
 
-from .git_adapter import GitAdapterError, GitTransport
+from .git_adapter import GitAdapterError, GitHubCliPullRequestProvider, GitTransport
 from .lifecycle import OrchestrationError, check_prepared_task, claim_task, plan_pending_tasks, prepare_task
 from .policy_store import PolicyLoadError, load_local_policy
 from .orchestrator import PlanningError, plan_task
 from .publication import PublicationGateError, build_publication_plan
 from .pipeline import PipelineError, run_task_once
+from .publisher import PublicationError, publish_prepared_task
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -37,6 +38,8 @@ def main(argv: list[str] | None = None) -> int:
         help="one-shot intake, prepare, static checks and publication preflight; never runs Goose or publishes",
     )
     run.add_argument("task_id")
+    publish = sub.add_parser("publish", help="explicitly publish a checked task as one snapshot commit and one draft PR")
+    publish.add_argument("task_id")
     args = parser.parse_args(argv)
 
     # A claim-only operation leaves a permanent remote reservation without
@@ -76,6 +79,12 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == "run":
             result = run_task_once(
                 transport, policy=policy, task_id=args.task_id, task_ref=args.task_ref
+            )
+        elif args.command == "publish":
+            result = publish_prepared_task(
+                transport, policy=policy, policy_path=args.policy,
+                task_id=args.task_id, task_ref=args.task_ref,
+                pr_provider=GitHubCliPullRequestProvider(args.repo),
             )
         elif args.command == "check":
             checked = check_prepared_task(
@@ -121,8 +130,10 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(result, ensure_ascii=False, sort_keys=True, indent=2))
         if args.command in {"check", "publish-plan", "run"} and result.get("status") not in {"passed", "preflight-passed"}:
             return 1
+        if args.command == "publish" and result.get("status") != "published":
+            return 1
         return 0
-    except (GitAdapterError, PolicyLoadError, OrchestrationError, PublicationGateError, PlanningError, PipelineError, OSError) as exc:
+    except (GitAdapterError, PolicyLoadError, OrchestrationError, PublicationGateError, PlanningError, PipelineError, PublicationError, OSError) as exc:
         print(f"TAB ERROR: {exc}", file=sys.stderr)
         return 2
 

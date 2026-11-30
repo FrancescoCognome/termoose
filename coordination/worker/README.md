@@ -1,6 +1,6 @@
-# TAB worker — V1-B core, V1-C Git adapter, V1-E planning, V1-F/V1-G audit reports, V1-H/V1-I workspace snapshot/diff, V1-J controlli statici trusted, V1-K prepare supervisionato, V1-L check one-shot, V1-M secret-scan redatto, V1-N publication preflight e V1-Z pipeline one-shot
+# TAB worker — V1-B core, V1-C Git adapter, V1-E planning, V1-F/V1-G audit reports, V1-H/V1-I workspace snapshot/diff, V1-J controlli statici trusted, V1-K prepare supervisionato, V1-L check one-shot, V1-M secret-scan redatto, V1-N publication preflight, V1-Z pipeline one-shot e V1-Y publisher supervisionato
 
-**Stato:** V1-B e V1-C sono componenti revisionabili; V1-E aggiunge una prima API di pianificazione con policy locale indipendente. Non è ancora un worker operativo e non va installato su Termux.
+**Stato:** V1-B–V1-Z e V1-Y sono componenti revisionabili. Il publisher V1-Y è one-shot, branch/PR draft-only e disabilitato per default dalla LocalPolicy (`allow_publication=false`). Non invoca Goose e non esegue codice task. Nessun deployment Termux.
 
 ## Componenti
 
@@ -47,3 +47,20 @@ V1-Z aggiunge `orchestrator_cli run TASK_ID`: collega intake, LocalPolicy, prepa
 
 - Il comando `orchestrator_cli claim` claim-only è disabilitato: lasciava un task claimed senza workspace, non completabile da `prepare`. Usare `orchestrator_cli prepare` per acquisizione e materializzazione atomiche dal punto di vista del lifecycle.
 - `orchestrator_cli run TASK_ID` è il percorso integrato one-shot per intake → prepare → check → publication preflight. È un comando esplicito, non un servizio; il claim remoto è una mutazione supervisionata. Il publisher mutante resta assente.
+
+## V1-Y — publisher one-shot supervisionato
+
+Il comando esplicito `orchestrator_cli publish TASK_ID` è separato da `run` e richiede `allow_publication: true` nella LocalPolicy locale esterna al checkout. Il default del loader è `false`; task, prompt e file remoti non possono modificare questo valore.
+
+Prima di qualsiasi mutazione remota il publisher ricarica la policy, rifà i controlli statici trusted, verifica task commit/digest, report, plan, base SHA, manifest, diff, scope e secret scan. Costruisce un singolo commit snapshot con parent esattamente uguale alla base approvata; non usa commit intermedi. Pubblica il branch soltanto se il ref remoto è assente, tramite empty lease create-if-absent, e verifica il read-back SHA. Quindi crea una sola PR draft e verifica URL, stato open/draft, base e head tramite GitHub CLI.
+
+- Se il branch esiste già, se il push/PR ha esito incerto o se il read-back non coincide, il flusso si ferma: nessun retry/takeover automatico.
+- Il report di pubblicazione è locale, append-only e minimizzato sotto `.git/tab-publications`.
+- Nessun merge, auto-merge, force update, push a `main`, polling, scheduler, task-code execution, Goose o modifica runtime.
+- La scansione segreti resta euristica e non è una garanzia completa.
+
+Esempio (il comando muta il remote solo se la policy locale è stata abilitata consapevolmente):
+
+    python -m coordination.worker.orchestrator_cli --repo /percorso/checkout --policy /percorso/privato/tab-policy.json publish TAB-YYYYMMDD-NNN
+
+`run` continua a fermarsi al publication preflight non mutante. `publish` è una seconda invocazione esplicita e non equivale ad autorizzare Goose.
