@@ -61,7 +61,7 @@ I quattro wrapper acquisiti (`goose-local.sh`, `goose-hybrid.sh`, `goose-delegat
 ```sh
 AUTH_FILE="$HOME/.config/kai-router/auth.env"
 if [[ ! -r "$AUTH_FILE" ]]; then
-  printf '%s\\n' "Credenziale Kai Router assente: $AUTH_FILE" >&2
+  printf '%s\n' "Credenziale Kai Router assente: $AUTH_FILE" >&2
   exit 1
 fi
 # Il file deve contenere soltanto l'assegnazione/export della credenziale.
@@ -69,7 +69,7 @@ set -a
 . "$AUTH_FILE"
 set +a
 if [[ -z "${KAI_ROUTER_KEY:-}" ]]; then
-  printf '%s\\n' "KAI_ROUTER_KEY non definita" >&2
+  printf '%s\n' "KAI_ROUTER_KEY non definita" >&2
   exit 1
 fi
 ```
