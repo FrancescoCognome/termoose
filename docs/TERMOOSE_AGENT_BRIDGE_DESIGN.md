@@ -1,6 +1,6 @@
 # Termoose Agent Bridge (TAB) — design v1
 
-**Stato:** specifica V1-A e tranche Git-only V1-B–V1-N/V1-Z e V1-Y in branch stacked di revisione. V1-Z compone intake, prepare/claim, controlli statici e publication preflight one-shot. V1-Y aggiunge un publisher esplicito branch/PR draft-only, disabilitato per default dalla LocalPolicy. Nessuna invocazione Goose né deployment.  
+**Stato:** specifica V1-A e tranche Git-only V1-B–V1-N/V1-Z, V1-Y e V1-AA in branch stacked di revisione. V1-Z compone intake/claim/check; V1-Y aggiunge publisher draft-only; V1-AA aggiunge executor Goose one-shot disabilitato per default e vincolato all'Android user 10. Nessun deployment o task reale.  
 **Configurazione utente:** autonomia `supervised`; pubblicazione `pr`.  
 **Ambito:** coordinamento asincrono ChatGPT ↔ Goose attraverso il repository Git.
 
@@ -16,7 +16,7 @@ La prima versione non richiede database, broker, server aggiuntivi o un servizio
 |---|---|---|
 | ChatGPT | Preparare task circoscritti, leggere report, rivedere diff/PR e aggiornare la documentazione | Eseguire o autorizzare implicitamente operazioni sul dispositivo |
 | TAB worker | Attuale: intake Git one-shot, validazione, policy, claim, workspace, controlli statici, preflight e publisher draft supervisionato. Futuro: adapter Goose dopo gate | Attuale: non invoca Goose né esegue codice task; pubblica solo con comando esplicito e allow_publication locale; sempre: non modifica policy, non legge segreti non necessari, non fa merge/deployment |
-| Goose CLI | Futuro esecutore per task autorizzati, solo dopo gate OS verificato | Attualmente non è collegato a TAB; non può cambiare policy, ampliare scope o accedere a credenziali/dati personali fuori autorizzazione |
+| Goose CLI | Esecutore one-shot tramite V1-AA nel profilo Android secondario dedicato, dopo attivazione locale e verifica runtime | Nessuna esecuzione per default; non può cambiare policy, ampliare scope o ricevere credenziali personali; conserva i permessi del proprio UID nel profilo 10 |
 | Git remote | Conservare task, stati, report e branch/PR | Sostituire i controlli locali o garantire l'esecuzione continua |
 
 Goose e TermSearch mantengono repository e lifecycle indipendenti. TAB è codice/integrazione proprietaria Termoose e non incorpora il sorgente upstream.
@@ -145,3 +145,16 @@ Ogni fase richiede PR, CI, review e aggiornamento della documentazione. Il compl
 - [ ] Polling/scheduler opt-in, default disabilitato, restano da completare.
 - [ ] Goose adapter V1-D e deployment rehearsal V1-E restano gate separati.
 - [ ] Compatibilità Goose/Termux verificata separatamente.
+
+
+## Addendum V1-AA / D-024 — Goose nel profilo Android secondario
+
+La PR #74 introduce l'adapter Goose one-shot e il comando `orchestrator_cli execute`. La decisione D-024 sceglie l'utente Android secondario `termoose` (ID 10) come confine esterno. Il profilo principale conserva Kai e i servizi esistenti; non si aggiungono FluxLinux, PRoot, Debian o container.
+
+L'adapter richiede `allow_goose_execution: true` e `expected_android_user_id: 10` nella LocalPolicy privata esterna al checkout. Timeout, limite output, limite turni e controlli post-esecuzione sono applicati localmente; il processo Goose non viene eseguito tramite shell e non riceve un TTY. La pubblicazione resta separata e richiede `allow_publication: true` oltre al flag CLI `--publish`.
+
+**Limiti:** Android multi-user è il confine tra profili; Goose conserva tutti i permessi del proprio UID Termux dentro il profilo 10 e l'accesso alla rete. Prompt, cwd e scope non sono sandbox. Eventuali token/API key nel HOME del profilo 10 sono leggibili da Goose e dai processi figli: non configurare credenziali GitHub write né abilitare la pubblicazione finché questo rischio non è stato accettato o sostituito da un credential broker separato. Nessun polling, retry automatico, merge o deployment.
+
+L'adapter è in revisione; nessuna installazione Termux/Goose nel profilo 10, invocazione reale o prova cross-user è stata eseguita da questa PR. Prima dell'attivazione servono intervento autorizzato sul dispositivo, verifica UID/HOME, assenza di Shevery/ADB/rish e task sintetico.
+
+Dettagli: [TAB_GOOSE_SECONDARY_USER_EXECUTOR.md](TAB_GOOSE_SECONDARY_USER_EXECUTOR.md).
