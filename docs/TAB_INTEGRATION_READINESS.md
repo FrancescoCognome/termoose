@@ -781,8 +781,8 @@ Dettagli operativi: [TAB_GOOSE_SECONDARY_USER_EXECUTOR.md](TAB_GOOSE_SECONDARY_U
 
 ### Refresh verifica V1-AA — 30 novembre 2026
 
-- Head finale PR #74: `649c839325944eb776a5fe51efb1017f3ae12607`; base esatta V1-Y: `1aaee4ea2f2e78a26b2febf21bd68f918eb01e28`; compare: 41 commit ahead, 0 behind.
-- GitHub Actions run [#608](https://github.com/FrancescoCognome/termoose/actions/runs/46408469496) completata con successo sulla head esatta: repository validator, router regression e TAB worker tests tutti verdi.
+- Head corrente PR #74: `bd215f83ab26f88adabfd31e14b18317e4ba3b28`; base esatta V1-Y: `1aaee4ea2f2e78a26b2febf21bd68f918eb01e28`. La head di codice `649c839325944eb776a5fe51efb1017f3ae12607` verificata dalla run #608 è il parent immediato; l'unico commit successivo `bd215f8` aggiorna questa readiness note.
+- GitHub Actions run [#608](https://github.com/FrancescoCognome/termoose/actions/runs/46408469496) completata con successo sulla head di codice `649c839`: repository validator, router regression e TAB worker tests tutti verdi. Nessun codice eseguibile è cambiato dopo questa verifica.
 - La prima run #563 aveva una sola asserzione errata sul receipt; corretta. Run #570/#569 verdi su head intermedia; #608 è la verifica finale dopo il gate di stato Goose e il preflight prima del claim.
 - PR #74 resta draft, non approvata e non mergeata. PR temporanee #75–#80 usate solo per CI sono state chiuse senza merge.
 - Nessun test locale o runtime Android è dichiarato. Nessuna installazione Termux/Goose, invocazione reale, task remoto o modifica al dispositivo.
