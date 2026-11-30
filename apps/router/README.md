@@ -7,7 +7,7 @@
 | Modulo | Responsabilità |
 |---|---|
 | `application.py` | Composizione esplicita di server, dispatcher, provider e supervisor; costruisce ma non avvia |
-| `http.py` | API Chat Completions, /status, /v1/models, parsing e limiti HTTP |
+| `http.py` | API Chat Completions, /status, /v1/models, Bearer auth, parsing e limiti HTTP |
 | `dispatcher.py` | Orchestrazione request-level, routing, prompt e fallback; chiamate cloud serializzate nel singolo processo |
 | `routing.py` | Planner puro per route agentiche, cloud, utility, sticky e classifier |
 | `classifier.py` | Client d1 systemone, endpoint loopback e validazione confidence |
@@ -40,7 +40,7 @@ Queste esclusioni sono intenzionali: non si dichiara copertura completa dei proc
 ## Confini e limitazioni
 
 - **Nessun deploy:** il router mantenuto non è collegato ai processi attivi del telefono e non sostituisce il router live.
-- **Bind:** loopback soltanto; non è implementata autenticazione locale. Non esporre l'endpoint su interfacce remote.
+- **Bind e autenticazione:** loopback soltanto. `GET /v1/models` e `POST /v1/chat/completions` richiedono `Authorization: Bearer <token>`; il confronto usa `hmac.compare_digest`. Il token arriva da `router_auth_token_provider` iniettato da `build_application()`: non esiste un token predefinito né viene letto/salvato dal repository. Provider assente, vuoto o in errore produce `503 AUTH_UNAVAILABLE`; credenziale assente o errata produce `401`. `GET /status` resta pubblico per health check. Il gate protegge da chiamanti locali senza token, non da processi con lo stesso UID che possono leggere il segreto o la memoria del router.
 - **Processi:** il supervisor termina solo i processi creati da lui e conosciuti tramite ProcessSpec. Se un altro backend noto è attivo ma non posseduto, rifiuta l'avvio; non uccide processi preesistenti.
 - **Approvazioni:** il registro è in memoria e monouso, ma il token non è ancora trasportato attraverso un flusso di conferma Goose fidato.
 - **Sicurezza shell:** il rilevamento distruttivo è euristico, non è un parser completo né una sandbox.
