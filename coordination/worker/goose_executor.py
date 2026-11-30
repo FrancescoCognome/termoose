@@ -154,8 +154,8 @@ def execute_goose(
     kernel sandbox. Goose extensions retain the permissions of this Android
     app UID. Network access is not isolated by this adapter.
     """
-    if type(expected_android_user_id) is not int or not 0 <= expected_android_user_id <= 100:
-        raise GooseExecutionError("expected Android user ID is invalid")
+    if type(expected_android_user_id) is not int or expected_android_user_id != 10:
+        raise GooseExecutionError("Goose execution is restricted to the dedicated Android user ID 10")
     if android_user_id(uid) != expected_android_user_id:
         raise GooseExecutionError("current Android user does not match local executor policy")
     if type(max_runtime_seconds) is not int or not 1 <= max_runtime_seconds <= 3600:
@@ -168,7 +168,10 @@ def execute_goose(
         raise GooseExecutionError("Goose prompt is empty or exceeds 20 KiB")
 
     home, prefix, binary = _validate_home_and_binary(goose_bin)
-    workspace_path = Path(workspace).resolve(strict=True)
+    workspace_input = Path(workspace)
+    if workspace_input.is_symlink():
+        raise GooseExecutionError("workspace path must not be a symbolic link")
+    workspace_path = workspace_input.resolve(strict=True)
     workspace_info = workspace_path.lstat()
     if (not stat.S_ISDIR(workspace_info.st_mode) or stat.S_ISLNK(workspace_info.st_mode)
             or workspace_info.st_uid != os.getuid() or not _inside(workspace_path, home)):
