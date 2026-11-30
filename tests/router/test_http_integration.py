@@ -98,6 +98,10 @@ class RouterHTTPIntegrationTests(unittest.TestCase):
             self.assertEqual(unauthorized_chat.status, 401)
             unauthorized_chat.read()
             self.assertEqual(requests, [])
+            connection.close()
+            connection = http.client.HTTPConnection(
+                "127.0.0.1", app.server.server_address[1], timeout=5
+            )
 
             connection.request(
                 "POST",
