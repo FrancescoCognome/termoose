@@ -42,6 +42,9 @@ class LocalPolicy:
     max_output_bytes: int = 1_048_576
     allowed_base_refs: tuple[str, ...] = ("main",)
     allow_publication: bool = False
+    allow_goose_execution: bool = False
+    expected_android_user_id: int | None = None
+    max_goose_turns: int = 8
 
     def __post_init__(self) -> None:
         if not isinstance(self.policy_id, str) or not _POLICY_ID_RE.fullmatch(self.policy_id):
@@ -78,6 +81,15 @@ class LocalPolicy:
             raise ValueError("allowed_base_refs contains duplicates")
         if type(self.allow_publication) is not bool:
             raise ValueError("allow_publication must be a boolean")
+        if type(self.allow_goose_execution) is not bool:
+            raise ValueError("allow_goose_execution must be a boolean")
+        if self.expected_android_user_id is not None and (
+            type(self.expected_android_user_id) is not int
+            or not 0 <= self.expected_android_user_id <= 100
+        ):
+            raise ValueError("expected_android_user_id must be an integer in 0..100 or null")
+        if type(self.max_goose_turns) is not int or not 1 <= self.max_goose_turns <= 50:
+            raise ValueError("max_goose_turns must be an integer in 1..50")
 
 
 def path_is_allowed(path: str, *, policy: LocalPolicy, task_include: tuple[str, ...],
