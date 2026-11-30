@@ -87,7 +87,7 @@ class LocalPolicy:
             type(self.expected_android_user_id) is not int
             or self.expected_android_user_id != 10
         ):
-            raise ValueError("expected_android_user_id must be an integer in 0..100 or null")
+            raise ValueError("expected_android_user_id must be 10 or null")
         if type(self.max_goose_turns) is not int or not 1 <= self.max_goose_turns <= 50:
             raise ValueError("max_goose_turns must be an integer in 1..50")
 
