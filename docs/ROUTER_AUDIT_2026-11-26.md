@@ -176,7 +176,7 @@ La configurazione non include ancora comandi/percorsi reali per Termux e non leg
 Questo test copre il wiring HTTP → dispatcher → classifier → backend client → guardia risposta, ma non il comportamento di llama-server, d1 o Groq reali.
 
 
-## 19. Stato del router mantenuto — riconciliazione del 27 novembre 2026
+## 19. Stato del router mantenuto — riconciliazione del 30 novembre 2026
 
 Le sezioni 7–10 descrivono le fasi in cui i moduli furono introdotti separatamente. Alcune frasi sul mancato collegamento sono state superate dalle successive modifiche del repository e non descrivono più lo stato del branch `main` al 27-11. Il confronto del codice mantenuto mostra:
 
@@ -187,7 +187,7 @@ Le sezioni 7–10 descrivono le fasi in cui i moduli furono introdotti separatam
 | Body HTTP senza limite | **Corretto nel boundary mantenuto** | `make_handler()` usa `read_json_body()`, Content-Length obbligatorio e cap configurabile (default 1 MiB); la validazione request è collegata al POST. |
 | Conferma non vincolata al comando | **Blocco presente, approvazione non integrata** | Le risposte pericolose vengono rimosse/bloccate; il percorso HTTP non implementa un flusso di conferma utente collegato a una challenge esatta. Non dichiarare attiva l'autorizzazione. |
 | Autenticazione locale assente | **Aperto** | Il server è vincolato a loopback, ma non verifica un token per le richieste entranti. Loopback non equivale ad autenticazione tra processi locali. |
-| Concorrenza cloud non serializzata | **Aperto / da specificare** | Il dispatcher serializza il percorso locale con `_local_lock`; non applica un semaforo equivalente alle richieste cloud. Il prompt che chiede esecuzione sequenziale non è un vincolo runtime. |
+| Concorrenza cloud non serializzata | **Corretta nel dispatcher (30-11)** | PR #83 aggiunge `_cloud_lock` e serializza le richieste cloud all'interno della singola istanza del processo. `test_cloud_dispatch_is_serialized` verifica che due chiamate non entrino contemporaneamente. Non coordina istanze router distinte e non limita la coda HTTP in attesa; CI #626 superata sull'head della PR. |
 | Lifecycle fragile con `pkill` e `shell=True` | **Mitigato nel supervisor mantenuto** | `ProcessSupervisor` usa argv e possiede i soli processi avviati da esso; rifiuta backend noti non gestiti già sani. Le ProcessSpec specifiche Termux sono ancora parziali e il supervisor è opzionale. |
 | Log con testo e reasoning | **Parzialmente mitigato, audit residuo** | L'access log HTTP standard è disabilitato e gli errori interni sono sanitizzati. Questo non certifica che ogni provider, backend o processo esterno abbia log minimizzati. |
 | PII pre-egress assente | **Aperto / non integrato** | Nessuno stage PII è collegato al dispatcher o al provider cloud. Il gate fail-closed pre-egress resta bloccante prima dell'uso cloud con dati personali. |
@@ -197,8 +197,13 @@ Le sezioni 7–10 descrivono le fasi in cui i moduli furono introdotti separatam
 - `apps/router/http.py`: validazione della request, cap body/response, guardia JSON e guardia SSE prima del rilascio della risposta.
 - `apps/router/sse.py` e `apps/router/responses.py`: blocco dei tool call distruttivi nelle risposte stream e non-stream.
 - `apps/router/policy.py`: allowlist fail-closed per le definizioni tool.
-- `apps/router/dispatcher.py`: lock sul percorso locale; nessun lock/semaforo cloud equivalente.
+- `apps/router/dispatcher.py`: `_local_lock` serializza il lifecycle/dispatch locale; `_cloud_lock` serializza il dispatch cloud nella singola istanza (PR #83, CI #626). Nessun coordinamento fra processi router distinti né limite alla coda HTTP.
 - `apps/router/processes.py`: supervisor per processi posseduti, senza comandi shell.
 - `apps/router/application.py`: composition root e bind loopback; nessuna autenticazione HTTP entrante e nessuna integrazione PII.
 
 Questa riconciliazione è una lettura statica del branch mantenuto e dei test versionati. Non è una nuova esecuzione della suite, un test con provider reali, una verifica Goose/Termux o una prova di deployment. I test HTTP/SSE citati sono test offline presenti nel repository.
+
+
+### Aggiornamento successivo — 30 novembre 2026
+
+La PR #83 (`fix(router): serialize cloud delegation`) è stata unita a `main` con squash merge `00397b1489cbdf01ef73278e57ce1360cb357f50`. La run GitHub Actions #626 è terminata con esito `success` sull'head `8e58ae92889a6f264392d93bc5b237f21f9e9410`. La serializzazione è un vincolo runtime in-process, non un coordinatore distribuito: più istanze del router possono ancora inviare richieste cloud in parallelo e il server HTTP non applica un limite alla coda di richieste in attesa.
