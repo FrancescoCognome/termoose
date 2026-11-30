@@ -610,3 +610,51 @@ La classificazione riduce residui locali e recovery manuale, ma non risolve clai
 V1-X introduce un lock unico `.git/tab-worker.lock` per `fetch_tasks()`, `fetch_commit()` e `claim()`. Il claim chiama la variante interna non-locking di `fetch_tasks()` mentre detiene già il lock. Lock contention causa un errore fail-closed prima di iniziare la fetch o il claim; un vecchio lock nel path precedente viene rilevato dal claim e richiede recovery manuale. Test dedicati verificano che entrambe le fetch rispettino il lock e che il claim non crei un ref quando il lock è occupato.
 
 Il lock coordina solo le operazioni TAB che lo rispettano nello stesso checkout; non protegge da comandi Git esterni che modificano FETCH_HEAD senza usare il lock. Il checkout deve quindi restare dedicato al worker. Nessun polling, Goose o task execution.
+
+
+---
+
+## Verification refresh and V1-Z implementation — 30 November 2026
+
+This addendum supersedes earlier snapshot statements about the current GitHub PR/CI state. Historical device inventories and audit evidence retain their original dates and scope.
+
+### Repository and stacked PR chain
+
+- Default branch `main` was observed at `7e1d943e70db5f8a948bf1f842e3f36ced5fba20`.
+- PRs #43–#46 are still open, draft and not merged. No review submissions or inline review threads were returned for these four PRs.
+- Exact head CI was re-queried for each PR:
+  - #43 `d3c61d8436c831419bf224300277afd4e24918c9` — run `46187220846`, completed/success.
+  - #44 `579a7e3cd1ad574e6b629759ebcf0c4d506ee56d` — run `46190966370`, completed/success.
+  - #45 `27bf9c0afaebc1245d6dfc7c985940e3075591c6` — run `46191305468`, completed/success.
+  - #46 `4039d625649e29c84085ff292daed032ca07c4a7` — run `46196591835`, completed/success.
+- GitHub compare reports the stacked links as non-diverged: #43 is 26 commits ahead of `main`/0 behind; #44 is 19 ahead of #43/0 behind; #45 is 35 ahead of #44/0 behind; #46 is 59 ahead of #45/0 behind. The compare base SHAs match the preceding PR heads. These counts do not constitute approval or merge authorization.
+- PR #70 remains open/draft/non-merged at `c3dcdb38757dbd7ebcb37279a5d4e29db61c5f91`; run `46288240921` completed/success on that exact SHA.
+- PR #71 remains open/draft/non-merged at `c71dac3dc65f57e4be0ddedb46b4a7603fc0cca2`, stacked on #70; run `46315933923` completed/success on that exact SHA. No review submissions or inline review threads were returned for #70 or #71.
+- Issue #47 remains the coordination issue for completing the supervised Git-only orchestrator.
+
+### Static review observations
+
+- The #43→#46 dependency chain is now compare-clean in order; the earlier stale snapshot describing divergence is superseded.
+- The V1-O legacy publish bypass remains disabled. V1-N is still non-mutating; low-level push/PR primitives are not an authorized publisher.
+- The V1-T claim-only bypass remains disabled. `prepare` is the policy-bound acquisition path.
+- V1-U binds publication preflight to the checked inbox commit and digest; V1-V restricts low-level publication to a single snapshot commit; V1-W distinguishes definite claim rejection from uncertain mutation; V1-X serializes TAB fetches sharing FETCH_HEAD.
+- The claim path still needed to bind the full inbox commit, not only the JSON digest: identical task JSON can be re-committed under a different Git commit. V1-Z adds `expected_task_commit` checks at preparation, lifecycle claim and Git transport boundaries, before the remote claim mutation.
+
+### V1-Z code implemented on the new stacked branch
+
+Branch: `feature/tab-v1z-one-shot-orchestrator`, based exactly on PR #71 head `c71dac3dc65f57e4be0ddedb46b4a7603fc0cca2`.
+
+- Added `coordination/worker/pipeline.py` and CLI `orchestrator_cli run TASK_ID`.
+- The one-shot pipeline connects intake, independent LocalPolicy, exact commit/digest-bound prepare/claim, trusted static checks, report generation and the non-mutating publication preflight.
+- A blocked task is reported and not claimed. Failed checks stop before publication preflight. A changed inbox commit/digest after checks blocks the candidate.
+- The output explicitly remains `execution=not-performed`, `goose=not-invoked`, `polling=not-started`, `publication=not-authorized`.
+- The command can create a supervised remote claim and private local workspace/reports, so it is an explicit operator command, not a scheduler. It does not execute task code, invoke Goose, create commits, push branches or open PRs.
+- Added regression tests for same-content re-commit races, pipeline stop conditions and CLI dispatch. Added `docs/TAB_ORCHESTRATOR_V1Z.md`, worker README, docs index and manifest entries.
+- Local test execution was unavailable: the container could not resolve `github.com` during a read-only `git ls-remote`; no local pass is claimed. GitHub Actions on the final PR head is required for CI evidence.
+
+### Remaining gates
+
+1. Obtain CI on the exact V1-Z PR head and inspect failures; no local test result is substituted.
+2. Review the cumulative #43→#46 chain and later stacked PRs before any merge decision. All PRs remain draft; no merge/approval was performed.
+3. Implement the supervised publisher as a separate tranche: local-only publication authorization, exact report/plan/task/base/diff revalidation, branch-only push and draft PR creation, with explicit handling of uncertain push/PR outcomes. No merge or push to `main`.
+4. Keep Goose adapter, task execution, polling/scheduler and Termux deployment disabled. The Goose security gate and any separate supervisor authorization remain mandatory.
