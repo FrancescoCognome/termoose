@@ -62,9 +62,9 @@ Questa roadmap ordina il lavoro necessario per portare Termoose da baseline docu
 ### Attività
 
 - [ ] Tradurre i finding del router storico in test di regressione per ogni percorso HTTP, inclusi SSE e streaming.
-- [ ] Garantire che la policy distruttiva sia applicata anche allo streaming.
+- [x] Garantire che la policy distruttiva sia applicata anche allo streaming: `process_chat_request()` invoca `guard_sse_body()` prima di rilasciare la risposta; test HTTP/SSE dedicati verificano il blocco dei tool call distruttivi.
 - [ ] Legare ogni approvazione a una specifica azione, payload e finestra temporale; eliminare il consenso generico riutilizzabile.
-- [ ] Rendere il tool-diet fail-closed: allowlist vuota o non valida deve bloccare, non rimuovere i limiti.
+- [x] Rendere il tool-diet fail-closed: `apply_tool_policy()` usa l'intersezione delle allowlist e imposta `tools=[]`/`tool_choice=none` quando non resta alcun tool; test dedicati coprono intersezione vuota, tool non ammessi e scelta forzata non valida.
 - [ ] Applicare limiti espliciti a body, output, timeout e concorrenza per ogni provider.
 - [x] Serializzare le richieste cloud concorrenti nel dispatcher, così l'esecuzione sequenziale richiesta al modello è anche imposta dal runtime (30-11; limitata alla singola istanza).
 - [ ] Definire autenticazione locale o un modello esplicito di trust boundary; non considerare `KAI_ROUTER_KEY=local` un'autenticazione se il server non la verifica.
