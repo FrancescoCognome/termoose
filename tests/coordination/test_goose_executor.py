@@ -74,7 +74,9 @@ class GooseExecutorTests(unittest.TestCase):
         self.assertEqual(receipt.version, "Goose 1.6.0")
         self.assertEqual(receipt.status, "completed")
         self.assertEqual(receipt.output_bytes, len(b"completed\n"))
-        self.assertIn("output_sha256", receipt.to_dict())\n        self.assertNotIn("stdout", receipt.to_dict())\n        self.assertNotIn("stderr", receipt.to_dict())
+        self.assertIn("output_sha256", receipt.to_dict())
+        self.assertNotIn("stdout", receipt.to_dict())
+        self.assertNotIn("stderr", receipt.to_dict())
 
     def test_refuses_wrong_android_user_before_process_start(self):
         with self.assertRaisesRegex(GooseExecutionError, "Android user"):
