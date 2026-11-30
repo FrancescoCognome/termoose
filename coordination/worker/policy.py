@@ -85,7 +85,7 @@ class LocalPolicy:
             raise ValueError("allow_goose_execution must be a boolean")
         if self.expected_android_user_id is not None and (
             type(self.expected_android_user_id) is not int
-            or not 0 <= self.expected_android_user_id <= 100
+            or self.expected_android_user_id != 10
         ):
             raise ValueError("expected_android_user_id must be an integer in 0..100 or null")
         if type(self.max_goose_turns) is not int or not 1 <= self.max_goose_turns <= 50:
