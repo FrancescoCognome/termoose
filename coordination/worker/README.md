@@ -1,6 +1,6 @@
 # TAB worker — V1-B core, V1-C Git adapter, V1-E planning, V1-F/V1-G audit reports, V1-H/V1-I workspace snapshot/diff, V1-J controlli statici trusted, V1-K prepare supervisionato, V1-L check one-shot, V1-M secret-scan redatto, V1-N publication preflight, V1-Z pipeline one-shot e V1-Y publisher supervisionato
 
-**Stato:** V1-B–V1-Z e V1-Y sono componenti revisionabili. Il publisher V1-Y è one-shot, branch/PR draft-only e disabilitato per default dalla LocalPolicy (`allow_publication=false`). Non invoca Goose e non esegue codice task. Nessun deployment Termux.
+**Stato:** V1-B–V1-Z, V1-Y e V1-AA sono componenti in revisione. Il publisher è branch/PR draft-only e disabilitato per default. V1-AA aggiunge un executor Goose one-shot, disabilitato per default (`allow_goose_execution=false`) e vincolato all'Android user ID locale. Nessun deployment o task reale su Termux è stato eseguito.
 
 ## Componenti
 
@@ -64,3 +64,10 @@ Esempio (il comando muta il remote solo se la policy locale è stata abilitata c
     python -m coordination.worker.orchestrator_cli --repo /percorso/checkout --policy /percorso/privato/tab-policy.json publish TAB-YYYYMMDD-NNN
 
 `run` continua a fermarsi al publication preflight non mutante. `publish` è una seconda invocazione esplicita e non equivale ad autorizzare Goose.
+
+
+## V1-AA — executor Goose one-shot
+
+`orchestrator_cli execute TASK_ID --goose-bin "$PREFIX/bin/goose"` collega la pipeline V1-Z all'adapter Goose. Richiede `allow_goose_execution: true` e `expected_android_user_id` nella LocalPolicy esterna al checkout. L'adapter verifica il profilo Android, HOME/XDG, il binario e il supporto CLI, poi usa `goose run -i -` senza shell, TTY o sessione interattiva; applica timeout, limite output e process-group cleanup best-effort. Dopo Goose ripete i controlli statici trusted. `--publish` richiede anche `allow_publication: true` e produce solo una PR draft.
+
+Il confine esterno è il profilo Android secondario dedicato, non una sandbox interna a Termux. Goose conserva i permessi del proprio UID e la rete del profilo; prompt/cwd/scope non sono enforcement OS. L'uso richiede un profilo 10 privo di dati personali, credenziali estranee, ADB/rish/Shevery e storage condiviso. L'esecuzione resta disabilitata per default; nessun polling, retry automatico, merge o deployment.
