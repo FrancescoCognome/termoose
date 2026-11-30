@@ -41,6 +41,7 @@ class LocalPolicy:
     max_runtime_seconds: int = 300
     max_output_bytes: int = 1_048_576
     allowed_base_refs: tuple[str, ...] = ("main",)
+    allow_publication: bool = False
 
     def __post_init__(self) -> None:
         if not isinstance(self.policy_id, str) or not _POLICY_ID_RE.fullmatch(self.policy_id):
@@ -75,6 +76,8 @@ class LocalPolicy:
                 raise ValueError("allowed_base_refs contains an unsafe Git ref")
         if len(set(self.allowed_base_refs)) != len(self.allowed_base_refs):
             raise ValueError("allowed_base_refs contains duplicates")
+        if type(self.allow_publication) is not bool:
+            raise ValueError("allow_publication must be a boolean")
 
 
 def path_is_allowed(path: str, *, policy: LocalPolicy, task_include: tuple[str, ...],

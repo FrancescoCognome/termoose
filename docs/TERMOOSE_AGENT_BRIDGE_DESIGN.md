@@ -1,6 +1,6 @@
 # Termoose Agent Bridge (TAB) — design v1
 
-**Stato:** specifica V1-A e tranche Git-only V1-B–V1-N/V1-Z in branch stacked di revisione; V1-O disabilita il publisher legacy non integrato. V1-Z compone intake, prepare/claim, controlli statici e publication preflight one-shot. Nessuna invocazione Goose né deployment. V1-N/V1-Z restano non mutanti; non esiste un publisher operativo.  
+**Stato:** specifica V1-A e tranche Git-only V1-B–V1-N/V1-Z e V1-Y in branch stacked di revisione. V1-Z compone intake, prepare/claim, controlli statici e publication preflight one-shot. V1-Y aggiunge un publisher esplicito branch/PR draft-only, disabilitato per default dalla LocalPolicy. Nessuna invocazione Goose né deployment.  
 **Configurazione utente:** autonomia `supervised`; pubblicazione `pr`.  
 **Ambito:** coordinamento asincrono ChatGPT ↔ Goose attraverso il repository Git.
 
@@ -15,7 +15,7 @@ La prima versione non richiede database, broker, server aggiuntivi o un servizio
 | Attore | Responsabilità | Non è autorizzato a fare |
 |---|---|---|
 | ChatGPT | Preparare task circoscritti, leggere report, rivedere diff/PR e aggiornare la documentazione | Eseguire o autorizzare implicitamente operazioni sul dispositivo |
-| TAB worker | Attuale: intake Git one-shot, validazione, policy, claim, workspace, controlli statici e preflight non mutante. Futuro: adapter confinato e pubblicazione draft dopo gate | Attuale: non invoca Goose, non esegue codice task, non fa push/PR; sempre: non modifica policy, non legge segreti non necessari, non fa merge/deployment |
+| TAB worker | Attuale: intake Git one-shot, validazione, policy, claim, workspace, controlli statici, preflight e publisher draft supervisionato. Futuro: adapter Goose dopo gate | Attuale: non invoca Goose né esegue codice task; pubblica solo con comando esplicito e allow_publication locale; sempre: non modifica policy, non legge segreti non necessari, non fa merge/deployment |
 | Goose CLI | Futuro esecutore per task autorizzati, solo dopo gate OS verificato | Attualmente non è collegato a TAB; non può cambiare policy, ampliare scope o accedere a credenziali/dati personali fuori autorizzazione |
 | Git remote | Conservare task, stati, report e branch/PR | Sostituire i controlli locali o garantire l'esecuzione continua |
 
@@ -29,8 +29,9 @@ Goose e TermSearch mantengono repository e lifecycle indipendenti. TAB è codice
 4. Il worker crea una workspace snapshot non esecutiva a partire dal commit verificato.
 5. **Passo futuro bloccato:** Goose non viene invocato e nessun codice del task viene eseguito finché non è disponibile un confine OS verificato e un'autorizzazione separata.
 6. Il worker esegue soltanto i controlli statici built-in, verifica integrità/scope/segreti e registra un report.
-7. V1-N produce un publication preflight non mutante. V1-Z collega le fasi precedenti in un singolo comando one-shot e rifà il fetch dell'inbox prima di produrre il candidato. Il publisher legacy è disabilitato; nessun branch push o PR viene creato dal worker.
-8. ChatGPT esamina report, CI, diff e rischi. Qualsiasi futura pubblicazione sarà draft; merge e deployment restano decisioni separate.
+7. V1-N produce un publication preflight non mutante; V1-Z collega intake, policy, prepare/claim, check e preflight in un comando one-shot.
+8. V1-Y, con una seconda invocazione esplicita, ricarica la LocalPolicy e rifà i controlli immediatamente prima di creare un singolo commit snapshot, pubblicare un branch solo se assente e aprire/verificare una PR draft. Il default locale è allow_publication=false. Esiti incerti richiedono recovery supervisionato.
+9. ChatGPT esamina report, CI, diff e rischi. Merge e deployment restano decisioni separate.
 
 Il worker non deve considerare la presenza di un file in inbox come autorizzazione ad eseguire comandi arbitrari.
 
@@ -56,14 +57,15 @@ Goose dovrà fermarsi e riportare un blocco quando:
 
 La supervisione non è un semplice prompt: i limiti devono essere applicati dal worker e dai permessi del processo.
 
-## 5. Pubblicazione PR — obiettivo futuro, non attivo
+## 5. Pubblicazione PR — V1-Y supervisionata
 
-- V1-N genera soltanto un candidato non mutante; il comando legacy `git_cli publish` è disabilitato da V1-O perché bypassava il report e la policy end-to-end.
-- Nessun publisher operativo è attualmente disponibile.
-- Un futuro publisher dovrà verificare nuovamente task/plan/policy/report/base/scope/secret-scan nello stesso flusso e creare una sola PR draft per branch `agent/goose/<task-id>`.
-- Nessun push diretto a `main`, force-push, merge o auto-merge.
-- La PR dovrà riportare task ID, riepilogo, test osservati, file modificati, rischi e rollback.
-- Il worker non potrà approvare la propria PR.
+- V1-N resta un preflight non mutante; il vecchio `git_cli publish` resta disabilitato perché bypassava policy e report.
+- V1-Y aggiunge `orchestrator_cli publish TASK_ID`, distinto da `run` e disponibile solo con `allow_publication: true` nella LocalPolicy locale esterna al checkout. Il default è `false`.
+- Prima del push vengono ricaricati policy, task, commit inbox, digest, plan, report, base, manifest, diff, scope e secret scan. Il branch è un singolo commit snapshot parentato direttamente alla base approvata.
+- Il ref remoto deve essere assente; un empty lease viene usato esclusivamente come compare-and-swap create-if-absent, mai per aggiornare un ref esistente. Il read-back deve confermare lo SHA esatto.
+- La PR draft viene creata una sola volta e verificata lato server per URL, head, base e stato draft/open. Report locali append-only sotto `.git/tab-publications`.
+- Claim/branch/PR esistenti o risultati incerti richiedono recovery manuale; nessun retry o takeover automatico.
+- Nessun push a `main`, force update, merge, auto-merge, task-code execution, Goose, polling o deployment.
 
 ## 6. Layout Git
 
@@ -120,8 +122,9 @@ TAB fornisce asincronia via Git, non un canale push verso una sessione ChatGPT g
 
 1. **V1-A — specifica e contratti:** protocollo, schema e policy.
 2. **V1-B–V1-C — worker offline e trasporto Git:** parsing, state machine, fetch inbox e claim esclusivo; nessuna esecuzione Goose.
-3. **V1-E–V1-N/V1-Z — orchestrazione Git-only:** policy locale, audit report, workspace snapshot, controlli statici, secret scan, claim legato a commit/digest e pipeline one-shot fino al publication preflight non mutante.
-4. **V1-O — hardening publisher:** disabilitazione del percorso legacy che poteva bypassare il preflight; nessun publisher operativo attivo.
+3. **V1-E–V1-N/V1-Z — orchestrazione Git-only:** policy locale, audit report, workspace snapshot, controlli statici, secret scan, claim legato a commit/digest e pipeline one-shot fino al preflight non mutante.
+4. **V1-O — hardening:** disabilitazione del publisher legacy che poteva bypassare policy e report.
+5. **V1-Y — publisher supervisionato:** seconda invocazione esplicita, allow_publication locale false-by-default, snapshot commit singolo, branch create-only, PR draft verificata e report append-only.
 5. **Executor evaluation:** confronto non mutativo di confini OS Android/Linux/remoti; eventuale executor remoto richiede revisione esplicita di D-022.
 6. **Goose adapter:** solo dopo gate OS verificato, profilo separato, fixture avversariali, timeout hard, process cleanup e autorizzazione distinta.
 7. **Deployment rehearsal:** piano, backup/rollback e autorizzazione esplicita separata prima di qualsiasi installazione o servizio Termux.
@@ -138,7 +141,7 @@ Ogni fase richiede PR, CI, review e aggiornamento della documentazione. Il compl
 - [x] Core offline V1-B implementato: parser/validator, state machine, lock, persistenza atomica e test sintetici.
 - [x] Git adapter V1-C implementato per fetch/validate inbox e claim remoto; primitive push/PR esistono ma il publisher CLI è disabilitato finché non è integrato con V1-N.
 - [x] V1-N publication preflight non mutante; V1-Z pipeline one-shot fino al preflight, con execution/Goose/polling/publication ancora disabilitati.
-- [ ] Publisher effettivo non disponibile (V1-O blocca il bypass legacy).
-- [ ] Publisher draft integrato e polling continuo restano da completare.
+- [x] Publisher draft one-shot V1-Y implementato in branch/PR di revisione; CI e review della tranche restano da verificare.
+- [ ] Polling/scheduler opt-in, default disabilitato, restano da completare.
 - [ ] Goose adapter V1-D e deployment rehearsal V1-E restano gate separati.
 - [ ] Compatibilità Goose/Termux verificata separatamente.

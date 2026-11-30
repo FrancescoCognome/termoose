@@ -287,6 +287,73 @@ class GitTransport:
                 "claim was not created; no remote mutation was attempted"
             ) from exc
 
+    def push_snapshot_commit(self, branch: str, expected_base: str, commit_sha: str) -> str:
+        """Create a remote task branch only when absent, then verify its exact SHA.
+
+        The empty force-with-lease is a create-if-absent compare-and-swap. It
+        cannot update or overwrite an existing remote ref; no force update is
+        permitted. Any uncertain post-push result requires manual recovery.
+        """
+        if not BRANCH_RE.fullmatch(branch) or not branch.startswith("agent/goose/"):
+            raise GitAdapterError("only agent/goose/TAB-... branches may be published")
+        if not re.fullmatch(r"[0-9a-f]{40,64}", expected_base):
+            raise GitAdapterError("expected base must be a full commit SHA")
+        if not re.fullmatch(r"[0-9a-f]{40,64}", commit_sha):
+            raise GitAdapterError("snapshot commit must be a full commit SHA")
+        mutation_started = False
+        try:
+            with WorkerLock(self._worker_lock_path(), f"publish:{branch}"):
+                self._git("cat-file", "-e", f"{commit_sha}^{{commit}}")
+                parents = self._git("rev-list", "--parents", "-n", "1", commit_sha).stdout.strip().split()
+                if parents != [commit_sha, expected_base]:
+                    raise GitAdapterError("publication requires one snapshot commit parented directly to the approved base")
+                ancestor = self._git("merge-base", "--is-ancestor", expected_base, commit_sha, check=False)
+                if ancestor.returncode:
+                    raise GitAdapterError("snapshot is not descended from the approved base")
+                raw_paths = self._git_bytes("diff", "--name-only", "-z", f"{expected_base}...{commit_sha}", "--")
+                paths = [item.decode("utf-8", "strict") for item in raw_paths.split(bytes([0])) if item]
+                if not paths:
+                    raise GitAdapterError("refusing to publish an empty task snapshot")
+                for path in paths:
+                    if (path.startswith("/") or chr(92) in path
+                            or any(part in {"", ".", "..", ".git"} for part in path.split("/"))
+                            or any(ord(char) < 32 or ord(char) == 127 for char in path)):
+                        raise GitAdapterError("snapshot contains an unsafe repository path")
+                diff = self._git_bytes(
+                    "diff", "--no-ext-diff", "--binary", f"{expected_base}...{commit_sha}", "--"
+                )
+                if any(pattern.search(diff) for pattern in _SECRET_PATTERNS):
+                    raise GitAdapterError("secret pattern detected in snapshot diff; publication blocked")
+
+                ref = f"refs/heads/{branch}"
+                before = self._git("ls-remote", "--heads", self.remote, ref, check=False)
+                if before.returncode:
+                    raise GitAdapterError("could not verify remote task branch absence; no push attempted")
+                if before.stdout.strip():
+                    raise GitAdapterError("remote task branch already exists; manual recovery required")
+
+                mutation_started = True
+                pushed = self._git(
+                    "push", f"--force-with-lease={ref}:", self.remote,
+                    f"{commit_sha}:{ref}", check=False,
+                )
+                readback = self._git("ls-remote", "--heads", self.remote, ref, check=False)
+                lines = readback.stdout.splitlines()
+                if (pushed.returncode != 0 or readback.returncode != 0
+                        or len(lines) != 1 or lines[0].split() != [commit_sha, ref]):
+                    raise PublishResultUncertainError(
+                        "task branch push/read-back is uncertain; preserve artifacts and inspect the remote manually"
+                    )
+                return commit_sha
+        except PublishResultUncertainError:
+            raise
+        except (RuntimeError, OSError) as exc:
+            if mutation_started:
+                raise PublishResultUncertainError(
+                    "task branch publication outcome is uncertain; inspect the remote manually"
+                ) from exc
+            raise GitAdapterError("task branch publication could not be completed safely") from exc
+
     def push_task_branch(
         self, branch: str, expected_base: str, include: list[str], exclude: list[str] | None = None
     ) -> str:
@@ -347,6 +414,52 @@ class GitHubCliPullRequestProvider:
     def __init__(self, repo: str | Path, timeout: int = 45):
         self.repo = Path(repo).expanduser().resolve()
         self.timeout = timeout
+
+    def _gh_json(self, *args: str) -> Any:
+        env = _controlled_env(github_cli=True)
+        try:
+            result = subprocess.run(
+                ["gh", *args], cwd=self.repo, stdin=subprocess.DEVNULL,
+                capture_output=True, text=True, encoding="utf-8", errors="replace",
+                timeout=self.timeout, env=env, check=False,
+            )
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            raise GitAdapterError("GitHub CLI read-back unavailable or timed out") from exc
+        if result.returncode:
+            raise GitAdapterError("GitHub CLI read-back failed")
+        try:
+            return json.loads(result.stdout)
+        except (json.JSONDecodeError, TypeError) as exc:
+            raise GitAdapterError("GitHub CLI returned invalid JSON") from exc
+
+    def ensure_no_existing(self, branch: str) -> None:
+        if not BRANCH_RE.fullmatch(branch) or not branch.startswith("agent/goose/"):
+            raise GitAdapterError("invalid task branch")
+        existing = self._gh_json(
+            "pr", "list", "--head", branch, "--state", "all",
+            "--json", "url,state,isDraft,baseRefName,headRefName",
+        )
+        if not isinstance(existing, list):
+            raise GitAdapterError("GitHub PR listing returned an invalid shape")
+        if existing:
+            raise GitAdapterError("a pull request already exists for this task branch; manual recovery required")
+
+    def create_draft_verified(self, branch: str, base: str, title: str, body: str) -> str:
+        """Create one draft PR and verify its server-side state before reporting success."""
+        self.ensure_no_existing(branch)
+        url = self.create_draft(branch, base, title, body)
+        value = self._gh_json(
+            "pr", "view", url, "--json",
+            "url,state,isDraft,baseRefName,headRefName",
+        )
+        if not isinstance(value, dict):
+            raise GitAdapterError("draft PR read-back returned an invalid shape")
+        if (value.get("url") != url or str(value.get("state", "")).lower() != "open"
+                or value.get("isDraft") is not True
+                or value.get("baseRefName") != base
+                or value.get("headRefName") != branch):
+            raise GitAdapterError("draft PR read-back does not match the requested branch/base/state")
+        return url
 
     def create_draft(self, branch: str, base: str, title: str, body: str) -> str:
         if not BRANCH_RE.fullmatch(branch) or not branch.startswith("agent/goose/"):
