@@ -46,6 +46,16 @@ class GooseExecutorTests(unittest.TestCase):
         self.binary.write_text(script, encoding="utf-8")
         self.binary.chmod(0o700)
 
+    def test_policy_rejects_any_executor_user_other_than_ten(self):
+        with self.assertRaisesRegex(ValueError, "expected_android_user_id"):
+            LocalPolicy(
+                policy_id="wrong-user-v1",
+                allowed_checks=("workspace-integrity",),
+                allowed_include=("docs/**",),
+                required_checks=("workspace-integrity",),
+                expected_android_user_id=0,
+            )
+
     def test_android_user_id_mapping(self):
         self.assertEqual(android_user_id(1010123), 10)
         self.assertEqual(android_user_id(10123), 0)
