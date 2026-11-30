@@ -60,3 +60,12 @@ La documentazione Goose descrive i custom provider OpenAI-compatible come file J
 
 - [Goose — Configure LLM Provider / Custom Provider](https://goose.vcorp.ai/docs/getting-started/providers/)
 - [Goose — Environment Variables](https://goose.vcorp.ai/docs/guides/environment-variables/)
+
+
+## Autenticazione del router mantenuto
+
+La versione mantenuta del router richiede un Bearer token su `GET /v1/models` e `POST /v1/chat/completions`. `GET /status` resta pubblico per i controlli di salute. Il token è fornito al composition root tramite `router_auth_token_provider`; il repository non contiene token né genera credenziali predefinite. Se il provider è assente, vuoto o fallisce, le API protette rispondono `503 AUTH_UNAVAILABLE`; credenziali mancanti o non valide ricevono `401`. Il confronto del token usa `hmac.compare_digest`.
+
+Per una futura configurazione Goose collegata a questa versione mantenuta, il custom provider dovrà dichiarare `requires_auth: true` e usare `api_key_env: KAI_ROUTER_AUTH_TOKEN`. Il processo router dovrà ricevere lo stesso valore tramite un'iniezione runtime esterna al repository; non inserirlo in YAML/JSON versionati, prompt, report o log. Questa è una convenzione di deployment da applicare solo quando il router mantenuto verrà promosso.
+
+**Importante:** la cattura runtime descritta sopra continua a riportare `requires_auth=false` per il provider attualmente installato. Questa modifica riguarda soltanto il codice mantenuto nel repository: non aggiorna la configurazione Goose sul dispositivo e non attiva autenticazione sul router live. La protezione non è una sandbox contro processi locali con lo stesso UID, che possono potenzialmente leggere il token o la memoria del processo.
