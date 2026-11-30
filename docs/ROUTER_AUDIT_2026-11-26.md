@@ -199,7 +199,7 @@ Le sezioni 7–10 descrivono le fasi in cui i moduli furono introdotti separatam
 - `apps/router/policy.py`: allowlist fail-closed per le definizioni tool.
 - `apps/router/dispatcher.py`: `_local_lock` serializza il lifecycle/dispatch locale; `_cloud_lock` serializza il dispatch cloud nella singola istanza (PR #83, CI #626). Nessun coordinamento fra processi router distinti né limite alla coda HTTP.
 - `apps/router/processes.py`: supervisor per processi posseduti, senza comandi shell.
-- `apps/router/application.py`: composition root e bind loopback; nessuna autenticazione HTTP entrante e nessuna integrazione PII.
+- `apps/router/application.py` e `apps/router/serve.py`: composition root, bind loopback, entrypoint e iniezione del token da ambiente; nessuna integrazione PII.
 
 Questa riconciliazione è una lettura statica del branch mantenuto e dei test versionati. Non è una nuova esecuzione della suite, un test con provider reali, una verifica Goose/Termux o una prova di deployment. I test HTTP/SSE citati sono test offline presenti nel repository.
 
@@ -211,7 +211,7 @@ La PR #83 (`fix(router): serialize cloud delegation`) è stata unita a `main` co
 
 ### Aggiornamento — autenticazione locale (30 novembre 2026)
 
-Nel branch `feat/router-local-bearer-auth` è stato implementato il controllo Bearer sul boundary HTTP mantenuto:
+Con la PR #86 (`feat(router): require bearer auth for local API`) il controllo Bearer è stato unito a `main` il 30 novembre 2026 (merge `1b99d934e113f68dcf0ce6354692455d3fe03a42`; CI #634 success sull'head finale della successiva tranche bootstrap):
 
 - `GET /v1/models` e `POST /v1/chat/completions` richiedono un singolo header `Authorization: Bearer <token>`;
 - il token atteso arriva da `router_auth_token_provider` iniettato nel composition root; nessun token predefinito, file segreto o lettura automatica dell'ambiente nel modulo HTTP;
@@ -219,4 +219,16 @@ Nel branch `feat/router-local-bearer-auth` è stato implementato il controllo Be
 - provider assente, vuoto o in errore produce `503 AUTH_UNAVAILABLE`; credenziale non valida produce `401 UNAUTHORIZED` senza invocare il dispatcher;
 - `GET /status` resta pubblico per health check.
 
-La configurazione Goose osservata sul dispositivo (`requires_auth=false`) non è stata modificata. Per una futura promozione occorrerà iniettare il token nel processo router fuori dal repository e configurare Goose con `requires_auth=true`. La protezione è un gate per chiamanti locali non autenticati, non una barriera contro processi con lo stesso UID. Implementazione e test sono sul branch indicato; la promozione a `main` resta subordinata a CI e review.
+La configurazione Goose osservata sul dispositivo (`requires_auth=false`) non è stata modificata. La PR #86 ha aggiunto il token provider al boundary HTTP, ma l'applicazione mantenuta richiedeva ancora un entrypoint operativo che iniettasse la credenziale. La tranche `feat/router-env-bootstrap` aggiunge `python -m apps.router`, richiede `KAI_ROUTER_KEY` (minimo 32 caratteri ASCII senza spazi), disabilita il cloud per default e richiede `GROQ_API_KEY` solo se `KAI_CLOUD=1`. L'esempio Goose versionato usa `requires_auth=true` e `api_key_env=KAI_ROUTER_KEY`. La protezione resta un gate applicativo, non una barriera contro processi con lo stesso UID.
+
+
+### Aggiornamento — bootstrap ambiente (30 novembre 2026)
+
+Il branch `feat/router-env-bootstrap` aggiunge:
+
+- `apps/router/serve.py` e `apps/router/__main__.py`: entrypoint `python -m apps.router`, con token obbligatorio da `KAI_ROUTER_KEY`, validazione minima della lunghezza/alfabeto, bind loopback e porta configurabili;
+- cloud disabilitato per default; `KAI_CLOUD=1` richiede `GROQ_API_KEY` nell'ambiente del processo router;
+- `config/providers/kai_router.example.json`: custom provider Goose con `requires_auth=true` e `api_key_env=KAI_ROUTER_KEY`;
+- test per token mancante/debole, cloud off by default, credenziale Groq obbligatoria se cloud attivo, host non loopback e porta non valida.
+
+Questo entrypoint avvia il router mantenuto e non è una sostituzione drop-in del servizio storico `~/kai-ecosystem/scripts/router.py`, che ha propri caricamento Groq, logica di routing e lifecycle backend. La cattura del 30 novembre descrive ancora il servizio storico e il provider Goose con `requires_auth=false`, wrapper che impostano `KAI_ROUTER_KEY=local`. Non sono state modificate configurazioni, file o processi su Termux. Prima di scegliere la migrazione occorre un audit live read-only del router storico, del wrapper di avvio e del provider XDG effettivamente caricato.
