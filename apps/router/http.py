@@ -188,6 +188,9 @@ def make_handler(
                 return
             denied = self._authorize_api_request()
             if denied is not None:
+                # Do not leave an unread, unauthenticated POST body on a keep-alive connection.
+                self.close_connection = True
+                denied.headers["Connection"] = "close"
                 self._write(denied)
                 return
             try:
