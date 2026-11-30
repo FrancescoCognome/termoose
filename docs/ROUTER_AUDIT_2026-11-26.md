@@ -211,7 +211,7 @@ La PR #83 (`fix(router): serialize cloud delegation`) è stata unita a `main` co
 
 ### Aggiornamento — autenticazione locale (30 novembre 2026)
 
-Con la PR #86 (`feat(router): require bearer auth for local API`) il controllo Bearer è stato unito a `main` il 30 novembre 2026 (merge `1b99d934e113f68dcf0ce6354692455d3fe03a42`; CI #634 success sull'head finale della successiva tranche bootstrap):
+Con la PR #86 (`feat(router): require bearer auth for local API`) il controllo Bearer è stato unito a `main` il 30 novembre 2026 (merge `1b99d934e113f68dcf0ce6354692455d3fe03a42`; CI #634 success sulla head della PR #86):
 
 - `GET /v1/models` e `POST /v1/chat/completions` richiedono un singolo header `Authorization: Bearer <token>`;
 - il token atteso arriva da `router_auth_token_provider` iniettato nel composition root; nessun token predefinito, file segreto o lettura automatica dell'ambiente nel modulo HTTP;
