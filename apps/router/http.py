@@ -129,7 +129,11 @@ def make_handler(
                 expected_token = auth_token_provider() if auth_token_provider is not None else None
             except Exception:
                 expected_token = None
-            if not isinstance(expected_token, str) or not expected_token:
+            if (
+                not isinstance(expected_token, str)
+                or not expected_token
+                or not expected_token.isascii()
+            ):
                 return RouterHTTPResponse(
                     503,
                     {"Content-Type": "application/json"},
@@ -148,6 +152,7 @@ def make_handler(
                 scheme.lower() != "bearer"
                 or not separator
                 or not supplied_token
+                or not supplied_token.isascii()
                 or any(character.isspace() for character in supplied_token)
                 or not hmac.compare_digest(supplied_token, expected_token)
             ):
