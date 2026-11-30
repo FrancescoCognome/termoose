@@ -132,17 +132,25 @@ def _private_state_dir(transport: GitTransport) -> Path:
 
 def claim_task(transport: GitTransport, *, policy: LocalPolicy, task_id: str,
                task_ref: str = "main", expected_task_sha256: str | None = None,
+               expected_task_commit: str | None = None,
                expected_plan_sha256: str | None = None) -> ClaimReceipt:
     """Plan, then explicitly claim one task; never executes or publishes it."""
     for digest in (expected_task_sha256, expected_plan_sha256):
         if digest is not None and (not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest)):
             raise OrchestrationError("expected task/plan digest must be a full lowercase SHA-256")
+    if expected_task_commit is not None and (
+        not isinstance(expected_task_commit, str)
+        or not re.fullmatch(r"[0-9a-f]{40,64}", expected_task_commit)
+    ):
+        raise OrchestrationError("expected task commit must be a full Git commit SHA")
     tasks = [item for item in transport.fetch_tasks(task_ref) if item.task["task_id"] == task_id]
     if len(tasks) != 1:
         raise OrchestrationError("task is not present exactly once in pending inbox")
     item: RemoteTask = tasks[0]
     if expected_task_sha256 is not None and item.sha256 != expected_task_sha256:
         raise OrchestrationError("task changed after preparation planning; no claim was attempted")
+    if expected_task_commit is not None and item.commit != expected_task_commit:
+        raise OrchestrationError("task inbox commit changed after preparation planning; no claim was attempted")
     try:
         plan = plan_task(item.task, task_sha256=item.sha256, policy=policy)
     except PlanningError as exc:
@@ -160,6 +168,7 @@ def claim_task(transport: GitTransport, *, policy: LocalPolicy, task_id: str,
         claim_commit = transport.claim(
             task_id, task_ref, state_dir,
             expected_task_sha256=item.sha256,
+            expected_task_commit=item.commit,
         )
     except ClaimResultUncertainError as exc:
         raise ClaimOutcomeUncertainError(
@@ -219,8 +228,19 @@ class PreparedTaskReceipt:
 
 
 def prepare_task(transport: GitTransport, *, policy: LocalPolicy, task_id: str,
-                 task_ref: str = "main") -> PreparedTaskReceipt:
+                 task_ref: str = "main", expected_task_sha256: str | None = None,
+                 expected_task_commit: str | None = None) -> PreparedTaskReceipt:
     """Preflight base, then explicitly claim and prepare a private snapshot; never executes it."""
+    if expected_task_sha256 is not None and (
+        not isinstance(expected_task_sha256, str)
+        or not re.fullmatch(r"[0-9a-f]{64}", expected_task_sha256)
+    ):
+        raise OrchestrationError("expected task digest must be a full lowercase SHA-256")
+    if expected_task_commit is not None and (
+        not isinstance(expected_task_commit, str)
+        or not re.fullmatch(r"[0-9a-f]{40,64}", expected_task_commit)
+    ):
+        raise OrchestrationError("expected task commit must be a full Git commit SHA")
     try:
         planned_tasks = [
             item for item in transport.fetch_tasks(task_ref)
@@ -229,6 +249,10 @@ def prepare_task(transport: GitTransport, *, policy: LocalPolicy, task_id: str,
         if len(planned_tasks) != 1:
             raise OrchestrationError("task is not present exactly once in pending inbox")
         planned_item = planned_tasks[0]
+        if expected_task_sha256 is not None and planned_item.sha256 != expected_task_sha256:
+            raise OrchestrationError("task changed after intake; no claim was attempted")
+        if expected_task_commit is not None and planned_item.commit != expected_task_commit:
+            raise OrchestrationError("task inbox commit changed after intake; no claim was attempted")
         planned_plan = plan_task(
             planned_item.task, task_sha256=planned_item.sha256, policy=policy
         )
@@ -248,6 +272,7 @@ def prepare_task(transport: GitTransport, *, policy: LocalPolicy, task_id: str,
         claim = claim_task(
             transport, policy=policy, task_id=task_id, task_ref=task_ref,
             expected_task_sha256=planned_item.sha256,
+            expected_task_commit=planned_item.commit,
             expected_plan_sha256=planned_digest,
         )
     except ClaimOutcomeUncertainError:
