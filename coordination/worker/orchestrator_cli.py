@@ -18,7 +18,7 @@ from .execution import TaskExecutionError, execute_task_once
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="TAB one-shot planner/claimer (never executes tasks)")
+    parser = argparse.ArgumentParser(description="TAB one-shot planner, Goose executor and supervised publisher")
     parser.add_argument("--repo", required=True, type=Path, help="dedicated local Git checkout")
     parser.add_argument("--policy", required=True, type=Path, help="absolute local policy file outside checkout")
     parser.add_argument("--remote", default="origin")
