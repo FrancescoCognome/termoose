@@ -8,6 +8,7 @@
 - Validazione UTF-8 strict, limite 64 KiB, chiavi duplicate, schema v1, path, nome file e stato `pending`.
 - Claim remoto con ref `refs/heads/tab/claims/<task_id>`, creato con empty force-with-lease: il server deve confermare atomicamente che il ref non esiste già; verificato rileggendo il remote.
 - `prepare_task` risolve e materializza la workspace snapshot prima di creare il claim remoto; tree non supportati, path non sicuri e limiti locali falliscono senza lasciare un claim orfano. Un eventuale errore successivo al claim resta invece soggetto a recovery supervisionato.
+- V1-Z vincola la preparazione e il claim al commit Git e al digest SHA-256 esatti osservati durante l'intake. Il trasporto rifiuta anche un re-commit dello stesso JSON sotto un nuovo commit, prima della mutazione remota.
 - Primitive di basso livello per push limitato a branch `agent/goose/TAB-...`; non costituiscono un publisher autorizzato e non devono essere invocate direttamente.
 - Il provider GitHub CLI per PR draft esiste come primitiva di basso livello, ma non è esposto dal percorso operativo: il publisher legacy è disabilitato fino all'integrazione col gate V1-N.
 - Test con repository bare locale sintetico, senza rete o credenziali.
@@ -27,7 +28,7 @@ TAB non configura né legge credenziali, non installa strumenti e non modifica i
 python -m coordination.worker.git_cli --repo /percorso/checkout list
 ```
 
-`list` resta una lettura esplicita, non un demone di polling. I comandi legacy `claim` e `publish` sono riconosciuti ma disabilitati e restituiscono exit code 2 prima di aprire il checkout o contattare GitHub. Per acquisire un task usare esclusivamente `orchestrator_cli prepare` con policy locale indipendente. V1-N produce soltanto un piano non mutante; non esiste attualmente un publisher operativo.
+`list` resta una lettura esplicita, non un demone di polling. I comandi legacy `claim` e `publish` sono riconosciuti ma disabilitati e restituiscono exit code 2 prima di aprire il checkout o contattare GitHub. Per acquisire un task usare esclusivamente `orchestrator_cli prepare` o il pipeline one-shot `orchestrator_cli run TASK_ID`, sempre con policy locale indipendente. V1-Z collega intake, prepare/claim, controlli statici e publication preflight, ma V1-N/V1-Z producono soltanto un piano non mutante; non esiste attualmente un publisher operativo.
 
 ## Sicurezza e limiti
 
@@ -87,3 +88,8 @@ Il trasporto distingue ora due errori tipizzati: `ClaimNotCreatedError` per le c
 ## Serializzazione delle fetch su FETCH_HEAD — V1-X
 
 `fetch_tasks()` e `fetch_commit()` usano FETCH_HEAD e lo leggono in più comandi Git. Tutte le operazioni TAB che scrivono/leggono FETCH_HEAD condividono ora `.git/tab-worker.lock`; il claim usa lo stesso lock e chiama la variante interna non-locking per evitare deadlock. Le fetch concorrenti che trovano il lock falliscono prima della rete. Il vecchio lock path sotto la directory di stato viene rifiutato dal claim se ancora presente, per richiedere recovery esplicito invece di ignorare un lock storico. Questo serializza le operazioni TAB nello stesso checkout; non coordina processi Git esterni che ignorino il lock, quindi il checkout deve restare dedicato al worker.
+
+
+## Pipeline one-shot — V1-Z
+
+`orchestrator_cli run TASK_ID` è un comando esplicito, non un servizio di polling. Se il task è bloccato non crea claim; se è ammesso, prepara workspace e claim vincolati a commit/digest, esegue soltanto controlli statici trusted e rifà il fetch prima del preflight. Non esegue codice del task, non invoca Goose, non crea commit, non fa push e non apre PR. Il claim remoto resta una mutazione supervisionata. Specifica: `TAB_ORCHESTRATOR_V1Z.md`.
