@@ -9,6 +9,9 @@ secrets.yml
 credentials.json
 **/secrets.yaml
 **/secrets.yml
+# Local router credential file (never commit)
+auth.env
+**/auth.env
 
 # Model weights and large binary artifacts only.
 # Keep model manifests, launch configs, chat templates and scripts under version control.
