@@ -59,7 +59,7 @@ Questa roadmap ordina il lavoro necessario per portare Termoose da baseline docu
 
 ## Fase 1 — Router mantenuto e policy runtime (P1)
 
-Aggiornamento 30-11-2026: il gate di autenticazione locale è implementato nel branch `feat/router-local-bearer-auth`; la PR e la CI restano da completare prima di considerarlo promosso a `main`.
+Aggiornamento 30-11-2026: il gate di autenticazione locale è implementato nel branch `feat/router-local-bearer-auth`; PR #86 è pronta per review e CI #633 è superata. La promozione a `main` resta in attesa di autorizzazione.
 
 ### Attività
 
