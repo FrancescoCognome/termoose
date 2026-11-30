@@ -91,3 +91,16 @@ L'utente ha specificato che il telefono era stato riavviato prima dell'audit. Di
 Il nuovo entrypoint mantenuto non è ancora pronto a sostituire il servizio storico: il percorso standard `serve.py` non passa ProcessSpec al composition root; le specifiche Termux versionate coprono soltanto Agenda e Coding, mentre d1 e Chat+proxy richiedono lifecycle ancora da implementare. Non avviare il nuovo router sulla porta 8080 prima di aver completato questa parità.
 
 Dettagli, hash parziali delle sorgenti e limiti dell'audit: [TERMUX_ROUTER_RUNTIME_AUDIT_2026-11-30.md](TERMUX_ROUTER_RUNTIME_AUDIT_2026-11-30.md).
+
+
+## Credenziale condivisa per il runtime storico — procedura progettata
+
+Le catture successive del 30 novembre mostrano che `goose-local.sh`, `goose-hybrid.sh`, `goose-delegate.sh` e `goose-auto.sh` impostano ciascuno `KAI_ROUTER_KEY` inline prima di `exec goose`. Il provider XDG mantiene `api_key_env=KAI_ROUTER_KEY` ma dichiara `requires_auth=false`. Il launcher `router-start.sh` avvia il router storico senza caricare questa variabile.
+
+La migrazione proposta usa un unico file esterno al repository, `$HOME/.config/kai-router/auth.env`, con permessi `600`. I quattro wrapper e il launcher router caricano quel file, verificano che la variabile sia presente e poi avviano il rispettivo processo. Il provider passa a `requires_auth=true`. Il file deve contenere soltanto l'assegnazione della credenziale; il token non va inserito in script, JSON, argomenti o log.
+
+Il router storico deve implementare il controllo Bearer prima della lettura del body POST. La patch minima protegge `GET /v1/models` e `POST /v1/chat/completions`, lasciando `/status` pubblico. La route diagnostica `POST /route` resta fuori dalla patch minima e deve rimanere limitata al loopback.
+
+La procedura dettagliata, inclusi fail-closed, risposte 401/503, gestione della connessione POST, verifiche e rollback, è in [TERMUX_LEGACY_ROUTER_AUTH_MIGRATION.md](TERMUX_LEGACY_ROUTER_AUTH_MIGRATION.md).
+
+**Stato:** progettazione documentale soltanto. Non sono stati modificati wrapper, launcher, provider o router su Termux; non è stato generato un token e nessun servizio è stato avviato. La protezione applicativa non isola processi con lo stesso UID.
