@@ -57,14 +57,33 @@ class RouterHTTPIntegrationTests(unittest.TestCase):
                 return FakeResponse(body)
             raise AssertionError("unexpected URL")
 
+        router_token = "test-router-token"
         app = build_application(
             RouterRuntimeConfig(port=0),
+            router_auth_token_provider=lambda: router_token,
             opener=opener,
         )
         thread = threading.Thread(target=app.serve_forever, daemon=True)
         thread.start()
         connection = http.client.HTTPConnection("127.0.0.1", app.server.server_address[1], timeout=5)
         try:
+            connection.request("GET", "/v1/models")
+            unauthorized_models = connection.getresponse()
+            self.assertEqual(unauthorized_models.status, 401)
+            unauthorized_models.read()
+            self.assertEqual(requests, [])
+
+            connection.request("GET", "/v1/models", headers={"Authorization": "Bearer wrong-token"})
+            invalid_models = connection.getresponse()
+            self.assertEqual(invalid_models.status, 401)
+            invalid_models.read()
+            self.assertEqual(requests, [])
+
+            connection.request("GET", "/v1/models", headers={"Authorization": f"Bearer {router_token}"})
+            authorized_models = connection.getresponse()
+            self.assertEqual(authorized_models.status, 200)
+            self.assertEqual(json.loads(authorized_models.read())["data"][0]["id"], "kai-router")
+
             request_body = json.dumps({
                 "model": "kai-router",
                 "messages": [{"role": "user", "content": "ciao"}],
@@ -73,7 +92,10 @@ class RouterHTTPIntegrationTests(unittest.TestCase):
                 "POST",
                 "/v1/chat/completions",
                 body=request_body,
-                headers={"Content-Type": "application/json"},
+                headers={
+                    "Content-Type": "application/json",
+                    "Authorization": f"Bearer {router_token}",
+                },
             )
             response = connection.getresponse()
             body = json.loads(response.read().decode("utf-8"))
