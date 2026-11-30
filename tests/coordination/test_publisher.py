@@ -16,7 +16,7 @@ TASK_ID = "TAB-20261130-091"
 
 
 def git(*args, cwd):
-    result = subprocess.run(args, cwd=cwd, check=True, capture_output=True, text=True)
+    result = subprocess.run(("git", *args), cwd=cwd, check=True, capture_output=True, text=True)
     return result.stdout.strip()
 
 
