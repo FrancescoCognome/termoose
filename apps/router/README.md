@@ -44,6 +44,7 @@ Queste esclusioni sono intenzionali: non si dichiara copertura completa dei proc
 - **Processi:** il supervisor termina solo i processi creati da lui e conosciuti tramite ProcessSpec. Se un altro backend noto è attivo ma non posseduto, rifiuta l'avvio; non uccide processi preesistenti.
 - **Approvazioni:** il registro è in memoria e monouso, ma il token non è ancora trasportato attraverso un flusso di conferma Goose fidato.
 - **Sicurezza shell:** il rilevamento distruttivo è euristico, non è un parser completo né una sandbox.
+- **Fallback agenda → chat:** se il backend Agenda non è disponibile, il fallback generale rimuove sempre `tools` e `tool_choice` originali; non eredita strumenti forniti dal chiamante.
 - **Streaming:** lo stream SSE è bufferizzato fino a 8 MiB prima di essere rilasciato; questo protegge l'ispezione dei tool call ma aumenta il time-to-first-token.
 - **Groq:** TPM budget 8.000 e retry 429 sono approssimazioni configurabili; non sono stati verificati con un account live.
 - **Concorrenza cloud:** il dispatcher serializza le richieste cloud una alla volta nel singolo processo, coerentemente con il prompt dell'agente principale. Non coordina istanze router distinte e non limita la coda HTTP in attesa.
