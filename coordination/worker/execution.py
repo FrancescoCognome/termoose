@@ -3,9 +3,10 @@ from __future__ import annotations
 
 from typing import Any
 from pathlib import Path
+import os
 
 from .git_adapter import GitHubCliPullRequestProvider, GitTransport
-from .goose_executor import GooseExecutionError, build_task_prompt, execute_goose
+from .goose_executor import GooseExecutionError, build_task_prompt, execute_goose, preflight_goose
 from .lifecycle import OrchestrationError, check_prepared_task
 from .pipeline import PipelineError, run_task_once
 from .policy import LocalPolicy
@@ -39,6 +40,19 @@ def execute_task_once(
         raise TaskExecutionError("publish must be a boolean")
     if publish and policy.allow_publication is not True:
         raise TaskExecutionError("publication was requested but is disabled by local policy")
+
+    # Fail before creating a permanent remote claim if the caller is not in
+    # Android user 10, Goose is unavailable, or the checkout is outside HOME.
+    try:
+        home = Path(os.environ["HOME"]).resolve(strict=True)
+        repository_root = Path(transport.repo).resolve(strict=True)
+        repository_root.relative_to(home)
+        preflight_goose(
+            goose_bin=goose_bin,
+            expected_android_user_id=policy.expected_android_user_id,
+        )
+    except (KeyError, OSError, ValueError, GooseExecutionError) as exc:
+        raise TaskExecutionError("Goose/profile preflight failed before task claim") from exc
 
     try:
         result = run_task_once(
