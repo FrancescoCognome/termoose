@@ -24,7 +24,7 @@ Il rischio residuo è accettabile per il primo rollout soltanto mantenendo il pr
 - accesso mutativo ai servizi del profilo principale;
 - operazioni irreversibili o trasferimenti di dati sensibili.
 
-La rete del profilo 10 resta disponibile: l'adapter non implementa un firewall o un filtro egress. Non dichiarare isolamento di rete.
+La rete del profilo 10 resta disponibile: l'adapter non implementa un firewall o un filtro egress. Non dichiarare isolamento di rete.\n\n**Credenziali:** qualunque API key o token GitHub conservato nel HOME del profilo 10 è leggibile da Goose e dai suoi processi figli, perché condividono lo stesso UID. Il prompt non protegge tali segreti. Non configurare credenziali con permessi di scrittura né abilitare la pubblicazione finché l'utente non abbia scelto consapevolmente questo rischio o non sia disponibile un publisher esterno/credential broker con separazione reale.
 
 ## 3. Preparazione richiesta prima dell'attivazione
 
@@ -70,7 +70,7 @@ Nuovi campi ammessi nel file JSON locale, esterno al checkout:
 - `allow_goose_execution` è false per default e deve essere true per invocare Goose.
 - `expected_android_user_id` è obbligatorio per l'esecuzione e deve corrispondere all'utente Android corrente.
 - `max_goose_turns` è limitato a 1–50; timeout e output restano governati dai limiti già presenti nella policy.
-- La pubblicazione continua a richiedere il grant distinto `allow_publication: true`.
+- La pubblicazione continua a richiedere il grant distinto `allow_publication: true`, ma questo grant non protegge un token già leggibile da Goose nel medesimo HOME. La PR non implementa ancora un credential broker.
 - Nessun campo può essere modificato dal task o dal repository remoto.
 
 Comando one-shot:
