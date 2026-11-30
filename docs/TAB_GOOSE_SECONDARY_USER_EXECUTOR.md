@@ -55,7 +55,7 @@ Il nuovo `coordination/worker/goose_executor.py`:
 
 La semantica CLI `goose run -i -` è documentata upstream per l'esecuzione one-shot da stdin. Il preflight verifica le opzioni effettivamente esposte dal binario installato prima dell'invocazione.
 
-`coordination/worker/execution.py` collega intake → LocalPolicy → prepare/claim → controlli statici → Goose → controlli statici post-esecuzione. La pubblicazione è facoltativa, separata e richiede anche `allow_publication: true`; in caso contrario il task termina con stato `execution-checked` e non viene pubblicato.
+`coordination/worker/execution.py` collega intake → LocalPolicy → prepare/claim → controlli statici → Goose → controlli statici post-esecuzione. La pubblicazione è facoltativa, separata e richiede anche `allow_publication: true`; in caso contrario il task termina con stato `execution-checked` e non viene pubblicato. L'esito Goose e il risultato dei controlli post-esecuzione sono registrati nello stato locale: il publisher rifiuta esecuzioni fallite/incerte o controlli non superati, anche se viene invocato successivamente.
 
 ## 5. Policy locale indipendente
 
