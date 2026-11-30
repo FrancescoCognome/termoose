@@ -71,6 +71,7 @@ def _read_prepared_state(repo: Path, task_id: str) -> dict[str, Any]:
     except OSError as exc:
         raise PublicationError("prepared task state is unavailable") from exc
     if (not stat.S_ISDIR(git_info.st_mode) or stat.S_ISLNK(git_info.st_mode)
+            or git_info.st_uid != os.getuid() or git_info.st_mode & (stat.S_IWGRP | stat.S_IWOTH)
             or not stat.S_ISDIR(directory_info.st_mode) or stat.S_ISLNK(directory_info.st_mode)
             or directory_info.st_uid != os.getuid() or directory_info.st_mode & 0o077
             or not stat.S_ISREG(info.st_mode) or stat.S_ISLNK(info.st_mode)
@@ -89,12 +90,21 @@ def _read_prepared_state(repo: Path, task_id: str) -> dict[str, Any]:
 
 def _git(repo: Path, *args: str, env: dict[str, str], input_bytes: bytes | None = None) -> bytes:
     try:
+        kwargs = {
+            "stdout": subprocess.PIPE,
+            "stderr": subprocess.PIPE,
+            "timeout": 30,
+            "env": env,
+            "check": False,
+        }
+        if input_bytes is None:
+            kwargs["stdin"] = subprocess.DEVNULL
+        else:
+            kwargs["input"] = input_bytes
         result = subprocess.run(
             ["git", "-c", "core.hooksPath=/dev/null",
              "-c", "protocol.ext.allow=never", "-C", str(repo), *args],
-            stdin=subprocess.PIPE if input_bytes is not None else subprocess.DEVNULL,
-            input=input_bytes, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-            timeout=30, env=env, check=False,
+            **kwargs,
         )
     except (OSError, subprocess.TimeoutExpired) as exc:
         raise PublicationError("local snapshot Git operation was unavailable or timed out") from exc
@@ -290,8 +300,14 @@ def _report_value(
         "check_report_sha256": check_report_sha256,
         "pull_request_url": pr_url,
         "commit_created": True,
-        "push_performed": status in {"branch-published", "draft-pr-created", "branch-published-pr-uncertain", "branch-published-pr-blocked"},
-        "pull_request_created": status == "draft-pr-created",
+        "push_performed": (
+            None if status == "branch-publish-uncertain"
+            else status in {"branch-published", "draft-pr-created", "branch-published-pr-uncertain", "branch-published-pr-blocked"}
+        ),
+        "pull_request_created": (
+            None if status == "branch-published-pr-uncertain"
+            else status == "draft-pr-created"
+        ),
         "execution": "not-performed",
         "goose": "not-invoked",
         "polling": "not-started",

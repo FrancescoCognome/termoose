@@ -51,6 +51,10 @@ class ClaimResultUncertainError(GitAdapterError):
     """Remote claim mutation may have succeeded; preserve recovery artifacts."""
 
 
+class PublishResultUncertainError(GitAdapterError):
+    """Remote branch publication may have succeeded; never retry automatically."""
+
+
 @dataclass(frozen=True)
 class RemoteTask:
     task: dict[str, Any]
