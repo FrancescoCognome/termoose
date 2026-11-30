@@ -197,6 +197,7 @@ class GitTransport:
     def claim(
         self, task_id: str, task_ref: str = "main", state_dir: str | Path | None = None,
         expected_task_sha256: str | None = None,
+        expected_task_commit: str | None = None,
     ) -> str:
         """Create a claim ref and classify pre-mutation vs uncertain outcomes."""
         mutation_started = False
@@ -208,6 +209,11 @@ class GitTransport:
                 or not re.fullmatch(r"[0-9a-f]{64}", expected_task_sha256)
             ):
                 raise GitAdapterError("expected task digest must be a full lowercase SHA-256")
+            if expected_task_commit is not None and (
+                not isinstance(expected_task_commit, str)
+                or not re.fullmatch(r"[0-9a-f]{40,64}", expected_task_commit)
+            ):
+                raise GitAdapterError("expected task commit must be a full Git commit SHA")
             lock_path = self._worker_lock_path()
             legacy_lock_path = Path(state_dir or self.repo / ".git") / "tab-worker.lock"
             if legacy_lock_path != lock_path and (legacy_lock_path.exists() or legacy_lock_path.is_symlink()):
@@ -219,6 +225,8 @@ class GitTransport:
                 task = matches[0]
                 if expected_task_sha256 is not None and task.sha256 != expected_task_sha256:
                     raise GitAdapterError("task changed after policy planning; no claim was created")
+                if expected_task_commit is not None and task.commit != expected_task_commit:
+                    raise GitAdapterError("task inbox commit changed after policy planning; no claim was created")
                 tree = self._git("rev-parse", f"{task.commit}^{{tree}}").stdout.strip()
                 import secrets
                 claim = {
