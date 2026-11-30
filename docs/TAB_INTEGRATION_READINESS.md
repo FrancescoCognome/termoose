@@ -777,3 +777,14 @@ La prima run cumulativa V1-Y + V1-AA, #563 (`46407664088`), ha superato reposito
 Il prossimo gate non è altra progettazione: è il deployment autorizzato nel profilo 10. Servono installazione Termux/Goose, verifica UID Android 10 e HOME privato, assenza di canali ADB/rish/Shevery, controllo della configurazione/estensioni senza condividere segreti e task sintetico innocuo. La pubblicazione richiede inoltre una decisione sul rischio delle credenziali; nessun token write deve essere messo nel profilo prima di tale decisione.
 
 Dettagli operativi: [TAB_GOOSE_SECONDARY_USER_EXECUTOR.md](TAB_GOOSE_SECONDARY_USER_EXECUTOR.md).
+
+
+### Refresh verifica V1-AA — 30 novembre 2026
+
+- Head finale PR #74: `649c839325944eb776a5fe51efb1017f3ae12607`; base esatta V1-Y: `1aaee4ea2f2e78a26b2febf21bd68f918eb01e28`; compare: 41 commit ahead, 0 behind.
+- GitHub Actions run [#608](https://github.com/FrancescoCognome/termoose/actions/runs/46408469496) completata con successo sulla head esatta: repository validator, router regression e TAB worker tests tutti verdi.
+- La prima run #563 aveva una sola asserzione errata sul receipt; corretta. Run #570/#569 verdi su head intermedia; #608 è la verifica finale dopo il gate di stato Goose e il preflight prima del claim.
+- PR #74 resta draft, non approvata e non mergeata. PR temporanee #75–#80 usate solo per CI sono state chiuse senza merge.
+- Nessun test locale o runtime Android è dichiarato. Nessuna installazione Termux/Goose, invocazione reale, task remoto o modifica al dispositivo.
+
+**Stato del lavoro:** l'adapter e il ciclo one-shot sono implementati e CI-verificati. Il prossimo blocco è operativo e richiede l'intervento dell'utente: installare Termux/Goose nel profilo 10, verificare UID/HOME/assenza canali laterali e decidere come gestire le credenziali senza esporre un token write al processo Goose. L'esecuzione resta disabilitata per default; non attivare i grant prima di queste verifiche.
