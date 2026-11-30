@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from coordination.worker.goose_executor import (
+from coordination.worker.policy import LocalPolicy\nfrom coordination.worker.goose_executor import (
     GooseExecutionError,
     android_user_id,
     build_task_prompt,
