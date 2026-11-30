@@ -172,7 +172,7 @@ class PublisherTests(unittest.TestCase):
         state["goose_execution_status"] = "failed"
         state["goose_execution_receipt"] = {"exit_code": 1}
         StateStore(state_path).write(state)
-        with self.assertRaisesRegex(PublicationError, "failed or uncertain"):
+        with self.assertRaisesRegex(PublicationError, "failed; manual recovery"):
             publish_prepared_task(
                 self.transport, policy=self.policy, policy_path=self.policy_path,
                 task_id=TASK_ID, task_ref="main", pr_provider=FakeProvider(),
@@ -196,7 +196,7 @@ class PublisherTests(unittest.TestCase):
         })
         self.policy_path.write_text(json.dumps(value, sort_keys=True), encoding="utf-8")
         self.policy_path.chmod(0o600)
-        with self.assertRaisesRegex(PublicationError, "execution and post-execution checks"):
+        with self.assertRaisesRegex(PublicationError, "no successful execution receipt"):
             publish_prepared_task(
                 self.transport, policy=policy, policy_path=self.policy_path,
                 task_id=TASK_ID, task_ref="main", pr_provider=FakeProvider(),
