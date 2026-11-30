@@ -128,7 +128,14 @@ class RouterHTTPIntegrationTests(unittest.TestCase):
 
 
     def test_api_fails_closed_when_token_provider_is_unavailable(self) -> None:
-        app = build_application(RouterRuntimeConfig(port=0), opener=lambda *_args, **_kwargs: None)
+        def unavailable_token() -> str | None:
+            raise RuntimeError("secret provider failure")
+
+        app = build_application(
+            RouterRuntimeConfig(port=0),
+            router_auth_token_provider=unavailable_token,
+            opener=lambda *_args, **_kwargs: None,
+        )
         thread = threading.Thread(target=app.serve_forever, daemon=True)
         thread.start()
         connection = http.client.HTTPConnection("127.0.0.1", app.server.server_address[1], timeout=5)
