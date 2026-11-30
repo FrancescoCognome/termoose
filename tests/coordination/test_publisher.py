@@ -6,6 +6,7 @@ import subprocess
 import tempfile
 import unittest
 
+from coordination.worker.core import StateStore
 from coordination.worker.git_adapter import GitAdapterError, GitTransport
 from coordination.worker.lifecycle import check_prepared_task, prepare_task
 from coordination.worker.policy import LocalPolicy
@@ -164,6 +165,42 @@ class PublisherTests(unittest.TestCase):
             )
         branch = f"refs/heads/agent/goose/{TASK_ID}"
         self.assertEqual(git("ls-remote", "--heads", str(self.remote), branch, cwd=self.root), "")
+
+    def test_failed_or_uncertain_goose_execution_blocks_publication(self):
+        state_path = self.repo / ".git" / "tab-state" / f"{TASK_ID}.json"
+        state = StateStore(state_path).read()
+        state["goose_execution_status"] = "failed"
+        state["goose_execution_receipt"] = {"exit_code": 1}
+        StateStore(state_path).write(state)
+        with self.assertRaisesRegex(PublicationError, "failed or uncertain"):
+            publish_prepared_task(
+                self.transport, policy=self.policy, policy_path=self.policy_path,
+                task_id=TASK_ID, task_ref="main", pr_provider=FakeProvider(),
+            )
+
+    def test_goose_enabled_policy_requires_completed_execution_and_post_checks(self):
+        policy = LocalPolicy(
+            "publisher-test-v1",
+            ("workspace-integrity", "path-scope", "secret-scan"),
+            ("docs/**",),
+            ("workspace-integrity", "path-scope", "secret-scan"),
+            ("docs/private/**",),
+            allow_publication=True,
+            allow_goose_execution=True,
+            expected_android_user_id=10,
+        )
+        value = policy_value(True)
+        value.update({
+            "allow_goose_execution": True,
+            "expected_android_user_id": 10,
+        })
+        self.policy_path.write_text(json.dumps(value, sort_keys=True), encoding="utf-8")
+        self.policy_path.chmod(0o600)
+        with self.assertRaisesRegex(PublicationError, "execution and post-execution checks"):
+            publish_prepared_task(
+                self.transport, policy=policy, policy_path=self.policy_path,
+                task_id=TASK_ID, task_ref="main", pr_provider=FakeProvider(),
+            )
 
     def test_existing_remote_branch_is_never_overwritten(self):
         branch = f"agent/goose/{TASK_ID}"
