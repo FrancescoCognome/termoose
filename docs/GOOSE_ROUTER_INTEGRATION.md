@@ -106,4 +106,16 @@ Dopo l'avvio supervisionato del Kai Router con `KAI_CLOUD=1`, il controllo `GET 
 
 È stato poi eseguito, con autorizzazione, un singolo test non interattivo tramite `$HOME/kai-ecosystem/scripts/goose-local.sh run`, con `--no-session`, un solo turno e istruzione esplicita di non chiamare strumenti. La risposta ricevuta è stata esattamente `KAI_ROUTER_OK`.
 
-**Esito:** percorso base Goose → Kai Router → provider cloud Groq verificato per una risposta testuale senza tool call. Questo test non valida il protocollo tool-calling, lo streaming, né i backend agenda/coding/chat. Non è stato avviato un test con strumenti.
+**Esito:** percorso base Goose → Kai Router → provider cloud Groq verificato per una risposta testuale senza tool call. Questo test non valida il protocollo tool-calling, lo streaming, né i backend agenda/coding/chat.
+
+### Smoke test di delega con comando shell (30 novembre 2026)
+
+Dopo il test testuale, è stato autorizzato un singolo test innocuo tramite il launcher `goose-local.sh`. L'istruzione chiedeva di eseguire una sola volta il comando esatto `printf 'TAB_TOOL_CALL_OK\\n'`, senza altri strumenti o modifiche.
+
+L'output osservato ha mostrato gli eventi `create_task | dynamic_task` e `execute_task | subagent`, con un task ID, seguiti dal risultato:
+
+```text
+TAB_TOOL_CALL_OK
+```
+
+**Esito:** confermato il round-trip di delega tramite dynamic task/subagent e la restituzione del risultato del comando innocuo. L'output visibile non identifica esplicitamente il nome dell'estensione shell invocata all'interno del subagente; pertanto questo test non viene registrato come prova isolata del tool `developer__shell`. Non valida altri strumenti, comandi, backend applicativi, streaming o l'intero ciclo di vita dei task.
