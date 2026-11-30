@@ -85,6 +85,20 @@ Non avviare il nuovo entrypoint sulla porta 8080 finché non è stata completata
 6. Rendere esplicita la decisione sul cloud: il nuovo router è opt-in; il launcher storico lo abilita per default.
 7. Solo dopo review, backup e piano di rollback chiedere autorizzazione separata per modifiche e avvio su Termux.
 
+## Termux:Boot e script legacy — verifica successiva
+
+L'utente ha confermato che il pacchetto `com.termux.boot` è installato e che `~/.termux/boot` contiene:
+
+- `adb-wireless`
+- `start-ollama`
+- `start-ollama.sh`
+- `start_ai.sh`
+- `watchdog.sh`
+
+L'utente ha specificato che gli script shell presenti sono legacy e non più necessari. **Non devono essere usati come launcher, riutilizzati o presi come base per il nuovo avvio del router.** L'utente ha indicato che, al massimo, potranno essere rinominati. Nessun file è stato rinominato, modificato o eseguito: un'eventuale pulizia della directory Boot richiede un passaggio runtime separato, con backup e autorizzazione.
+
+Dall'output disponibile, `watchdog.sh` avvia `~/kai_bridge/watchdog.sh`; non è stato letto il contenuto di tale script. Per `start_ai.sh` non sono state mostrate righe corrispondenti ai pattern di ricerca. Non è quindi possibile stabilire se quei componenti avviino indirettamente il router. L'autostart del router resta **non verificato**; i launcher legacy non vanno invocati per verificarlo.
+
 ## Limiti dell'evidenza
 
 Questo audit non verifica la presenza o validità delle chiavi, la compatibilità reale dei modelli, il comportamento di Goose con streaming, il bootstrap automatico Android, il funzionamento live di Groq, né l'esecuzione di una richiesta end-to-end. Nessuna credenziale, file personale o contenuto dei log è stato acquisito nel repository.
