@@ -24,7 +24,9 @@ Il rischio residuo è accettabile per il primo rollout soltanto mantenendo il pr
 - accesso mutativo ai servizi del profilo principale;
 - operazioni irreversibili o trasferimenti di dati sensibili.
 
-La rete del profilo 10 resta disponibile: l'adapter non implementa un firewall o un filtro egress. Non dichiarare isolamento di rete.\n\n**Credenziali:** qualunque API key o token GitHub conservato nel HOME del profilo 10 è leggibile da Goose e dai suoi processi figli, perché condividono lo stesso UID. Il prompt non protegge tali segreti. Non configurare credenziali con permessi di scrittura né abilitare la pubblicazione finché l'utente non abbia scelto consapevolmente questo rischio o non sia disponibile un publisher esterno/credential broker con separazione reale.
+La rete del profilo 10 resta disponibile: l'adapter non implementa un firewall o un filtro egress. Non dichiarare isolamento di rete.
+
+**Credenziali:** qualunque API key o token GitHub conservato nel HOME del profilo 10 è leggibile da Goose e dai suoi processi figli, perché condividono lo stesso UID. Il prompt non protegge tali segreti. Non configurare credenziali con permessi di scrittura né abilitare la pubblicazione finché l'utente non abbia scelto consapevolmente questo rischio o non sia disponibile un publisher esterno/credential broker con separazione reale.
 
 ## 3. Preparazione richiesta prima dell'attivazione
 
