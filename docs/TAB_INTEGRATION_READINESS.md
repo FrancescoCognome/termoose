@@ -658,3 +658,14 @@ Branch: `feature/tab-v1z-one-shot-orchestrator`, based exactly on PR #71 head `c
 2. Review the cumulative #43→#46 chain and later stacked PRs before any merge decision. All PRs remain draft; no merge/approval was performed.
 3. Implement the supervised publisher as a separate tranche: local-only publication authorization, exact report/plan/task/base/diff revalidation, branch-only push and draft PR creation, with explicit handling of uncertain push/PR outcomes. No merge or push to `main`.
 4. Keep Goose adapter, task execution, polling/scheduler and Termux deployment disabled. The Goose security gate and any separate supervisor authorization remain mandatory.
+
+
+## V1-Z CI result — 30 November 2026
+
+- PR #72 is open, draft, not merged and mergeable. It is stacked on PR #71; base SHA `c71dac3dc65f57e4be0ddedb46b4a7603fc0cca2`.
+- Implementation/test head `ce1f9184f9c44c6f5408607fef1bc0ef9a8acbdb` passed GitHub Actions run `46348350372`.
+- Repository validator: 212 tracked files, 59 Python files and 8 shell files.
+- Router regression suite: 102/102 passed.
+- TAB worker suite: 129/129 passed, including the new commit-binding, pipeline and CLI tests.
+- No review submissions or inline review threads were returned for PR #72 at this check.
+- The readiness/manifest documentation follow-up is a separate documentation-only commit after the tested implementation head; the final PR head must retain its own CI result. No runtime or Termux operation was performed.
