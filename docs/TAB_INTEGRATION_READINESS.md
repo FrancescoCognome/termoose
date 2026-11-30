@@ -747,3 +747,33 @@ Il gate `TAB_GOOSE_SECURITY_GATE.md` resta bloccante per l'invocazione automatic
 - I test locali non sono stati eseguiti: il tentativo read-only di `git ls-remote` nel container non ha risolto `github.com`. La CI GitHub sulla head esatta è l'evidenza disponibile; non viene dichiarato un esito locale.
 - Nessun controllo Termux è stato richiesto o eseguito; nessuna credenziale, dato personale o configurazione privata è stata letta.
 - Prossimo intervento: riutilizzare il branch V1-Y esistente con fast-forward non-forzato fino alla head #72, quindi implementare un publisher one-shot supervisionato. Il comando dovrà richiedere `allow_publication` nella LocalPolicy locale (default false) e una invocazione esplicita; rifare check di task/plan/report/policy/base/diff/scope/secret-scan immediatamente prima della mutazione; creare un solo commit snapshot con parent esatto al base; creare il ref branch solo se assente; verificare il read-back; aprire e verificare una sola PR draft. Qualunque esito push/PR incerto resta in recovery manuale. Nessun Goose, polling, merge, force-push, push a `main` o deployment.
+
+
+---
+
+## Addendum V1-AA — Goose executor nel profilo Android secondario (30 novembre 2026)
+
+Questo addendum supersede il precedente blocco assoluto dell'adapter in attesa di una sandbox OS perfetta. L'utente ha approvato D-024: usare l'utente Android secondario `termoose` (ID 10) come confine esterno per TAB/Goose, senza aggiungere FluxLinux, PRoot, Debian o container. Il profilo principale conserva Kai e i servizi Termux esistenti; il profilo 10 è dedicato a Termux/Goose/TAB.
+
+### Stato repository
+
+- PR [#74](https://github.com/FrancescoCognome/termoose/pull/74), branch `feature/tab-v1aa-goose-executor`, stacked su PR #73 (V1-Y), aggiunge `goose_executor.py`, `execution.py`, policy locale, CLI `execute`, test sintetici e documentazione D-024.
+- `allow_goose_execution` è false per default; l'esecuzione richiede `expected_android_user_id: 10`. `allow_publication` resta un grant separato. Nessun task remoto può modificare i grant.
+- L'adapter verifica CLI/versione e stdin support, usa `goose run -i -`, ambiente ridotto, timeout, output cap e cleanup process-group best-effort; poi riesegue i controlli statici trusted.
+- La PR resta draft. Nessun merge, installazione, invocazione Goose reale, polling, task remoto o modifica Android/Termux.
+
+### Confine e rischio residuo
+
+Android multi-user è il confine tra il profilo principale e user 10. Dentro user 10 Goose conserva tutti i permessi del proprio UID Termux e la rete disponibile; prompt, cwd, scope e timeout non sono sandbox. Il profilo deve restare dedicato e senza dati personali, ADB/rish/Shevery o storage condiviso.
+
+**Credenziali:** token GitHub/API key salvati nel HOME del profilo 10 sono leggibili da Goose e dai processi figli con lo stesso UID. Non installare token GitHub con permessi di scrittura né abilitare la pubblicazione finché questo rischio non è stato deciso esplicitamente o non esiste un credential broker separato. La LocalPolicy separa il grant di pubblicazione, ma non nasconde un token già accessibile al processo Goose.
+
+### Evidenza CI
+
+La prima run cumulativa V1-Y + V1-AA, #563 (`46407664088`), ha superato repository validation e router regression, ma la suite TAB ha fallito un'asserzione di test che cercava la parola `completed` nel receipt (campo status, non output grezzo). L'asserzione è stata corretta per verificare che stdout/stderr non siano inclusi nel receipt. La run #570 e #569 sono state avviate sulla head successiva; esito da acquisire sulla head finale dopo gli ultimi aggiornamenti.
+
+### Intervento richiesto prima del runtime
+
+Il prossimo gate non è altra progettazione: è il deployment autorizzato nel profilo 10. Servono installazione Termux/Goose, verifica UID Android 10 e HOME privato, assenza di canali ADB/rish/Shevery, controllo della configurazione/estensioni senza condividere segreti e task sintetico innocuo. La pubblicazione richiede inoltre una decisione sul rischio delle credenziali; nessun token write deve essere messo nel profilo prima di tale decisione.
+
+Dettagli operativi: [TAB_GOOSE_SECONDARY_USER_EXECUTOR.md](TAB_GOOSE_SECONDARY_USER_EXECUTOR.md).
