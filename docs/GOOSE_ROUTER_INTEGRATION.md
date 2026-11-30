@@ -78,3 +78,16 @@ Il repository ora espone un entrypoint esplicito: dalla root del checkout, `pyth
 Il cloud è disattivato di default. L'abilitazione esplicita usa `KAI_CLOUD=1` e richiede `GROQ_API_KEY` nell'ambiente del router. Il bind resta loopback e la porta predefinita è 8080; host e porta sono configurabili con `KAI_ROUTER_HOST` e `KAI_ROUTER_PORT`. Valori non validi o host non loopback bloccano l'avvio.
 
 **Non confondere questo entrypoint con il runtime attuale:** le catture disponibili descrivono il servizio storico `~/kai-ecosystem/scripts/router.py`, avviato da `router-start.sh`, con il proprio caricamento dei segreti Groq e lifecycle dei backend. Il nuovo entrypoint avvia invece l'applicazione mantenuta in `apps/router/`; non è ancora una sostituzione drop-in e non va avviato sulla porta 8080 finché non è stata verificata la configurazione live e completato il confronto funzionale. Nessuna configurazione Termux/Goose è stata modificata.
+
+
+## Audit read-only post-riavvio — 30 novembre 2026
+
+L'audit del dispositivo ha confermato che la configurazione osservata punta ancora al router storico `~/kai-ecosystem/scripts/router.py`, non all'entrypoint mantenuto nel repository. Il provider Goose XDG usa `127.0.0.1:8080/v1/chat/completions`, `requires_auth=false` e `api_key_env=KAI_ROUTER_KEY`.
+
+Il launcher `~/kai-ecosystem/scripts/router-start.sh` riavvia il router storico e imposta `KAI_CLOUD=1` come default. Il router storico ascolta su loopback 8080, gestisce d1 su 8083 e le route Agenda/Coding/Chat sulle porte 8090/8086/8087 (Chat usa anche il proxy 8097). Il sorgente acquisito usa `shell=True` per l'avvio di d1 e `pkill -9 -f` per terminare processi selezionati; non equivale al supervisor mantenuto, che termina soltanto i processi creati da esso.
+
+L'utente ha specificato che il telefono era stato riavviato prima dell'audit. Di conseguenza, l'assenza di processi router/Goose/llama-server/proxy e le porte 8080, 8083, 8086, 8087, 8090 e 8097 chiuse descrivono soltanto lo stato post-riavvio. Non è stata verificata la presenza di Termux:Boot o di altri meccanismi di avvio automatico.
+
+Il nuovo entrypoint mantenuto non è ancora pronto a sostituire il servizio storico: il percorso standard `serve.py` non passa ProcessSpec al composition root; le specifiche Termux versionate coprono soltanto Agenda e Coding, mentre d1 e Chat+proxy richiedono lifecycle ancora da implementare. Non avviare il nuovo router sulla porta 8080 prima di aver completato questa parità.
+
+Dettagli, hash parziali delle sorgenti e limiti dell'audit: [TERMUX_ROUTER_RUNTIME_AUDIT_2026-11-30.md](TERMUX_ROUTER_RUNTIME_AUDIT_2026-11-30.md).

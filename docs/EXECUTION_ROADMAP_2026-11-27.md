@@ -21,7 +21,7 @@ Questa roadmap ordina il lavoro necessario per portare Termoose da baseline docu
 | Priorità | Workstream | Obiettivo | Stato iniziale |
 |---|---|---|---|
 | P0 | Knowledge base e provenienza | Riconciliare fonti, audit, cronologia e stato GitHub | Convergenza documentale completa; migrazione codice e runtime separati |
-| P1 | Router: sicurezza e correttezza | Chiudere i finding critici e i gap di protocollo | Implementazione mantenuta + autenticazione Bearer e bootstrap da ambiente in PR; integrazione runtime ancora da verificare |
+| P1 | Router: sicurezza e correttezza | Chiudere i finding critici e i gap di protocollo | Implementazione mantenuta + autenticazione Bearer e bootstrap da ambiente unite a main; migrazione runtime ancora da completare |
 | P1 | PII e confine cloud | Progettare e validare il microservizio Python fail-closed | Decisione A acquisita; sorgenti ora disponibili; non integrato |
 | P1 | Runtime Termux e Goose | Completare ProcessSpec, lifecycle e compatibilità provider | Agenda/Coding specificati; Chat/d1 e streaming da verificare |
 | P2 | Agenda/Mindwtr | Portare lo snapshot storico a componente mantenuto verificato | Provenienza sorgente chiusa; difetti statici ancora aperti |
@@ -59,7 +59,7 @@ Questa roadmap ordina il lavoro necessario per portare Termoose da baseline docu
 
 ## Fase 1 — Router mantenuto e policy runtime (P1)
 
-Aggiornamento 30-11-2026: Bearer auth è stata unita a `main` con PR #86. Il branch `feat/router-env-bootstrap` aggiunge entrypoint `python -m apps.router`, validazione di `KAI_ROUTER_KEY`, cloud opt-in e provider Goose di esempio; CI #636 superata sulla head `bf13171c42f539d8dd72e346f353db4386e342cd` (110 test). Il router live Termux è ancora il servizio storico e non è stato modificato.
+Aggiornamento 30-11-2026: Bearer auth (PR #86) e bootstrap environment-backed (PR #87) sono uniti a `main`; la CI #638 è superata sulla head finale della PR #87 (110 test router offline e validazione repository). L’audit read-only post-riavvio del 30-11 conferma che Termux usa ancora il router storico e il provider Goose senza auth. La migrazione runtime non è stata eseguita.
 
 ### Attività
 
@@ -70,8 +70,9 @@ Aggiornamento 30-11-2026: Bearer auth è stata unita a `main` con PR #86. Il bra
 - [ ] Applicare limiti espliciti a body, output, timeout e concorrenza per ogni provider.
 - [x] Serializzare le richieste cloud concorrenti nel dispatcher, così l'esecuzione sequenziale richiesta al modello è anche imposta dal runtime (30-11; limitata alla singola istanza).
 - [x] Implementare Bearer auth fail-closed sulle API mantenute (`/v1/models`, `/v1/chat/completions`), con token provider iniettato, confronto constant-time, `401` per credenziali errate, `503` se il provider non è disponibile e `/status` pubblico; PR #86 unita a `main`, CI #634 superata.
-- [x] Aggiungere entrypoint environment-backed (`KAI_ROUTER_KEY`, cloud opt-in) e provider Goose di esempio; PR #87, CI #636 superata (110 test). La PR resta da review/merge.
-- [ ] Verificare read-only il router storico e la configurazione Goose effettivamente caricata. Nessuna sostituzione del servizio live senza confronto funzionale, backup e approvazione runtime.
+- [x] Aggiungere entrypoint environment-backed (`KAI_ROUTER_KEY`, cloud opt-in) e provider Goose di esempio; PR #87 unita a main (squash `693e0a32bef712e552663e71d6a81e3cbb993104`), CI #638 superata sulla head finale (110 test).
+- [x] Verificare read-only il router storico e la configurazione Goose effettivamente caricata (30-11, audit post-riavvio). Il launcher storico abilita cloud per default e Goose usa `requires_auth=false`; processi e porte erano spenti dopo il reboot. Termux:Boot è installato; la directory contiene script legacy dichiarati dall’utente obsoleti e da non usare. L’autostart del router resta non verificato; nessuno script è stato eseguito o rinominato. Nessuna sostituzione del servizio live senza confronto funzionale, backup e approvazione runtime.
+- [ ] Completare ProcessSpec/lifecycle per d1 e Chat+proxy e collegarli all’entrypoint mantenuto; le specifiche attuali coprono solo Agenda e Coding e `serve.py` non passa ProcessSpec.
 - [ ] Eliminare log di testo utente, reasoning e tool payload in chiaro; introdurre redazione e retention configurabile.
 - [ ] Rendere esclusività backend e lifecycle processi indipendenti dalla mera disponibilità della porta.
 - [ ] Eliminare shell execution non necessaria e process killing non circoscritto; mantenere il supervisor basato su processi posseduti.
