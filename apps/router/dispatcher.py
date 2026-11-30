@@ -256,6 +256,10 @@ class RouterDispatcher:
                     # Discard route-specific transformations (notably the agenda
                     # ActionPlan wrapper) when falling back to the general chat backend.
                     body = copy.deepcopy(payload)
+                    # A general chat fallback must never inherit caller-supplied
+                    # tools after an agenda route becomes unavailable.
+                    body.pop("tools", None)
+                    body.pop("tool_choice", None)
                     if decision.reason in {"utility_prefix", "agent_sticky_window"}:
                         body["chat_template_kwargs"] = {"enable_thinking": False}
                     if not body.get("max_tokens") and not body.get("max_completion_tokens"):
