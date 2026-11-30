@@ -64,7 +64,7 @@ def build_application_from_environment(
     _required_auth_token(env)
     cloud_enabled = _parse_bool(CLOUD_ENABLED_ENV, env.get(CLOUD_ENABLED_ENV), default=False)
     groq_key = env.get(CLOUD_API_KEY_ENV, "")
-    if cloud_enabled and not groq_key:
+    if cloud_enabled and (not isinstance(groq_key, str) or not groq_key.strip()):
         raise ValueError(f"{CLOUD_API_KEY_ENV} is required when {CLOUD_ENABLED_ENV}=1")
 
     host = env.get("KAI_ROUTER_HOST", "127.0.0.1")
