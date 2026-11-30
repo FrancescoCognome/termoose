@@ -1,114 +1,72 @@
 # TAB — Goose executor su utente Android secondario
 
-**Stato:** adapter implementato in una branch di revisione; nessuna installazione o esecuzione su Android.  
-**Decisione:** D-024, approccio pragmatico basato sull'utente Android secondario dedicato, senza dichiarare una sandbox OS interna a Termux.
+<badge>Bloccato: prerequisito runtime non supportato</badge>
 
-## 1. Decisione operativa
+**Stato:** adapter implementato e testato in CI, ma il percorso di deployment su Android user 10 è bloccato.  
+**Decisione precedente D-024:** sospesa; non costituisce più un piano operativo valido con il Termux ufficiale.
 
-Il profilo Android secondario **termoose (user ID 10)** è il confine primario scelto per l'esecutore. Il profilo principale conserva Kai, i servizi Termux esistenti, i modelli e i dati personali. Nel profilo 10 si prevede di collocare soltanto Termux, Goose e il checkout TAB/Termoose necessario all'esecuzione.
+## 1. Blocco confermato
 
-Non introdurre FluxLinux, UserLAnd, Debian/PRoot o un container per questa architettura. Non spostare i servizi del profilo principale.
+L'utente ha installato Termux da F-Droid nel profilo Android secondario **termoose (user ID 10)**. Il bootstrap ufficiale non può essere completato.
 
-Il profilo 10 è stato creato e avviato dall'utente; la baseline disponibile indica che è ancora vuoto e che Termux non è installato lì. Questa documentazione non equivale a una verifica runtime aggiornata.
+È un limite noto del supporto multiutente di Termux, non un errore risolvibile cambiando sorgente APK: il bootstrap usa path hard-coded sotto `/data/data/com.termux/files/usr`, mentre Android assegna al profilo secondario un path come `/data/user/10/com.termux/files`; il controllo upstream impedisce l'avvio come utente non primario.
 
-## 2. Confine di sicurezza effettivo
+Riferimenti upstream:
+- [termux/termux-app#2291 — non-primary user bootstrap functionality](https://github.com/termux/termux-app/issues/2291)
+- [termux/termux-app#2765 — Multi-user support](https://github.com/termux/termux-app/issues/2765)
+- [termux/termux-app#4898](https://github.com/termux/termux-app/issues/4898)
+- [termux/termux-app#5002](https://github.com/termux/termux-app/issues/5002)
+- [Messaggio e controllo bootstrap upstream](https://github.com/termux/termux-app/blob/master/app/src/main/res/values/strings.xml)
 
-La separazione Android tra utenti è il confine esterno. All'interno del profilo 10, Goose e le sue estensioni operano con i permessi del processo Termux.
+Dettagli e conseguenze: [TAB_TERMUX_ANDROID_SECONDARY_USER_BOOTSTRAP_BLOCKER.md](TAB_TERMUX_ANDROID_SECONDARY_USER_BOOTSTRAP_BLOCKER.md).
 
-**Non è una sandbox per singolo task.** Goose può potenzialmente leggere e modificare tutti i file accessibili al proprio UID nel profilo 10, avviare processi figli e usare la rete disponibile. Il working directory, il prompt, il branch Git, i limiti applicativi e la modalità di approvazione Goose non impediscono tecnicamente l'accesso a percorsi esterni alla workspace.
+**Non tentare** retry ripetuti, copia del prefisso dal profilo principale, symlink, patch manuali o condivisione delle directory private tra profili. Non usare un fork non ufficiale come workaround senza audit e decisione separata.
 
-Il rischio residuo è accettabile per il primo rollout soltanto mantenendo il profilo 10 dedicato e privo di dati personali e credenziali estranee ai task. Non usare questa modalità per task che richiedano:
-- dati personali del profilo principale o storage condiviso;
-- credenziali personali, sessioni o configurazioni di Kai;
-- ADB, rish, Shevery, Dhizuku, root o gestione del dispositivo;
-- accesso mutativo ai servizi del profilo principale;
-- operazioni irreversibili o trasferimenti di dati sensibili.
+## 2. Conseguenza per questa PR
 
-La rete del profilo 10 resta disponibile: l'adapter non implementa un firewall o un filtro egress. Non dichiarare isolamento di rete.
+La PR V1-AA (#74) implementa un adapter che richiede Android user ID 10, HOME privato e Goose disponibile in Termux. I test sintetici/CI verificano il comportamento del codice, ma non possono superare né validare il bootstrap Termux sul dispositivo.
 
-**Credenziali:** qualunque API key o token GitHub conservato nel HOME del profilo 10 è leggibile da Goose e dai suoi processi figli, perché condividono lo stesso UID. Il prompt non protegge tali segreti. Non configurare credenziali con permessi di scrittura né abilitare la pubblicazione finché l'utente non abbia scelto consapevolmente questo rischio o non sia disponibile un publisher esterno/credential broker con separazione reale.
+Di conseguenza:
+- l'adapter è **non deployabile** nel profilo 10 con Termux ufficiale;
+- non installare Goose in quel profilo;
+- non attivare `allow_goose_execution`;
+- il profilo 10 non è un executor TAB disponibile;
+- TAB resta Git-only/non esecutivo: niente Goose da task remoti, polling operativo o pubblicazione automatica.
 
-## 3. Preparazione richiesta prima dell'attivazione
+## 3. Decisione architetturale da riaprire
 
-Prima di abilitare la policy di esecuzione, l'operatore deve:
-1. installare Termux nel profilo 10 e verificare che la shell appartenga davvero all'utente Android 10;
-2. installare/verificare Goose nel profilo 10 senza modificare il Goose del profilo principale;
-3. tenere HOME, configurazione, sessioni e credenziali Goose dentro lo storage privato di Termux del profilo 10;
-4. non installare nel profilo 10 Shevery, ADB o strumenti che forniscano un canale verso il profilo principale;
-5. non abilitare condivisione file/media tra profili per scambiare workspace o credenziali;
-6. verificare con test read-only che checkout e workspace siano sotto HOME privato e che il profilo non contenga dati personali;
-7. verificare versione e CLI Goose tramite `goose --version` e `goose run --help`.
+D-024, che prevedeva Termux/Goose nel profilo secondario senza FluxLinux/PRoot/Debian, è sospesa perché il prerequisito Termux non è soddisfatto.
 
-L'installazione di app, la configurazione delle credenziali e il primo task reale richiedono un passaggio operativo separato e autorizzato. Nessuna di queste azioni è stata eseguita da questa PR.
+Alternative da valutare senza modificare il dispositivo:
+1. mantenere Termux e Goose nel profilo principale e progettare un confine di esecuzione reale, senza trattare prompt/cwd/branch come sandbox;
+2. spostare l'esecutore in un ambiente separato supportato (ad esempio host Linux/VM dedicato), lasciando il telefono come supervisore Git-only;
+3. valutare un fork Termux soltanto dopo audit indipendente di bootstrap, aggiornamenti, firma, manutenzione e sicurezza.
 
-## 4. Adapter V1-AA
+Nessuna alternativa è selezionata da questo documento. Serve prima un confronto dei requisiti e del threat model. Qualsiasi modifica runtime richiede piano, rollback e autorizzazione esplicita separata.
 
-Il nuovo `coordination/worker/goose_executor.py`:
-- richiede un percorso assoluto del binario Goose dentro `PREFIX/bin`;
-- verifica HOME privato e workspace user-owned sotto HOME;
-- calcola l'Android user ID dall'UID multiutente e lo confronta con la policy locale;
-- verifica la disponibilità della CLI e il supporto a istruzioni via stdin;
-- invoca `goose run -i -` senza shell e senza TTY;
-- usa un ambiente minimo con HOME/XDG config del profilo corrente;
-- applica timeout, limite output, limite turni e terminazione del process group;
-- restituisce soltanto versione, exit code, durata, byte e hash dell'output; non persiste il testo del modello.
+## 4. Implementazione V1-AA (stato del codice, non deployment)
 
-La semantica CLI `goose run -i -` è documentata upstream per l'esecuzione one-shot da stdin. Il preflight verifica le opzioni effettivamente esposte dal binario installato prima dell'invocazione.
+Il branch contiene:
+- `coordination/worker/goose_executor.py`: preflight CLI, invocazione one-shot senza shell/TTY, ambiente ridotto, timeout, output cap e cleanup process-group best-effort;
+- `coordination/worker/execution.py`: intake, LocalPolicy, prepare/claim, controlli pre/post esecuzione e gate pubblicazione;
+- CLI `execute TASK_ID --goose-bin PATH`;
+- policy locale con `allow_goose_execution: false` per default, `expected_android_user_id: 10` e limite turni;
+- test sintetici per adapter, UID, policy, timeout, output cap e publisher gate.
 
-`coordination/worker/execution.py` collega intake → LocalPolicy → prepare/claim → controlli statici → Goose → controlli statici post-esecuzione. La pubblicazione è facoltativa, separata e richiede anche `allow_publication: true`; in caso contrario il task termina con stato `execution-checked` e non viene pubblicato. L'esito Goose e il risultato dei controlli post-esecuzione sono registrati nello stato locale: il publisher rifiuta esecuzioni fallite/incerte o controlli non superati, anche se viene invocato successivamente.
+Questa implementazione resta codice sperimentale/revisionabile, non autorizzazione all'esecuzione. La verifica CI non equivale a test su dispositivo.
 
-## 5. Policy locale indipendente
+## 5. Credenziali e sicurezza
 
-Nuovi campi ammessi nel file JSON locale, esterno al checkout:
+Anche se un executor separato venisse reso disponibile, token/API key salvati nel HOME dello stesso UID Goose sarebbero leggibili da Goose e dai processi figli. La LocalPolicy separa il grant di pubblicazione ma non nasconde credenziali già accessibili al processo.
 
-```json
-{
-  "allow_goose_execution": false,
-  "expected_android_user_id": 10,
-  "max_goose_turns": 8
-}
-```
+Non configurare token GitHub write né abilitare la pubblicazione finché non esiste un credential broker separato o l'utente non abbia accettato esplicitamente il rischio.
 
-- `allow_goose_execution` è false per default e deve essere true per invocare Goose.
-- `expected_android_user_id` è obbligatorio per l'esecuzione e deve corrispondere all'utente Android corrente.
-- `max_goose_turns` è limitato a 1–50; timeout e output restano governati dai limiti già presenti nella policy.
-- La pubblicazione continua a richiedere il grant distinto `allow_publication: true`, ma questo grant non protegge un token già leggibile da Goose nel medesimo HOME. La PR non implementa ancora un credential broker.
-- Nessun campo può essere modificato dal task o dal repository remoto.
+## 6. Stato operativo
 
-Comando one-shot:
+- Nessun bootstrap completato nel profilo 10.
+- Nessuna installazione Goose nel profilo 10.
+- Nessuna modifica al profilo principale o ai suoi servizi.
+- Nessun token o segreto configurato.
+- Nessun task TAB eseguito da Goose.
+- Nessun polling, merge, deployment o modifica a `main`.
 
-```bash
-python -m coordination.worker.orchestrator_cli \
-  --repo "$HOME/termoose" \
-  --policy "$HOME/.config/termoose/tab-policy.json" \
-  execute TASK_ID --goose-bin "$PREFIX/bin/goose"
-```
-
-Per richiedere anche una PR draft, aggiungere `--publish`; il comando si ferma se la policy locale non abilita separatamente la pubblicazione. Non esiste polling, retry automatico, takeover di claim, merge o deployment.
-
-## 6. Limiti e recovery
-
-- Un timeout o output overflow termina il process group per quanto consentito dal sistema; non è una garanzia kernel contro processi che si stacchino o cambino sessione.
-- Un errore o risultato incerto non deve essere ritentato automaticamente. Ispezionare workspace e stato locale prima di ogni recovery.
-- I controlli post-esecuzione verificano integrità, scope, sintassi e secret patterns. Lo scanner segreti è euristico e non è una garanzia completa.
-- Le istruzioni nel prompt sono mitigazioni, non enforcement.
-- Il codice del task non deve ricevere credenziali o accesso ai dati del profilo principale.
-- Nessun test su dispositivo, nessuna invocazione Goose reale e nessuna prova di isolamento cross-user sono dichiarati da questa PR.
-
-## 7. Gate prima del primo task reale
-
-- [ ] CI verde sulla head esatta della PR.
-- [ ] Review del codice adapter e dei limiti subprocess.
-- [ ] Termux e Goose installati nel profilo 10 con autorizzazione esplicita.
-- [ ] Verifica read-only dell'UID Android 10, HOME, XDG config e path workspace.
-- [ ] Conferma che il profilo 10 non contiene dati personali, credenziali di Kai, Shevery, ADB o rish.
-- [ ] Task sintetico innocuo, senza accesso rete né modifiche fuori workspace.
-- [ ] Verifica di timeout, output cap, process cleanup e controllo scope su dispositivo.
-- [ ] Solo dopo, autorizzazione separata per il primo task reale.
-
-## Riferimenti
-
-- [TAB execution trust model](TAB_EXECUTION_TRUST_MODEL.md)
-- [TAB integration readiness](TAB_INTEGRATION_READINESS.md)
-- [TAB orchestrator V1-Z](TAB_ORCHESTRATOR_V1Z.md)
-- [Goose CLI — running tasks](https://goose-docs.ai/docs/guides/running-tasks/)
