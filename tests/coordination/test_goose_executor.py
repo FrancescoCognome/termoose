@@ -26,7 +26,7 @@ class GooseExecutorTests(unittest.TestCase):
         self.binary_dir.mkdir(parents=True)
         self.workspace.mkdir(mode=0o700)
         self.binary = self.binary_dir / "goose"
-        self._write_binary("cat >/dev/null; printf 'completed\\n'; exit 0")
+        self._write_binary("while IFS= read -r line; do :; done; printf 'completed\\n'; exit 0")
         self.env = patch.dict(os.environ, {"HOME": str(self.home), "LANG": "C.UTF-8"}, clear=True)
         self.env.start()
 
