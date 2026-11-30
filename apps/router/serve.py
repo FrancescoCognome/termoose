@@ -7,8 +7,6 @@ from __future__ import annotations
 
 import os
 from collections.abc import Mapping
-from typing import NoReturn
-
 from .application import RouterApplication, RouterRuntimeConfig, build_application
 
 AUTH_TOKEN_ENV = "KAI_ROUTER_KEY"
