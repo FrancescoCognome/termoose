@@ -70,7 +70,8 @@
     "../packages/contracts/v1/message-envelope-v1.schema.json",
     "../packages/contracts/v1/error-v1.schema.json",
     "../packages/contracts/v1/tool-execution-result-v1.schema.json",
-    "../packages/contracts/v1/model-provider-descriptor-v1.schema.json"
+    "../packages/contracts/v1/model-provider-descriptor-v1.schema.json",
+    "../config/providers/kai_router.example.json"
   ],
   "recovered_code": [
     "../archive/recovered-2026-11-22/router-v4.py",
@@ -96,10 +97,13 @@
     "../apps/router/providers.py",
     "../apps/router/processes.py",
     "../apps/router/application.py",
-    "../apps/router/termux_specs.py"
+    "../apps/router/termux_specs.py",
+    "../apps/router/serve.py",
+    "../apps/router/__main__.py"
   ],
   "test_code": [
-    "../tests/router/test_termux_specs.py"
+    "../tests/router/test_termux_specs.py",
+    "../tests/router/test_serve.py"
   ],
   "source_references": [
     "Kai + Goose - Parte 1.md",
