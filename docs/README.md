@@ -21,6 +21,7 @@ Quando due documenti si sovrappongono, prevale la responsabilità indicata qui: 
 - [AGENTIC_SYSTEM.md](AGENTIC_SYSTEM.md) — Goose, agenti e strumenti.
 - [ROUTING.md](ROUTING.md) — routing e decision engine.
 - [GOOSE_ROUTER_INTEGRATION.md](GOOSE_ROUTER_INTEGRATION.md) — confine Goose/router.
+- [TERMUX_LEGACY_ROUTER_AUTH_MIGRATION.md](TERMUX_LEGACY_ROUTER_AUTH_MIGRATION.md) — procedura progettata per autenticare il router storico e condividere la credenziale con Goose senza versionarla.
 - [CONVERSATION_AND_COUNCIL.md](CONVERSATION_AND_COUNCIL.md) — gestione conversazioni e Council.
 - [CONTRACTS.md](CONTRACTS.md) — contratti tra componenti.
 - [REPOSITORY_STRUCTURE.md](REPOSITORY_STRUCTURE.md) — struttura e confini del monorepo.
