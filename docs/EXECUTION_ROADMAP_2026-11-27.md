@@ -66,6 +66,7 @@ Questa roadmap ordina il lavoro necessario per portare Termoose da baseline docu
 - [ ] Legare ogni approvazione a una specifica azione, payload e finestra temporale; eliminare il consenso generico riutilizzabile.
 - [ ] Rendere il tool-diet fail-closed: allowlist vuota o non valida deve bloccare, non rimuovere i limiti.
 - [ ] Applicare limiti espliciti a body, output, timeout e concorrenza per ogni provider.
+- [x] Serializzare le richieste cloud concorrenti nel dispatcher, così l'esecuzione sequenziale richiesta al modello è anche imposta dal runtime (30-11; limitata alla singola istanza).
 - [ ] Definire autenticazione locale o un modello esplicito di trust boundary; non considerare `KAI_ROUTER_KEY=local` un'autenticazione se il server non la verifica.
 - [ ] Eliminare log di testo utente, reasoning e tool payload in chiaro; introdurre redazione e retention configurabile.
 - [ ] Rendere esclusività backend e lifecycle processi indipendenti dalla mera disponibilità della porta.
