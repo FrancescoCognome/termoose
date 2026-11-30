@@ -66,8 +66,8 @@ class FakeTransport:
     def fetch_tasks(self, task_ref):
         return list(self.items)
 
-    def claim(self, task_id, task_ref, state_dir, expected_task_sha256=None):
-        self.claim_calls.append((task_id, task_ref, expected_task_sha256))
+    def claim(self, task_id, task_ref, state_dir, expected_task_sha256=None, expected_task_commit=None):
+        self.claim_calls.append((task_id, task_ref, expected_task_sha256, expected_task_commit))
         if self.claim_error is not None:
             raise self.claim_error
         return "c" * 40
@@ -142,6 +142,14 @@ class LifecycleTests(unittest.TestCase):
             )
         self.assertEqual(self.transport.claim_calls, [])
 
+    def test_claim_rejects_same_content_recommit_before_remote_claim(self):
+        with self.assertRaises(OrchestrationError):
+            claim_task(
+                self.transport, policy=policy(), task_id="TAB-20261129-001",
+                expected_task_sha256=self.item.sha256, expected_task_commit="f" * 40,
+            )
+        self.assertEqual(self.transport.claim_calls, [])
+
     def test_explicit_claim_persists_minimal_state_without_execution(self):
         receipt = claim_task(
             self.transport, policy=policy(), task_id="TAB-20261129-001"
@@ -154,6 +162,28 @@ class LifecycleTests(unittest.TestCase):
         self.assertEqual(value["goose"], "not-invoked")
         self.assertEqual(len(self.transport.claim_calls), 1)
         self.assertEqual(self.transport.claim_calls[0][2], "a" * 64)
+
+    def test_prepare_task_binds_claim_to_exact_intake_commit(self):
+        calls = 0
+        recommitted = RemoteTask(
+            self.item.task, self.item.sha256, "f" * 40, self.item.path
+        )
+
+        def fetch_tasks(_task_ref):
+            nonlocal calls
+            calls += 1
+            return [self.item] if calls == 1 else [recommitted]
+
+        self.transport.fetch_tasks = fetch_tasks
+        with self.assertRaises(OrchestrationError):
+            prepare_task(
+                self.transport, policy=policy(), task_id="TAB-20261129-001"
+            )
+
+        self.assertEqual(calls, 2)
+        self.assertEqual(self.transport.claim_calls, [])
+        workspace_root = self.repo / ".git" / "tab-workspaces"
+        self.assertEqual(list(workspace_root.iterdir()) if workspace_root.exists() else [], [])
 
     def test_prepare_task_claims_and_creates_private_workspace_without_execution(self):
         receipt = prepare_task(
