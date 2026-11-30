@@ -7,6 +7,7 @@ from unittest.mock import patch
 from coordination.worker.git_adapter import RemoteTask
 from coordination.worker.pipeline import PipelineError, run_task_once
 from coordination.worker.policy import LocalPolicy
+from coordination.worker.workspace import WorkspaceDiff
 
 
 TASK_ID = "TAB-20261130-001"
@@ -66,7 +67,12 @@ def check_receipt(status="passed", *, task_commit=TASK_COMMIT):
             "base_commit": BASE_COMMIT,
         },
     )
-    diff = SimpleNamespace(added=("docs/result.md",), modified=(), deleted=())
+    diff = WorkspaceDiff(
+        added=("docs/result.md",),
+        modified=(),
+        deleted=(),
+        changed_file_sha256=(("docs/result.md", "d" * 64),),
+    )
     return SimpleNamespace(
         report=report,
         report_path="/private/report.json",
