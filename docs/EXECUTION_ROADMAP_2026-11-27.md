@@ -59,6 +59,8 @@ Questa roadmap ordina il lavoro necessario per portare Termoose da baseline docu
 
 ## Fase 1 — Router mantenuto e policy runtime (P1)
 
+Aggiornamento 30-11-2026: il gate di autenticazione locale è implementato nel branch `feat/router-local-bearer-auth`; la PR e la CI restano da completare prima di considerarlo promosso a `main`.
+
 ### Attività
 
 - [ ] Tradurre i finding del router storico in test di regressione per ogni percorso HTTP, inclusi SSE e streaming.
@@ -67,7 +69,7 @@ Questa roadmap ordina il lavoro necessario per portare Termoose da baseline docu
 - [x] Rendere il tool-diet fail-closed: `apply_tool_policy()` usa l'intersezione delle allowlist e imposta `tools=[]`/`tool_choice=none` quando non resta alcun tool; test dedicati coprono intersezione vuota, tool non ammessi e scelta forzata non valida.
 - [ ] Applicare limiti espliciti a body, output, timeout e concorrenza per ogni provider.
 - [x] Serializzare le richieste cloud concorrenti nel dispatcher, così l'esecuzione sequenziale richiesta al modello è anche imposta dal runtime (30-11; limitata alla singola istanza).
-- [ ] Definire autenticazione locale o un modello esplicito di trust boundary; non considerare `KAI_ROUTER_KEY=local` un'autenticazione se il server non la verifica.
+- [x] Implementare Bearer auth fail-closed sulle API mantenute (`/v1/models`, `/v1/chat/completions`), con token provider iniettato, confronto constant-time, `401` per credenziali errate, `503` se il provider non è disponibile e `/status` pubblico; test HTTP end-to-end aggiunti. Il codice non legge né salva segreti. La configurazione Goose/runtime sul dispositivo resta da aggiornare con autorizzazione distinta.
 - [ ] Eliminare log di testo utente, reasoning e tool payload in chiaro; introdurre redazione e retention configurabile.
 - [ ] Rendere esclusività backend e lifecycle processi indipendenti dalla mera disponibilità della porta.
 - [ ] Eliminare shell execution non necessaria e process killing non circoscritto; mantenere il supervisor basato su processi posseduti.
