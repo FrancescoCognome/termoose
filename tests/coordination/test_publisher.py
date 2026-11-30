@@ -7,7 +7,7 @@ import tempfile
 import unittest
 
 from coordination.worker.git_adapter import GitAdapterError, GitTransport
-from coordination.worker.lifecycle import prepare_task
+from coordination.worker.lifecycle import check_prepared_task, prepare_task
 from coordination.worker.policy import LocalPolicy
 from coordination.worker.publisher import PublicationError, publish_prepared_task
 
@@ -114,6 +114,9 @@ class PublisherTests(unittest.TestCase):
         self.workspace = Path(prepared.workspace.path)
         (self.workspace / "docs" / "base.md").write_text("reviewed change\n", encoding="utf-8")
         (self.workspace / "docs" / "base.md").chmod(0o600)
+        check_prepared_task(
+            self.transport, policy=self.policy, task_id=TASK_ID, task_ref="main"
+        )
 
     def tearDown(self):
         self.tmp.cleanup()
