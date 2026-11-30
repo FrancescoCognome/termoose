@@ -21,7 +21,7 @@ Questa roadmap ordina il lavoro necessario per portare Termoose da baseline docu
 | Priorità | Workstream | Obiettivo | Stato iniziale |
 |---|---|---|---|
 | P0 | Knowledge base e provenienza | Riconciliare fonti, audit, cronologia e stato GitHub | Convergenza documentale completa; migrazione codice e runtime separati |
-| P1 | Router: sicurezza e correttezza | Chiudere i finding critici e i gap di protocollo | Implementazione mantenuta + 102 test CI; hardening residuo |
+| P1 | Router: sicurezza e correttezza | Chiudere i finding critici e i gap di protocollo | Implementazione mantenuta + autenticazione Bearer e bootstrap da ambiente in PR; integrazione runtime ancora da verificare |
 | P1 | PII e confine cloud | Progettare e validare il microservizio Python fail-closed | Decisione A acquisita; sorgenti ora disponibili; non integrato |
 | P1 | Runtime Termux e Goose | Completare ProcessSpec, lifecycle e compatibilità provider | Agenda/Coding specificati; Chat/d1 e streaming da verificare |
 | P2 | Agenda/Mindwtr | Portare lo snapshot storico a componente mantenuto verificato | Provenienza sorgente chiusa; difetti statici ancora aperti |
@@ -59,7 +59,7 @@ Questa roadmap ordina il lavoro necessario per portare Termoose da baseline docu
 
 ## Fase 1 — Router mantenuto e policy runtime (P1)
 
-Aggiornamento 30-11-2026: il gate di autenticazione locale è implementato nel branch `feat/router-local-bearer-auth`; PR #86 è pronta per review e CI #633 è superata. La promozione a `main` resta in attesa di autorizzazione.
+Aggiornamento 30-11-2026: Bearer auth è stata unita a `main` con PR #86. Il branch `feat/router-env-bootstrap` aggiunge entrypoint `python -m apps.router`, validazione di `KAI_ROUTER_KEY`, cloud opt-in e provider Goose di esempio; CI #636 superata sulla head `bf13171c42f539d8dd72e346f353db4386e342cd` (110 test). Il router live Termux è ancora il servizio storico e non è stato modificato.
 
 ### Attività
 
@@ -69,7 +69,9 @@ Aggiornamento 30-11-2026: il gate di autenticazione locale è implementato nel b
 - [x] Rendere il tool-diet fail-closed: `apply_tool_policy()` usa l'intersezione delle allowlist e imposta `tools=[]`/`tool_choice=none` quando non resta alcun tool; test dedicati coprono intersezione vuota, tool non ammessi e scelta forzata non valida.
 - [ ] Applicare limiti espliciti a body, output, timeout e concorrenza per ogni provider.
 - [x] Serializzare le richieste cloud concorrenti nel dispatcher, così l'esecuzione sequenziale richiesta al modello è anche imposta dal runtime (30-11; limitata alla singola istanza).
-- [x] Implementare Bearer auth fail-closed sulle API mantenute (`/v1/models`, `/v1/chat/completions`), con token provider iniettato, confronto constant-time, `401` per credenziali errate, `503` se il provider non è disponibile e `/status` pubblico; test HTTP end-to-end aggiunti. Il codice non legge né salva segreti. La configurazione Goose/runtime sul dispositivo resta da aggiornare con autorizzazione distinta.
+- [x] Implementare Bearer auth fail-closed sulle API mantenute (`/v1/models`, `/v1/chat/completions`), con token provider iniettato, confronto constant-time, `401` per credenziali errate, `503` se il provider non è disponibile e `/status` pubblico; PR #86 unita a `main`, CI #634 superata.
+- [x] Aggiungere entrypoint environment-backed (`KAI_ROUTER_KEY`, cloud opt-in) e provider Goose di esempio; PR #87, CI #636 superata (110 test). La PR resta da review/merge.
+- [ ] Verificare read-only il router storico e la configurazione Goose effettivamente caricata. Nessuna sostituzione del servizio live senza confronto funzionale, backup e approvazione runtime.
 - [ ] Eliminare log di testo utente, reasoning e tool payload in chiaro; introdurre redazione e retention configurabile.
 - [ ] Rendere esclusività backend e lifecycle processi indipendenti dalla mera disponibilità della porta.
 - [ ] Eliminare shell execution non necessaria e process killing non circoscritto; mantenere il supervisor basato su processi posseduti.

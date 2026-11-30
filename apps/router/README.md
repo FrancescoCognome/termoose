@@ -7,6 +7,7 @@
 | Modulo | Responsabilità |
 |---|---|
 | `application.py` | Composizione esplicita di server, dispatcher, provider e supervisor; costruisce ma non avvia |
+| `serve.py` / `__main__.py` | Entry point `python -m apps.router`; legge solo variabili d'ambiente esplicite e avvia il server |
 | `http.py` | API Chat Completions, /status, /v1/models, Bearer auth, parsing e limiti HTTP |
 | `dispatcher.py` | Orchestrazione request-level, routing, prompt e fallback; chiamate cloud serializzate nel singolo processo |
 | `routing.py` | Planner puro per route agentiche, cloud, utility, sticky e classifier |
@@ -21,6 +22,19 @@
 | `sse.py` | Ispezione SSE completa con ricostruzione dei tool-call frammentati |
 
 Tutto il codice usa la standard library Python. I trasporti provider effettuano rete solo quando invocati; il supervisor avvia processi solo quando configurato e invocato; `build_application()` non avvia automaticamente server o modelli. `build_termux_process_specs()` costruisce configurazioni, ma non controlla l'esistenza dei modelli né avvia processi.
+
+### Avvio tramite ambiente
+
+Dalla root del repository: `python -m apps.router`. L'avvio richiede `KAI_ROUTER_KEY` valorizzata con almeno 32 caratteri ASCII senza spazi. La stessa variabile è usata dal custom provider Goose (vedi `config/providers/kai_router.example.json`). Il valore è letto dall'ambiente e non viene scritto o stampato.
+
+- `KAI_ROUTER_HOST`: bind loopback, predefinito `127.0.0.1`; host non loopback rifiutati.
+- `KAI_ROUTER_PORT`: porta 1–65535, predefinita `8080`.
+- `KAI_CLOUD`: predefinito `0`; valori espliciti `1/true/yes/on` abilitano il cloud.
+- `GROQ_API_KEY`: obbligatoria se `KAI_CLOUD=1`.
+
+Il token deve essere iniettato dall'esterno del repository e condiviso con Goose. Il router non carica file `.env` né genera o persiste credenziali. Il cloud resta spento per default.
+
+**Compatibilità runtime:** questo entrypoint avvia l'applicazione mantenuta, non il servizio storico `~/kai-ecosystem/scripts/router.py`. Non sostituire il router live finché non sono verificati i backend, i processi d1/Chat, il caricamento Groq, il PII pre-egress e il piano di rollback.
 
 ## ProcessSpec Termux derivati
 

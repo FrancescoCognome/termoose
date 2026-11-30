@@ -13,10 +13,10 @@ File provider: `~/goose-xdg/goose/custom_providers/kai_router.json`.
 | `name` | `kai_router` | ID provider personalizzato |
 | `engine` | `openai` | Provider OpenAI-compatible |
 | `base_url` | `http://127.0.0.1:8080/v1/chat/completions` | Endpoint Chat Completions completo |
-| `requires_auth` | `false` | Goose non richiede autenticazione provider |
+| `requires_auth` | `false` | Stato runtime acquisito il 30 novembre: il provider attivo non invia un token al router |
 | `models[0].name` | `kai-router` | ID modello esposto a Goose |
 | `models[0].context_limit` | `16384` | Limite dichiarato al client Goose, non misura del contesto effettivo di ogni backend |
-| `api_key_env` | presente, valore non registrato | Nome variabile oscurato; non è stato copiato nel repository |
+| `api_key_env` | `KAI_ROUTER_KEY` | Goose legge la API key da questa variabile d'ambiente; nel wrapper storico il valore era il placeholder `local` |
 | `supports_streaming` | assente | Il file non dichiara esplicitamente il supporto streaming |
 
 Il file `config.yaml` attivo riporta inoltre:
@@ -66,6 +66,15 @@ La documentazione Goose descrive i custom provider OpenAI-compatible come file J
 
 La versione mantenuta del router richiede un Bearer token su `GET /v1/models` e `POST /v1/chat/completions`. `GET /status` resta pubblico per i controlli di salute. Il token è fornito al composition root tramite `router_auth_token_provider`; il repository non contiene token né genera credenziali predefinite. Se il provider è assente, vuoto o fallisce, le API protette rispondono `503 AUTH_UNAVAILABLE`; credenziali mancanti o non valide ricevono `401`. Il confronto del token usa `hmac.compare_digest`.
 
-Per una futura configurazione Goose collegata a questa versione mantenuta, il custom provider dovrà dichiarare `requires_auth: true` e usare `api_key_env: KAI_ROUTER_AUTH_TOKEN`. Il processo router dovrà ricevere lo stesso valore tramite un'iniezione runtime esterna al repository; non inserirlo in YAML/JSON versionati, prompt, report o log. Questa è una convenzione di deployment da applicare solo quando il router mantenuto verrà promosso.
+Per una configurazione Goose collegata al router mantenuto, il custom provider deve dichiarare `requires_auth: true` e mantenere `api_key_env: KAI_ROUTER_KEY`. Riutilizzare questo nome evita di divergere dal provider già acquisito. Il valore `local` usato in precedenza era una chiave fittizia, non un segreto e non è più accettabile quando l'autenticazione è attiva. Il processo router e Goose devono ricevere lo stesso token tramite iniezione runtime esterna al repository; non inserirlo in YAML/JSON versionati, prompt, report o log.
 
 **Importante:** la cattura runtime descritta sopra continua a riportare `requires_auth=false` per il provider attualmente installato. Questa modifica riguarda soltanto il codice mantenuto nel repository: non aggiorna la configurazione Goose sul dispositivo e non attiva autenticazione sul router live. La protezione non è una sandbox contro processi locali con lo stesso UID, che possono potenzialmente leggere il token o la memoria del processo.
+
+
+## Bootstrap dell'applicazione mantenuta
+
+Il repository ora espone un entrypoint esplicito: dalla root del checkout, `python -m apps.router` avvia `apps/router/serve.py`. Il processo richiede `KAI_ROUTER_KEY` con almeno 32 caratteri ASCII senza spazi; la stessa variabile è dichiarata dal provider Goose nell'esempio `config/providers/kai_router.example.json`. Il token è letto dall'ambiente e non viene scritto su disco né stampato.
+
+Il cloud è disattivato di default. L'abilitazione esplicita usa `KAI_CLOUD=1` e richiede `GROQ_API_KEY` nell'ambiente del router. Il bind resta loopback e la porta predefinita è 8080; host e porta sono configurabili con `KAI_ROUTER_HOST` e `KAI_ROUTER_PORT`. Valori non validi o host non loopback bloccano l'avvio.
+
+**Non confondere questo entrypoint con il runtime attuale:** le catture disponibili descrivono il servizio storico `~/kai-ecosystem/scripts/router.py`, avviato da `router-start.sh`, con il proprio caricamento dei segreti Groq e lifecycle dei backend. Il nuovo entrypoint avvia invece l'applicazione mantenuta in `apps/router/`; non è ancora una sostituzione drop-in e non va avviato sulla porta 8080 finché non è stata verificata la configurazione live e completato il confronto funzionale. Nessuna configurazione Termux/Goose è stata modificata.
