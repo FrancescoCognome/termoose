@@ -151,7 +151,8 @@
     "../tests/coordination/test_publication.py",
     "../tests/coordination/test_git_cli.py",
     "../tests/coordination/test_pipeline.py",
-    "../tests/coordination/test_goose_executor.py"
+    "../tests/coordination/test_goose_executor.py",
+    "../tests/coordination/test_publisher.py"
   ],
   "source_references": [
     "Kai + Goose - Parte 1.md",
