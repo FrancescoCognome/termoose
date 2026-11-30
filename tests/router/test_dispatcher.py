@@ -188,6 +188,29 @@ class RouterDispatcherTests(unittest.TestCase):
         self.assertEqual(backends.dispatch_calls[0][0], "chat")
         self.assertEqual(backends.dispatch_calls[0][1]["messages"][0]["content"], "create an event")
 
+    def test_agenda_fallback_to_chat_strips_caller_tools(self) -> None:
+        backends = FakeBackends({"agenda": False, "coding": True, "chat": True})
+        dispatcher = RouterDispatcher(
+            FakeClassifier([ClassifierResult("agenda", 0.9)]),
+            backends,
+            clock=self.clock,
+        )
+        request = payload(
+            "crea un evento",
+            [tool("developer__shell"), tool("unexpected__tool")],
+        )
+        request["tool_choice"] = {
+            "type": "function",
+            "function": {"name": "unexpected__tool"},
+        }
+
+        dispatcher(request)
+
+        route, body = backends.dispatch_calls[0]
+        self.assertEqual(route, "chat")
+        self.assertNotIn("tools", body)
+        self.assertNotIn("tool_choice", body)
+
     def test_classifier_readiness_failure_falls_back_to_chat(self) -> None:
         classifier = FakeClassifier([ClassifierResult("agenda", 0.9)])
         dispatcher = RouterDispatcher(
