@@ -64,7 +64,7 @@ Questa roadmap ordina il lavoro necessario per portare Termoose da baseline docu
 - [ ] Tradurre i finding del router storico in test di regressione per ogni percorso HTTP, inclusi SSE e streaming.
 - [ ] Garantire che la policy distruttiva sia applicata anche allo streaming.
 - [ ] Legare ogni approvazione a una specifica azione, payload e finestra temporale; eliminare il consenso generico riutilizzabile.
-- [ ] Rendere il tool-diet fail-closed: allowlist vuota o non valida deve bloccare, non rimuovere i limiti.
+- [x] Rendere il tool-diet fail-closed: allowlist vuota/non valida e fallback non-agentico non devono riaprire strumenti. Il fallback Agenda → chat rimuove `tools` e `tool_choice` originali; coperto da regression test (30-11).
 - [ ] Applicare limiti espliciti a body, output, timeout e concorrenza per ogni provider.
 - [x] Serializzare le richieste cloud concorrenti nel dispatcher, così l'esecuzione sequenziale richiesta al modello è anche imposta dal runtime (30-11; limitata alla singola istanza).
 - [ ] Definire autenticazione locale o un modello esplicito di trust boundary; non considerare `KAI_ROUTER_KEY=local` un'autenticazione se il server non la verifica.
