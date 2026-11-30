@@ -186,7 +186,7 @@ Le sezioni 7–10 descrivono le fasi in cui i moduli furono introdotti separatam
 | Dieta strumenti fail-open | **Corretto nel filtro mantenuto** | `apply_tool_policy()` imposta lista vuota e `tool_choice=none` quando non resta alcun tool; test in `test_policy.py`. |
 | Body HTTP senza limite | **Corretto nel boundary mantenuto** | `make_handler()` usa `read_json_body()`, Content-Length obbligatorio e cap configurabile (default 1 MiB); la validazione request è collegata al POST. |
 | Conferma non vincolata al comando | **Blocco presente, approvazione non integrata** | Le risposte pericolose vengono rimosse/bloccate; il percorso HTTP non implementa un flusso di conferma utente collegato a una challenge esatta. Non dichiarare attiva l'autorizzazione. |
-| Autenticazione locale assente | **Aperto** | Il server è vincolato a loopback, ma non verifica un token per le richieste entranti. Loopback non equivale ad autenticazione tra processi locali. |
+| Autenticazione locale assente | **Implementata nel branch, promozione pendente** | Le API `/v1/models` e `/v1/chat/completions` richiedono Bearer token da provider iniettato; confronto `hmac.compare_digest`; fail-closed con 401/503; `/status` pubblico. Test loopback coprono token assente/errato/valido e provider in errore. Non è una sandbox contro processi con lo stesso UID. |
 | Concorrenza cloud non serializzata | **Corretta nel dispatcher (30-11)** | PR #83 aggiunge `_cloud_lock` e serializza le richieste cloud all'interno della singola istanza del processo. `test_cloud_dispatch_is_serialized` verifica che due chiamate non entrino contemporaneamente. Non coordina istanze router distinte e non limita la coda HTTP in attesa; CI #626 superata sull'head della PR. |
 | Lifecycle fragile con `pkill` e `shell=True` | **Mitigato nel supervisor mantenuto** | `ProcessSupervisor` usa argv e possiede i soli processi avviati da esso; rifiuta backend noti non gestiti già sani. Le ProcessSpec specifiche Termux sono ancora parziali e il supervisor è opzionale. |
 | Log con testo e reasoning | **Parzialmente mitigato, audit residuo** | L'access log HTTP standard è disabilitato e gli errori interni sono sanitizzati. Questo non certifica che ogni provider, backend o processo esterno abbia log minimizzati. |
@@ -207,3 +207,16 @@ Questa riconciliazione è una lettura statica del branch mantenuto e dei test ve
 ### Aggiornamento successivo — 30 novembre 2026
 
 La PR #83 (`fix(router): serialize cloud delegation`) è stata unita a `main` con squash merge `00397b1489cbdf01ef73278e57ce1360cb357f50`. La run GitHub Actions #626 è terminata con esito `success` sull'head `8e58ae92889a6f264392d93bc5b237f21f9e9410`. La serializzazione è un vincolo runtime in-process, non un coordinatore distribuito: più istanze del router possono ancora inviare richieste cloud in parallelo e il server HTTP non applica un limite alla coda di richieste in attesa.
+
+
+### Aggiornamento — autenticazione locale (30 novembre 2026)
+
+Nel branch `feat/router-local-bearer-auth` è stato implementato il controllo Bearer sul boundary HTTP mantenuto:
+
+- `GET /v1/models` e `POST /v1/chat/completions` richiedono un singolo header `Authorization: Bearer <token>`;
+- il token atteso arriva da `router_auth_token_provider` iniettato nel composition root; nessun token predefinito, file segreto o lettura automatica dell'ambiente nel modulo HTTP;
+- il confronto usa `hmac.compare_digest`; credenziali non ASCII, mancanti, duplicate o errate sono rifiutate;
+- provider assente, vuoto o in errore produce `503 AUTH_UNAVAILABLE`; credenziale non valida produce `401 UNAUTHORIZED` senza invocare il dispatcher;
+- `GET /status` resta pubblico per health check.
+
+La configurazione Goose osservata sul dispositivo (`requires_auth=false`) non è stata modificata. Per una futura promozione occorrerà iniettare il token nel processo router fuori dal repository e configurare Goose con `requires_auth=true`. La protezione è un gate per chiamanti locali non autenticati, non una barriera contro processi con lo stesso UID. Implementazione e test sono sul branch indicato; la promozione a `main` resta subordinata a CI e review.
