@@ -137,6 +137,18 @@ def _kill_group(process: subprocess.Popen[bytes]) -> None:
             pass
 
 
+def _kill_and_reap(process: subprocess.Popen[bytes]) -> None:
+    _kill_group(process)
+    try:
+        process.wait(timeout=2)
+    except subprocess.TimeoutExpired:
+        _kill_group(process)
+        try:
+            process.wait(timeout=2)
+        except subprocess.TimeoutExpired as exc:
+            raise GooseExecutionError("Goose process group could not be reaped after termination") from exc
+
+
 def execute_goose(
     *,
     goose_bin: str | Path,
@@ -181,7 +193,10 @@ def execute_goose(
     help_output = _probe(binary, ("run", "--help"))
     if "-i" not in help_output and "--instructions" not in help_output:
         raise GooseExecutionError("installed Goose CLI does not advertise stdin instruction support")
-    version = version_output.strip().splitlines()[0][:120]
+    version_lines = version_output.strip().splitlines()
+    if not version_lines:
+        raise GooseExecutionError("Goose CLI did not report a version")
+    version = version_lines[0][:120]
     command = [str(binary), "run"]
     if "--no-session" in help_output:
         command.append("--no-session")
@@ -221,8 +236,7 @@ def execute_goose(
         process.stdin.write(prompt.encode("utf-8"))
         process.stdin.close()
     except (BrokenPipeError, OSError) as exc:
-        _kill_group(process)
-        process.wait()
+        _kill_and_reap(process)
         raise GooseExecutionError("Goose closed its instruction input unexpectedly") from exc
 
     selector = selectors.DefaultSelector()
@@ -256,17 +270,12 @@ def execute_goose(
             if overflow:
                 break
         if timed_out or overflow:
-            try:
-                process.wait(timeout=2)
-            except subprocess.TimeoutExpired:
-                _kill_group(process)
-                process.wait()
+            _kill_and_reap(process)
         else:
             process.wait(timeout=max(1, max_runtime_seconds - int(time.monotonic() - started)))
     except subprocess.TimeoutExpired:
         timed_out = True
-        _kill_group(process)
-        process.wait()
+        _kill_and_reap(process)
     finally:
         selector.close()
         process.stdout.close()
