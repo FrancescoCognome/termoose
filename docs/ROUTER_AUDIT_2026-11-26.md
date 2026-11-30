@@ -74,13 +74,13 @@ Queste funzioni sono filtri applicativi, non una sandbox o un sistema completo d
 L'utente ha fornito l'output redatto del file attivo `~/goose-xdg/goose/config.yaml` e del provider `~/goose-xdg/goose/custom_providers/kai_router.json`.
 
 - `GOOSE_PROVIDER=kai_router`, `GOOSE_MODEL=kai-router`.
-- Provider `engine=openai`, endpoint `http://127.0.0.1:8080/v1/chat/completions`, `requires_auth=false`.
+- Provider `engine=openai`, endpoint `http://127.0.0.1:8080/v1/chat/completions`, `requires_auth=false`, `api_key_env=KAI_ROUTER_KEY`.
 - Modello `kai-router`, context limit dichiarato a Goose: 16.384 token.
 - `supports_streaming` non è presente nel JSON: il comportamento predefinito della versione Goose installata non è stato verificato.
 - Estensione Developer abilitata; `GOOSE_MODE=auto`, strategia contesto `summarize`, telemetria disabilitata.
 - `GOOSE_ENABLE_ROUTER=false` riguarda il distinto selettore intelligente degli strumenti di Goose; non disabilita il provider personalizzato `kai_router`.
 
-La configurazione del provider è descritta in [GOOSE_ROUTER_INTEGRATION.md](GOOSE_ROUTER_INTEGRATION.md). Nessun valore segreto o nome di variabile di autenticazione è stato registrato.
+La configurazione del provider è descritta in [GOOSE_ROUTER_INTEGRATION.md](GOOSE_ROUTER_INTEGRATION.md). Il wrapper storico impostava `KAI_ROUTER_KEY=local`, valore fittizio che non deve essere riutilizzato come credenziale reale.
 
 ## 6. Cosa non è stato verificato
 
