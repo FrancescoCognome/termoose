@@ -332,15 +332,16 @@ def publish_prepared_task(
     state = _read_prepared_state(transport.repo, task_id)
     if state.get("policy_id") != policy.policy_id:
         raise PublicationError("prepared task belongs to a different local policy")
-    if policy.allow_goose_execution is True and (
-        state.get("goose_execution_status") != "completed"
+    execution_status = state.get("goose_execution_status")
+    if policy.allow_goose_execution is True and execution_status is None:
+        raise PublicationError("Goose execution is enabled by policy but no successful execution receipt exists")
+    if execution_status is not None and (
+        execution_status != "completed"
         or state.get("goose_post_checks_status") != "passed"
         or not isinstance(state.get("goose_execution_receipt"), dict)
         or state["goose_execution_receipt"].get("exit_code") != 0
     ):
-        raise PublicationError("Goose execution and post-execution checks must both pass before publication")
-    if state.get("goose_execution_status") in {"failed", "uncertain"}:
-        raise PublicationError("Goose execution failed or is uncertain; manual recovery is required before publication")
+        raise PublicationError("Goose execution or post-execution checks failed; manual recovery is required before publication")
     for key in ("task_sha256", "plan_sha256", "workspace_manifest_sha256"):
         if not isinstance(state.get(key), str) or not _SHA256.fullmatch(state[key]):
             raise PublicationError("prepared task state contains an invalid digest")
