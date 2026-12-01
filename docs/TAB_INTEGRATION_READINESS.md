@@ -876,3 +876,11 @@ La run #657 sul commit d14ee5a44f01878fc00e34775e27983fd6251a8c ha superato repo
 - Repository validator: 219 file tracciati, 64 Python, 8 shell; 8 esempi contratto e 4 schemi. Router regression 102/102; TAB coordination 140/140.
 - La head include hard-disable Goose, test di non-invocazione, fix manifest e documentazione del gate. Le successive modifiche a questo documento sono solo registrazione dell'esito; la CI del commit documentale risultante va verificata separatamente.
 - PR #74 resta open/draft/non-merged. Nessuna review, approvazione, invocazione Goose, esecuzione remota o deployment.
+
+
+### Verifica della head documentale corrente — 1 dicembre 2026
+
+- Head verificata prima di questo addendum: 8b5093754bebfd158c1f678af0ef783e723d5f75.
+- GitHub Actions run #668 (push, 46567236297) ha concluso success sulla SHA esatta. Repository validator 219 file/64 Python/8 shell, router 102/102, TAB 140/140.
+- Non è stato restituito un run pull_request sulla stessa SHA; il run push ha comunque validato il commit esatto.
+- Questo è un controllo del codice e della documentazione, non di isolamento OS o deployment. Nessun Goose invocato.
