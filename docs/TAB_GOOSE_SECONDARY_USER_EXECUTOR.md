@@ -2,7 +2,7 @@
 
 <badge>Bloccato: prerequisito runtime non supportato</badge>
 
-**Stato:** adapter implementato e testato in CI, ma il percorso di deployment su Android user 10 è bloccato.  
+**Stato:** il codice sperimentale dell’adapter è presente nella PR #74 ma viene mantenuto hard-disabled; nessun percorso TAB può invocare Goose. Il deployment su Android user 10 è inoltre bloccato.  
 **Decisione precedente D-024:** sospesa; non costituisce più un piano operativo valido con il Termux ufficiale.
 
 ## 1. Blocco confermato
@@ -44,16 +44,19 @@ Alternative da valutare senza modificare il dispositivo:
 
 Nessuna alternativa è selezionata da questo documento. Serve prima un confronto dei requisiti e del threat model. Qualsiasi modifica runtime richiede piano, rollback e autorizzazione esplicita separata.
 
-## 4. Implementazione V1-AA (stato del codice, non deployment)
+## 4. Stato del codice V1-AA — hard-disabled
 
-Il branch contiene:
-- `coordination/worker/goose_executor.py`: preflight CLI, invocazione one-shot senza shell/TTY, ambiente ridotto, timeout, output cap e cleanup process-group best-effort;
-- `coordination/worker/execution.py`: intake, LocalPolicy, prepare/claim, controlli pre/post esecuzione e gate pubblicazione;
-- CLI `execute TASK_ID --goose-bin PATH`;
-- policy locale con `allow_goose_execution: false` per default, `expected_android_user_id: 10` e limite turni;
-- test sintetici per adapter, UID, policy, timeout, output cap e publisher gate.
+La PR #74 conserva un prototipo sperimentale, ma questa tranche non abilita l'esecuzione:
 
-Questa implementazione resta codice sperimentale/revisionabile, non autorizzazione all'esecuzione. La verifica CI non equivale a test su dispositivo.
+- coordination/worker/goose_executor.py mantiene il codice sorgente dell'adapter, ma GOOSE_EXECUTION_ENABLED = False è un gate nel codice, non un'impostazione locale modificabile.
+- preflight_goose() e execute_goose() falliscono prima di eseguire qualsiasi comando o creare un processo.
+- execute_task_once() fallisce prima di leggere l'inbox, creare claim o invocare il preflight.
+- LocalPolicy rifiuta allow_goose_execution: true; un task o un file policy non possono riabilitare il percorso.
+- I test verificano che subprocess.run e subprocess.Popen non vengano chiamati e che il task non venga acquisito.
+
+Il gate è intenzionalmente ridondante. Rimuoverlo richiede una modifica separata, review, superamento di TAB_GOOSE_SECURITY_GATE.md e autorizzazione esplicita del supervisore. La CI verifica soltanto che il percorso resti disabilitato; non dimostra isolamento OS e non costituisce un test di Goose.
+
+La run #620 sulla precedente head 9ea9b2b4df64c5420f4b8cc28faebf5e05efd5c7 è fallita nel repository validator perché mancava nel manifest il documento sul bootstrap secondario; i test successivi erano stati saltati. La correzione del manifest e i test di hard-disable sono inclusi nella head aggiornata della PR #74; l'esito CI va verificato sulla nuova SHA.
 
 ## 5. Credenziali e sicurezza
 
