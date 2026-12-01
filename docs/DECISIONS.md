@@ -28,7 +28,7 @@
 | D-020 | Goose: renderer Markdown nativo in tempo reale, estetica ibrida (dettagli nella sezione D-020) | Design approvato dall'utente; non implementato |
 | D-021 | Termoose Agent Bridge: coordinamento Git-native ChatGPT ↔ Goose, autonomia supervised e pubblicazione via PR | Approvata per progettazione V1-A; worker non implementato |
 | D-022 | Goose resta l'esecutore locale su Termux, anche per gli audit; servizi esistenti non vengono ricollocati, accesso per capacità e task | Approvata come direzione architetturale; gate di sicurezza TAB ancora aperto |
-| D-024 | TAB invoca Goose one-shot nel profilo Android secondario dedicato (user 10), con grant locale separato; nessuna pretesa di sandbox interna a Termux | Direzione approvata dall'utente; adapter in PR, deployment e prove runtime da autorizzare |
+| D-024 | Percorso TAB/Goose nel profilo Android secondario (user 10), con grant locale separato; nessuna pretesa di sandbox interna a Termux | **Sospesa:** bootstrap ufficiale Termux non completabile nel profilo 10; nessun deployment o invocazione autorizzati |
 
 ## TermSearch come sottoprogetto
 
@@ -108,3 +108,10 @@ La policy locale indipendente mantiene `allow_goose_execution=false` per default
 La PR V1-AA implementa l'adapter e i test sintetici, ma non installa Termux/Goose nel profilo 10 e non li invoca. Prima dell'attivazione servono installazione/configurazione autorizzata, verifica UID/HOME, assenza di canali ADB/rish/Shevery, test di isolamento cross-user e un task sintetico sul dispositivo. Nessuna modifica runtime è autorizzata da questa decisione.
 
 Dettagli operativi: [TAB_GOOSE_SECONDARY_USER_EXECUTOR.md](TAB_GOOSE_SECONDARY_USER_EXECUTOR.md).
+
+
+### Aggiornamento D-024 — 1 dicembre 2026
+
+Il bootstrap ufficiale Termux nel profilo Android secondario ID 10 non è completabile; il percorso è documentato in [TAB_TERMUX_ANDROID_SECONDARY_USER_BOOTSTRAP_BLOCKER.md](TAB_TERMUX_ANDROID_SECONDARY_USER_BOOTSTRAP_BLOCKER.md). D-024 è quindi sospesa e non costituisce un target di deployment valido. Non tentare workaround con copia del prefisso, symlink o fork non verificati.
+
+Questa sospensione non modifica D-022: Goose resta l'agente operativo locale su Termux e l'esecutore materiale degli audit; i servizi già distribuiti non vengono ricollocati. L'automazione TAB → Goose resta un gate separato: nessuna invocazione da task remoti finché non esistono un percorso di esecuzione verificato e un'autorizzazione esplicita distinta.
