@@ -1,4 +1,4 @@
-"""End-to-end one-shot execution of a policy-approved TAB task via Goose."""
+"""Dormant Goose execution path; hard-disabled until the security gate is passed."""
 from __future__ import annotations
 
 from typing import Any
@@ -7,7 +7,13 @@ import os
 
 from .core import StateStore
 from .git_adapter import GitHubCliPullRequestProvider, GitTransport
-from .goose_executor import GooseExecutionError, build_task_prompt, execute_goose, preflight_goose
+from .goose_executor import (
+    GOOSE_EXECUTION_ENABLED,
+    GooseExecutionError,
+    build_task_prompt,
+    execute_goose,
+    preflight_goose,
+)
 from .lifecycle import OrchestrationError, check_prepared_task
 from .pipeline import PipelineError, run_task_once
 from .policy import LocalPolicy
@@ -60,6 +66,10 @@ def execute_task_once(
     Execution and publication require separate local policy grants. No polling,
     retry, merge, deployment, or runtime service is started by this function.
     """
+    if not GOOSE_EXECUTION_ENABLED:
+        raise TaskExecutionError(
+            "Goose execution is hard-disabled until the OS security gate and separate authorization are complete"
+        )
     if policy.allow_goose_execution is not True:
         raise TaskExecutionError("Goose execution is disabled by the independent local policy")
     if policy.expected_android_user_id is None:
