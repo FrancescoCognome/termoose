@@ -1036,3 +1036,9 @@ Il merge-base di #43 con \`main\` è \`7e1d943e70db5f8a948bf1f842e3f36ced5fba20\
 
 La run #692 valida il commit documentale/test \`35ad59a\`; eventuali successivi aggiornamenti di sola documentazione o del body PR devono essere valutati sulla nuova head e non vanno attribuiti retroattivamente a #692. Nessuna review/approval, merge, invocazione Goose, polling, publisher live o deployment è avvenuto.
 
+
+
+### CI sulla head V1-AB documentale — 1 dicembre 2026
+
+La head \`b974802a96d11c1e2adb32f72b81252809673707\` della PR #90 è stata verificata dalla run [#693](https://github.com/FrancescoCognome/termoose/actions/runs/46571796750), completed/success sulla SHA esatta. Risultati: repository validator 219 file tracciati / 64 Python / 8 shell; router regression 102/102; TAB coordination 142/142. Il test end-to-end V1-AB è passato. La PR resta open/draft/non-merged/mergeable, senza review submission. Nessun test locale/Termux, Goose, polling, publisher live o deployment è stato eseguito.
+
