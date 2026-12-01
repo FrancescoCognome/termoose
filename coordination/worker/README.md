@@ -76,3 +76,11 @@ La PR #74 conserva il codice sperimentale dell'adapter per revisione futura, ma 
 - I test verificano che subprocess.run e subprocess.Popen non vengano chiamati e che il comando CLI non acceda a policy/repository.
 
 Il codice non dimostra isolamento OS. La sua riattivazione richiede il superamento documentato di docs/TAB_GOOSE_SECURITY_GATE.md, review separata e autorizzazione esplicita del supervisore. Il profilo Android secondario ID 10 non è disponibile: il bootstrap Termux è bloccato. Nessuna invocazione Goose, polling, task remoto o deployment è avvenuto.
+
+
+## V1-AB — test end-to-end sintetico
+
+La suite \`test_publisher.py\` include ora un test integrato del percorso Git-only: \`run_task_once\` → LocalPolicy → intake/claim → workspace fixture sintetica → controlli statici e report → publication preflight → \`publish_prepared_task\` → branch snapshot e draft PR tramite provider fittizio. Il test usa un bare remote temporaneo, controlla che \`main\` resti invariato e che il commit pubblicato abbia un solo parent uguale alla base approvata. La modifica della workspace è eseguita direttamente dal test harness, non da task code o Goose.
+
+Stati attesi: \`execution=not-performed\`, \`goose=not-invoked\`, \`polling=not-started\`. Il test non abilita \`allow_goose_execution\`, non usa credenziali e non contatta un servizio GitHub reale. La pubblicazione è confinata al bare remote temporaneo del test; la PR è simulata da un provider fake.
+
