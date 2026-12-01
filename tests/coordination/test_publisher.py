@@ -178,28 +178,17 @@ class PublisherTests(unittest.TestCase):
                 task_id=TASK_ID, task_ref="main", pr_provider=FakeProvider(),
             )
 
-    def test_goose_enabled_policy_requires_completed_execution_and_post_checks(self):
-        policy = LocalPolicy(
-            "publisher-test-v1",
-            ("workspace-integrity", "path-scope", "secret-scan"),
-            ("docs/**",),
-            ("workspace-integrity", "path-scope", "secret-scan"),
-            ("docs/private/**",),
-            allow_publication=True,
-            allow_goose_execution=True,
-            expected_android_user_id=10,
-        )
-        value = policy_value(True)
-        value.update({
-            "allow_goose_execution": True,
-            "expected_android_user_id": 10,
-        })
-        self.policy_path.write_text(json.dumps(value, sort_keys=True), encoding="utf-8")
-        self.policy_path.chmod(0o600)
-        with self.assertRaisesRegex(PublicationError, "no successful execution receipt"):
-            publish_prepared_task(
-                self.transport, policy=policy, policy_path=self.policy_path,
-                task_id=TASK_ID, task_ref="main", pr_provider=FakeProvider(),
+    def test_local_policy_rejects_goose_enablement_before_publication(self):
+        with self.assertRaisesRegex(ValueError, "hard-disabled"):
+            LocalPolicy(
+                "publisher-test-v1",
+                ("workspace-integrity", "path-scope", "secret-scan"),
+                ("docs/**",),
+                ("workspace-integrity", "path-scope", "secret-scan"),
+                ("docs/private/**",),
+                allow_publication=True,
+                allow_goose_execution=True,
+                expected_android_user_id=10,
             )
 
     def test_existing_remote_branch_is_never_overwritten(self):
