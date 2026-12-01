@@ -175,3 +175,10 @@ La nuova PR V1-AA aggiunge `goose_executor.py` e `execution.py`. L'esecuzione ri
 Prima di abilitare la policy restano necessari installazione autorizzata di Termux/Goose nel profilo 10, verifica CLI/versione, UID/HOME, assenza di canali laterali, test cross-user e prova sintetica sul dispositivo. Nessun runtime change o invocazione reale è avvenuto in questa PR. Il gate ora è un **gate di deployment e verifica del profilo**, non una ricerca indefinita di sandbox perfetta.
 
 Dettagli e limiti: [TAB_GOOSE_SECONDARY_USER_EXECUTOR.md](TAB_GOOSE_SECONDARY_USER_EXECUTOR.md).
+
+
+## Stato D-024 aggiornato — 1 dicembre 2026
+
+Il bootstrap del Termux ufficiale nell'utente Android secondario ID 10 non è completabile sul dispositivo; vedere [TAB_TERMUX_ANDROID_SECONDARY_USER_BOOTSTRAP_BLOCKER.md](TAB_TERMUX_ANDROID_SECONDARY_USER_BOOTSTRAP_BLOCKER.md). D-024 è sospesa: il profilo 10 non è un executor TAB disponibile e non va usato per installare o invocare Goose. Non tentare copie del prefisso, symlink o fork non verificati.
+
+D-022 resta invariata: Goose è il braccio operativo su Termux e l'esecutore materiale degli audit; i servizi già distribuiti non vengono ricollocati. La sospensione di D-024 non autorizza un executor alternativo né modifica il gate per l'invocazione automatica da task remoti. TAB resta Git-only/non esecutivo finché non viene verificato un percorso compatibile con D-022 e il supervisore non concede l'autorizzazione separata.
