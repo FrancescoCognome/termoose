@@ -1,6 +1,6 @@
 # TAB — stato d'integrazione e prossime azioni
 
-**Snapshot storico:** 28 novembre 2026 (superato dall'aggiornamento verificato del 30 novembre in fondo al documento).  
+**Snapshot storico:** 28 novembre 2026 (superato dagli aggiornamenti verificati del 30 novembre e 1 dicembre in fondo al documento).  
 **Stato storico al 28 novembre:** collegamento GitHub da Termux verificato; TAB non ancora installato o operativo su Termux; Goose non invocato dal worker.  
 **Ambito:** preparazione e revisione. Questo documento non autorizza merge, deployment, modifiche al dispositivo o esecuzione remota.
 
@@ -788,3 +788,56 @@ Dettagli operativi: [TAB_GOOSE_SECONDARY_USER_EXECUTOR.md](TAB_GOOSE_SECONDARY_U
 - Nessun test locale o runtime Android è dichiarato. Nessuna installazione Termux/Goose, invocazione reale, task remoto o modifica al dispositivo.
 
 **Stato del lavoro:** l'adapter e il ciclo one-shot sono implementati e CI-verificati. Il prossimo blocco è operativo e richiede l'intervento dell'utente: installare Termux/Goose nel profilo 10, verificare UID/HOME/assenza canali laterali e decidere come gestire le credenziali senza esporre un token write al processo Goose. L'esecuzione resta disabilitata per default; non attivare i grant prima di queste verifiche.
+
+
+---
+
+## Refresh GitHub e hard-disable Goose — 1 dicembre 2026
+
+Questa sezione supersede le precedenti conclusioni sullo stato live delle PR e delle branch. Gli audit Android/Termux mantengono la data e il perimetro delle prove originali.
+
+### Stato repository e PR #43–#46
+
+- Branch main osservata a e4c8ce4d47c96c21d97e1c28a2661d9b9d58588b.
+- Tutte le PR #43–#46 sono open, draft e non merged.
+- Il confronto live main...feature/termose-agent-bridge-v1 restituisce 26 commit ahead e 11 behind; stato diverged. GitHub segnala PR #43 mergeable=false / mergeable_state=dirty. Questo supersede la precedente nota del 30 novembre che riportava 0 behind. Non è stato eseguito alcun merge, retarget o aggiornamento forzato.
+- Gli anelli stacked successivi risultano allineati rispetto alle rispettive basi: #44 19/0, #45 35/0, #46 59/0 (ahead/behind). #44, #45 e #46 sono riportate mergeable da GitHub; ciò non equivale ad approvazione.
+
+| PR | Head SHA | Base | CI sulla head esatta | Review corrente |
+|---:|---|---|---|---|
+| #43 | d3c61d8436c831419bf224300277afd4e24918c9 | main | run #215 success | nessuna review submission/thread |
+| #44 | 579a7e3cd1ad574e6b629759ebcf0c4d506ee56d | #43 | run #216 success | nessuna review submission/thread |
+| #45 | 27bf9c0afaebc1245d6dfc7c985940e3075591c6 | #44 | run #217 success | COMMENTED: git_cli publish non lega il push a policy/report/base/scope approvati |
+| #46 | 4039d625649e29c84085ff292daed032ca07c4a7 | #45 | run #234 success | COMMENTED: --include/--exclude caller-supplied e storia non vincolata a singolo snapshot/base |
+
+I finding su #45/#46 sono review comment, non approval. Le tranche successive V1-O/V1-V introducono mitigazioni nei loro branch; non riscrivono né chiudono automaticamente i finding sulle head #45/#46. Mantenere tutte le PR draft e non trattare le primitive low-level come publisher autorizzato.
+
+### Orchestratore e publisher Git-only già presenti
+
+- PR #72 V1-Z: head 8b937749ab278003414c1940959a7df52d7f51e2, run #540 success. Pipeline one-shot intake → LocalPolicy → prepare/claim → controlli statici → publication preflight. Nessuna esecuzione task, Goose, polling, commit, push o PR.
+- PR #73 V1-Y: head 1aaee4ea2f2e78a26b2febf21bd68f918eb01e28, run #548 success. Publisher supervisionato per branch + draft PR; richiede revisione cumulativa e test della catena prima di considerarlo operativo. Nessuna review submission/thread rilevata.
+- PR #74 V1-AA: head precedente 9ea9b2b4df64c5420f4b8cc28faebf5e05efd5c7, run #620 failure. Il validator si è fermato perché TAB_TERMUX_ANDROID_SECONDARY_USER_BOOTSTRAP_BLOCKER.md non era nel manifest; i test router/TAB sono stati saltati. Il manifest è corretto nella revisione corrente e il prototipo Goose è hard-disabled; la nuova CI deve essere verificata sulla head aggiornata.
+
+### Hard-disable obbligatorio per Goose
+
+La PR #74 conserva il prototipo, ma non un percorso eseguibile:
+
+- GOOSE_EXECUTION_ENABLED = False è un gate nel codice.
+- preflight_goose() e execute_goose() falliscono prima di subprocess.run/Popen.
+- execute_task_once() fallisce prima di fetch inbox, claim o preflight.
+- LocalPolicy rifiuta allow_goose_execution: true.
+- I test aggiornati verificano esplicitamente che nessun subprocess venga avviato.
+
+Il prototipo non dimostra una sandbox. Il gate OS resta aperto; inoltre Termux ufficiale non ha completato il bootstrap nel profilo Android secondario ID 10. Nessun Goose è stato invocato, nessun task remoto eseguito e nessuna modifica al dispositivo è stata effettuata.
+
+### Prossimi passi
+
+1. Verificare la nuova CI della PR #74 sulla head aggiornata; mantenere il gate Goose chiuso.
+2. Completare la review cumulativa dei diff #43–#46, con particolare attenzione alla divergenza di #43 da main e ai finding su #45/#46; nessun merge o cambio base automatico.
+3. Rivedere V1-Z/V1-Y e i test end-to-end sintetici; il publisher deve restare supervised, branch-only e draft PR-only.
+4. Solo dopo tale review, implementare polling inizialmente one-shot o scheduler opt-in disabilitato per default, con budget, timeout, stop e recovery claim supervisionato. Nessun takeover o retry automatico.
+5. Mantenere separati gate Goose, autorizzazione supervisore e deployment Termux.
+
+### Limiti di verifica di questo refresh
+
+I test locali non sono stati eseguiti in questo ambiente perché non è disponibile un checkout di lavoro del repository. Gli esiti elencati sono esclusivamente GitHub Actions sulle SHA indicate. Nessun test Termux, invocazione Goose, deployment, merge o approvazione PR è stato effettuato.
