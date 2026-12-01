@@ -846,3 +846,14 @@ I test locali non sono stati eseguiti in questo ambiente perché non è disponib
 ### Correzione del primo CI dopo hard-disable — 1 dicembre 2026
 
 La run #657 sul commit d14ee5a44f01878fc00e34775e27983fd6251a8c ha superato repository validator (219 file, 64 Python, 8 shell) e router regression, ma la suite TAB ha fallito 1 test su 140. Il solo errore era un test publisher preesistente che tentava di costruire una LocalPolicy con allow_goose_execution=true, ora intenzionalmente rifiutata. Nessun test ha avviato Goose; il test fallito è stato sostituito con un'asserzione che la policy rifiuti l'abilitazione prima della pubblicazione. La nuova head richiede una nuova run CI; non si dichiara ancora un esito verde.
+
+
+### Esito CI dopo hard-disable Goose — 1 dicembre 2026
+
+- Head codice/documentazione verificata: 9ad0008b1a04aabfab5a7fd2661ca13e617c4602.
+- GitHub Actions run #659 (push) ha concluso success sulla SHA esatta: https://github.com/FrancescoCognome/termoose/actions/runs/46566452990.
+- Repository validator: 219 file tracciati, 64 Python, 8 shell; 8 esempi contratto e 4 schemi.
+- Router regression: 102/102.
+- TAB coordination: 140/140, inclusi i test che verificano policy non abilitabile, preflight senza subprocess, executor senza process start e stop prima di inbox/claim.
+- La run #657 sulla SHA precedente d14ee5a aveva un errore in un test publisher obsoleto; il test è stato sostituito. La run #658 è stata cancellata dalla concorrenza. La run #659 è quella valida sulla head 9ad0008.
+- Questo esito attesta il codice e i test sintetici su GitHub Actions; non prova isolamento OS, non esegue Goose e non è un test Termux. Nessuna autorizzazione o deployment è implicito.
