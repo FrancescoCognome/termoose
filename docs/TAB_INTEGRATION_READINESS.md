@@ -841,3 +841,8 @@ Il prototipo non dimostra una sandbox. Il gate OS resta aperto; inoltre Termux u
 ### Limiti di verifica di questo refresh
 
 I test locali non sono stati eseguiti in questo ambiente perché non è disponibile un checkout di lavoro del repository. Gli esiti elencati sono esclusivamente GitHub Actions sulle SHA indicate. Nessun test Termux, invocazione Goose, deployment, merge o approvazione PR è stato effettuato.
+
+
+### Correzione del primo CI dopo hard-disable — 1 dicembre 2026
+
+La run #657 sul commit d14ee5a44f01878fc00e34775e27983fd6251a8c ha superato repository validator (219 file, 64 Python, 8 shell) e router regression, ma la suite TAB ha fallito 1 test su 140. Il solo errore era un test publisher preesistente che tentava di costruire una LocalPolicy con allow_goose_execution=true, ora intenzionalmente rifiutata. Nessun test ha avviato Goose; il test fallito è stato sostituito con un'asserzione che la policy rifiuti l'abilitazione prima della pubblicazione. La nuova head richiede una nuova run CI; non si dichiara ancora un esito verde.
