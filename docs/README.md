@@ -28,7 +28,7 @@ Quando due documenti si sovrappongono, prevale la responsabilità indicata qui: 
 - [TAB execution trust model](TAB_EXECUTION_TRUST_MODEL.md) — modalità Git-only, Goose manuale e Goose automatico, requisiti e roadmap dell'executor.
 - [TAB Goose executor su utente Android secondario](TAB_GOOSE_SECONDARY_USER_EXECUTOR.md) — percorso D-024, ora sospeso perché il bootstrap ufficiale Termux nel profilo 10 non è completabile.
 - [Blocco bootstrap Termux su utente Android secondario](TAB_TERMUX_ANDROID_SECONDARY_USER_BOOTSTRAP_BLOCKER.md) — evidenza, cause, limiti e alternative; il profilo 10 non è un executor TAB disponibile.
-- [TAB executor options assessment — 29 novembre](TAB_EXECUTOR_OPTIONS_ASSESSMENT_2026-11-29.md) — confronto preliminare tra utente Android secondario, work profile e runner GitHub-hosted effimero; la decisione D-024 ha poi scelto il profilo secondario per il primo rollout.
+- [TAB executor options assessment — 29 novembre](TAB_EXECUTOR_OPTIONS_ASSESSMENT_2026-11-29.md) — confronto preliminare tra utente Android secondario, work profile e runner GitHub-hosted effimero; la scelta D-024 per il profilo secondario è ora sospesa per il blocco del bootstrap Termux.
 - [TAB integration readiness](TAB_INTEGRATION_READINESS.md) — stato verificato, rilievi di review, gate aperti e checklist Termux.
 
 - [ARCHITECTURE.md](ARCHITECTURE.md) — architettura complessiva.
