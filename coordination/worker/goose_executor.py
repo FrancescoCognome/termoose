@@ -21,6 +21,18 @@ from typing import Any
 class GooseExecutionError(RuntimeError):
     """Goose could not be invoked or did not finish within local limits."""
 
+# Hard-disabled until the OS security gate is satisfied and the supervisor gives
+# separate authorization in a later reviewed change. This is not a runtime toggle.
+GOOSE_EXECUTION_ENABLED = False
+
+
+def _require_goose_execution_enabled() -> None:
+    if not GOOSE_EXECUTION_ENABLED:
+        raise GooseExecutionError(
+            "Goose invocation is hard-disabled until TAB_GOOSE_SECURITY_GATE.md "
+            "is satisfied and separate supervisor authorization is recorded"
+        )
+
 
 @dataclass(frozen=True, slots=True)
 class GooseReceipt:
@@ -156,6 +168,7 @@ def preflight_goose(
     uid: int | None = None,
 ) -> tuple[Path, Path, Path, str, str]:
     """Validate profile, binary and supported CLI syntax without claiming a task."""
+    _require_goose_execution_enabled()
     if type(expected_android_user_id) is not int or expected_android_user_id != 10:
         raise GooseExecutionError("Goose execution is restricted to the dedicated Android user ID 10")
     if android_user_id(uid) != expected_android_user_id:
@@ -188,6 +201,7 @@ def execute_goose(
     kernel sandbox. Goose extensions retain the permissions of this Android
     app UID. Network access is not isolated by this adapter.
     """
+    _require_goose_execution_enabled()
     home, prefix, binary, version, help_output = preflight_goose(
         goose_bin=goose_bin, expected_android_user_id=expected_android_user_id, uid=uid
     )
