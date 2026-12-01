@@ -83,6 +83,8 @@ class LocalPolicy:
             raise ValueError("allow_publication must be a boolean")
         if type(self.allow_goose_execution) is not bool:
             raise ValueError("allow_goose_execution must be a boolean")
+        if self.allow_goose_execution:
+            raise ValueError("allow_goose_execution is hard-disabled until the Goose OS security gate and separate authorization are complete")
         if self.expected_android_user_id is not None and (
             type(self.expected_android_user_id) is not int
             or self.expected_android_user_id != 10
