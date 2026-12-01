@@ -1,4 +1,4 @@
-"""Explicit one-shot TAB CLI; no polling, task execution or Goose invocation."""
+"""Explicit one-shot TAB CLI; task execution is separately policy-gated and never polled."""
 from __future__ import annotations
 
 import argparse
@@ -17,7 +17,7 @@ from .publisher import PublicationError, publish_prepared_task
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="TAB one-shot planner/claimer (never executes tasks)")
+    parser = argparse.ArgumentParser(description="TAB one-shot planner and supervised publisher; Goose execution is hard-disabled")
     parser.add_argument("--repo", required=True, type=Path, help="dedicated local Git checkout")
     parser.add_argument("--policy", required=True, type=Path, help="absolute local policy file outside checkout")
     parser.add_argument("--remote", default="origin")
@@ -40,6 +40,8 @@ def main(argv: list[str] | None = None) -> int:
     run.add_argument("task_id")
     publish = sub.add_parser("publish", help="explicitly publish a checked task as one snapshot commit and one draft PR")
     publish.add_argument("task_id")
+    execute = sub.add_parser("execute", help="DISABLED: Goose invocation is blocked pending the OS security gate and separate supervisor authorization")
+    execute.add_argument("task_id")
     args = parser.parse_args(argv)
 
     # A claim-only operation leaves a permanent remote reservation without
@@ -49,6 +51,13 @@ def main(argv: list[str] | None = None) -> int:
         print(
             "TAB ERROR: claim-only mode is disabled; use the policy-bound "
             "prepare command to claim and materialize the workspace",
+            file=sys.stderr,
+        )
+        return 2
+
+    if args.command == "execute":
+        print(
+            "TAB ERROR: Goose execution is hard-disabled; no policy, repository or remote access was performed",
             file=sys.stderr,
         )
         return 2

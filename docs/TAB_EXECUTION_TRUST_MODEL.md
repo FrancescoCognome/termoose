@@ -162,3 +162,23 @@ La review cumulativa ha rilevato che il vecchio comando V1-C `git_cli publish` p
 ## Aggiornamento — valutazione delle alternative executor (29 novembre 2026)
 
 La valutazione preliminare delle opzioni è registrata in [TAB_EXECUTOR_OPTIONS_ASSESSMENT_2026-11-29.md](TAB_EXECUTOR_OPTIONS_ASSESSMENT_2026-11-29.md). L'addendum del 29 novembre raccomanda di studiare prima un utente Android secondario con Termux/Goose separati; un Work Profile gestito resta alternativa. Filesystem, loopback, rete, processi, VPN e accesso tra utenti devono essere verificati sul dispositivo. Un runner GitHub-hosted effimero resta un fallback per coding repository-only, senza segreti nel job non attendibile e senza accesso ai servizi locali. Nessuna opzione è approvata o installata; D-022 resta invariata.
+
+
+## Addendum D-024 — executor nel profilo Android secondario (30 novembre 2026)
+
+Questo addendum aggiorna la raccomandazione operativa precedente: l'utente ha scelto il percorso pragmatico dell'utente Android secondario dedicato `termoose` (ID 10), già creato e avviabile. Non si introduce FluxLinux, PRoot, Debian o un runner remoto. Il profilo principale conserva Kai, i servizi Termux esistenti, i modelli e i dati personali; il profilo 10 è destinato a Termux, Goose e TAB.
+
+La decisione sostituisce il precedente blocco assoluto dell'adapter in attesa di una sandbox OS perfetta. **Non sostituisce il threat model con una falsa garanzia:** il confine è Android multi-user tra i due profili. All'interno del profilo 10, Goose conserva i permessi del proprio UID Termux e la rete disponibile; il cwd, il prompt, Git scope e timeout non lo confinano a livello OS. Questo rischio è accettato per il primo rollout soltanto se il profilo resta dedicato, privo di dati personali e credenziali estranee, senza Shevery/ADB/rish e senza condivisione storage con il profilo principale.
+
+La nuova PR V1-AA aggiunge `goose_executor.py` e `execution.py`. L'esecuzione richiede `allow_goose_execution: true` e `expected_android_user_id: 10` nella LocalPolicy esterna al checkout; entrambi i grant sono locali e non modificabili dal task. La pubblicazione resta separata e richiede `allow_publication: true`. Il comando `execute` è one-shot, non un polling service; `--publish` richiede entrambi i grant. Nessun retry automatico, merge o deployment.
+
+Prima di abilitare la policy restano necessari installazione autorizzata di Termux/Goose nel profilo 10, verifica CLI/versione, UID/HOME, assenza di canali laterali, test cross-user e prova sintetica sul dispositivo. Nessun runtime change o invocazione reale è avvenuto in questa PR. Il gate ora è un **gate di deployment e verifica del profilo**, non una ricerca indefinita di sandbox perfetta.
+
+Dettagli e limiti: [TAB_GOOSE_SECONDARY_USER_EXECUTOR.md](TAB_GOOSE_SECONDARY_USER_EXECUTOR.md).
+
+
+## Stato D-024 aggiornato — 1 dicembre 2026
+
+Il bootstrap del Termux ufficiale nell'utente Android secondario ID 10 non è completabile sul dispositivo; vedere [TAB_TERMUX_ANDROID_SECONDARY_USER_BOOTSTRAP_BLOCKER.md](TAB_TERMUX_ANDROID_SECONDARY_USER_BOOTSTRAP_BLOCKER.md). D-024 è sospesa: il profilo 10 non è un executor TAB disponibile e non va usato per installare o invocare Goose. Non tentare copie del prefisso, symlink o fork non verificati.
+
+D-022 resta invariata: Goose è il braccio operativo su Termux e l'esecutore materiale degli audit; i servizi già distribuiti non vengono ricollocati. La sospensione di D-024 non autorizza un executor alternativo né modifica il gate per l'invocazione automatica da task remoti. TAB resta Git-only/non esecutivo finché non viene verificato un percorso compatibile con D-022 e il supervisore non concede l'autorizzazione separata.

@@ -1,6 +1,6 @@
 # TAB worker — V1-B core, V1-C Git adapter, V1-E planning, V1-F/V1-G audit reports, V1-H/V1-I workspace snapshot/diff, V1-J controlli statici trusted, V1-K prepare supervisionato, V1-L check one-shot, V1-M secret-scan redatto, V1-N publication preflight, V1-Z pipeline one-shot e V1-Y publisher supervisionato
 
-**Stato:** V1-B–V1-Z e V1-Y sono componenti revisionabili. Il publisher V1-Y è one-shot, branch/PR draft-only e disabilitato per default dalla LocalPolicy (`allow_publication=false`). Non invoca Goose e non esegue codice task. Nessun deployment Termux.
+**Stato:** V1-B–V1-Z, V1-Y e V1-AA sono componenti in revisione. Il publisher è branch/PR draft-only e disabilitato per default. V1-AA conserva un prototipo Goose hard-disabled: il comando CLI execute blocca l'esecuzione prima di leggere policy/repository; LocalPolicy rifiuta allow_goose_execution=true; i metodi di preflight/esecuzione falliscono prima di subprocess. Nessun deployment o task reale su Termux è stato eseguito.
 
 ## Componenti
 
@@ -64,3 +64,15 @@ Esempio (il comando muta il remote solo se la policy locale è stata abilitata c
     python -m coordination.worker.orchestrator_cli --repo /percorso/checkout --policy /percorso/privato/tab-policy.json publish TAB-YYYYMMDD-NNN
 
 `run` continua a fermarsi al publication preflight non mutante. `publish` è una seconda invocazione esplicita e non equivale ad autorizzare Goose.
+
+
+## V1-AA — prototipo Goose hard-disabled
+
+La PR #74 conserva il codice sperimentale dell'adapter per revisione futura, ma non espone un percorso operativo:
+
+- Il comando CLI execute TASK_ID è uno stub che termina con errore prima di caricare la LocalPolicy, aprire il checkout o costruire GitTransport.
+- LocalPolicy rifiuta allow_goose_execution: true; task remoti e file di configurazione non possono abilitarlo.
+- preflight_goose(), execute_goose() ed execute_task_once() falliscono prima di qualsiasi subprocess, fetch inbox o claim.
+- I test verificano che subprocess.run e subprocess.Popen non vengano chiamati e che il comando CLI non acceda a policy/repository.
+
+Il codice non dimostra isolamento OS. La sua riattivazione richiede il superamento documentato di docs/TAB_GOOSE_SECURITY_GATE.md, review separata e autorizzazione esplicita del supervisore. Il profilo Android secondario ID 10 non è disponibile: il bootstrap Termux è bloccato. Nessuna invocazione Goose, polling, task remoto o deployment è avvenuto.

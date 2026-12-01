@@ -91,5 +91,23 @@ class OrchestratorCliClaimGateTests(unittest.TestCase):
         self.assertEqual(expected["publication"], "not-authorized")
 
 
+    def test_execute_command_fails_before_policy_repository_or_remote_access(self):
+        error = StringIO()
+        with (
+            patch("coordination.worker.orchestrator_cli.load_local_policy") as load_policy,
+            patch("coordination.worker.orchestrator_cli.GitTransport") as transport,
+            redirect_stderr(error),
+        ):
+            result = main([
+                "--repo", "/path/that-must-not-be-opened",
+                "--policy", "/policy/that-must-not-be-read.json",
+                "execute", "TAB-20261201-001",
+            ])
+        self.assertEqual(result, 2)
+        self.assertIn("Goose execution is hard-disabled", error.getvalue())
+        load_policy.assert_not_called()
+        transport.assert_not_called()
+
+
 if __name__ == "__main__":
     unittest.main()
