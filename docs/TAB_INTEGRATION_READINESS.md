@@ -1024,3 +1024,15 @@ Il test end-to-end ha superato intake, LocalPolicy, claim, controlli statici/rep
 
 Questa verifica CI non è un test locale o Termux e non autorizza il publisher su remote reali, Goose, polling, merge o deployment. La riga precedente che indicava PR V1-AB ancora da aprire e CI pending è superseduta da questo aggiornamento. Il successivo commit documentale, se presente, richiederà una propria verifica CI sulla nuova head.
 
+
+
+### Verifica conclusiva V1-AB e overlap main/#43 — 1 dicembre 2026
+
+La PR [#90](https://github.com/FrancescoCognome/termoose/pull/90) è open/draft/non-merged e mergeable al controllo; base #74 \`a2531e38c48cf7a5794c486d6d9b07433f8d5681\`. La head del codice/test V1-AB \`3c2f41b4d0a85c2c57ce287b98fdd356b13ebe79\` è stata verificata dalla run #691; la successiva head documentale \`35ad59adbd7335a56e5dfa14b87966f8b9a7d120\` è stata verificata dalla run [#692](https://github.com/FrancescoCognome/termoose/actions/runs/46571465021), completed/success sulla SHA esatta. La run #692 ha superato validator (219 file, 64 Python, 8 shell), router regression (102/102) e TAB coordination (142/142). Il nuovo test end-to-end è \`ok\`.
+
+### Analisi dei 11 commit mancanti da main rispetto a PR #43
+
+Il merge-base di #43 con \`main\` è \`7e1d943e70db5f8a948bf1f842e3f36ced5fba20\`; il confronto merge-base → main corrente \`e4c8ce4d47c96c21d97e1c28a2661d9b9d58588b\` conferma 11 commit e 17 file modificati. I file sovrapposti con il diff di #43 sono soltanto \`README.md\` e \`docs/manifest.json\`; gli altri cambiamenti main riguardano router, provider e audit runtime. La sovrapposizione è quindi circoscritta, ma la propagazione richiede comunque merge tree coerenti lungo #43 → #44 → #45 → #46: #44–#46 aggiornano a loro volta README/manifest e non vanno spostate con un semplice ref update. Nessun merge è stato creato perché l'ambiente non dispone di checkout Git locale per eseguire e verificare una sequenza di merge commit non-forzati e i relativi test. Non c'è autorizzazione a retarget, force-push o riscrittura storia.
+
+La run #692 valida il commit documentale/test \`35ad59a\`; eventuali successivi aggiornamenti di sola documentazione o del body PR devono essere valutati sulla nuova head e non vanno attribuiti retroattivamente a #692. Nessuna review/approval, merge, invocazione Goose, polling, publisher live o deployment è avvenuto.
+
