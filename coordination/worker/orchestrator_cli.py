@@ -14,11 +14,10 @@ from .orchestrator import PlanningError, plan_task
 from .publication import PublicationGateError, build_publication_plan
 from .pipeline import PipelineError, run_task_once
 from .publisher import PublicationError, publish_prepared_task
-from .execution import TaskExecutionError, execute_task_once
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="TAB one-shot planner, Goose executor and supervised publisher")
+    parser = argparse.ArgumentParser(description="TAB one-shot planner and supervised publisher; Goose execution is hard-disabled")
     parser.add_argument("--repo", required=True, type=Path, help="dedicated local Git checkout")
     parser.add_argument("--policy", required=True, type=Path, help="absolute local policy file outside checkout")
     parser.add_argument("--remote", default="origin")
@@ -41,10 +40,8 @@ def main(argv: list[str] | None = None) -> int:
     run.add_argument("task_id")
     publish = sub.add_parser("publish", help="explicitly publish a checked task as one snapshot commit and one draft PR")
     publish.add_argument("task_id")
-    execute = sub.add_parser("execute", help="execute one prepared task through Goose under local policy")
+    execute = sub.add_parser("execute", help="DISABLED: Goose invocation is blocked pending the OS security gate and separate supervisor authorization")
     execute.add_argument("task_id")
-    execute.add_argument("--goose-bin", required=True, type=Path, help="absolute Goose CLI path in this Android user")
-    execute.add_argument("--publish", action="store_true", help="also create a draft PR if local publication policy allows it")
     args = parser.parse_args(argv)
 
     # A claim-only operation leaves a permanent remote reservation without
@@ -54,6 +51,13 @@ def main(argv: list[str] | None = None) -> int:
         print(
             "TAB ERROR: claim-only mode is disabled; use the policy-bound "
             "prepare command to claim and materialize the workspace",
+            file=sys.stderr,
+        )
+        return 2
+
+    if args.command == "execute":
+        print(
+            "TAB ERROR: Goose execution is hard-disabled; no policy, repository or remote access was performed",
             file=sys.stderr,
         )
         return 2
@@ -84,12 +88,6 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == "run":
             result = run_task_once(
                 transport, policy=policy, task_id=args.task_id, task_ref=args.task_ref
-            )
-        elif args.command == "execute":
-            result = execute_task_once(
-                transport, policy=policy, policy_path=args.policy,
-                task_id=args.task_id, task_ref=args.task_ref,
-                goose_bin=args.goose_bin, publish=args.publish,
             )
         elif args.command == "publish":
             result = publish_prepared_task(
@@ -143,10 +141,8 @@ def main(argv: list[str] | None = None) -> int:
             return 1
         if args.command == "publish" and result.get("status") != "published":
             return 1
-        if args.command == "execute" and result.get("status") not in {"execution-checked", "published"}:
-            return 1
         return 0
-    except (GitAdapterError, PolicyLoadError, OrchestrationError, PublicationGateError, PlanningError, PipelineError, PublicationError, TaskExecutionError, OSError) as exc:
+    except (GitAdapterError, PolicyLoadError, OrchestrationError, PublicationGateError, PlanningError, PipelineError, PublicationError, OSError) as exc:
         print(f"TAB ERROR: {exc}", file=sys.stderr)
         return 2
 
