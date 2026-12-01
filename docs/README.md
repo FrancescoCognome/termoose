@@ -25,7 +25,8 @@ Quando due documenti si sovrappongono, prevale la responsabilità indicata qui: 
 - [TAB V1-Z orchestratore one-shot](TAB_ORCHESTRATOR_V1Z.md) — pipeline esplicita intake → prepare/claim → controlli statici → publication preflight; nessun runner, Goose, polling o push/PR.
 - [TAB Goose security gate](TAB_GOOSE_SECURITY_GATE.md) — isolamento OS, rischio shell e autorizzazioni richieste prima dell'esecuzione.
 - [Goose come esecutore locale su Termux](GOOSE_TERMUX_EXECUTOR_ARCHITECTURE.md) — decisione D-022, audit e accesso per capacità.
-- [TAB execution trust model](TAB_EXECUTION_TRUST_MODEL.md) — modalità Git-only, Goose manuale e Goose automatico, requisiti e roadmap dell'executor.\n- [TAB Goose executor su utente Android secondario](TAB_GOOSE_SECONDARY_USER_EXECUTOR.md) — decisione D-024, adapter one-shot, limiti e gate per il deployment nel profilo 10.
+- [TAB execution trust model](TAB_EXECUTION_TRUST_MODEL.md) — modalità Git-only, Goose manuale e Goose automatico, requisiti e roadmap dell'executor.\n- [TAB Goose executor su utente Android secondario](TAB_GOOSE_SECONDARY_USER_EXECUTOR.md)
+- [Blocco bootstrap Termux su utente Android secondario](TAB_TERMUX_ANDROID_SECONDARY_USER_BOOTSTRAP_BLOCKER.md) — prerequisito non soddisfatto; il profilo 10 non è un executor TAB disponibile. — decisione D-024, adapter one-shot, limiti e gate per il deployment nel profilo 10.
 - [TAB executor options assessment — 29 novembre](TAB_EXECUTOR_OPTIONS_ASSESSMENT_2026-11-29.md) — confronto preliminare tra utente Android secondario, work profile e runner GitHub-hosted effimero; la decisione D-024 ha poi scelto il profilo secondario per il primo rollout.
 - [TAB integration readiness](TAB_INTEGRATION_READINESS.md) — stato verificato, rilievi di review, gate aperti e checklist Termux.
 
