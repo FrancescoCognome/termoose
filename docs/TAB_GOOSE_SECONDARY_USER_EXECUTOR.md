@@ -73,3 +73,8 @@ Non configurare token GitHub write né abilitare la pubblicazione finché non es
 - Nessun task TAB eseguito da Goose.
 - Nessun polling, merge, deployment o modifica a `main`.
 
+
+
+### CI head PR #74 aggiornata — 1 dicembre 2026
+
+La head 966e3795a3c49fe7853bf4ad028b018a2af0363d è stata verificata dalle run #665 (push) e #666 (pull_request), entrambe success: repository validator, router 102/102 e TAB 140/140. Il risultato non cambia lo stato hard-disabled e non dimostra isolamento OS o fattibilità Termux.
