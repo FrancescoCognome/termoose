@@ -884,3 +884,8 @@ La run #657 sul commit d14ee5a44f01878fc00e34775e27983fd6251a8c ha superato repo
 - GitHub Actions run #668 (push, 46567236297) ha concluso success sulla SHA esatta. Repository validator 219 file/64 Python/8 shell, router 102/102, TAB 140/140.
 - Non è stato restituito un run pull_request sulla stessa SHA; il run push ha comunque validato il commit esatto.
 - Questo è un controllo del codice e della documentazione, non di isolamento OS o deployment. Nessun Goose invocato.
+
+
+### Ulteriore chiusura del canale CLI Goose — 1 dicembre 2026
+
+La revisione finale ha rilevato che il comando CLI execute, pur raggiungendo una guardia in execute_task_once, caricava prima LocalPolicy e costruiva GitTransport. La CLI è stata resa più restrittiva: execute ora rifiuta il comando subito dopo il parsing degli argomenti, prima di leggere policy, checkout o remote. Sono stati rimossi i parametri --goose-bin e --publish dal comando disabilitato. Un test verifica che load_local_policy e GitTransport non siano chiamati. Restano le guardie interne su LocalPolicy, preflight_goose, execute_goose ed execute_task_once. La nuova head deve superare la CI prima di considerare chiuso questo hardening.
