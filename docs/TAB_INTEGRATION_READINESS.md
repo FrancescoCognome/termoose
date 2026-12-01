@@ -954,3 +954,97 @@ Priorità operative aggiornate:
 2. Completare la review cumulativa V1-Z/V1-Y e aggiungere un test end-to-end sintetico che dimostri il ciclo fino alla draft PR con bare remote e provider fittizio, senza credenziali o rete reale.
 3. Solo dopo, implementare polling/scheduler opt-in come comando one-shot o scheduler esplicitamente abilitato, default disabilitato, con budget, timeout, stop e recovery supervisionato. Nessun takeover o retry automatico.
 4. Rivalutare il percorso di collegamento a Goose preservando D-022 e i servizi Termux esistenti. Nessuna invocazione automatica, deployment o modifica dispositivo finché gate e autorizzazioni non sono completati.
+
+
+---
+
+## Refresh live GitHub — 1 dicembre 2026, 04:38 CET
+
+Questa sezione supersede il refresh delle 04:25 e tutte le precedenti conclusioni live su SHA, confronti, PR e CI. Gli audit Android/Termux conservano la data e il perimetro delle prove originali.
+
+### Repository e catena PR #43 → #46
+
+- \`main\`: \`e4c8ce4d47c96c21d97e1c28a2661d9b9d58588b\`.
+- #43: head \`d3c61d8436c831419bf224300277afd4e24918c9\`; compare \`main...head\` 26 ahead / 11 behind, diverged; GitHub riporta \`mergeable=false\`. Run #215 (\`46187220846\`) success sulla head esatta. Nessuna review submission/thread.
+- #44: head \`579a7e3cd1ad574e6b629759ebcf0c4d506ee56d\`, base #43 esatta; compare 19 ahead / 0 behind. Run #216 (\`46190966370\`) success sulla head esatta. Nessuna review submission/thread.
+- #45: head \`27bf9c0afaebc1245d6dfc7c985940e3075591c6\`, base #44 esatta; compare 35 / 0. Run #217 (\`46191305468\`) success sulla head esatta. Review \`COMMENTED\`: il publisher legacy V1-C non lega la pubblicazione a LocalPolicy, report, base e scope approvati.
+- #46: head \`4039d625649e29c84085ff292daed032ca07c4a7\`, base #45 esatta; compare 59 / 0. Run #234 (\`46196591835\`) success sulla head esatta. Review \`COMMENTED\`: include/exclude caller-supplied e scansione del solo diff finale non coprono i blob segreti nei commit intermedi.
+
+Tutte e quattro sono open/draft/non-merged. I due COMMENT sono finding, non approval. Le mitigazioni successive V1-O (#61) e V1-V (#67) sono in PR separate e non modificano retroattivamente #45/#46. #43 resta il blocco della catena: non aggiornare base, non integrare e non propagare merge finché non siano ispezionati i suoi 11 commit mancanti e l'overlap con la branch. Nessun force-push o riscrittura storia.
+
+### Orchestratore, publisher e prototipo Goose
+
+| PR | Head esatta | Base esatta | Compare base → head | CI sulla head esatta | Stato |
+|---:|---|---|---:|---|---|
+| #72 V1-Z | \`8b937749ab278003414c1940959a7df52d7f51e2\` | #71 \`c71dac3dc65f57e4be0ddedb46b4a7603fc0cca2\` | 21 / 0 | #540 (\`46350842819\`) success | open/draft |
+| #73 V1-Y | \`1aaee4ea2f2e78a26b2febf21bd68f918eb01e28\` | #72 \`8b937749ab278003414c1940959a7df52d7f51e2\` | 4 / 0 | #548 (\`46355034634\`) success | open/draft |
+| #74 V1-AA | \`a2531e38c48cf7a5794c486d6d9b07433f8d5681\` | #73 \`1aaee4ea2f2e78a26b2febf21bd68f918eb01e28\` | 77 / 0 | #690 (\`46569358115\`) success | open/draft |
+
+Tutte non merged e senza review submission/thread al controllo. Per #74 la head corrente \`a2531e3\` e la run #690 supersedono la precedente riga 04:25 che riportava \`270d6ac\` / run #682.
+
+- V1-Z \`run TASK_ID\` collega intake, LocalPolicy, prepare/claim, check statici trusted, report e publication preflight non mutante. Non esegue task code, Goose, polling o pubblicazione.
+- V1-Y \`publish TASK_ID\` è separato, esplicito e protetto da \`allow_publication\` locale (default false); produce solo branch snapshot e draft PR. Nessuna pubblicazione live è stata eseguita in questo controllo.
+- V1-AA conserva un prototipo executor hard-disabled: \`GOOSE_EXECUTION_ENABLED=False\`; LocalPolicy rifiuta \`allow_goose_execution=true\`; CLI \`execute\` termina prima di leggere policy/checkout/remote; preflight ed executor rifiutano prima di avviare subprocess. È un hard-disable applicativo, non una sandbox OS.
+
+D-022 resta la direzione: Goose è il braccio operativo su Termux e l'esecutore materiale degli audit; i servizi già distribuiti non vengono ricollocati. Gli audit devono partire read-only; remediation e operazioni mutative richiedono scope e autorizzazione distinti. D-024 (Termux ufficiale nell'utente Android secondario ID 10) è sospesa per il blocco bootstrap documentato. Il gate per invocazione automatica da task remoti resta aperto; nessuna autorizzazione o deployment è implicito.
+
+### Issue #47 e tranche V1-AB
+
+Issue [#47](https://github.com/FrancescoCognome/termoose/issues/47) resta aperta e governa il completamento Git-only prima di Goose.
+
+È stato creato il branch \`feature/tab-v1ab-e2e-synthetic\` dalla head #74 \`a2531e38c48cf7a5794c486d6d9b07433f8d5681\`. V1-AB aggiunge un test end-to-end sintetico che collega pipeline V1-Z e publisher V1-Y su bare remote locale e provider PR fittizio. La fixture modifica la workspace direttamente nel test harness; nessun codice del task viene eseguito. Il test verifica report, preflight, snapshot commit con parent base esatto, branch remoto, draft PR simulata e invarianza di \`main\`.
+
+- **Stato del codice:** commit V1-AB appena preparato; CI non ancora verificata sulla nuova head.
+- **Test locali:** non eseguiti in questo ambiente; non si dichiara un esito locale.
+- **Goose/polling/runtime:** non invocati/avviati.
+- **PR V1-AB:** da aprire come draft stacked su #74 dopo la pubblicazione del commit.
+
+### Prossimi passi
+
+1. Aprire PR draft V1-AB e verificare validator, regressione router e suite TAB sulla head esatta.
+2. Completare la review cumulativa #43–#46 e risolvere la divergenza #43 soltanto con merge commit non-forzati e dopo ispezione dei commit mancanti; propagare in ordine se non emergono conflitti.
+3. Mantenere polling disabilitato; dopo il test end-to-end, implementare soltanto un comando one-shot di polling o scheduler opt-in default-disabled, con budget, timeout, stop e recovery supervisionato.
+4. Mantenere il gate Goose e l'autorizzazione separati. Nessun task remoto a Goose, deployment o modifica Termux/Android.
+
+
+
+### Refresh V1-AB — CI end-to-end verificata, 1 dicembre 2026
+
+La PR [#90](https://github.com/FrancescoCognome/termoose/pull/90) è stata aperta come draft stacked su #74:
+- base esatta: \`a2531e38c48cf7a5794c486d6d9b07433f8d5681\`;
+- head test: \`3c2f41b4d0a85c2c57ce287b98fdd356b13ebe79\`;
+- stato live al controllo: open, draft, non merged, mergeable=true; nessuna review submission.
+
+GitHub Actions run [#691](https://github.com/FrancescoCognome/termoose/actions/runs/46571284744) è **completed / success** sulla head esatta \`3c2f41b4d0a85c2c57ce287b98fdd356b13ebe79\`:
+- repository validator: 219 file tracciati, 64 Python, 8 shell;
+- router regression: 102/102;
+- TAB coordination: 142/142, incluso \`test_one_shot_pipeline_to_verified_draft_pr_without_goose\`.
+
+Il test end-to-end ha superato intake, LocalPolicy, claim, controlli statici/report, publication preflight e publisher sul bare remote sintetico; ha verificato il singolo snapshot commit, il parent base, la draft PR tramite provider fake e \`main\` invariato. Il mock di \`execute_goose\` non è stato chiamato. La fixture di modifica workspace è prodotta dal test harness: nessun codice del task viene eseguito.
+
+Questa verifica CI non è un test locale o Termux e non autorizza il publisher su remote reali, Goose, polling, merge o deployment. La riga precedente che indicava PR V1-AB ancora da aprire e CI pending è superseduta da questo aggiornamento. Il successivo commit documentale, se presente, richiederà una propria verifica CI sulla nuova head.
+
+
+
+### Verifica conclusiva V1-AB e overlap main/#43 — 1 dicembre 2026
+
+La PR [#90](https://github.com/FrancescoCognome/termoose/pull/90) è open/draft/non-merged e mergeable al controllo; base #74 \`a2531e38c48cf7a5794c486d6d9b07433f8d5681\`. La head del codice/test V1-AB \`3c2f41b4d0a85c2c57ce287b98fdd356b13ebe79\` è stata verificata dalla run #691; la successiva head documentale \`35ad59adbd7335a56e5dfa14b87966f8b9a7d120\` è stata verificata dalla run [#692](https://github.com/FrancescoCognome/termoose/actions/runs/46571465021), completed/success sulla SHA esatta. La run #692 ha superato validator (219 file, 64 Python, 8 shell), router regression (102/102) e TAB coordination (142/142). Il nuovo test end-to-end è \`ok\`.
+
+### Analisi dei 11 commit mancanti da main rispetto a PR #43
+
+Il merge-base di #43 con \`main\` è \`7e1d943e70db5f8a948bf1f842e3f36ced5fba20\`; il confronto merge-base → main corrente \`e4c8ce4d47c96c21d97e1c28a2661d9b9d58588b\` conferma 11 commit e 17 file modificati. I file sovrapposti con il diff di #43 sono soltanto \`README.md\` e \`docs/manifest.json\`; gli altri cambiamenti main riguardano router, provider e audit runtime. La sovrapposizione è quindi circoscritta, ma la propagazione richiede comunque merge tree coerenti lungo #43 → #44 → #45 → #46: #44–#46 aggiornano a loro volta README/manifest e non vanno spostate con un semplice ref update. Nessun merge è stato creato perché l'ambiente non dispone di checkout Git locale per eseguire e verificare una sequenza di merge commit non-forzati e i relativi test. Non c'è autorizzazione a retarget, force-push o riscrittura storia.
+
+La run #692 valida il commit documentale/test \`35ad59a\`; eventuali successivi aggiornamenti di sola documentazione o del body PR devono essere valutati sulla nuova head e non vanno attribuiti retroattivamente a #692. Nessuna review/approval, merge, invocazione Goose, polling, publisher live o deployment è avvenuto.
+
+
+
+### CI sulla head V1-AB documentale — 1 dicembre 2026
+
+La head \`b974802a96d11c1e2adb32f72b81252809673707\` della PR #90 è stata verificata dalla run [#693](https://github.com/FrancescoCognome/termoose/actions/runs/46571796750), completed/success sulla SHA esatta. Risultati: repository validator 219 file tracciati / 64 Python / 8 shell; router regression 102/102; TAB coordination 142/142. Il test end-to-end V1-AB è passato. La PR resta open/draft/non-merged/mergeable, senza review submission. Nessun test locale/Termux, Goose, polling, publisher live o deployment è stato eseguito.
+
+
+
+### Aggiornamento head V1-AB — 1 dicembre 2026
+
+La PR #90 è ora sulla head \`a79283b38efae87f41cd44cae5e54f8581a2548c\`, base #74 \`a2531e38c48cf7a5794c486d6d9b07433f8d5681\`; resta open/draft/non-merged/mergeable e senza review submission. GitHub Actions run [#694](https://github.com/FrancescoCognome/termoose/actions/runs/46571967614) è completed/success sulla SHA esatta \`a79283b38efae87f41cd44cae5e54f8581a2548c\`: validator 219 file / 64 Python / 8 shell, router 102/102, TAB 142/142. Il test end-to-end V1-AB è passato. Questo aggiornamento è solo documentale; il successivo commit che lo registra verrà verificato separatamente. Nessun test locale/Termux, Goose, polling, publisher live o deployment.
+
