@@ -56,7 +56,7 @@ La PR #74 conserva un prototipo sperimentale, ma questa tranche non abilita l'es
 
 Il gate è intenzionalmente ridondante. Rimuoverlo richiede una modifica separata, review, superamento di TAB_GOOSE_SECURITY_GATE.md e autorizzazione esplicita del supervisore. La CI verifica soltanto che il percorso resti disabilitato; non dimostra isolamento OS e non costituisce un test di Goose.
 
-La run #620 sulla precedente head 9ea9b2b4df64c5420f4b8cc28faebf5e05efd5c7 è fallita nel repository validator perché mancava nel manifest il documento sul bootstrap secondario; i test successivi erano stati saltati. La correzione del manifest e i test di hard-disable sono inclusi nella head aggiornata della PR #74; l'esito CI va verificato sulla nuova SHA.
+La run #620 sulla precedente head 9ea9b2b4df64c5420f4b8cc28faebf5e05efd5c7 è fallita nel repository validator perché mancava nel manifest il documento sul bootstrap secondario; i test successivi erano stati saltati. La correzione del manifest e i test di hard-disable sono inclusi nella head 9ad0008b1a04aabfab5a7fd2661ca13e617c4602. GitHub Actions run #659 ha concluso success su questa SHA: repository validator, router 102/102 e TAB 140/140. Il risultato verifica il blocco del codice, non l'isolamento OS o il deployment Termux.
 
 ## 5. Credenziali e sicurezza
 
