@@ -84,3 +84,6 @@ Le prove indipendenti del 29 novembre escludono `unshare` come meccanismo dispon
 ## Stato del codice TAB (1 dicembre 2026)
 
 La PR #74 contiene un prototipo Goose, ma il percorso è hard-disabled: la policy locale rifiuta allow_goose_execution=true e i metodi di preflight/esecuzione falliscono prima di avviare subprocess. Questo gate di codice è una misura temporanea e non sostituisce l'isolamento OS richiesto sopra. Non è avvenuta alcuna invocazione Goose né esecuzione di task remoti. La PR #74 resta draft; il bootstrap ufficiale Termux nel profilo Android secondario ID 10 è bloccato. Nessun deployment o autorizzazione è implicito.
+
+
+Il comando TAB CLI execute è inoltre uno stub fail-closed: termina prima di caricare la policy locale, aprire il checkout o costruire il trasporto Git. Il prototipo non è quindi invocabile tramite il normale entrypoint TAB; il codice interno mantiene guardie ridondanti prima di qualunque subprocess.
