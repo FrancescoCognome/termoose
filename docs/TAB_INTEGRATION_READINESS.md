@@ -867,3 +867,12 @@ La run #657 sul commit d14ee5a44f01878fc00e34775e27983fd6251a8c ha superato repo
 - Router regression: 102/102; TAB coordination: 140/140.
 - #659 aveva già validato il codice hard-disable; #662/#663 includono anche gli ultimi aggiornamenti documentali. La run #657 resta un fallimento storico superato dalla correzione del test publisher.
 - PR #74 resta open/draft/non-merged. CI non dimostra isolamento OS, non invoca Goose e non autorizza deployment o task remoti.
+
+
+### Refresh finale PR #74 — 1 dicembre 2026
+
+- Head verificata al momento del controllo: 966e3795a3c49fe7853bf4ad028b018a2af0363d.
+- GitHub Actions run #665 (push, 46567009790) e #666 (pull_request, 46567020324) hanno entrambe concluso success sulla SHA esatta.
+- Repository validator: 219 file tracciati, 64 Python, 8 shell; 8 esempi contratto e 4 schemi. Router regression 102/102; TAB coordination 140/140.
+- La head include hard-disable Goose, test di non-invocazione, fix manifest e documentazione del gate. Le successive modifiche a questo documento sono solo registrazione dell'esito; la CI del commit documentale risultante va verificata separatamente.
+- PR #74 resta open/draft/non-merged. Nessuna review, approvazione, invocazione Goose, esecuzione remota o deployment.
