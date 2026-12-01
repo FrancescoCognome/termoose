@@ -78,3 +78,6 @@ Non configurare token GitHub write né abilitare la pubblicazione finché non es
 ### CI head PR #74 aggiornata — 1 dicembre 2026
 
 La head 966e3795a3c49fe7853bf4ad028b018a2af0363d è stata verificata dalle run #665 (push) e #666 (pull_request), entrambe success: repository validator, router 102/102 e TAB 140/140. Il risultato non cambia lo stato hard-disabled e non dimostra isolamento OS o fattibilità Termux.
+
+
+La successiva head documentale 8b5093754bebfd158c1f678af0ef783e723d5f75 ha superato GitHub Actions run #668 (push): repository validator, router 102/102 e TAB 140/140. Nessuna invocazione Goose o prova Termux.
