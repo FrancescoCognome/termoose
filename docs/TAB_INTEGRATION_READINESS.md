@@ -1006,3 +1006,21 @@ Issue [#47](https://github.com/FrancescoCognome/termoose/issues/47) resta aperta
 3. Mantenere polling disabilitato; dopo il test end-to-end, implementare soltanto un comando one-shot di polling o scheduler opt-in default-disabled, con budget, timeout, stop e recovery supervisionato.
 4. Mantenere il gate Goose e l'autorizzazione separati. Nessun task remoto a Goose, deployment o modifica Termux/Android.
 
+
+
+### Refresh V1-AB — CI end-to-end verificata, 1 dicembre 2026
+
+La PR [#90](https://github.com/FrancescoCognome/termoose/pull/90) è stata aperta come draft stacked su #74:
+- base esatta: \`a2531e38c48cf7a5794c486d6d9b07433f8d5681\`;
+- head test: \`3c2f41b4d0a85c2c57ce287b98fdd356b13ebe79\`;
+- stato live al controllo: open, draft, non merged, mergeable=true; nessuna review submission.
+
+GitHub Actions run [#691](https://github.com/FrancescoCognome/termoose/actions/runs/46571284744) è **completed / success** sulla head esatta \`3c2f41b4d0a85c2c57ce287b98fdd356b13ebe79\`:
+- repository validator: 219 file tracciati, 64 Python, 8 shell;
+- router regression: 102/102;
+- TAB coordination: 142/142, incluso \`test_one_shot_pipeline_to_verified_draft_pr_without_goose\`.
+
+Il test end-to-end ha superato intake, LocalPolicy, claim, controlli statici/report, publication preflight e publisher sul bare remote sintetico; ha verificato il singolo snapshot commit, il parent base, la draft PR tramite provider fake e \`main\` invariato. Il mock di \`execute_goose\` non è stato chiamato. La fixture di modifica workspace è prodotta dal test harness: nessun codice del task viene eseguito.
+
+Questa verifica CI non è un test locale o Termux e non autorizza il publisher su remote reali, Goose, polling, merge o deployment. La riga precedente che indicava PR V1-AB ancora da aprire e CI pending è superseduta da questo aggiornamento. Il successivo commit documentale, se presente, richiederà una propria verifica CI sulla nuova head.
+
