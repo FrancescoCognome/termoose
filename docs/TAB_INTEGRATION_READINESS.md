@@ -857,3 +857,13 @@ La run #657 sul commit d14ee5a44f01878fc00e34775e27983fd6251a8c ha superato repo
 - TAB coordination: 140/140, inclusi i test che verificano policy non abilitabile, preflight senza subprocess, executor senza process start e stop prima di inbox/claim.
 - La run #657 sulla SHA precedente d14ee5a aveva un errore in un test publisher obsoleto; il test è stato sostituito. La run #658 è stata cancellata dalla concorrenza. La run #659 è quella valida sulla head 9ad0008.
 - Questo esito attesta il codice e i test sintetici su GitHub Actions; non prova isolamento OS, non esegue Goose e non è un test Termux. Nessuna autorizzazione o deployment è implicito.
+
+
+### CI sulla head finale V1-AA — 1 dicembre 2026
+
+- Head PR #74 verificata: 692b0f2b2d2c25d39ef450fc5f993d3a3121ea01.
+- GitHub Actions run #662 (push, 46566692247) e #663 (pull_request, 46566700838) hanno entrambe concluso success sulla SHA esatta.
+- Repository validator: 219 file tracciati, 64 Python, 8 shell; 8 esempi contratto e 4 schemi.
+- Router regression: 102/102; TAB coordination: 140/140.
+- #659 aveva già validato il codice hard-disable; #662/#663 includono anche gli ultimi aggiornamenti documentali. La run #657 resta un fallimento storico superato dalla correzione del test publisher.
+- PR #74 resta open/draft/non-merged. CI non dimostra isolamento OS, non invoca Goose e non autorizza deployment o task remoti.
