@@ -1,7 +1,7 @@
-"""One-shot Goose executor for a dedicated Android secondary user.
+"""One-shot Goose executor for the primary Termux profile.
 
-This is an operational adapter, not an OS sandbox. The Android user boundary
-must be provisioned and tested by the operator before local policy enables it.
+This is not an OS sandbox. Goose runs with the same Android/Termux UID and
+filesystem/network permissions as TAB. Invocation is opt-in via local policy.
 """
 from __future__ import annotations
 
@@ -21,16 +21,14 @@ from typing import Any
 class GooseExecutionError(RuntimeError):
     """Goose could not be invoked or did not finish within local limits."""
 
-# Hard-disabled until the OS security gate is satisfied and the supervisor gives
-# separate authorization in a later reviewed change. This is not a runtime toggle.
-GOOSE_EXECUTION_ENABLED = False
+# Implementation is available; actual invocation requires the independent local-policy grant.
+GOOSE_EXECUTION_ENABLED = True
 
 
 def _require_goose_execution_enabled() -> None:
     if not GOOSE_EXECUTION_ENABLED:
         raise GooseExecutionError(
-            "Goose invocation is hard-disabled until TAB_GOOSE_SECURITY_GATE.md "
-            "is satisfied and separate supervisor authorization is recorded"
+            "Goose invocation is disabled by the independent local policy"
         )
 
 
@@ -167,12 +165,12 @@ def preflight_goose(
     expected_android_user_id: int,
     uid: int | None = None,
 ) -> tuple[Path, Path, Path, str, str]:
-    """Validate profile, binary and supported CLI syntax without claiming a task."""
+    """Validate primary Termux identity, binary and CLI syntax before claiming a task."""
     _require_goose_execution_enabled()
-    if type(expected_android_user_id) is not int or expected_android_user_id != 10:
-        raise GooseExecutionError("Goose execution is restricted to the dedicated Android user ID 10")
-    if android_user_id(uid) != expected_android_user_id:
-        raise GooseExecutionError("current Android user does not match local executor policy")
+    if type(expected_android_user_id) is not int or expected_android_user_id != 0:
+        raise GooseExecutionError("Goose execution is restricted to the primary Android user ID 0")
+    if android_user_id(uid) != 0:
+        raise GooseExecutionError("current Android user is not the primary Android user")
     home, prefix, binary = _validate_home_and_binary(goose_bin)
     version_output = _probe(binary, ("--version",))
     help_output = _probe(binary, ("run", "--help"))
