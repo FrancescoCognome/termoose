@@ -8,7 +8,6 @@ import os
 from .core import StateStore
 from .git_adapter import GitHubCliPullRequestProvider, GitTransport
 from .goose_executor import (
-    GOOSE_EXECUTION_ENABLED,
     GooseExecutionError,
     build_task_prompt,
     execute_goose,
@@ -66,8 +65,6 @@ def execute_task_once(
     Execution and publication require separate local policy grants. No polling,
     retry, merge, deployment, or runtime service is started by this function.
     """
-    if not GOOSE_EXECUTION_ENABLED:
-        raise TaskExecutionError("Goose execution support is unavailable in this build")
     if policy.allow_goose_execution is not True:
         raise TaskExecutionError("Goose execution is disabled by the independent local policy")
     if policy.expected_android_user_id != 0:
@@ -129,6 +126,7 @@ def execute_task_once(
             workspace=workspace_path,
             prompt=build_task_prompt(task),
             expected_android_user_id=policy.expected_android_user_id,
+            policy=policy,
             max_runtime_seconds=policy.max_runtime_seconds,
             max_output_bytes=policy.max_output_bytes,
             max_turns=policy.max_goose_turns,
