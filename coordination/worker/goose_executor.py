@@ -110,7 +110,15 @@ def _validate_home_and_binary(goose_bin: str | Path) -> tuple[Path, Path, Path]:
 
 def _load_router_key(home: Path) -> str:
     """Read only the shared router token; never source the shell file."""
-    path = home / ".config" / "kai-router" / "auth.env"
+    router_dir = home / ".config" / "kai-router"
+    try:
+        directory_info = router_dir.lstat()
+    except OSError as exc:
+        raise GooseExecutionError("shared local router credential directory is unavailable") from exc
+    if (not stat.S_ISDIR(directory_info.st_mode) or stat.S_ISLNK(directory_info.st_mode)
+            or directory_info.st_uid != os.getuid() or directory_info.st_mode & 0o077):
+        raise GooseExecutionError("shared local router credential directory is not private and owner-controlled")
+    path = router_dir / "auth.env"
     nofollow = getattr(os, "O_NOFOLLOW", None)
     if nofollow is None:
         raise GooseExecutionError("platform does not support safe router credential loading")
