@@ -50,6 +50,7 @@ The curated baseline is in [docs/](docs/):
 - [Frozen last-tested router reconstruction](docs/ROUTER_RECONSTRUCTION.md)
 - [Live router source audit — 26 November](docs/ROUTER_AUDIT_2026-11-26.md)
 - [Goose ↔ Kai Router integration](docs/GOOSE_ROUTER_INTEGRATION.md)
+- [Migrazione Bearer del router storico Termux](docs/TERMUX_LEGACY_ROUTER_AUTH_MIGRATION.md) — procedura applicata e validata sul dispositivo, con copertura residua esplicita.
 - [Router application and policy core](apps/router/README.md)
 - [Router offline regression tests](tests/router/README.md)
 - [Confirmed Termux baseline](docs/TERMUX_BASELINE.md)
