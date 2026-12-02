@@ -13,6 +13,7 @@ Questa decisione sostituisce il precedente requisito di isolamento OS come prere
 - Goose opera nella workspace snapshot preparata da TAB.
 - Il comando è one-shot; nessun polling continuo, scheduler, servizio o retry automatico.
 - Timeout, limite output, limite turni, process-group cleanup best-effort e audit receipt restano attivi.
+- Il provider router locale usa il token già presente in `~/.config/kai-router/auth.env`: TAB legge esclusivamente la singola assegnazione `KAI_ROUTER_KEY` (senza eseguire il file), ne verifica owner e permessi privati e la passa a Goose nell'ambiente del processo. Il token non viene scritto nei report o nel repository.
 - I controlli statici trusted e il secret scan vengono eseguiti dopo Goose. Se falliscono o hanno esito incerto, la pubblicazione è bloccata.
 - La pubblicazione richiede un grant locale distinto `allow_publication: true` e il flag CLI `--publish`; produce esclusivamente branch e draft PR. Mai merge, auto-merge o push a `main`.
 
