@@ -1,89 +1,49 @@
-# TAB — Goose execution security gate
+# TAB — Goose execution controls for early alpha
 
-**Stato:** gate bloccante per V1-D e per qualunque collegamento reale a Goose. Nessuna verifica o modifica del Goose installato è stata eseguita.
+**Decisione aggiornata:** Goose può essere invocato direttamente nel profilo Termux principale per l'early alpha. Non è richiesto un container, VM, PRoot, profilo Android secondario o runner remoto. Il requisito di isolamento OS come prerequisito assoluto è ritirato.
 
-## Evidenza upstream
+## Rischio residuo accettato
 
-La documentazione Goose descrive `goose run` come comando headless che esegue un task e termina; supporta input da file/stdin e output JSON:
-- [Running Tasks](https://github.com/aaif-goose/goose/blob/main/documentation/docs/guides/running-tasks.md)
-- [CLI Commands](https://github.com/aaif-goose/goose/blob/main/documentation/docs/guides/goose-cli-commands.md)
+Goose e le sue estensioni operano con i permessi del processo Termux che li avvia. Non esiste un confine OS che li limiti alla workspace TAB: possono accedere a file, processi, configurazioni, credenziali e rete raggiungibili dallo stesso UID. CWD, branch Git, prompt, approval modes e LocalPolicy non costituiscono una sandbox.
 
-La documentazione sulle estensioni segnala che il Developer Extension è abilitato per default e consente file tools e shell:
-- [Using Extensions](https://github.com/aaif-goose/goose/blob/main/documentation/docs/getting-started/using-extensions.md)
+Questo rischio è accettato nella fase early alpha perché Termoose non è ancora usato come sistema quotidiano. La decisione va rivalutata se aumentano i dati o i servizi sensibili disponibili allo stesso UID. Non si deve mai descrivere questa modalità come isolata o sandboxed.
 
-È inoltre aperto upstream il finding [#12566 — developer shell tool executes LLM-supplied commands without sandbox](https://github.com/aaif-goose/goose/issues/12566). Il report descrive l'esecuzione di comandi shell forniti dal modello senza confine OS; indica riproducibilità su Linux/macOS e cita v1.52.0. Questo documento non assume che la versione installata su Termux sia quella interessata: la versione locale non è stata verificata.
+## Controlli applicativi obbligatori
 
-Le modalità di approvazione Goose sono controlli di permesso, non una sandbox del filesystem/processo. Non vanno considerate prova che un task remoto sia confinato al checkout.
+1. **Policy indipendente:** LocalPolicy owner-controlled, file regolare e privato, esterno al checkout. Il task remoto non può modificarla né fornire grant.
+2. **Opt-in esplicito:** `allow_goose_execution` è `false` per default. Per abilitare l'esecuzione deve essere impostato localmente a `true`, con `expected_android_user_id: 0`.
+3. **Profilo:** l'executor verifica Android user ID 0 e rifiuta il profilo secondario.
+4. **Task non attendibile:** il contenuto remoto è serializzato come dati; non può ampliare scope, cambiare policy, scegliere binario, pubblicare o autorizzare azioni.
+5. **Workspace:** Goose parte dalla workspace snapshot preparata da TAB. È una misura organizzativa, non un confine filesystem.
+6. **Esecuzione one-shot:** un task selezionato esplicitamente; niente loop, scheduler, servizio persistente o retry automatico.
+7. **Limiti:** percorso binario esplicito, preflight CLI, timeout, limite output, limite turni, ambiente subprocess ridotto, process-group cleanup best-effort e receipt di audit.
+8. **Post-check:** dopo Goose TAB ricontrolla integrità, scope, sintassi e segreti. Se i controlli falliscono o sono incerti, non pubblica.
+9. **Pubblicazione separata:** `allow_publication: true` e flag CLI `--publish` sono entrambi necessari. La pubblicazione crea branch e draft PR soltanto. Nessun merge, auto-merge o push a `main`.
+10. **Supervisione:** task remoti non sono autorizzazioni. Operazioni distruttive, accesso a dati personali, modifiche runtime, credenziali e deployment restano fuori scope e richiedono approvazione esplicita.
 
-## Profilo Goose dedicato: mitigazione, non sandbox
+## Limiti tecnici
 
-La documentazione upstream descrive alcune leve utili per preparare un profilo TAB separato, ma nessuna di esse dimostra da sola un confine OS:
+- Il secret scan attuale è euristico, non uno scanner completo.
+- Il timeout e la terminazione del process group sono best-effort, non un limite kernel.
+- L'ambiente ridotto non impedisce a Goose di leggere file accessibili al suo UID.
+- Le estensioni Goose abilitate nella configurazione locale possono ampliare le capacità; prima dell'uso operativo vanno inventariate e mantenute al minimo ragionevole. Non copiare segreti in nuovi profili e non stampare configurazioni o token nei log.
+- L'executor non configura né modifica la policy locale, le estensioni Goose o i servizi Termux.
 
-- `GOOSE_PATH_ROOT` consente di spostare config, data e state di Goose sotto una directory dedicata. È utile per evitare di riutilizzare la configurazione personale, ma non limita i permessi filesystem del processo.
-- Le estensioni sono configurate in `config.yaml`; il Developer Extension risulta abilitato per default nella documentazione upstream e fornisce file editing e shell.
-- L'Extension Manager può scoprire e abilitare estensioni durante la sessione; per un profilo TAB ristretto deve essere disabilitato insieme al Developer Extension, salvo prova contraria nella versione effettivamente installata.
-- `available_tools` permette di filtrare i tool esposti da una singola estensione. È una riduzione della superficie di capacità, non un isolamento dei processi o del filesystem.
-- Un profilo TAB dovrebbe avere directory `GOOSE_PATH_ROOT` propria, nessuna copia di `secrets.yaml` o della configurazione personale, Developer ed Extension Manager disabilitati e soltanto estensioni MCP dedicate con strumenti allowlist. Questa configurazione resta una difesa in profondità e va verificata sulla versione locale.
+## CLI
 
-Fonti upstream consultate il 28 novembre 2026:
-- Configurazione e `GOOSE_PATH_ROOT`: https://goose-docs.ai/docs/guides/config-files/ e https://goose-docs.ai/docs/guides/environment-variables/
-- Developer Extension e default enabled: https://goose-docs.ai/docs/mcp/developer-mcp/
-- Extension Manager: https://goose-docs.ai/docs/mcp/extension-manager-mcp/
-- Tool filtering `available_tools`: https://goose-docs.ai/docs/guides/config-files/
-- Comandi di ispezione `goose --version` e `goose info`: https://goose-docs.ai/docs/guides/goose-cli-commands/
+```bash
+python -m coordination.worker.orchestrator_cli \
+  --repo "$HOME/termoose" \
+  --policy "$HOME/.config/termoose/tab-policy.json" \
+  execute TASK_ID --goose-bin "$(command -v goose)"
+```
 
-Per l'inventario iniziale sul dispositivo usare soltanto `goose --version`, `command -v goose` e `goose info`. Non condividere l'output grezzo di `goose info -v`: la modalità verbose può mostrare variabili d'ambiente e valori di configurazione. Prima di ogni raccolta successiva, verificare e minimizzare l'output localmente.
-
-## Conseguenza per TAB
-
-Un prompt che ordina a Goose di restare in una directory non costituisce un controllo di sicurezza. Nemmeno `cwd`, un branch Git o la revisione PR impediscono a una shell non confinata di leggere/scrivere altri file accessibili al processo o di avviare processi e connessioni di rete.
-
-Perciò V1-D non può invocare automaticamente la configurazione Goose personale e poi dichiarare rispettato lo scope solo perché il prompt lo richiede.
-
-## Gate obbligatorio prima dell'esecuzione
-
-Prima di collegare Goose devono essere soddisfatte e verificate tutte le condizioni seguenti:
-
-1. Identificare versione e percorso esatti della CLI installata.
-2. Identificare le estensioni effettivamente abilitate, inclusi Developer e Extension Manager.
-3. Definire un profilo TAB separato dalla configurazione Goose personale; nessuna credenziale o cronologia personale deve essere copiata automaticamente.
-4. Dimostrare un confine applicato fuori dal modello: filesystem scrivibile limitato al checkout, processi figli controllati e policy di rete esplicita.
-5. Dimostrare con test avversariali che tentativi di leggere `$HOME`, configurazioni Goose, credenziali, storage condiviso o path esterni al checkout vengono negati.
-6. Verificare timeout, arresto dell'intero process group, limite output e stato incerto fail-closed.
-7. Eseguire prima solo dry-run e test con fixture sintetiche.
-
-Se Termux non può fornire un isolamento OS verificabile per il processo Goose, TAB deve restare in modalità Git-only oppure essere eseguito in un ambiente separato con un confine OS adeguato. PRoot o una working directory dedicata, da soli, non sono accettati come prova di isolamento.
-
-## Decisione che richiede il supervisore
-
-L'alternativa non confinata comporterebbe l'esecuzione di Goose con i permessi effettivi dell'app Termux e potenziale accesso a tutti i file e processi raggiungibili da quell'utente, non soltanto al checkout TAB. Potrebbe inoltre eseguire comandi e connessioni di rete non previsti dal task.
-
-**Non è il percorso raccomandato.** Non verrà abilitato senza autorizzazione esplicita e informata. Anche in caso di autorizzazione, il worker dovrà mantenere branch/PR-only, timeout, limiti, audit e stop manuale; tali controlli non trasformano il processo in una sandbox.
+La pubblicazione non è richiesta dal comando. Per richiederla esplicitamente aggiungere `--publish`, con il grant separato nella policy locale.
 
 ## Stato
 
-- [x] Finding upstream e limiti del modello di permesso documentati.
-- [x] Blocco esplicito inserito nel design TAB.
-- [ ] Versione e configurazione Goose locali verificate dall'utente, senza condividere segreti.
-- [ ] Isolamento OS verificato oppure accettazione esplicita del rischio non confinato.
-- [ ] Adapter Goose dry-run, test adversariali e review.
-- [ ] Autorizzazione separata per il deployment su Termux.
-
-
-## Chiarimento — gate per modalità operative (29 novembre 2026)
-
-Il gate di questo documento si applica all'**invocazione automatica di Goose da TAB su task remoti**, non al completamento del percorso TAB Git-only e non trasforma l'uso manuale di Goose da parte dell'utente in un deployment TAB.
-
-- TAB Git-only può proseguire senza runner e senza esecuzione di codice task, mantenendo i controlli locali già previsti.
-- Goose manuale resta un'attività distinta, sotto responsabilità diretta dell'utente; profilo separato e tool allowlist riducono la superficie ma non costituiscono isolamento OS.
-- TAB non può invocare automaticamente Goose finché il confine OS e i test avversariali elencati sopra non sono superati.
-
-Le prove indipendenti del 29 novembre escludono `unshare` come meccanismo disponibile nel contesto Termux testato. Non sostituirlo con PRoot, directory dedicate o approval modes come se fornissero garanzie equivalenti. Per la roadmap e la valutazione delle alternative, vedere [TAB_EXECUTION_TRUST_MODEL.md](TAB_EXECUTION_TRUST_MODEL.md).
-
-
-## Stato del codice TAB (1 dicembre 2026)
-
-La PR #74 contiene un prototipo Goose, ma il percorso è hard-disabled: la policy locale rifiuta allow_goose_execution=true e i metodi di preflight/esecuzione falliscono prima di avviare subprocess. Questo gate di codice è una misura temporanea e non sostituisce l'isolamento OS richiesto sopra. Non è avvenuta alcuna invocazione Goose né esecuzione di task remoti. La PR #74 resta draft; il bootstrap ufficiale Termux nel profilo Android secondario ID 10 è bloccato. Nessun deployment o autorizzazione è implicito.
-
-
-Il comando TAB CLI execute è inoltre uno stub fail-closed: termina prima di caricare la policy locale, aprire il checkout o costruire il trasporto Git. Il prototipo non è quindi invocabile tramite il normale entrypoint TAB; il codice interno mantiene guardie ridondanti prima di qualunque subprocess.
+- Il supporto V1-AD è implementato nella PR draft dedicata, stacked su V1-AC.
+- `allow_goose_execution` resta false per default.
+- Nessuna policy locale, configurazione Goose o runtime Termux è stata modificata da questa PR.
+- Nessun task remoto o invocazione Goose reale è stata eseguita da questa PR.
+- Il primo test sintetico sul dispositivo richiede un passaggio operativo separato.
