@@ -1099,3 +1099,8 @@ La branch `feature/tab-v1ac-one-shot-poll` è stata creata da #90 head `5e52836f
 **Goose:** non invocato; gate `TAB_GOOSE_SECURITY_GATE.md` ancora aperto.  
 **Autorizzazione/deployment:** non concessi e non eseguiti.
 
+
+
+### V1-AC CI correction — 2 dicembre 2026
+
+La prima run #697 sulla head `672252cf726a2663b5e1224aa3e7e85cdf8f8146` è fallita con 149/150 test superati. Il solo fallimento era un'aspettativa errata del test: la LocalPolicy rifiuta i check non allowlisted in fase di planning, mentre l'assenza di intersezione tra pattern include viene verificata sui path concreti durante i controlli successivi. La fixture è stata corretta per usare un check esplicitamente non allowlisted; non è stato allentato alcun controllo runtime. La nuova head e la CI successiva restano da verificare.
