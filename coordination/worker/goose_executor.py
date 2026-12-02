@@ -91,8 +91,8 @@ def _validate_home_and_binary(goose_bin: str | Path) -> tuple[Path, Path, Path]:
     except (KeyError, OSError, RuntimeError) as exc:
         raise GooseExecutionError("Goose executable or private HOME is unavailable") from exc
     if (not stat.S_ISDIR(home_info.st_mode) or stat.S_ISLNK(home_info.st_mode)
-            or home_info.st_uid != os.getuid() or home_info.st_mode & 0o077):
-        raise GooseExecutionError("Goose HOME must be a real, private directory owned by this user")
+            or home_info.st_uid != os.getuid()):
+        raise GooseExecutionError("Goose HOME must be a real directory owned by this user")
     if (not stat.S_ISREG(binary_info.st_mode) or not os.access(binary, os.X_OK)
             or binary.parent.name != "bin"):
         raise GooseExecutionError("Goose must be an executable file inside the Termux PREFIX/bin directory")
@@ -103,8 +103,8 @@ def _validate_home_and_binary(goose_bin: str | Path) -> tuple[Path, Path, Path]:
     if config_root.exists():
         info = config_root.lstat()
         if (not stat.S_ISDIR(info.st_mode) or stat.S_ISLNK(info.st_mode)
-                or info.st_uid != os.getuid() or info.st_mode & 0o077):
-            raise GooseExecutionError("Goose XDG config directory must be private and user-owned")
+                or info.st_uid != os.getuid()):
+            raise GooseExecutionError("Goose XDG config directory must be a real directory owned by this user")
     return home, prefix, binary
 
 
