@@ -108,6 +108,40 @@ def _validate_home_and_binary(goose_bin: str | Path) -> tuple[Path, Path, Path]:
     return home, prefix, binary
 
 
+def _load_router_key(home: Path) -> str:
+    """Read only the shared router token; never source the shell file."""
+    path = home / ".config" / "kai-router" / "auth.env"
+    nofollow = getattr(os, "O_NOFOLLOW", None)
+    if nofollow is None:
+        raise GooseExecutionError("platform does not support safe router credential loading")
+    try:
+        descriptor = os.open(str(path), os.O_RDONLY | nofollow | getattr(os, "O_CLOEXEC", 0))
+    except OSError as exc:
+        raise GooseExecutionError("shared local router credential is unavailable") from exc
+    try:
+        info = os.fstat(descriptor)
+        if (not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid()
+                or info.st_mode & 0o077 or info.st_size > 1024):
+            raise GooseExecutionError("shared local router credential file is not private and owner-controlled")
+        raw = os.read(descriptor, 1025)
+        if len(raw) > 1024:
+            raise GooseExecutionError("shared local router credential file is oversized")
+    finally:
+        os.close(descriptor)
+    try:
+        lines = [line.strip() for line in raw.decode("ascii", errors="strict").splitlines()
+                 if line.strip() and not line.lstrip().startswith("#")]
+    except UnicodeError as exc:
+        raise GooseExecutionError("shared local router credential must be ASCII") from exc
+    prefix = "export KAI_ROUTER_KEY="
+    if len(lines) != 1 or not lines[0].startswith(prefix):
+        raise GooseExecutionError("shared local router credential has an unsupported format")
+    key = lines[0][len(prefix):]
+    if not 32 <= len(key) <= 256 or any(char.isspace() for char in key):
+        raise GooseExecutionError("shared local router credential has an invalid value")
+    return key
+
+
 def _probe(binary: Path, args: tuple[str, ...], *, timeout: int = 10) -> str:
     try:
         result = subprocess.run(
@@ -162,6 +196,7 @@ def preflight_goose(
     if android_user_id(uid) != 0:
         raise GooseExecutionError("current Android user is not the primary Android user")
     home, prefix, binary = _validate_home_and_binary(goose_bin)
+    _load_router_key(home)
     version_output = _probe(binary, ("--version",))
     help_output = _probe(binary, ("run", "--help"))
     if "-i" not in help_output and "--instructions" not in help_output:
@@ -223,6 +258,7 @@ def execute_goose(
 
     environment = {
         "HOME": str(home),
+        "KAI_ROUTER_KEY": _load_router_key(home),
         "PATH": f"{prefix / 'bin'}:/system/bin",
         "XDG_CONFIG_HOME": str(home / ".config"),
         "XDG_CACHE_HOME": str(home / ".cache"),
