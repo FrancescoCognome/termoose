@@ -1,4 +1,4 @@
-"""Dormant Goose execution path; hard-disabled until the security gate is passed."""
+"""One-shot Goose execution path, enabled only by independent local policy."""
 from __future__ import annotations
 
 from typing import Any
@@ -67,20 +67,18 @@ def execute_task_once(
     retry, merge, deployment, or runtime service is started by this function.
     """
     if not GOOSE_EXECUTION_ENABLED:
-        raise TaskExecutionError(
-            "Goose execution is hard-disabled until the OS security gate and separate authorization are complete"
-        )
+        raise TaskExecutionError("Goose execution support is unavailable in this build")
     if policy.allow_goose_execution is not True:
         raise TaskExecutionError("Goose execution is disabled by the independent local policy")
-    if policy.expected_android_user_id is None:
-        raise TaskExecutionError("local policy must pin the dedicated Android user ID")
+    if policy.expected_android_user_id != 0:
+        raise TaskExecutionError("local policy must explicitly pin the primary Android user ID 0")
     if type(publish) is not bool:
         raise TaskExecutionError("publish must be a boolean")
     if publish and policy.allow_publication is not True:
         raise TaskExecutionError("publication was requested but is disabled by local policy")
 
     # Fail before creating a permanent remote claim if the caller is not in
-    # Android user 10, Goose is unavailable, or the checkout is outside HOME.
+    # the primary Android user, Goose is unavailable, or the checkout is outside HOME.
     try:
         home = Path(os.environ["HOME"]).resolve(strict=True)
         repository_root = Path(transport.repo).resolve(strict=True)
