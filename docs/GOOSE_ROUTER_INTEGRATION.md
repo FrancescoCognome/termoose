@@ -16,7 +16,7 @@ File provider: `~/goose-xdg/goose/custom_providers/kai_router.json`.
 | `requires_auth` | `true` | Configurazione aggiornata il 1 dicembre 2026 per il router storico autenticato |
 | `models[0].name` | `kai-router` | ID modello esposto a Goose |
 | `models[0].context_limit` | `16384` | Limite dichiarato al client Goose, non misura del contesto effettivo di ogni backend |
-| `api_key_env` | `KAI_ROUTER_KEY` | Goose legge la credenziale dal file locale condiviso `~/.config/kai-router/auth.env`; il valore non è versionato né riportato qui |
+| `api_key_env` | `KAI_ROUTER_KEY` | I wrapper caricano il file locale condiviso `~/.config/kai-router/auth.env` ed esportano la variabile; Goose legge la variabile d'ambiente. Il valore non è versionato né riportato qui |
 | `supports_streaming` | assente | Il file non dichiara esplicitamente il supporto streaming |
 
 Il file `config.yaml` attivo riporta inoltre:
@@ -93,14 +93,12 @@ Il nuovo entrypoint mantenuto non è ancora pronto a sostituire il servizio stor
 Dettagli, hash parziali delle sorgenti e limiti dell'audit: [TERMUX_ROUTER_RUNTIME_AUDIT_2026-11-30.md](TERMUX_ROUTER_RUNTIME_AUDIT_2026-11-30.md).
 
 
-## Credenziale condivisa per il runtime storico — procedura progettata
+## Credenziale condivisa per il runtime storico — applicata
 
-Le catture successive del 30 novembre mostrano che `goose-local.sh`, `goose-hybrid.sh`, `goose-delegate.sh` e `goose-auto.sh` impostano ciascuno `KAI_ROUTER_KEY` inline prima di `exec goose`. Il provider XDG mantiene `api_key_env=KAI_ROUTER_KEY` ma dichiara `requires_auth=false`. Il launcher `router-start.sh` avvia il router storico senza caricare questa variabile.
+Il 1 dicembre 2026 la migrazione è stata applicata al router storico Termux. I quattro wrapper `goose-local.sh`, `goose-hybrid.sh`, `goose-delegate.sh` e `goose-auto.sh` caricano la credenziale da `$HOME/.config/kai-router/auth.env`; il launcher storico carica lo stesso file prima di avviare il router. Le assegnazioni inline precedenti sono state rimosse e il provider XDG ora dichiara `requires_auth=true`.
 
-La migrazione proposta usa un unico file esterno al repository, `$HOME/.config/kai-router/auth.env`, con permessi `600`. I quattro wrapper e il launcher router caricano quel file, verificano che la variabile sia presente e poi avviano il rispettivo processo. Il provider passa a `requires_auth=true`. Il file deve contenere soltanto l'assegnazione della credenziale; il token non va inserito in script, JSON, argomenti o log.
+Il router storico protegge `GET /v1/models` e `POST /v1/chat/completions` con Bearer auth. La verifica HTTP ha confermato il comportamento atteso per token assente, errato e corretto; `/status` resta pubblico. Una richiesta end-to-end con `goose-local.sh` ha restituito `OK`.
 
-Il router storico deve implementare il controllo Bearer prima della lettura del body POST. La patch minima protegge `GET /v1/models` e `POST /v1/chat/completions`, lasciando `/status` pubblico. La route diagnostica `POST /route` resta fuori dalla patch minima e deve rimanere limitata al loopback.
+Durante il primo avvio è stato corretto l'ordine dello shebang in tutti e cinque gli script. La sintassi Bash è stata verificata dopo la correzione; il launcher corretto non è ancora stato riavviato. Gli altri tre wrapper non sono stati provati singolarmente.
 
-La procedura dettagliata, inclusi fail-closed, risposte 401/503, gestione della connessione POST, verifiche e rollback, è in [TERMUX_LEGACY_ROUTER_AUTH_MIGRATION.md](TERMUX_LEGACY_ROUTER_AUTH_MIGRATION.md).
-
-**Stato:** progettazione documentale soltanto. Non sono stati modificati wrapper, launcher, provider o router su Termux; non è stato generato un token e nessun servizio è stato avviato. La protezione applicativa non isola processi con lo stesso UID.
+La procedura dettagliata, i risultati, i limiti e il rollback sono in [TERMUX_LEGACY_ROUTER_AUTH_MIGRATION.md](TERMUX_LEGACY_ROUTER_AUTH_MIGRATION.md). Il token e il backup restano sul dispositivo, fuori da Git. La protezione applicativa non isola processi con lo stesso UID; `POST /route` resta non autenticato e deve restare limitato al loopback.
