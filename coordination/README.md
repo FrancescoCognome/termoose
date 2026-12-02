@@ -3,7 +3,7 @@
 TAB coordina incarichi asincroni tra ChatGPT e un worker di sviluppo usando il repository Git come coda persistente, registro degli stati e canale di report.
 
 **Configurazione adottata:** autonomia `supervised`; ogni risultato pubblicabile passa da branch dedicato e draft Pull Request.  
-**Stato corrente:** V1-Z pipeline one-shot, V1-Y publisher supervisionato, V1-AB test end-to-end sintetico e V1-AC polling one-shot sono implementati nei branch stacked #90/#91, ancora draft e non integrati. Goose resta hard-disabled; nessun task code viene eseguito da TAB.
+**Stato corrente:** V1-Z pipeline one-shot, V1-Y publisher supervisionato, V1-AB test end-to-end sintetico e V1-AC polling one-shot sono nei branch stacked #90/#91. V1-AD collega il comando one-shot `execute` a Goose nel profilo Termux principale, con grant esplicito LocalPolicy; PR #93 è draft e non integrata. Nessun task remoto o invocazione Goose reale è stata ancora eseguita da TAB.
 
 ## Documenti
 
@@ -46,7 +46,8 @@ La pubblicazione mutante è distinta dalla preparazione e dall'esecuzione. Nessu
 - **V1-Y:** publisher one-shot branch + draft PR, protetto da grant locale separato.
 - **V1-AB:** test end-to-end sintetico pipeline → publisher su bare remote temporaneo e provider PR fittizio; nessun task code o Goose.
 - **V1-AC:** polling one-shot supervisionato, budget/timeout/stop file; read-only per default e preparazione solo su task esplicitamente selezionato.
-- **V1-AA:** prototipo Goose mantenuto hard-disabled. Il comando `execute` fallisce prima di leggere policy/repository; nessun subprocess viene avviato.
+- **V1-AA:** prototipo iniziale basato sul profilo Android secondario ID 10, superato e non deployabile.
+- **V1-AD:** executor Goose nel profilo Termux principale. `execute TASK_ID --goose-bin ABSOLUTE_PATH` richiede `allow_goose_execution: true` e `expected_android_user_id: 0` nella LocalPolicy locale. Il token router condiviso viene letto da `~/.config/kai-router/auth.env` senza eseguire il file. Timeout, limiti output/turni e controlli post-esecuzione restano attivi; la pubblicazione è separata e richiede `--publish` più `allow_publication: true`.
 
 ## Limiti e gate ancora aperti
 
@@ -54,9 +55,9 @@ La pubblicazione mutante è distinta dalla preparazione e dall'esecuzione. Nessu
 - La suite di controlli è statica e allowlist; non esegue test arbitrari del repository né codice del task.
 - Il secret scan è euristico e richiede ancora review umana.
 - `poll-once` non è un servizio: nessun polling in background, scheduler o selezione automatica del task.
-- Goose non viene invocato. L'esecuzione automatica richiede un confine OS verificato su filesystem, processi e rete, test avversariali e autorizzazione separata.
-- Il tentativo Termux ufficiale nel profilo Android secondario ID 10 è bloccato dal bootstrap upstream. Nessuna alternativa executor è stata selezionata.
-- I branch #90/#91 sono draft stacked e non mergeati. Il publisher reale non è stato provato contro un remote di produzione; il test end-to-end usa solo un bare remote temporaneo e un provider fake.
+- Goose può essere invocato dal comando V1-AD soltanto con grant esplicito nella policy locale. Il processo condivide i permessi del medesimo UID Termux e non è una sandbox; il rischio residuo è accettato per early alpha e documentato.
+- Il profilo Android secondario ID 10 è abbandonato: il bootstrap Termux ufficiale non è supportato.
+- I branch #90/#91/#93 sono draft stacked e non mergeati. Il publisher reale non è stato provato contro un remote di produzione; il test end-to-end usa solo un bare remote temporaneo e un provider fake.
 
 ## Verifiche
 
@@ -72,5 +73,5 @@ La CI esegue validator, regressione router e suite TAB. Le prove su Termux, l'us
 - La LocalPolicy è locale, immutabile durante il task e conservata fuori dal checkout.
 - Task e contenuti remoti sono input non attendibili.
 - Claim e pubblicazione sono mutazioni esplicite; esiti incerti richiedono recovery supervisionato, senza retry/takeover automatico.
-- Le credenziali non devono essere accessibili a un executor non confinato.
+- Il processo Goose può leggere le risorse e le credenziali accessibili allo stesso UID; questo rischio è esplicitamente accettato in early alpha. La policy locale non rende il processo sandboxed.
 - Nessun deployment o modifica a Termux/Android è implicito nel codice o nella CI.
