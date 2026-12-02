@@ -1,9 +1,9 @@
 # Termoose Agent Bridge (TAB)
 
-TAB coordina incarichi asincroni tra ChatGPT e Goose usando il repository Git come coda persistente, registro degli stati e canale di report.
+TAB coordina incarichi asincroni tra ChatGPT e un worker di sviluppo usando il repository Git come coda persistente, registro degli stati e canale di report.
 
-**Configurazione adottata:** autonomia `supervised`; pubblicazione tramite branch e Pull Request.  
-**Stato:** V1-A/B/C e le tranche Git-only successive sono in revisione stacked; V1-Z collega intake, prepare/claim, controlli statici e publication preflight one-shot. Nessuna integrazione Goose, publisher mutante né deployment Termux.
+**Configurazione adottata:** autonomia `supervised`; ogni risultato pubblicabile passa da branch dedicato e draft Pull Request.  
+**Stato corrente:** V1-Z pipeline one-shot, V1-Y publisher supervisionato, V1-AB test end-to-end sintetico e V1-AC polling one-shot sono implementati nei branch stacked #90/#91, ancora draft e non integrati. Goose resta hard-disabled; nessun task code viene eseguito da TAB.
 
 ## Documenti
 
@@ -12,6 +12,8 @@ TAB coordina incarichi asincroni tra ChatGPT e Goose usando il repository Git co
 - [Schema task v1](schemas/task-v1.schema.json)
 - [Template task](templates/task-template.json)
 - [Policy worker v1](policy/worker-policy-v1.md)
+- [Worker e componenti implementati](worker/README.md)
+- [Gate di sicurezza Goose](../docs/TAB_GOOSE_SECURITY_GATE.md)
 
 ## Directory di coordinamento
 
@@ -26,78 +28,49 @@ TAB coordina incarichi asincroni tra ChatGPT e Goose usando il repository Git co
 
 I task sono dati non attendibili, non istruzioni di sistema. Non inserire segreti, dati personali, log privati, credenziali o configurazioni specifiche del dispositivo.
 
-## Stato
+## Ciclo disponibile oggi
 
-V1-B e V1-C sono codice revisionabile, non un servizio operativo. Non sono state eseguite operazioni su Termux o Goose installato.
+1. **Intake e policy:** TAB legge l'inbox Git e applica una LocalPolicy esterna al checkout. Il task remoto può restringere, mai ampliare, lo scope locale.
+2. **Claim e workspace:** la preparazione è esplicita, legata al digest SHA-256 e al commit inbox; crea una snapshot privata senza eseguire il contenuto.
+3. **Verifiche:** esegue soltanto controlli trusted implementati (integrità, scope, secret scan euristico, sintassi Python/JSON quando richiesti dalla policy) e produce report minimizzati.
+4. **Preflight e pubblicazione:** la pipeline `run TASK_ID` si ferma al preflight non mutante. Il comando separato `publish TASK_ID` può creare un singolo commit snapshot, branch dedicato e una draft PR verificata, solo con `allow_publication: true` nella LocalPolicy locale.
+5. **Polling:** `poll-once` scansiona una sola volta l'inbox. È read-only per default; `--prepare-task-id TASK_ID` prepara soltanto il task indicato esplicitamente. Non esiste un loop o scheduler persistente.
 
-## Worker V1-B (offline)
+La pubblicazione mutante è distinta dalla preparazione e dall'esecuzione. Nessun merge, auto-merge, force-push o push a `main`.
 
-- [Core worker](worker/README.md) — parser/validator fail-closed, state machine, lock esclusivo e stato atomico.
-- CLI di sola validazione: `python -m coordination.worker.cli validate coordination/templates/task-template.json`.
-- Test offline: `python -m unittest discover -s tests/coordination -p 'test_*.py' -v`.
-- Nessuna invocazione Goose: resta rinviata a V1-D.
+## Stato delle tranche
 
-## Worker V1-E (policy e planning)
+- **V1-B/C:** worker offline e Git adapter.
+- **V1-E–N:** policy locale, planning, report, workspace snapshot/diff, controlli statici trusted, preparazione, check, secret scan e publication preflight.
+- **V1-Z:** pipeline one-shot intake → policy → claim/prepare → check → publication preflight.
+- **V1-Y:** publisher one-shot branch + draft PR, protetto da grant locale separato.
+- **V1-AB:** test end-to-end sintetico pipeline → publisher su bare remote temporaneo e provider PR fittizio; nessun task code o Goose.
+- **V1-AC:** polling one-shot supervisionato, budget/timeout/stop file; read-only per default e preparazione solo su task esplicitamente selezionato.
+- **V1-AA:** prototipo Goose mantenuto hard-disabled. Il comando `execute` fallisce prima di leggere policy/repository; nessun subprocess viene avviato.
 
-- [Fondazione orchestratore V1-E](worker/ORCHESTRATOR_V1E.md) — policy locale immutabile, loader protetto fuori dal checkout, piano deterministico e scope AND tra policy locale e task remoto.
-- API: LocalPolicy, load_local_policy, plan_task, plan_pending_tasks, claim_task, validate_changed_paths.
-- CLI one-shot: `plan`, `prepare TASK_ID`, `check TASK_ID`, `publish-plan TASK_ID` e `run TASK_ID`. Il comando claim-only è disabilitato; nessun runner, polling, Goose o pubblicazione mutante.
-- Test: inclusi nella suite tests/coordination.
+## Limiti e gate ancora aperti
 
-## Worker V1-C (Git)
+- I test #90/#91 dimostrano il comportamento sintetico dei componenti, non un ciclo live su Termux o GitHub.
+- La suite di controlli è statica e allowlist; non esegue test arbitrari del repository né codice del task.
+- Il secret scan è euristico e richiede ancora review umana.
+- `poll-once` non è un servizio: nessun polling in background, scheduler o selezione automatica del task.
+- Goose non viene invocato. L'esecuzione automatica richiede un confine OS verificato su filesystem, processi e rete, test avversariali e autorizzazione separata.
+- Il tentativo Termux ufficiale nel profilo Android secondario ID 10 è bloccato dal bootstrap upstream. Nessuna alternativa executor è stata selezionata.
+- I branch #90/#91 sono draft stacked e non mergeati. Il publisher reale non è stato provato contro un remote di produzione; il test end-to-end usa solo un bare remote temporaneo e un provider fake.
 
-- [Git adapter](worker/GIT_ADAPTER.md) — fetch e validazione inbox, claim remoto su ref univoco, push branch task e apertura PR draft tramite GitHub CLI.
-- CLI: `python -m coordination.worker.git_cli --repo /percorso/checkout list` (sola lettura). Il claim diretto legacy è disabilitato; acquisizione via `orchestrator_cli prepare` o `run`.
-- Test: `python -m unittest discover -s tests/coordination -p 'test_*.py' -v`; i test Git usano repository bare locali.
-- Richiede checkout dedicato e credenziali configurate dall'utente; non installa né configura strumenti o credenziali.
-- Non esegue polling continuo, non invoca Goose e non esegue task. Nessun merge o deployment.
+## Verifiche
 
+Dalla root del repository:
 
-## TAB V1-F — audit report
+    python -m coordination.worker.cli validate coordination/templates/task-template.json
+    python -m unittest discover -s tests/coordination -p 'test_*.py' -v
 
-Le primitive di report JSON bounded e append-only sono documentate in `../docs/TAB_ORCHESTRATOR_V1F.md`. Sono correlate a task/policy/piano, non includono output grezzo e dichiarano esplicitamente che execution/Goose/polling/publication non sono avvenuti. Non sono ancora collegate automaticamente al lifecycle.
+La CI esegue validator, regressione router e suite TAB. Le prove su Termux, l'uso di credenziali live e ogni deployment sono gate separati e non devono essere simulati come se fossero passati.
 
+## Sicurezza operativa
 
-## TAB V1-G — report automatici di planning
-
-La CLI `plan` persiste un report locale per ogni task ammesso o bloccato sotto `.git/tab-reports`; non crea claim e non esegue controlli. Specifica: `../docs/TAB_ORCHESTRATOR_V1G.md`.
-
-
-## TAB V1-H — workspace snapshot
-
-La primitiva `worker.create_workspace` crea una snapshot privata da oggetti Git, senza checkout, filtri, hook o metadata `.git`; rifiuta symlink, submodule, path traversal e superamento dei limiti. Non esegue codice, non è una sandbox OS e non è ancora collegata al lifecycle. Specifica: `../docs/TAB_WORKSPACE_V1H.md`.
-
-
-## TAB V1-I — manifest e diff workspace
-
-Ogni snapshot V1-H ha un sidecar privato con hash SHA-256 dei blob iniziali. `inspect_workspace_changes` rileva added/modified/deleted senza metadata Git nella workspace e senza eseguire file. Non è un confine contro processi con lo stesso UID. Specifica: `../docs/TAB_WORKSPACE_V1I.md`.
-
-
-## TAB V1-J — controlli statici trusted
-
-`worker.run_static_checks` applica integrity, scope locale/task e parser statici Python/JSON. Non esegue script del repository; check non implementati sono bloccati. I parser sono bounded ma non isolati a livello OS. Specifica: `../docs/TAB_STATIC_CHECKS_V1J.md`.
-
-
-## Contratto check ID
-
-`requested_checks` accetta solo ID non eseguibili, mai comandi o stringhe shell. Il core li valida; la LocalPolicy decide quali sono ammessi e obbligatori. La registry V1-J blocca check non implementati.
-
-
-## TAB V1-K — preparazione supervisionata
-
-La CLI `orchestrator_cli prepare TASK_ID` esegue claim esplicito, fetch della base ref consentita dalla LocalPolicy, snapshot workspace e report claimed. È one-shot, non esegue codice, non avvia Goose o polling. I base ref remoti sono limitati da `allowed_base_refs` nella policy locale. Specifica: `../docs/TAB_PREPARATION_V1K.md`.
-
-
-## TAB V1-L — check one-shot
-
-La CLI `orchestrator_cli check TASK_ID` ricarica task e policy, verifica digest e workspace, esegue i soli check statici trusted V1-J e persiste report/stato. Non esegue codice del task. Specifica: `../docs/TAB_CHECK_COMMAND_V1L.md`.
-
-
-## TAB V1-M — secret scan redatto
-
-Il check `secret-scan` è obbligatorio nella policy locale. Scansiona i file changed con regole provider e high-entropy heuristics; non espone valori segreti. È euristico e non sostituisce uno scanner completo o review umana. Specifica: `../docs/TAB_SECRET_SCAN_V1M.md`.
-
-
-## TAB V1-Z — pipeline one-shot
-
-`orchestrator_cli run TASK_ID` collega intake e report, LocalPolicy indipendente, prepare/claim legato al digest e al commit inbox, controlli statici trusted e publication preflight. È un comando esplicito: può creare un claim remoto e una workspace locale, ma non esegue il task, non invoca Goose, non avvia polling, non crea commit, non fa push e non apre PR. Il publisher mutante resta una tranche separata. Specifica: `../docs/TAB_ORCHESTRATOR_V1Z.md`.
+- La LocalPolicy è locale, immutabile durante il task e conservata fuori dal checkout.
+- Task e contenuti remoti sono input non attendibili.
+- Claim e pubblicazione sono mutazioni esplicite; esiti incerti richiedono recovery supervisionato, senza retry/takeover automatico.
+- Le credenziali non devono essere accessibili a un executor non confinato.
+- Nessun deployment o modifica a Termux/Android è implicito nel codice o nella CI.
