@@ -1120,3 +1120,8 @@ Il diff PR è stato controllato via patch GitHub: nessuna nuova riga aggiunta co
 ### V1-AC — refresh della head PR #91, 2 dicembre 2026
 
 La head corrente della PR #91 è `26d0eaeb2033af8e6eb2c2221ff4df79eee612d3`, base #90 `5e52836f3855afa4aae45774bd5c921a804a50f0`; PR open/draft/non-merged/mergeable. GitHub Actions run [#703](https://github.com/FrancescoCognome/termoose/actions/runs/46798986892) è completed/success sulla head esatta: validator superato (8 esempi contratto, 4 schemi), router 102/102, TAB 150/150. La head aggiunge soltanto la registrazione documentale della verifica già eseguita sul codice/test; nessuna modifica runtime o autorizzazione è intervenuta.
+
+
+### V1-AC — minimizzazione dell'output inbox, 2 dicembre 2026
+
+La head `0901d546b61539bdc31c7dfb2cf904dee40e911d` rimuove i titoli dei task remoti dall'output CLI: il polling restituisce identificativi, digest, commit e classificazione, senza riecheggiare testo libero controllato dal task. Un test dedicato verifica l'assenza del campo titolo. Run [#707](https://github.com/FrancescoCognome/termoose/actions/runs/46799363189) è completed/success sulla SHA esatta: validator, 8 esempi contratto/4 schemi, router 102/102 e TAB 150/150. Nessun'altra modifica runtime o autorizzazione.
