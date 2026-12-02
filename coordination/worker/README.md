@@ -1,4 +1,4 @@
-# TAB worker — V1-B–V1-AC
+# TAB worker — V1-B–V1-AD
 
 **Stato:** componenti Git-only V1-B–V1-AC e adapter Goose V1-AD sviluppati in branch stacked e ancora in revisione. L'adapter richiede un grant esplicito nella LocalPolicy locale; nessuna invocazione Goose o deployment Termux è implicito.
 
