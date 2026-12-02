@@ -7,12 +7,13 @@ import json
 import sys
 from pathlib import Path
 
-from .git_adapter import GitAdapterError, GitHubCliPullRequestProvider, GitTransport
+from .git_adapter import GitAdapterError, GitHubCliPullRequestProvider, GitOperationControl, GitTransport
 from .lifecycle import OrchestrationError, check_prepared_task, claim_task, plan_pending_tasks, prepare_task
 from .policy_store import PolicyLoadError, load_local_policy
 from .orchestrator import PlanningError, plan_task
 from .publication import PublicationGateError, build_publication_plan
 from .pipeline import PipelineError, run_task_once
+from .polling import PollingError, poll_tasks_once
 from .publisher import PublicationError, publish_prepared_task
 
 
@@ -40,6 +41,15 @@ def main(argv: list[str] | None = None) -> int:
     run.add_argument("task_id")
     publish = sub.add_parser("publish", help="explicitly publish a checked task as one snapshot commit and one draft PR")
     publish.add_argument("task_id")
+    poll = sub.add_parser(
+        "poll-once",
+        help="scan the inbox once; read-only unless one task is explicitly selected for preparation",
+    )
+    poll.add_argument("--prepare-task-id", help="explicitly claim and prepare this exact eligible task")
+    poll.add_argument("--budget-seconds", type=int, default=120)
+    poll.add_argument("--git-timeout-seconds", type=int, default=15)
+    poll.add_argument("--max-tasks", type=int, default=100)
+    poll.add_argument("--stop-file", type=Path, help="absolute external file whose presence stops the operation")
     execute = sub.add_parser("execute", help="DISABLED: Goose invocation is blocked pending the OS security gate and separate supervisor authorization")
     execute.add_argument("task_id")
     args = parser.parse_args(argv)
@@ -64,8 +74,30 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         policy = load_local_policy(args.policy, repository_root=args.repo)
-        transport = GitTransport(args.repo, args.remote)
-        if args.command == "plan":
+        if args.command == "poll-once":
+            if type(args.git_timeout_seconds) is not int or not 1 <= args.git_timeout_seconds <= 30:
+                raise PollingError("git-timeout-seconds must be an integer in 1..30")
+            control = GitOperationControl(
+                budget_seconds=args.budget_seconds,
+                max_tasks=args.max_tasks,
+                stop_file=args.stop_file,
+            )
+            transport = GitTransport(
+                args.repo,
+                args.remote,
+                timeout=args.git_timeout_seconds,
+                control=control,
+            )
+        else:
+            transport = GitTransport(args.repo, args.remote)
+        if args.command == "poll-once":
+            result = poll_tasks_once(
+                transport,
+                policy=policy,
+                task_ref=args.task_ref,
+                prepare_task_id=args.prepare_task_id,
+            )
+        elif args.command == "plan":
             result = {
                 "tasks": plan_pending_tasks(
                     transport, policy=policy, task_ref=args.task_ref, task_id=args.task_id,
@@ -137,12 +169,19 @@ def main(argv: list[str] | None = None) -> int:
                 checks=checked, expected_base_commit=checked.report.base_commit,
             ).to_dict()
         print(json.dumps(result, ensure_ascii=False, sort_keys=True, indent=2))
+        if args.command == "poll-once":
+            if result.get("status") == "selected-task-blocked":
+                return 1
+            pipeline_status = result.get("pipeline", {}).get("status")
+            if pipeline_status in {"blocked", "checks-failed", "checks-blocked"}:
+                return 1
+            return 0
         if args.command in {"check", "publish-plan", "run"} and result.get("status") not in {"passed", "preflight-passed"}:
             return 1
         if args.command == "publish" and result.get("status") != "published":
             return 1
         return 0
-    except (GitAdapterError, PolicyLoadError, OrchestrationError, PublicationGateError, PlanningError, PipelineError, PublicationError, OSError) as exc:
+    except (GitAdapterError, PolicyLoadError, OrchestrationError, PublicationGateError, PlanningError, PipelineError, PollingError, PublicationError, OSError) as exc:
         print(f"TAB ERROR: {exc}", file=sys.stderr)
         return 2
 

@@ -84,3 +84,17 @@ La suite \`test_publisher.py\` include ora un test integrato del percorso Git-on
 
 Stati attesi: \`execution=not-performed\`, \`goose=not-invoked\`, \`polling=not-started\`. Il test non abilita \`allow_goose_execution\`, non usa credenziali e non contatta un servizio GitHub reale. La pubblicazione è confinata al bare remote temporaneo del test; la PR è simulata da un provider fake.
 
+
+
+## V1-AC — polling one-shot supervisionato
+
+La CLI `orchestrator_cli poll-once` effettua una sola scansione dell'inbox e valuta ogni task contro la LocalPolicy esterna al checkout.
+
+- Senza `--prepare-task-id` è read-only: fetch, validazione e classificazione; nessun claim, workspace, report o publisher.
+- Con `--prepare-task-id TASK_ID` prepara soltanto quel task se risulta ammesso: ripete l'intake, confronta digest SHA-256 e commit inbox con lo snapshot della scansione, poi usa il lifecycle V1-Z di claim, workspace, controlli statici e report. Non sceglie automaticamente il task successivo.
+- Il comando non esegue codice del task, shell, test del repository o Goose; non pubblica branch/PR.
+- Default: budget complessivo 120 s, timeout per comando Git 15 s, massimo 100 task inbox. I valori sono limiti del comando e non sono ampliabili dal task.
+- `--stop-file /percorso/assoluto/STOP` arresta l'operazione se il file esiste. Deve essere esterno al checkout. Lo stop è verificato tra operazioni Git; ogni singolo processo Git resta limitato dal timeout e dal budget residuo.
+- Nessun loop, timer, servizio o scheduler è creato. Lo scheduler resta disabilitato e non esiste polling in background.
+
+Il claim remoto e la preparazione locale avvengono soltanto con l'opzione esplicita `--prepare-task-id`. Un claim o un esito remoto incerto non viene recuperato automaticamente: occorre ispezione e recovery supervisionati. La pubblicazione resta separata e richiede il comando `publish` con `allow_publication: true` nella policy locale; il default è false.

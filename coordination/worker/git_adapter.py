@@ -7,6 +7,7 @@ import fnmatch
 import os
 import re
 import subprocess
+import time
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -63,6 +64,47 @@ class RemoteTask:
     path: str
 
 
+class GitOperationControl:
+    """Bound a one-shot Git-only operation by deadline and an external stop file."""
+
+    def __init__(
+        self,
+        *,
+        budget_seconds: int = 120,
+        max_tasks: int = 100,
+        stop_file: str | Path | None = None,
+    ):
+        if type(budget_seconds) is not int or not 1 <= budget_seconds <= 600:
+            raise GitAdapterError("budget_seconds must be an integer in 1..600")
+        if type(max_tasks) is not int or not 1 <= max_tasks <= 1000:
+            raise GitAdapterError("max_tasks must be an integer in 1..1000")
+        self.deadline = time.monotonic() + budget_seconds
+        self.max_tasks = max_tasks
+        self.stop_file = Path(stop_file).expanduser() if stop_file is not None else None
+        if self.stop_file is not None and not self.stop_file.is_absolute():
+            raise GitAdapterError("stop file must use an absolute path")
+
+    def check(self) -> float:
+        if self.stop_file is not None:
+            try:
+                self.stop_file.lstat()
+            except FileNotFoundError:
+                pass
+            except OSError as exc:
+                raise GitAdapterError("stop-file state is unavailable; operation stopped") from exc
+            else:
+                raise GitAdapterError("one-shot operation stopped by stop file")
+        remaining = self.deadline - time.monotonic()
+        if remaining <= 0:
+            raise GitAdapterError("one-shot operation budget exhausted")
+        return remaining
+
+    def timeout(self, configured: int | float) -> float:
+        if type(configured) not in {int, float} or configured <= 0:
+            raise GitAdapterError("Git command timeout must be positive")
+        return min(float(configured), self.check())
+
+
 class GitTransport:
     """Small Git CLI adapter for a pre-provisioned, dedicated checkout.
 
@@ -70,10 +112,23 @@ class GitTransport:
     credential helper. Credentials must never be embedded in remote URLs.
     """
 
-    def __init__(self, repo: str | Path, remote: str = "origin", timeout: int = 30):
+    def __init__(
+        self,
+        repo: str | Path,
+        remote: str = "origin",
+        timeout: int = 30,
+        control: GitOperationControl | None = None,
+    ):
         self.repo = Path(repo).expanduser().resolve()
         self.remote = remote
         self.timeout = timeout
+        if control is not None and not isinstance(control, GitOperationControl):
+            raise GitAdapterError("invalid Git operation control")
+        self.control = control
+        if control is not None and control.stop_file is not None:
+            stop_path = control.stop_file.resolve(strict=False)
+            if stop_path == self.repo or self.repo in stop_path.parents:
+                raise GitAdapterError("stop file must be outside the repository checkout")
         if not self.repo.is_dir():
             raise GitAdapterError("repository directory does not exist")
         if not re.fullmatch(r"[A-Za-z0-9._-]{1,40}", remote):
@@ -105,19 +160,23 @@ class GitTransport:
 
     def _git_bytes(self, *args: str) -> bytes:
         env = _controlled_env()
+        timeout = self.control.timeout(self.timeout) if self.control is not None else self.timeout
         try:
             result = subprocess.run(
                 ["git", "-c", "core.hooksPath=/dev/null", "-c", "protocol.ext.allow=never", "-C", str(self.repo), *args], stdin=subprocess.DEVNULL,
-                capture_output=True, timeout=self.timeout, env=env, check=False,
+                capture_output=True, timeout=timeout, env=env, check=False,
             )
         except (OSError, subprocess.TimeoutExpired) as exc:
             raise GitAdapterError("git object read unavailable or timed out") from exc
+        if self.control is not None:
+            self.control.check()
         if result.returncode:
             raise GitAdapterError("git object read failed")
         return result.stdout
 
     def _git(self, *args: str, check: bool = True) -> subprocess.CompletedProcess[str]:
         env = _controlled_env()
+        timeout = self.control.timeout(self.timeout) if self.control is not None else self.timeout
         try:
             result = subprocess.run(
                 ["git", "-c", "core.hooksPath=/dev/null", "-c", "protocol.ext.allow=never", "-C", str(self.repo), *args],
@@ -126,12 +185,14 @@ class GitTransport:
                 text=True,
                 encoding="utf-8",
                 errors="replace",
-                timeout=self.timeout,
+                timeout=timeout,
                 env=env,
                 check=False,
             )
         except (OSError, subprocess.TimeoutExpired) as exc:
             raise GitAdapterError(f"git operation unavailable or timed out: {args[0]}") from exc
+        if self.control is not None:
+            self.control.check()
         if check and result.returncode:
             # Git output can contain remote diagnostics; do not copy it into reports.
             raise GitAdapterError(f"git operation failed: {args[0]} (exit {result.returncode})")
@@ -171,10 +232,16 @@ class GitTransport:
         self._git("fetch", "--no-tags", "--no-recurse-submodules", self.remote, task_ref)
         commit = self._git("rev-parse", "FETCH_HEAD").stdout.strip()
         names = self._git("ls-tree", "-r", "--name-only", "FETCH_HEAD", "coordination/inbox").stdout.splitlines()
+        task_paths = [
+            path for path in names
+            if re.fullmatch(r"coordination/inbox/TAB-[0-9]{8}-[0-9]{3}\.json", path)
+        ]
+        if self.control is not None and len(task_paths) > self.control.max_tasks:
+            raise GitAdapterError("inbox exceeds the local one-shot task limit")
         tasks: list[RemoteTask] = []
-        for path in names:
-            if not re.fullmatch(r"coordination/inbox/TAB-[0-9]{8}-[0-9]{3}\.json", path):
-                continue
+        for path in task_paths:
+            if self.control is not None:
+                self.control.check()
             size_text = self._git("cat-file", "-s", f"FETCH_HEAD:{path}").stdout.strip()
             if not size_text.isdigit() or int(size_text) > 65536:
                 raise GitAdapterError(f"task exceeds 64 KiB local policy limit: {Path(path).name}")
