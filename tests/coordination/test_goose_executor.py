@@ -4,9 +4,10 @@ import os
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from coordination.worker.policy import LocalPolicy
+from coordination.worker.execution import TaskExecutionError, execute_task_once
 from coordination.worker.goose_executor import GooseExecutionError, android_user_id, build_task_prompt, execute_goose, preflight_goose
 
 
@@ -69,6 +70,16 @@ class GooseExecutorTests(unittest.TestCase):
             with self.assertRaisesRegex(GooseExecutionError, "primary Android user"):
                 preflight_goose(goose_bin="/does/not/exist/goose", expected_android_user_id=0, uid=1010123)
             run.assert_not_called()
+
+    def test_task_execution_requires_local_grant_before_remote_access(self):
+        transport = Mock()
+        with self.assertRaisesRegex(TaskExecutionError, "disabled by the independent local policy"):
+            execute_task_once(
+                transport, policy=self._policy(), policy_path="/unused/policy.json",
+                task_id="TAB-20261202-001", goose_bin="/unused/goose",
+            )
+        transport.fetch_tasks.assert_not_called()
+        transport.claim.assert_not_called()
 
     def test_executor_requires_local_policy_before_spawning(self):
         with (
