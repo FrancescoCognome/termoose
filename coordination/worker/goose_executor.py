@@ -137,7 +137,7 @@ def _load_router_key(home: Path) -> str:
     if len(lines) != 1 or not lines[0].startswith(prefix):
         raise GooseExecutionError("shared local router credential has an unsupported format")
     key = lines[0][len(prefix):]
-    if not 32 <= len(key) <= 256 or any(char.isspace() for char in key):
+    if len(key) != 64 or any(char not in "0123456789abcdefABCDEF" for char in key):
         raise GooseExecutionError("shared local router credential has an invalid value")
     return key
 
