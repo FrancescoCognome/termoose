@@ -1130,3 +1130,10 @@ La head `0901d546b61539bdc31c7dfb2cf904dee40e911d` rimuove i titoli dei task rem
 ### V1-AC — blocco preventivo di scope senza intersezione, 2 dicembre 2026
 
 La review del primo test polling ha evidenziato che `plan_task` poteva classificare come ready-to-claim un task il cui include remoto aveva un prefisso letterale incompatibile con tutti gli include locali (esempio `src/**` contro `docs/**`). Questo avrebbe consentito un claim seguito da controlli statici destinati a fallire. La policy ora usa un controllo conservativo dei prefissi: rifiuta soltanto quando i prefissi letterali dimostrano che l'intersezione è impossibile; i pattern con wildcard restano ammessi per la verifica sui path concreti. Il test polling usa nuovamente il caso `src/**` e verifica che il claim non venga tentato. Questa modifica restringe l'ammissibilità e non amplia i privilegi remoti.
+
+
+### V1-AC — CI dopo il blocco preventivo di scope disgiunta, 2 dicembre 2026
+
+La head `65f227d53b0534b400e85b9c1f59cf22b33df7a3` aggiunge il rifiuto in planning dei task i cui prefissi letterali di scope non possono intersecare alcun include della LocalPolicy. Il controllo è conservativo: i pattern con wildcard non dimostrabilmente disgiunti restano soggetti ai controlli sui path concreti. Il test polling verifica che `src/**` contro `docs/**` venga bloccato prima del claim; il test orchestrator verifica la stessa regola nel planner.
+
+Run [#711](https://github.com/FrancescoCognome/termoose/actions/runs/46799675310) è completed/success sulla SHA esatta: validator superato (8 esempi contratto, 4 schemi), router 102/102 e TAB 151/151. Nessun task remoto è stato eseguito; nessun claim reale è stato creato.
