@@ -1093,10 +1093,10 @@ La branch `feature/tab-v1ac-one-shot-poll` è stata creata da #90 head `5e52836f
 - nessun task-code execution, shell generica, Goose, publisher, loop, timer o scheduler;
 - recovery di claim/esiti incerti esclusivamente supervisionato.
 
-**Stato codice:** implementazione sulla branch dedicata; CI sulla nuova head ancora da verificare.  
-**Test locali:** non eseguiti in questo ambiente.  
-**Termux/Android:** nessun controllo o cambiamento in questo passaggio.  
-**Goose:** non invocato; gate `TAB_GOOSE_SECURITY_GATE.md` ancora aperto.  
+**Stato codice:** implementazione sulla branch dedicata; CI sulla nuova head ancora da verificare.
+**Test locali:** non eseguiti in questo ambiente.
+**Termux/Android:** nessun controllo o cambiamento in questo passaggio.
+**Goose:** non invocato; gate `TAB_GOOSE_SECURITY_GATE.md` ancora aperto.
 **Autorizzazione/deployment:** non concessi e non eseguiti.
 
 
