@@ -46,6 +46,11 @@ class GooseExecutorTests(unittest.TestCase):
             home = Path(temporary) / "home"
             binary = Path(temporary) / "prefix" / "bin" / "goose"
             home.mkdir(mode=0o700)
+            config = home / ".config" / "kai-router"
+            config.mkdir(parents=True, mode=0o700)
+            auth = config / "auth.env"
+            auth.write_text("export KAI_ROUTER_KEY=" + "a" * 64 + "\\n", encoding="ascii")
+            auth.chmod(0o600)
             binary.parent.mkdir(parents=True)
             binary.write_text("#!/bin/sh\\nexit 0\\n", encoding="utf-8")
             binary.chmod(0o700)
