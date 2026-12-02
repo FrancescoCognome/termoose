@@ -1137,3 +1137,19 @@ La review del primo test polling ha evidenziato che `plan_task` poteva classific
 La head `65f227d53b0534b400e85b9c1f59cf22b33df7a3` aggiunge il rifiuto in planning dei task i cui prefissi letterali di scope non possono intersecare alcun include della LocalPolicy. Il controllo è conservativo: i pattern con wildcard non dimostrabilmente disgiunti restano soggetti ai controlli sui path concreti. Il test polling verifica che `src/**` contro `docs/**` venga bloccato prima del claim; il test orchestrator verifica la stessa regola nel planner.
 
 Run [#711](https://github.com/FrancescoCognome/termoose/actions/runs/46799675310) è completed/success sulla SHA esatta: validator superato (8 esempi contratto, 4 schemi), router 102/102 e TAB 151/151. Nessun task remoto è stato eseguito; nessun claim reale è stato creato.
+
+
+---
+
+## Decisione V1-AD — executor Goose su Termux principale (2 dicembre 2026)
+
+Le sezioni precedenti che mantengono Goose hard-disabled in attesa di un confine OS sono superate per l'early alpha. L'utente ha scelto di non introdurre container, VM, PRoot, profilo Android secondario o runner remoto. Goose verrà eseguito nel profilo Termux principale (Android user ID 0), con il rischio esplicito che il processo condivida i permessi del medesimo UID e possa raggiungere risorse e credenziali accessibili a quell'utente.
+
+La PR #93 V1-AD:
+- collega il comando one-shot `execute TASK_ID --goose-bin ABSOLUTE_PATH` a `execute_task_once`;
+- richiede LocalPolicy esterna e owner-controlled con `allow_goose_execution: true` e `expected_android_user_id: 0`; il default resta disabilitato;
+- legge il solo `KAI_ROUTER_KEY` da `~/.config/kai-router/auth.env` senza eseguire il file;
+- conserva limiti runtime/output/turni, workspace snapshot, controlli post-esecuzione e stato incerto senza retry automatico;
+- mantiene la pubblicazione separata tramite `--publish` e `allow_publication: true`, limitata a branch e draft PR.
+
+La PR #93 è draft, stacked su #91 e non mergeata. Il branch è allineato alla base (26 commit ahead, 0 behind al controllo corrente). Non è stata rilevata una GitHub Actions run sulla head finale; CI e test locali restano da verificare. Nessuna invocazione Goose reale, task remoto o modifica runtime Termux è stata effettuata.
