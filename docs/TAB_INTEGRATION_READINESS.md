@@ -1104,3 +1104,14 @@ La branch `feature/tab-v1ac-one-shot-poll` è stata creata da #90 head `5e52836f
 ### V1-AC CI correction — 2 dicembre 2026
 
 La prima run #697 sulla head `672252cf726a2663b5e1224aa3e7e85cdf8f8146` è fallita con 149/150 test superati. Il solo fallimento era un'aspettativa errata del test: la LocalPolicy rifiuta i check non allowlisted in fase di planning, mentre l'assenza di intersezione tra pattern include viene verificata sui path concreti durante i controlli successivi. La fixture è stata corretta per usare un check esplicitamente non allowlisted; non è stato allentato alcun controllo runtime. La nuova head e la CI successiva restano da verificare.
+
+
+### V1-AC — verifica CI finale della tranche, 2 dicembre 2026
+
+La PR [#91](https://github.com/FrancescoCognome/termoose/pull/91) è open/draft/non-merged/mergeable, stacked su #90. La head verificata è `9edfc6ddf5ee77d0cee2c7d5bbc18d604504d2a9`, base esatta `5e52836f3855afa4aae45774bd5c921a804a50f0`.
+
+- Run #697 ([46798503498](https://github.com/FrancescoCognome/termoose/actions/runs/46798503498)) sulla prima head `672252cf726a2663b5e1224aa3e7e85cdf8f8146`: failure 149/150. Il solo errore era un'aspettativa non corretta del test sulla semantica della scope policy.
+- Run #699 ([46798757164](https://github.com/FrancescoCognome/termoose/actions/runs/46798757164)) sulla head corretta `23ec3d8ed532ab4ffe3ce19ae1255e3bdbc91caa`: success; validator, router 102/102, TAB 150/150.
+- Run #701 ([46798836840](https://github.com/FrancescoCognome/termoose/actions/runs/46798836840)) sulla head esatta `9edfc6ddf5ee77d0cee2c7d5bbc18d604504d2a9`: completed/success; validator superato, router 102/102, TAB 150/150. Il job Static validation e tutti i suoi step risultano success.
+
+Il diff PR è stato controllato via patch GitHub: nessuna nuova riga aggiunta con whitespace finale. `git diff --check` locale non è stato eseguito perché non è disponibile un checkout locale in questo ambiente. I test CI sono sintetici; nessun test Termux/Android, Goose, publisher live, polling in background o deployment è stato eseguito. Questo addendum registra la verifica del codice V1-AC; ogni successivo commit documentale richiede la propria verifica CI.
