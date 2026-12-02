@@ -1115,3 +1115,8 @@ La PR [#91](https://github.com/FrancescoCognome/termoose/pull/91) è open/draft/
 - Run #701 ([46798836840](https://github.com/FrancescoCognome/termoose/actions/runs/46798836840)) sulla head esatta `9edfc6ddf5ee77d0cee2c7d5bbc18d604504d2a9`: completed/success; validator superato, router 102/102, TAB 150/150. Il job Static validation e tutti i suoi step risultano success.
 
 Il diff PR è stato controllato via patch GitHub: nessuna nuova riga aggiunta con whitespace finale. `git diff --check` locale non è stato eseguito perché non è disponibile un checkout locale in questo ambiente. I test CI sono sintetici; nessun test Termux/Android, Goose, publisher live, polling in background o deployment è stato eseguito. Questo addendum registra la verifica del codice V1-AC; ogni successivo commit documentale richiede la propria verifica CI.
+
+
+### V1-AC — refresh della head PR #91, 2 dicembre 2026
+
+La head corrente della PR #91 è `26d0eaeb2033af8e6eb2c2221ff4df79eee612d3`, base #90 `5e52836f3855afa4aae45774bd5c921a804a50f0`; PR open/draft/non-merged/mergeable. GitHub Actions run [#703](https://github.com/FrancescoCognome/termoose/actions/runs/46798986892) è completed/success sulla head esatta: validator superato (8 esempi contratto, 4 schemi), router 102/102, TAB 150/150. La head aggiunge soltanto la registrazione documentale della verifica già eseguita sul codice/test; nessuna modifica runtime o autorizzazione è intervenuta.
