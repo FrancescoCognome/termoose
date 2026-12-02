@@ -1,110 +1,109 @@
 # Autenticazione del router storico su Termux
 
-**Stato:** procedura di migrazione progettata sulla base dell'audit read-only del 30 novembre e delle catture dei wrapper fornite successivamente dall'utente. Non è stata applicata al dispositivo né verificata live.
+**Stato:** migrazione applicata al runtime storico Termux il 1 dicembre 2026. La verifica HTTP e una richiesta end-to-end con il wrapper Goose locale sono riuscite. La copertura dei quattro wrapper non è completa: è stato provato end-to-end soltanto `goose-local.sh`. Questo documento distingue i risultati osservati dai controlli ancora da eseguire.
 
 ## Obiettivo e perimetro
 
 Attivare Bearer authentication sul router storico `~/kai-ecosystem/scripts/router.py` senza sostituirlo con `apps.router`, che non ha ancora parità di lifecycle con il runtime storico.
 
-La stessa variabile `KAI_ROUTER_KEY` deve essere fornita al router e a Goose da un unico file locale protetto. Il token non deve comparire in script versionati, JSON, argomenti di processo, log o repository.
+La stessa variabile `KAI_ROUTER_KEY` è fornita al router e a Goose da un unico file locale protetto, esterno al checkout:
 
-Endpoint:
+`$HOME/.config/kai-router/auth.env`
+
+Il token non deve comparire in script versionati, JSON, argomenti di processo, log o repository.
+
+Endpoint protetti e non protetti:
 - `GET /v1/models`: Bearer obbligatorio.
-- `POST /v1/chat/completions`: Bearer obbligatorio, verificato **prima di leggere il body**.
+- `POST /v1/chat/completions`: Bearer obbligatorio, verificato prima della lettura del body.
 - `GET /status`: resta pubblico per health check.
 - `POST /route`: resta invariato nella patch minima, perché è un endpoint diagnostico interno e il server ascolta su loopback. Non considerarlo un endpoint autenticato; se in futuro viene esposto oltre loopback, va protetto o rimosso.
 
 Questa protezione limita i chiamanti locali che non possiedono il token; non isola processi con lo stesso UID Termux, che possono potenzialmente leggere il file o l'ambiente dei processi.
 
-## File locale condiviso
+## Configurazione locale
 
-Percorso suggerito, esterno al checkout:
+Il file `$HOME/.config/kai-router/auth.env` contiene l'export di `KAI_ROUTER_KEY`; durante la migrazione è stato generato un token casuale di 64 caratteri esadecimali. Il valore non è stato mostrato né copiato nel repository.
 
-`$HOME/.config/kai-router/auth.env`
+Permessi osservati alla creazione:
+- directory `~/.config/kai-router`: `0700`;
+- file `auth.env`: `0600`.
 
-Contenuto, senza altri valori:
+Il file deve restare fuori dal checkout e non deve essere condiviso. Il router rifiuta configurazioni assenti o deboli (meno di 32 caratteri, non ASCII o con whitespace) con `503`; token assente o errato riceve `401`.
 
-```sh
-export KAI_ROUTER_KEY='INSERIRE_UN_TOKEN_CASUALE_DI_ALMENO_32_CARATTERI'
-```
+## Patch applicata al router storico
 
-Crearlo con `umask 077` e applicare `chmod 600`. Il token deve essere casuale, ASCII, lungo almeno 32 caratteri e senza spazi. Non inserirlo in questo documento o in alcun file Git. Non riutilizzare il precedente valore placeholder `local`.
+La patch è stata applicata esclusivamente alla copia live `~/kai-ecosystem/scripts/router.py`, non a `apps/router/` e non all'artefatto congelato in `archive/recovered-2026-11-22/`.
 
-## Patch al router storico
+- aggiunto `import hmac`;
+- aggiunto un controllo Bearer basato su `os.environ["KAI_ROUTER_KEY"]` e `hmac.compare_digest`;
+- protetto `GET /v1/models`;
+- protetto `POST .../chat/completions` prima della lettura di `self.rfile`;
+- in caso di rifiuto POST, la risposta imposta `Connection: close` e chiude la connessione;
+- lasciati invariati routing, cloud, classifier, backend, `/status` e `/route`.
 
-Questa patch riguarda esclusivamente la copia live storica, non `apps/router/` e non l'artefatto congelato in `archive/recovered-2026-11-22/`.
+Il backup preventivo di router, launcher, quattro wrapper e provider JSON è stato creato in `~/kai-ecosystem/backups/router-auth-migration/`; il controllo `sha256sum -c` ha confermato tutti e sette i file prima della patch. Il backup resta sul dispositivo e non è versionato.
 
-1. Aggiungere `import hmac` agli import.
-2. Aggiungere alla classe HTTP handler un controllo che:
-   - legga il token atteso da `os.environ.get("KAI_ROUTER_KEY")`;
-   - risponda `503 AUTH_UNAVAILABLE` se manca, è vuoto, non ASCII, contiene whitespace o è più corto di 32 caratteri;
-   - legga l'header `Authorization`, accetti solo lo schema Bearer e confronti il token con `hmac.compare_digest`;
-   - risponda `401 UNAUTHORIZED` per header assente o token errato;
-   - non registri mai token o header Authorization nei log.
-3. In `do_GET`, prima di produrre la risposta per `/v1/models`, richiedere l'autenticazione. Lasciare `/status` pubblico.
-4. In `do_POST`, prima della prima lettura di `self.rfile`, richiedere l'autenticazione quando il path è `/v1/chat/completions`. In caso di rifiuto, chiudere la connessione HTTP (`Connection: close` e `self.close_connection = True`) perché il body della richiesta non è stato consumato.
-5. Lasciare invariata la logica di routing, cloud, classifier e backend.
+## Provider Goose, wrapper e launcher
 
-La funzione di controllo non deve chiamare il classifier, avviare backend o leggere il body. Per evitare ambiguità, la patch va applicata solo dopo aver verificato gli anchor sul file corrente e averne creato un backup; se un anchor non corrisponde, interrompere senza modifiche. Non applicare una sostituzione testuale approssimativa.
-
-## Provider Goose e wrapper
-
-Nel file `~/goose-xdg/goose/custom_providers/kai_router.json` impostare:
-
+Nel file locale `~/goose-xdg/goose/custom_providers/kai_router.json`:
 ```json
-"api_key_env": "KAI_ROUTER_KEY",
-"requires_auth": true
+{
+  "api_key_env": "KAI_ROUTER_KEY",
+  "requires_auth": true
+}
 ```
 
-I quattro wrapper acquisiti (`goose-local.sh`, `goose-hybrid.sh`, `goose-delegate.sh`, `goose-auto.sh`) devono smettere di assegnare individualmente `KAI_ROUTER_KEY=...`. All'inizio di ciascun wrapper, prima di `exec goose`, caricare il file condiviso e fallire se assente:
+I quattro wrapper `goose-local.sh`, `goose-hybrid.sh`, `goose-delegate.sh` e `goose-auto.sh` caricano il file condiviso prima di `exec goose`; le assegnazioni inline precedenti sono state rimosse. Anche `router-start.sh` carica la stessa credenziale prima di avviare il router. Il default cloud storico è rimasto invariato (`KAI_CLOUD=1`).
+
+Durante il primo avvio è stato rilevato un difetto nell'ordine delle righe: il blocco di caricamento era stato anteposto allo shebang. Il launcher ha quindi emesso due errori `[[: not found`, pur proseguendo e avviando il router. È stato corretto lo shebang in prima posizione per il launcher e per tutti e quattro i wrapper; successivamente `bash -n` è passato su tutti e cinque gli script. Il launcher corretto non è stato riavviato dopo questa correzione: il test end-to-end seguente ha invece usato il wrapper locale corretto.
+
+## Evidenze di verifica — 1 dicembre 2026
+
+### Verifiche statiche
+
+- `python3` ha analizzato il router modificato con `ast.parse`: sintassi valida.
+- `bash -n` superato per `router-start.sh` e per i quattro wrapper, dopo la correzione degli shebang.
+- il JSON provider è stato riletto: `name=kai_router`, `requires_auth=true`, `api_key_env=KAI_ROUTER_KEY`.
+- verifica dei wrapper: nessuna assegnazione inline residua di `KAI_ROUTER_KEY`.
+
+### Verifiche HTTP sul dispositivo
+
+Il router storico è stato avviato su `127.0.0.1:8080`. I cinque controlli hanno dato gli status attesi:
+
+| Caso | Atteso | Osservato |
+|---|---:|---:|
+| `GET /status` senza token | 200 | 200 |
+| `GET /v1/models` senza token | 401 | 401 |
+| `GET /v1/models` con token errato | 401 | 401 |
+| `GET /v1/models` con token corretto | 200 | 200 |
+| `POST /v1/chat/completions` senza token | 401 | 401 |
+
+Il controllo del codice colloca l'autenticazione POST prima della lettura del body; il test HTTP ha verificato il rifiuto 401, ma non ha usato una fixture strumentata per misurare direttamente la mancata lettura del body.
+
+### Richiesta end-to-end Goose
+
+Con il wrapper corretto `goose-local.sh` è stato eseguito:
 
 ```sh
-AUTH_FILE="$HOME/.config/kai-router/auth.env"
-if [[ ! -r "$AUTH_FILE" ]]; then
-  printf '%s\n' "Credenziale Kai Router assente: $AUTH_FILE" >&2
-  exit 1
-fi
-# Il file deve contenere soltanto l'assegnazione/export della credenziale.
-set -a
-. "$AUTH_FILE"
-set +a
-if [[ -z "${KAI_ROUTER_KEY:-}" ]]; then
-  printf '%s\n' "KAI_ROUTER_KEY non definita" >&2
-  exit 1
-fi
+goose-local.sh run --no-session --quiet --max-turns 1 --text 'Rispondi esclusivamente con: OK'
 ```
 
-Mantenere inalterate le altre variabili e gli argomenti Goose di ciascun wrapper. Il wrapper `goose-delegate.sh` deve caricare la stessa credenziale anche se il provider principale è Groq, perché il subagente usa `kai_router`.
+Risultato effettivo: `OK`. Questo verifica il percorso Goose → provider XDG autenticato → router storico → risposta del modello. Non sono stati provati individualmente i wrapper hybrid, delegate e auto.
 
-## Launcher router
+All'ultimo controllo `/status` ha restituito `cloud: true`, `d1: false` e tutti i backend locali inattivi. Il test Goose è riuscito comunque; lo stato idle dei backend era la fotografia precedente alla richiesta, non un errore.
 
-Anche `router-start.sh` deve caricare lo stesso file prima di avviare Python e interrompersi se manca o se `KAI_ROUTER_KEY` non è definita. La variabile esportata sarà ereditata dal processo router. Conservare il comportamento cloud attuale in questa tranche: `KAI_CLOUD` resta default `1`. La decisione di modificare il default cloud è separata e non va accorpata all'autenticazione.
+## Verifiche ancora aperte
 
-Non passare il token come argomento a `python`, `nohup` o `goose`. Non usare `set -x` nei wrapper o nel launcher.
+- provare separatamente `goose-hybrid.sh`, `goose-delegate.sh` e `goose-auto.sh`;
+- riavviare il router con il launcher dopo la correzione dello shebang e verificare che il caricamento della credenziale funzioni anche nel percorso di avvio corretto;
+- se serve una certificazione più forte del requisito “prima del body”, aggiungere un test strumentato che dimostri che il body non viene letto in caso di 401;
+- testare esplicitamente la risposta `503` per token server assente/debole e verificare il comportamento di chiusura della connessione;
+- valutare separatamente l'autenticazione o la rimozione di `POST /route` prima di qualsiasi esposizione oltre loopback.
 
-## Verifiche richieste prima dell'attivazione
+## Rollback
 
-### Statiche/offline
+Il backup verificato è disponibile sul dispositivo in `~/kai-ecosystem/backups/router-auth-migration/`. Il rollback deve ripristinare insieme router, launcher, quattro wrapper e provider JSON. Non eseguire rollback o riavvii automatici senza una decisione operativa esplicita.
 
-- `python -m py_compile` sul router modificato.
-- `bash -n` sui quattro wrapper e sul launcher.
-- Test HTTP locali con fixture: /v1/models senza token → 401; token errato → 401; token corretto → 200; chat senza token → 401 prima della lettura body; token server assente/debole → 503; /status senza token → 200.
-- Verificare che gli errori non includano token/header e che la connessione POST venga chiusa in caso di rifiuto.
-- Controllare che nessun file con credenziali sia tracciato da Git.
+## Limiti
 
-### Device smoke, solo dopo autorizzazione esplicita
-
-- Backup con hash del router, dei quattro wrapper, del launcher e del JSON provider.
-- Applicare la patch e la configurazione; impostare permessi del file credenziale a 600.
-- Avviare il router storico e verificare /status.
-- Provare Goose attraverso ciascun wrapper necessario e verificare una richiesta autenticata.
-- Provare che una richiesta senza token venga rifiutata e non avvii backend.
-- Rollback: ripristinare i file dal backup e riavviare solo dopo un'autorizzazione separata.
-
-Nessun test live, avvio/stop, generazione del token o modifica Termux è incluso nel lavoro repository.
-
-## Evidenze e limiti
-
-I quattro wrapper osservati passavano `KAI_ROUTER_KEY` direttamente nella riga di ambiente del comando `exec goose`; il provider XDG dichiarava già `api_key_env=KAI_ROUTER_KEY`, ma `requires_auth=false`. Il launcher storico avvia `scripts/router.py` con cloud predefinito attivo. Questi dettagli derivano dall'output fornito dall'utente; non sono una nuova ispezione live.
-
-Il router mantenuto in `apps/router/` implementa già Bearer auth e richiede lo stesso nome di variabile, ma non sostituisce ancora il lifecycle del router storico. Questa procedura colma solo il gap di autenticazione del runtime storico; non rende il router una sandbox e non risolve gli altri rischi documentati.
+Il router storico resta un runtime legacy con lifecycle dei processi distinto da quello mantenuto in `apps/router/`. Questa migrazione aggiunge autenticazione applicativa, non una sandbox: processi con lo stesso UID Termux possono potenzialmente leggere il file o l'ambiente del router. `POST /route` resta non autenticato e deve restare confinato al loopback. Nessun segreto, backup o file runtime è stato aggiunto a Git.
