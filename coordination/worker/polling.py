@@ -36,7 +36,6 @@ def poll_tasks_once(
         except PlanningError:
             summary = {
                 "task_id": item.task["task_id"],
-                "title": item.task["title"],
                 "task_sha256": item.sha256,
                 "task_commit": item.commit,
                 "status": "blocked",
@@ -45,7 +44,6 @@ def poll_tasks_once(
         else:
             summary = {
                 "task_id": item.task["task_id"],
-                "title": item.task["title"],
                 "task_sha256": item.sha256,
                 "task_commit": item.commit,
                 "status": "ready-to-claim",

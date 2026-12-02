@@ -76,6 +76,7 @@ class PollingTests(unittest.TestCase):
             [TASK_ONE, TASK_TWO],
         )
         self.assertEqual(result["ready_count"], 2)
+        self.assertNotIn("title", result["tasks"][0])
         run.assert_not_called()
 
     def test_explicit_prepare_binds_original_poll_digest_and_commit(self):
