@@ -7,7 +7,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from coordination.worker.policy import LocalPolicy
-from coordination.worker.goose_executor import GooseExecutionError, android_user_id, build_task_prompt, preflight_goose
+from coordination.worker.goose_executor import GooseExecutionError, android_user_id, build_task_prompt, execute_goose, preflight_goose
 
 
 class GooseExecutorTests(unittest.TestCase):
@@ -62,6 +62,21 @@ class GooseExecutorTests(unittest.TestCase):
             with self.assertRaisesRegex(GooseExecutionError, "primary Android user"):
                 preflight_goose(goose_bin="/does/not/exist/goose", expected_android_user_id=0, uid=1010123)
             run.assert_not_called()
+
+    def test_executor_requires_local_policy_before_spawning(self):
+        with (
+            patch("coordination.worker.goose_executor.subprocess.run") as run,
+            patch("coordination.worker.goose_executor.subprocess.Popen") as popen,
+        ):
+            with self.assertRaisesRegex(GooseExecutionError, "independent local policy"):
+                execute_goose(
+                    goose_bin="/does/not/exist/goose", workspace="/unused",
+                    prompt="synthetic", expected_android_user_id=0,
+                    policy=self._policy(), max_runtime_seconds=5,
+                    max_output_bytes=1024, uid=10123,
+                )
+            run.assert_not_called()
+            popen.assert_not_called()
 
 
 if __name__ == "__main__":
