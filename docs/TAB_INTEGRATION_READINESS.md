@@ -1125,3 +1125,8 @@ La head corrente della PR #91 è `26d0eaeb2033af8e6eb2c2221ff4df79eee612d3`, bas
 ### V1-AC — minimizzazione dell'output inbox, 2 dicembre 2026
 
 La head `0901d546b61539bdc31c7dfb2cf904dee40e911d` rimuove i titoli dei task remoti dall'output CLI: il polling restituisce identificativi, digest, commit e classificazione, senza riecheggiare testo libero controllato dal task. Un test dedicato verifica l'assenza del campo titolo. Run [#707](https://github.com/FrancescoCognome/termoose/actions/runs/46799363189) è completed/success sulla SHA esatta: validator, 8 esempi contratto/4 schemi, router 102/102 e TAB 150/150. Nessun'altra modifica runtime o autorizzazione.
+
+
+### V1-AC — blocco preventivo di scope senza intersezione, 2 dicembre 2026
+
+La review del primo test polling ha evidenziato che `plan_task` poteva classificare come ready-to-claim un task il cui include remoto aveva un prefisso letterale incompatibile con tutti gli include locali (esempio `src/**` contro `docs/**`). Questo avrebbe consentito un claim seguito da controlli statici destinati a fallire. La policy ora usa un controllo conservativo dei prefissi: rifiuta soltanto quando i prefissi letterali dimostrano che l'intersezione è impossibile; i pattern con wildcard restano ammessi per la verifica sui path concreti. Il test polling usa nuovamente il caso `src/**` e verifica che il claim non venga tentato. Questa modifica restringe l'ammissibilità e non amplia i privilegi remoti.

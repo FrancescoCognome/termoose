@@ -161,6 +161,12 @@ class LocalPolicyPlannerTests(unittest.TestCase):
     def test_task_validation_remains_separate(self):
         self.assertEqual(validate_task(task())["task_id"], "TAB-20261129-001")
 
+    def test_disjoint_task_include_is_blocked_during_planning(self):
+        value = task()
+        value["scope"]["include"] = ["src/**"]
+        with self.assertRaisesRegex(PlanningError, "no possible overlap"):
+            plan_task(value, task_sha256="a" * 64, policy=policy())
+
 
 if __name__ == "__main__":
     unittest.main()

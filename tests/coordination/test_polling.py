@@ -17,7 +17,7 @@ TASK_SHA = "a" * 64
 TASK_COMMIT = "b" * 40
 
 
-def task(task_id=TASK_ONE, *, include=("docs/**",), requested_checks=()):
+def task(task_id=TASK_ONE, *, include=("docs/**",)):
     return {
         "schema_version": "1.0",
         "task_id": task_id,
@@ -31,7 +31,7 @@ def task(task_id=TASK_ONE, *, include=("docs/**",), requested_checks=()):
         "scope": {"include": list(include), "exclude": []},
         "acceptance_criteria": ["Only local trusted checks may run."],
         "constraints": [],
-        "requested_checks": list(requested_checks),
+        "requested_checks": [],
         "publication": "pull_request",
         "runtime_changes": False,
     }
@@ -46,8 +46,8 @@ def policy():
     )
 
 
-def remote_task(task_id, *, include=("docs/**",), requested_checks=(), sha=TASK_SHA, commit=TASK_COMMIT):
-    value = task(task_id, include=include, requested_checks=requested_checks)
+def remote_task(task_id, *, include=("docs/**",), sha=TASK_SHA, commit=TASK_COMMIT):
+    value = task(task_id, include=include)
     return RemoteTask(
         value,
         sha,
@@ -110,9 +110,9 @@ class PollingTests(unittest.TestCase):
             expected_task_commit=TASK_COMMIT,
         )
 
-    def test_disallowed_check_task_is_never_claimed(self):
+    def test_disjoint_task_scope_is_never_claimed(self):
         transport = SimpleNamespace(
-            fetch_tasks=lambda ref: [remote_task(TASK_ONE, requested_checks=("untrusted-shell",))]
+            fetch_tasks=lambda ref: [remote_task(TASK_ONE, include=("src/**",))]
         )
         with patch("coordination.worker.polling.run_task_once") as run:
             result = poll_tasks_once(
