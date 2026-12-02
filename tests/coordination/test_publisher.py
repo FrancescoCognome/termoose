@@ -180,8 +180,8 @@ class PublisherTests(unittest.TestCase):
                 task_id=TASK_ID, task_ref="main", pr_provider=FakeProvider(),
             )
 
-    def test_local_policy_rejects_goose_enablement_before_publication(self):
-        with self.assertRaisesRegex(ValueError, "hard-disabled"):
+    def test_local_policy_rejects_non_primary_user_for_goose_execution(self):
+        with self.assertRaisesRegex(ValueError, "expected_android_user_id must be 0"):
             LocalPolicy(
                 "publisher-test-v1",
                 ("workspace-integrity", "path-scope", "secret-scan"),
