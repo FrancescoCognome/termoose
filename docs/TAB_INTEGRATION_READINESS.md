@@ -1445,4 +1445,4 @@ L'utente ha eseguito la suite completa `tests/coordination` nel clone isolato `~
 
 La review ha rilevato che il preflight identificava il prefisso dalla sola directory padre chiamata `bin`, anziché confrontarlo con `$PREFIX/bin`; inoltre `resolve()` eliminava l'evidenza di un symlink sul file eseguibile. Il controllo poteva quindi accettare una CLI alternativa, ad esempio in `$HOME/.local/bin`, se passata esplicitamente come `goose_bin`.
 
-La nuova PR #104 vincola il percorso al `PREFIX` reale dell'ambiente Termux e rifiuta binari symlink o non user-owned. Sono aggiunti due test sintetici per percorso fuori dal prefisso e symlink. Il controllo non autentica il binario community e non apre il gate. PR #104 è stacked su PR #103; CI da verificare.
+La nuova PR #104 vincola il percorso al `PREFIX` reale dell'ambiente Termux e rifiuta binari symlink o non user-owned e directory del prefisso scrivibili da gruppo/altri. Sono aggiunti tre test sintetici per percorso fuori dal prefisso e symlink. Il controllo non autentica il binario community e non apre il gate. PR #104 è stacked su PR #103; CI da verificare.

@@ -114,13 +114,13 @@ def _validate_home_and_binary(goose_bin: str | Path) -> tuple[Path, Path, Path]:
             raise GooseExecutionError("Termux PREFIX must be an absolute path")
         prefix_info = prefix_input.lstat()
         if (not stat.S_ISDIR(prefix_info.st_mode) or stat.S_ISLNK(prefix_info.st_mode)
-                or prefix_info.st_uid != os.getuid()):
+                or prefix_info.st_uid != os.getuid()\n                or prefix_info.st_mode & (stat.S_IWGRP | stat.S_IWOTH)):
             raise GooseExecutionError("Termux PREFIX must be a real directory owned by this user")
         prefix = prefix_input.resolve(strict=True)
         bin_dir = prefix / "bin"
         bin_info = bin_dir.lstat()
         if (not stat.S_ISDIR(bin_info.st_mode) or stat.S_ISLNK(bin_info.st_mode)
-                or bin_info.st_uid != os.getuid()):
+                or bin_info.st_uid != os.getuid()\n                or bin_info.st_mode & (stat.S_IWGRP | stat.S_IWOTH)):
             raise GooseExecutionError("Termux PREFIX/bin must be a real directory owned by this user")
         binary_input = Path(goose_bin)
         if not binary_input.is_absolute():

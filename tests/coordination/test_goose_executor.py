@@ -289,6 +289,34 @@ class GooseExecutorTests(unittest.TestCase):
                     )
             probe.assert_not_called()
 
+    def test_preflight_rejects_group_writable_termux_bin_directory(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            home = root / "home"
+            prefix = root / "prefix"
+            binary_dir = prefix / "bin"
+            home.mkdir(mode=0o700)
+            binary_dir.mkdir(parents=True)
+            binary = binary_dir / "goose"
+            binary.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+            binary.chmod(0o700)
+            binary_dir.chmod(0o777)
+            with (
+                patch("coordination.worker.goose_executor.GOOSE_EXECUTION_GATE_PASSED", True),
+                patch.dict(os.environ, {"HOME": str(home), "PREFIX": str(prefix)}),
+                patch("coordination.worker.goose_executor.android_user_id", return_value=0),
+                patch("coordination.worker.goose_executor._probe") as probe,
+            ):
+                with self.assertRaisesRegex(GooseExecutionError, "Termux PREFIX/bin"):
+                    preflight_goose(
+                        goose_bin=binary,
+                        expected_android_user_id=0,
+                        uid=10123,
+                        supervisor_authorized=True,
+                        acknowledge_unconfined_risk=True,
+                    )
+            probe.assert_not_called()
+
     def test_preflight_rejects_symlinked_binary_inside_termux_prefix(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
