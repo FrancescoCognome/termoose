@@ -3,7 +3,7 @@
 TAB coordina incarichi asincroni tra ChatGPT e un worker di sviluppo usando il repository Git come coda persistente, registro degli stati e canale di report.
 
 **Configurazione adottata:** autonomia `supervised`; ogni risultato pubblicabile passa da branch dedicato e draft Pull Request.  
-**Stato corrente:** V1-Z pipeline one-shot, V1-Y publisher supervisionato, V1-AB test end-to-end sintetico e V1-AC polling one-shot sono nei branch stacked #90/#91. V1-AD contiene un adapter Goose dormiente nella PR draft #93: il kill switch statico è chiuso e nessuna policy o flag CLI può abilitarlo. Gate e autorizzazione one-shot del supervisore restano separati e non concessi. Nessun task remoto o invocazione Goose reale è stata eseguita da TAB.
+**Stato corrente:** V1-Z pipeline one-shot, V1-Y publisher supervisionato, V1-AB test end-to-end sintetico, V1-AC polling one-shot e V1-AD adapter Goose hard-disabled sono nella catena stacked #90/#91/#93. Le PR #94–#98 aggiungono diagnostica e hardening di inbox, workspace e preflight. Tutte le PR #90–#98 sono ancora draft e non mergeate. Il kill switch Goose resta chiuso; nessun task remoto o invocazione Goose reale è stata eseguita da TAB.
 
 ## Documenti
 
@@ -55,9 +55,9 @@ La pubblicazione mutante è distinta dalla preparazione e dall'esecuzione. Nessu
 - La suite di controlli è statica e allowlist; non esegue test arbitrari del repository né codice del task.
 - Il secret scan è euristico e richiede ancora review umana.
 - `poll-once` non è un servizio: nessun polling in background, scheduler o selezione automatica del task.
-- Goose non può essere invocato da TAB: il kill switch statico è chiuso. Il processo same-UID non è una sandbox e il rischio residuo non è stato accettato con autorizzazione informata separata.
+- Goose non può essere invocato da TAB: il kill switch statico è chiuso. Il processo same-UID non è una sandbox. L'accettazione informata del 3 dicembre riguarda soltanto un eventuale test sintetico controllato, non task reali o uso continuativo.
 - Il profilo Android secondario ID 10 è abbandonato: il bootstrap Termux ufficiale non è supportato.
-- I branch #90/#91/#93 sono draft stacked e non mergeati. Il publisher reale non è stato provato contro un remote di produzione; il test end-to-end usa solo un bare remote temporaneo e un provider fake.
+- Le PR #90/#91/#93–#98 sono draft stacked e non mergeate. Il publisher reale non è stato provato contro un remote di produzione; il test end-to-end usa solo un bare remote temporaneo e un provider fake. Le PR #96–#98 hanno CI push/pull_request verde; #96, #97 e #98 hanno anche test Termux su clone separati.
 
 ## Verifiche
 
@@ -73,5 +73,5 @@ La CI esegue validator, regressione router e suite TAB. Le prove su Termux, l'us
 - La LocalPolicy è locale, immutabile durante il task e conservata fuori dal checkout.
 - Task e contenuti remoti sono input non attendibili.
 - Claim e pubblicazione sono mutazioni esplicite; esiti incerti richiedono recovery supervisionato, senza retry/takeover automatico.
-- Il processo Goose potrebbe leggere le risorse e le credenziali accessibili allo stesso UID; il rischio non è stato accettato con autorizzazione informata separata. Il kill switch resta chiuso.
+- Il processo Goose potrebbe leggere le risorse e le credenziali accessibili allo stesso UID; l'accettazione informata ricevuta il 3 dicembre è limitata a un eventuale test sintetico controllato e non apre il gate. Il kill switch resta chiuso.
 - Nessun deployment o modifica a Termux/Android è implicito nel codice o nella CI.
