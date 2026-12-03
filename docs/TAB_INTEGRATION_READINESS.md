@@ -1416,3 +1416,12 @@ PR #102 è stacked su PR #101. Il gate resta `GOOSE_EXECUTION_GATE_PASSED = Fals
 La review ha individuato che `execute_goose()` trattava `OSError` da `os.read()` come EOF. Ciò poteva produrre una receipt con hash/byte count incompleti senza segnalare la perdita di output. PR #103 ora tratta l'errore come fallimento, termina il process group e non restituisce una receipt; la registrazione dei pipe è inclusa nel blocco protetto. Il test usa un processo sintetico e un marker differito per verificare la terminazione del discendente.
 
 PR #103 è stacked su PR #102. Nessuna invocazione del Goose installato o task remoto; il gate resta `GOOSE_EXECUTION_GATE_PASSED = False`.
+
+
+### CI conclusiva PR #103 (3 dicembre 2026)
+
+- Push run [#908](https://github.com/FrancescoCognome/termoose/actions/runs/47222277884) e pull_request run [#909](https://github.com/FrancescoCognome/termoose/actions/runs/47222285268) sono completed/success sulla head codice/test 2631fcd739bc3072eaf2d7991421b82e17ad0e79.
+- Entrambe le run hanno superato repository validator, router regression e TAB worker tests.
+- Le prime due iterazioni del test sintetico hanno rilevato problemi nel fixture (patch di `os.read` applicata durante l'avvio Popen; successivamente import subprocess mancante); fixture corretto e nuova head verificata verde.
+- PR #103 resta open/draft/non-merged, stacked su PR #102. Nessuna invocazione Goose installato o task remoto.
+
