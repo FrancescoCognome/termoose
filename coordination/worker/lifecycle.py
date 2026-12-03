@@ -467,11 +467,27 @@ def check_prepared_task(transport: GitTransport, *, policy: LocalPolicy, task_id
         raise OrchestrationError("task is not in a checkable claimed state")
     if state.get("policy_id") != policy.policy_id or state.get("task_id") != task_id:
         raise OrchestrationError("prepared task state does not match the current local policy/task")
+    recorded_task_ref = state.get("task_ref")
+    if recorded_task_ref is not None and recorded_task_ref != task_ref:
+        raise OrchestrationError(
+            f"prepared task belongs to inbox ref {recorded_task_ref!r}, "
+            f"not {task_ref!r}; rerun with --task-ref {recorded_task_ref}"
+        )
     tasks = [item for item in transport.fetch_tasks(task_ref) if item.task["task_id"] == task_id]
-    if (len(tasks) != 1 or tasks[0].sha256 != state.get("task_sha256")
-            or tasks[0].commit != state.get("task_commit")):
-        raise OrchestrationError("inbox task or commit changed; manual recovery required")
+    if not tasks:
+        raise OrchestrationError(
+            f"task is not present in inbox ref {task_ref!r}; "
+            "verify --task-ref (default: 'main') and use the ref recorded during prepare"
+        )
+    if len(tasks) > 1:
+        raise OrchestrationError(
+            f"task appears more than once in inbox ref {task_ref!r}; manual recovery required"
+        )
     item = tasks[0]
+    if item.sha256 != state.get("task_sha256"):
+        raise OrchestrationError("inbox task content digest changed; manual recovery required")
+    if item.commit != state.get("task_commit"):
+        raise OrchestrationError("inbox task commit changed; manual recovery required")
     try:
         plan = plan_task(item.task, task_sha256=item.sha256, policy=policy)
     except PlanningError as exc:
