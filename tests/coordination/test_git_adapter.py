@@ -1,6 +1,7 @@
 from __future__ import annotations
 import json
 import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -144,6 +145,30 @@ class GitAdapterTests(unittest.TestCase):
     def test_fetch_commit_rejects_invalid_ref(self):
         with self.assertRaises(GitAdapterError):
             GitTransport(self.worker).fetch_commit("../outside")
+
+    def test_bounded_git_listing_stops_on_output_overflow(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            fake_bin = root / "bin"
+            fake_bin.mkdir()
+            fake_git = fake_bin / "git"
+            fake_git.write_text(
+                f"#!{sys.executable}\n"
+                "import sys\n"
+                "sys.stdout.buffer.write(b'x' * (2 * 1024 * 1024))\n",
+                encoding="utf-8",
+            )
+            fake_git.chmod(0o700)
+            transport = object.__new__(GitTransport)
+            transport.repo = root
+            transport.timeout = 10
+            transport.control = None
+            with patch(
+                "coordination.worker.git_adapter._controlled_env",
+                return_value={"PATH": str(fake_bin)},
+            ):
+                with self.assertRaisesRegex(GitAdapterError, "listing exceeds"):
+                    transport._git_bytes_bounded("unused", max_output_bytes=1024)
 
     def test_fetch_and_validate_inbox(self):
         items = GitTransport(self.worker).fetch_tasks("main")
