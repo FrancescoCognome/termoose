@@ -249,7 +249,7 @@ class GooseExecutorTests(unittest.TestCase):
             binary.chmod(0o700)
             with (
                 patch("coordination.worker.goose_executor.GOOSE_EXECUTION_GATE_PASSED", True),
-                patch.dict(os.environ, {"HOME": str(home)}),
+                patch.dict(os.environ, {"HOME": str(home), "PREFIX": str(Path(temporary) / "prefix")}),
                 patch("coordination.worker.goose_executor._probe",
                       side_effect=["goose 1.6.0", "run -i --no-session --max-turns"]),
             ):
