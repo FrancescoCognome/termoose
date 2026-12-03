@@ -202,3 +202,20 @@ La nuova implementazione V1-AD nella PR #93:
 - non esegue merge, auto-merge, push a `main` o deployment.
 
 La PR è draft e non integrata. Nessuna policy locale, configurazione Goose o runtime Termux è stata modificata; nessun task remoto o invocazione Goose reale è stato eseguito.
+
+
+---
+
+## Correzione V1-AD — 3 dicembre 2026
+
+La sezione del 2 dicembre intitolata "Decisione superseding — Goose su Termux principale" è superseduta nella parte in cui afferma che il rischio same-UID sarebbe già accettato o che l'utente avrebbe già autorizzato l'esecuzione automatica. La scelta del profilo principale come candidato operativo non equivale a una chiusura del gate né a un'autorizzazione one-shot.
+
+La richiesta operativa corrente mantiene distinti:
+- codice dell'adapter presente nella PR #93;
+- gate di sicurezza, ancora aperto;
+- kill switch statico `GOOSE_EXECUTION_GATE_PASSED = False`;
+- autorizzazione one-shot del supervisore, non concessa;
+- grant LocalPolicy, che resta necessario ma non sufficiente;
+- eventuale deployment Termux, che richiede un'autorizzazione separata.
+
+Il processo Goose sul profilo principale non è confinato a livello OS e può raggiungere le risorse dello stesso UID. Non viene dichiarato sandboxed. TAB non legge o inietta il token router condiviso. Nessun task remoto, subprocess Goose, accesso a credenziali o modifica runtime è stato eseguito.
