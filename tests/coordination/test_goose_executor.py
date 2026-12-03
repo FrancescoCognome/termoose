@@ -202,7 +202,7 @@ class GooseExecutorTests(unittest.TestCase):
             binary.chmod(0o700)
             with (
                 patch("coordination.worker.goose_executor.GOOSE_EXECUTION_GATE_PASSED", True),
-                patch.dict(os.environ, {"HOME": str(home)}),
+                patch.dict(os.environ, {"HOME": str(home), "PREFIX": str(Path(temporary) / "prefix")}),
                 patch("coordination.worker.goose_executor.android_user_id", return_value=0),
                 patch("coordination.worker.goose_executor._probe") as probe,
             ):
@@ -271,7 +271,7 @@ class GooseExecutorTests(unittest.TestCase):
             home.mkdir(mode=0o700)
             (prefix / "bin").mkdir(parents=True)
             rogue_binary.parent.mkdir(parents=True)
-            rogue_binary.write_text("#!/bin/sh\\nexit 0\\n", encoding="utf-8")
+            rogue_binary.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
             rogue_binary.chmod(0o700)
             with (
                 patch("coordination.worker.goose_executor.GOOSE_EXECUTION_GATE_PASSED", True),
@@ -298,7 +298,7 @@ class GooseExecutorTests(unittest.TestCase):
             home.mkdir(mode=0o700)
             binary_dir.mkdir(parents=True)
             real_binary = binary_dir / "goose-real"
-            real_binary.write_text("#!/bin/sh\\nexit 0\\n", encoding="utf-8")
+            real_binary.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
             real_binary.chmod(0o700)
             binary = binary_dir / "goose"
             binary.symlink_to(real_binary)
