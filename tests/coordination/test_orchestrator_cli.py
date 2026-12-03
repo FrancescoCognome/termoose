@@ -117,5 +117,28 @@ class OrchestratorCliClaimGateTests(unittest.TestCase):
         self.assertEqual(json.loads(output.getvalue()), expected)
 
 
+
+class OrchestratorCliGooseGateTests(unittest.TestCase):
+    def test_execute_rejects_before_policy_or_repository_access_even_with_flags(self):
+        stderr = StringIO()
+        with (
+            patch("coordination.worker.orchestrator_cli.load_local_policy") as load_policy,
+            patch("coordination.worker.orchestrator_cli.GitTransport") as transport,
+            redirect_stderr(stderr),
+        ):
+            result = main([
+                "--repo", "/tmp/termoose",
+                "--policy", "/tmp/tab-policy.json",
+                "execute", "TAB-20261203-001",
+                "--goose-bin", "/termux/usr/bin/goose",
+                "--authorize-goose-execution",
+                "--acknowledge-unconfined-risk",
+            ])
+        self.assertEqual(result, 2)
+        load_policy.assert_not_called()
+        transport.assert_not_called()
+        self.assertIn("security gate is not passed", stderr.getvalue())
+
+
 if __name__ == "__main__":
     unittest.main()
