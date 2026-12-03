@@ -127,3 +127,11 @@ OK: kill switch verificato.
 Questo probe verifica esclusivamente il percorso negativo del kill switch. **Non** è il dry-run richiesto per un futuro test sintetico, non verifica l'isolamento OS o la rete, non chiude il gate e non costituisce autorizzazione one-shot. Il task `TAB-20261203-001` resta claimed e non eseguito; non ricrearlo, non riprepararlo e non ritentare `execute`.
 
 **Conclusione:** TAB resta Git-only. Nessun task remoto viene eseguito da Goose, nessun segreto viene letto e nessuna modifica runtime è autorizzata o effettuata.
+
+## Limite dell'output nel preflight CLI — 3 dicembre 2026
+
+La review ha rilevato che il precedente `_probe()` usava `subprocess.run(capture_output=True)` e verificava il limite di 64 KiB soltanto dopo il completamento del processo. Il controllo limitava l'output accettato, ma non la memoria consumata durante la cattura.
+
+La correzione legge stdout e stderr combinati in streaming, interrompe il process group appena il totale supera 64 KiB e applica il timeout durante l'intera lettura. Il test usa un eseguibile sintetico che supera il limite scrivendo su stderr; non invoca Goose né accede al profilo reale.
+
+Questo hardening riguarda esclusivamente il preflight e non cambia il gate statico: `GOOSE_EXECUTION_GATE_PASSED` resta `False`. Non dimostra isolamento OS, protezione dei file di configurazione o isolamento della rete.
