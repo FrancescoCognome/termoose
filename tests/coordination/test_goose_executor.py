@@ -207,5 +207,152 @@ class GooseExecutorTests(unittest.TestCase):
             self.assertEqual(result["post_execution_checks"]["status"], "passed")
 
 
+    def test_execute_goose_rejects_symlink_workspace_before_spawning(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            home = root / "home"
+            home.mkdir()
+            workspace = home / "workspace"
+            workspace.mkdir()
+            link = home / "workspace-link"
+            link.symlink_to(workspace, target_is_directory=True)
+            prefix = root / "prefix"
+            binary = prefix / "bin" / "goose"
+            with (
+                patch("coordination.worker.goose_executor.GOOSE_EXECUTION_GATE_PASSED", True),
+                patch.dict(os.environ, {"HOME": str(home)}),
+                patch("coordination.worker.goose_executor.preflight_goose",
+                      return_value=(home, prefix, binary, "goose 1.6.0", "--no-session --max-turns")),
+                patch("coordination.worker.goose_executor.subprocess.Popen") as popen,
+            ):
+                with self.assertRaisesRegex(GooseExecutionError, "symbolic link"):
+                    execute_goose(
+                        goose_bin=binary, workspace=link, prompt="synthetic",
+                        expected_android_user_id=0, policy=self._policy(),
+                        supervisor_authorized=True, acknowledge_unconfined_risk=True,
+                        max_runtime_seconds=5, max_output_bytes=1024,
+                    )
+            popen.assert_not_called()
+
+    def test_execute_goose_rejects_workspace_outside_home_before_spawning(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            home = root / "home"
+            home.mkdir()
+            workspace = root / "outside-workspace"
+            workspace.mkdir()
+            prefix = root / "prefix"
+            binary = prefix / "bin" / "goose"
+            with (
+                patch("coordination.worker.goose_executor.GOOSE_EXECUTION_GATE_PASSED", True),
+                patch.dict(os.environ, {"HOME": str(home)}),
+                patch("coordination.worker.goose_executor.preflight_goose",
+                      return_value=(home, prefix, binary, "goose 1.6.0", "--no-session --max-turns")),
+                patch("coordination.worker.goose_executor.subprocess.Popen") as popen,
+            ):
+                with self.assertRaisesRegex(GooseExecutionError, "inside private HOME"):
+                    execute_goose(
+                        goose_bin=binary, workspace=workspace, prompt="synthetic",
+                        expected_android_user_id=0, policy=self._policy(),
+                        supervisor_authorized=True, acknowledge_unconfined_risk=True,
+                        max_runtime_seconds=5, max_output_bytes=1024,
+                    )
+            popen.assert_not_called()
+
+    def test_execute_goose_uses_minimal_environment_and_rejects_untrusted_tmpdir(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            home = root / "home"
+            home.mkdir()
+            workspace = home / "workspace"
+            workspace.mkdir()
+            prefix = root / "prefix"
+            binary = prefix / "bin" / "goose"
+            binary.parent.mkdir(parents=True)
+            binary.write_text("#!/bin/sh\\nexit 0\\n", encoding="utf-8")
+            binary.chmod(0o700)
+            with (
+                patch("coordination.worker.goose_executor.GOOSE_EXECUTION_GATE_PASSED", True),
+                patch.dict(os.environ, {
+                    "HOME": str(home),
+                    "TMPDIR": str(root / "untrusted-tmp"),
+                    "TAB_TEST_INJECTED_SECRET": "must-not-be-inherited",
+                }),
+                patch("coordination.worker.goose_executor.preflight_goose",
+                      return_value=(home, prefix, binary, "goose 1.6.0", "--no-session --max-turns")),
+                patch("coordination.worker.goose_executor.subprocess.Popen",
+                      side_effect=OSError("synthetic spawn failure")) as popen,
+            ):
+                with self.assertRaisesRegex(GooseExecutionError, "could not be started"):
+                    execute_goose(
+                        goose_bin=binary, workspace=workspace, prompt="synthetic",
+                        expected_android_user_id=0, policy=self._policy(),
+                        supervisor_authorized=True, acknowledge_unconfined_risk=True,
+                        max_runtime_seconds=5, max_output_bytes=1024,
+                    )
+            popen.assert_called_once()
+            kwargs = popen.call_args.kwargs
+            self.assertFalse(kwargs["shell"])
+            self.assertTrue(kwargs["close_fds"])
+            self.assertTrue(kwargs["start_new_session"])
+            environment = kwargs["env"]
+            self.assertEqual(environment["HOME"], str(home))
+            self.assertEqual(environment["PATH"], f"{prefix / 'bin'}:/system/bin")
+            self.assertNotIn("TAB_TEST_INJECTED_SECRET", environment)
+            self.assertNotIn("TMPDIR", environment)
+
+    def test_execute_goose_enforces_output_limit_with_synthetic_process(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            home = root / "home"
+            home.mkdir()
+            workspace = home / "workspace"
+            workspace.mkdir()
+            prefix = root / "prefix"
+            binary = prefix / "bin" / "goose"
+            binary.parent.mkdir(parents=True)
+            binary.write_text("#!/bin/sh\\nprintf '%10000s' ''\\n", encoding="utf-8")
+            binary.chmod(0o700)
+            with (
+                patch("coordination.worker.goose_executor.GOOSE_EXECUTION_GATE_PASSED", True),
+                patch.dict(os.environ, {"HOME": str(home)}),
+                patch("coordination.worker.goose_executor.preflight_goose",
+                      return_value=(home, prefix, binary, "goose 1.6.0", "--no-session --max-turns")),
+            ):
+                with self.assertRaisesRegex(GooseExecutionError, "output limit"):
+                    execute_goose(
+                        goose_bin=binary, workspace=workspace, prompt="synthetic",
+                        expected_android_user_id=0, policy=self._policy(),
+                        supervisor_authorized=True, acknowledge_unconfined_risk=True,
+                        max_runtime_seconds=5, max_output_bytes=1024,
+                    )
+
+    def test_execute_goose_enforces_runtime_limit_with_synthetic_process(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            home = root / "home"
+            home.mkdir()
+            workspace = home / "workspace"
+            workspace.mkdir()
+            prefix = root / "prefix"
+            binary = prefix / "bin" / "goose"
+            binary.parent.mkdir(parents=True)
+            binary.write_text("#!/bin/sh\\n/bin/sleep 5\\n", encoding="utf-8")
+            binary.chmod(0o700)
+            with (
+                patch("coordination.worker.goose_executor.GOOSE_EXECUTION_GATE_PASSED", True),
+                patch.dict(os.environ, {"HOME": str(home)}),
+                patch("coordination.worker.goose_executor.preflight_goose",
+                      return_value=(home, prefix, binary, "goose 1.6.0", "--no-session --max-turns")),
+            ):
+                with self.assertRaisesRegex(GooseExecutionError, "runtime limit"):
+                    execute_goose(
+                        goose_bin=binary, workspace=workspace, prompt="synthetic",
+                        expected_android_user_id=0, policy=self._policy(),
+                        supervisor_authorized=True, acknowledge_unconfined_risk=True,
+                        max_runtime_seconds=1, max_output_bytes=1024,
+                    )
+
+
 if __name__ == "__main__":
     unittest.main()
