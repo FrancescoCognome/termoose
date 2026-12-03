@@ -1178,3 +1178,15 @@ La correzione V1-AD:
 La run push #774 [47023128750](https://github.com/FrancescoCognome/termoose/actions/runs/47023128750) sulla head `270d9bc9aca006ae9602e676f174192ddec42cb4` ha superato validator e router regression, ma la suite TAB è fallita su un test CLI storico che si aspettava ancora che `execute` invocasse il dispatcher Goose. Il nuovo comportamento corretto è il rifiuto prima di policy e Git; il test obsoleto è stato rimosso e sostituito da `test_execute_rejects_before_policy_or_repository_access_even_with_flags`.
 
 Commit della correzione test: `5e8ec7a8c1dc664ca3eb0c851dc6d27be0bec55d`. Al momento di questo aggiornamento non è ancora disponibile una run CI verificata sulla nuova head. Il fallimento #774 non viene nascosto né attribuito alla nuova revisione.
+
+
+### V1-AD hardening — CI success sulla head verificata (3 dicembre 2026)
+
+La GitHub Actions run [#779](https://github.com/FrancescoCognome/termoose/actions/runs/47023364347) è **completed / success** sulla head esatta `750e10893966b3b020c15a6fd7a56291f7174b2d`.
+
+- Repository validator: 222 file tracciati, 66 Python, 8 shell.
+- Router regression: 102/102.
+- TAB coordination: 156/156.
+- I test aggiunti verificano il kill switch statico, il blocco prima di policy/Git/subprocess, la separazione tra autorizzazione one-shot e LocalPolicy, e il percorso sintetico solo con gate simulato aperto e Goose mockato.
+
+Questa run valida il codice e i test sulla SHA indicata. Il successivo commit che registra questo risultato nel readiness document è documentale e non viene attribuito retroattivamente alla run #779. Nessun test locale o Termux, invocazione Goose, task remoto o deployment è stato eseguito.
