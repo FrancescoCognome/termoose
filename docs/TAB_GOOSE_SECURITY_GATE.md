@@ -225,3 +225,11 @@ La suite `tests/coordination` è stata eseguita nel clone separato della branch 
 
 La suite verifica anche il vincolo del binario al vero `$PREFIX/bin`. Non è stata invocata la CLI Goose installata e non è stato eseguito alcun task. Questa verifica non è un test avversariale runtime, non prova isolamento filesystem/processi/rete e non chiude il gate. `GOOSE_EXECUTION_GATE_PASSED = False` resta invariato.
 
+
+
+## Directory permissions lungo il percorso della configurazione Goose (4 dicembre 2026)
+
+La review ha rilevato che i controlli anti-symlink verificavano tipo e proprietario di `$HOME`, `$HOME/.config` e `$HOME/.config/goose`, ma non impedivano la scrittura da gruppo/altri sulle directory. Un processo con quei permessi avrebbe potuto sostituire un componente del percorso o il file di configurazione dopo il controllo iniziale. Il preflight ora rifiuta directory di questi tre livelli scrivibili da gruppo o altri; i test sintetici coprono ciascun livello e verificano il rifiuto prima dei probe CLI.
+
+Questa modifica riduce il rischio di sostituzione tramite directory condivise, ma non elimina ogni race TOCTOU e non crea un confine contro processi con lo stesso UID. Il kill switch resta chiuso; nessun Goose installato viene invocato.
+
