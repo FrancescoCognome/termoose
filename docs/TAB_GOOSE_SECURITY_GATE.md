@@ -14,6 +14,31 @@ Prompt, cwd, branch Git, LocalPolicy, approval modes Goose, directory dedicata e
 
 **Non risulta acquisita un'accettazione informata e separata di questo rischio per l'esecuzione automatica TAB.** La precedente nota V1-AD che descriveva il rischio come già accettato è superseduta: la presenza di una proposta nel branch o di un grant configurabile non prova il consenso del supervisore.
 
+## Inventario degli asset potenzialmente esposti (evidenze storiche al 3 dicembre 2026)
+
+Questa sezione rende concreto il rischio same-UID usando soltanto percorsi, metadati e inventari già documentati. **Non sono stati letti i contenuti di configurazioni, sessioni, log o segreti** e non si assume che i dati siano rimasti invariati dopo la data di osservazione.
+
+| Asset / evidenza | Stato documentato | Implicazione se Goose gira con lo stesso UID |
+|---|---|---|
+| Configurazione Goose predefinita: `$HOME/.config/goose/config.yaml` | Percorso riportato da `goose info` il 28 novembre | Potenzialmente leggibile dal processo; può contenere impostazioni/provider non destinati ai task remoti. |
+| Profilo Kai: `$HOME/goose-xdg/goose/config.yaml` e `custom_providers/kai_router.json` | Percorsi e file inventariati il 28 novembre; il wrapper `kai` imposta `XDG_CONFIG_HOME=$HOME/goose-xdg` | Configurazione e provider sono nello stesso spazio utente; non sono un confine di sicurezza. |
+| `$HOME/goose-xdg/goose/secrets.yaml` | Presenza e dimensione (154 byte) osservate il 28 novembre; contenuto non letto | Asset sensibile potenzialmente accessibile allo stesso UID. Non leggerlo, copiarlo, stamparlo o inserirlo nel repository per completare il gate. |
+| Sessioni e log Goose | Directory `$HOME/.local/share/goose/sessions` e `$HOME/.local/state/goose/logs` riportate da `goose info` il 28 novembre | Possono contenere cronologia, prompt, output o dati operativi; il loro contenuto non è stato ispezionato. |
+| Estensioni Goose | Inventario read-only del 28 novembre: `developer enabled=true`, `autovisualiser enabled=true` | L'estensione `developer` rende particolarmente rilevante il rischio di accesso tramite strumenti. L'inventario è storico: lo stato attuale non è stato ricontrollato e non va dato per scontato. |
+| Checkout Termoose, home Termux e policy locale | Checkout sotto `$HOME/termoose`; LocalPolicy in `~/.config/termoose/tab-policy.json` (mode 600, directory 700, evidenza locale precedente) | I permessi Unix 600/700 limitano altri UID, non un processo ostile che opera con lo stesso UID proprietario. |
+| Workspace e stato TAB | Workspace sotto `$HOME/termoose/.git/tab-workspaces/`; stato e report sotto `$HOME/termoose/.git/tab-state/` e `tab-reports/` | I percorsi dedicati organizzano i dati ma non impediscono a un processo dello stesso UID di tentare accessi fuori workspace. |
+
+### Cosa è accertato e cosa no
+
+- È accertata la co-localizzazione storica, sotto la stessa home Termux, di checkout, policy, profili Goose e percorsi per sessioni/log.
+- È accertata la presenza storica del file `secrets.yaml`, ma **non** il tipo o il valore dei segreti contenuti.
+- È accertato che `developer` risultava abilitata il 28 novembre; non è accertato che l'inventario sia ancora identico oggi.
+- Non è stato dimostrato che Goose possa leggere ogni singolo file: permessi specifici, processi e stato runtime andrebbero verificati con prove controllate. Il punto del gate è che non esiste un confine OS documentato che garantisca la negazione di tali accessi.
+- Non è stata dimostrata né testata una capacità di accesso di Goose a rish/Shevery o ad altri servizi Android; non va presunta.
+- Nessun contenuto sensibile è stato acquisito per questa analisi e nessun controllo runtime è stato eseguito.
+
+**Valutazione:** il rischio residuo non è astratto: almeno configurazioni Goose, un file di segreti, sessioni/log e la policy locale si trovano in percorsi associati allo stesso account Termux. Le modalità di accesso effettive non sono state testate, ma i permessi di file e directory non costituiscono isolamento contro un processo con lo stesso UID. L'eventuale accettazione del rischio deve quindi essere consapevole di questi asset concreti, non formulata come accettazione di una sandbox.
+
 ## Condizioni per chiudere il gate
 
 Prima di qualsiasi invocazione TAB → Goose devono essere documentate e verificate tutte le condizioni applicabili:
