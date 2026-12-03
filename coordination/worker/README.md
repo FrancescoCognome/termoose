@@ -56,3 +56,8 @@ Esempio di verifica locale:
 ### Limite del listing dell'albero Git
 
 Il builder della workspace legge ora l'output di `git ls-tree` in streaming e applica il limite di metadati durante la lettura, anziché catturare l'intero output e controllarlo soltanto dopo. In caso di overflow, timeout o errore di lettura termina best-effort l'intera sessione del processo Git. Questo limita la memoria usata per un albero remoto eccessivamente grande; non costituisce isolamento OS.
+
+
+### Cleanup dei discendenti nel listing inbox
+
+Il reader bounded dell'albero inbox avvia Git in una nuova sessione e, in caso di timeout, overflow o errore di lettura, termina il process group anche se il processo Git padre è già uscito lasciando stdout aperto. La terminazione resta best-effort e non è isolamento OS.

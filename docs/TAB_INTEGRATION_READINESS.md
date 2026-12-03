@@ -1377,3 +1377,10 @@ La PR #100 è stacked su PR #99. Il kill switch Goose resta chiuso; nessun Goose
 - La nuova regressione usa un fake Git temporaneo, supera il limite di output e verifica che il discendente che eredita stdout non sopravviva per scrivere il marker.
 - PR #100 resta open/draft/non-merged, stacked su PR #99. Nessun remote task, Goose o runtime device è stato coinvolto; il kill switch resta chiuso.
 
+
+
+## Addendum — cleanup discendenti nel listing inbox Git (3 dicembre 2026)
+
+La review ha trovato che il reader bounded dell'inbox in `GitTransport._git_bytes_bounded()` terminava soltanto il processo padre quando `poll()` lo indicava ancora attivo. Un wrapper Git che uscisse lasciando un discendente con stdout ereditato poteva quindi superare il timeout senza che il discendente fosse terminato.
+
+PR #101 avvia il comando Git in una sessione dedicata e, per ogni lettura incompleta, termina il process group anche se il padre è già terminato. Il test sintetico riproduce il caso con un fake Git e un marker differito. La correzione non cambia il protocollo inbox né abilita l'esecuzione Goose.

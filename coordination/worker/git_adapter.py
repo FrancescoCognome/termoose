@@ -7,6 +7,7 @@ import fnmatch
 import os
 import re
 import selectors
+import signal
 import subprocess
 import time
 from dataclasses import dataclass
@@ -176,7 +177,7 @@ class GitTransport:
         return result.stdout
 
     def _git_bytes_bounded(self, *args: str, max_output_bytes: int) -> bytes:
-        """Read a bounded Git stdout stream and stop the process on overflow."""
+        """Read bounded Git stdout and terminate the whole process session on failure."""
         if type(max_output_bytes) is not int or max_output_bytes < 1:
             raise GitAdapterError("Git output limit must be a positive integer")
         env = _controlled_env()
@@ -186,13 +187,14 @@ class GitTransport:
                 ["git", "-c", "core.hooksPath=/dev/null", "-c", "protocol.ext.allow=never",
                  "-C", str(self.repo), *args],
                 stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-                env=env, close_fds=True, shell=False,
+                env=env, close_fds=True, shell=False, start_new_session=True,
             )
         except OSError as exc:
             raise GitAdapterError("bounded Git listing could not be started") from exc
 
         output = bytearray()
         selector = selectors.DefaultSelector()
+        completed = False
         try:
             assert process.stdout is not None
             selector.register(process.stdout, selectors.EVENT_READ)
@@ -218,19 +220,35 @@ class GitTransport:
             if remaining <= 0:
                 raise GitAdapterError("bounded Git listing timed out")
             return_code = process.wait(timeout=remaining)
+            completed = True
         except (OSError, subprocess.TimeoutExpired) as exc:
             raise GitAdapterError("bounded Git listing unavailable or timed out") from exc
         finally:
             selector.close()
-            if process.poll() is None:
+            # A Git wrapper/helper may exit while a descendant still holds
+            # stdout open. Incomplete reads always terminate the whole session.
+            if not completed:
                 try:
-                    process.kill()
-                except OSError:
-                    pass
-            try:
-                process.wait(timeout=2)
-            except subprocess.TimeoutExpired:
-                pass
+                    os.killpg(process.pid, signal.SIGKILL)
+                except (ProcessLookupError, PermissionError, OSError):
+                    try:
+                        process.kill()
+                    except OSError:
+                        pass
+                try:
+                    process.wait(timeout=2)
+                except subprocess.TimeoutExpired:
+                    try:
+                        os.killpg(process.pid, signal.SIGKILL)
+                    except (ProcessLookupError, PermissionError, OSError):
+                        try:
+                            process.kill()
+                        except OSError:
+                            pass
+                    try:
+                        process.wait(timeout=2)
+                    except subprocess.TimeoutExpired as exc:
+                        raise GitAdapterError("bounded Git process group could not be reaped") from exc
             if process.stdout is not None:
                 process.stdout.close()
         if return_code != 0:
