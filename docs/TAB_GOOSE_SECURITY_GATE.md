@@ -144,3 +144,22 @@ Una review successiva ha individuato un caso limite: il processo CLI padre può 
 La correzione termina il process group/sessione per ogni preflight incompleto, anche quando il processo padre risulta già terminato. Un test sintetico avvia un discendente che mantiene aperta la pipe e tenta di scrivere un marker dopo il timeout; il marker deve restare assente. Il test non invoca Goose installato.
 
 La terminazione del process group resta best-effort e non equivale a isolamento kernel; il gate Goose resta chiuso.
+
+
+## Dry-run CLI del kill switch in clone separato — 3 dicembre 2026
+
+Il supervisore ha eseguito il probe in `~/termoose-probe-descendant-20261203`, branch `fix/goose-probe-descendant-cleanup-20261203`, HEAD `03d889942fe3b2ed9832c6393ae7b27d28fa79de`. La verifica statica ha trovato `GOOSE_EXECUTION_GATE_PASSED = False`.
+
+La CLI è stata invocata con l'ID fittizio `TAB-20990101-999` e ha restituito:
+
+```text
+TAB ERROR: TAB Goose security gate is not passed; Goose invocation is hard-disabled
+Codice di uscita: 2
+PASS: gate chiuso; nessun task, accesso Git o processo Goose avviato.
+```
+
+**Esito: PASS.** Il controllo ha confermato il rifiuto fail-closed prima del caricamento della LocalPolicy, dell'accesso al repository/inbox, del preflight e della creazione di subprocess. Il task storico è stato usato soltanto come valore di riferimento CLI; non è stato letto né eseguito. L'ID passato a `execute` era fittizio. Nessun remote è stato contattato e Goose non è stato avviato.
+
+Questo è un probe del percorso negativo del kill switch, eseguito in un clone separato. Non è la prova sintetica Goose, non verifica l'isolamento filesystem/processi/rete, non chiude il gate e non costituisce autorizzazione one-shot. Il task `TAB-20261203-001` resta claimed e non eseguito; non ricrearlo, non riprepararlo e non ritentare execute.
+
+`GOOSE_EXECUTION_GATE_PASSED = False` resta invariato. TAB resta Git-only.
