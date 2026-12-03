@@ -158,7 +158,7 @@ class GooseExecutorTests(unittest.TestCase):
             (home / ".config").symlink_to(root / "missing-config", target_is_directory=True)
             binary = root / "prefix" / "bin" / "goose"
             binary.parent.mkdir(parents=True)
-            binary.write_text("#!/bin/sh\\nexit 0\\n", encoding="utf-8")
+            binary.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
             binary.chmod(0o700)
             with (
                 patch("coordination.worker.goose_executor.GOOSE_EXECUTION_GATE_PASSED", True),
