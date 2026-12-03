@@ -174,3 +174,14 @@ Il path attuale `$PREFIX/bin/goose` è anche dichiarato dal pacchetto Termux `go
 Non è conservato un hash dell'asset scaricato e non è stata effettuata una verifica crittografica del file corrente contro il rilascio: la chain of custody resta incompleta. Le fonti pubbliche classificano l'asset come non ufficiale e riportano che il suo autore aveva smesso di seguire il progetto all'inizio del 2026 ([Termux #25820](https://github.com/termux/termux-packages/issues/25820)); upstream non aveva previsto un target Android ufficiale nella pipeline release al 14 maggio 2026 ([Goose #6592](https://github.com/aaif-goose/goose/issues/6592)).
 
 **Conseguenza:** non invocare il binario attuale per il test sintetico né per task TAB. Non aggiornare, reinstallare o sostituire il pacchetto/file: il path è condiviso con Pressly Goose e un upgrade potrebbe sovrascriverlo. Il kill switch resta chiuso. La verifica non ha eseguito comandi sul dispositivo e non ha modificato il runtime.
+
+
+### Verifica SHA-256 dell'archivio conservato — esito riferito dall'utente (3 dicembre 2026)
+
+L'utente ha eseguito un confronto read-only tra SHA-256 del binario corrente `$PREFIX/bin/goose` e SHA-256 del membro `goose` estratto in streaming dall'archivio locale originale `~/goose-termux.tar.bz2`. **I due digest coincidono.**
+
+Questo chiude la discrepanza di provenienza a livello di identità dei byte rispetto all'archivio conservato: il binario installato è identico al payload Goose contenuto in quell'archivio. Non prova però che l'archivio o la release community siano firmati/autentici, sicuri, aggiornati o mantenuti; non è una verifica contro un hash pubblicato o una firma upstream.
+
+La provenienza non è più classificata come ignota: è confermata rispetto all'archivio locale storico, che la cronologia collega al rilascio community non ufficiale di shawn111. Restano valide le cautele sul binario non ufficiale e datato e sulla collisione di path con il pacchetto Pressly. Nessuna invocazione Goose, modifica o installazione è stata eseguita durante il confronto.
+
+**Il risultato non apre il gate TAB.** I test avversariali runtime su HOME/config e rete e la prova sintetica indipendente restano incompleti; non usare il task storico e non eseguire Goose prima del completamento dei gate e dell'autorizzazione one-shot prevista.
