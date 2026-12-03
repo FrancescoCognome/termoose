@@ -123,6 +123,29 @@ class GooseExecutorTests(unittest.TestCase):
                 )
         transport.fetch_tasks.assert_not_called()
 
+    def test_preflight_rejects_symlink_home_before_probing(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            real_home = root / "real-home"
+            real_home.mkdir()
+            home_link = root / "home-link"
+            home_link.symlink_to(real_home, target_is_directory=True)
+            with (
+                patch("coordination.worker.goose_executor.GOOSE_EXECUTION_GATE_PASSED", True),
+                patch.dict(os.environ, {"HOME": str(home_link)}),
+                patch("coordination.worker.goose_executor.android_user_id", return_value=0),
+                patch("coordination.worker.goose_executor._probe") as probe,
+            ):
+                with self.assertRaisesRegex(GooseExecutionError, "real directory"):
+                    preflight_goose(
+                        goose_bin=root / "prefix" / "bin" / "goose",
+                        expected_android_user_id=0,
+                        uid=10123,
+                        supervisor_authorized=True,
+                        acknowledge_unconfined_risk=True,
+                    )
+            probe.assert_not_called()
+
     def test_primary_profile_preflight_is_only_reachable_after_gate_and_authorization(self):
         with tempfile.TemporaryDirectory() as temporary:
             home = Path(temporary) / "home"
