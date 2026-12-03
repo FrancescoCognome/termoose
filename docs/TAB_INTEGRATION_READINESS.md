@@ -1153,3 +1153,21 @@ La PR #93 V1-AD:
 - mantiene la pubblicazione separata tramite `--publish` e `allow_publication: true`, limitata a branch e draft PR.
 
 La PR #93 è draft, stacked su #91 e non mergeata. Il branch è allineato alla base (26 commit ahead, 0 behind al controllo corrente). Non è stata rilevata una GitHub Actions run sulla head finale; CI e test locali restano da verificare. Nessuna invocazione Goose reale, task remoto o modifica runtime Termux è stata effettuata.
+
+
+---
+
+## Correzione V1-AD — gate Goose e autorizzazione separata (3 dicembre 2026)
+
+La precedente sezione del 2 dicembre che descriveva come già accettato il rischio same-UID è superseduta. La proposta di usare il profilo Termux principale non equivaleva a una chiusura del gate né a un'autorizzazione one-shot del supervisore.
+
+La head precedente della PR #93, `85aa4f71be2f27aefbff77f51381edef9b0b8e00`, aveva CI run [#749](https://github.com/FrancescoCognome/termoose/actions/runs/47002498596) completed/success. Quella CI precede la correzione di sicurezza descritta qui e non valida le modifiche successive.
+
+La correzione V1-AD:
+- ripristina `GOOSE_EXECUTION_GATE_PASSED = False` come kill switch statico;
+- blocca CLI, API e preflight prima di policy load, accesso Git, claim o subprocess;
+- richiede in futuro, oltre al gate, due flag one-shot distinti per autorizzazione del supervisore e presa d'atto del rischio same-UID;
+- rimuove la lettura/iniezione del token router condiviso `KAI_ROUTER_KEY` / `auth.env`;
+- mantiene separati il grant LocalPolicy e l'eventuale grant di pubblicazione.
+
+**Stato:** codice corretto in branch PR #93; CI sulla nuova head da verificare. Gate aperto; nessuna autorizzazione Goose, lettura di credenziali, invocazione, task remoto o modifica Termux/Android. Il successo CI #749 non va attribuito alla nuova head.
