@@ -17,6 +17,7 @@ from .goose_executor import (
 from .lifecycle import (OrchestrationError, check_prepared_task,
                         load_prepared_task, plan_pending_tasks, prepare_task)
 from .policy import LocalPolicy
+from .orchestrator import PlanningError
 from .publisher import PublicationError, publish_prepared_task
 
 
@@ -111,18 +112,19 @@ def execute_task_once(
                 or not isinstance(task_commit, str) or not re.fullmatch(r"[0-9a-f]{40,64}", task_commit)):
             raise TaskExecutionError("intake did not return trusted task provenance")
 
-        prepared = load_prepared_task(
+        prepared_receipt = load_prepared_task(
             transport, policy=policy, task_id=task_id, task_ref=task_ref,
         )
-        if prepared is None:
-            prepared = prepare_task(
+        if prepared_receipt is None:
+            prepared_receipt = prepare_task(
                 transport, policy=policy, task_id=task_id, task_ref=task_ref,
                 expected_task_sha256=task_sha256,
                 expected_task_commit=task_commit,
             )
-        if (prepared.claim.task_sha256 != task_sha256
-                or prepared.claim.task_commit != task_commit):
+        if (prepared_receipt.claim.task_sha256 != task_sha256
+                or prepared_receipt.claim.task_commit != task_commit):
             raise TaskExecutionError("prepared claim does not match intake evidence; manual recovery required")
+        prepared = prepared_receipt.to_dict()
 
         matches = [
             item for item in transport.fetch_tasks(task_ref)
@@ -135,10 +137,14 @@ def execute_task_once(
     except (OrchestrationError, PlanningError) as exc:
         raise TaskExecutionError("TAB intake/preparation failed closed") from exc
 
-    workspace_path = prepared.workspace.path
+    result: dict[str, Any] = {
+        "task_id": task_id, "status": "executing", "intake": intake,
+        "prepared": prepared, "execution": "not-performed",
+        "goose": "not-invoked", "publication": "not-authorized",
+    }
+    workspace_path = prepared["workspace"].get("path")
     if not isinstance(workspace_path, str):
         raise TaskExecutionError("prepared workspace path is missing")
-
 
     try:
         receipt = execute_goose(
