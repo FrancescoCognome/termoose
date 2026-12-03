@@ -3,10 +3,13 @@ from __future__ import annotations
 import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
+import time
 import unittest
+from unittest.mock import patch
 
-from coordination.worker.workspace import WorkspaceError, create_workspace, inspect_workspace_changes, _safe_member_path
+from coordination.worker.workspace import (WorkspaceError, create_workspace, inspect_workspace_changes,\n                                           _git_bytes_bounded, _safe_member_path)
 
 
 def run(*args, cwd):
@@ -31,6 +34,32 @@ class WorkspaceTests(unittest.TestCase):
 
     def tearDown(self):
         self.tmp.cleanup()
+
+    def test_git_tree_listing_is_bounded_and_kills_descendants_on_overflow(self):
+        fake_bin = self.root / "fake-bin"
+        fake_bin.mkdir()
+        marker = self.root / "git-descendant-survived"
+        child_code = (
+            "import pathlib,sys,time; time.sleep(0.5); "
+            "pathlib.Path(sys.argv[1]).write_text('survived')"
+        )
+        fake_git = fake_bin / "git"
+        fake_git.write_text(
+            f"#!{sys.executable}\\n"
+            "import subprocess,sys\\n"
+            f"subprocess.Popen([sys.executable, '-c', {child_code!r}, {str(marker)!r}])\\n"
+            "sys.stdout.buffer.write(b'x' * 2048)\\n"
+            "sys.stdout.flush()\\n",
+            encoding="utf-8",
+        )
+        fake_git.chmod(0o700)
+        with patch.dict(os.environ, {"PATH": str(fake_bin), "HOME": str(self.root)}):
+            with self.assertRaisesRegex(WorkspaceError, "metadata bound"):
+                _git_bytes_bounded(
+                    self.repo, "ls-tree", timeout=5, max_output_bytes=1024,
+                )
+        time.sleep(0.8)
+        self.assertFalse(marker.exists(), "Git descendant survived bounded listing termination")
 
     def test_creates_private_plain_snapshot_without_git_metadata(self):
         (self.repo / "docs" / "guide.md").write_text("uncommitted data\n", encoding="utf-8")

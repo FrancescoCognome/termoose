@@ -12,7 +12,9 @@ import json
 import os
 from pathlib import Path, PurePosixPath
 import re
+import selectors
 import shutil
+import signal
 import stat
 import subprocess
 import tempfile
@@ -95,6 +97,88 @@ def _git_bytes(repo: Path, *args: str, timeout: int) -> bytes:
     if result.returncode:
         raise WorkspaceError("local Git tree listing failed")
     return result.stdout
+
+
+def _git_bytes_bounded(
+    repo: Path, *args: str, timeout: int, max_output_bytes: int
+) -> bytes:
+    """Capture a bounded Git stdout stream and terminate its process group on failure."""
+    if type(timeout) is not int or timeout < 1:
+        raise WorkspaceError("Git tree listing timeout must be a positive integer")
+    if type(max_output_bytes) is not int or max_output_bytes < 1:
+        raise WorkspaceError("Git tree listing output limit must be a positive integer")
+    try:
+        process = subprocess.Popen(
+            ["git", "-c", "core.hooksPath=" + os.devnull,
+             "-c", "protocol.ext.allow=never", "-C", str(repo), *args],
+            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+            env=_environment(), close_fds=True, shell=False, start_new_session=True,
+        )
+    except OSError as exc:
+        raise WorkspaceError("bounded Git tree listing could not be started") from exc
+
+    output = bytearray()
+    selector = selectors.DefaultSelector()
+    completed = False
+    try:
+        assert process.stdout is not None
+        selector.register(process.stdout, selectors.EVENT_READ)
+        deadline = time.monotonic() + timeout
+        while selector.get_map():
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise WorkspaceError("Git tree listing timed out")
+            for key, _ in selector.select(min(0.2, remaining)):
+                chunk = os.read(
+                    key.fileobj.fileno(),
+                    min(65536, max_output_bytes + 1 - len(output)),
+                )
+                if not chunk:
+                    selector.unregister(key.fileobj)
+                    continue
+                output.extend(chunk)
+                if len(output) > max_output_bytes:
+                    raise WorkspaceError("Git tree listing exceeds the configured metadata bound")
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise WorkspaceError("Git tree listing timed out")
+        try:
+            return_code = process.wait(timeout=remaining)
+        except subprocess.TimeoutExpired as exc:
+            raise WorkspaceError("Git tree listing timed out") from exc
+        completed = True
+    except OSError as exc:
+        raise WorkspaceError("bounded Git tree listing failed while reading output") from exc
+    finally:
+        selector.close()
+        if not completed:
+            try:
+                os.killpg(process.pid, signal.SIGKILL)
+            except (ProcessLookupError, PermissionError, OSError):
+                try:
+                    process.kill()
+                except OSError:
+                    pass
+            try:
+                process.wait(timeout=2)
+            except subprocess.TimeoutExpired:
+                try:
+                    os.killpg(process.pid, signal.SIGKILL)
+                except (ProcessLookupError, PermissionError, OSError):
+                    try:
+                        process.kill()
+                    except OSError:
+                        pass
+                try:
+                    process.wait(timeout=2)
+                except subprocess.TimeoutExpired as exc:
+                    raise WorkspaceError("Git tree listing process could not be reaped") from exc
+        if process.stdout is not None:
+            process.stdout.close()
+
+    if return_code != 0:
+        raise WorkspaceError("bounded Git tree listing failed")
+    return bytes(output)
 
 
 def _private_directory(path: Path, *, create: bool) -> None:
@@ -226,9 +310,10 @@ def create_workspace(
     if ancestry.returncode:
         raise WorkspaceError("source commit is not descended from the expected base")
 
-    raw_tree = _git_bytes(repo, "ls-tree", "-rz", "-r", "--full-tree", source_commit, timeout=timeout)
-    if len(raw_tree) > max_files * 4200:
-        raise WorkspaceError("Git tree listing exceeds the configured metadata bound")
+    raw_tree = _git_bytes_bounded(
+        repo, "ls-tree", "-rz", "-r", "--full-tree", source_commit,
+        timeout=timeout, max_output_bytes=max_files * 4200,
+    )
     records = raw_tree.split(bytes([0]))
     if records and records[-1] == b"":
         records.pop()
