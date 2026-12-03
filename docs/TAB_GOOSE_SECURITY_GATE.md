@@ -35,7 +35,7 @@ Questa sezione rende concreto il rischio same-UID usando soltanto percorsi, meta
 - È accertato che `developer` risultava abilitata il 28 novembre; non è accertato che l'inventario sia ancora identico oggi.
 - Non è stato dimostrato che Goose possa leggere ogni singolo file: permessi specifici, processi e stato runtime andrebbero verificati con prove controllate. Il punto del gate è che non esiste un confine OS documentato che garantisca la negazione di tali accessi.
 - Non è stata dimostrata né testata una capacità di accesso di Goose a rish/Shevery o ad altri servizi Android; non va presunta.
-- Nessun contenuto sensibile è stato acquisito per questa analisi e nessun controllo runtime è stato eseguito.
+- Nessun contenuto sensibile è stato acquisito per questa analisi e nessun test runtime di accesso agli asset, isolamento filesystem/processi o rete è stato eseguito. Il successivo probe CLI del 3 dicembre, registrato sotto, ha verificato soltanto il rifiuto fail-closed del kill switch e non ha eseguito Goose.
 
 **Valutazione:** il rischio residuo non è astratto: almeno configurazioni Goose, un file di segreti, sessioni/log e la policy locale si trovano in percorsi associati allo stesso account Termux. Le modalità di accesso effettive non sono state testate, ma i permessi di file e directory non costituiscono isolamento contro un processo con lo stesso UID. L'eventuale accettazione del rischio deve quindi essere consapevole di questi asset concreti, non formulata come accettazione di una sandbox.
 
