@@ -92,31 +92,6 @@ class OrchestratorCliClaimGateTests(unittest.TestCase):
         self.assertEqual(expected["publication"], "not-authorized")
 
 
-    def test_execute_command_dispatches_with_explicit_goose_binary(self):
-        task_id = "TAB-20261202-001"
-        policy_value = object()
-        transport = SimpleNamespace()
-        expected = {"task_id": task_id, "status": "execution-checked", "goose": "invoked"}
-        output = StringIO()
-        with (
-            patch("coordination.worker.orchestrator_cli.load_local_policy", return_value=policy_value),
-            patch("coordination.worker.orchestrator_cli.GitTransport", return_value=transport),
-            patch("coordination.worker.orchestrator_cli.execute_task_once", return_value=expected) as execute,
-            redirect_stdout(output),
-        ):
-            result = main([
-                "--repo", "/unused/repo", "--policy", "/unused/policy.json",
-                "execute", task_id, "--goose-bin", "/termux/usr/bin/goose",
-            ])
-        self.assertEqual(result, 0)
-        execute.assert_called_once_with(
-            transport, policy=policy_value, policy_path=Path("/unused/policy.json"),
-            task_id=task_id, goose_bin=Path("/termux/usr/bin/goose"),
-            task_ref="main", publish=False,
-        )
-        self.assertEqual(json.loads(output.getvalue()), expected)
-
-
 
 class OrchestratorCliGooseGateTests(unittest.TestCase):
     def test_execute_rejects_before_policy_or_repository_access_even_with_flags(self):
