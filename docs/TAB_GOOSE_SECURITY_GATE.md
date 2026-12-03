@@ -12,7 +12,7 @@ Nel profilo Termux principale Goose opera con i permessi del processo e dello st
 
 Prompt, cwd, branch Git, LocalPolicy, approval modes Goose, directory dedicata e PRoot non sono una sandbox. Timeout, limiti output e terminazione process-group best-effort sono controlli applicativi, non confinamento kernel.
 
-**Non risulta acquisita un'accettazione informata e separata di questo rischio per l'esecuzione automatica TAB.** La precedente nota V1-AD che descriveva il rischio come già accettato è superseduta: la presenza di una proposta nel branch o di un grant configurabile non prova il consenso del supervisore.
+**Accettazione informata ricevuta il 3 dicembre 2026:** il supervisore accetta esplicitamente il rischio same-UID, in assenza di sandbox, limitatamente a un eventuale **test sintetico controllato** di TAB. L'accettazione tiene conto degli asset potenzialmente esposti descritti sotto. **Non** autorizza task reali, uso automatico continuativo, apertura del kill switch, esecuzione Goose, chiusura del gate, accesso a segreti o modifiche/deployment sul dispositivo. Prima del test restano necessari il completamento delle verifiche e dei test avversariali previsti, un dry-run senza task code e una distinta autorizzazione one-shot del supervisore. La precedente nota V1-AD che descriveva il rischio come già accettato è superseduta; questa è la prima accettazione esplicita e circoscritta registrata.
 
 ## Inventario degli asset potenzialmente esposti (evidenze storiche al 3 dicembre 2026)
 
@@ -67,6 +67,15 @@ Prima di qualsiasi invocazione TAB → Goose devono essere documentate e verific
 7. **Autorizzazione separata:** dopo la chiusura documentata del gate, richiedere un'autorizzazione one-shot del supervisore distinta dalla LocalPolicy. L'autorizzazione alla pubblicazione resta separata.
 8. **Deployment:** qualunque modifica a Termux/Android, configurazione Goose, servizi o policy locali richiede un'autorizzazione di deployment separata, backup e rollback.
 
+## TODO — hardening dopo l'automazione dello sviluppo
+
+- [ ] **Post-automazione:** valutare e implementare un confine di sicurezza più forte per l'executor Goose, con isolamento effettivo di filesystem, processi e rete rispetto alla home/profilo personale Termux.
+- [ ] Confrontare le opzioni tecniche praticabili nell'ambiente Termux/Android e documentare limiti, compatibilità e costi operativi prima di scegliere un'implementazione.
+- [ ] Aggiungere test avversariali e verifiche ripetibili per dimostrare che configurazioni, segreti, sessioni, log, policy e servizi non autorizzati non siano raggiungibili dal task.
+- [ ] Mantenere il requisito di autorizzazione one-shot e la separazione tra esecuzione, pubblicazione e deployment.
+
+**Priorità deliberata:** questo hardening è rinviato fino a quando il flusso di sviluppo TAB non sarà automatizzato. Il rinvio è una scelta di sequenziamento, non una dichiarazione che l'attuale esecuzione sia isolata o sicura. Fino a nuova decisione, l'uso same-UID resta accettato soltanto per l'eventuale test sintetico controllato sopra descritto; non per task reali.
+
 ## Enforcement nel codice
 
 - `GOOSE_EXECUTION_GATE_PASSED = False` è un kill switch statico nel modulo executor.
@@ -84,7 +93,7 @@ Il valore statico del gate può cambiare soltanto in una modifica successiva, do
 - [x] Il codice TAB è stato modificato per rifiutare l'esecuzione prima di ogni accesso remoto quando il gate è chiuso.
 - [x] L'executor non legge né inietta più il token router condiviso.
 - [x] Versione e percorso CLI verificati read-only; inventario nomi/flag estensioni già acquisito il 28 novembre 2026 (autovisualiser e developer entrambe abilitate). Versione 1.6.0 e help riconfermati il 3 dicembre; l'inventario estensioni resta datato e non prova modifiche successive.
-- [ ] Confine OS dimostrato oppure accettazione informata del rischio same-UID.
+- [x] Accettazione informata del rischio same-UID ricevuta il 3 dicembre 2026, limitata a un eventuale test sintetico controllato; nessun confine OS è stato dimostrato.
 - [ ] Test avversariali e prova sintetica indipendente completati.
 - [ ] Gate formalmente chiuso con evidenze.
 - [ ] Autorizzazione one-shot separata del supervisore.
