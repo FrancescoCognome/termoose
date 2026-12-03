@@ -223,7 +223,10 @@ class GitTransport:
         finally:
             selector.close()
             if process.poll() is None:
-                process.kill()
+                try:
+                    process.kill()
+                except OSError:
+                    pass
             try:
                 process.wait(timeout=2)
             except subprocess.TimeoutExpired:
