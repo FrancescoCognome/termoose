@@ -9,7 +9,10 @@ import time
 import unittest
 from unittest.mock import patch
 
-from coordination.worker.workspace import (WorkspaceError, create_workspace, inspect_workspace_changes,\n                                           _git_bytes_bounded, _safe_member_path)
+from coordination.worker.workspace import (
+    WorkspaceError, create_workspace, inspect_workspace_changes,
+    _git_bytes_bounded, _safe_member_path,
+)
 
 
 def run(*args, cwd):
