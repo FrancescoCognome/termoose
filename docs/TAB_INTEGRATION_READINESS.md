@@ -1439,3 +1439,10 @@ L'utente ha eseguito la suite completa `tests/coordination` nel clone isolato `~
 - Nessun Goose installato invocato, nessun task remoto eseguito, nessuna configurazione personale letta/modificata e nessun checkout operativo toccato.
 - Il risultato è un test della suite repository-side su Termux; non abilita l'execution gate. `GOOSE_EXECUTION_GATE_PASSED = False` resta invariato.
 
+
+
+### Review del percorso binario Goose (4 dicembre 2026)
+
+La review ha rilevato che il preflight identificava il prefisso dalla sola directory padre chiamata `bin`, anziché confrontarlo con `$PREFIX/bin`; inoltre `resolve()` eliminava l'evidenza di un symlink sul file eseguibile. Il controllo poteva quindi accettare una CLI alternativa, ad esempio in `$HOME/.local/bin`, se passata esplicitamente come `goose_bin`.
+
+La nuova PR #104 vincola il percorso al `PREFIX` reale dell'ambiente Termux e rifiuta binari symlink o non user-owned. Sono aggiunti due test sintetici per percorso fuori dal prefisso e symlink. Il controllo non autentica il binario community e non apre il gate. PR #104 è stacked su PR #103; CI da verificare.

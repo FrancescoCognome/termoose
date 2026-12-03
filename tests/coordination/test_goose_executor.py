@@ -137,7 +137,7 @@ class GooseExecutorTests(unittest.TestCase):
             home_link.symlink_to(real_home, target_is_directory=True)
             with (
                 patch("coordination.worker.goose_executor.GOOSE_EXECUTION_GATE_PASSED", True),
-                patch.dict(os.environ, {"HOME": str(home_link)}),
+                patch.dict(os.environ, {"HOME": str(home_link), "PREFIX": str(root / "prefix")}),
                 patch("coordination.worker.goose_executor.android_user_id", return_value=0),
                 patch("coordination.worker.goose_executor._probe") as probe,
             ):
@@ -176,7 +176,7 @@ class GooseExecutorTests(unittest.TestCase):
                 binary.chmod(0o700)
                 with (
                     patch("coordination.worker.goose_executor.GOOSE_EXECUTION_GATE_PASSED", True),
-                    patch.dict(os.environ, {"HOME": str(home)}),
+                    patch.dict(os.environ, {"HOME": str(home), "PREFIX": str(root / "prefix")}),
                     patch("coordination.worker.goose_executor.android_user_id", return_value=0),
                     patch("coordination.worker.goose_executor._probe") as probe,
                 ):
@@ -261,6 +261,62 @@ class GooseExecutorTests(unittest.TestCase):
                     acknowledge_unconfined_risk=True,
                 )
             self.assertEqual(result[3], "goose 1.6.0")
+
+    def test_preflight_rejects_binary_outside_configured_termux_prefix(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            home = root / "home"
+            prefix = root / "termux-prefix"
+            rogue_binary = home / ".local" / "bin" / "goose"
+            home.mkdir(mode=0o700)
+            (prefix / "bin").mkdir(parents=True)
+            rogue_binary.parent.mkdir(parents=True)
+            rogue_binary.write_text("#!/bin/sh\\nexit 0\\n", encoding="utf-8")
+            rogue_binary.chmod(0o700)
+            with (
+                patch("coordination.worker.goose_executor.GOOSE_EXECUTION_GATE_PASSED", True),
+                patch.dict(os.environ, {"HOME": str(home), "PREFIX": str(prefix)}),
+                patch("coordination.worker.goose_executor.android_user_id", return_value=0),
+                patch("coordination.worker.goose_executor._probe") as probe,
+            ):
+                with self.assertRaisesRegex(GooseExecutionError, "configured Termux PREFIX/bin"):
+                    preflight_goose(
+                        goose_bin=rogue_binary,
+                        expected_android_user_id=0,
+                        uid=10123,
+                        supervisor_authorized=True,
+                        acknowledge_unconfined_risk=True,
+                    )
+            probe.assert_not_called()
+
+    def test_preflight_rejects_symlinked_binary_inside_termux_prefix(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            home = root / "home"
+            prefix = root / "prefix"
+            binary_dir = prefix / "bin"
+            home.mkdir(mode=0o700)
+            binary_dir.mkdir(parents=True)
+            real_binary = binary_dir / "goose-real"
+            real_binary.write_text("#!/bin/sh\\nexit 0\\n", encoding="utf-8")
+            real_binary.chmod(0o700)
+            binary = binary_dir / "goose"
+            binary.symlink_to(real_binary)
+            with (
+                patch("coordination.worker.goose_executor.GOOSE_EXECUTION_GATE_PASSED", True),
+                patch.dict(os.environ, {"HOME": str(home), "PREFIX": str(prefix)}),
+                patch("coordination.worker.goose_executor.android_user_id", return_value=0),
+                patch("coordination.worker.goose_executor._probe") as probe,
+            ):
+                with self.assertRaisesRegex(GooseExecutionError, "regular, user-owned"):
+                    preflight_goose(
+                        goose_bin=binary,
+                        expected_android_user_id=0,
+                        uid=10123,
+                        supervisor_authorized=True,
+                        acknowledge_unconfined_risk=True,
+                    )
+            probe.assert_not_called()
 
     def test_execution_reuses_prepared_workspace_and_runs_checks_after_synthetic_goose(self):
         with tempfile.TemporaryDirectory() as temporary:
