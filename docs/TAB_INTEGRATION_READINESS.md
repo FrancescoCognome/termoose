@@ -1384,3 +1384,12 @@ La PR #100 è stacked su PR #99. Il kill switch Goose resta chiuso; nessun Goose
 La review ha trovato che il reader bounded dell'inbox in `GitTransport._git_bytes_bounded()` terminava soltanto il processo padre quando `poll()` lo indicava ancora attivo. Un wrapper Git che uscisse lasciando un discendente con stdout ereditato poteva quindi superare il timeout senza che il discendente fosse terminato.
 
 PR #101 avvia il comando Git in una sessione dedicata e, per ogni lettura incompleta, termina il process group anche se il padre è già terminato. Il test sintetico riproduce il caso con un fake Git e un marker differito. La correzione non cambia il protocollo inbox né abilita l'esecuzione Goose.
+
+
+### CI conclusiva PR #101 (3 dicembre 2026)
+
+- Push run [#894](https://github.com/FrancescoCognome/termoose/actions/runs/47221073819) e pull_request run [#895](https://github.com/FrancescoCognome/termoose/actions/runs/47221103470) sono completed/success sulla head codice/test b1abc38ebcb889cd3d37f1cbda929cd85e2a6bd3.
+- Entrambe le run hanno superato repository validator, router regression e TAB worker tests.
+- La regressione sintetica conferma che il processo figlio che eredita stdout viene terminato dopo l'uscita anticipata del processo Git padre.
+- PR #101 resta open/draft/non-merged, stacked su PR #100. Nessun remote task, Goose o runtime device è stato coinvolto.
+
