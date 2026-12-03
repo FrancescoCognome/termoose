@@ -163,3 +163,14 @@ PASS: gate chiuso; nessun task, accesso Git o processo Goose avviato.
 Questo è un probe del percorso negativo del kill switch, eseguito in un clone separato. Non è la prova sintetica Goose, non verifica l'isolamento filesystem/processi/rete, non chiude il gate e non costituisce autorizzazione one-shot. Il task `TAB-20261203-001` resta claimed e non eseguito; non ricrearlo, non riprepararlo e non ritentare execute.
 
 `GOOSE_EXECUTION_GATE_PASSED = False` resta invariato. TAB resta Git-only.
+
+
+## Provenienza storica del binario Goose su Termux — 3 dicembre 2026
+
+La cronologia utente ricostruita in `docs/GOOSE_TERMUX_EXECUTOR_ARCHITECTURE.md` mostra che il binario AI dinamico AArch64 con versione `1.6.0` deriva con elevata plausibilità dall'asset community non ufficiale di shawn111 (`goose-termux-aarch64.tar.bz2`). La stessa cronologia distingue quel file dalla precedente CLI statica `1.56.0` in `~/.local/bin`.
+
+Il path attuale `$PREFIX/bin/goose` è anche dichiarato dal pacchetto Termux `goose` (Pressly, installato `3.29.0-1`). Il mismatch MD5 riportato da `dpkg -V` è coerente con la sostituzione manuale del payload del pacchetto con il binario community. `dpkg -S` identifica il proprietario registrato del path, non l'origine dei byte attuali.
+
+Non è conservato un hash dell'asset scaricato e non è stata effettuata una verifica crittografica del file corrente contro il rilascio: la chain of custody resta incompleta. Le fonti pubbliche classificano l'asset come non ufficiale e riportano che il suo autore aveva smesso di seguire il progetto all'inizio del 2026 ([Termux #25820](https://github.com/termux/termux-packages/issues/25820)); upstream non aveva previsto un target Android ufficiale nella pipeline release al 14 maggio 2026 ([Goose #6592](https://github.com/aaif-goose/goose/issues/6592)).
+
+**Conseguenza:** non invocare il binario attuale per il test sintetico né per task TAB. Non aggiornare, reinstallare o sostituire il pacchetto/file: il path è condiviso con Pressly Goose e un upgrade potrebbe sovrascriverlo. Il kill switch resta chiuso. La verifica non ha eseguito comandi sul dispositivo e non ha modificato il runtime.
