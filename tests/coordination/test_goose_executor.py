@@ -269,7 +269,7 @@ class GooseExecutorTests(unittest.TestCase):
             prefix = root / "prefix"
             binary = prefix / "bin" / "goose"
             binary.parent.mkdir(parents=True)
-            binary.write_text("#!/bin/sh\\nexit 0\\n", encoding="utf-8")
+            binary.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
             binary.chmod(0o700)
             with (
                 patch("coordination.worker.goose_executor.GOOSE_EXECUTION_GATE_PASSED", True),
@@ -311,7 +311,7 @@ class GooseExecutorTests(unittest.TestCase):
             prefix = root / "prefix"
             binary = prefix / "bin" / "goose"
             binary.parent.mkdir(parents=True)
-            binary.write_text("#!/bin/sh\\nprintf '%10000s' ''\\n", encoding="utf-8")
+            binary.write_text("#!/bin/sh\nprintf '%10000s' ''\n", encoding="utf-8")
             binary.chmod(0o700)
             with (
                 patch("coordination.worker.goose_executor.GOOSE_EXECUTION_GATE_PASSED", True),
@@ -337,7 +337,7 @@ class GooseExecutorTests(unittest.TestCase):
             prefix = root / "prefix"
             binary = prefix / "bin" / "goose"
             binary.parent.mkdir(parents=True)
-            binary.write_text("#!/bin/sh\\n/bin/sleep 5\\n", encoding="utf-8")
+            binary.write_text("#!/bin/sh\n/bin/sleep 5\n", encoding="utf-8")
             binary.chmod(0o700)
             with (
                 patch("coordination.worker.goose_executor.GOOSE_EXECUTION_GATE_PASSED", True),
