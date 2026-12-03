@@ -111,4 +111,19 @@ Il valore statico del gate può cambiare soltanto in una modifica successiva, do
 - [ ] Autorizzazione one-shot separata del supervisore.
 - [ ] Autorizzazione separata per eventuale deployment Termux.
 
+
+### Probe CLI del kill switch su Termux (3 dicembre 2026)
+
+Il supervisore ha eseguito nel checkout Termux il comando `orchestrator_cli execute` per il task già preparato `TAB-20261203-001`, senza flag di autorizzazione e senza richiedere l'esecuzione del task. Output osservato:
+
+```text
+TAB ERROR: TAB Goose security gate is not passed; Goose invocation is hard-disabled
+Codice di uscita: 2
+OK: kill switch verificato.
+```
+
+**Esito: [CONFERMATO - TEST]** il CLI ha rifiutato l'operazione con il codice previsto dal probe. Il gate statico è rimasto chiuso; Goose non è stato invocato, il task non è stato eseguito e non è stata effettuata alcuna pubblicazione o modifica runtime. In base all'ordine di enforcement verificato nel codice, il rifiuto avviene prima del caricamento della LocalPolicy, dell'accesso al repository/inbox, del preflight Goose e della creazione di subprocess.
+
+Questo probe verifica esclusivamente il percorso negativo del kill switch. **Non** è il dry-run richiesto per un futuro test sintetico, non verifica l'isolamento OS o la rete, non chiude il gate e non costituisce autorizzazione one-shot. Il task `TAB-20261203-001` resta claimed e non eseguito; non ricrearlo, non riprepararlo e non ritentare `execute`.
+
 **Conclusione:** TAB resta Git-only. Nessun task remoto viene eseguito da Goose, nessun segreto viene letto e nessuna modifica runtime è autorizzata o effettuata.
