@@ -1171,3 +1171,10 @@ La correzione V1-AD:
 - mantiene separati il grant LocalPolicy e l'eventuale grant di pubblicazione.
 
 **Stato:** codice corretto in branch PR #93; CI sulla nuova head da verificare. Gate aperto; nessuna autorizzazione Goose, lettura di credenziali, invocazione, task remoto o modifica Termux/Android. Il successo CI #749 non va attribuito alla nuova head.
+
+
+### V1-AD — correzione test CLI dopo il gate hard-disabled (3 dicembre 2026)
+
+La run push #774 [47023128750](https://github.com/FrancescoCognome/termoose/actions/runs/47023128750) sulla head `270d9bc9aca006ae9602e676f174192ddec42cb4` ha superato validator e router regression, ma la suite TAB è fallita su un test CLI storico che si aspettava ancora che `execute` invocasse il dispatcher Goose. Il nuovo comportamento corretto è il rifiuto prima di policy e Git; il test obsoleto è stato rimosso e sostituito da `test_execute_rejects_before_policy_or_repository_access_even_with_flags`.
+
+Commit della correzione test: `5e8ec7a8c1dc664ca3eb0c851dc6d27be0bec55d`. Al momento di questo aggiornamento non è ancora disponibile una run CI verificata sulla nuova head. Il fallimento #774 non viene nascosto né attribuito alla nuova revisione.
