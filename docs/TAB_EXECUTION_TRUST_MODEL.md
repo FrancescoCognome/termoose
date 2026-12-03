@@ -186,7 +186,7 @@ D-022 resta invariata: Goose è il braccio operativo su Termux e l'esecutore mat
 
 ---
 
-## Decisione superseding — Goose su Termux principale (2 dicembre 2026)
+## Decisione V1-AD — Goose su Termux principale (2 dicembre 2026) [SUPERATO il 3 dicembre 2026]
 
 Le sezioni precedenti che richiedono un confine OS esterno come prerequisito assoluto sono superate per l'early alpha. Termoose non è ancora usato nel quotidiano e si accetta che Goose operi con i permessi del processo Termux principale, senza container, VM, PRoot, profilo Android secondario o runner remoto.
 
