@@ -166,12 +166,12 @@ class GooseExecutorTests(unittest.TestCase):
                     goose_config = config_root / "goose"
                     goose_config.mkdir(mode=0o700)
                     external_config = outside / "config.yaml"
-                    external_config.write_text("provider: synthetic\\n", encoding="utf-8")
+                    external_config.write_text("provider: synthetic\n", encoding="utf-8")
                     (goose_config / "config.yaml").symlink_to(external_config)
 
                 binary = root / "prefix" / "bin" / "goose"
                 binary.parent.mkdir(parents=True)
-                binary.write_text("#!/bin/sh\\nexit 0\\n", encoding="utf-8")
+                binary.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
                 binary.chmod(0o700)
                 with (
                     patch("coordination.worker.goose_executor.GOOSE_EXECUTION_GATE_PASSED", True),
