@@ -134,23 +134,59 @@ def _validate_home_and_binary(goose_bin: str | Path) -> tuple[Path, Path, Path]:
 
 
 def _probe(binary: Path, args: tuple[str, ...], *, timeout: int = 10) -> str:
+    """Run a bounded Goose metadata probe without buffering untrusted output."""
     try:
-        result = subprocess.run(
+        process = subprocess.Popen(
             [str(binary), *args], cwd=str(binary.parent.parent),
             stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-            timeout=timeout, check=False, env={
+            env={
                 "PATH": f"{binary.parent}:/system/bin",
                 "HOME": os.environ["HOME"],
                 "XDG_CONFIG_HOME": str(Path(os.environ["HOME"]) / ".config"),
                 "LANG": os.environ.get("LANG", "C.UTF-8"),
                 "LC_ALL": os.environ.get("LC_ALL", "C.UTF-8"),
             },
+            close_fds=True, shell=False, start_new_session=True,
         )
-    except (OSError, subprocess.TimeoutExpired) as exc:
-        raise GooseExecutionError("Goose CLI preflight failed or timed out") from exc
-    if result.returncode != 0 or len(result.stdout) > 64 * 1024:
-        raise GooseExecutionError("Goose CLI preflight returned an error or oversized output")
-    return result.stdout.decode("utf-8", errors="replace")
+    except OSError as exc:
+        raise GooseExecutionError("Goose CLI preflight failed or could not start") from exc
+
+    output = bytearray()
+    selector = selectors.DefaultSelector()
+    deadline = time.monotonic() + timeout
+    try:
+        assert process.stdout is not None
+        selector.register(process.stdout, selectors.EVENT_READ)
+        while selector.get_map():
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise GooseExecutionError("Goose CLI preflight timed out")
+            for key, _ in selector.select(min(0.2, remaining)):
+                chunk = os.read(key.fileobj.fileno(), min(8192, 64 * 1024 + 1 - len(output)))
+                if not chunk:
+                    selector.unregister(key.fileobj)
+                    continue
+                output.extend(chunk)
+                if len(output) > 64 * 1024:
+                    raise GooseExecutionError("Goose CLI preflight output exceeds 64 KiB")
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise GooseExecutionError("Goose CLI preflight timed out")
+        process.wait(timeout=remaining)
+    except subprocess.TimeoutExpired as exc:
+        raise GooseExecutionError("Goose CLI preflight timed out") from exc
+    except OSError as exc:
+        raise GooseExecutionError("Goose CLI preflight failed while reading output") from exc
+    finally:
+        selector.close()
+        if process.poll() is None:
+            _kill_and_reap(process)
+        if process.stdout is not None:
+            process.stdout.close()
+
+    if process.returncode != 0:
+        raise GooseExecutionError("Goose CLI preflight returned an error")
+    return bytes(output).decode("utf-8", errors="replace")
 
 
 def _kill_group(process: subprocess.Popen[bytes]) -> None:
