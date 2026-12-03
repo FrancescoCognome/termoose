@@ -1350,3 +1350,12 @@ La review repository-side ha individuato una lacuna in `_validate_home_and_binar
 - Il test usa un link temporaneo verso un target inesistente; non legge configurazioni personali e non invoca Goose.
 - `GOOSE_EXECUTION_GATE_PASSED = False` resta invariato. Nessun task TAB, merge, deployment o modifica runtime.
 - CI sulla nuova head da attendere; il risultato non è ancora verificato.
+
+
+### CI conclusiva PR #98–#99 (3 dicembre 2026)
+
+- PR #98, head workflow-filter a2034121b9991a5931d4e145deed23ea9e767282: push run [#881](https://github.com/FrancescoCognome/termoose/actions/runs/47219961789) e pull_request run [#882](https://github.com/FrancescoCognome/termoose/actions/runs/47219971895), entrambi completed/success.
+- PR #99, head codice/test/documentazione a675af2ea9fefb84cd3dcd352718b3413ea61edb: push run [#883](https://github.com/FrancescoCognome/termoose/actions/runs/47219985885) e pull_request run [#884](https://github.com/FrancescoCognome/termoose/actions/runs/47219996230), entrambi completed/success.
+- Il validator, la suite router e la suite TAB sono verdi su entrambe le run PR #99. Il test nuovo rifiuta il symlink dangling prima di qualsiasi probe.
+- PR #99 resta open/draft/non-merged, stacked su PR #98. Il gate Goose resta chiuso; nessuna invocazione Goose, task remoto o modifica runtime.
+
