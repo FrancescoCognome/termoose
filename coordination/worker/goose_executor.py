@@ -114,6 +114,8 @@ def _validate_home_and_binary(goose_bin: str | Path) -> tuple[Path, Path, Path]:
             raise GooseExecutionError("Goose executable path must be absolute")
         binary = binary.resolve(strict=True)
         binary_info = binary.stat()
+    except GooseExecutionError:
+        raise
     except (KeyError, OSError, RuntimeError) as exc:
         raise GooseExecutionError("Goose executable or private HOME is unavailable") from exc
     if (not stat.S_ISREG(binary_info.st_mode) or not os.access(binary, os.X_OK)
