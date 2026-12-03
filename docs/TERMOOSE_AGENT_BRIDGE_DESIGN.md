@@ -126,7 +126,7 @@ TAB fornisce asincronia via Git, non un canale push verso una sessione ChatGPT g
 4. **V1-O — hardening:** disabilitazione del publisher legacy che poteva bypassare policy e report.
 5. **V1-Y — publisher supervisionato:** seconda invocazione esplicita, allow_publication locale false-by-default, snapshot commit singolo, branch create-only, PR draft verificata e report append-only.
 5. **Executor evaluation:** confronto non mutativo di confini OS Android/Linux/remoti; eventuale executor remoto richiede revisione esplicita di D-022.
-6. **Goose adapter:** solo dopo gate OS verificato, profilo separato, fixture avversariali, timeout hard, process cleanup e autorizzazione distinta.
+6. **Goose adapter V1-AD:** adapter per il profilo Termux principale, attualmente hard-disabled. L'accettazione same-UID del 3 dicembre 2026 vale soltanto per un eventuale test sintetico controllato; prima del test restano necessari review avversariale, dry-run e autorizzazione one-shot separata. Non è una sandbox. L'hardening OS più forte è TODO post-automazione.
 7. **Deployment rehearsal:** piano, backup/rollback e autorizzazione esplicita separata prima di qualsiasi installazione o servizio Termux.
 
 Ogni fase richiede PR, CI, review e aggiornamento della documentazione. Il completamento di una fase non autorizza automaticamente la successiva.
