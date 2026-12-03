@@ -1200,3 +1200,40 @@ La run [#780](https://github.com/FrancescoCognome/termoose/actions/runs/47023610
 - TAB coordination: 156/156.
 
 Il successivo aggiornamento che registra questa run è a sua volta documentale; non viene dichiarato verificato da #780. La run #779 resta la verifica della head codice/test precedente.
+
+
+## Refresh V1-AD / PR #94 — stato e prossimi gate (3 dicembre 2026)
+
+### Catena di revisione
+
+| PR | Tranche | Base | Head corrente al refresh | Stato |
+|---|---|---|---|---|
+| [#90](https://github.com/FrancescoCognome/termoose/pull/90) | V1-AB — pipeline Git-only end-to-end sintetica | V1-AA | `5e52836f3855afa4aae45774bd5c921a804a50f0` | draft, open, non-merged |
+| [#91](https://github.com/FrancescoCognome/termoose/pull/91) | V1-AC — polling esplicito one-shot | #90 | `28233007fe328e9ef559f9c320519a788c9c2d0e` | draft, open, non-merged |
+| [#93](https://github.com/FrancescoCognome/termoose/pull/93) | V1-AD — adapter Goose primario, hard-disabled | #91 | `c81d63546ec809ec9be92cc69fb3ad6b6b4c3530` | draft, open, non-merged |
+| [#94](https://github.com/FrancescoCognome/termoose/pull/94) | Diagnostica inbox, accettazione same-UID circoscritta e test executor sintetici | #93 | `386e04ec9afb3d668418717ef35b9cd7eb9c6533` | draft, open, non-merged |
+
+Le PR sono una catena stacked: le head successive includono le rispettive basi, ma nessuna è stata integrata in `main`. La CI non sostituisce la review cumulativa né autorizza il merge.
+
+### Verifiche aggiornate
+
+- PR #90: CI #695 success sulla head esatta; pipeline `run_task_once` → publisher verificata su bare remote locale e provider PR fake, senza eseguire task code o Goose.
+- PR #91: CI #713 success sulla head codice `85f6692e639f564c256a40b21e784c897529528d`; la head corrente `28233007fe328e9ef559f9c320519a788c9c2d0e` contiene successivi aggiornamenti documentali. `poll-once` è read-only per default; nessun loop o scheduler persistente.
+- PR #93: CI #782/#783 success sulla head esatta `c81d63546ec809ec9be92cc69fb3ad6b6b4c3530`; kill switch statico ancora chiuso.
+- PR #94: CI #791 success sulla revisione documentale `5795109ecac63c5ec9e6e8295dd508fd1e2c8464`. La successiva tranche ha aggiunto cinque test executor sintetici. Il primo tentativo CI #792 ha trovato un errore nelle fixture degli script sintetici; corretto in `6cefefa5f283826f0ecc3f48861802b20e4249f8`. GitHub Actions run #795 [47076722459](https://github.com/FrancescoCognome/termoose/actions/runs/47076722459) è completed/success sulla SHA esatta: repository validator, router 102/102, TAB 163/163.
+
+I nuovi test coprono rifiuto di workspace symlink/outside-HOME, ambiente subprocess minimizzato, esclusione di TMPDIR non attendibile, limite output e timeout con un eseguibile temporaneo. Non invocano Goose e non dimostrano isolamento kernel, accesso HOME/config o rete.
+
+### Accettazione e gate
+
+Il supervisore ha accettato il rischio same-UID, in assenza di sandbox, **soltanto per un eventuale test sintetico controllato** (3 dicembre 2026). Non è un'autorizzazione all'invocazione: il gate resta APERTO, `GOOSE_EXECUTION_GATE_PASSED = False`, e serve una distinta autorizzazione one-shot dopo i controlli preliminari. L'hardening OS più forte è rinviato, come TODO esplicito, a dopo l'automazione dello sviluppo.
+
+### Lavoro ancora necessario prima dell'intervento sul dispositivo
+
+1. Completare review cumulativa dei diff stacked e dei trust boundary; mantenere tutte le PR draft.
+2. Completare la copertura avversariale repository-side per i casi non ancora provati (prompt injection, tentativi di lettura HOME/config, accessi di rete e integrità della policy).
+3. Aggiornare issue #47 con lo stato corrente e preparare una procedura minima per la verifica Git-only su checkout sacrificabile.
+4. **Intervento utente richiesto in seguito:** eseguire la verifica read-only Git/checkout in Termux e condividere soltanto output non sensibile. Non ripetere i controlli già documentati di versione/help/percorso Goose.
+5. Solo dopo esiti positivi: dry-run senza task code; quindi richiedere autorizzazione one-shot separata prima di qualsiasi test Goose sintetico sul dispositivo. Nessun task reale, merge o deployment.
+
+Nessun test locale o Termux, invocazione Goose, modifica runtime o deployment è stato eseguito in questo refresh.
