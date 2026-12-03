@@ -1277,7 +1277,7 @@ La catena di PR per l'automazione TAB è attualmente:
 | #95 | Workspace pulita nei controlli statici | #94 | `b056eacfcc30ff8e42c1840f9d909afeef4610c4` | open / draft |
 | #96 | Listing inbox bounded/streaming | #95 | `f28bf4fdd73d16bbe0228abc86dc9bd28e46775f` | open / draft |
 | #97 | Preflight Goose con output bounded/streaming | #96 | `d2fed808f282bc8aa15d3d5d2ef8abdd0226ab3f` | open / draft |
-| #98 | Cleanup dei discendenti del preflight | #97 | `03d889942fe3b2ed9832c6393ae7b27d28fa79de` | open / draft |
+| #98 | Cleanup dei discendenti del preflight | #97 | `14705808619dee9087d0ab2e89c42cbfa0fd0f88` | open / draft |
 
 Tutte le PR sopra risultano non-merged e mergeable al controllo GitHub del 3 dicembre. Le branch effettive sono allineate alla catena indicata. Non risultano review submission né thread inline sulle PR #90, #91, #93, #94, #95, #96, #97 e #98: lo stato draft e la CI verde non equivalgono a una review indipendente o ad approvazione.
 
@@ -1290,7 +1290,7 @@ Tutte le PR sopra risultano non-merged e mergeable al controllo GitHub del 3 dic
 - #95: push #847 success sulla head corrente `b056eacfcc30ff8e42c1840f9d909afeef4610c4`; la run PR #844 copriva la precedente head di codice/test, mentre il commit successivo ha aggiornato il filtro workflow.
 - #96: push #852 e pull_request #853 success sulla head `f28bf4fdd73d16bbe0228abc86dc9bd28e46775f`. Su clone Termux separato: router 102/102; coordination 169 passati, 1 skipped per hard-link non disponibile.
 - #97: push #856 e pull_request #857 success sulla head `d2fed808f282bc8aa15d3d5d2ef8abdd0226ab3f`. Su clone Termux separato: 18/18 test mirati superati.
-- #98: push #858 e pull_request #859 success sulla head `03d889942fe3b2ed9832c6393ae7b27d28fa79de`. Su clone Termux separato: 19/19 test mirati superati in 2.113 s, exit code 0; incluso il test che verifica la terminazione del discendente che mantiene stdout aperto.
+- #98: push #858 e pull_request #859 success sulla head codice/test `03d889942fe3b2ed9832c6393ae7b27d28fa79de`. Su clone Termux separato: 19/19 test mirati superati in 2.113 s, exit code 0; incluso il test che verifica la terminazione del discendente che mantiene stdout aperto. Successivamente sono stati aggiornati i documenti cumulativi; push #862 e pull_request #863 sono success sulla head documentale corrente `14705808619dee9087d0ab2e89c42cbfa0fd0f88`.
 
 Le prove Termux sono state eseguite in clone separati e non hanno modificato il checkout operativo. I test Goose executor usano processi sintetici: il binario Goose installato non è stato invocato.
 
