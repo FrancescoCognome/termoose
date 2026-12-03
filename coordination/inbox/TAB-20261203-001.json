@@ -23,9 +23,7 @@
     "include": [
       "docs/TAB_GOOSE_EXECUTOR_SMOKE_TEST.md"
     ],
-    "exclude": [
-      "**/*"
-    ]
+    "exclude": []
   },
   "acceptance_criteria": [
     "Viene creato esclusivamente docs/TAB_GOOSE_EXECUTOR_SMOKE_TEST.md.",
