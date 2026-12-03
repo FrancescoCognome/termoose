@@ -13,6 +13,7 @@ from .goose_executor import (
     build_task_prompt,
     execute_goose,
     preflight_goose,
+    require_goose_execution_gate,
 )
 from .lifecycle import (OrchestrationError, check_prepared_task,
                         load_prepared_task, plan_pending_tasks, prepare_task)
@@ -61,12 +62,22 @@ def execute_task_once(
     goose_bin: str | Path,
     task_ref: str = "main",
     publish: bool = False,
+    supervisor_authorized: bool = False,
+    acknowledge_unconfined_risk: bool = False,
 ) -> dict[str, Any]:
     """Prepare, execute one Goose task, re-check the diff and optionally publish.
 
-    Execution and publication require separate local policy grants. No polling,
-    retry, merge, deployment, or runtime service is started by this function.
+    Execution requires the static security gate, two one-shot supervisor flags
+    and independent LocalPolicy grants. No polling, retry, merge, deployment,
+    or runtime service is started by this function.
     """
+    try:
+        require_goose_execution_gate(
+            supervisor_authorized=supervisor_authorized,
+            acknowledge_unconfined_risk=acknowledge_unconfined_risk,
+        )
+    except GooseExecutionError as exc:
+        raise TaskExecutionError(str(exc)) from exc
     if policy.allow_goose_execution is not True:
         raise TaskExecutionError("Goose execution is disabled by the independent local policy")
     if policy.expected_android_user_id != 0:
@@ -85,6 +96,8 @@ def execute_task_once(
         preflight_goose(
             goose_bin=goose_bin,
             expected_android_user_id=policy.expected_android_user_id,
+            supervisor_authorized=supervisor_authorized,
+            acknowledge_unconfined_risk=acknowledge_unconfined_risk,
         )
     except (KeyError, OSError, ValueError, GooseExecutionError) as exc:
         raise TaskExecutionError("Goose/profile preflight failed before task claim") from exc
@@ -153,6 +166,8 @@ def execute_task_once(
             prompt=build_task_prompt(task),
             expected_android_user_id=policy.expected_android_user_id,
             policy=policy,
+            supervisor_authorized=supervisor_authorized,
+            acknowledge_unconfined_risk=acknowledge_unconfined_risk,
             max_runtime_seconds=policy.max_runtime_seconds,
             max_output_bytes=policy.max_output_bytes,
             max_turns=policy.max_goose_turns,
