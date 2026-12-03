@@ -334,7 +334,7 @@ class GooseExecutorTests(unittest.TestCase):
             prefix = root / "prefix"
             binary = prefix / "bin" / "goose"
             binary.parent.mkdir(parents=True)
-            binary.write_text("#!/bin/sh\nprintf '%10000s' ''\n", encoding="utf-8")
+            binary.write_text("#!/bin/sh\nwhile IFS= read -r line; do :; done\nprintf '%10000s' ''\n", encoding="utf-8")
             binary.chmod(0o700)
             with (
                 patch("coordination.worker.goose_executor.GOOSE_EXECUTION_GATE_PASSED", True),
