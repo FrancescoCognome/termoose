@@ -2,7 +2,9 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
@@ -361,6 +363,28 @@ class GooseExecutorTests(unittest.TestCase):
             with patch.dict(os.environ, {"HOME": str(root)}):
                 with self.assertRaisesRegex(GooseExecutionError, "output exceeds 64 KiB"):
                     _probe(binary, ("--version",), timeout=10)
+
+    def test_probe_kills_descendant_when_parent_exits_before_pipe_closes(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            marker = root / "descendant-survived"
+            binary = root / "goose"
+            child_code = (
+                "import pathlib,sys,time; time.sleep(0.5); "
+                "pathlib.Path(sys.argv[1]).write_text('survived')"
+            )
+            binary.write_text(
+                f"#!{sys.executable}\n"
+                "import subprocess,sys\n"
+                f"subprocess.Popen([sys.executable, '-c', {child_code!r}, {str(marker)!r}])\n",
+                encoding="utf-8",
+            )
+            binary.chmod(0o700)
+            with patch.dict(os.environ, {"HOME": str(root)}):
+                with self.assertRaisesRegex(GooseExecutionError, "preflight timed out"):
+                    _probe(binary, ("--version",), timeout=0.2)
+            time.sleep(0.8)
+            self.assertFalse(marker.exists(), "descendant outlived the timed-out preflight")
 
     def test_execute_goose_enforces_output_limit_with_synthetic_process(self):
         with tempfile.TemporaryDirectory() as temporary:
