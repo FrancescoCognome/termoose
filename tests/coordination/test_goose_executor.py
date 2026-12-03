@@ -467,12 +467,12 @@ class GooseExecutorTests(unittest.TestCase):
                 "pathlib.Path(sys.argv[1]).write_text('survived')"
             )
             binary.write_text(
-                f"#!{sys.executable}\\n"
-                "import subprocess,sys,time\\n"
-                f"subprocess.Popen([sys.executable, '-c', {child_code!r}, {str(marker)!r}])\\n"
-                "sys.stdout.write('synthetic output\\n')\\n"
-                "sys.stdout.flush()\\n"
-                "time.sleep(5)\\n",
+                f"#!{sys.executable}\n"
+                "import subprocess,sys,time\n"
+                f"subprocess.Popen([sys.executable, '-c', {child_code!r}, {str(marker)!r}])\n"
+                "sys.stdout.write('synthetic output\n')\n"
+                "sys.stdout.flush()\n"
+                "time.sleep(5)\n",
                 encoding="utf-8",
             )
             binary.chmod(0o700)
