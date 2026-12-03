@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from typing import Any
+import re
 from pathlib import Path
 import os
 
@@ -13,8 +14,8 @@ from .goose_executor import (
     execute_goose,
     preflight_goose,
 )
-from .lifecycle import OrchestrationError, check_prepared_task
-from .pipeline import PipelineError, run_task_once
+from .lifecycle import (OrchestrationError, check_prepared_task,
+                        load_prepared_task, plan_pending_tasks, prepare_task)
 from .policy import LocalPolicy
 from .publisher import PublicationError, publish_prepared_task
 
@@ -88,37 +89,56 @@ def execute_task_once(
         raise TaskExecutionError("Goose/profile preflight failed before task claim") from exc
 
     try:
-        result = run_task_once(
-            transport, policy=policy, task_id=task_id, task_ref=task_ref
+        planned = plan_pending_tasks(
+            transport, policy=policy, task_ref=task_ref,
+            task_id=task_id, persist_reports=True,
         )
-    except (OrchestrationError, PipelineError) as exc:
-        raise TaskExecutionError("TAB intake/preparation/preflight failed closed") from exc
-    if result.get("status") != "preflight-passed":
-        result.update({
-            "execution": "not-performed",
-            "goose": "not-invoked",
-            "publication": "not-authorized",
-        })
-        return result
+        if len(planned) != 1:
+            raise TaskExecutionError("requested task was not returned exactly once by intake")
+        intake = planned[0]
+        if intake.get("status") == "blocked":
+            return {
+                "task_id": task_id, "status": "blocked", "intake": intake,
+                "execution": "not-performed", "goose": "not-invoked",
+                "publication": "not-authorized",
+            }
+        if intake.get("status") != "ready-to-claim":
+            raise TaskExecutionError("intake returned an unknown task state")
 
-    intake = result.get("intake")
-    prepared = result.get("prepared")
-    if not isinstance(intake, dict) or not isinstance(prepared, dict):
-        raise TaskExecutionError("TAB pipeline did not return trusted preparation receipts")
-    workspace = prepared.get("workspace")
-    workspace_path = workspace.get("path") if isinstance(workspace, dict) else None
+        task_sha256 = intake.get("task_sha256")
+        task_commit = intake.get("task_commit")
+        if (not isinstance(task_sha256, str) or not re.fullmatch(r"[0-9a-f]{64}", task_sha256)
+                or not isinstance(task_commit, str) or not re.fullmatch(r"[0-9a-f]{40,64}", task_commit)):
+            raise TaskExecutionError("intake did not return trusted task provenance")
+
+        prepared = load_prepared_task(
+            transport, policy=policy, task_id=task_id, task_ref=task_ref,
+        )
+        if prepared is None:
+            prepared = prepare_task(
+                transport, policy=policy, task_id=task_id, task_ref=task_ref,
+                expected_task_sha256=task_sha256,
+                expected_task_commit=task_commit,
+            )
+        if (prepared.claim.task_sha256 != task_sha256
+                or prepared.claim.task_commit != task_commit):
+            raise TaskExecutionError("prepared claim does not match intake evidence; manual recovery required")
+
+        matches = [
+            item for item in transport.fetch_tasks(task_ref)
+            if item.task.get("task_id") == task_id
+        ]
+        if (len(matches) != 1 or matches[0].sha256 != task_sha256
+                or matches[0].commit != task_commit):
+            raise TaskExecutionError("task inbox provenance changed before Goose invocation")
+        task = matches[0].task
+    except (OrchestrationError, PlanningError) as exc:
+        raise TaskExecutionError("TAB intake/preparation failed closed") from exc
+
+    workspace_path = prepared.workspace.path
     if not isinstance(workspace_path, str):
         raise TaskExecutionError("prepared workspace path is missing")
 
-    matches = [
-        item for item in transport.fetch_tasks(task_ref)
-        if item.task.get("task_id") == task_id
-    ]
-    if (len(matches) != 1
-            or matches[0].sha256 != intake.get("task_sha256")
-            or matches[0].commit != intake.get("task_commit")):
-        raise TaskExecutionError("task inbox provenance changed before Goose invocation")
-    task = matches[0].task
 
     try:
         receipt = execute_goose(
