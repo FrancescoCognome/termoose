@@ -1331,3 +1331,12 @@ L'ordine di enforcement nel codice colloca il controllo del gate prima del caric
 Questo risultato conferma soltanto il rifiuto fail-closed della CLI nel clone di test. Non dimostra isolamento OS o di rete, non chiude il gate e non autorizza un'invocazione Goose. Il task storico `TAB-20261203-001` resta claimed e non eseguito; non ricrearlo, non riprepararlo e non ritentare execute.
 
 **Stato invariato:** `GOOSE_EXECUTION_GATE_PASSED = False`; TAB resta Git-only. Un eventuale test sintetico con Goose richiede ancora verifiche avversariali e una distinta autorizzazione one-shot. Nessun merge, deployment, modifica runtime o push su `main`.
+
+
+### Hash del binario Goose: confronto con l'archivio conservato (3 dicembre 2026)
+
+L'utente ha eseguito un confronto SHA-256 read-only tra `$PREFIX/bin/goose` e il membro `goose` estratto in streaming da `~/goose-termux.tar.bz2`. I digest coincidono: l'eseguibile installato corrisponde esattamente al payload dell'archivio locale originario. Questo conferma la provenienza rispetto all'archivio conservato, non l'autenticità crittografica della release community, la sicurezza del binario o il suo stato di manutenzione.
+
+La precedente voce che definiva la chain of custody incompleta va quindi precisata: l'identità dei byte rispetto all'archivio locale è verificata; non è verificata l'autenticità dell'archivio contro firma o hash indipendente.
+
+Il confronto non ha invocato Goose e non ha modificato il dispositivo. I controlli avversariali runtime su HOME/config e rete sono ancora da completare; il gate resta chiuso e nessun task TAB può essere eseguito.
