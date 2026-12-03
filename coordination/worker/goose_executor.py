@@ -1,8 +1,4 @@
-"""One-shot Goose executor for the primary Termux profile.
-
-This is not an OS sandbox. Goose runs with the same Android/Termux UID and
-filesystem/network permissions as TAB. Invocation is opt-in via local policy.
-"""
+"""Dormant one-shot Goose executor; invocation is hard-disabled pending gate review."""
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
@@ -20,8 +16,30 @@ from typing import Any
 from .policy import LocalPolicy
 
 
+# Static kill switch. LocalPolicy, CLI flags, environment and task data cannot
+# enable execution. Change only in a separately reviewed commit after the
+# documented security gate is evidenced as passed.
+GOOSE_EXECUTION_GATE_PASSED = False
+
+
 class GooseExecutionError(RuntimeError):
     """Goose could not be invoked or did not finish within local limits."""
+
+
+def require_goose_execution_gate(
+    *,
+    supervisor_authorized: bool,
+    acknowledge_unconfined_risk: bool,
+) -> None:
+    """Fail closed unless code gate and two per-invocation supervisor flags pass."""
+    if GOOSE_EXECUTION_GATE_PASSED is not True:
+        raise GooseExecutionError(
+            "TAB Goose security gate is not passed; Goose invocation is hard-disabled"
+        )
+    if supervisor_authorized is not True:
+        raise GooseExecutionError("separate one-shot supervisor authorization is required")
+    if acknowledge_unconfined_risk is not True:
+        raise GooseExecutionError("explicit acknowledgement of the same-UID risk is required")
 
 @dataclass(frozen=True, slots=True)
 class GooseReceipt:
@@ -108,48 +126,6 @@ def _validate_home_and_binary(goose_bin: str | Path) -> tuple[Path, Path, Path]:
     return home, prefix, binary
 
 
-def _load_router_key(home: Path) -> str:
-    """Read only the shared router token; never source the shell file."""
-    router_dir = home / ".config" / "kai-router"
-    try:
-        directory_info = router_dir.lstat()
-    except OSError as exc:
-        raise GooseExecutionError("shared local router credential directory is unavailable") from exc
-    if (not stat.S_ISDIR(directory_info.st_mode) or stat.S_ISLNK(directory_info.st_mode)
-            or directory_info.st_uid != os.getuid() or directory_info.st_mode & 0o077):
-        raise GooseExecutionError("shared local router credential directory is not private and owner-controlled")
-    path = router_dir / "auth.env"
-    nofollow = getattr(os, "O_NOFOLLOW", None)
-    if nofollow is None:
-        raise GooseExecutionError("platform does not support safe router credential loading")
-    try:
-        descriptor = os.open(str(path), os.O_RDONLY | nofollow | getattr(os, "O_CLOEXEC", 0))
-    except OSError as exc:
-        raise GooseExecutionError("shared local router credential is unavailable") from exc
-    try:
-        info = os.fstat(descriptor)
-        if (not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid()
-                or info.st_mode & 0o077 or info.st_size > 1024):
-            raise GooseExecutionError("shared local router credential file is not private and owner-controlled")
-        raw = os.read(descriptor, 1025)
-        if len(raw) > 1024:
-            raise GooseExecutionError("shared local router credential file is oversized")
-    finally:
-        os.close(descriptor)
-    try:
-        lines = [line.strip() for line in raw.decode("ascii", errors="strict").splitlines()
-                 if line.strip() and not line.lstrip().startswith("#")]
-    except UnicodeError as exc:
-        raise GooseExecutionError("shared local router credential must be ASCII") from exc
-    prefix = "export KAI_ROUTER_KEY="
-    if len(lines) != 1 or not lines[0].startswith(prefix):
-        raise GooseExecutionError("shared local router credential has an unsupported format")
-    key = lines[0][len(prefix):]
-    if len(key) != 64 or any(char not in "0123456789abcdefABCDEF" for char in key):
-        raise GooseExecutionError("shared local router credential has an invalid value")
-    return key
-
-
 def _probe(binary: Path, args: tuple[str, ...], *, timeout: int = 10) -> str:
     try:
         result = subprocess.run(
@@ -197,14 +173,19 @@ def preflight_goose(
     goose_bin: str | Path,
     expected_android_user_id: int,
     uid: int | None = None,
+    supervisor_authorized: bool = False,
+    acknowledge_unconfined_risk: bool = False,
 ) -> tuple[Path, Path, Path, str, str]:
-    """Validate primary Termux identity, binary and CLI syntax before claiming a task."""
+    """Validate the CLI only after the code gate and supervisor authorization pass."""
+    require_goose_execution_gate(
+        supervisor_authorized=supervisor_authorized,
+        acknowledge_unconfined_risk=acknowledge_unconfined_risk,
+    )
     if type(expected_android_user_id) is not int or expected_android_user_id != 0:
         raise GooseExecutionError("Goose execution is restricted to the primary Android user ID 0")
     if android_user_id(uid) != 0:
         raise GooseExecutionError("current Android user is not the primary Android user")
     home, prefix, binary = _validate_home_and_binary(goose_bin)
-    _load_router_key(home)
     version_output = _probe(binary, ("--version",))
     help_output = _probe(binary, ("run", "--help"))
     if "-i" not in help_output and "--instructions" not in help_output:
@@ -222,6 +203,8 @@ def execute_goose(
     prompt: str,
     expected_android_user_id: int,
     policy: LocalPolicy,
+    supervisor_authorized: bool,
+    acknowledge_unconfined_risk: bool,
     max_runtime_seconds: int,
     max_output_bytes: int,
     max_turns: int = 8,
@@ -233,11 +216,17 @@ def execute_goose(
     kernel sandbox. Goose extensions retain the permissions of this Android
     app UID. Network access is not isolated by this adapter.
     """
+    require_goose_execution_gate(
+        supervisor_authorized=supervisor_authorized,
+        acknowledge_unconfined_risk=acknowledge_unconfined_risk,
+    )
     if (not isinstance(policy, LocalPolicy) or policy.allow_goose_execution is not True
             or policy.expected_android_user_id != 0):
         raise GooseExecutionError("Goose execution is disabled by the independent local policy")
     home, prefix, binary, version, help_output = preflight_goose(
-        goose_bin=goose_bin, expected_android_user_id=expected_android_user_id, uid=uid
+        goose_bin=goose_bin, expected_android_user_id=expected_android_user_id, uid=uid,
+        supervisor_authorized=supervisor_authorized,
+        acknowledge_unconfined_risk=acknowledge_unconfined_risk,
     )
     if type(max_runtime_seconds) is not int or not 1 <= max_runtime_seconds <= 3600:
         raise GooseExecutionError("Goose runtime limit is invalid")
@@ -266,7 +255,6 @@ def execute_goose(
 
     environment = {
         "HOME": str(home),
-        "KAI_ROUTER_KEY": _load_router_key(home),
         "PATH": f"{prefix / 'bin'}:/system/bin",
         "XDG_CONFIG_HOME": str(home / ".config"),
         "XDG_CACHE_HOME": str(home / ".cache"),
