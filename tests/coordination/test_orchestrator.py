@@ -113,6 +113,15 @@ class LocalPolicyPlannerTests(unittest.TestCase):
             task_sha256="a" * 64, allow_empty=True,
         )
 
+    def test_allow_empty_does_not_bypass_nonempty_path_scope(self):
+        value = task()
+        plan = plan_task(value, task_sha256="a" * 64, policy=policy())
+        with self.assertRaises(PlanningError):
+            validate_changed_paths(
+                ["docs/ordinary.md"], plan=plan, policy=policy(), task=value,
+                task_sha256="a" * 64, allow_empty=True,
+            )
+
     def test_path_must_satisfy_both_include_sets(self):
         value = task()
         plan = plan_task(value, task_sha256="a" * 64, policy=policy())
