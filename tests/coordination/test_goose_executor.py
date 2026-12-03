@@ -354,7 +354,7 @@ class GooseExecutorTests(unittest.TestCase):
             root = Path(temporary)
             binary = root / "goose"
             binary.write_text(
-                "#!/bin/sh\\nprintf '%65537s' '' >&2\\nsleep 5\\n",
+                "#!/bin/sh\nprintf '%65537s' '' >&2\nsleep 5\n",
                 encoding="utf-8",
             )
             binary.chmod(0o700)
