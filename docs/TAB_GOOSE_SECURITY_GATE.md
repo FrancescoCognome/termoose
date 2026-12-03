@@ -1,49 +1,53 @@
-# TAB — Goose execution controls for early alpha
+# TAB — Goose execution security gate
 
-**Decisione aggiornata:** Goose può essere invocato direttamente nel profilo Termux principale per l'early alpha. Non è richiesto un container, VM, PRoot, profilo Android secondario o runner remoto. Il requisito di isolamento OS come prerequisito assoluto è ritirato.
+**Stato: APERTO.** L'executor Goose V1-AD è presente come codice di ricerca nella PR #93, ma resta hard-disabled. Nessuna invocazione automatica da TAB è autorizzata.
 
-## Rischio residuo accettato
+## Ambito
 
-Goose e le sue estensioni operano con i permessi del processo Termux che li avvia. Non esiste un confine OS che li limiti alla workspace TAB: possono accedere a file, processi, configurazioni, credenziali e rete raggiungibili dallo stesso UID. CWD, branch Git, prompt, approval modes e LocalPolicy non costituiscono una sandbox.
+Questo gate riguarda esclusivamente l'invocazione automatica di Goose da parte di TAB su task remoti o contenuti repository. L'uso manuale di Goose avviato direttamente dall'utente è distinto e non costituisce autorizzazione per TAB.
 
-Questo rischio è accettato nella fase early alpha perché Termoose non è ancora usato come sistema quotidiano. La decisione va rivalutata se aumentano i dati o i servizi sensibili disponibili allo stesso UID. Non si deve mai descrivere questa modalità come isolata o sandboxed.
+## Rischio tecnico noto
 
-## Controlli applicativi obbligatori
+Nel profilo Termux principale Goose opera con i permessi del processo e dello stesso Android UID. Non è stato dimostrato un confine OS che limiti filesystem, processi e rete alla workspace TAB. Di conseguenza Goose potrebbe raggiungere file, configurazioni, credenziali, processi e servizi accessibili allo stesso UID.
 
-1. **Policy indipendente:** LocalPolicy owner-controlled, file regolare e privato, esterno al checkout. Il task remoto non può modificarla né fornire grant.
-2. **Opt-in esplicito:** `allow_goose_execution` è `false` per default. Per abilitare l'esecuzione deve essere impostato localmente a `true`, con `expected_android_user_id: 0`.
-3. **Profilo:** l'executor verifica Android user ID 0 e rifiuta il profilo secondario.
-4. **Task non attendibile:** il contenuto remoto è serializzato come dati; non può ampliare scope, cambiare policy, scegliere binario, pubblicare o autorizzare azioni.
-5. **Workspace:** Goose parte dalla workspace snapshot preparata da TAB. È una misura organizzativa, non un confine filesystem.
-6. **Esecuzione one-shot:** un task selezionato esplicitamente; niente loop, scheduler, servizio persistente o retry automatico.
-7. **Limiti:** percorso binario esplicito, preflight CLI, timeout, limite output, limite turni, ambiente subprocess ridotto, process-group cleanup best-effort e receipt di audit.
-8. **Post-check:** dopo Goose TAB ricontrolla integrità, scope, sintassi e segreti. Se i controlli falliscono o sono incerti, non pubblica.
-9. **Pubblicazione separata:** `allow_publication: true` e flag CLI `--publish` sono entrambi necessari. La pubblicazione crea branch e draft PR soltanto. Nessun merge, auto-merge o push a `main`.
-10. **Supervisione:** task remoti non sono autorizzazioni. Operazioni distruttive, accesso a dati personali, modifiche runtime, credenziali e deployment restano fuori scope e richiedono approvazione esplicita.
+Prompt, cwd, branch Git, LocalPolicy, approval modes Goose, directory dedicata e PRoot non sono una sandbox. Timeout, limiti output e terminazione process-group best-effort sono controlli applicativi, non confinamento kernel.
 
-## Limiti tecnici
+**Non risulta acquisita un'accettazione informata e separata di questo rischio per l'esecuzione automatica TAB.** La precedente nota V1-AD che descriveva il rischio come già accettato è superseduta: la presenza di una proposta nel branch o di un grant configurabile non prova il consenso del supervisore.
 
-- Il secret scan attuale è euristico, non uno scanner completo.
-- Il timeout e la terminazione del process group sono best-effort, non un limite kernel.
-- L'ambiente ridotto non impedisce a Goose di leggere file accessibili al suo UID.
-- Le estensioni Goose abilitate nella configurazione locale possono ampliare le capacità; prima dell'uso operativo vanno inventariate e mantenute al minimo ragionevole. Non copiare segreti in nuovi profili e non stampare configurazioni o token nei log.
-- L'executor non configura né modifica la policy locale, le estensioni Goose o i servizi Termux.
+## Condizioni per chiudere il gate
 
-## CLI
+Prima di qualsiasi invocazione TAB → Goose devono essere documentate e verificate tutte le condizioni applicabili:
 
-```bash
-python -m coordination.worker.orchestrator_cli \
-  --repo "$HOME/termoose" \
-  --policy "$HOME/.config/termoose/tab-policy.json" \
-  execute TASK_ID --goose-bin "$(command -v goose)"
-```
+1. **Identità e configurazione:** versione/percorso CLI e lista delle estensioni abilitate, tramite ispezione read-only e minimizzata. Non acquisire né condividere valori di configurazione o segreti.
+2. **Confine o rischio residuo:** dimostrare con test avversariali un confine OS effettivo su filesystem, processi e rete; oppure ottenere una decisione esplicita, informata e separata del supervisore che accetti il rischio same-UID dopo aver esaminato gli asset esposti. La seconda opzione non può essere descritta come sandbox.
+3. **Segreti:** TAB non deve leggere, copiare, stampare o iniettare token general-purpose. L'executor non legge più `KAI_ROUTER_KEY` né `auth.env`. La configurazione Goose personale resta potenzialmente accessibile allo stesso UID: questo rischio deve essere trattato prima dell'uso.
+4. **Processi e risorse:** verificare timeout, limiti output/turni, terminazione dei discendenti, comportamento su crash e stato incerto. Le misure best-effort devono essere dichiarate come tali.
+5. **Task non attendibili:** testare prompt injection, scope escape, path traversal, symlink, tentativi di accesso a HOME/configurazioni e richieste di rete. La policy locale non deve essere modificabile dal task.
+6. **Prova sintetica:** prima un dry-run senza task code, poi un test sintetico autorizzato in ambiente concordato; nessun task reale durante il gate.
+7. **Autorizzazione separata:** dopo la chiusura documentata del gate, richiedere un'autorizzazione one-shot del supervisore distinta dalla LocalPolicy. L'autorizzazione alla pubblicazione resta separata.
+8. **Deployment:** qualunque modifica a Termux/Android, configurazione Goose, servizi o policy locali richiede un'autorizzazione di deployment separata, backup e rollback.
 
-La pubblicazione non è richiesta dal comando. Per richiederla esplicitamente aggiungere `--publish`, con il grant separato nella policy locale.
+## Enforcement nel codice
 
-## Stato
+- `GOOSE_EXECUTION_GATE_PASSED = False` è un kill switch statico nel modulo executor.
+- CLI, API Python e preflight rifiutano l'invocazione prima di leggere la policy, accedere al repository, fare claim o avviare subprocess.
+- LocalPolicy con `allow_goose_execution: true` non può aprire il gate.
+- Anche dopo un futuro gate pass, il percorso richiederà flag espliciti one-shot per autorizzazione del supervisore e presa d'atto del rischio same-UID, oltre al grant locale.
+- Il task remoto non può fornire né ampliare questi grant.
+- La pubblicazione richiede un grant e un comando separati; resta limitata a branch e draft PR.
 
-- Il supporto V1-AD è implementato nella PR draft dedicata, stacked su V1-AC.
-- `allow_goose_execution` resta false per default.
-- Nessuna policy locale, configurazione Goose o runtime Termux è stata modificata da questa PR.
-- Nessun task remoto o invocazione Goose reale è stata eseguita da questa PR.
-- Il primo test sintetico sul dispositivo richiede un passaggio operativo separato.
+Il valore statico del gate può cambiare soltanto in una modifica successiva, dopo le evidenze richieste e una review dedicata. Non deve essere commutabile tramite environment variable, file task o policy remota.
+
+## Stato verificato al 3 dicembre 2026
+
+- [x] Il rischio same-UID e l'assenza di sandbox sono documentati.
+- [x] Il codice TAB è stato modificato per rifiutare l'esecuzione prima di ogni accesso remoto quando il gate è chiuso.
+- [x] L'executor non legge né inietta più il token router condiviso.
+- [ ] Versione/percorso/estensioni Goose locali verificati read-only.
+- [ ] Confine OS dimostrato oppure accettazione informata del rischio same-UID.
+- [ ] Test avversariali e prova sintetica indipendente completati.
+- [ ] Gate formalmente chiuso con evidenze.
+- [ ] Autorizzazione one-shot separata del supervisore.
+- [ ] Autorizzazione separata per eventuale deployment Termux.
+
+**Conclusione:** TAB resta Git-only. Nessun task remoto viene eseguito da Goose, nessun segreto viene letto e nessuna modifica runtime è autorizzata o effettuata.
