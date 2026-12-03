@@ -299,9 +299,9 @@ class GitTransport:
             "ls-tree", "-r", "-z", "--name-only", "FETCH_HEAD", "coordination/inbox",
             max_output_bytes=listing_limit,
         )
-        if listing and not listing.endswith(b"\\0"):
+        if listing and not listing.endswith(b"\0"):
             raise GitAdapterError("inbox tree listing is incomplete")
-        raw_names = listing.split(b"\\0") if listing else []
+        raw_names = listing.split(b"\0") if listing else []
         if raw_names and raw_names[-1] == b"":
             raw_names.pop()
         if len(raw_names) > max_entries:
@@ -309,7 +309,7 @@ class GitTransport:
         task_paths = [
             path.decode("ascii")
             for path in raw_names
-            if re.fullmatch(rb"coordination/inbox/TAB-[0-9]{8}-[0-9]{3}\\.json", path)
+            if re.fullmatch(rb"coordination/inbox/TAB-[0-9]{8}-[0-9]{3}\.json", path)
         ]
         tasks: list[RemoteTask] = []
         for path in task_paths:
