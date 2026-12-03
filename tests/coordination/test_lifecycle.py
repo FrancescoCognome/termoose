@@ -232,11 +232,11 @@ class LifecycleTests(unittest.TestCase):
         )
         self.transport.fetch_tasks = lambda _ref: []
         with self.assertRaisesRegex(
-            OrchestrationError, "task is not present in inbox ref 'main'.*--task-ref"
+            OrchestrationError, "task is not present in inbox ref.*--task-ref"
         ):
             load_prepared_task(
                 self.transport, policy=policy(), task_id="TAB-20261129-001",
-                task_ref="main",
+                task_ref="tab/inbox/TAB-20261129-001",
             )
 
     def test_check_command_runs_static_registry_and_updates_state(self):
