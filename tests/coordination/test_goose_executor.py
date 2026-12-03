@@ -16,6 +16,7 @@ from coordination.worker.goose_executor import (
     build_task_prompt,
     execute_goose,
     preflight_goose,
+    _probe,
 )
 from coordination.worker.policy import LocalPolicy
 
@@ -347,6 +348,19 @@ class GooseExecutorTests(unittest.TestCase):
             self.assertEqual(environment["PATH"], f"{prefix / 'bin'}:/system/bin")
             self.assertNotIn("TAB_TEST_INJECTED_SECRET", environment)
             self.assertNotIn("TMPDIR", environment)
+
+    def test_probe_stops_when_combined_output_exceeds_64_kib(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            binary = root / "goose"
+            binary.write_text(
+                "#!/bin/sh\\nprintf '%65537s' '' >&2\\nsleep 5\\n",
+                encoding="utf-8",
+            )
+            binary.chmod(0o700)
+            with patch.dict(os.environ, {"HOME": str(root)}):
+                with self.assertRaisesRegex(GooseExecutionError, "output exceeds 64 KiB"):
+                    _probe(binary, ("--version",), timeout=10)
 
     def test_execute_goose_enforces_output_limit_with_synthetic_process(self):
         with tempfile.TemporaryDirectory() as temporary:
