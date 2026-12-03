@@ -135,3 +135,12 @@ La review ha rilevato che il precedente `_probe()` usava `subprocess.run(capture
 La correzione legge stdout e stderr combinati in streaming, interrompe il process group appena il totale supera 64 KiB e applica il timeout durante l'intera lettura. Il test usa un eseguibile sintetico che supera il limite scrivendo su stderr; non invoca Goose né accede al profilo reale.
 
 Questo hardening riguarda esclusivamente il preflight e non cambia il gate statico: `GOOSE_EXECUTION_GATE_PASSED` resta `False`. Non dimostra isolamento OS, protezione dei file di configurazione o isolamento della rete.
+
+
+## Discendenti del preflight CLI — 3 dicembre 2026
+
+Una review successiva ha individuato un caso limite: il processo CLI padre può terminare lasciando un discendente con la pipe stdout ancora aperta. In tale situazione il preflight scade durante la lettura, ma il solo controllo `process.poll()` non rileva più il padre come attivo e può lasciare il discendente in esecuzione.
+
+La correzione termina il process group/sessione per ogni preflight incompleto, anche quando il processo padre risulta già terminato. Un test sintetico avvia un discendente che mantiene aperta la pipe e tenta di scrivere un marker dopo il timeout; il marker deve restare assente. Il test non invoca Goose installato.
+
+La terminazione del process group resta best-effort e non equivale a isolamento kernel; il gate Goose resta chiuso.
