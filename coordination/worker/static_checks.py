@@ -262,18 +262,27 @@ def run_static_checks(
         )
 
     if diff is not None:
-        try:
-            validate_changed_paths(
-                list(diff.changed_paths), plan=plan, policy=policy,
-                task=task, task_sha256=plan.task_sha256,
-            )
+        if not diff.changed_paths:
+            # An unchanged, integrity-verified workspace is a valid pre-execution
+            # state. The empty set cannot violate an allowlist; keep the stricter
+            # non-empty requirement in validate_changed_paths() for execution/
+            # publication paths that must validate an actual change.
             results["path-scope"] = CheckResult(
-                "path-scope", "passed", f"{len(diff.changed_paths)} changed path(s) satisfy local and task scope"
+                "path-scope", "passed", "No changed paths; empty workspace satisfies local and task scope"
             )
-        except PlanningError:
-            results["path-scope"] = CheckResult(
-                "path-scope", "failed", "Changed paths exceed the approved local/task scope or plan"
-            )
+        else:
+            try:
+                validate_changed_paths(
+                    list(diff.changed_paths), plan=plan, policy=policy,
+                    task=task, task_sha256=plan.task_sha256,
+                )
+                results["path-scope"] = CheckResult(
+                    "path-scope", "passed", f"{len(diff.changed_paths)} changed path(s) satisfy local and task scope"
+                )
+            except PlanningError:
+                results["path-scope"] = CheckResult(
+                    "path-scope", "failed", "Changed paths exceed the approved local/task scope or plan"
+                )
     else:
         results["path-scope"] = CheckResult(
             "path-scope", "skipped", "Skipped because workspace integrity did not pass"
