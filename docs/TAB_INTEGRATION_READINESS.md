@@ -1409,3 +1409,10 @@ PR #102 è stacked su PR #101. Il gate resta `GOOSE_EXECUTION_GATE_PASSED = Fals
 - I due casi di symlink annidato vengono rifiutati prima dei probe CLI; nessun file Goose personale è stato letto.
 - PR #102 resta open/draft/non-merged, stacked su PR #101. Il gate resta chiuso.
 
+
+
+## Addendum — errore nella raccolta output Goose (3 dicembre 2026)
+
+La review ha individuato che `execute_goose()` trattava `OSError` da `os.read()` come EOF. Ciò poteva produrre una receipt con hash/byte count incompleti senza segnalare la perdita di output. PR #103 ora tratta l'errore come fallimento, termina il process group e non restituisce una receipt; la registrazione dei pipe è inclusa nel blocco protetto. Il test usa un processo sintetico e un marker differito per verificare la terminazione del discendente.
+
+PR #103 è stacked su PR #102. Nessuna invocazione del Goose installato o task remoto; il gate resta `GOOSE_EXECUTION_GATE_PASSED = False`.

@@ -201,3 +201,10 @@ Il kill switch statico resta `GOOSE_EXECUTION_GATE_PASSED = False`. Questo test 
 Il controllo XDG ora valida anche `$HOME/.config/goose` e, se presente, `$HOME/.config/goose/config.yaml`. La sola validazione di `$HOME/.config` non era sufficiente: la directory Goose o il file di configurazione potevano essere link simbolici pur con la radice XDG reale. I percorsi annidati devono essere una directory reale posseduta dall'utente e un file regolare posseduto dall'utente, non scrivibile da gruppo/altri. L'assenza del percorso resta consentita. I test sintetici verificano rifiuto prima dei probe CLI per symlink della directory e del file.
 
 Il gate Goose resta chiuso; nessun file di configurazione personale viene letto o stampato e nessuna invocazione Goose è effettuata.
+
+
+## Errore di lettura dell'output durante l'esecuzione Goose (3 dicembre 2026)
+
+La raccolta stdout/stderr di `execute_goose()` non deve confondere un errore `os.read()` con EOF. In precedenza l'errore veniva convertito in un buffer vuoto: il descriptor veniva deregistrato e il processo poteva terminare con una receipt apparentemente completa pur avendo output non acquisito. La correzione fa fallire l'esecuzione in modo esplicito, termina il process group e non restituisce una receipt di successo. Anche gli errori di registrazione/selector sono trattati come errore di raccolta. Un test sintetico inietta un errore di lettura e verifica che il discendente venga terminato.
+
+Questo test esercita solo il processo sintetico: il kill switch reale resta chiuso e nessun Goose installato viene invocato.
