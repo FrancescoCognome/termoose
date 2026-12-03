@@ -1277,7 +1277,7 @@ La catena di PR per l'automazione TAB è attualmente:
 | #95 | Workspace pulita nei controlli statici | #94 | `b056eacfcc30ff8e42c1840f9d909afeef4610c4` | open / draft |
 | #96 | Listing inbox bounded/streaming | #95 | `f28bf4fdd73d16bbe0228abc86dc9bd28e46775f` | open / draft |
 | #97 | Preflight Goose con output bounded/streaming | #96 | `d2fed808f282bc8aa15d3d5d2ef8abdd0226ab3f` | open / draft |
-| #98 | Cleanup dei discendenti del preflight | #97 | `14705808619dee9087d0ab2e89c42cbfa0fd0f88` | open / draft |
+| #98 | Cleanup dei discendenti del preflight | #97 | `f20fdc0286bbf325f99a8abdf108a6e2e631f2dc` | open / draft |
 
 Tutte le PR sopra risultano non-merged e mergeable al controllo GitHub del 3 dicembre. Le branch effettive sono allineate alla catena indicata. Non risultano review submission né thread inline sulle PR #90, #91, #93, #94, #95, #96, #97 e #98: lo stato draft e la CI verde non equivalgono a una review indipendente o ad approvazione.
 
@@ -1313,3 +1313,21 @@ Le prove Termux sono state eseguite in clone separati e non hanno modificato il 
 5. Preparare un dry-run senza task code e una proposta di test sintetico separata. Il test sul dispositivo richiede una nuova autorizzazione one-shot prima di qualsiasi invocazione Goose.
 
 Nessun merge, retarget delle PR, push su main, modifica runtime, deployment o invocazione Goose è autorizzato o effettuato da questo aggiornamento.
+
+
+---
+
+## Addendum — dry-run del kill switch CLI in clone separato (3 dicembre 2026)
+
+Il supervisore ha completato il probe CLI nel clone separato `~/termoose-probe-descendant-20261203`, branch `fix/goose-probe-descendant-cleanup-20261203`, HEAD codice/test `03d889942fe3b2ed9832c6393ae7b27d28fa79de`.
+
+- Verifica statica: `GOOSE_EXECUTION_GATE_PASSED = False` presente in `coordination/worker/goose_executor.py`.
+- Invocazione CLI con ID task fittizio `TAB-20990101-999`; il riferimento inbox era quello del task storico, ma il gate ha rifiutato prima di leggerlo.
+- Output: `TAB ERROR: TAB Goose security gate is not passed; Goose invocation is hard-disabled`.
+- Codice di uscita: `2`; condizione del probe: **PASS**.
+
+L'ordine di enforcement nel codice colloca il controllo del gate prima del caricamento della LocalPolicy, dell'accesso al repository/inbox, del preflight e della creazione di subprocess. Il comando non ha letto la policy, contattato il remote, eseguito codice del task o avviato Goose. Non ha modificato il checkout operativo né il dispositivo.
+
+Questo risultato conferma soltanto il rifiuto fail-closed della CLI nel clone di test. Non dimostra isolamento OS o di rete, non chiude il gate e non autorizza un'invocazione Goose. Il task storico `TAB-20261203-001` resta claimed e non eseguito; non ricrearlo, non riprepararlo e non ritentare execute.
+
+**Stato invariato:** `GOOSE_EXECUTION_GATE_PASSED = False`; TAB resta Git-only. Un eventuale test sintetico con Goose richiede ancora verifiche avversariali e una distinta autorizzazione one-shot. Nessun merge, deployment, modifica runtime o push su `main`.
