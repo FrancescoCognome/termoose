@@ -43,7 +43,7 @@ Il valore statico del gate può cambiare soltanto in una modifica successiva, do
 - [x] Il rischio same-UID e l'assenza di sandbox sono documentati.
 - [x] Il codice TAB è stato modificato per rifiutare l'esecuzione prima di ogni accesso remoto quando il gate è chiuso.
 - [x] L'executor non legge né inietta più il token router condiviso.
-- [ ] Versione/percorso/estensioni Goose locali verificati read-only.
+- [x] Versione e percorso CLI verificati read-only; inventario nomi/flag estensioni già acquisito il 28 novembre 2026 (autovisualiser e developer entrambe abilitate). Versione 1.6.0 e help riconfermati il 3 dicembre; l'inventario estensioni resta datato e non prova modifiche successive.
 - [ ] Confine OS dimostrato oppure accettazione informata del rischio same-UID.
 - [ ] Test avversariali e prova sintetica indipendente completati.
 - [ ] Gate formalmente chiuso con evidenze.
