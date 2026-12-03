@@ -73,5 +73,5 @@ La CI esegue validator, regressione router e suite TAB. Le prove su Termux, l'us
 - La LocalPolicy è locale, immutabile durante il task e conservata fuori dal checkout.
 - Task e contenuti remoti sono input non attendibili.
 - Claim e pubblicazione sono mutazioni esplicite; esiti incerti richiedono recovery supervisionato, senza retry/takeover automatico.
-- Il processo Goose può leggere le risorse e le credenziali accessibili allo stesso UID; questo rischio è esplicitamente accettato in early alpha. La policy locale non rende il processo sandboxed.
+- Il processo Goose potrebbe leggere le risorse e le credenziali accessibili allo stesso UID; il rischio non è stato accettato con autorizzazione informata separata. Il kill switch resta chiuso.
 - Nessun deployment o modifica a Termux/Android è implicito nel codice o nella CI.
