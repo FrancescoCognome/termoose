@@ -29,7 +29,7 @@ Comandi principali:
 - `run TASK_ID`: ciclo one-shot fino al publication preflight non mutante.
 - `publish TASK_ID`: mutazione remota separata, consentita soltanto con grant locale.
 - `poll-once`: una scansione; per default non fa claim. La preparazione richiede `--prepare-task-id TASK_ID`.
-- `execute TASK_ID --goose-bin /absolute/path/to/goose`: hard-disabled finché il gate statico non viene chiuso in una modifica revisionata. In futuro richiederà anche autorizzazione one-shot del supervisore, presa d'atto del rischio same-UID e grant LocalPolicy separato. La pubblicazione resta un'azione distinta.
+- `execute TASK_ID --goose-bin /absolute/path/to/goose`: hard-disabled finché il gate statico non viene chiuso in una modifica revisionata. Per task su un inbox branch diverso da `main`, passare sempre `--task-ref <branch>` prima del sottocomando; `prepare` registra il ref e il successivo caricamento lo verifica. In futuro richiederà anche autorizzazione one-shot del supervisore, presa d'atto del rischio same-UID e grant LocalPolicy separato. La pubblicazione resta un'azione distinta.
 
 Esempio di verifica locale:
 
