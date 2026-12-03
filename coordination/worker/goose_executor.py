@@ -106,8 +106,9 @@ def _validate_home_and_binary(goose_bin: str | Path) -> tuple[Path, Path, Path]:
         # erase evidence that HOME itself is a symbolic link.
         home_info = home_input.lstat()
         if (not stat.S_ISDIR(home_info.st_mode) or stat.S_ISLNK(home_info.st_mode)
-                or home_info.st_uid != os.getuid()):
-            raise GooseExecutionError("Goose HOME must be a real directory owned by this user")
+                or home_info.st_uid != os.getuid()
+                or home_info.st_mode & (stat.S_IWGRP | stat.S_IWOTH)):
+            raise GooseExecutionError("Goose HOME must be a private, real directory owned by this user")
         home = home_input.resolve(strict=True)
         prefix_input = Path(os.environ["PREFIX"])
         if not prefix_input.is_absolute():
@@ -149,8 +150,9 @@ def _validate_home_and_binary(goose_bin: str | Path) -> tuple[Path, Path, Path]:
         pass
     else:
         if (not stat.S_ISDIR(info.st_mode) or stat.S_ISLNK(info.st_mode)
-                or info.st_uid != os.getuid()):
-            raise GooseExecutionError("Goose XDG config directory must be a real directory owned by this user")
+                or info.st_uid != os.getuid()
+                or info.st_mode & (stat.S_IWGRP | stat.S_IWOTH)):
+            raise GooseExecutionError("Goose XDG config directory must be a private, real directory owned by this user")
     goose_config_dir = config_root / "goose"
     try:
         config_info = goose_config_dir.lstat()
@@ -158,8 +160,9 @@ def _validate_home_and_binary(goose_bin: str | Path) -> tuple[Path, Path, Path]:
         pass
     else:
         if (not stat.S_ISDIR(config_info.st_mode) or stat.S_ISLNK(config_info.st_mode)
-                or config_info.st_uid != os.getuid()):
-            raise GooseExecutionError("Goose config directory must be a real directory owned by this user")
+                or config_info.st_uid != os.getuid()
+                or config_info.st_mode & (stat.S_IWGRP | stat.S_IWOTH)):
+            raise GooseExecutionError("Goose config directory must be a private, real directory owned by this user")
         config_file = goose_config_dir / "config.yaml"
         try:
             file_info = config_file.lstat()
