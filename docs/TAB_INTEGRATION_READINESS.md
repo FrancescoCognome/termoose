@@ -1393,3 +1393,10 @@ PR #101 avvia il comando Git in una sessione dedicata e, per ogni lettura incomp
 - La regressione sintetica conferma che il processo figlio che eredita stdout viene terminato dopo l'uscita anticipata del processo Git padre.
 - PR #101 resta open/draft/non-merged, stacked su PR #100. Nessun remote task, Goose o runtime device è stato coinvolto.
 
+
+
+## Addendum — symlink nei percorsi Goose annidati (3 dicembre 2026)
+
+La review ha esteso il finding PR #99: verificare soltanto `$HOME/.config` non proteggeva da un link simbolico in `$HOME/.config/goose` o in `$HOME/.config/goose/config.yaml`, che sono i percorsi effettivamente usati da Goose. PR #102 aggiunge `lstat()` per entrambi, consente la loro assenza, ma rifiuta directory Goose non reale/non user-owned e file config non regolare, symlink, non user-owned o scrivibile da gruppo/altri. I test usano directory/file sintetici e verificano che nessun probe Goose venga invocato.
+
+PR #102 è stacked su PR #101. Il gate resta `GOOSE_EXECUTION_GATE_PASSED = False`; nessuna configurazione personale viene letta e Goose non viene avviato.

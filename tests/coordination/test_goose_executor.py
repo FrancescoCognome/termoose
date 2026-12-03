@@ -150,6 +150,45 @@ class GooseExecutorTests(unittest.TestCase):
                     )
             probe.assert_not_called()
 
+    def test_preflight_rejects_nested_goose_config_symlinks_before_probing(self):
+        for target_kind in ("goose-directory", "config-file"):
+            with self.subTest(target_kind=target_kind), tempfile.TemporaryDirectory() as temporary:
+                root = Path(temporary)
+                home = root / "home"
+                home.mkdir(mode=0o700)
+                config_root = home / ".config"
+                config_root.mkdir(mode=0o700)
+                outside = root / "outside"
+                outside.mkdir(mode=0o700)
+                if target_kind == "goose-directory":
+                    (config_root / "goose").symlink_to(outside, target_is_directory=True)
+                else:
+                    goose_config = config_root / "goose"
+                    goose_config.mkdir(mode=0o700)
+                    external_config = outside / "config.yaml"
+                    external_config.write_text("provider: synthetic\\n", encoding="utf-8")
+                    (goose_config / "config.yaml").symlink_to(external_config)
+
+                binary = root / "prefix" / "bin" / "goose"
+                binary.parent.mkdir(parents=True)
+                binary.write_text("#!/bin/sh\\nexit 0\\n", encoding="utf-8")
+                binary.chmod(0o700)
+                with (
+                    patch("coordination.worker.goose_executor.GOOSE_EXECUTION_GATE_PASSED", True),
+                    patch.dict(os.environ, {"HOME": str(home)}),
+                    patch("coordination.worker.goose_executor.android_user_id", return_value=0),
+                    patch("coordination.worker.goose_executor._probe") as probe,
+                ):
+                    with self.assertRaisesRegex(GooseExecutionError, "Goose config (directory|file)"):
+                        preflight_goose(
+                            goose_bin=binary,
+                            expected_android_user_id=0,
+                            uid=10123,
+                            supervisor_authorized=True,
+                            acknowledge_unconfined_risk=True,
+                        )
+                probe.assert_not_called()
+
     def test_preflight_rejects_dangling_config_symlink_before_probing(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
