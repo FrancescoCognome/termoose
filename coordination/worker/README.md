@@ -16,6 +16,8 @@
 - **V1-Y:** publisher separato che, con `allow_publication: true` nella LocalPolicy locale, crea un singolo commit snapshot, branch dedicato e una draft PR verificata. Non fa merge o push a `main`; esiti incerti richiedono recovery manuale.
 - **V1-AB:** test end-to-end sintetico che collega pipeline e publisher su bare remote locale temporaneo con provider PR fittizio. La modifica workspace è una fixture del test harness, non task code.
 - **V1-AC:** comando `orchestrator_cli poll-once`. Scansiona l'inbox una sola volta; read-only per default. `--prepare-task-id` seleziona esplicitamente un solo task per claim/prepare. Digest e commit inbox sono confrontati prima del claim. Budget default 120 s, timeout Git 15 s, massimo 100 task, stop file assoluto esterno al checkout. Nessun loop, timer, servizio o scheduler.
+- **V1-AD:** adapter Goose one-shot per il profilo Termux principale, presente ma hard-disabled dal kill switch statico. L'accettazione same-UID del 3 dicembre vale esclusivamente per un eventuale test sintetico controllato; non apre il gate.
+- **PR #94:** persistenza del ref inbox nel prepared state, diagnostica dei mismatch e test sintetici aggiuntivi per workspace, ambiente subprocess, output e timeout.
 
 ## Policy e lifecycle
 
@@ -43,7 +45,7 @@ Esempio di verifica locale:
 - Il secret scan è euristico e non sostituisce scanner dedicati e review.
 - Il publisher è stato esercitato end-to-end soltanto su un bare remote temporaneo e provider fake; nessuna pubblicazione live è stata verificata in questa tranche.
 - Il polling è one-shot; scheduler e background service sono disabilitati.
-- Il codice non costituisce isolamento OS da processi con lo stesso UID: Goose potrebbe accedere alle risorse dell'utente Termux principale. Il rischio non è stato accettato e l'invocazione resta disabilitata.
+- Il codice non costituisce isolamento OS da processi con lo stesso UID: Goose potrebbe accedere alle risorse dell'utente Termux principale. Il rischio è stato accettato il 3 dicembre 2026 soltanto per un eventuale test sintetico controllato; non autorizza invocazioni, task reali o uso continuativo. Il kill switch resta chiuso.
 - Il kill switch statico blocca l'esecuzione prima di policy load, accesso Git e subprocess; TAB non legge o inietta il token router condiviso.
 - Nessun task può modificare la policy, scegliere il binario Goose, ampliare lo scope o autorizzare merge/deployment.
 - PR #90/#91 e la nuova PR V1-AD sono draft stacked, non mergeate. La CI verde non equivale a test locali o runtime live.
