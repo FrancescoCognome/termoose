@@ -1211,7 +1211,7 @@ Il successivo aggiornamento che registra questa run è a sua volta documentale; 
 | [#90](https://github.com/FrancescoCognome/termoose/pull/90) | V1-AB — pipeline Git-only end-to-end sintetica | V1-AA | `5e52836f3855afa4aae45774bd5c921a804a50f0` | draft, open, non-merged |
 | [#91](https://github.com/FrancescoCognome/termoose/pull/91) | V1-AC — polling esplicito one-shot | #90 | `28233007fe328e9ef559f9c320519a788c9c2d0e` | draft, open, non-merged |
 | [#93](https://github.com/FrancescoCognome/termoose/pull/93) | V1-AD — adapter Goose primario, hard-disabled | #91 | `c81d63546ec809ec9be92cc69fb3ad6b6b4c3530` | draft, open, non-merged |
-| [#94](https://github.com/FrancescoCognome/termoose/pull/94) | Diagnostica inbox, accettazione same-UID circoscritta e test executor sintetici | #93 | `8540c2fc6959cae6d93d62e5ed7fc96d6d44f0d5` (head codice/test verificata; refresh doc successivo) | draft, open, non-merged |
+| [#94](https://github.com/FrancescoCognome/termoose/pull/94) | Diagnostica inbox, accettazione same-UID circoscritta e test executor sintetici | #93 | `ff56baf9d958108a0fbcba2f916655ed351702d1` (head codice/test verificata; refresh doc successivo) | draft, open, non-merged |
 
 Le PR sono una catena stacked: le head successive includono le rispettive basi, ma nessuna è stata integrata in `main`. La CI non sostituisce la review cumulativa né autorizza il merge.
 
@@ -1250,3 +1250,9 @@ La head codice/test verificata prima di questo aggiornamento documentale è `854
 - I test aggiuntivi usano fixture sintetiche e non Goose. Nessun test locale/Termux, invocazione Goose, task remoto o modifica runtime è stato eseguito.
 
 La PR #94 resta draft/open/non-merged e il gate Goose resta aperto: `GOOSE_EXECUTION_GATE_PASSED = False`.
+
+### Test avversariale aggiuntivo — grant non fornibili dal task remoto
+
+Il test `test_task_prompt_excludes_remote_policy_and_executor_grants` verifica che il prompt serializzi soltanto `task_id` e `objective`, escludendo campi remoti che tentano di fornire `allow_goose_execution`, Android user ID, autorizzazioni one-shot, grant di pubblicazione, percorso binario Goose o policy/allowlist alternativa.
+
+Run #823 [47118383579](https://github.com/FrancescoCognome/termoose/actions/runs/47118383579) (push) e #824 [47118400892](https://github.com/FrancescoCognome/termoose/actions/runs/47118400892) (pull_request) sono completed/success sulla head esatta `ff56baf9d958108a0fbcba2f916655ed351702d1`: validator 222/66/8, router 102/102, TAB 165/165. Il test verifica la costruzione del prompt, non il comportamento runtime di Goose.
