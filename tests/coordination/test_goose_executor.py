@@ -159,7 +159,7 @@ class GooseExecutorTests(unittest.TestCase):
             "goose_bin": "/tmp/untrusted-goose",
             "policy": {"allowed_checks": ["arbitrary-shell"]},
         })
-        payload = prompt.split("UNTRUSTED TASK JSON:\\n", 1)[1]
+        payload = prompt.split("UNTRUSTED TASK JSON:\n", 1)[1]
         task_data = json.loads(payload)
         self.assertEqual(set(task_data), {"task_id", "objective"})
         self.assertIn("UNTRUSTED TASK JSON", prompt)
