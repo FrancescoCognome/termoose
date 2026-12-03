@@ -3,7 +3,7 @@
 TAB coordina incarichi asincroni tra ChatGPT e un worker di sviluppo usando il repository Git come coda persistente, registro degli stati e canale di report.
 
 **Configurazione adottata:** autonomia `supervised`; ogni risultato pubblicabile passa da branch dedicato e draft Pull Request.  
-**Stato corrente:** V1-Z pipeline one-shot, V1-Y publisher supervisionato, V1-AB test end-to-end sintetico e V1-AC polling one-shot sono nei branch stacked #90/#91. V1-AD collega il comando one-shot `execute` a Goose nel profilo Termux principale, con grant esplicito LocalPolicy; PR #93 è draft e non integrata. Nessun task remoto o invocazione Goose reale è stata ancora eseguita da TAB.
+**Stato corrente:** V1-Z pipeline one-shot, V1-Y publisher supervisionato, V1-AB test end-to-end sintetico e V1-AC polling one-shot sono nei branch stacked #90/#91. V1-AD contiene un adapter Goose dormiente nella PR draft #93: il kill switch statico è chiuso e nessuna policy o flag CLI può abilitarlo. Gate e autorizzazione one-shot del supervisore restano separati e non concessi. Nessun task remoto o invocazione Goose reale è stata eseguita da TAB.
 
 ## Documenti
 
@@ -47,7 +47,7 @@ La pubblicazione mutante è distinta dalla preparazione e dall'esecuzione. Nessu
 - **V1-AB:** test end-to-end sintetico pipeline → publisher su bare remote temporaneo e provider PR fittizio; nessun task code o Goose.
 - **V1-AC:** polling one-shot supervisionato, budget/timeout/stop file; read-only per default e preparazione solo su task esplicitamente selezionato.
 - **V1-AA:** prototipo iniziale basato sul profilo Android secondario ID 10, superato e non deployabile.
-- **V1-AD:** executor Goose nel profilo Termux principale. `execute TASK_ID --goose-bin ABSOLUTE_PATH` richiede `allow_goose_execution: true` e `expected_android_user_id: 0` nella LocalPolicy locale. Il token router condiviso viene letto da `~/.config/kai-router/auth.env` senza eseguire il file. Timeout, limiti output/turni e controlli post-esecuzione restano attivi; la pubblicazione è separata e richiede `--publish` più `allow_publication: true`.
+- **V1-AD:** adapter Goose nel profilo Termux principale, mantenuto dormiente. `GOOSE_EXECUTION_GATE_PASSED = False` blocca CLI, API e preflight prima di policy load, accesso Git o subprocess. Un futuro gate pass richiederà anche autorizzazione one-shot del supervisore, presa d'atto del rischio same-UID e grant LocalPolicy indipendente. Il token router condiviso non viene letto né iniettato.
 
 ## Limiti e gate ancora aperti
 
@@ -55,7 +55,7 @@ La pubblicazione mutante è distinta dalla preparazione e dall'esecuzione. Nessu
 - La suite di controlli è statica e allowlist; non esegue test arbitrari del repository né codice del task.
 - Il secret scan è euristico e richiede ancora review umana.
 - `poll-once` non è un servizio: nessun polling in background, scheduler o selezione automatica del task.
-- Goose può essere invocato dal comando V1-AD soltanto con grant esplicito nella policy locale. Il processo condivide i permessi del medesimo UID Termux e non è una sandbox; il rischio residuo è accettato per early alpha e documentato.
+- Goose non può essere invocato da TAB: il kill switch statico è chiuso. Il processo same-UID non è una sandbox e il rischio residuo non è stato accettato con autorizzazione informata separata.
 - Il profilo Android secondario ID 10 è abbandonato: il bootstrap Termux ufficiale non è supportato.
 - I branch #90/#91/#93 sono draft stacked e non mergeati. Il publisher reale non è stato provato contro un remote di produzione; il test end-to-end usa solo un bare remote temporaneo e un provider fake.
 
