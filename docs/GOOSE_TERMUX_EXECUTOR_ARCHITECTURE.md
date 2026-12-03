@@ -409,3 +409,12 @@ Le fonti pubbliche corroborano la classificazione dell'asset:
 **Decisione operativa:** la provenienza storica è ora identificata come build community non ufficiale, ma l'asset non è autenticato rispetto al file corrente e la build risulta non mantenuta/obsoleta secondo il suo autore. Non usarla per il test sintetico Goose né per task TAB. Non eseguire `pkg upgrade`, reinstallazioni, `goose update`, sostituzioni o rimozioni: il path è condiviso con il pacchetto Pressly e un aggiornamento potrebbe sovrascrivere il binario. Il gate resta chiuso. Un futuro test richiede prima una build corrente con provenienza verificabile e un profilo TAB dedicato; qualsiasi sostituzione sul dispositivo richiede un piano e autorizzazione runtime separati.
 
 Nessun comando sul dispositivo, aggiornamento, installazione, modifica runtime o invocazione Goose è stato eseguito in questa verifica.
+
+
+### Confronto binario installato con archivio locale originale — 3 dicembre 2026
+
+L'utente ha confrontato in sola lettura lo SHA-256 di `$PREFIX/bin/goose` con quello del membro `goose` estratto in streaming da `~/goose-termux.tar.bz2`. I digest **coincidono**. Il file installato è quindi byte-per-byte identico al payload presente nell'archivio locale conservato.
+
+Questo dimostra l'identità rispetto all'archivio locale, ma non autentica la release: non è stata verificata una firma digitale né confrontato l'hash con un digest pubblicato da una fonte indipendente. La cronologia collega l'archivio alla build community non ufficiale di shawn111.
+
+La provenienza del binario è ora confermata rispetto all'archivio conservato; restano i limiti di manutenzione e ufficialità già documentati e la sovrapposizione del path con il pacchetto Pressly. Il confronto non ha invocato Goose né modificato il dispositivo.
