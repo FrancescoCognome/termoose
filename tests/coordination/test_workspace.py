@@ -48,11 +48,11 @@ class WorkspaceTests(unittest.TestCase):
         )
         fake_git = fake_bin / "git"
         fake_git.write_text(
-            f"#!{sys.executable}\\n"
-            "import subprocess,sys\\n"
-            f"subprocess.Popen([sys.executable, '-c', {child_code!r}, {str(marker)!r}])\\n"
-            "sys.stdout.buffer.write(b'x' * 2048)\\n"
-            "sys.stdout.flush()\\n",
+            f"#!{sys.executable}\n"
+            "import subprocess,sys\n"
+            f"subprocess.Popen([sys.executable, '-c', {child_code!r}, {str(marker)!r}])\n"
+            "sys.stdout.buffer.write(b'x' * 2048)\n"
+            "sys.stdout.flush()\n",
             encoding="utf-8",
         )
         fake_git.chmod(0o700)
