@@ -1211,7 +1211,7 @@ Il successivo aggiornamento che registra questa run è a sua volta documentale; 
 | [#90](https://github.com/FrancescoCognome/termoose/pull/90) | V1-AB — pipeline Git-only end-to-end sintetica | V1-AA | `5e52836f3855afa4aae45774bd5c921a804a50f0` | draft, open, non-merged |
 | [#91](https://github.com/FrancescoCognome/termoose/pull/91) | V1-AC — polling esplicito one-shot | #90 | `28233007fe328e9ef559f9c320519a788c9c2d0e` | draft, open, non-merged |
 | [#93](https://github.com/FrancescoCognome/termoose/pull/93) | V1-AD — adapter Goose primario, hard-disabled | #91 | `c81d63546ec809ec9be92cc69fb3ad6b6b4c3530` | draft, open, non-merged |
-| [#94](https://github.com/FrancescoCognome/termoose/pull/94) | Diagnostica inbox, accettazione same-UID circoscritta e test executor sintetici | #93 | `386e04ec9afb3d668418717ef35b9cd7eb9c6533` | draft, open, non-merged |
+| [#94](https://github.com/FrancescoCognome/termoose/pull/94) | Diagnostica inbox, accettazione same-UID circoscritta e test executor sintetici | #93 | `7e900b2e85008f26447ece1beab576d94635d6fb` | draft, open, non-merged |
 
 Le PR sono una catena stacked: le head successive includono le rispettive basi, ma nessuna è stata integrata in `main`. La CI non sostituisce la review cumulativa né autorizza il merge.
 
@@ -1220,7 +1220,7 @@ Le PR sono una catena stacked: le head successive includono le rispettive basi, 
 - PR #90: CI #695 success sulla head esatta; pipeline `run_task_once` → publisher verificata su bare remote locale e provider PR fake, senza eseguire task code o Goose.
 - PR #91: CI #713 success sulla head codice `85f6692e639f564c256a40b21e784c897529528d`; la head corrente `28233007fe328e9ef559f9c320519a788c9c2d0e` contiene successivi aggiornamenti documentali. `poll-once` è read-only per default; nessun loop o scheduler persistente.
 - PR #93: CI #782/#783 success sulla head esatta `c81d63546ec809ec9be92cc69fb3ad6b6b4c3530`; kill switch statico ancora chiuso.
-- PR #94: CI #791 success sulla revisione documentale `5795109ecac63c5ec9e6e8295dd508fd1e2c8464`. La successiva tranche ha aggiunto cinque test executor sintetici. Il primo tentativo CI #792 ha trovato un errore nelle fixture degli script sintetici; corretto in `6cefefa5f283826f0ecc3f48861802b20e4249f8`. GitHub Actions run #795 [47076722459](https://github.com/FrancescoCognome/termoose/actions/runs/47076722459) è completed/success sulla SHA esatta: repository validator, router 102/102, TAB 163/163.
+- PR #94: CI #791 success sulla revisione documentale `5795109ecac63c5ec9e6e8295dd508fd1e2c8464`. La successiva tranche ha aggiunto cinque test executor sintetici. Il primo tentativo CI #792 ha trovato un errore nelle fixture degli script sintetici; corretto in `6cefefa5f283826f0ecc3f48861802b20e4249f8`. Run #795 [47076722459](https://github.com/FrancescoCognome/termoose/actions/runs/47076722459) success sulla head codice/test esatta: router 102/102, TAB 163/163. Run #801 [47077020029](https://github.com/FrancescoCognome/termoose/actions/runs/47077020029) success sulla head documentale corrente `7e900b2e85008f26447ece1beab576d94635d6fb`: validator, router 102/102, TAB 163/163.
 
 I nuovi test coprono rifiuto di workspace symlink/outside-HOME, ambiente subprocess minimizzato, esclusione di TMPDIR non attendibile, limite output e timeout con un eseguibile temporaneo. Non invocano Goose e non dimostrano isolamento kernel, accesso HOME/config o rete.
 
@@ -1232,8 +1232,8 @@ Il supervisore ha accettato il rischio same-UID, in assenza di sandbox, **soltan
 
 1. Completare review cumulativa dei diff stacked e dei trust boundary; mantenere tutte le PR draft.
 2. Completare la copertura avversariale repository-side per i casi non ancora provati (prompt injection, tentativi di lettura HOME/config, accessi di rete e integrità della policy).
-3. Aggiornare issue #47 con lo stato corrente e preparare una procedura minima per la verifica Git-only su checkout sacrificabile.
-4. **Intervento utente richiesto in seguito:** eseguire la verifica read-only Git/checkout in Termux e condividere soltanto output non sensibile. Non ripetere i controlli già documentati di versione/help/percorso Goose.
-5. Solo dopo esiti positivi: dry-run senza task code; quindi richiedere autorizzazione one-shot separata prima di qualsiasi test Goose sintetico sul dispositivo. Nessun task reale, merge o deployment.
+3. La verifica del trasporto Git non va ripetuta: per `TAB-20261203-001` l'utente ha già eseguito `plan` e `prepare` con esito positivo. Sono documentati fetch inbox, claim remoto e creazione della workspace snapshot. Il successivo tentativo `execute` è stato bloccato dal preflight del vecchio codice e non ha invocato Goose. Il task resta claimed/non eseguito e non va ricreato, ripreparato o eseguito automaticamente.
+4. **Intervento utente richiesto più avanti:** dopo la review e i controlli repository-side, eseguire un dry-run senza task code e condividere soltanto output non sensibile. Non ripetere i controlli Goose di versione/help/percorso già documentati né il fetch/claim Git già verificato.
+5. Solo dopo dry-run e gate documentato, richiedere autorizzazione one-shot separata prima di qualsiasi test Goose sintetico sul dispositivo. Nessun task reale, merge o deployment.
 
 Nessun test locale o Termux, invocazione Goose, modifica runtime o deployment è stato eseguito in questo refresh.
