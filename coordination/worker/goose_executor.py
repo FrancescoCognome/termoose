@@ -154,6 +154,7 @@ def _probe(binary: Path, args: tuple[str, ...], *, timeout: int = 10) -> str:
     output = bytearray()
     selector = selectors.DefaultSelector()
     deadline = time.monotonic() + timeout
+    completed = False
     try:
         assert process.stdout is not None
         selector.register(process.stdout, selectors.EVENT_READ)
@@ -173,13 +174,17 @@ def _probe(binary: Path, args: tuple[str, ...], *, timeout: int = 10) -> str:
         if remaining <= 0:
             raise GooseExecutionError("Goose CLI preflight timed out")
         process.wait(timeout=remaining)
+        completed = True
     except subprocess.TimeoutExpired as exc:
         raise GooseExecutionError("Goose CLI preflight timed out") from exc
     except OSError as exc:
         raise GooseExecutionError("Goose CLI preflight failed while reading output") from exc
     finally:
         selector.close()
-        if process.poll() is None:
+        # The parent may have exited while a descendant still holds stdout.
+        # On every incomplete probe, kill the whole session even if poll()
+        # already reports the parent as exited.
+        if not completed:
             _kill_and_reap(process)
         if process.stdout is not None:
             process.stdout.close()
