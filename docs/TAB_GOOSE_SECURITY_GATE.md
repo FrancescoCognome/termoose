@@ -39,6 +39,21 @@ Questa sezione rende concreto il rischio same-UID usando soltanto percorsi, meta
 
 **Valutazione:** il rischio residuo non è astratto: almeno configurazioni Goose, un file di segreti, sessioni/log e la policy locale si trovano in percorsi associati allo stesso account Termux. Le modalità di accesso effettive non sono state testate, ma i permessi di file e directory non costituiscono isolamento contro un processo con lo stesso UID. L'eventuale accettazione del rischio deve quindi essere consapevole di questi asset concreti, non formulata come accettazione di una sandbox.
 
+### Revisione statica dell'adapter V1-AD
+
+La lettura del sorgente `coordination/worker/goose_executor.py` sul branch base della PR #94 conferma i seguenti punti:
+
+- Il kill switch `GOOSE_EXECUTION_GATE_PASSED = False` è controllato da `require_goose_execution_gate()`, chiamato prima del preflight e prima della creazione del subprocess. Con il valore corrente, il codice rifiuta l'invocazione; questo audit non ha chiamato `execute` né `preflight`.
+- Se il gate venisse aperto in futuro, l'ambiente del processo Goose imposterebbe esplicitamente `HOME` alla home Termux completa e `XDG_CONFIG_HOME` a `$HOME/.config`. Non crea una home vuota o un profilo isolato: la configurazione Goose personale rimane nel percorso di ricerca del processo.
+- Il processo riceverebbe `PATH=$PREFIX/bin:/system/bin` e lavorerebbe con `cwd` impostata sulla workspace. La working directory e il prompt che vieta di uscire dalla workspace sono istruzioni/controlli applicativi, non restrizioni filesystem.
+- Il codice usa `shell=False`, ma ciò evita soltanto l'intermediazione di una shell per il subprocess avviato dall'adapter; non confina gli strumenti che Goose stesso può utilizzare.
+- Il controllo dell'Android user ID verifica che il processo sia nel profilo primario (user 0); non cambia UID e non assegna un'identità Unix distinta a Goose.
+- Il sorgente dichiara espressamente che timeout e terminazione del process group sono best-effort e che l'accesso di rete non è isolato.
+
+**Esito della review statica:** il codice implementa un kill switch e limiti applicativi utili, ma non implementa un confine kernel per filesystem, processi o rete. In particolare, passare la home completa come `HOME` e `XDG_CONFIG_HOME` rende improprio descrivere il processo come confinato alla sola workspace. Il prompt non può correggere questo limite.
+
+Questa è una review del sorgente, non una prova runtime o avversariale. Non dimostra che ogni asset elencato sia effettivamente leggibile; dimostra che l'adapter non fornisce un meccanismo OS che ne garantisca l'inaccessibilità.
+
 ## Condizioni per chiudere il gate
 
 Prima di qualsiasi invocazione TAB → Goose devono essere documentate e verificate tutte le condizioni applicabili:
