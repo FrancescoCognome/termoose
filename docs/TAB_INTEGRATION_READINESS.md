@@ -1340,3 +1340,13 @@ L'utente ha eseguito un confronto SHA-256 read-only tra `$PREFIX/bin/goose` e il
 La precedente voce che definiva la chain of custody incompleta va quindi precisata: l'identità dei byte rispetto all'archivio locale è verificata; non è verificata l'autenticità dell'archivio contro firma o hash indipendente.
 
 Il confronto non ha invocato Goose e non ha modificato il dispositivo. I controlli avversariali runtime su HOME/config e rete sono ancora da completare; il gate resta chiuso e nessun task TAB può essere eseguito.
+
+
+## Addendum — controllo XDG config symlink dangling (3 dicembre 2026)
+
+La review repository-side ha individuato una lacuna in `_validate_home_and_binary()`: `Path.exists()` segue i link simbolici e restituisce `False` quando `$HOME/.config` è un symlink dangling. Il controllo `lstat()` veniva quindi saltato e il preflight poteva raggiungere i probe CLI. La correzione sostituisce il controllo condizionale con `lstat()` diretto, ammettendo soltanto l'assenza reale del percorso o una directory reale posseduta dall'utente. Un test sintetico verifica il rifiuto prima dei probe.
+
+- PR #99: branch `fix/goose-config-dangling-symlink-20261203`, stacked su PR #98; draft da mantenere.
+- Il test usa un link temporaneo verso un target inesistente; non legge configurazioni personali e non invoca Goose.
+- `GOOSE_EXECUTION_GATE_PASSED = False` resta invariato. Nessun task TAB, merge, deployment o modifica runtime.
+- CI sulla nuova head da attendere; il risultato non è ancora verificato.

@@ -185,3 +185,12 @@ Questo chiude la discrepanza di provenienza a livello di identità dei byte risp
 La provenienza non è più classificata come ignota: è confermata rispetto all'archivio locale storico, che la cronologia collega al rilascio community non ufficiale di shawn111. Restano valide le cautele sul binario non ufficiale e datato e sulla collisione di path con il pacchetto Pressly. Nessuna invocazione Goose, modifica o installazione è stata eseguita durante il confronto.
 
 **Il risultato non apre il gate TAB.** I test avversariali runtime su HOME/config e rete e la prova sintetica indipendente restano incompleti; non usare il task storico e non eseguire Goose prima del completamento dei gate e dell'autorizzazione one-shot prevista.
+
+
+## Symlink simbolico dangling nella directory XDG config — 3 dicembre 2026
+
+La review statica ha rilevato che il controllo precedente usava `Path.exists()` prima di `lstat()`. Per un link simbolico dangling, `exists()` restituisce `False`: il controllo saltava quindi la verifica del tipo del percorso e consentiva al preflight di proseguire verso i probe CLI. Non è stato dimostrato un accesso esterno riuscito; è una lacuna concreta nel controllo fail-closed della directory di configurazione.
+
+La correzione usa direttamente `lstat()`: una directory assente resta ammessa, mentre qualsiasi oggetto presente che non sia una directory reale, user-owned e non simbolica viene rifiutato. Il test aggiunto crea un symlink dangling sintetico e verifica che il preflight fallisca prima di invocare il probe. Nessun file Goose personale o segreto viene letto.
+
+Il kill switch statico resta `GOOSE_EXECUTION_GATE_PASSED = False`. Questo test repository-side non invoca Goose e non chiude il gate.

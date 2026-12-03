@@ -125,8 +125,13 @@ def _validate_home_and_binary(goose_bin: str | Path) -> tuple[Path, Path, Path]:
     if not _inside(binary, prefix) or not prefix.is_dir():
         raise GooseExecutionError("Goose executable is outside its expected Termux prefix")
     config_root = home / ".config"
-    if config_root.exists():
+    try:
         info = config_root.lstat()
+    except FileNotFoundError:
+        # A missing config directory is acceptable, but a dangling symlink is
+        # not: Path.exists() follows links and returns False for that case.
+        pass
+    else:
         if (not stat.S_ISDIR(info.st_mode) or stat.S_ISLNK(info.st_mode)
                 or info.st_uid != os.getuid()):
             raise GooseExecutionError("Goose XDG config directory must be a real directory owned by this user")
