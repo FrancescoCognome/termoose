@@ -1,42 +1,41 @@
-# TAB — Goose executor su Termux principale
+# TAB — executor Goose nel profilo Termux principale
 
-**Decisione:** per l'early alpha TAB può invocare Goose direttamente nel profilo Termux principale. Non si introduce container, VM, PRoot, utente Android secondario o runner remoto. Il processo non è una sandbox: opera con i permessi del medesimo UID Termux e può raggiungere file, processi e rete accessibili a quell'utente. Questo rischio residuo è accettato per la fase attuale, dato che Termoose non è ancora un servizio quotidiano.
+**Stato: design e codice dormiente, non abilitato.** La PR #93 contiene il percorso one-shot per il profilo Android principale (UID applicativo 0), ma il gate di sicurezza resta aperto e il kill switch nel codice è chiuso.
 
-Questa decisione sostituisce il precedente requisito di isolamento OS come prerequisito assoluto. Non modifica i limiti operativi TAB né autorizza un deployment runtime implicito.
+## Ruolo previsto
 
-## Controlli mantenuti
+Goose resta il braccio operativo di Termoose su Termux e l'esecutore materiale degli audit. Il profilo principale è il candidato operativo perché il bootstrap ufficiale Termux nel profilo Android secondario ID 10 non è risultato disponibile.
 
-- La LocalPolicy è locale, owner-controlled, esterna al checkout e caricata prima dell'intake.
-- `allow_goose_execution` resta `false` per default; per abilitare un task il supervisore deve modificarla esplicitamente in `true`.
-- La policy deve specificare `expected_android_user_id: 0`; il worker rifiuta l'esecuzione da profili Android diversi dal principale.
-- Il task remoto è input non attendibile. Non può concedere permessi, ampliare lo scope o modificare la policy.
-- Goose opera nella workspace snapshot preparata da TAB.
-- Il comando è one-shot; nessun polling continuo, scheduler, servizio o retry automatico.
-- Timeout, limite output, limite turni, process-group cleanup best-effort e audit receipt restano attivi.
-- Il provider router locale usa il token già presente in `~/.config/kai-router/auth.env`: TAB legge esclusivamente la singola assegnazione `KAI_ROUTER_KEY` (senza eseguire il file), ne verifica owner e permessi privati e la passa a Goose nell'ambiente del processo. Il token non viene scritto nei report o nel repository.
-- I controlli statici trusted e il secret scan vengono eseguiti dopo Goose. Se falliscono o hanno esito incerto, la pubblicazione è bloccata.
-- La pubblicazione richiede un grant locale distinto `allow_publication: true` e il flag CLI `--publish`; produce esclusivamente branch e draft PR. Mai merge, auto-merge o push a `main`.
+Questa scelta di collocazione non costituisce un'autorizzazione a eseguire task remoti. Non è stato dimostrato un confine OS per Goose: nello stesso UID il processo può raggiungere file, configurazioni, credenziali, processi e rete accessibili all'utente Termux. Non descrivere questa modalità come sandboxed.
 
-## Limiti dichiarati
+## Gate e autorizzazioni
 
-Prompt, cwd, branch Git e policy applicativa non impediscono a Goose o alle sue estensioni di accedere ad altre risorse dello stesso UID. Il processo può leggere configurazioni e credenziali che Termux rende accessibili al suo utente e può usare la rete disponibile. Il prompt vieta queste azioni ma non è un controllo OS. Il secret scan è euristico e non sostituisce review.
+L'esecuzione TAB → Goose resta disabilitata finché:
 
-Per questa fase non si tenta di eliminare questo rischio costruendo un'infrastruttura di isolamento separata. Se il modello di utilizzo cambia o emergono dati/servizi sensibili esposti allo stesso UID, la decisione andrà rivalutata.
+1. `docs/TAB_GOOSE_SECURITY_GATE.md` non viene chiuso con evidenze e review;
+2. il supervisore non concede un'autorizzazione one-shot separata, distinta dalla LocalPolicy;
+3. l'eventuale accesso a servizi, rete, credenziali o dati non necessari non viene esplicitamente autorizzato.
 
-## Uso CLI
+La LocalPolicy esterna resta un ulteriore vincolo: `allow_goose_execution` è false per default e l'eventuale policy futura deve fissare `expected_android_user_id: 0`. La policy non può sostituire né il gate né l'autorizzazione del supervisore.
 
-```bash
-python -m coordination.worker.orchestrator_cli \
-  --repo "$HOME/termoose" \
-  --policy "$HOME/.config/termoose/tab-policy.json" \
-  execute TASK_ID --goose-bin "$(command -v goose)"
-```
+## Enforcement presente nel branch V1-AD
 
-La pubblicazione non è attivata da questo comando. Per richiederla occorre aggiungere `--publish` e avere il grant separato nella policy locale.
+- `GOOSE_EXECUTION_GATE_PASSED = False` è un kill switch statico.
+- CLI, API di esecuzione e preflight rifiutano prima di accedere al repository, leggere task, creare claim o avviare subprocess.
+- Una policy locale permissiva e i flag CLI non possono superare il kill switch.
+- Il percorso futuro richiederà anche due conferme one-shot: autorizzazione del supervisore e presa d'atto esplicita del rischio same-UID.
+- Il codice non legge né inietta il token router condiviso `KAI_ROUTER_KEY` / `auth.env`.
+- Pubblicazione, merge, deployment e modifiche runtime restano separati.
 
-## Stato
+## Limiti
 
-- Codice V1-AD disponibile nella PR draft dedicata, stacked su V1-AC.
-- Nessuna modifica runtime o policy locale effettuata da questa tranche.
-- Nessuna invocazione Goose reale o task remoto eseguito da questa tranche.
-- Il primo test sintetico sul dispositivo richiederà un passaggio operativo separato.
+Workspace dedicata, prompt, branch Git, approval modes, timeout e limiti output non impediscono a Goose di accedere a risorse raggiungibili dallo stesso UID. Il process-group cleanup è best-effort, non un limite kernel. La configurazione Goose personale potrebbe contenere credenziali accessibili allo stesso UID: non è stata ispezionata né copiata.
+
+## Stato operativo
+
+- Codice executor: presente nella PR draft #93, ma hard-disabled.
+- Test: sintetici; non provano il comportamento live di Goose o Termux.
+- Gate: aperto.
+- Autorizzazione supervisore: non concessa.
+- Policy/estensioni Goose locali: non lette o modificate.
+- Deployment e invocazioni reali: non eseguiti.
