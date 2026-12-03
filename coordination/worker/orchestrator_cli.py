@@ -9,6 +9,7 @@ from pathlib import Path
 
 from .git_adapter import GitAdapterError, GitHubCliPullRequestProvider, GitOperationControl, GitTransport
 from .execution import TaskExecutionError, execute_task_once
+from .goose_executor import GooseExecutionError, require_goose_execution_gate
 from .lifecycle import OrchestrationError, check_prepared_task, claim_task, plan_pending_tasks, prepare_task
 from .policy_store import PolicyLoadError, load_local_policy
 from .orchestrator import PlanningError, plan_task
@@ -19,7 +20,7 @@ from .publisher import PublicationError, publish_prepared_task
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="TAB one-shot planner, Goose executor and supervised publisher")
+    parser = argparse.ArgumentParser(description="TAB Git-only orchestrator; Goose remains hard-disabled pending security gate")
     parser.add_argument("--repo", required=True, type=Path, help="dedicated local Git checkout")
     parser.add_argument("--policy", required=True, type=Path, help="absolute local policy file outside checkout")
     parser.add_argument("--remote", default="origin")
@@ -51,9 +52,11 @@ def main(argv: list[str] | None = None) -> int:
     poll.add_argument("--git-timeout-seconds", type=int, default=15)
     poll.add_argument("--max-tasks", type=int, default=100)
     poll.add_argument("--stop-file", type=Path, help="absolute external file whose presence stops the operation")
-    execute = sub.add_parser("execute", help="execute one explicitly selected task through Goose")
+    execute = sub.add_parser("execute", help="HARD-DISABLED until the security gate and separate supervisor authorization pass")
     execute.add_argument("task_id")
     execute.add_argument("--goose-bin", required=True, type=Path, help="absolute path to the Goose executable")
+    execute.add_argument("--authorize-goose-execution", action="store_true", help="one-shot supervisor authorization; ineffective while the code gate is closed")
+    execute.add_argument("--acknowledge-unconfined-risk", action="store_true", help="explicitly acknowledge same-UID access risk; ineffective while the code gate is closed")
     execute.add_argument("--publish", action="store_true", help="also publish a draft PR; requires the separate local publication grant")
     args = parser.parse_args(argv)
 
@@ -67,6 +70,16 @@ def main(argv: list[str] | None = None) -> int:
             file=sys.stderr,
         )
         return 2
+
+    if args.command == "execute":
+        try:
+            require_goose_execution_gate(
+                supervisor_authorized=args.authorize_goose_execution,
+                acknowledge_unconfined_risk=args.acknowledge_unconfined_risk,
+            )
+        except GooseExecutionError as exc:
+            print(f"TAB ERROR: {exc}", file=sys.stderr)
+            return 2
 
     try:
         policy = load_local_policy(args.policy, repository_root=args.repo)
@@ -98,6 +111,8 @@ def main(argv: list[str] | None = None) -> int:
                 transport, policy=policy, policy_path=args.policy,
                 task_id=args.task_id, goose_bin=args.goose_bin,
                 task_ref=args.task_ref, publish=args.publish,
+                supervisor_authorized=args.authorize_goose_execution,
+                acknowledge_unconfined_risk=args.acknowledge_unconfined_risk,
             )
         elif args.command == "plan":
             result = {
