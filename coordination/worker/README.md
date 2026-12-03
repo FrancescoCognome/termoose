@@ -1,6 +1,6 @@
 # TAB worker — V1-B–V1-AD
 
-**Stato:** componenti Git-only V1-B–V1-AC e adapter Goose V1-AD sviluppati in branch stacked e ancora in revisione. L'adapter richiede un grant esplicito nella LocalPolicy locale; nessuna invocazione Goose o deployment Termux è implicito.
+**Stato:** componenti Git-only V1-B–V1-AC e adapter Goose V1-AD sviluppati in branch stacked e ancora in revisione. L'adapter è hard-disabled da un kill switch statico; LocalPolicy e flag CLI non possono abilitarlo. Gate e autorizzazione one-shot del supervisore restano aperti.
 
 ## Componenti
 
@@ -29,7 +29,7 @@ Comandi principali:
 - `run TASK_ID`: ciclo one-shot fino al publication preflight non mutante.
 - `publish TASK_ID`: mutazione remota separata, consentita soltanto con grant locale.
 - `poll-once`: una scansione; per default non fa claim. La preparazione richiede `--prepare-task-id TASK_ID`.
-- `execute TASK_ID --goose-bin /absolute/path/to/goose`: esegue un solo task con Goose, soltanto se la LocalPolicy esterna al checkout contiene `allow_goose_execution: true` e `expected_android_user_id: 0`. La pubblicazione richiede anche `--publish` e il grant separato `allow_publication: true`.
+- `execute TASK_ID --goose-bin /absolute/path/to/goose`: hard-disabled finché il gate statico non viene chiuso in una modifica revisionata. In futuro richiederà anche autorizzazione one-shot del supervisore, presa d'atto del rischio same-UID e grant LocalPolicy separato. La pubblicazione resta un'azione distinta.
 
 Esempio di verifica locale:
 
@@ -43,7 +43,7 @@ Esempio di verifica locale:
 - Il secret scan è euristico e non sostituisce scanner dedicati e review.
 - Il publisher è stato esercitato end-to-end soltanto su un bare remote temporaneo e provider fake; nessuna pubblicazione live è stata verificata in questa tranche.
 - Il polling è one-shot; scheduler e background service sono disabilitati.
-- Il codice non costituisce isolamento OS da processi con lo stesso UID: Goose può accedere a tutto ciò che è accessibile all'utente Termux principale. Questo rischio residuo è accettato per l'early alpha, senza dichiarare il processo sandboxed.
-- Restano obbligatori policy locale esplicita, workspace dedicata, task non attendibile, timeout, limiti output, controlli post-esecuzione e pubblicazione separata.
+- Il codice non costituisce isolamento OS da processi con lo stesso UID: Goose potrebbe accedere alle risorse dell'utente Termux principale. Il rischio non è stato accettato e l'invocazione resta disabilitata.
+- Il kill switch statico blocca l'esecuzione prima di policy load, accesso Git e subprocess; TAB non legge o inietta il token router condiviso.
 - Nessun task può modificare la policy, scegliere il binario Goose, ampliare lo scope o autorizzare merge/deployment.
 - PR #90/#91 e la nuova PR V1-AD sono draft stacked, non mergeate. La CI verde non equivale a test locali o runtime live.
