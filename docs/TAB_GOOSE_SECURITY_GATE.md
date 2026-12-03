@@ -76,6 +76,16 @@ Prima di qualsiasi invocazione TAB → Goose devono essere documentate e verific
 
 **Priorità deliberata:** questo hardening è rinviato fino a quando il flusso di sviluppo TAB non sarà automatizzato. Il rinvio è una scelta di sequenziamento, non una dichiarazione che l'attuale esecuzione sia isolata o sicura. Fino a nuova decisione, l'uso same-UID resta accettato soltanto per l'eventuale test sintetico controllato sopra descritto; non per task reali.
 
+### Test automatizzati supplementari (3 dicembre 2026)
+
+La GitHub Actions run [#795](https://github.com/FrancescoCognome/termoose/actions/runs/47076722459) è **completed / success** sulla head esatta `6cefefa5f283826f0ecc3f48861802b20e4249f8`. La suite TAB ha eseguito 163 test; router 102/102. Sono stati aggiunti test con un eseguibile sintetico temporaneo (non Goose) per verificare:
+
+- rifiuto della workspace se è un symlink o si trova fuori da HOME;
+- ambiente del subprocess costruito da allowlist, senza ereditare variabili arbitrarie e senza accettare un `TMPDIR` esterno;
+- enforcement del limite di output e del timeout, con terminazione del processo sintetico.
+
+Questi test esercitano i controlli applicativi e il comportamento del process group in CI. **Non** invocano Goose, non eseguono task remoti, non accedono alla configurazione/segreti personali, non verificano l'isolamento di rete e non dimostrano un confine kernel. Restano quindi aperti i test avversariali end-to-end elencati nelle condizioni del gate e la successiva prova sintetica sul dispositivo, che richiederà autorizzazione one-shot separata.
+
 ## Enforcement nel codice
 
 - `GOOSE_EXECUTION_GATE_PASSED = False` è un kill switch statico nel modulo executor.
