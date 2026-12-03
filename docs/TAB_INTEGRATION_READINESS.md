@@ -1190,3 +1190,13 @@ La GitHub Actions run [#779](https://github.com/FrancescoCognome/termoose/action
 - I test aggiunti verificano il kill switch statico, il blocco prima di policy/Git/subprocess, la separazione tra autorizzazione one-shot e LocalPolicy, e il percorso sintetico solo con gate simulato aperto e Goose mockato.
 
 Questa run valida il codice e i test sulla SHA indicata. Il successivo commit che registra questo risultato nel readiness document è documentale e non viene attribuito retroattivamente alla run #779. Nessun test locale o Termux, invocazione Goose, task remoto o deployment è stato eseguito.
+
+
+### V1-AD — CI sul refresh documentale readiness (3 dicembre 2026)
+
+La run [#780](https://github.com/FrancescoCognome/termoose/actions/runs/47023610560) è completed/success sulla head esatta `43da9543137bab4b1a9a363c937f724cddf64a5b`, che include il precedente refresh readiness-only:
+- validator: 222 file tracciati, 66 Python, 8 shell;
+- router regression: 102/102;
+- TAB coordination: 156/156.
+
+Il successivo aggiornamento che registra questa run è a sua volta documentale; non viene dichiarato verificato da #780. La run #779 resta la verifica della head codice/test precedente.
