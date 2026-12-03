@@ -164,14 +164,15 @@ class PollingTests(unittest.TestCase):
         transport._git = Mock(side_effect=[
             SimpleNamespace(stdout=""),
             SimpleNamespace(stdout="e" * 40),
-            SimpleNamespace(stdout=(
-                f"coordination/inbox/{TASK_ONE}.json\n"
-                f"coordination/inbox/{TASK_TWO}.json\n"
-            )),
         ])
+        transport._git_bytes_bounded = Mock(return_value=(
+            f"coordination/inbox/{TASK_ONE}.json\\0"
+            f"coordination/inbox/{TASK_TWO}.json\\0"
+        ).encode())
         transport._git_bytes = Mock()
         with self.assertRaisesRegex(GitAdapterError, "inbox exceeds"):
             transport._fetch_tasks_unlocked("main")
+        transport._git_bytes_bounded.assert_called_once()
         transport._git_bytes.assert_not_called()
 
 
