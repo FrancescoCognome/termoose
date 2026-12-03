@@ -1256,3 +1256,60 @@ La PR #94 resta draft/open/non-merged e il gate Goose resta aperto: `GOOSE_EXECU
 Il test `test_task_prompt_excludes_remote_policy_and_executor_grants` verifica che il prompt serializzi soltanto `task_id` e `objective`, escludendo campi remoti che tentano di fornire `allow_goose_execution`, Android user ID, autorizzazioni one-shot, grant di pubblicazione, percorso binario Goose o policy/allowlist alternativa.
 
 Run #823 [47118383579](https://github.com/FrancescoCognome/termoose/actions/runs/47118383579) (push) e #824 [47118400892](https://github.com/FrancescoCognome/termoose/actions/runs/47118400892) (pull_request) sono completed/success sulla head esatta `ff56baf9d958108a0fbcba2f916655ed351702d1`: validator 222/66/8, router 102/102, TAB 165/165. Il test verifica la costruzione del prompt, non il comportamento runtime di Goose.
+
+
+---
+
+## Refresh cumulativo TAB — 3 dicembre 2026, dopo PR #98
+
+Questo addendum aggiorna lo stato operativo delle sezioni storiche precedenti; non cancella le evidenze e le date dei controlli originari.
+
+### Catena GitHub attiva
+
+La catena di PR per l'automazione TAB è attualmente:
+
+| PR | Tranche | Base | Head | Stato |
+|---:|---|---|---|---|
+| #90 | V1-AB, E2E sintetico pipeline → publisher | #74 | `5e52836f3855afa4aae45774bd5c921a804a50f0` | open / draft |
+| #91 | V1-AC, polling one-shot | #90 | `28233007fe328e9ef559f9c320519a788c9c2d0e` | open / draft |
+| #93 | V1-AD, adapter Goose hard-disabled | #91 | `c81d63546ec809ec9be92cc69fb3ad6b6b4c3530` | open / draft |
+| #94 | Persistenza inbox ref e diagnostica | #93 | `49469f2c3183dd41a8f8793d564c54b30b0cd889` | open / draft |
+| #95 | Workspace pulita nei controlli statici | #94 | `b056eacfcc30ff8e42c1840f9d909afeef4610c4` | open / draft |
+| #96 | Listing inbox bounded/streaming | #95 | `f28bf4fdd73d16bbe0228abc86dc9bd28e46775f` | open / draft |
+| #97 | Preflight Goose con output bounded/streaming | #96 | `d2fed808f282bc8aa15d3d5d2ef8abdd0226ab3f` | open / draft |
+| #98 | Cleanup dei discendenti del preflight | #97 | `03d889942fe3b2ed9832c6393ae7b27d28fa79de` | open / draft |
+
+Tutte le PR sopra risultano non-merged e mergeable al controllo GitHub del 3 dicembre. Le branch effettive sono allineate alla catena indicata. Non risultano review submission né thread inline sulle PR #90, #91, #93, #94, #95, #96, #97 e #98: lo stato draft e la CI verde non equivalgono a una review indipendente o ad approvazione.
+
+### Verifiche CI e Termux
+
+- #90: run PR #695 success sulla head V1-AB documentata.
+- #91: run push #720 success.
+- #93: push #782 e pull_request #783 success sulla head `c81d63546ec809ec9be92cc69fb3ad6b6b4c3530`.
+- #94: push #850 e pull_request #851 success sulla head `49469f2c3183dd41a8f8793d564c54b30b0cd889`.
+- #95: push #847 success sulla head corrente `b056eacfcc30ff8e42c1840f9d909afeef4610c4`; la run PR #844 copriva la precedente head di codice/test, mentre il commit successivo ha aggiornato il filtro workflow.
+- #96: push #852 e pull_request #853 success sulla head `f28bf4fdd73d16bbe0228abc86dc9bd28e46775f`. Su clone Termux separato: router 102/102; coordination 169 passati, 1 skipped per hard-link non disponibile.
+- #97: push #856 e pull_request #857 success sulla head `d2fed808f282bc8aa15d3d5d2ef8abdd0226ab3f`. Su clone Termux separato: 18/18 test mirati superati.
+- #98: push #858 e pull_request #859 success sulla head `03d889942fe3b2ed9832c6393ae7b27d28fa79de`. Su clone Termux separato: 19/19 test mirati superati in 2.113 s, exit code 0; incluso il test che verifica la terminazione del discendente che mantiene stdout aperto.
+
+Le prove Termux sono state eseguite in clone separati e non hanno modificato il checkout operativo. I test Goose executor usano processi sintetici: il binario Goose installato non è stato invocato.
+
+### Stato effettivo dell'automazione
+
+- Il percorso Git-only one-shot include intake, policy locale, claim/prepare esplicito, workspace snapshot, controlli statici trusted, report, publication preflight e publisher branch/draft-PR.
+- Il test end-to-end V1-AB copre pipeline e publisher su bare remote temporaneo e provider PR fittizio; non dimostra pubblicazione contro un remote reale.
+- V1-AC fornisce soltanto polling one-shot. Nessun loop, scheduler o servizio persistente è attivo.
+- Il listing inbox e il preflight CLI hanno ora limiti applicati durante lo streaming, non soltanto dopo la cattura completa.
+- `GOOSE_EXECUTION_GATE_PASSED = False` resta invariato. Goose non è stato invocato da TAB.
+- L'accettazione del rischio same-UID resta limitata a un eventuale test sintetico controllato, dopo le verifiche previste e una nuova autorizzazione one-shot. Non autorizza task reali o uso continuativo.
+- Il task storico `TAB-20261203-001` resta claimed e non eseguito; non ricrearlo, non riprepararlo e non ritentare execute.
+
+### Prossimi lavori repository-side
+
+1. Eseguire una review cumulativa approfondita dei diff e delle dipendenze #90 → #98, includendo i componenti precedenti #72–#74 e le tranche V1-E–V1-P che ne costituiscono la base.
+2. Verificare che i workflow CI coprano in modo coerente push e pull_request per tutte le branch stacked e che i report dichiarino sempre SHA e run esatti.
+3. Valutare i limiti residui del trasporto Git (in particolare output/stderr di altri comandi, config Git globale e credential helper) senza disabilitare meccanismi di autenticazione necessari e senza leggere segreti.
+4. Completare test avversariali controllati per path traversal, symlink, task injection, HOME/config e rete, mantenendo il kill switch chiuso.
+5. Preparare un dry-run senza task code e una proposta di test sintetico separata. Il test sul dispositivo richiede una nuova autorizzazione one-shot prima di qualsiasi invocazione Goose.
+
+Nessun merge, retarget delle PR, push su main, modifica runtime, deployment o invocazione Goose è autorizzato o effettuato da questo aggiornamento.
