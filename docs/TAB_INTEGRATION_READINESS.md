@@ -1141,9 +1141,9 @@ Run [#711](https://github.com/FrancescoCognome/termoose/actions/runs/46799675310
 
 ---
 
-## Decisione V1-AD — executor Goose su Termux principale (2 dicembre 2026)
+## Decisione V1-AD — executor Goose su Termux principale (2 dicembre 2026) [SUPERATO il 3 dicembre 2026]
 
-Le sezioni precedenti che mantengono Goose hard-disabled in attesa di un confine OS sono superate per l'early alpha. L'utente ha scelto di non introdurre container, VM, PRoot, profilo Android secondario o runner remoto. Goose verrà eseguito nel profilo Termux principale (Android user ID 0), con il rischio esplicito che il processo condivida i permessi del medesimo UID e possa raggiungere risorse e credenziali accessibili a quell'utente.
+**Snapshot storico non autorizzativo.** Questa sezione registrava una proposta di uso del profilo Termux principale e descriveva erroneamente il rischio same-UID come già accettato. Tale accettazione non era supportata da un'autorizzazione informata e separata del supervisore. La proposta non ha chiuso il gate e non ha autorizzato invocazioni Goose. I dettagli tecnici sottostanti sono conservati per tracciabilità, ma non descrivono lo stato operativo corrente.
 
 La PR #93 V1-AD:
 - collega il comando one-shot `execute TASK_ID --goose-bin ABSOLUTE_PATH` a `execute_task_once`;
