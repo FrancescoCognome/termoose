@@ -233,3 +233,40 @@ La review ha rilevato che i controlli anti-symlink verificavano tipo e proprieta
 
 Questa modifica riduce il rischio di sostituzione tramite directory condivise, ma non elimina ogni race TOCTOU e non crea un confine contro processi con lo stesso UID. Il kill switch resta chiuso; nessun Goose installato viene invocato.
 
+
+
+## Audit read-only dei metadati Termux — 4 dicembre 2026
+
+L'utente ha eseguito un'ispezione Python read-only basata su `lstat()`, limitata a identità, tipo, permessi, proprietario, link count e risoluzione dei percorsi. **Nessun contenuto di configurazioni, provider, secrets, sessioni o log è stato letto.**
+
+Risultati riportati:
+
+- Identità effettiva del processo: UID/GID `11243:11243`; `HOME=/data/data/com.termux/files/home` e `PREFIX=/data/data/com.termux/files/usr`.
+  L'output misura esplicitamente UID/GID effettivi (`geteuid()`/`getegid()`); non riporta una misura separata di UID/GID reali (`getuid()`/`getgid()`).
+- Componenti del percorso HOME esaminati (`/data`, `/data/data`, `/data/data/com.termux`, `files`, `home`) risultano directory; la home Termux è `0700`, posseduta da UID/GID `11243:11243`.
+- PREFIX, `PREFIX/bin`, checkout operativo `~/termoose` e relativo `.git`, clone separato PR #103 e relativo `.git` risultano directory `0700`, possedute dallo stesso UID/GID.
+- `~/.config`, `~/.config/termoose`, `~/.config/goose`, `~/goose-xdg` e `~/goose-xdg/goose` risultano directory `0700`, possedute dallo stesso UID/GID.
+- TAB LocalPolicy, configurazioni Goose predefinita e XDG Kai, provider JSON Kai e `secrets.yaml` risultano file `0600`, posseduti dallo stesso UID/GID. Sono stati acquisiti solo i metadati; i contenuti non sono stati aperti.
+- Le directory delle sessioni e dei log Goose risultano `0700`, possedute dallo stesso UID/GID; non ne è stato letto alcun contenuto.
+- `$PREFIX/bin/goose` risulta file regolare `0700`, posseduto dallo stesso UID/GID. `$HOME/.local/bin/goose` risulta assente.
+- Nei percorsi elencati non è stato riportato alcun oggetto di tipo symlink; i componenti esaminati sono stati classificati come directory o file.
+
+**Valutazione:** l'audit non mostra permessi Unix eccessivi o ownership incoerenti nei percorsi esaminati. I risultati sono coerenti con i controlli statici introdotti nelle PR #99, #102, #104 e #105. Non dimostrano però isolamento tra processi con lo stesso UID: Goose, se invocato, continuerebbe a operare con l'identità dell'app Termux e potrebbe accedere alle risorse consentite a tale UID. L'audit non verifica accesso runtime, processi, rete, autenticità del binario o stato corrente delle estensioni Goose.
+
+Nessuna configurazione o segreto è stato letto, nessun comando Goose è stato eseguito durante questo audit, nessun task remoto è stato avviato e nessuna modifica al dispositivo è stata effettuata. `GOOSE_EXECUTION_GATE_PASSED = False` resta invariato; il gate e l'autorizzazione one-shot restano aperti.
+
+
+### Autorizzazione one-shot del supervisore — 4 dicembre 2026
+
+Il supervisore ha autorizzato in chat **un solo test sintetico controllato che avvii il binario Goose installato**, con i seguenti limiti espliciti: nessun task remoto, nessuna pubblicazione, nessun deployment e nessuna modifica alle configurazioni del dispositivo. L'autorizzazione è specifica per quel singolo test e non è riutilizzabile.
+
+**L'autorizzazione non apre il kill switch e non rende il test immediatamente eseguibile.** Restano condizioni tecniche non soddisfatte:
+
+- Il preflight dell'adapter imposta `HOME` alla home Termux completa e `XDG_CONFIG_HOME` a `$HOME/.config`; non offre attualmente un profilo temporaneo TAB isolato dalla configurazione personale.
+- L'ultimo inventario storico disponibile indicava l'estensione `developer` abilitata nel profilo personale. Il suo stato attuale non è stato riconfermato e non si deve invocare il profilo personale per un test automatico.
+- La provenienza upstream del binario installato non è autenticata: l'identità byte-per-byte con l'archivio locale community è stata verificata dall'utente, ma l'archivio è una distribuzione non ufficiale e non è stata verificata una firma/checksum upstream indipendente.
+- Non sono stati completati test runtime minimizzati su accessibilità HOME/config, visibilità dei processi e comportamento di rete; il codice adapter non implementa isolamento di rete o filesystem.
+
+Di conseguenza, **non è stata effettuata alcuna invocazione Goose** e il valore `GOOSE_EXECUTION_GATE_PASSED = False` resta invariato. Prima del test autorizzato occorre predisporre e verificare una modalità di avvio realmente separata dal profilo personale, senza importare configurazioni, estensioni o segreti personali, e definire una fixture sintetica con endpoint locale/mock e output non sensibile. Se questa separazione non è praticabile con il binario/versione disponibili, il test va rinviato: non si deve ripiegare sul profilo personale.
+
+L'autorizzazione non consente di riutilizzare il task `TAB-20261203-001`, di creare/claimare task remoti o di modificare la policy locale. Nessuna azione è stata eseguita sul dispositivo.
