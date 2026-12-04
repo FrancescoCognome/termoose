@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import os
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -132,6 +133,41 @@ class RecoveryInspectionTests(unittest.TestCase):
         transport._git.assert_called_once_with(
             "ls-remote", "--heads", "origin", CLAIM_REF, check=False
         )
+
+    def test_git_transport_reads_bare_remote_claim_without_fetch_head(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            bare = root / "remote.git"
+            repo = root / "checkout"
+            subprocess.run(["git", "init", "--bare", str(bare)], check=True,
+                           capture_output=True, text=True)
+            subprocess.run(["git", "init", str(repo)], check=True,
+                           capture_output=True, text=True)
+            for key, value in (("user.name", "TAB Test"), ("user.email", "tab-test@localhost")):
+                subprocess.run(["git", "config", key, value], cwd=repo, check=True,
+                               capture_output=True, text=True)
+            (repo / "seed.txt").write_text("synthetic claim fixture\\n", encoding="utf-8")
+            subprocess.run(["git", "add", "seed.txt"], cwd=repo, check=True,
+                           capture_output=True, text=True)
+            subprocess.run(["git", "commit", "-m", "seed claim fixture"], cwd=repo, check=True,
+                           capture_output=True, text=True)
+            commit = subprocess.run(
+                ["git", "rev-parse", "HEAD"], cwd=repo, check=True,
+                capture_output=True, text=True,
+            ).stdout.strip()
+            subprocess.run(["git", "remote", "add", "origin", str(bare)], cwd=repo, check=True,
+                           capture_output=True, text=True)
+            subprocess.run(
+                ["git", "push", "origin", f"HEAD:{CLAIM_REF}"], cwd=repo, check=True,
+                capture_output=True, text=True,
+            )
+
+            transport = GitTransport(repo)
+            fetch_head = repo / ".git" / "FETCH_HEAD"
+            self.assertFalse(fetch_head.exists())
+            self.assertEqual(transport.inspect_claim_ref(TASK_ID), commit)
+            self.assertIsNone(transport.inspect_claim_ref("TAB-20261204-002"))
+            self.assertFalse(fetch_head.exists())
 
     def test_git_transport_rejects_ambiguous_claim_ref_output(self):
         transport = object.__new__(GitTransport)
