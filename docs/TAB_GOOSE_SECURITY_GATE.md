@@ -286,3 +286,16 @@ La preparazione del test è stata completata a livello di valutazione tecnica, m
 Per riaprire il test serviranno, nell'ordine: (1) una build Goose con provenienza verificabile e compatibilità Termux accertata; (2) supporto esplicito nell'adapter a HOME/XDG temporanei e profilo vuoto, con verifica che nessuna estensione/configurazione personale venga caricata; (3) prova di endpoint mock loopback e controlli runtime minimizzati; (4) una nuova valutazione del gate. Solo dopo si potrà usare l'autorizzazione one-shot già concessa, se ancora valida e non revocata. Nessun aggiornamento/reinstallazione del binario o intervento sul dispositivo è autorizzato da questa decisione.
 
 Nessuna invocazione Goose, task remoto, modifica runtime, accesso a configurazioni/segreti o pubblicazione operativa è stata eseguita.
+
+### Nuova evidenza upstream: build ufficiale Termux disponibile — 4 dicembre 2026
+
+La decisione precedente va aggiornata su un punto: una verifica del repository upstream `aaif-goose/goose` ha individuato un percorso ufficiale per Termux. L'installer upstream corrente dichiara Android (Termux) e ARM64 tra le piattaforme supportate e, quando rileva `TERMUX_VERSION`, seleziona la build Linux `musl`. La release ufficiale `v1.60.2` (20 novembre 2026) pubblica l'asset `goose-aarch64-unknown-linux-musl.tar.bz2` con digest SHA-256 `e5c73e19d9954dc72aae0c4581c97f9ed8339559dbd11b6b0c645e1875b845ee`.
+
+Fonti upstream:
+- Installer: https://github.com/aaif-goose/goose/blob/main/download_cli.sh
+- Release e asset: https://github.com/aaif-goose/goose/releases/tag/v1.60.2
+- Issue #6592 (decisione del maggio 2026, precedente al supporto musl/installer corrente): https://github.com/aaif-goose/goose/issues/6592
+
+Questa evidenza offre un candidato ufficiale e verificabile e sostituisce la build community installata come candidato per il futuro test. Non autorizza a eseguire l'installer sul dispositivo né a sostituire il binario presente. La fase successiva è soltanto download in staging separato, verifica SHA-256 e ispezione statica dell'archivio/binario; nessuna invocazione.
+
+Restano bloccanti: supporto dell'adapter a HOME/XDG temporanei senza configurazioni/estensioni personali; verifica della compatibilità della CLI effettiva; controlli runtime minimizzati; assenza di isolamento OS same-UID e di confinamento rete/filesystem. Il kill switch resta chiuso e l'autorizzazione one-shot già concessa non viene consumata da download, estrazione o ispezione.
