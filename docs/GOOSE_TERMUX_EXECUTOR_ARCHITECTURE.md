@@ -418,3 +418,21 @@ L'utente ha confrontato in sola lettura lo SHA-256 di `$PREFIX/bin/goose` con qu
 Questo dimostra l'identità rispetto all'archivio locale, ma non autentica la release: non è stata verificata una firma digitale né confrontato l'hash con un digest pubblicato da una fonte indipendente. La cronologia collega l'archivio alla build community non ufficiale di shawn111.
 
 La provenienza del binario è ora confermata rispetto all'archivio conservato; restano i limiti di manutenzione e ufficialità già documentati e la sovrapposizione del path con il pacchetto Pressly. Il confronto non ha invocato Goose né modificato il dispositivo.
+
+
+### Rivalutazione della disponibilità di una build ufficiale Termux — 4 dicembre 2026
+
+Una verifica delle fonti upstream più recenti corregge la valutazione precedente: il repository ufficiale `aaif-goose/goose` ora documenta esplicitamente il supporto dell'installer CLI per Android (Termux) e architetture `arm64`. In presenza di `TERMUX_VERSION`, lo script seleziona la variante Linux `musl` (non la variante GNU).
+
+Per la release ufficiale `v1.60.2`, pubblicata il 20 novembre 2026, l'API GitHub del repository upstream elenca l'asset `goose-aarch64-unknown-linux-musl.tar.bz2` con dimensione 44,021,961 byte e digest pubblicato:
+
+- SHA-256: `e5c73e19d9954dc72aae0c4581c97f9ed8339559dbd11b6b0c645e1875b845ee`
+- URL: https://github.com/aaif-goose/goose/releases/download/v1.60.2/goose-aarch64-unknown-linux-musl.tar.bz2
+- Release: https://github.com/aaif-goose/goose/releases/tag/v1.60.2
+- Installer ufficiale: https://github.com/aaif-goose/goose/blob/main/download_cli.sh
+
+Questa evidenza supera la vecchia conclusione secondo cui non esisteva una build ufficiale adatta a Termux: l'issue upstream #6592 del maggio 2026 precede la pubblicazione/adozione della variante musl e il supporto Termux nell'installer corrente. Non prova ancora l'esecuzione sul dispositivo specifico né che tutte le funzionalità (in particolare code-mode/V8 o estensioni) siano compatibili.
+
+**Percorso prudente:** scaricare soltanto l'archivio ufficiale in una directory di staging separata, verificare localmente il digest contro quello pubblicato da GitHub, estrarre senza installare e senza sovrascrivere `$PREFIX/bin/goose`, quindi ispezionare solo metadati ELF/hash e dipendenze. Non eseguire il binario durante questa fase. L'installer ufficiale non va lanciato sul dispositivo: la sua procedura predefinita installa in `$HOME/.local/bin` e sostituisce un eventuale file `goose` già presente in quella directory.
+
+La build ufficiale musl risolve il blocco di provenienza per un candidato alternativo, ma **non** risolve il confine same-UID, l'isolamento HOME/XDG, l'assenza di estensioni, l'isolamento di rete/filesystem o la compatibilità runtime. Il kill switch TAB resta chiuso.
