@@ -58,7 +58,7 @@ La pubblicazione mutante è distinta dalla preparazione e dall'esecuzione. Nessu
 - Goose non può essere invocato da TAB: il kill switch statico è chiuso. Il processo same-UID non è una sandbox. L'accettazione informata del 3 dicembre riguarda soltanto un eventuale test sintetico controllato, non task reali o uso continuativo.
 - Il profilo Android secondario ID 10 è abbandonato: il bootstrap Termux ufficiale non è supportato.
 - La PR #106 aggiunge `inspect-recovery TASK_ID`, comando read-only che confronta la receipt locale con il ref claim remoto; anomalie richiedono revisione umana e non attivano recovery, retry o takeover.
-- Le PR #90/#91/#93–#106 sono draft stacked e non mergeate. Il publisher reale non è stato provato contro un remote di produzione; il test end-to-end usa solo un bare remote temporaneo e un provider fake. Le PR #96–#98 hanno CI push/pull_request verde; #96, #97 e #98 hanno anche test Termux su clone separati.
+- Le PR #90/#91/#93–#107 sono draft stacked e non mergeate. Il publisher reale non è stato provato contro un remote di produzione; il test end-to-end usa solo un bare remote temporaneo e un provider fake. Le PR #103–#105 hanno CI push/pull_request verde (rispettivamente #912/#913, #927/#928 e #932–#934). Le PR #96–#98 hanno anche test Termux su clone separati; le PR #103–#105 sono state verificate con suite Termux complete su clone separati.
 
 ## Verifiche
 
