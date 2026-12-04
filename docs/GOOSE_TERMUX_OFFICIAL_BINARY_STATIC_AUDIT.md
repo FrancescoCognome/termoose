@@ -1,0 +1,53 @@
+# Goose official Termux candidate — static binary inspection
+
+**Data dell'osservazione: 4 dicembre 2026.** Ispezione eseguita sul dispositivo Termux principale dall'utente, senza avviare il programma.
+
+## Provenienza e integrità dell'archivio
+
+- Release upstream: [Goose v1.60.2](https://github.com/aaif-goose/goose/releases/tag/v1.60.2).
+- Asset: `goose-aarch64-unknown-linux-musl.tar.bz2`.
+- SHA-256 atteso/pubblicato per l'archivio: `e5c73e19d9954dc72aae0c4581c97f9ed8339559dbd11b6b0c645e1875b845ee`.
+- Verifica locale: `sha256sum -c` ha restituito `OK`.
+- L'archivio contiene `./goose` e nessun altro file.
+
+## Evidenze sul file estratto
+
+Percorso di staging:
+
+`$HOME/goose-official-staging-v1.60.2-retry/payload/goose`
+
+| Controllo | Evidenza osservata |
+|---|---|
+| Dimensione | 146 MiB (output `ls -lah`) |
+| Permessi | `0700`, proprietario `u0_a1243` |
+| Formato | ELF 64-bit LSB executable |
+| Architettura | AArch64 |
+| Linking | `statically linked`, secondo `file` |
+| ELF type | `EXEC` |
+| Program headers | 7; nessun segmento `INTERP` nell'output di `readelf -l` |
+| SHA-256 del binario | `2b55d8166292bdb5ffa2f389f9e6e2fc4d9fde903892ade060088906aad71761` |
+| Build ID | `e6f43e9f715204cad1e4a600ce8cb769e6a378fb` |
+
+L'assenza del segmento `INTERP` è coerente con il linking statico riportato da `file`: l'ELF non dichiara un interprete dinamico esterno tramite quel segmento.
+
+## Interpretazione e limiti
+
+Le evidenze confermano che l'asset ufficiale verificato contiene un eseguibile Linux ELF AArch64 staticamente linkato. L'architettura coincide con AArch64 del dispositivo e la build è quindi un candidato tecnicamente plausibile da sottoporre a ulteriori verifiche in Termux.
+
+Questa ispezione **non** dimostra:
+- che Android/Bionic possa eseguire correttamente il binario musl sul dispositivo;
+- che tutte le syscall e le interfacce richieste siano compatibili;
+- che le funzionalità Goose, incluse code-mode/V8 ed estensioni, funzionino;
+- che il binario sia sicuro o isolato dal resto delle risorse accessibili allo stesso Android UID.
+
+Il checksum dell'archivio verifica la corrispondenza con il digest upstream; il digest del binario estratto è registrato come identificatore locale e non è presentato come checksum upstream indipendente.
+
+## Stato operativo e prossimi controlli
+
+- Il binario è stato soltanto estratto in staging e ispezionato con `file`, `sha256sum` e `readelf`.
+- **Goose non è stato eseguito.**
+- Nessun installer è stato avviato; nessun binario esistente è stato sostituito; nessuna configurazione Goose o segreto è stato letto.
+- Nessun test runtime, task TAB, pubblicazione o deployment è stato eseguito.
+- Il gate TAB resta chiuso: `GOOSE_EXECUTION_GATE_PASSED = False`.
+
+Prima di considerare un test sintetico occorrono ulteriori verifiche statiche ELF e una valutazione esplicita del profilo temporaneo e dell'endpoint mock. Un eventuale test runtime resta soggetto alle condizioni del gate e a una distinta autorizzazione one-shot; questa documentazione non costituisce tale autorizzazione.
