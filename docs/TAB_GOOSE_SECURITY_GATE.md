@@ -270,3 +270,19 @@ Il supervisore ha autorizzato in chat **un solo test sintetico controllato che a
 Di conseguenza, **non è stata effettuata alcuna invocazione Goose** e il valore `GOOSE_EXECUTION_GATE_PASSED = False` resta invariato. Prima del test autorizzato occorre predisporre e verificare una modalità di avvio realmente separata dal profilo personale, senza importare configurazioni, estensioni o segreti personali, e definire una fixture sintetica con endpoint locale/mock e output non sensibile. Se questa separazione non è praticabile con il binario/versione disponibili, il test va rinviato: non si deve ripiegare sul profilo personale.
 
 L'autorizzazione non consente di riutilizzare il task `TAB-20261203-001`, di creare/claimare task remoti o di modificare la policy locale. Nessuna azione è stata eseguita sul dispositivo.
+
+
+### Decisione sul test sintetico autorizzato — 4 dicembre 2026
+
+La preparazione del test è stata completata a livello di valutazione tecnica, ma **il test non è eseguibile in sicurezza con gli artefatti e l'adapter attualmente disponibili**:
+
+- L'adapter TAB non consente di selezionare un HOME/XDG temporaneo: imposta la home Termux reale e il relativo albero .config. Un avvio tramite TAB caricherebbe quindi il profilo personale, non un profilo isolato.
+- L'eventuale avvio diretto con HOME temporaneo aggirerebbe l'adapter e non dimostrerebbe che il percorso TAB è isolato. Inoltre la CLI installata è una build community non ufficiale, non mantenuta secondo il suo autore; il confronto SHA-256 con l'archivio locale prova soltanto l'identità tra quei due artefatti, non l'autenticità upstream.
+- Non è stata verificata, sulla specifica CLI installata, una configurazione temporanea senza estensioni e con endpoint mock strettamente loopback. Non si presume che le opzioni documentate per versioni recenti siano compatibili con questa build.
+- Il controllo dei permessi 0700/0600 non isola processi con lo stesso UID Android. Non esiste nel codice corrente un confinamento di rete/filesystem.
+
+**Esito:** non avviare il binario installato e non tentare il test tramite TAB o profilo personale. L'autorizzazione one-shot del supervisore resta inutilizzata e non viene estesa. Non cambiare il kill switch: GOOSE_EXECUTION_GATE_PASSED = False.
+
+Per riaprire il test serviranno, nell'ordine: (1) una build Goose con provenienza verificabile e compatibilità Termux accertata; (2) supporto esplicito nell'adapter a HOME/XDG temporanei e profilo vuoto, con verifica che nessuna estensione/configurazione personale venga caricata; (3) prova di endpoint mock loopback e controlli runtime minimizzati; (4) una nuova valutazione del gate. Solo dopo si potrà usare l'autorizzazione one-shot già concessa, se ancora valida e non revocata. Nessun aggiornamento/reinstallazione del binario o intervento sul dispositivo è autorizzato da questa decisione.
+
+Nessuna invocazione Goose, task remoto, modifica runtime, accesso a configurazioni/segreti o pubblicazione operativa è stata eseguita.
