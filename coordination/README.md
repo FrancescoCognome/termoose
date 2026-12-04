@@ -3,7 +3,7 @@
 TAB coordina incarichi asincroni tra ChatGPT e un worker di sviluppo usando il repository Git come coda persistente, registro degli stati e canale di report.
 
 **Configurazione adottata:** autonomia `supervised`; ogni risultato pubblicabile passa da branch dedicato e draft Pull Request.  
-**Stato corrente:** V1-Z pipeline one-shot, V1-Y publisher supervisionato, V1-AB test end-to-end sintetico, V1-AC polling one-shot e V1-AD adapter Goose hard-disabled sono nella catena stacked #90/#91/#93. Le PR #94–#98 aggiungono diagnostica e hardening di inbox, workspace e preflight. Tutte le PR #90–#98 sono ancora draft e non mergeate. Il kill switch Goose resta chiuso; nessun task remoto o invocazione Goose reale è stata eseguita da TAB.
+**Stato corrente (4 dicembre 2026):** V1-Z pipeline one-shot, V1-Y publisher supervisionato, V1-AB test end-to-end sintetico, V1-AC polling one-shot e V1-AD adapter Goose hard-disabled sono nella catena stacked #90/#91/#93. Le PR #94–#105 aggiungono diagnostica e hardening di inbox, workspace, preflight e configurazione Goose; la PR #106, stacked su #105, aggiunge l'ispezione read-only dei claim orfani e degli esiti incerti. Le PR TAB #90, #91 e #93–#106 restano open/draft/non-merged. La catena iniziale #43→#46 è ancora draft: #43 è diverged da main (26 ahead/11 behind), mentre #44–#46 sono lineari rispetto alla rispettiva base stacked. La head #106 `ff31fe8cec76574426244f12ae9fea9a9a68d18e` ha CI push #945 e pull_request #946 success (router 102/102, TAB 192/192). Il kill switch Goose resta chiuso; nessun task remoto o invocazione Goose reale è stata eseguita da TAB.
 
 ## Documenti
 
