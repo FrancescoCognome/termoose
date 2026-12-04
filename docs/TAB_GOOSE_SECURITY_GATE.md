@@ -233,3 +233,23 @@ La review ha rilevato che i controlli anti-symlink verificavano tipo e proprieta
 
 Questa modifica riduce il rischio di sostituzione tramite directory condivise, ma non elimina ogni race TOCTOU e non crea un confine contro processi con lo stesso UID. Il kill switch resta chiuso; nessun Goose installato viene invocato.
 
+
+
+## Audit read-only dei metadati Termux — 4 dicembre 2026
+
+L'utente ha eseguito un'ispezione Python read-only basata su `lstat()`, limitata a identità, tipo, permessi, proprietario, link count e risoluzione dei percorsi. **Nessun contenuto di configurazioni, provider, secrets, sessioni o log è stato letto.**
+
+Risultati riportati:
+
+- Identità effettiva del processo: UID/GID `11243:11243`; `HOME=/data/data/com.termux/files/home` e `PREFIX=/data/data/com.termux/files/usr`.
+- Componenti del percorso HOME esaminati (`/data`, `/data/data`, `/data/data/com.termux`, `files`, `home`) risultano directory; la home Termux è `0700`, posseduta da UID/GID `11243:11243`.
+- PREFIX, `PREFIX/bin`, checkout operativo `~/termoose` e relativo `.git`, clone separato PR #103 e relativo `.git` risultano directory `0700`, possedute dallo stesso UID/GID.
+- `~/.config`, `~/.config/termoose`, `~/.config/goose`, `~/goose-xdg` e `~/goose-xdg/goose` risultano directory `0700`, possedute dallo stesso UID/GID.
+- TAB LocalPolicy, configurazioni Goose predefinita e XDG Kai, provider JSON Kai e `secrets.yaml` risultano file `0600`, posseduti dallo stesso UID/GID. Sono stati acquisiti solo i metadati; i contenuti non sono stati aperti.
+- Le directory delle sessioni e dei log Goose risultano `0700`, possedute dallo stesso UID/GID; non ne è stato letto alcun contenuto.
+- `$PREFIX/bin/goose` risulta file regolare `0700`, posseduto dallo stesso UID/GID. `$HOME/.local/bin/goose` risulta assente.
+- Nei percorsi elencati non è stato riportato alcun oggetto di tipo symlink; i componenti esaminati sono stati classificati come directory o file.
+
+**Valutazione:** l'audit non mostra permessi Unix eccessivi o ownership incoerenti nei percorsi esaminati. I risultati sono coerenti con i controlli statici introdotti nelle PR #99, #102, #104 e #105. Non dimostrano però isolamento tra processi con lo stesso UID: Goose, se invocato, continuerebbe a operare con l'identità dell'app Termux e potrebbe accedere alle risorse consentite a tale UID. L'audit non verifica accesso runtime, processi, rete, autenticità del binario o stato corrente delle estensioni Goose.
+
+Nessuna configurazione o segreto è stato letto, nessun comando Goose è stato eseguito durante questo audit, nessun task remoto è stato avviato e nessuna modifica al dispositivo è stata effettuata. `GOOSE_EXECUTION_GATE_PASSED = False` resta invariato; il gate e l'autorizzazione one-shot restano aperti.
