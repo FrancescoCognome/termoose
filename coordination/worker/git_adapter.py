@@ -372,7 +372,7 @@ class GitTransport:
             return None
         if len(lines) != 1:
             raise GitAdapterError("remote claim inspection returned an ambiguous result")
-        fields = lines[0].split("\\t")
+        fields = lines[0].split("\t")
         if (len(fields) != 2 or fields[1] != ref
                 or not re.fullmatch(r"[0-9a-f]{40,64}", fields[0])):
             raise GitAdapterError("remote claim inspection returned an invalid ref")
