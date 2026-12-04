@@ -242,6 +242,7 @@ L'utente ha eseguito un'ispezione Python read-only basata su `lstat()`, limitata
 Risultati riportati:
 
 - Identità effettiva del processo: UID/GID `11243:11243`; `HOME=/data/data/com.termux/files/home` e `PREFIX=/data/data/com.termux/files/usr`.
+  L'output misura esplicitamente UID/GID effettivi (`geteuid()`/`getegid()`); non riporta una misura separata di UID/GID reali (`getuid()`/`getgid()`).
 - Componenti del percorso HOME esaminati (`/data`, `/data/data`, `/data/data/com.termux`, `files`, `home`) risultano directory; la home Termux è `0700`, posseduta da UID/GID `11243:11243`.
 - PREFIX, `PREFIX/bin`, checkout operativo `~/termoose` e relativo `.git`, clone separato PR #103 e relativo `.git` risultano directory `0700`, possedute dallo stesso UID/GID.
 - `~/.config`, `~/.config/termoose`, `~/.config/goose`, `~/goose-xdg` e `~/goose-xdg/goose` risultano directory `0700`, possedute dallo stesso UID/GID.
