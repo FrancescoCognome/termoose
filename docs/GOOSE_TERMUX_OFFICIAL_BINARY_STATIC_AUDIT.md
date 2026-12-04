@@ -51,3 +51,17 @@ Il checksum dell'archivio verifica la corrispondenza con il digest upstream; il 
 - Il gate TAB resta chiuso: `GOOSE_EXECUTION_GATE_PASSED = False`.
 
 Prima di considerare un test sintetico occorrono ulteriori verifiche statiche ELF e una valutazione esplicita del profilo temporaneo e dell'endpoint mock. Un eventuale test runtime resta soggetto alle condizioni del gate e a una distinta autorizzazione one-shot; questa documentazione non costituisce tale autorizzazione.
+
+
+## Seconda ispezione ELF read-only
+
+Controllo aggiuntivo eseguito dall'utente il 4 dicembre 2026 con `readelf`:
+
+- La ricerca delle sezioni `.interp`, `.dynamic`, `.dynsym`, `.dynstr` e `.gnu.version` non ha restituito corrispondenze.
+- `readelf -d` non ha mostrato una dynamic section.
+- `readelf -n` ha riportato il solo build ID GNU già registrato: `e6f43e9f715204cad1e4a600ce8cb769e6a378fb`.
+- `readelf -A` ha restituito `BuildAttributes { }`, senza attributi AArch64 aggiuntivi esposti.
+
+Questi risultati sono coerenti con l'assenza di una tabella di dipendenze dinamiche ELF. Non sono una prova di compatibilità runtime con Android/Bionic, né escludono incompatibilità a livello di syscall, librerie o funzionalità applicative.
+
+Il controllo è stato esclusivamente in lettura; Goose non è stato eseguito.
