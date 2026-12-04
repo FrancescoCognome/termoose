@@ -359,6 +359,25 @@ class GitTransport:
         except (RuntimeError, OSError) as exc:
             raise GitAdapterError("another TAB Git operation is in progress; fetch was not attempted") from exc
 
+    def inspect_claim_ref(self, task_id: str) -> str | None:
+        """Read a claim ref without mutating refs or FETCH_HEAD."""
+        if not isinstance(task_id, str) or not TASK_RE.fullmatch(task_id):
+            raise GitAdapterError("invalid task ID")
+        ref = f"refs/heads/tab/claims/{task_id}"
+        result = self._git("ls-remote", "--heads", self.remote, ref, check=False)
+        if result.returncode:
+            raise GitAdapterError("remote claim inspection failed")
+        lines = [line for line in result.stdout.splitlines() if line]
+        if not lines:
+            return None
+        if len(lines) != 1:
+            raise GitAdapterError("remote claim inspection returned an ambiguous result")
+        fields = lines[0].split("\\t")
+        if (len(fields) != 2 or fields[1] != ref
+                or not re.fullmatch(r"[0-9a-f]{40,64}", fields[0])):
+            raise GitAdapterError("remote claim inspection returned an invalid ref")
+        return fields[0]
+
     def claim(
         self, task_id: str, task_ref: str = "main", state_dir: str | Path | None = None,
         expected_task_sha256: str | None = None,

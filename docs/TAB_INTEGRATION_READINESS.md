@@ -1474,3 +1474,16 @@ L'utente ha eseguito la suite completa `tests/coordination` nel clone separato `
 
 Una review statica ha rilevato che il preflight controllava tipo e proprietario dei percorsi HOME/XDG/Goose ma non il bit di scrittura per gruppo/altri sulle directory. PR #105 aggiunge il rifiuto per `$HOME`, `$HOME/.config` e `$HOME/.config/goose` quando sono scrivibili da gruppo/altri, con test sintetici per tutti e tre i livelli. La misura evita la sostituzione del percorso da parte di soggetti che dispongono di quei permessi; non elimina ogni race TOCTOU e non isola processi con lo stesso UID. Il gate Goose resta chiuso.
 
+
+
+## Addendum — ispezione recovery supervisionata (4 dicembre 2026)
+
+La tranche TAB stacked su PR #105 aggiunge `orchestrator_cli inspect-recovery TASK_ID`, un comando esclusivamente read-only per classificare lo stato di un claim senza tentare di recuperarlo.
+
+- Confronta la receipt privata già presente in `.git/tab-state/TASK_ID.json` con il solo ref remoto `refs/heads/tab/claims/TASK_ID`, interrogato tramite `git ls-remote`; non legge il task inbox.
+- Non crea la directory di stato, non segue symlink, applica limiti di tipo/proprietà/link count/permessi e legge al massimo 64 KiB.
+- Classifica: `no-claim`, `consistent`, `orphaned-remote-claim`, `local-state-without-remote-claim`, `claim-ref-mismatch`, `local-state-invalid` o `remote-inspection-unavailable`.
+- Solo `no-claim` e `consistent` restituiscono exit code 0; ogni anomalia richiede revisione umana (exit code 1). Errori di invocazione/ispezione sono exit code 2.
+- Nessun ref, file o workspace viene modificato; nessun retry, cleanup, resume o takeover automatico. Goose resta hard-disabled e non viene invocato.
+
+La workflow CI è stata aggiornata nella base PR #105 per includere il branch di questa tranche sia nel filtro push sia nel filtro pull_request: senza il branch base nella seconda lista, una PR stacked successiva non avrebbe attivato il workflow. La CI va valutata sulla head esatta della PR #106; il controllo repository non equivale a test Termux o deployment.

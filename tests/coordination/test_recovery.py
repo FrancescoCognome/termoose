@@ -1,0 +1,173 @@
+from __future__ import annotations
+
+import json
+import os
+import tempfile
+import unittest
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import Mock, patch
+
+from coordination.worker.git_adapter import GitAdapterError, GitTransport
+from coordination.worker.orchestrator_cli import main
+from coordination.worker.recovery import RecoveryInspectionError, inspect_claim_recovery
+
+TASK_ID = "TAB-20261204-001"
+CLAIM_SHA = "a" * 40
+OTHER_SHA = "b" * 40
+CLAIM_REF = f"refs/heads/tab/claims/{TASK_ID}"
+
+
+class FakeTransport:
+    def __init__(self, repo: Path, remote_commit: str | None = None):
+        self.repo = repo
+        self.remote_commit = remote_commit
+        self.inspect_calls: list[str] = []
+        self.failure: Exception | None = None
+
+    def inspect_claim_ref(self, task_id: str) -> str | None:
+        self.inspect_calls.append(task_id)
+        if self.failure is not None:
+            raise self.failure
+        return self.remote_commit
+
+
+class RecoveryInspectionTests(unittest.TestCase):
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory()
+        self.repo = Path(self.temporary.name) / "repo"
+        (self.repo / ".git").mkdir(parents=True)
+        os.chmod(self.repo / ".git", 0o700)
+        self.transport = FakeTransport(self.repo)
+
+    def tearDown(self):
+        self.temporary.cleanup()
+
+    def _write_state(self, *, claim_commit: str = CLAIM_SHA, status: str = "claimed") -> Path:
+        state_dir = self.repo / ".git" / "tab-state"
+        state_dir.mkdir(mode=0o700, exist_ok=True)
+        os.chmod(state_dir, 0o700)
+        state_path = state_dir / f"{TASK_ID}.json"
+        state_path.write_text(json.dumps({
+            "task_id": TASK_ID,
+            "status": status,
+            "claim_commit": claim_commit,
+        }) + "\n", encoding="utf-8")
+        os.chmod(state_path, 0o600)
+        return state_path
+
+    def test_no_claim_is_read_only_and_does_not_create_state_directory(self):
+        result = inspect_claim_recovery(self.transport, task_id=TASK_ID)
+        self.assertEqual(result["classification"], "no-claim")
+        self.assertFalse(result["action_required"])
+        self.assertEqual(result["mutations"], "none")
+        self.assertEqual(result["takeover"], "not-attempted")
+        self.assertFalse((self.repo / ".git" / "tab-state").exists())
+        self.assertEqual(self.transport.inspect_calls, [TASK_ID])
+
+    def test_matching_local_receipt_and_remote_claim_are_consistent(self):
+        self._write_state()
+        self.transport.remote_commit = CLAIM_SHA
+        result = inspect_claim_recovery(self.transport, task_id=TASK_ID)
+        self.assertEqual(result["classification"], "consistent")
+        self.assertEqual(result["local_status"], "claimed")
+        self.assertEqual(result["remote_claim_commit"], CLAIM_SHA)
+        self.assertFalse(result["action_required"])
+
+    def test_remote_claim_without_local_receipt_is_orphaned_not_taken_over(self):
+        self.transport.remote_commit = CLAIM_SHA
+        result = inspect_claim_recovery(self.transport, task_id=TASK_ID)
+        self.assertEqual(result["classification"], "orphaned-remote-claim")
+        self.assertTrue(result["action_required"])
+        self.assertEqual(result["automatic_recovery"], "not-performed")
+        self.assertEqual(result["takeover"], "not-attempted")
+
+    def test_local_receipt_without_remote_claim_requires_manual_review(self):
+        self._write_state()
+        result = inspect_claim_recovery(self.transport, task_id=TASK_ID)
+        self.assertEqual(result["classification"], "local-state-without-remote-claim")
+        self.assertTrue(result["action_required"])
+
+    def test_mismatched_remote_claim_commit_requires_manual_review(self):
+        self._write_state()
+        self.transport.remote_commit = OTHER_SHA
+        result = inspect_claim_recovery(self.transport, task_id=TASK_ID)
+        self.assertEqual(result["classification"], "claim-ref-mismatch")
+        self.assertTrue(result["action_required"])
+
+    def test_symlink_state_file_is_invalid_and_target_is_not_used(self):
+        state_dir = self.repo / ".git" / "tab-state"
+        state_dir.mkdir(mode=0o700)
+        os.chmod(state_dir, 0o700)
+        target = Path(self.temporary.name) / "outside.json"
+        target.write_text(json.dumps({
+            "task_id": TASK_ID, "status": "claimed", "claim_commit": CLAIM_SHA,
+        }), encoding="utf-8")
+        (state_dir / f"{TASK_ID}.json").symlink_to(target)
+        self.transport.remote_commit = CLAIM_SHA
+        result = inspect_claim_recovery(self.transport, task_id=TASK_ID)
+        self.assertEqual(result["classification"], "local-state-invalid")
+        self.assertEqual(result["local_state"], "invalid")
+        self.assertTrue(result["action_required"])
+
+    def test_remote_inspection_failure_is_not_misclassified_as_no_claim(self):
+        self.transport.failure = GitAdapterError("private diagnostic must not be echoed")
+        result = inspect_claim_recovery(self.transport, task_id=TASK_ID)
+        self.assertEqual(result["classification"], "remote-inspection-unavailable")
+        self.assertEqual(result["remote_claim"], "unavailable")
+        self.assertTrue(result["action_required"])
+
+    def test_invalid_task_id_is_rejected_before_remote_access(self):
+        with self.assertRaises(RecoveryInspectionError):
+            inspect_claim_recovery(self.transport, task_id="../TAB-20261204-001")
+        self.assertEqual(self.transport.inspect_calls, [])
+
+    def test_git_transport_reads_exact_claim_ref_without_mutating_refs(self):
+        transport = object.__new__(GitTransport)
+        transport.remote = "origin"
+        transport._git = Mock(return_value=SimpleNamespace(
+            returncode=0, stdout=f"{CLAIM_SHA}\t{CLAIM_REF}\n"
+        ))
+        self.assertEqual(transport.inspect_claim_ref(TASK_ID), CLAIM_SHA)
+        transport._git.assert_called_once_with(
+            "ls-remote", "--heads", "origin", CLAIM_REF, check=False
+        )
+
+    def test_git_transport_rejects_ambiguous_claim_ref_output(self):
+        transport = object.__new__(GitTransport)
+        transport.remote = "origin"
+        transport._git = Mock(return_value=SimpleNamespace(
+            returncode=0,
+            stdout=f"{CLAIM_SHA}\t{CLAIM_REF}\n{OTHER_SHA}\t{CLAIM_REF}\n",
+        ))
+        with self.assertRaisesRegex(GitAdapterError, "ambiguous"):
+            transport.inspect_claim_ref(TASK_ID)
+
+    def test_cli_inspect_recovery_does_not_load_policy_and_returns_manual_review_status(self):
+        fake_transport = object()
+        expected = {
+            "task_id": TASK_ID,
+            "classification": "orphaned-remote-claim",
+            "action_required": True,
+            "mutations": "none",
+            "takeover": "not-attempted",
+        }
+        output = __import__("io").StringIO()
+        with (
+            patch("coordination.worker.orchestrator_cli.GitTransport", return_value=fake_transport),
+            patch("coordination.worker.orchestrator_cli.load_local_policy") as load_policy,
+            patch("coordination.worker.orchestrator_cli.inspect_claim_recovery", return_value=expected) as inspect,
+            patch("sys.stdout", output),
+        ):
+            result = main([
+                "--repo", "/unused/repo",
+                "inspect-recovery", TASK_ID,
+            ])
+        self.assertEqual(result, 1)
+        load_policy.assert_not_called()
+        inspect.assert_called_once_with(fake_transport, task_id=TASK_ID)
+        self.assertEqual(json.loads(output.getvalue()), expected)
+
+
+if __name__ == "__main__":
+    unittest.main()
