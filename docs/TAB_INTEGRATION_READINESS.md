@@ -1551,4 +1551,4 @@ PR #111 separa i due controlli informativi della CLI dal gate di esecuzione TAB.
 - Il profilo temporaneo continua a non ereditare configurazione o credenziali personali.
 - Test sintetici verificano l'allowlist, il rifiuto di argv arbitrarie e la permanenza del kill switch.
 
-**Non ancora eseguito:** nessun probe Goose è stato eseguito in CI o dall'assistente. Il successivo controllo, se CI passa, dovrà essere lanciato dall'utente in Termux con il solo comando dedicato. L'esecuzione di task, il gate TAB, il deployment e le modifiche al dispositivo restano non autorizzati e bloccati.
+**Non ancora eseguito:** nessun probe Goose è stato eseguito in CI o dall'assistente. La CI repository-side sulla head `f09da5b91fc49edc06819bbc33401e9b812cab8b` è completata con successo: pull_request run #1002 e push run #1001. Il prossimo controllo resta il probe locale dell'utente in Termux, limitato ai due comandi informativi autorizzati. L'esecuzione di task, il gate TAB, il deployment e le modifiche al dispositivo restano non autorizzati e bloccati.
