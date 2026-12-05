@@ -1570,3 +1570,33 @@ La PR #111 è stacked direttamente su #106; le PR documentali #107→#110 costit
 ### Ambito dell'autorizzazione one-shot registrata in PR #109
 
 PR #109 registra un'autorizzazione one-shot per un test Goose sintetico, ancora inutilizzata. Questa registrazione non chiude il gate e non amplia per inferenza l'autorizzazione al metadata preflight, a task remoti reali, a pubblicazione o a deployment. Il metadata preflight avvia il binario Goose: resta soggetto al divieto di invocazione finché il gate non è superato e il supervisore non ha confermato separatamente l'ambito preciso del probe.
+
+## Consolidamento live della catena PR #43→#46 — 5 dicembre 2026
+
+Questa verifica supersede la tabella del 4 dicembre: i quattro branch sono stati riallineati in ordine con merge commit non-forzati. SHA e confronti sono stati riletti dopo ogni aggiornamento.
+
+| PR | Head corrente | Base corrente | Compare base → head | CI sulla head esatta | Review |
+|---|---|---|---:|---|---|
+| [#43](https://github.com/FrancescoCognome/termoose/pull/43) | `24c509c0e191836d68222278430c38309555f8ae` | main `e4c8ce4d47c96c21d97e1c28a2661d9b9d58588b` | 27 ahead / 0 behind | push #1017 e pull_request #1018: success | nessuna submission |
+| [#44](https://github.com/FrancescoCognome/termoose/pull/44) | `2fd60ce651fb18a9993b04d8aee043c334853cb8` | #43 `24c509c0e191836d68222278430c38309555f8ae` | 20 / 0 | pull_request #1019: success | nessuna submission |
+| [#45](https://github.com/FrancescoCognome/termoose/pull/45) | `3aa559f773855de6b66ba4d8eb99989e1da1bfe2` | #44 `2fd60ce651fb18a9993b04d8aee043c334853cb8` | 36 / 0 | pull_request #1020: success | COMMENTED: publisher legacy non vincolato a policy/report |
+| [#46](https://github.com/FrancescoCognome/termoose/pull/46) | `26ef3dea3410fdb2c3397f523b0ae70e65202659` | #45 `3aa559f773855de6b66ba4d8eb99989e1da1bfe2` | 60 / 0 | pull_request #1021: success | COMMENTED: bypass policy/report e storia multi-commit |
+
+Tutte e quattro le PR risultano open/draft/non-merged/mergeable. #43 e #44 non hanno review submission; #45 e #46 mantengono i finding COMMENTED del 30 novembre, che non sono approvazioni e non vengono risolti dal solo riallineamento. main è rimasto a `e4c8ce4d47c96c21d97e1c28a2661d9b9d58588b`. Ogni aggiornamento ha mantenuto la vecchia head come primo parent e la nuova base come secondo parent; i ref sono stati spostati con fast-forward e expected-head SHA. Nessun force-push, retarget, merge PR o aggiornamento di main.
+
+### Propagazione downstream ancora necessaria
+
+Il riallineamento #43→#46 non ha ancora propagato il nuovo merge commit nella stack successiva:
+
+- PR [#48](https://github.com/FrancescoCognome/termoose/pull/48) è il primo successore diretto di #46. Con base branch aggiornata a `26ef3dea3410fdb2c3397f523b0ae70e65202659` e head `029a30bf26ec15d187bb32719121748c3676d2d8`, il compare live è **diverged: 63 ahead / 15 behind**.
+- PR #49 è 21 ahead / 0 behind rispetto al branch #48 corrente, ma eredita la stack ancora da riallineare rispetto a #46.
+- Le PR successive fino a #106 e la PR #111 restano basate su quella catena storica; non vanno descritte come sincronizzate con il nuovo #46 finché la propagazione sequenziale non è completata.
+
+Il prossimo intervento di consolidamento è quindi #48, con review dei path sovrapposti, merge commit non-forzato e CI sulla head esatta; poi si dovrà propagare in ordine attraverso i successori senza cambiare le basi delle PR.
+
+### CI e documentazione del metadata preflight
+
+- PR #111: head `ddbd9ff0249b330544cc1513dc8a79a06184fbf3`; push #1012 e pull_request #1013 success.
+- PR #112, follow-up documentale: head precedente `9bf80cb5b47b265c1d6333247fd8810442f45822`; push #1015 e pull_request #1016 success. Il successivo refresh di questa readiness richiede una nuova CI sulla head aggiornata.
+- La PR #112 chiarisce che il metadata preflight avvia comunque Goose; non va eseguito finché il gate non è superato e il supervisore non ha confermato separatamente l'autorizzazione applicabile al probe. L'autorizzazione one-shot sintetica registrata in #109 resta inutilizzata e non amplia automaticamente il proprio ambito.
+- Nessuna invocazione Goose, nessun task remoto, nessuna modifica runtime/Termux o deployment. `GOOSE_EXECUTION_GATE_PASSED = False` resta invariato.
