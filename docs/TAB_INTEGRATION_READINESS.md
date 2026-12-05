@@ -1508,3 +1508,18 @@ Tutte e quattro le PR risultano ancora open, draft e non merged. #43 è il blocc
 - PR #106 è draft e stacked su #105. Il primo commit di codice `819b01439beecbd86787e015a8739ff9b1b19910` ha superato push #937 e pull_request #938 (TAB 191/191). Il commit successivo `6c1299ec9daf0d5d65796acec53cc5a9b34a8071` aggiunge un test d'integrazione con bare remote reale, verificando che `ls-remote` legga il claim senza creare/modificare `FETCH_HEAD`; push run #941 e pull_request run #942: entrambe success sulla stessa SHA, TAB 192/192.
 - La PR #106 aggiunge soltanto un'operazione read-only di ispezione; non implementa un'azione di recovery. Ogni stato non coerente richiede revisione umana e nessun claim viene preso in carico automaticamente.
 - Questi risultati sono CI repository-side. Non sono test locali o Termux e non dimostrano l'isolamento OS del processo Goose. `GOOSE_EXECUTION_GATE_PASSED = False` resta invariato; nessuna invocazione Goose, nessun task remoto e nessun deployment.
+
+
+## Profilo Goose isolato: stato della tranche 5 dicembre 2026
+
+La nuova branch `feat/tab-goose-isolated-profile-20261205`, stacked su PR #106, prepara il profilo temporaneo richiesto dal gate:
+
+- `GOOSE_PATH_ROOT` usa una directory temporanea privata; HOME, XDG e TMPDIR sono separati dalla home personale.
+- Il profilo genera una configurazione Goose effimera che disabilita Developer, Extension Manager, Summon, Top Of Mind e tutte le altre platform extensions note per v1.60.2.
+- L'ambiente del processo è allowlist e non eredita variabili provider/secret né `GOOSE_ADDITIONAL_CONFIG_FILES`.
+- Se `/etc/goose/config.yaml` esiste o non è possibile verificarne l'assenza, il preflight fallisce chiuso.
+- Sono aggiunti test sintetici per isolamento del profilo, disabilitazione delle estensioni, mancata eredità di variabili arbitrarie e cleanup.
+
+**Non è ancora un test end-to-end:** il profilo non contiene provider/model config e non abilita Developer. Il prossimo blocco è predisporre un provider sintetico esplicito, preferibilmente un mock locale, senza copiare la configurazione o i segreti personali. Il test di compatibilità runtime resta non autorizzato da questa modifica.
+
+Stato invariato: `GOOSE_EXECUTION_GATE_PASSED = False`; nessuna invocazione Goose, nessun task remoto, nessun deployment o modifica al dispositivo. La CI va verificata sulla head esatta della nuova PR.
