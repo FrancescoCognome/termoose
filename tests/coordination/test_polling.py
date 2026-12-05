@@ -271,6 +271,7 @@ class PollingTests(unittest.TestCase):
     def test_bounded_scheduler_stops_when_budget_cannot_cover_next_interval(self):
         control = SimpleNamespace(
             stop_file=Path("/tmp/TAB-STOP"),
+            max_tasks=10,
             check=Mock(side_effect=[10.0, 0.5]),
         )
         transport = SimpleNamespace(control=control)
