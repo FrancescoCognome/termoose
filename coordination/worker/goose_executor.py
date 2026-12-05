@@ -33,6 +33,9 @@ OFFICIAL_GOOSE_V1602_STAGING_RELATIVE = Path(
 ) / "payload"
 MAX_STAGED_GOOSE_BINARY_BYTES = 200 * 1024 * 1024
 
+# The metadata-only surface is deliberately closed over these two exact argv tuples.
+_ALLOWED_GOOSE_METADATA_PROBES = (("--version",), ("run", "--help"))
+
 
 class GooseExecutionError(RuntimeError):
     """Goose could not be invoked or did not finish within local limits."""
@@ -357,7 +360,9 @@ def _probe(
     cwd: Path,
     timeout: int = 10,
 ) -> str:
-    """Run a bounded Goose metadata probe inside the disposable profile."""
+    """Run one of the two exact, bounded Goose metadata probes."""
+    if type(args) is not tuple or args not in _ALLOWED_GOOSE_METADATA_PROBES:
+        raise GooseExecutionError("Goose metadata probe command is not allowlisted")
     try:
         process = subprocess.Popen(
             [str(binary), *args], cwd=str(cwd),
@@ -521,6 +526,54 @@ def _run_goose_process(
             )
         combined = bytes(buffers["stdout"]) + bytes(buffers["stderr"])
         return int(process.returncode or 0), elapsed, total, combined
+
+
+def preflight_goose_metadata(
+    *,
+    goose_bin: str | Path,
+    expected_android_user_id: int = 0,
+    uid: int | None = None,
+) -> tuple[str, str]:
+    """Run only the pinned CLI version and run-help metadata probes.
+
+    This entrypoint is independent of the task-execution gate. It accepts no
+    task, prompt, provider, environment override or arbitrary argv. It is
+    restricted to the hash-pinned staged v1.60.2 executable and the two exact
+    commands in _ALLOWED_GOOSE_METADATA_PROBES. It never fetches remote work
+    or calls the task executor.
+    """
+    if type(expected_android_user_id) is not int or expected_android_user_id != 0:
+        raise GooseExecutionError("Goose metadata preflight is restricted to Android user ID 0")
+    if android_user_id(uid) != 0:
+        raise GooseExecutionError("current Android user is not the primary Android user")
+
+    home, prefix, binary = _validate_home_and_binary(goose_bin)
+    expected_binary = home / OFFICIAL_GOOSE_V1602_STAGING_RELATIVE / "goose"
+    if binary != expected_binary:
+        raise GooseExecutionError(
+            "metadata preflight accepts only the hash-pinned staged Goose v1.60.2 executable"
+        )
+
+    with _isolated_goose_profile(home, prefix) as (profile, environment):
+        isolated_cwd = profile / "home"
+        version_output = _probe(
+            binary, ("--version",), environment=environment, cwd=isolated_cwd
+        )
+        version_lines = version_output.strip().splitlines()
+        if not version_lines:
+            raise GooseExecutionError("Goose CLI did not report a version")
+        version = version_lines[0][:120]
+        if re.match(r"^goose\\s+1\\.60\\.2(?:\\s|$)", version) is None:
+            raise GooseExecutionError(
+                "isolated Goose profile is verified only for the official Goose v1.60.2 CLI"
+            )
+        help_output = _probe(
+            binary, ("run", "--help"), environment=environment, cwd=isolated_cwd
+        )
+
+    if "-i" not in help_output and "--instructions" not in help_output:
+        raise GooseExecutionError("installed Goose CLI does not advertise stdin instruction support")
+    return version, help_output
 
 
 def preflight_goose(
