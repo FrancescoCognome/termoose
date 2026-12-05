@@ -63,8 +63,8 @@ The curated baseline is in [docs/](docs/):
 - [scripts/](scripts/README.md) and [archive/recovered-2026-11-22/](archive/recovered-2026-11-22/README.md) — code layout and recovered historical snapshots
 - [Agentic system and Goose](docs/AGENTIC_SYSTEM.md)
 - [Termoose Agent Bridge (TAB)](docs/TERMOOSE_AGENT_BRIDGE_DESIGN.md) — coordinamento Git-native supervisionato con Goose; V1-A/B e Git adapter V1-C in revisione, nessun deployment.
-- [Goose come esecutore locale su Termux](docs/GOOSE_TERMUX_EXECUTOR_ARCHITECTURE.md) — ruolo operativo, audit, accesso per capacità e gate di sicurezza.
 - [TAB integration readiness](docs/TAB_INTEGRATION_READINESS.md) — stato dell'integrazione, rilievi di review e checklist per Termux.
+- [Goose come esecutore locale su Termux](docs/GOOSE_TERMUX_EXECUTOR_ARCHITECTURE.md) — ruolo operativo, audit, accesso per capacità e gate di sicurezza.
 - [Liara-inspired integration proposals](docs/LIARA_INTEGRATION_PROPOSAL.md) — tool runtime, Android/Mindwtr, filesystem, memory, MCP, email, RAG and vision (STT/TTS excluded)
 - [Liara theoretical design](docs/LIARA_THEORETICAL_DESIGN.md)
 - [Liara test plan](docs/LIARA_TEST_PLAN.md) — staged protocol, semantic-integrity, safety and Termux benchmark plan; not an execution report
@@ -114,7 +114,7 @@ Commit source code, scripts, prompts, schemas, examples and curated documentatio
 
 ## Near-term starting point
 
-The maintained router under `apps/router/` now has an HTTP application composition root, request-level dispatcher, d1 classifier client, local/Groq provider transports, fail-closed tool policies, bounded request/response handling and an owned-process supervisor. CI includes unit tests and a loopback end-to-end HTTP test. The 26 November launcher capture has now been translated into configuration-only ProcessSpecs for Agenda (8090) and Coding (8086) in `apps/router/termux_specs.py`. Chat (upstream 8097 + proxy 8087) and the d1 classifier (8083) are intentionally not specified yet because their multi-process/independent lifecycle needs explicit modelling. No Termux deployment or runtime change has occurred.
+The maintained router under `apps/router/` now has an HTTP application composition root, request-level dispatcher, d1 classifier client, local/Groq provider transports, fail-closed tool policies, bounded request/response handling, an owned-process supervisor and Bearer authentication on its public API. The `python -m apps.router` entrypoint accepts the token through `KAI_ROUTER_KEY`; a matching Goose custom-provider example is in `config/providers/kai_router.example.json`. CI includes unit tests and loopback end-to-end HTTP authentication tests. The 26 November launcher capture has now been translated into configuration-only ProcessSpecs for Agenda (8090) and Coding (8086) in `apps/router/termux_specs.py`. Chat (upstream 8097 + proxy 8087) and the d1 classifier (8083) are intentionally not specified yet because their multi-process/independent lifecycle needs explicit modelling. No Termux deployment or runtime change has occurred. The new entrypoint is not yet a drop-in replacement for the historical `~/kai-ecosystem/scripts/router.py`; live backend, cloud-secret and PII integration must be audited before migration.
 
 ## Recent documentation reconciliation
 

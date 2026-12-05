@@ -351,3 +351,23 @@ Verifica sulla head `8d9665aba9b1417cfe6b09b8519db68dba7b98df`:
 - TAB coordination: 62/62.
 
 Questa nota è documentale; la head aggiornata deve superare una nuova run CI.
+
+## Refresh live sincronizzazione TAB — 5 dicembre 2026
+
+Questa verifica supersede la tabella del 4 dicembre per la catena iniziale e registra il primo successore riallineato.
+
+| PR | Head verificata | Base verificata | Compare | CI sulla head indicata |
+|---|---|---|---:|---|
+| #43 | `24c509c0e191836d68222278430c38309555f8ae` | main `e4c8ce4d47c96c21d97e1c28a2661d9b9d58588b` | 27 / 0 | #1017 push + #1018 pull_request success |
+| #44 | `2fd60ce651fb18a9993b04d8aee043c334853cb8` | #43 `24c509c0e191836d68222278430c38309555f8ae` | 20 / 0 | #1019 pull_request success |
+| #45 | `3aa559f773855de6b66ba4d8eb99989e1da1bfe2` | #44 `2fd60ce651fb18a9993b04d8aee043c334853cb8` | 36 / 0 | #1020 pull_request success |
+| #46 | `26ef3dea3410fdb2c3397f523b0ae70e65202659` | #45 `3aa559f773855de6b66ba4d8eb99989e1da1bfe2` | 60 / 0 | #1021 pull_request success |
+| #48 | sync merge commit `27c6c076fd8d71b0bac6e0add651e9e7e3a7d202` | #46 `26ef3dea3410fdb2c3397f523b0ae70e65202659` | 64 / 0 | #1024 push + #1025 pull_request success |
+
+Le PR #43–#46 restano open/draft/non-merged/mergeable. #45 e #46 mantengono le review COMMENTED già documentate; nessuna review è stata approvata. PR #48 è open/draft/non-merged/mergeable e non ha review submission. Tutti i riallineamenti sono merge commit con vecchia head come primo parent e base aggiornata come secondo parent; nessun force-push, retarget, merge PR o aggiornamento di main.
+
+### Prossimo blocco downstream
+
+PR #49 (head `ce0e88604871ff2e320fcadd9d45a2fc16ab9ac2`) è ora **diverged: 21 ahead / 16 behind** rispetto alla nuova head di #48. PR #50 è 9 ahead / 0 behind rispetto alla head corrente di #49, ma eredita la stack da riallineare. Il prossimo intervento è quindi sincronizzare #49 con #48, verificare sovrapposizioni e CI, poi proseguire in ordine. Non considerare ancora consolidate le PR #49–#111.
+
+Questa verifica è repository-side. Nessuna invocazione Goose, task remoto, modifica Termux/Android o deployment; il gate Goose resta aperto.
