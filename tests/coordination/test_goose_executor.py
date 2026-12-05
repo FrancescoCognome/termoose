@@ -20,6 +20,8 @@ from coordination.worker.goose_executor import (
     execute_goose,
     preflight_goose,
     _probe,
+    _isolated_goose_profile,
+    _DISABLED_PLATFORM_EXTENSIONS,
 )
 from coordination.worker.policy import LocalPolicy
 
@@ -509,17 +511,28 @@ class GooseExecutorTests(unittest.TestCase):
             binary.parent.mkdir(parents=True)
             binary.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
             binary.chmod(0o700)
+            captured = {}
+
+            def fail_spawn(*args, **kwargs):
+                environment = kwargs["env"]
+                captured["environment"] = dict(environment)
+                captured["config"] = (
+                    Path(environment["GOOSE_PATH_ROOT"]) / "config" / "config.yaml"
+                ).read_text(encoding="utf-8")
+                raise OSError("synthetic spawn failure")
+
             with (
                 patch("coordination.worker.goose_executor.GOOSE_EXECUTION_GATE_PASSED", True),
                 patch.dict(os.environ, {
                     "HOME": str(home),
                     "TMPDIR": str(root / "untrusted-tmp"),
                     "TAB_TEST_INJECTED_SECRET": "must-not-be-inherited",
+                    "GOOSE_ADDITIONAL_CONFIG_FILES": str(root / "untrusted.yaml"),
                 }),
                 patch("coordination.worker.goose_executor.preflight_goose",
-                      return_value=(home, prefix, binary, "goose 1.6.0", "--no-session --max-turns")),
+                      return_value=(home, prefix, binary, "goose 1.60.2", "--no-session --max-turns")),
                 patch("coordination.worker.goose_executor.subprocess.Popen",
-                      side_effect=OSError("synthetic spawn failure")) as popen,
+                      side_effect=fail_spawn) as popen,
             ):
                 with self.assertRaisesRegex(GooseExecutionError, "could not be started"):
                     execute_goose(
@@ -533,11 +546,69 @@ class GooseExecutorTests(unittest.TestCase):
             self.assertFalse(kwargs["shell"])
             self.assertTrue(kwargs["close_fds"])
             self.assertTrue(kwargs["start_new_session"])
-            environment = kwargs["env"]
-            self.assertEqual(environment["HOME"], str(home))
+            environment = captured["environment"]
+            self.assertNotEqual(environment["HOME"], str(home))
             self.assertEqual(environment["PATH"], f"{prefix / 'bin'}:/system/bin")
+            self.assertTrue(Path(environment["HOME"]).is_relative_to(Path(environment["GOOSE_PATH_ROOT"])))
+            self.assertTrue(Path(environment["TMPDIR"]).is_relative_to(Path(environment["GOOSE_PATH_ROOT"])))
             self.assertNotIn("TAB_TEST_INJECTED_SECRET", environment)
-            self.assertNotIn("TMPDIR", environment)
+            self.assertNotIn("GOOSE_ADDITIONAL_CONFIG_FILES", environment)
+            for name in _DISABLED_PLATFORM_EXTENSIONS:
+                self.assertIn(f"  {name}:\n    enabled: false", captured["config"])
+
+    def test_isolated_goose_profile_uses_private_path_root_and_disables_extensions(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            home = root / "home"
+            prefix = root / "prefix"
+            home.mkdir(mode=0o700)
+            prefix.mkdir(mode=0o700)
+            captured_root = None
+            with patch.dict(os.environ, {
+                "HOME": str(home),
+                "TAB_TEST_INJECTED_SECRET": "must-not-be-inherited",
+                "GOOSE_ADDITIONAL_CONFIG_FILES": str(root / "untrusted.yaml"),
+                "OPENAI_API_KEY": "must-not-be-inherited",
+            }):
+                with _isolated_goose_profile(home, prefix) as (profile, environment):
+                    captured_root = profile
+                    self.assertTrue(profile.is_relative_to(home))
+                    self.assertEqual(environment["GOOSE_PATH_ROOT"], str(profile))
+                    self.assertNotEqual(environment["HOME"], str(home))
+                    self.assertTrue(Path(environment["HOME"]).is_relative_to(profile))
+                    self.assertTrue(Path(environment["TMPDIR"]).is_relative_to(profile))
+                    self.assertTrue(Path(environment["XDG_CONFIG_HOME"]).is_relative_to(profile))
+                    self.assertEqual(environment["GOOSE_DISABLE_KEYRING"], "true")
+                    self.assertEqual(environment["GOOSE_TELEMETRY_ENABLED"], "false")
+                    self.assertEqual(environment["GOOSE_MODE"], "approve")
+                    self.assertNotIn("TAB_TEST_INJECTED_SECRET", environment)
+                    self.assertNotIn("OPENAI_API_KEY", environment)
+                    self.assertNotIn("GOOSE_ADDITIONAL_CONFIG_FILES", environment)
+                    config = (profile / "config" / "config.yaml").read_text(encoding="utf-8")
+                    for name in _DISABLED_PLATFORM_EXTENSIONS:
+                        self.assertIn(
+                            f"  {name}:\n    enabled: false\n    type: platform\n    name: {name}",
+                            config,
+                        )
+            self.assertIsNotNone(captured_root)
+            self.assertFalse(captured_root.exists(), "temporary Goose profile was not cleaned up")
+
+    def test_isolated_goose_profile_refuses_system_wide_config(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            home = root / "home"
+            home.mkdir(mode=0o700)
+            prefix = root / "prefix"
+            prefix.mkdir(mode=0o700)
+            system_config = root / "system-config.yaml"
+            system_config.write_text("extensions: {}\n", encoding="utf-8")
+            with patch(
+                "coordination.worker.goose_executor._system_goose_config_path",
+                return_value=system_config,
+            ):
+                with self.assertRaisesRegex(GooseExecutionError, "system-wide Goose config exists"):
+                    with _isolated_goose_profile(home, prefix):
+                        self.fail("profile should not be created when system config exists")
 
     def test_probe_stops_when_combined_output_exceeds_64_kib(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -548,9 +619,12 @@ class GooseExecutorTests(unittest.TestCase):
                 encoding="utf-8",
             )
             binary.chmod(0o700)
-            with patch.dict(os.environ, {"HOME": str(root)}):
+            with _isolated_goose_profile(root, root) as (profile, environment):
                 with self.assertRaisesRegex(GooseExecutionError, "output exceeds 64 KiB"):
-                    _probe(binary, ("--version",), timeout=10)
+                    _probe(
+                        binary, ("--version",), environment=environment,
+                        cwd=profile / "home", timeout=10,
+                    )
 
     def test_probe_kills_descendant_when_parent_exits_before_pipe_closes(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -568,9 +642,12 @@ class GooseExecutorTests(unittest.TestCase):
                 encoding="utf-8",
             )
             binary.chmod(0o700)
-            with patch.dict(os.environ, {"HOME": str(root)}):
+            with _isolated_goose_profile(root, root) as (profile, environment):
                 with self.assertRaisesRegex(GooseExecutionError, "preflight timed out"):
-                    _probe(binary, ("--version",), timeout=0.2)
+                    _probe(
+                        binary, ("--version",), environment=environment,
+                        cwd=profile / "home", timeout=0.2,
+                    )
             time.sleep(0.8)
             self.assertFalse(marker.exists(), "descendant outlived the timed-out preflight")
 
