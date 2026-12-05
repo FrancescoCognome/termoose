@@ -499,19 +499,19 @@ def preflight_goose(
         version_output = _probe(
             binary, ("--version",), environment=environment, cwd=isolated_cwd
         )
+        version_lines = version_output.strip().splitlines()
+        if not version_lines:
+            raise GooseExecutionError("Goose CLI did not report a version")
+        version = version_lines[0][:120]
+        if re.match(r"^goose\s+1\.60\.2(?:\s|$)", version) is None:
+            raise GooseExecutionError(
+                "isolated Goose profile is verified only for the official Goose v1.60.2 CLI"
+            )
         help_output = _probe(
             binary, ("run", "--help"), environment=environment, cwd=isolated_cwd
         )
     if "-i" not in help_output and "--instructions" not in help_output:
         raise GooseExecutionError("installed Goose CLI does not advertise stdin instruction support")
-    version_lines = version_output.strip().splitlines()
-    if not version_lines:
-        raise GooseExecutionError("Goose CLI did not report a version")
-    version = version_lines[0][:120]
-    if re.match(r"^goose\s+1\.60\.2(?:\s|$)", version) is None:
-        raise GooseExecutionError(
-            "isolated Goose profile is verified only for the official Goose v1.60.2 CLI"
-        )
     return home, prefix, binary, version, help_output
 
 
