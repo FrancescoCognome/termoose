@@ -1532,3 +1532,10 @@ Stato invariato: `GOOSE_EXECUTION_GATE_PASSED = False`; nessuna invocazione Goos
 - La prima esecuzione CI aveva rilevato un errore nel test della versione non supportata: il preflight controllava l'help prima di verificare la versione. Il controllo è stato anticipato e il test ora verifica che una CLI non v1.60.2 venga respinta dopo il solo probe `--version`.
 - PR #111 resta aperta, draft e non mergeata, stacked su PR #106. Il risultato è CI repository-side, non un test del binario su Termux.
 - `GOOSE_EXECUTION_GATE_PASSED = False` resta invariato. Goose non è stato invocato; nessun task remoto o modifica runtime/device.
+
+
+### Preflight senza installare il binario — 5 dicembre 2026
+
+Il percorso del candidato ufficiale v1.60.2 in staging è stato aggiunto all'allowlist dell'adapter: `$HOME/goose-official-staging-v1.60.2-retry/payload/goose`. Il preflight ne ricontrolla SHA-256 (`2b55d8166292bdb5ffa2f389f9e6e2fc4d9fde903892ade060088906aad71761`), proprietà, permessi e percorso esatto. Non è necessario installare o sostituire `$PREFIX/bin/goose`, evitando il conflitto con il pacchetto Termux Pressly Goose.
+
+La modifica è solo repository-side: il file di staging non è stato letto né eseguito in questa sessione, e non sono state effettuate modifiche al dispositivo. Il prossimo passaggio operativo, dopo CI, sarà un preflight esplicitamente autorizzato (`--version` e `run --help`) sul binario hash-pinned; questo non equivale ancora a un test di inferenza o a un task TAB. Il gate resta chiuso.
