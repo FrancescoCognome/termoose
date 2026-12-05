@@ -255,7 +255,7 @@ Il kill switch resta `GOOSE_EXECUTION_GATE_PASSED = False`. Questa tranche non a
 
 Il preflight ora accetta, oltre al normale `$PREFIX/bin`, soltanto il candidato ufficiale v1.60.2 nella directory di staging esatta `$HOME/goose-official-staging-v1.60.2-retry/payload/goose`. Per questo percorso verifica le directory con `lstat()`, proprietario e permessi, limita la dimensione a 200 MiB e ricalcola SHA-256 in streaming. Il digest richiesto è `2b55d8166292bdb5ffa2f389f9e6e2fc4d9fde903892ade060088906aad71761`, corrispondente al binario già verificato in staging.
 
-Questa allowlist evita di dover copiare il candidato in `$PREFIX/bin` e quindi evita di sovrascrivere il path che il pacchetto Termux `goose` (Pressly Goose) dichiara di possedere. Il binario viene solo letto per il controllo hash; nessuna installazione, sostituzione o invocazione è eseguita da questa modifica. Il preflight continua a richiedere la versione CLI esatta `goose 1.60.2` e il gate resta chiuso.
+Questa allowlist evita di dover copiare il candidato in `$PREFIX/bin` e quindi evita di sovrascrivere il path che il pacchetto Termux `goose` (Pressly Goose) dichiara di possedere. Il binario viene solo letto per il controllo hash; nessuna installazione, sostituzione o invocazione è eseguita da questa modifica. Il preflight di esecuzione accetta la versione CLI esatta `1.60.2`, sia con sia senza il prefisso testuale `goose`; la forma senza prefisso è quella osservata sul binario ufficiale in staging. Il gate resta chiuso.
 
 ## Addendum — metadata-only CLI preflight (5 dicembre 2026)
 
