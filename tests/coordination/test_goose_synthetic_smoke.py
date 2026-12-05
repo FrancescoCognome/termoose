@@ -70,11 +70,12 @@ class SyntheticOpenAIHandlerTests(unittest.TestCase):
             },
             method="POST",
         )
-        return urlopen(request, timeout=3).read().decode("utf-8")
+        with urlopen(request, timeout=3) as response:
+            return response.headers.get_content_type(), response.read().decode("utf-8")
 
     def test_returns_openai_compatible_sse_and_records_one_call(self):
-        output = self.request()
-        self.assertIn("text/event-stream", output or "text/event-stream")
+        content_type, output = self.request()
+        self.assertEqual(content_type, "text/event-stream")
         self.assertIn(SMOKE_MARKER, output)
         self.assertIn("data: [DONE]", output)
         self.assertEqual(self.server.synthetic_calls, 1)
