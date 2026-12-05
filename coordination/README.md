@@ -56,3 +56,8 @@ V1-B e V1-C sono codice revisionabile, non un servizio operativo. Non sono state
 ## TAB V1-F — audit report
 
 Le primitive di report JSON bounded e append-only sono documentate in `../docs/TAB_ORCHESTRATOR_V1F.md`. Sono correlate a task/policy/piano, non includono output grezzo e dichiarano esplicitamente che execution/Goose/polling/publication non sono avvenuti. Non sono ancora collegate automaticamente al lifecycle.
+
+
+## TAB V1-G — report automatici di planning
+
+La CLI `plan` persiste un report locale per ogni task ammesso o bloccato sotto `.git/tab-reports`; non crea claim e non esegue controlli. Specifica: `../docs/TAB_ORCHESTRATOR_V1G.md`.

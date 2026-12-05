@@ -15,6 +15,7 @@ from .core import StateStore
 from .git_adapter import GitAdapterError, GitTransport, RemoteTask
 from .orchestrator import PlanningError, plan_digest, plan_task
 from .policy import LocalPolicy
+from .report import ReportError, report_from_blocked_task, report_from_plan, write_report
 
 
 class OrchestrationError(RuntimeError):
@@ -40,8 +41,11 @@ class ClaimReceipt:
 
 
 def plan_pending_tasks(transport: GitTransport, *, policy: LocalPolicy,
-                       task_ref: str = "main", task_id: str | None = None) -> list[dict[str, Any]]:
-    """Fetch once and classify inbox tasks without claiming or executing them."""
+                       task_ref: str = "main", task_id: str | None = None,
+                       persist_reports: bool = False) -> list[dict[str, Any]]:
+    """Fetch once and classify inbox tasks; optionally persist private local audit reports."""
+    if type(persist_reports) is not bool:
+        raise OrchestrationError("persist_reports must be a boolean")
     tasks = transport.fetch_tasks(task_ref)
     if task_id is not None:
         tasks = [item for item in tasks if item.task["task_id"] == task_id]
@@ -52,16 +56,25 @@ def plan_pending_tasks(transport: GitTransport, *, policy: LocalPolicy,
         try:
             plan = plan_task(item.task, task_sha256=item.sha256, policy=policy)
         except PlanningError:
-            results.append({
+            result = {
                 "task_id": item.task["task_id"],
                 "task_sha256": item.sha256,
                 "status": "blocked",
                 "reason": "task is not permitted by local policy",
                 "execution": "not-performed",
                 "goose": "not-invoked",
-            })
+            }
+            if persist_reports:
+                try:
+                    report = report_from_blocked_task(
+                        item.task, task_sha256=item.sha256, task_commit=item.commit, policy=policy
+                    )
+                    result["report_path"] = str(write_report(transport.repo, report))
+                except ReportError as exc:
+                    raise OrchestrationError("could not persist blocked-task audit report") from exc
+            results.append(result)
             continue
-        results.append({
+        result = {
             "task_id": item.task["task_id"],
             "task_sha256": item.sha256,
             "task_commit": item.commit,
@@ -70,7 +83,14 @@ def plan_pending_tasks(transport: GitTransport, *, policy: LocalPolicy,
             "status": "ready-to-claim",
             "execution": "not-performed",
             "goose": "not-invoked",
-        })
+        }
+        if persist_reports:
+            try:
+                report = report_from_plan(plan, task_commit=item.commit)
+                result["report_path"] = str(write_report(transport.repo, report))
+            except ReportError as exc:
+                raise OrchestrationError("could not persist planned-task audit report") from exc
+        results.append(result)
     return results
 
 
