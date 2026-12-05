@@ -61,3 +61,8 @@ Le primitive di report JSON bounded e append-only sono documentate in `../docs/T
 ## TAB V1-G — report automatici di planning
 
 La CLI `plan` persiste un report locale per ogni task ammesso o bloccato sotto `.git/tab-reports`; non crea claim e non esegue controlli. Specifica: `../docs/TAB_ORCHESTRATOR_V1G.md`.
+
+
+## TAB V1-H — workspace snapshot
+
+La primitiva `worker.create_workspace` crea una snapshot privata da oggetti Git, senza checkout, filtri, hook o metadata `.git`; rifiuta symlink, submodule, path traversal e superamento dei limiti. Non esegue codice, non è una sandbox OS e non è ancora collegata al lifecycle. Specifica: `../docs/TAB_WORKSPACE_V1H.md`.

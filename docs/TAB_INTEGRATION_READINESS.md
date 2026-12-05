@@ -393,3 +393,56 @@ Le PR elencate restano open/draft/non-merged/mergeable. #43/#44/#48/#49/#50 non 
 PR #51 (head `0a0c5ab15bc95228b76bca6756cb5c23f6cfd402`) è **diverged: 20 ahead / 19 behind** rispetto alla nuova head di #50 `ad243ccc3052b2fdfea3f76ac83a3ed8e9559d54`. La CI storica #344/#345 appartiene alla vecchia head e non valida il riallineamento. Il prossimo intervento è sincronizzare #51 con #50, fondere in modo esplicito i due path sovrapposti (readiness e manifest), quindi eseguire CI sulla nuova head.
 
 Nessuna invocazione Goose, nessun task remoto, nessuna modifica Termux/Android o deployment; il gate Goose resta aperto.
+
+
+---
+
+## Addendum — V1-H workspace snapshot non esecutiva (29 novembre 2026)
+
+La branch `feature/tab-v1h-safe-workspaces`, stacked su V1-G, introduce `coordination.worker.create_workspace`:
+
+- Verifica checkout dedicato, ownership e permessi di `.git`, identità dei commit e ancestry `source_commit` → `expected_base`.
+- Legge l'albero tramite `git ls-tree` e i blob tramite `git cat-file --batch`, evitando checkout/worktree/archive, hook, filtri smudge e attributi `export-ignore/export-subst`.
+- Crea una snapshot privata sotto `.git/tab-workspaces`, senza metadata Git, branch, remote o hook.
+- Rifiuta symlink, submodule, mode non supportati, path non UTF-8/assoluti/traversal, componenti `.git`, duplicati e limiti file/byte superati.
+- Nessun file viene eseguito. La snapshot non è una sandbox OS e non limita processi, rete o syscall.
+
+Test aggiunti in `tests/coordination/test_workspace.py`: snapshot dal commit e non dal working tree, assenza di `.git`, permessi, rifiuto symlink/traversal, ancestry, limiti e protezione dagli attributi Git archive.
+
+**Non ancora collegato:** lifecycle, claim, report, runner, commit/push e cleanup supervisionato. Non è stato eseguito alcun task né invocato Goose. La CI sulla head finale di V1-H deve essere verificata prima di dichiarare la tranche validata.
+
+
+### Verifica CI V1-H — head esatta
+
+Head PR #51: `11b825ec7afe6c8919db52350733110ea3f3d6cf`.
+- GitHub Actions run #344 (push): success.
+- GitHub Actions run #345 (pull_request): success.
+- Repository validator: 193 file tracciati, 51 Python, 8 shell; 8 esempi contratto e 4 schemi.
+- Router regression: 102/102.
+- TAB coordination: 75/75, inclusi i 6 test workspace.
+- Nessun ResourceWarning residuo nei test workspace.
+
+La PR #51 resta draft/non-merged, 19 commit ahead e 0 behind rispetto alla base V1-G, mergeable=true, zero review thread. La CI verifica il comportamento sintetico su GitHub Actions; non prova isolamento OS, autenticazione Termux, esecuzione Goose o deployment.
+
+## Refresh live TAB stack fino a V1-H — 5 dicembre 2026
+
+Questa sezione supersede lo stato precedente di #51, che riportava la head pre-riallineamento e le run #344/#345.
+
+| PR | Head verificata | Base verificata | Compare | CI sulla head indicata |
+|---|---|---|---:|---|
+| #43 | `24c509c0e191836d68222278430c38309555f8ae` | main `e4c8ce4d47c96c21d97e1c28a2661d9b9d58588b` | 27 / 0 | #1017 push + #1018 pull_request success |
+| #44 | `2fd60ce651fb18a9993b04d8aee043c334853cb8` | #43 `24c509c0e191836d68222278430c38309555f8ae` | 20 / 0 | #1019 pull_request success |
+| #45 | `3aa559f773855de6b66ba4d8eb99989e1da1bfe2` | #44 `2fd60ce651fb18a9993b04d8aee043c334853cb8` | 36 / 0 | #1020 pull_request success |
+| #46 | `26ef3dea3410fdb2c3397f523b0ae70e65202659` | #45 `3aa559f773855de6b66ba4d8eb99989e1da1bfe2` | 60 / 0 | #1021 pull_request success |
+| #48 | `4c96ed7a18e44446bbf98a0e5a76574959805fb2` | #46 `26ef3dea3410fdb2c3397f523b0ae70e65202659` | 64 / 0 | #1026 push + #1027 pull_request success |
+| #49 | `edc2b128649a4de7d28c4aeb62978d4dc8e31747` | #48 `4c96ed7a18e44446bbf98a0e5a76574959805fb2` | 22 / 0 | #1028 push + #1029 pull_request success |
+| #50 | `230697c1e7e5b48367a2afcbb41a50ced0279098` | #49 `edc2b128649a4de7d28c4aeb62978d4dc8e31747` | 10 / 0 | #1032 push + #1033 pull_request success |
+| #51 | sync merge commit `a777fcac351cf134edd1d308441c080376bb77eb` | #50 `230697c1e7e5b48367a2afcbb41a50ced0279098` | 21 / 0 | #1034 push + #1035 pull_request success |
+
+Le PR #43–#51 restano open/draft/non-merged/mergeable. #43/#44/#48/#49/#50/#51 non hanno review submission; #45/#46 mantengono i finding COMMENTED già documentati. main è invariato. Ogni riallineamento ha conservato la vecchia head come primo parent e la nuova base come secondo parent; nessun force-push, retarget, merge PR o aggiornamento di main.
+
+### Prossimo blocco: V1-I workspace manifest
+
+PR #52 (head `d47d1469ec57881a93c1a2c71f6c4b34b71200be`) è **diverged: 13 ahead / 21 behind** rispetto alla nuova head di #51 `a777fcac351cf134edd1d308441c080376bb77eb`. Le verifiche CI storiche sulla vecchia base non validano il riallineamento. Il prossimo intervento è sincronizzare #52, verificando esplicitamente le sovrapposizioni su readiness e manifest, poi CI sulla nuova head.
+
+Le PR successive, incluse le tranche orchestrator e il profilo Goose, sono ancora a valle di #52 e non vanno considerate riallineate finché la propagazione sequenziale non è completata.
