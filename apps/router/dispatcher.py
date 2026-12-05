@@ -112,6 +112,9 @@ class RouterDispatcher:
         self._last_agent_at: float | None = None
         self._state_lock = threading.Lock()
         self._local_lock = threading.Lock()
+        # The cloud lead prompt requires one delegated task at a time. Enforce
+        # that invariant in-process instead of relying on model compliance.
+        self._cloud_lock = threading.Lock()
         self._intent_cache: dict[str, ClassifierResult] = {}
         self._intent_lock = threading.Lock()
 
@@ -218,7 +221,9 @@ class RouterDispatcher:
         if decision.route == CLOUD_ROUTE:
             if not self.cloud_enabled or self.cloud_dispatcher is None:
                 return _error(503, "CLOUD_UNAVAILABLE", "Cloud dispatcher is not configured")
-            return self.cloud_dispatcher(self._prepare_cloud(body, now))
+            cloud_body = self._prepare_cloud(body, now)
+            with self._cloud_lock:
+                return self.cloud_dispatcher(cloud_body)
 
         if decision.route == "agenda":
             body = self._prepare_agenda(body, text, now)

@@ -6,6 +6,7 @@ serialization; it does not select models or launch subprocesses.
 """
 from __future__ import annotations
 
+import hmac
 import json
 from dataclasses import dataclass
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -103,6 +104,7 @@ def make_handler(
     max_body_bytes: int = DEFAULT_MAX_BODY_BYTES,
     max_sse_bytes: int = DEFAULT_MAX_SSE_BYTES,
     max_response_bytes: int = DEFAULT_MAX_UPSTREAM_RESPONSE_BYTES,
+    auth_token_provider: Callable[[], str | None] | None = None,
 ) -> type[BaseHTTPRequestHandler]:
     """Build a standard-library HTTP handler around an injected dispatcher."""
 
@@ -122,12 +124,55 @@ def make_handler(
             if self.command != "HEAD":
                 self.wfile.write(response.body)
 
+        def _authorize_api_request(self) -> RouterHTTPResponse | None:
+            try:
+                expected_token = auth_token_provider() if auth_token_provider is not None else None
+            except Exception:
+                expected_token = None
+            if (
+                not isinstance(expected_token, str)
+                or not expected_token
+                or not expected_token.isascii()
+            ):
+                return RouterHTTPResponse(
+                    503,
+                    {"Content-Type": "application/json"},
+                    _json_response(503, "AUTH_UNAVAILABLE", "Router authentication is unavailable").body,
+                )
+
+            authorization_values = self.headers.get_all("Authorization", [])
+            if len(authorization_values) != 1:
+                return RouterHTTPResponse(
+                    401,
+                    {"Content-Type": "application/json", "WWW-Authenticate": "Bearer"},
+                    _json_response(401, "UNAUTHORIZED", "A valid Bearer token is required").body,
+                )
+            scheme, separator, supplied_token = authorization_values[0].partition(" ")
+            if (
+                scheme.lower() != "bearer"
+                or not separator
+                or not supplied_token
+                or not supplied_token.isascii()
+                or any(character.isspace() for character in supplied_token)
+                or not hmac.compare_digest(supplied_token, expected_token)
+            ):
+                return RouterHTTPResponse(
+                    401,
+                    {"Content-Type": "application/json", "WWW-Authenticate": "Bearer"},
+                    _json_response(401, "UNAUTHORIZED", "A valid Bearer token is required").body,
+                )
+            return None
+
         def do_GET(self) -> None:
             path = self.path.split("?", 1)[0]
             if path == "/status":
                 body = json.dumps({"status": "ok"}).encode("utf-8")
                 self._write(RouterHTTPResponse(200, {"Content-Type": "application/json"}, body))
             elif path == "/v1/models":
+                denied = self._authorize_api_request()
+                if denied is not None:
+                    self._write(denied)
+                    return
                 body = json.dumps({
                     "object": "list",
                     "data": [{"id": "kai-router", "object": "model"}],
@@ -140,6 +185,13 @@ def make_handler(
             path = self.path.split("?", 1)[0]
             if path != "/v1/chat/completions":
                 self._write(_json_response(404, "NOT_FOUND", "Not found"))
+                return
+            denied = self._authorize_api_request()
+            if denied is not None:
+                # Do not leave an unread, unauthenticated POST body on a keep-alive connection.
+                self.close_connection = True
+                denied.headers["Connection"] = "close"
+                self._write(denied)
                 return
             try:
                 payload = read_json_body(
@@ -168,7 +220,11 @@ def create_server(
     max_body_bytes: int = DEFAULT_MAX_BODY_BYTES,
     max_sse_bytes: int = DEFAULT_MAX_SSE_BYTES,
     max_response_bytes: int = DEFAULT_MAX_UPSTREAM_RESPONSE_BYTES,
+    auth_token_provider: Callable[[], str | None] | None = None,
 ) -> ThreadingHTTPServer:
     """Create, but do not start, the HTTP server."""
-    handler = make_handler(dispatcher, max_body_bytes, max_sse_bytes, max_response_bytes)
+    handler = make_handler(
+        dispatcher, max_body_bytes, max_sse_bytes, max_response_bytes,
+        auth_token_provider=auth_token_provider,
+    )
     return ThreadingHTTPServer((host, port), handler)
