@@ -167,3 +167,27 @@ Restano quindi non dimostrati:
 - l'esistenza di un confine di isolamento per processi, filesystem, rete o risorse dell'UID Android.
 
 Nessun comando ha eseguito Goose. Non sono stati letti file di configurazione, credenziali o segreti. Il gate TAB resta chiuso: `GOOSE_EXECUTION_GATE_PASSED = False`.
+
+
+
+## Quinta verifica: compatibilità del candidato con l'adapter TAB esistente
+
+**Data della verifica: 5 dicembre 2026.** È stato esaminato in sola lettura il codice dell'adapter Goose nella branch `feature/tab-v1ad-primary-termux-goose`, in particolare `coordination/worker/goose_executor.py` e `coordination/worker/execution.py`. Non è stata invocata alcuna funzione di esecuzione.
+
+### Bloccanti individuati
+
+1. **Percorso del binario.** `_validate_home_and_binary()` richiede che Goose sia un file eseguibile collocato in una directory chiamata `bin`, sotto il prefisso Termux. Il binario attuale è invece in `$HOME/goose-official-staging-v1.60.2-retry/payload/goose`. Il candidato in staging non soddisfa il contratto di percorso dell'adapter.
+2. **HOME e configurazione.** `_probe()` passa al processo `HOME=$HOME` e `XDG_CONFIG_HOME=$HOME/.config`; `execute_goose()` usa inoltre la home Termux corrente come HOME, XDG config e cache. L'adapter non predispone un profilo temporaneo isolato e, nel percorso attuale, esporrebbe al processo Goose la configurazione personale della home principale.
+3. **Workspace.** L'adapter richiede che la workspace sia una directory reale, di proprietà dell'utente e contenuta nella home. Questo vincolo non costituisce isolamento rispetto ad altri file della stessa home.
+4. **Gate.** `GOOSE_EXECUTION_GATE_PASSED` è ancora costante `False`; `require_goose_execution_gate()` blocca prima dei probe e prima dello spawn, indipendentemente da policy e flag CLI.
+5. **Limiti del processo.** Il codice stesso documenta che timeout, limiti output e terminazione del process group sono controlli best-effort, non una sandbox kernel; non è previsto isolamento della rete e le estensioni mantengono i permessi dello stesso Android UID.
+
+### Conseguenza operativa
+
+Il binario attualmente in staging non può essere sottoposto al percorso TAB esistente senza prima risolvere il requisito del percorso eseguibile. Copiarlo nel prefisso Termux sarebbe una modifica al dispositivo e non è stata eseguita né autorizzata in questa fase. Anche risolvere il solo percorso non sarebbe sufficiente: prima di un test serve una revisione del codice per supportare un HOME/XDG temporaneo e vuoto, con directory e permessi verificati, e un piano esplicito per impedire il caricamento di estensioni/configurazioni personali. Un HOME temporaneo riduce l'esposizione accidentale della configurazione, ma **non** isola Goose dalle altre risorse accessibili allo stesso UID Android.
+
+### Decisione
+
+Il test runtime attraverso TAB resta bloccato. Non è corretto aggirare l'adapter eseguendo direttamente il binario in staging, perché ciò non verificherebbe il percorso TAB e non risolverebbe il confine same-UID. Il gate resta `GOOSE_EXECUTION_GATE_PASSED = False`; la precedente autorizzazione one-shot non viene riutilizzata.
+
+Nessuna configurazione personale è stata letta. Nessun binario è stato copiato o installato. Goose non è stato eseguito.
