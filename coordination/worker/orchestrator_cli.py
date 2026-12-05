@@ -86,6 +86,19 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     try:
+        if args.command == "poll-bounded":
+            if type(args.max_cycles) is not int or not 1 <= args.max_cycles <= 10:
+                raise PollingError("max-cycles must be an integer in 1..10")
+            if type(args.interval_seconds) is not int or not 1 <= args.interval_seconds <= 300:
+                raise PollingError("interval-seconds must be an integer in 1..300")
+            if type(args.max_tasks) is not int or not 1 <= args.max_tasks <= 100:
+                raise PollingError("max-tasks for poll-bounded must be an integer in 1..100")
+            if type(args.budget_seconds) is not int or not 1 <= args.budget_seconds <= 600:
+                raise PollingError("budget-seconds must be an integer in 1..600")
+            if type(args.git_timeout_seconds) is not int or not 1 <= args.git_timeout_seconds <= 30:
+                raise PollingError("git-timeout-seconds must be an integer in 1..30")
+            if not args.stop_file.is_absolute():
+                raise PollingError("stop-file must use an absolute path")
         policy = load_local_policy(args.policy, repository_root=args.repo)
         if args.command in {"poll-once", "poll-bounded"}:
             if type(args.git_timeout_seconds) is not int or not 1 <= args.git_timeout_seconds <= 30:
