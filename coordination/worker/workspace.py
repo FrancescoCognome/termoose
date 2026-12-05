@@ -33,6 +33,7 @@ class WorkspaceDiff:
     added: tuple[str, ...]
     modified: tuple[str, ...]
     deleted: tuple[str, ...]
+    changed_file_sha256: tuple[tuple[str, str], ...] = ()
 
     @property
     def changed_paths(self) -> tuple[str, ...]:
@@ -480,6 +481,9 @@ def inspect_workspace_changes(
     manifest_path: str | Path,
     *,
     expected_manifest_sha256: str,
+    expected_task_id: str | None = None,
+    expected_source_commit: str | None = None,
+    expected_base: str | None = None,
     max_files: int = 5000,
     max_bytes: int = 50 * 1024 * 1024,
 ) -> WorkspaceDiff:
@@ -519,6 +523,12 @@ def inspect_workspace_changes(
     value = _read_manifest(manifest, expected_manifest_sha256)
     if root.name.split(".", 1)[0] != value["task_id"]:
         raise WorkspaceError("workspace task ID does not match its manifest")
+    if expected_task_id is not None and value["task_id"] != expected_task_id:
+        raise WorkspaceError("workspace task ID does not match the trusted receipt")
+    if expected_source_commit is not None and value["source_commit"] != expected_source_commit:
+        raise WorkspaceError("workspace source commit does not match the trusted receipt")
+    if expected_base is not None and value["expected_base"] != expected_base:
+        raise WorkspaceError("workspace base commit does not match the trusted receipt")
     baseline = {item["path"]: item for item in value["files"]}
 
     current: dict[str, dict[str, object]] = {}
@@ -589,4 +599,8 @@ def inspect_workspace_changes(
         path for path in set(current) & set(baseline)
         if any(current[path][key] != baseline[path][key] for key in ("sha256", "size", "executable"))
     )
-    return WorkspaceDiff(tuple(added), tuple(modified), tuple(deleted))
+    present_changes = sorted((*added, *modified))
+    return WorkspaceDiff(
+        tuple(added), tuple(modified), tuple(deleted),
+        tuple((path, str(current[path]["sha256"])) for path in present_changes),
+    )

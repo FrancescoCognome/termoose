@@ -34,7 +34,8 @@
     "Non modificare policy TAB o ampliare i permessi."
   ],
   "requested_checks": [
-    "python scripts/validate_repo.py"
+    "python-syntax",
+    "json-syntax"
   ],
   "documentation_targets": [
     "docs/README.md"

@@ -14,6 +14,9 @@ class FakeGoose:
 
 class WorkerCoreTests(unittest.TestCase):
     def test_valid_task(self): self.assertEqual(validate_task(valid_task())["status"],"pending")
+    def test_requested_checks_reject_command_strings(self):
+        task=valid_task(); task["requested_checks"]=["python scripts/validate_repo.py"]
+        with self.assertRaises(TaskValidationError): validate_task(task)
     def test_unknown_property_rejected(self):
         task=valid_task(); task["shell"]="echo unsafe"
         with self.assertRaises(TaskValidationError): validate_task(task)

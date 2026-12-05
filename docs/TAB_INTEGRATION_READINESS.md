@@ -484,3 +484,48 @@ Le PR #43–#52 restano open/draft/non-merged/mergeable. #43/#44/#48/#49/#50/#51
 PR #53 (head `86184c4638bda67ec513eece0aac300dfdc8787e`) è **diverged: 26 ahead / 23 behind** rispetto alla nuova head di #52 `1a959135b1618fccf736fdf67896bb0e82a97758`. La CI storica sulla base precedente non valida il riallineamento. Il prossimo intervento è sincronizzare #53, controllare le sovrapposizioni e verificare la nuova head con CI.
 
 Nessuna invocazione Goose, nessun task remoto, nessuna modifica Termux/Android o deployment; il gate Goose resta aperto.
+
+
+---
+
+## Addendum — V1-J controlli statici trusted (29 novembre 2026)
+
+La branch V1-J aggiunge `run_static_checks`, registry locale con implementazioni built-in per:
+- integrity del manifest/filesystem;
+- scope AND tra policy locale e task remoto;
+- sintassi Python via tokenizer/compiler senza esecuzione;
+- sintassi JSON UTF-8 con rifiuto chiavi duplicate e costanti non standard.
+
+La policy deve richiedere `workspace-integrity` e `path-scope`. Check approvati ma non implementati (ad esempio `repository-validation`) vengono bloccati, mai delegati a script presenti nella workspace. I parser sono limitati a 1 MiB per file e 10 MiB complessivi, ma non hanno ancora hard CPU timeout né isolamento OS; non sono una sandbox contro exploit dei parser. I report possono essere persistiti localmente e continuano a dichiarare execution non avvenuta e Goose non invocato.
+
+Nessun task code viene eseguito; nessun shell/subprocess, runner, test dinamico, secret scanner, commit, push, polling o Goose. La CI sulla head codice `f4cec5641bc0f2f55301a15faef3d803fe440b4a` è verde: run #358 (push) e #359 (pull_request) success; validator 197 file/53 Python/8 shell, 8 esempi/4 schemi; router 102/102; TAB 84/84.
+
+
+### V1-J — hardening del contratto dei check
+
+Il campo task `requested_checks` ora accetta esclusivamente ID lowercase (`[a-z][a-z0-9_-]{0,63}`), mai comandi shell o stringhe eseguibili. Lo schema v1, il core validator e il template sono allineati; aggiunto test negativo. Il protocollo chiarisce che gli ID senza implementazione trusted sono bloccati, non delegati a script nel repository.
+
+## Refresh live TAB stack fino a V1-J — 5 dicembre 2026
+
+Questa sezione supersede il precedente stato che indicava #53 come diverged e registra il riallineamento dei controlli statici.
+
+| PR | Head verificata | Base verificata | Compare | CI sulla head indicata |
+|---|---|---|---:|---|
+| #43 | `24c509c0e191836d68222278430c38309555f8ae` | main `e4c8ce4d47c96c21d97e1c28a2661d9b9d58588b` | 27 / 0 | #1017 push + #1018 pull_request success |
+| #44 | `2fd60ce651fb18a9993b04d8aee043c334853cb8` | #43 `24c509c0e191836d68222278430c38309555f8ae` | 20 / 0 | #1019 pull_request success |
+| #45 | `3aa559f773855de6b66ba4d8eb99989e1da1bfe2` | #44 `2fd60ce651fb18a9993b04d8aee043c334853cb8` | 36 / 0 | #1020 pull_request success |
+| #46 | `26ef3dea3410fdb2c3397f523b0ae70e65202659` | #45 `3aa559f773855de6b66ba4d8eb99989e1da1bfe2` | 60 / 0 | #1021 pull_request success |
+| #48 | `4c96ed7a18e44446bbf98a0e5a76574959805fb2` | #46 `26ef3dea3410fdb2c3397f523b0ae70e65202659` | 64 / 0 | #1026 push + #1027 pull_request success |
+| #49 | `edc2b128649a4de7d28c4aeb62978d4dc8e31747` | #48 `4c96ed7a18e44446bbf98a0e5a76574959805fb2` | 22 / 0 | #1028 push + #1029 pull_request success |
+| #50 | `230697c1e7e5b48367a2afcbb41a50ced0279098` | #49 `edc2b128649a4de7d28c4aeb62978d4dc8e31747` | 10 / 0 | #1032 push + #1033 pull_request success |
+| #51 | `8921f3d272ecdd4a60dbdfca3f1d9f4f355f4f4e` | #50 `230697c1e7e5b48367a2afcbb41a50ced0279098` | 21 / 0 | #1036 push + #1037 pull_request success |
+| #52 | `86357814679310b129dfa7ba0169d41d346ece34` | #51 `8921f3d272ecdd4a60dbdfca3f1d9f4f355f4f4e` | 15 / 0 | #1040 push + #1041 pull_request success |
+| #53 | `0649edfc03def87c0123d6868f13bfd0d4cefbd4` | #52 `86357814679310b129dfa7ba0169d41d346ece34` | 27 / 0 | #1042 push + #1043 pull_request success |
+
+Le PR #43–#53 restano open/draft/non-merged/mergeable. #43/#44/#48/#49/#50/#51/#52/#53 non hanno review submission; #45/#46 mantengono i finding COMMENTED. main è invariato. I riallineamenti sono merge commit non-forzati; nessun retarget, merge PR o force-push.
+
+### Prossimo blocco: V1-K preparazione supervisionata
+
+PR #54 (head `05120d0b82aec3582fd83b98df1a2fc1d15386e5`) è **diverged: 41 ahead / 25 behind** rispetto alla nuova head di #53 `0649edfc03def87c0123d6868f13bfd0d4cefbd4`. La CI storica sulla vecchia base non valida il riallineamento. Il prossimo intervento è sincronizzare #54, controllando i path sovrapposti e la policy di preparazione, poi verificare la nuova head con CI.
+
+Nessuna invocazione Goose, nessun task remoto, nessuna modifica Termux/Android o deployment; il gate Goose resta aperto.
