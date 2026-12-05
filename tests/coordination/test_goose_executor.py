@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from contextlib import nullcontext
 import os
 import subprocess
 import sys
@@ -19,6 +20,7 @@ from coordination.worker.goose_executor import (
     build_task_prompt,
     execute_goose,
     preflight_goose,
+    preflight_goose_metadata,
     _probe,
     _isolated_goose_profile,
     _DISABLED_PLATFORM_EXTENSIONS,
@@ -42,6 +44,73 @@ class GooseExecutorTests(unittest.TestCase):
 
     def test_code_gate_is_closed_by_default(self):
         self.assertIs(GOOSE_EXECUTION_GATE_PASSED, False)
+
+    def test_metadata_preflight_works_without_opening_execution_gate(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            home = Path(temporary) / "home"
+            prefix = Path(temporary) / "prefix"
+            profile = home / "temporary-profile"
+            staged = home / OFFICIAL_GOOSE_V1602_STAGING_RELATIVE / "goose"
+            home.mkdir()
+            staged.parent.mkdir(parents=True)
+            with (
+                patch("coordination.worker.goose_executor.android_user_id", return_value=0),
+                patch("coordination.worker.goose_executor._validate_home_and_binary",
+                      return_value=(home, prefix, staged)),
+                patch("coordination.worker.goose_executor._isolated_goose_profile",
+                      return_value=nullcontext((profile, {}))),
+                patch("coordination.worker.goose_executor._probe",
+                      side_effect=["goose 1.60.2", "run -i --no-session --max-turns"]) as probe,
+            ):
+                version, help_output = preflight_goose_metadata(
+                    goose_bin=staged, expected_android_user_id=0, uid=10123
+                )
+            self.assertIs(GOOSE_EXECUTION_GATE_PASSED, False)
+            self.assertEqual(version, "goose 1.60.2")
+            self.assertIn("--no-session", help_output)
+            self.assertEqual(
+                [call.args[1] for call in probe.call_args_list],
+                [("--version",), ("run", "--help")],
+            )
+
+    def test_metadata_preflight_rejects_non_staged_binary_before_probing(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            home = Path(temporary) / "home"
+            prefix = Path(temporary) / "prefix"
+            home.mkdir()
+            prefix.mkdir()
+            ordinary_binary = prefix / "bin" / "goose"
+            with (
+                patch("coordination.worker.goose_executor.android_user_id", return_value=0),
+                patch("coordination.worker.goose_executor._validate_home_and_binary",
+                      return_value=(home, prefix, ordinary_binary)),
+                patch("coordination.worker.goose_executor._probe") as probe,
+            ):
+                with self.assertRaisesRegex(GooseExecutionError, "only the hash-pinned staged"):
+                    preflight_goose_metadata(
+                        goose_bin=ordinary_binary, expected_android_user_id=0, uid=10123
+                    )
+            probe.assert_not_called()
+
+    def test_probe_rejects_every_argv_except_the_two_metadata_commands(self):
+        rejected = (
+            ("run",),
+            ("run", "--instructions", "untrusted task"),
+            ("info",),
+            ("mcp", "list"),
+            ("recipe", "run", "untrusted"),
+            ("--version", "--help"),
+        )
+        for argv in rejected:
+            with self.subTest(argv=argv), patch(
+                "coordination.worker.goose_executor.subprocess.Popen"
+            ) as popen:
+                with self.assertRaisesRegex(GooseExecutionError, "not allowlisted"):
+                    _probe(
+                        Path("/unused/goose"), argv,
+                        environment={}, cwd=Path("/tmp"),
+                    )
+                popen.assert_not_called()
 
     def test_android_user_id_mapping(self):
         self.assertEqual(android_user_id(10123), 0)
