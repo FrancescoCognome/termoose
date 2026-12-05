@@ -66,7 +66,7 @@ class GooseExecutorTests(unittest.TestCase):
                     goose_bin=staged, expected_android_user_id=0, uid=10123
                 )
             self.assertIs(GOOSE_EXECUTION_GATE_PASSED, False)
-            self.assertEqual(version, "goose 1.60.2")
+            self.assertEqual(version, "1.60.2")
             self.assertIn("--no-session", help_output)
             self.assertEqual(
                 [call.args[1] for call in probe.call_args_list],
