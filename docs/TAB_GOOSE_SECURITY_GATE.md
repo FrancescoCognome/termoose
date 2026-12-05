@@ -256,3 +256,20 @@ Il kill switch resta `GOOSE_EXECUTION_GATE_PASSED = False`. Questa tranche non a
 Il preflight ora accetta, oltre al normale `$PREFIX/bin`, soltanto il candidato ufficiale v1.60.2 nella directory di staging esatta `$HOME/goose-official-staging-v1.60.2-retry/payload/goose`. Per questo percorso verifica le directory con `lstat()`, proprietario e permessi, limita la dimensione a 200 MiB e ricalcola SHA-256 in streaming. Il digest richiesto è `2b55d8166292bdb5ffa2f389f9e6e2fc4d9fde903892ade060088906aad71761`, corrispondente al binario già verificato in staging.
 
 Questa allowlist evita di dover copiare il candidato in `$PREFIX/bin` e quindi evita di sovrascrivere il path che il pacchetto Termux `goose` (Pressly Goose) dichiara di possedere. Il binario viene solo letto per il controllo hash; nessuna installazione, sostituzione o invocazione è eseguita da questa modifica. Il preflight continua a richiedere la versione CLI esatta `goose 1.60.2` e il gate resta chiuso.
+
+## Addendum — metadata-only CLI preflight (5 dicembre 2026)
+
+La PR #111 introduce un percorso distinto dal gate di esecuzione per verificare esclusivamente i metadati della CLI Goose:
+
+- comando consentito 1: `goose --version`;
+- comando consentito 2: `goose run --help`;
+- binario ammesso: soltanto `$HOME/goose-official-staging-v1.60.2-retry/payload/goose`, con i controlli di ownership, permessi, tipo file, dimensione e SHA-256 già definiti dall'adapter;
+- versione accettata: esclusivamente Goose AI CLI v1.60.2;
+- profilo: temporaneo e isolato da HOME/XDG/configurazioni/provider personali; rifiuta la presenza o l'impossibilità di verificare `/etc/goose/config.yaml`;
+- argv: allowlist chiusa nel codice. Ogni altro comando, inclusi `run` senza `--help`, `run --instructions`, `info`, `mcp` e recipe, viene rifiutato prima di creare un subprocess.
+
+L'entrypoint dedicato è `python -m coordination.worker.goose_metadata_preflight --goose-bin <percorso-assoluto>`. Non richiede repository, policy, task, rete Git, claim, provider o prompt. Restituisce soltanto la versione e l'help del comando consentito.
+
+**Separazione dei gate:** `require_goose_execution_gate()` resta invariato e `GOOSE_EXECUTION_GATE_PASSED = False). `preflight_goose()`, `execute_goose()` e il percorso task TAB continuano a richiedere il gate di esecuzione. Il metadata preflight non modifica né abilita quel gate e non costituisce una prova di sandbox o di sicurezza runtime.
+
+Questa aggiunta al codice non equivale a esecuzione già avvenuta. I due probe non sono stati lanciati durante lo sviluppo o la CI; l'eventuale invocazione locale resta limitata all'autorizzazione esplicita già fornita dall'utente per questi due metadati.
