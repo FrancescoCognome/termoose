@@ -1523,3 +1523,12 @@ La nuova branch `feat/tab-goose-isolated-profile-20261205`, stacked su PR #106, 
 **Non è ancora un test end-to-end:** il profilo non contiene provider/model config e non abilita Developer. Il prossimo blocco è predisporre un provider sintetico esplicito, preferibilmente un mock locale, senza copiare la configurazione o i segreti personali. Il test di compatibilità runtime resta non autorizzato da questa modifica.
 
 Stato invariato: `GOOSE_EXECUTION_GATE_PASSED = False`; nessuna invocazione Goose, nessun task remoto, nessun deployment o modifica al dispositivo. La CI va verificata sulla head esatta della nuova PR.
+
+
+### CI PR #111 — profilo Goose temporaneo (5 dicembre 2026)
+
+- PR #111, head testata `0f401c7222bcfb857e0fb0162bc79bf0ff66dc4f`, pull_request run [#973](https://github.com/FrancescoCognome/termoose/actions/runs/47457729797): **success**.
+- `scripts/validate_repo.py`: success; router baseline: success; TAB worker suite: **195 test, tutti superati**, nessuno skip.
+- La prima esecuzione CI aveva rilevato un errore nel test della versione non supportata: il preflight controllava l'help prima di verificare la versione. Il controllo è stato anticipato e il test ora verifica che una CLI non v1.60.2 venga respinta dopo il solo probe `--version`.
+- PR #111 resta aperta, draft e non mergeata, stacked su PR #106. Il risultato è CI repository-side, non un test del binario su Termux.
+- `GOOSE_EXECUTION_GATE_PASSED = False` resta invariato. Goose non è stato invocato; nessun task remoto o modifica runtime/device.
