@@ -1539,3 +1539,16 @@ Stato invariato: `GOOSE_EXECUTION_GATE_PASSED = False`; nessuna invocazione Goos
 Il percorso del candidato ufficiale v1.60.2 in staging è stato aggiunto all'allowlist dell'adapter: `$HOME/goose-official-staging-v1.60.2-retry/payload/goose`. Il preflight ne ricontrolla SHA-256 (`2b55d8166292bdb5ffa2f389f9e6e2fc4d9fde903892ade060088906aad71761`), proprietà, permessi e percorso esatto. Non è necessario installare o sostituire `$PREFIX/bin/goose`, evitando il conflitto con il pacchetto Termux Pressly Goose.
 
 La modifica è solo repository-side: il file di staging non è stato letto né eseguito in questa sessione, e non sono state effettuate modifiche al dispositivo. Il prossimo passaggio operativo, dopo CI, sarà un preflight esplicitamente autorizzato (`--version` e `run --help`) sul binario hash-pinned; questo non equivale ancora a un test di inferenza o a un task TAB. Il gate resta chiuso.
+
+## Aggiornamento — metadata-only Goose preflight (5 dicembre 2026)
+
+PR #111 separa i due controlli informativi della CLI dal gate di esecuzione TAB.
+
+- Nuovo entrypoint locale: `python -m coordination.worker.goose_metadata_preflight --goose-bin <percorso-assoluto>`.
+- L'entrypoint non richiede `--repo` o `--policy`, non costruisce un Git transport e non legge task remoti.
+- L'unico binario ammesso è quello ufficiale v1.60.2 già in staging, con path esatto e SHA-256 verificato dall'adapter.
+- L'unica argv allowlist è `("--version",)` e `("run", "--help")`; il secondo probe parte soltanto dopo la verifica della versione.
+- Il profilo temporaneo continua a non ereditare configurazione o credenziali personali.
+- Test sintetici verificano l'allowlist, il rifiuto di argv arbitrarie e la permanenza del kill switch.
+
+**Non ancora eseguito:** nessun probe Goose è stato eseguito in CI o dall'assistente. Il successivo controllo, se CI passa, dovrà essere lanciato dall'utente in Termux con il solo comando dedicato. L'esecuzione di task, il gate TAB, il deployment e le modifiche al dispositivo restano non autorizzati e bloccati.
