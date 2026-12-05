@@ -273,3 +273,25 @@ L'entrypoint dedicato è `python -m coordination.worker.goose_metadata_preflight
 **Separazione dei gate:** `require_goose_execution_gate()` resta invariato e `GOOSE_EXECUTION_GATE_PASSED = False`. `preflight_goose()`, `execute_goose()` e il percorso task TAB continuano a richiedere il gate di esecuzione. Il metadata preflight non modifica né abilita quel gate e non costituisce una prova di sandbox o di sicurezza runtime.
 
 Questa aggiunta al codice non equivale a esecuzione già avvenuta. I due probe non sono stati lanciati durante lo sviluppo o la CI; l'eventuale invocazione locale resta limitata all'autorizzazione esplicita già fornita dall'utente per questi due metadati.
+
+
+### Esito del metadata-only preflight su Termux — 5 dicembre 2026
+
+Il supervisore ha eseguito il nuovo entrypoint nel clone separato `~/termoose-termux-review-103-20261203`, sul commit `ddbd9ff0249b330544cc1513dc8a79a06184fbf3` (head della PR #111):
+
+```bash
+python -m coordination.worker.goose_metadata_preflight \
+  --goose-bin "$HOME/goose-official-staging-v1.60.2-retry/payload/goose"
+```
+
+Output osservato:
+
+- il probe `--version` ha restituito `1.60.2` (senza prefisso `goose`), forma ora accettata dal parser;
+- il probe `run --help` ha restituito la guida CLI attesa, inclusi gli argomenti di `goose run`;
+- dopo l'output della guida è ricomparso il prompt della shell. La trascrizione non riporta separatamente il valore numerico di `$?`, quindi non si registra un exit code esplicito.
+
+**Esito: entrambi i probe metadata consentiti hanno prodotto l'output atteso.** Non è stato passato un task, non è stato eseguito `goose run` senza `--help`, non è stato caricato un provider, non è stato inviato un prompt e non è stata richiesta o letta una task remota. Non sono state effettuate modifiche al runtime o alla configurazione del dispositivo.
+
+Questa verifica conferma soltanto la compatibilità dei due comandi informativi con il binario hash-pinned v1.60.2 e il parser aggiornato. Non è un test di inferenza, uno smoke test end-to-end, una prova di isolamento OS o una verifica della rete.
+
+`GOOSE_EXECUTION_GATE_PASSED = False` resta invariato. Il gate TAB non è chiuso e nessuna esecuzione di task è autorizzata.
