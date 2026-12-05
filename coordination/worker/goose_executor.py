@@ -277,7 +277,7 @@ def _validate_home_and_binary(goose_bin: str | Path) -> tuple[Path, Path, Path]:
         candidate_parent = binary_candidate.parent.resolve(strict=True)
         staged_root = home / OFFICIAL_GOOSE_V1602_STAGING_RELATIVE
         staged_binary = staged_root / "goose"
-        staged_mode = candidate_parent == staged_root.resolve(strict=True)
+        staged_mode = candidate_parent == staged_root
         prefix_mode = candidate_parent == bin_dir
         if not prefix_mode and not staged_mode:
             raise GooseExecutionError(
