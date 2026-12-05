@@ -117,6 +117,9 @@ def poll_tasks_bounded(
     if (control is None or getattr(control, "stop_file", None) is None
             or not callable(getattr(control, "check", None))):
         raise PollingError("bounded scheduler requires a budgeted Git control and an external stop file")
+    max_tasks = getattr(control, "max_tasks", None)
+    if type(max_tasks) is not int or not 1 <= max_tasks <= 100:
+        raise PollingError("bounded scheduler max_tasks must be an integer in 1..100")
 
     cycles: list[dict[str, Any]] = []
     stop_reason = "max-cycles"
