@@ -39,3 +39,22 @@ Workspace dedicata, prompt, branch Git, approval modes, timeout e limiti output 
 - Autorizzazione supervisore: non concessa.
 - Policy/estensioni Goose locali: non lette o modificate.
 - Deployment e invocazioni reali: non eseguiti.
+
+## Metadata-only CLI preflight — codice presente, non eseguito (5 dicembre 2026)
+
+La PR draft #111 aggiunge un entrypoint separato per verificare soltanto la CLI del candidato ufficiale Goose AI v1.60.2 già presente in staging:
+
+    python -m coordination.worker.goose_metadata_preflight --goose-bin <percorso-assoluto>
+
+Il preflight:
+- accetta esclusivamente il binario nel percorso esatto $HOME/goose-official-staging-v1.60.2-retry/payload/goose;
+- ricontrolla tipo file, path, ownership, permessi, dimensione e SHA-256 2b55d8166292bdb5ffa2f389f9e6e2fc4d9fde903892ade060088906aad71761;
+- usa il profilo temporaneo descritto in TAB_GOOSE_SECURITY_GATE.md, senza ereditare configurazioni/provider personali;
+- ammette soltanto le argv ("--version",) e ("run", "--help");
+- non apre repository Git, non legge task, non carica LocalPolicy, provider o prompt e non esegue un task.
+
+**Confine importante:** il termine "metadata-only" descrive gli argomenti e l'assenza di task/provider; il comando avvia comunque il binario Goose. È quindi un'invocazione di Goose e non va eseguito finché il gate di sicurezza non è superato e il supervisore non ha dato l'autorizzazione separata richiesta. Non considerarlo un'eccezione al vincolo di non invocazione.
+
+La PR #111 è open/draft/non-merged, base PR #106 (e19edbe552200836cc7a5ac6d2c7472db32e003c), head verificata ddbd9ff0249b330544cc1513dc8a79a06184fbf3. Push run #1012 e pull_request run #1013 sono entrambe success sulla head esatta. Nessun probe del binario è stato eseguito in CI o su Termux.
+
+Il profilo temporaneo e la disabilitazione delle platform extensions **non costituiscono una sandbox OS**: stesso UID e rete restano raggiungibili secondo i permessi del processo. GOOSE_EXECUTION_GATE_PASSED = False resta invariato; task execution, deployment e modifiche al dispositivo restano bloccati.
