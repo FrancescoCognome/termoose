@@ -1,0 +1,14 @@
+{
+  "name": "kai_router",
+  "engine": "openai",
+  "display_name": "Kai Router (locale)",
+  "api_key_env": "KAI_ROUTER_KEY",
+  "base_url": "http://127.0.0.1:8080/v1/chat/completions",
+  "requires_auth": true,
+  "models": [
+    {
+      "name": "kai-router",
+      "context_limit": 16384
+    }
+  ]
+}
