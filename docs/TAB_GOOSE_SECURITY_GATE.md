@@ -233,3 +233,19 @@ La review ha rilevato che i controlli anti-symlink verificavano tipo e proprieta
 
 Questa modifica riduce il rischio di sostituzione tramite directory condivise, ma non elimina ogni race TOCTOU e non crea un confine contro processi con lo stesso UID. Il kill switch resta chiuso; nessun Goose installato viene invocato.
 
+
+
+## Profilo Goose temporaneo per preflight e smoke test — 5 dicembre 2026
+
+La tranche `feat/tab-goose-isolated-profile-20261205` introduce un profilo usa-e-getta per i probe CLI e per l'eventuale smoke test sintetico:
+
+- Crea una directory temporanea privata sotto la HOME Termux validata e la usa come `GOOSE_PATH_ROOT`; `HOME`, XDG config/data/cache/state/runtime e `TMPDIR` puntano tutti a sottodirectory temporanee.
+- Si basa sul comportamento verificato nel sorgente upstream Goose `v1.60.2`: `Paths::path_root()` legge `GOOSE_PATH_ROOT` e ricolloca config, data, state, plugin e agent directories sotto tale root ([sorgente](https://github.com/aaif-goose/goose/blob/v1.60.2/crates/goose/src/config/paths.rs)).
+- Genera un `config/config.yaml` temporaneo che disabilita esplicitamente le estensioni platform note, incluse Developer, Extension Manager, Summon e Top Of Mind. Sono disabilitate anche le estensioni platform opzionali compilabili nella release. I default della release sono verificabili nel [registry delle platform extensions](https://github.com/aaif-goose/goose/blob/v1.60.2/crates/goose/src/agents/platform_extensions/mod.rs).
+- Usa un ambiente allowlist: non eredita `GOOSE_ADDITIONAL_CONFIG_FILES`, chiavi provider o variabili arbitrarie del processo chiamante; disabilita il keyring e la telemetria.
+- Il file di configurazione di sistema Unix `/etc/goose/config.yaml` viene controllato soltanto con `lstat()`. Se esiste, o non è possibile verificarne l'assenza, il profilo fallisce chiuso perché Goose lo unirebbe comunque alla configurazione utente.
+- La directory temporanea viene eliminata al termine del probe/esecuzione, anche in caso di errore gestito.
+
+**Limiti importanti:** il profilo non è una sandbox OS e non riduce i permessi del processo rispetto allo stesso Android UID. La disabilitazione delle estensioni è un controllo di configurazione, non un confine contro codice nativo vulnerabile o malevolo. Inoltre, il profilo non importa la configurazione provider né credenziali personali: finché non viene definito un provider sintetico esplicito, non è ancora possibile completare una prova di inferenza end-to-end. Developer resta disabilitata, quindi questo profilo non è destinato a eseguire task che modificano workspace.
+
+Il kill switch resta `GOOSE_EXECUTION_GATE_PASSED = False`. Questa tranche non avvia Goose, non effettua richieste al provider, non legge configurazioni/segreti personali e non autorizza task reali, pubblicazione o deployment.
