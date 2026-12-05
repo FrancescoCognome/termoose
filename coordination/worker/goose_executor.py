@@ -13,6 +13,7 @@ import signal
 import stat
 import subprocess
 import tempfile
+from urllib.parse import urlsplit
 import time
 from typing import Any, Iterator
 
@@ -436,6 +437,23 @@ def _kill_and_reap(process: subprocess.Popen[bytes]) -> None:
 
 
 
+def _validate_synthetic_openai_host(value: str) -> str:
+    """Accept only a bare HTTP origin bound to IPv4 loopback."""
+    if not isinstance(value, str) or len(value) > 128:
+        raise GooseExecutionError("synthetic provider endpoint is invalid")
+    try:
+        parsed = urlsplit(value)
+        port = parsed.port
+    except ValueError as exc:
+        raise GooseExecutionError("synthetic provider endpoint is invalid") from exc
+    if (parsed.scheme != "http" or parsed.hostname != "127.0.0.1"
+            or port is None or not 1 <= port <= 65535
+            or parsed.username is not None or parsed.password is not None
+            or parsed.path not in ("", "/") or parsed.query or parsed.fragment):
+        raise GooseExecutionError("synthetic provider must use a bare http://127.0.0.1:<port> endpoint")
+    return f"http://127.0.0.1:{port}"
+
+
 def _run_goose_process(
     *,
     binary: Path,
@@ -447,10 +465,17 @@ def _run_goose_process(
     max_turns: int,
     max_runtime_seconds: int,
     max_output_bytes: int,
+    synthetic_openai_host: str | None = None,
 ) -> tuple[int, int, int, bytes]:
     """Run Goose only with a fresh, disposable path root and disabled tools."""
     with _isolated_goose_profile(home, prefix) as (_profile, environment):
         environment["GOOSE_MAX_TURNS"] = str(max_turns)
+        if synthetic_openai_host is not None:
+            environment["GOOSE_PROVIDER"] = "openai"
+            environment["GOOSE_MODEL"] = "tab-synthetic"
+            environment["OPENAI_HOST"] = _validate_synthetic_openai_host(synthetic_openai_host)
+            environment["OPENAI_BASE_PATH"] = "chat/completions"
+            environment["OPENAI_API_KEY"] = "termoose-synthetic-no-secret"
         started = time.monotonic()
         try:
             process = subprocess.Popen(
