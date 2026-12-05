@@ -1,4 +1,4 @@
-# TAB worker — V1-B core, V1-C Git adapter e V1-E planning, V1-F/V1-G audit reports e V1-H workspace snapshot
+# TAB worker — V1-B core, V1-C Git adapter e V1-E planning, V1-F/V1-G audit reports e V1-H/V1-I workspace snapshot e diff
 
 **Stato:** V1-B e V1-C sono componenti revisionabili; V1-E aggiunge una prima API di pianificazione con policy locale indipendente. Non è ancora un worker operativo e non va installato su Termux.
 
@@ -6,7 +6,7 @@
 
 - V1-B: parsing JSON UTF-8 bounded, rifiuto chiavi duplicate, validazione task v1, state machine, lock esclusivo e stato atomico.
 - V1-C: trasporto Git esplicito, fetch inbox, claim remoto esclusivo e pubblicazione branch/PR draft tramite CLI separata.
-- V1-E (prima tranche): LocalPolicy immutabile, loader protetto da file esterno al checkout, planning one-shot, claim esplicito legato al digest del task e stato locale sotto .git/tab-state. Vedi ORCHESTRATOR_V1E.md, ../../docs/TAB_ORCHESTRATOR_V1F.md, ../../docs/TAB_ORCHESTRATOR_V1G.md e ../../docs/TAB_WORKSPACE_V1H.md.
+- V1-E (prima tranche): LocalPolicy immutabile, loader protetto da file esterno al checkout, planning one-shot, claim esplicito legato al digest del task e stato locale sotto .git/tab-state. Vedi ORCHESTRATOR_V1E.md, ../../docs/TAB_ORCHESTRATOR_V1F.md, ../../docs/TAB_ORCHESTRATOR_V1G.md, ../../docs/TAB_WORKSPACE_V1H.md e ../../docs/TAB_WORKSPACE_V1I.md.
 
 La policy è fornita dal chiamante locale fidato, non dal task né dal repository remoto. Il task può restringere allowlist e scope, mai ampliarli; i required_checks definiti dalla policy locale restano obbligatori anche se il task non li richiede.
 
@@ -25,3 +25,5 @@ V1-E integra intake Git one-shot e claim esplicito dopo policy validation; non i
 
 
 V1-H espone `create_workspace`: copia i blob di un commit in una snapshot privata senza checkout, hook, filtri, submodule o metadata Git. Rifiuta symlink, path traversal e limiti superati. È una primitiva non esecutiva, non è una sandbox OS e non è ancora collegata al lifecycle.
+
+V1-I associa alla snapshot un manifest con SHA-256 per file e rileva in sola lettura file aggiunti/modificati/eliminati. Il digest del manifest deve essere conservato dal chiamante fidato; non è un confine contro processi con lo stesso UID.

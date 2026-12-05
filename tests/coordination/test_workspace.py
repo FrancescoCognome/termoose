@@ -1,11 +1,12 @@
 from __future__ import annotations
 
+import os
 from pathlib import Path
 import subprocess
 import tempfile
 import unittest
 
-from coordination.worker.workspace import WorkspaceError, create_workspace, _safe_member_path
+from coordination.worker.workspace import WorkspaceError, create_workspace, inspect_workspace_changes, _safe_member_path
 
 
 def run(*args, cwd):
@@ -49,6 +50,69 @@ class WorkspaceTests(unittest.TestCase):
         self.assertEqual(receipt.execution, "not-performed")
         self.assertEqual(receipt.goose, "not-invoked")
         self.assertEqual((path / "docs" / "guide.md").stat().st_mode & 0o777, 0o600)
+        manifest = Path(receipt.manifest_path)
+        self.assertTrue(manifest.is_file())
+        self.assertEqual(manifest.stat().st_mode & 0o777, 0o600)
+        self.assertEqual(len(receipt.manifest_sha256), 64)
+        diff = inspect_workspace_changes(
+            receipt.path, receipt.manifest_path,
+            expected_manifest_sha256=receipt.manifest_sha256,
+        )
+        self.assertEqual(diff.changed_paths, ())
+
+    def test_detects_added_modified_and_deleted_paths(self):
+        receipt = create_workspace(
+            self.repo, task_id="TAB-20261129-001",
+            source_commit=self.base, expected_base=self.base,
+        )
+        root = Path(receipt.path)
+        (root / "docs" / "guide.md").write_text("modified snapshot\n", encoding="utf-8")
+        os.chmod(root / "docs" / "guide.md", 0o600)
+        (root / "docs" / "new.md").write_text("added snapshot\n", encoding="utf-8")
+        os.chmod(root / "docs" / "new.md", 0o600)
+        (root / ".gitattributes").unlink()
+        diff = inspect_workspace_changes(
+            receipt.path, receipt.manifest_path,
+            expected_manifest_sha256=receipt.manifest_sha256,
+        )
+        self.assertEqual(diff.added, ("docs/new.md",))
+        self.assertEqual(diff.modified, ("docs/guide.md",))
+        self.assertEqual(diff.deleted, (".gitattributes",))
+        self.assertEqual(diff.changed_paths, (".gitattributes", "docs/guide.md", "docs/new.md"))
+
+    def test_rejects_symlinks_and_hardlinks_inside_workspace(self):
+        receipt = create_workspace(
+            self.repo, task_id="TAB-20261129-001",
+            source_commit=self.base, expected_base=self.base,
+        )
+        root = Path(receipt.path)
+        (root / "escape").symlink_to("/etc/passwd")
+        with self.assertRaises(WorkspaceError):
+            inspect_workspace_changes(
+                receipt.path, receipt.manifest_path,
+                expected_manifest_sha256=receipt.manifest_sha256,
+            )
+        (root / "escape").unlink()
+        os.link(root / "docs" / "guide.md", root / "hardlink.md")
+        with self.assertRaises(WorkspaceError):
+            inspect_workspace_changes(
+                receipt.path, receipt.manifest_path,
+                expected_manifest_sha256=receipt.manifest_sha256,
+            )
+
+    def test_manifest_digest_detects_tampering(self):
+        receipt = create_workspace(
+            self.repo, task_id="TAB-20261129-001",
+            source_commit=self.base, expected_base=self.base,
+        )
+        manifest = Path(receipt.manifest_path)
+        manifest.write_text(manifest.read_text(encoding="utf-8") + " ", encoding="utf-8")
+        os.chmod(manifest, 0o600)
+        with self.assertRaises(WorkspaceError):
+            inspect_workspace_changes(
+                receipt.path, receipt.manifest_path,
+                expected_manifest_sha256=receipt.manifest_sha256,
+            )
 
     def test_rejects_symlink_tree_before_materialization(self):
         (self.repo / "escape").symlink_to("/etc/passwd")

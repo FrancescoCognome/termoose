@@ -66,3 +66,8 @@ La CLI `plan` persiste un report locale per ogni task ammesso o bloccato sotto `
 ## TAB V1-H — workspace snapshot
 
 La primitiva `worker.create_workspace` crea una snapshot privata da oggetti Git, senza checkout, filtri, hook o metadata `.git`; rifiuta symlink, submodule, path traversal e superamento dei limiti. Non esegue codice, non è una sandbox OS e non è ancora collegata al lifecycle. Specifica: `../docs/TAB_WORKSPACE_V1H.md`.
+
+
+## TAB V1-I — manifest e diff workspace
+
+Ogni snapshot V1-H ha un sidecar privato con hash SHA-256 dei blob iniziali. `inspect_workspace_changes` rileva added/modified/deleted senza metadata Git nella workspace e senza eseguire file. Non è un confine contro processi con lo stesso UID. Specifica: `../docs/TAB_WORKSPACE_V1I.md`.

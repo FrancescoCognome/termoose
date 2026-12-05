@@ -7,6 +7,8 @@ submodules, or task-controlled commands. This is filesystem hygiene, not a sandb
 from __future__ import annotations
 
 from dataclasses import dataclass
+import hashlib
+import json
 import os
 from pathlib import Path, PurePosixPath
 import re
@@ -27,6 +29,17 @@ class WorkspaceError(RuntimeError):
 
 
 @dataclass(frozen=True, slots=True)
+class WorkspaceDiff:
+    added: tuple[str, ...]
+    modified: tuple[str, ...]
+    deleted: tuple[str, ...]
+
+    @property
+    def changed_paths(self) -> tuple[str, ...]:
+        return tuple(sorted((*self.added, *self.modified, *self.deleted)))
+
+
+@dataclass(frozen=True, slots=True)
 class WorkspaceReceipt:
     task_id: str
     source_commit: str
@@ -34,6 +47,8 @@ class WorkspaceReceipt:
     path: str
     file_count: int
     total_bytes: int
+    manifest_path: str
+    manifest_sha256: str
     git_metadata: str = "absent"
     execution: str = "not-performed"
     goose: str = "not-invoked"
@@ -97,6 +112,10 @@ def _private_directory(path: Path, *, create: bool) -> None:
 def _safe_member_path(name: str) -> tuple[str, ...]:
     if not isinstance(name, str) or not name or len(name) > 4096:
         raise WorkspaceError("Git tree contains an invalid path")
+    try:
+        name.encode("utf-8", errors="strict")
+    except UnicodeError as exc:
+        raise WorkspaceError("Git tree path is not valid UTF-8") from exc
     if (name.startswith("/") or chr(92) in name or chr(0) in name
             or any(ord(char) < 32 or ord(char) == 127 for char in name)):
         raise WorkspaceError("Git tree contains an unsafe path")
@@ -124,7 +143,7 @@ def _ensure_directory(root: Path, parts: tuple[str, ...]) -> Path:
 
 
 def _write_blob(root: Path, path: str, source: BinaryIO, size: int,
-                *, executable: bool) -> None:
+                *, executable: bool) -> str:
     parts = _safe_member_path(path)
     parent = _ensure_directory(root, parts[:-1])
     destination = parent / parts[-1]
@@ -134,6 +153,7 @@ def _write_blob(root: Path, path: str, source: BinaryIO, size: int,
     except OSError as exc:
         raise WorkspaceError("Git tree contains duplicate or unsafe file paths") from exc
     remaining = size
+    digest = hashlib.sha256()
     try:
         with os.fdopen(descriptor, "wb") as stream:
             while remaining:
@@ -141,11 +161,13 @@ def _write_blob(root: Path, path: str, source: BinaryIO, size: int,
                 if not chunk:
                     raise WorkspaceError("Git blob ended before its declared size")
                 stream.write(chunk)
+                digest.update(chunk)
                 remaining -= len(chunk)
             stream.flush()
             os.fsync(stream.fileno())
     except OSError as exc:
         raise WorkspaceError("could not safely write Git blob") from exc
+    return digest.hexdigest()
 
 
 def create_workspace(
@@ -267,7 +289,9 @@ def create_workspace(
     process: subprocess.Popen[bytes] | None = None
     writer: threading.Thread | None = None
     timer: threading.Timer | None = None
+    manifest_path: Path | None = None
     writer_errors: list[BaseException] = []
+    manifest_files: list[dict[str, object]] = []
     try:
         process = subprocess.Popen(
             ["git", "-c", "core.hooksPath=" + os.devnull, "-c", "protocol.ext.allow=never",
@@ -307,7 +331,10 @@ def create_workspace(
                 raise WorkspaceError("Git returned an invalid blob stream header") from exc
             if found_id != object_id or object_type != "blob" or found_size != size:
                 raise WorkspaceError("Git blob stream does not match the verified tree")
-            _write_blob(workspace, path, process.stdout, size, executable=executable)
+            blob_sha256 = _write_blob(workspace, path, process.stdout, size, executable=executable)
+            manifest_files.append({
+                "path": path, "sha256": blob_sha256, "size": size, "executable": executable,
+            })
             if process.stdout.read(1) != b"\n":
                 raise WorkspaceError("Git blob stream separator is invalid")
         writer.join(timeout=timeout)
@@ -321,18 +348,45 @@ def create_workspace(
             raise WorkspaceError("Git blob stream timed out") from exc
         if return_code:
             raise WorkspaceError("Git blob stream failed")
+        manifest = {
+            "schema": "TAB-workspace-manifest-v1",
+            "task_id": task_id,
+            "source_commit": source_commit,
+            "expected_base": expected_base,
+            "file_count": len(entries),
+            "total_bytes": total_bytes,
+            "files": manifest_files,
+        }
+        manifest_payload = (
+            json.dumps(manifest, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + chr(10)
+        ).encode("utf-8")
+        manifest_path = workspace_root / (workspace.name + ".manifest.json")
+        flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0)
+        descriptor = os.open(manifest_path, flags, 0o600)
+        with os.fdopen(descriptor, "wb") as stream:
+            stream.write(manifest_payload)
+            stream.flush()
+            os.fsync(stream.fileno())
         return WorkspaceReceipt(
             task_id=task_id, source_commit=source_commit, expected_base=expected_base,
             path=str(workspace), file_count=len(entries), total_bytes=total_bytes,
+            manifest_path=str(manifest_path),
+            manifest_sha256=hashlib.sha256(manifest_payload).hexdigest(),
         )
     except WorkspaceError:
         shutil.rmtree(workspace, ignore_errors=True)
+        if manifest_path is not None:
+            manifest_path.unlink(missing_ok=True)
         raise
     except (OSError, subprocess.SubprocessError) as exc:
         shutil.rmtree(workspace, ignore_errors=True)
+        if manifest_path is not None:
+            manifest_path.unlink(missing_ok=True)
         raise WorkspaceError("workspace could not be safely materialized") from exc
     except BaseException:
         shutil.rmtree(workspace, ignore_errors=True)
+        if manifest_path is not None:
+            manifest_path.unlink(missing_ok=True)
         raise
     finally:
         if timer is not None:
@@ -342,3 +396,197 @@ def create_workspace(
             process.wait()
         if process is not None and process.stdout is not None:
             process.stdout.close()
+
+
+
+def _unique_json_pairs(pairs: list[tuple[str, object]]) -> dict[str, object]:
+    result: dict[str, object] = {}
+    for key, value in pairs:
+        if key in result:
+            raise WorkspaceError("workspace manifest contains duplicate JSON keys")
+        result[key] = value
+    return result
+
+
+def _read_manifest(path: Path, expected_sha256: str) -> dict[str, object]:
+    if not isinstance(expected_sha256, str) or not re.fullmatch(r"[0-9a-f]{64}", expected_sha256):
+        raise WorkspaceError("expected manifest digest must be a full lowercase SHA-256")
+    try:
+        info = path.lstat()
+    except OSError as exc:
+        raise WorkspaceError("workspace manifest is unavailable") from exc
+    if (not stat.S_ISREG(info.st_mode) or stat.S_ISLNK(info.st_mode)
+            or info.st_uid != os.getuid() or info.st_mode & 0o077
+            or info.st_size > 4 * 1024 * 1024):
+        raise WorkspaceError("workspace manifest must be a bounded private regular file")
+    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
+    try:
+        descriptor = os.open(path, flags)
+        with os.fdopen(descriptor, "rb") as stream:
+            opened = os.fstat(stream.fileno())
+            if (not stat.S_ISREG(opened.st_mode) or opened.st_uid != os.getuid()
+                    or opened.st_nlink != 1 or opened.st_mode & 0o077
+                    or opened.st_ino != info.st_ino or opened.st_dev != info.st_dev):
+                raise WorkspaceError("workspace manifest changed during open")
+            payload = stream.read(4 * 1024 * 1024 + 1)
+            after = os.fstat(stream.fileno())
+            if opened.st_ino != after.st_ino or opened.st_size != after.st_size:
+                raise WorkspaceError("workspace manifest changed while being read")
+    except OSError as exc:
+        raise WorkspaceError("workspace manifest could not be read safely") from exc
+    if len(payload) > 4 * 1024 * 1024 or hashlib.sha256(payload).hexdigest() != expected_sha256:
+        raise WorkspaceError("workspace manifest digest or size mismatch")
+    try:
+        value = json.loads(payload.decode("utf-8", errors="strict"), object_pairs_hook=_unique_json_pairs)
+    except (UnicodeError, json.JSONDecodeError) as exc:
+        raise WorkspaceError("workspace manifest is not valid strict JSON") from exc
+    if not isinstance(value, dict):
+        raise WorkspaceError("workspace manifest root must be an object")
+    required = {"schema", "task_id", "source_commit", "expected_base", "file_count", "total_bytes", "files"}
+    if set(value) != required or value.get("schema") != "TAB-workspace-manifest-v1":
+        raise WorkspaceError("workspace manifest schema or fields are invalid")
+    if (not isinstance(value["task_id"], str) or not _TASK_ID.fullmatch(value["task_id"])
+            or not isinstance(value["source_commit"], str) or not _SHA.fullmatch(value["source_commit"])
+            or not isinstance(value["expected_base"], str) or not _SHA.fullmatch(value["expected_base"])):
+        raise WorkspaceError("workspace manifest identity is invalid")
+    if (type(value["file_count"]) is not int or value["file_count"] < 1
+            or type(value["total_bytes"]) is not int or value["total_bytes"] < 0
+            or not isinstance(value["files"], list) or len(value["files"]) != value["file_count"]):
+        raise WorkspaceError("workspace manifest counts are invalid")
+    seen: set[str] = set()
+    total = 0
+    for item in value["files"]:
+        if not isinstance(item, dict) or set(item) != {"path", "sha256", "size", "executable"}:
+            raise WorkspaceError("workspace manifest file entry is invalid")
+        path_value = item["path"]
+        if not isinstance(path_value, str):
+            raise WorkspaceError("workspace manifest path is invalid")
+        _safe_member_path(path_value)
+        if path_value in seen:
+            raise WorkspaceError("workspace manifest contains duplicate paths")
+        seen.add(path_value)
+        if (not isinstance(item["sha256"], str) or not re.fullmatch(r"[0-9a-f]{64}", item["sha256"])
+                or type(item["size"]) is not int or item["size"] < 0
+                or type(item["executable"]) is not bool):
+            raise WorkspaceError("workspace manifest file metadata is invalid")
+        total += item["size"]
+    if total != value["total_bytes"]:
+        raise WorkspaceError("workspace manifest total size is inconsistent")
+    return value
+
+
+def inspect_workspace_changes(
+    workspace: str | Path,
+    manifest_path: str | Path,
+    *,
+    expected_manifest_sha256: str,
+    max_files: int = 5000,
+    max_bytes: int = 50 * 1024 * 1024,
+) -> WorkspaceDiff:
+    """Compare a workspace to its trusted baseline manifest without executing files.
+
+    The expected manifest digest must come from the caller's trusted local receipt.
+    This detects accidental/tampered content changes only while that digest remains
+    trustworthy; a same-UID process with access to .git is not an OS security boundary.
+    """
+    if type(max_files) is not int or not 1 <= max_files <= 10000:
+        raise WorkspaceError("max_files must be in 1..10000")
+    if type(max_bytes) is not int or not 1 <= max_bytes <= 512 * 1024 * 1024:
+        raise WorkspaceError("max_bytes must be in 1..512 MiB")
+    root = Path(workspace).expanduser()
+    manifest = Path(manifest_path).expanduser()
+    try:
+        root_info = root.lstat()
+        parent = root.parent
+        parent_info = parent.lstat()
+        git_dir = parent.parent
+        git_info = git_dir.lstat()
+        manifest_info = manifest.lstat()
+    except OSError as exc:
+        raise WorkspaceError("workspace or manifest path is unavailable") from exc
+    if (not stat.S_ISDIR(root_info.st_mode) or stat.S_ISLNK(root_info.st_mode)
+            or root_info.st_uid != os.getuid() or root_info.st_mode & 0o077):
+        raise WorkspaceError("workspace root must be a user-owned private directory")
+    if (parent.name != "tab-workspaces" or git_dir.name != ".git"
+            or not stat.S_ISDIR(parent_info.st_mode) or stat.S_ISLNK(parent_info.st_mode)
+            or parent_info.st_uid != os.getuid() or parent_info.st_mode & 0o077
+            or not stat.S_ISDIR(git_info.st_mode) or stat.S_ISLNK(git_info.st_mode)
+            or git_info.st_uid != os.getuid() or git_info.st_mode & (stat.S_IWGRP | stat.S_IWOTH)):
+        raise WorkspaceError("workspace is not inside a trusted private .git/tab-workspaces directory")
+    if (manifest.parent != parent or manifest.name != root.name + ".manifest.json"
+            or not stat.S_ISREG(manifest_info.st_mode) or stat.S_ISLNK(manifest_info.st_mode)):
+        raise WorkspaceError("manifest is not the matching sidecar for this workspace")
+    value = _read_manifest(manifest, expected_manifest_sha256)
+    if root.name.split(".", 1)[0] != value["task_id"]:
+        raise WorkspaceError("workspace task ID does not match its manifest")
+    baseline = {item["path"]: item for item in value["files"]}
+
+    current: dict[str, dict[str, object]] = {}
+    total_bytes = 0
+    stack: list[tuple[Path, str]] = [(root, "")]
+
+    while stack:
+        directory, prefix = stack.pop()
+        try:
+            with os.scandir(directory) as iterator:
+                entries = sorted(iterator, key=lambda entry: entry.name)
+        except OSError as exc:
+            raise WorkspaceError("workspace directory could not be scanned") from exc
+        for entry in entries:
+            relative = f"{prefix}/{entry.name}" if prefix else entry.name
+            _safe_member_path(relative)
+            try:
+                info = entry.stat(follow_symlinks=False)
+            except OSError as exc:
+                raise WorkspaceError("workspace entry metadata is unavailable") from exc
+            if stat.S_ISLNK(info.st_mode):
+                raise WorkspaceError("workspace contains a symlink")
+            if info.st_uid != os.getuid() or info.st_mode & 0o077:
+                raise WorkspaceError("workspace entry ownership or permissions are unsafe")
+            if stat.S_ISDIR(info.st_mode):
+                stack.append((Path(entry.path), relative))
+                continue
+            if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+                raise WorkspaceError("workspace contains a special file or hardlink")
+            if len(current) >= max_files:
+                raise WorkspaceError("workspace exceeds the configured file-count limit")
+            total_bytes += info.st_size
+            if total_bytes > max_bytes:
+                raise WorkspaceError("workspace exceeds the configured byte limit")
+            flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
+            try:
+                descriptor = os.open(entry.path, flags)
+                digest = hashlib.sha256()
+                with os.fdopen(descriptor, "rb") as stream:
+                    before = os.fstat(stream.fileno())
+                    if (before.st_dev != info.st_dev or before.st_ino != info.st_ino
+                            or before.st_uid != os.getuid() or before.st_nlink != 1):
+                        raise WorkspaceError("workspace file changed during inspection")
+                    while True:
+                        chunk = stream.read(_CHUNK)
+                        if not chunk:
+                            break
+                        digest.update(chunk)
+                    after = os.fstat(stream.fileno())
+            except OSError as exc:
+                raise WorkspaceError("workspace file could not be read safely") from exc
+            if (before.st_dev != after.st_dev or before.st_ino != after.st_ino
+                    or before.st_size != after.st_size or before.st_mtime_ns != after.st_mtime_ns
+                    or before.st_mode != after.st_mode or after.st_size != info.st_size):
+                raise WorkspaceError("workspace changed while it was being inspected")
+            current[relative] = {
+                "sha256": digest.hexdigest(),
+                "size": after.st_size,
+                "executable": bool(after.st_mode & 0o111),
+            }
+    if len(current) > max_files or len(baseline) > max_files:
+        raise WorkspaceError("workspace manifest exceeds the configured file-count limit")
+    if value["total_bytes"] > max_bytes:
+        raise WorkspaceError("workspace baseline exceeds the configured byte limit")
+    added = sorted(set(current) - set(baseline))
+    deleted = sorted(set(baseline) - set(current))
+    modified = sorted(
+        path for path in set(current) & set(baseline)
+        if any(current[path][key] != baseline[path][key] for key in ("sha256", "size", "executable"))
+    )
+    return WorkspaceDiff(tuple(added), tuple(modified), tuple(deleted))

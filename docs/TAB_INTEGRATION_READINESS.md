@@ -446,3 +446,41 @@ Le PR #43–#51 restano open/draft/non-merged/mergeable. #43/#44/#48/#49/#50/#51
 PR #52 (head `d47d1469ec57881a93c1a2c71f6c4b34b71200be`) è **diverged: 13 ahead / 21 behind** rispetto alla nuova head di #51 `a777fcac351cf134edd1d308441c080376bb77eb`. Le verifiche CI storiche sulla vecchia base non validano il riallineamento. Il prossimo intervento è sincronizzare #52, verificando esplicitamente le sovrapposizioni su readiness e manifest, poi CI sulla nuova head.
 
 Le PR successive, incluse le tranche orchestrator e il profilo Goose, sono ancora a valle di #52 e non vanno considerate riallineate finché la propagazione sequenziale non è completata.
+
+
+---
+
+## Addendum — V1-I manifest e rilevamento diff workspace (29 novembre 2026)
+
+V1-I estende la snapshot V1-H con:
+- sidecar JSON privato e append-only per workspace, contenente task ID, commit base/source, path, SHA-256, dimensione e bit eseguibile di ogni blob;
+- digest SHA-256 del manifest incluso nella WorkspaceReceipt;
+- `inspect_workspace_changes`, che valida il digest e restituisce added/modified/deleted con ordinamento deterministico;
+- rifiuto di symlink, hardlink, file speciali, path non validi, ownership/perms non privati e limiti superati;
+- test per diff, integrità manifest, symlink e hardlink.
+
+La funzione è read-only e non esegue file. Il digest è un controllo d'integrità rispetto al receipt fidato, non un confine contro un processo ostile con lo stesso UID. Non è collegata al lifecycle, non effettua check statici, commit, push o pubblicazione. Cleanup supervisionato e gate OS restano aperti.
+
+## Refresh live TAB stack fino a V1-I — 5 dicembre 2026
+
+Questa verifica supersede il precedente stato che indicava #52 come diverged e registra il riallineamento V1-I.
+
+| PR | Head verificata | Base verificata | Compare | CI sulla head indicata |
+|---|---|---|---:|---|
+| #43 | `24c509c0e191836d68222278430c38309555f8ae` | main `e4c8ce4d47c96c21d97e1c28a2661d9b9d58588b` | 27 / 0 | #1017 push + #1018 pull_request success |
+| #44 | `2fd60ce651fb18a9993b04d8aee043c334853cb8` | #43 `24c509c0e191836d68222278430c38309555f8ae` | 20 / 0 | #1019 pull_request success |
+| #45 | `3aa559f773855de6b66ba4d8eb99989e1da1bfe2` | #44 `2fd60ce651fb18a9993b04d8aee043c334853cb8` | 36 / 0 | #1020 pull_request success |
+| #46 | `26ef3dea3410fdb2c3397f523b0ae70e65202659` | #45 `3aa559f773855de6b66ba4d8eb99989e1da1bfe2` | 60 / 0 | #1021 pull_request success |
+| #48 | `4c96ed7a18e44446bbf98a0e5a76574959805fb2` | #46 `26ef3dea3410fdb2c3397f523b0ae70e65202659` | 64 / 0 | #1026 push + #1027 pull_request success |
+| #49 | `edc2b128649a4de7d28c4aeb62978d4dc8e31747` | #48 `4c96ed7a18e44446bbf98a0e5a76574959805fb2` | 22 / 0 | #1028 push + #1029 pull_request success |
+| #50 | `230697c1e7e5b48367a2afcbb41a50ced0279098` | #49 `edc2b128649a4de7d28c4aeb62978d4dc8e31747` | 10 / 0 | #1032 push + #1033 pull_request success |
+| #51 | `8921f3d272ecdd4a60dbdfca3f1d9f4f355f4f4e` | #50 `230697c1e7e5b48367a2afcbb41a50ced0279098` | 21 / 0 | #1036 push + #1037 pull_request success |
+| #52 | `1a959135b1618fccf736fdf67896bb0e82a97758` | #51 `8921f3d272ecdd4a60dbdfca3f1d9f4f355f4f4e` | 14 / 0 | #1038 push + #1039 pull_request success |
+
+Le PR #43–#52 restano open/draft/non-merged/mergeable. #43/#44/#48/#49/#50/#51/#52 non hanno review submission; #45/#46 mantengono i finding COMMENTED. main è invariato. I riallineamenti sono merge commit non-forzati con la vecchia head come primo parent e la nuova base come secondo parent; nessun retarget, merge PR o force-push.
+
+### Prossimo blocco: V1-J static checks
+
+PR #53 (head `86184c4638bda67ec513eece0aac300dfdc8787e`) è **diverged: 26 ahead / 23 behind** rispetto alla nuova head di #52 `1a959135b1618fccf736fdf67896bb0e82a97758`. La CI storica sulla base precedente non valida il riallineamento. Il prossimo intervento è sincronizzare #53, controllare le sovrapposizioni e verificare la nuova head con CI.
+
+Nessuna invocazione Goose, nessun task remoto, nessuna modifica Termux/Android o deployment; il gate Goose resta aperto.
