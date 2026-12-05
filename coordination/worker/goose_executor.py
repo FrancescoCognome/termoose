@@ -531,9 +531,9 @@ def execute_goose(
 ) -> GooseReceipt:
     """Execute one non-interactive Goose turn with local process/output bounds.
 
-    The timeout and process-group kill are best-effort process controls, not a
-    kernel sandbox. Goose extensions retain the permissions of this Android
-    app UID. Network access is not isolated by this adapter.
+    The temporary profile disables platform extensions, but this is not a
+    kernel sandbox: the Goose process retains this Android app UID and network
+    access is not isolated by this adapter.
     """
     require_goose_execution_gate(
         supervisor_authorized=supervisor_authorized,
