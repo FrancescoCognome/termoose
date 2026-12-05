@@ -1552,3 +1552,18 @@ PR #111 separa i due controlli informativi della CLI dal gate di esecuzione TAB.
 - Test sintetici verificano l'allowlist, il rifiuto di argv arbitrarie e la permanenza del kill switch.
 
 **Non ancora eseguito:** nessun probe Goose è stato eseguito in CI o dall'assistente. La CI repository-side sulla head `f09da5b91fc49edc06819bbc33401e9b812cab8b` è completata con successo: pull_request run #1002 e push run #1001. Il prossimo controllo resta il probe locale dell'utente in Termux, limitato ai due comandi informativi autorizzati. L'esecuzione di task, il gate TAB, il deployment e le modifiche al dispositivo restano non autorizzati e bloccati.
+
+
+### Risultato locale del metadata-only preflight Goose su Termux — 5 dicembre 2026
+
+Il supervisore ha eseguito il metadata preflight nel clone separato `~/termoose-termux-review-103-20261203`, al commit `ddbd9ff0249b330544cc1513dc8a79a06184fbf3` della PR #111, usando il binario ufficiale v1.60.2 già in staging e hash-pinned.
+
+- `goose --version`: output osservato `1.60.2`, senza prefisso.
+- `goose run --help`: output della guida CLI restituito correttamente.
+- La trascrizione mostra il ritorno al prompt dopo la guida, ma non registra separatamente il valore numerico di `$?`; non viene quindi dichiarato un exit code specifico.
+- Sono stati eseguiti esclusivamente i due argv metadata consentiti dal modulo. Nessun task, provider, prompt, fetch remoto o test di inferenza è stato avviato.
+- Nessuna modifica al runtime/configurazione del dispositivo.
+
+Questo risultato aggiorna la precedente nota che indicava i probe locali come ancora da eseguire. Conferma la compatibilità metadata della CLI v1.60.2, non la readiness end-to-end né l'isolamento OS/rete.
+
+`GOOSE_EXECUTION_GATE_PASSED = False` resta invariato. L'esecuzione di task TAB, la chiusura del gate e il deployment restano bloccati e richiedono le rispettive verifiche e autorizzazioni separate.
