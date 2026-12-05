@@ -565,7 +565,8 @@ def preflight_goose_metadata(
         version = version_lines[0][:120]
         if re.match(r"^goose\s+1\.60\.2(?:\s|$)", version) is None:
             raise GooseExecutionError(
-                "isolated Goose profile is verified only for the official Goose v1.60.2 CLI"
+                "isolated Goose profile is verified only for the official Goose v1.60.2 CLI; "
+                f"reported version line: {version!r}"
             )
         help_output = _probe(
             binary, ("run", "--help"), environment=environment, cwd=isolated_cwd
