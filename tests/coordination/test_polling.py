@@ -289,6 +289,18 @@ class PollingTests(unittest.TestCase):
         poll.assert_called_once()
         sleep.assert_not_called()
 
+    def test_bounded_scheduler_rejects_task_budget_above_hard_limit(self):
+        control = SimpleNamespace(
+            stop_file=Path("/tmp/TAB-STOP"),
+            max_tasks=101,
+            check=lambda: 10.0,
+        )
+        with self.assertRaisesRegex(PollingError, "max_tasks"):
+            poll_tasks_bounded(
+                SimpleNamespace(control=control), policy=policy(), enabled=True,
+                max_cycles=2, interval_seconds=1,
+            )
+
     def test_bounded_scheduler_rejects_unbounded_parameters(self):
         transport = SimpleNamespace(
             control=SimpleNamespace(stop_file=Path("/tmp/TAB-STOP"), check=lambda: 10.0)
