@@ -1,6 +1,7 @@
 """Dormant one-shot Goose executor; invocation is hard-disabled pending gate review."""
 from __future__ import annotations
 
+from contextlib import contextmanager
 from dataclasses import asdict, dataclass
 import hashlib
 import json
@@ -10,8 +11,9 @@ import selectors
 import signal
 import stat
 import subprocess
+import tempfile
 import time
-from typing import Any
+from typing import Any, Iterator
 
 from .policy import LocalPolicy
 
@@ -97,6 +99,129 @@ def _inside(path: Path, parent: Path) -> bool:
         return False
 
 
+
+# Goose v1.60.2 platform extensions that are enabled by default or may be
+# compiled into this build. The isolated smoke profile explicitly disables all
+# known platform extensions, including Developer, Extension Manager and Summon.
+_DISABLED_PLATFORM_EXTENSIONS = (
+    "analyze",
+    "apps",
+    "chatrecall",
+    "code_execution",
+    "developer",
+    "extensionmanager",
+    "scheduler",
+    "summon",
+    "summarize",
+    "todo",
+    "tom",
+)
+
+
+def _system_goose_config_path() -> Path:
+    """Return Goose's Unix-wide config path for the pinned v1.60.2 CLI."""
+    return Path("/etc/goose/config.yaml")
+
+
+def _isolated_extensions_config() -> str:
+    lines = ["extensions:"]
+    for name in _DISABLED_PLATFORM_EXTENSIONS:
+        lines.extend((
+            f"  {name}:",
+            "    enabled: false",
+            "    type: platform",
+            f"    name: {name}",
+        ))
+    return "\n".join(lines) + "\n"
+
+
+@contextmanager
+def _isolated_goose_profile(
+    parent_home: Path,
+    prefix: Path,
+) -> Iterator[tuple[Path, dict[str, str]]]:
+    """Create a disposable Goose path root with no personal config or secrets.
+
+    Goose v1.60.2 reads GOOSE_PATH_ROOT before XDG/HOME paths. Its system-wide
+    /etc/goose/config.yaml is still merged, so any such file blocks this profile
+    rather than allowing unreviewed extensions to enter the configuration.
+    """
+    try:
+        try:
+            _system_goose_config_path().lstat()
+        except FileNotFoundError:
+            pass
+        except OSError as exc:
+            raise GooseExecutionError(
+                "cannot verify the system-wide Goose config; isolated profile refused"
+            ) from exc
+        else:
+            raise GooseExecutionError(
+                "system-wide Goose config exists; cannot guarantee extension isolation"
+            )
+
+        with tempfile.TemporaryDirectory(
+            prefix=".tab-goose-", dir=str(parent_home)
+        ) as raw_root:
+            root = Path(raw_root)
+            root_info = root.lstat()
+            if (not stat.S_ISDIR(root_info.st_mode) or stat.S_ISLNK(root_info.st_mode)
+                    or root_info.st_uid != os.getuid()
+                    or root_info.st_mode & (stat.S_IWGRP | stat.S_IWOTH)):
+                raise GooseExecutionError(
+                    "temporary Goose path root must be a private, real directory owned by this user"
+                )
+
+            isolated_home = root / "home"
+            isolated_paths = (
+                isolated_home,
+                root / "config",
+                root / "data",
+                root / "state",
+                root / ".agents" / "plugins",
+                root / ".agents" / "agents",
+                root / "tmp",
+                root / "xdg" / "config",
+                root / "xdg" / "data",
+                root / "xdg" / "cache",
+                root / "xdg" / "state",
+                root / "xdg" / "runtime",
+            )
+            for directory in isolated_paths:
+                directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+                os.chmod(directory, 0o700)
+
+            config_file = root / "config" / "config.yaml"
+            config_file.write_text(_isolated_extensions_config(), encoding="utf-8")
+            os.chmod(config_file, 0o600)
+
+            environment = {
+                "HOME": str(isolated_home),
+                "GOOSE_PATH_ROOT": str(root),
+                "PATH": f"{prefix / 'bin'}:/system/bin",
+                "XDG_CONFIG_HOME": str(root / "xdg" / "config"),
+                "XDG_DATA_HOME": str(root / "xdg" / "data"),
+                "XDG_CACHE_HOME": str(root / "xdg" / "cache"),
+                "XDG_STATE_HOME": str(root / "xdg" / "state"),
+                "XDG_RUNTIME_DIR": str(root / "xdg" / "runtime"),
+                "TMPDIR": str(root / "tmp"),
+                "GOOSE_DISABLE_KEYRING": "true",
+                "GOOSE_TELEMETRY_ENABLED": "false",
+                "GOOSE_DISABLE_SESSION_NAMING": "true",
+                "GOOSE_MODE": "approve",
+                "LANG": os.environ.get("LANG", "C.UTF-8"),
+                "LC_ALL": os.environ.get("LC_ALL", "C.UTF-8"),
+                "TERM": "dumb",
+            }
+            yield root, environment
+    except GooseExecutionError:
+        raise
+    except OSError as exc:
+        raise GooseExecutionError(
+            "could not create or clean up the isolated Goose profile"
+        ) from exc
+
+
 def _validate_home_and_binary(goose_bin: str | Path) -> tuple[Path, Path, Path]:
     try:
         home_input = Path(os.environ["HOME"])
@@ -176,19 +301,20 @@ def _validate_home_and_binary(goose_bin: str | Path) -> tuple[Path, Path, Path]:
     return home, prefix, binary
 
 
-def _probe(binary: Path, args: tuple[str, ...], *, timeout: int = 10) -> str:
-    """Run a bounded Goose metadata probe without buffering untrusted output."""
+def _probe(
+    binary: Path,
+    args: tuple[str, ...],
+    *,
+    environment: dict[str, str],
+    cwd: Path,
+    timeout: int = 10,
+) -> str:
+    """Run a bounded Goose metadata probe inside the disposable profile."""
     try:
         process = subprocess.Popen(
-            [str(binary), *args], cwd=str(binary.parent.parent),
+            [str(binary), *args], cwd=str(cwd),
             stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-            env={
-                "PATH": f"{binary.parent}:/system/bin",
-                "HOME": os.environ["HOME"],
-                "XDG_CONFIG_HOME": str(Path(os.environ["HOME"]) / ".config"),
-                "LANG": os.environ.get("LANG", "C.UTF-8"),
-                "LC_ALL": os.environ.get("LC_ALL", "C.UTF-8"),
-            },
+            env=environment,
             close_fds=True, shell=False, start_new_session=True,
         )
     except OSError as exc:
@@ -224,9 +350,6 @@ def _probe(binary: Path, args: tuple[str, ...], *, timeout: int = 10) -> str:
         raise GooseExecutionError("Goose CLI preflight failed while reading output") from exc
     finally:
         selector.close()
-        # The parent may have exited while a descendant still holds stdout.
-        # On every incomplete probe, kill the whole session even if poll()
-        # already reports the parent as exited.
         if not completed:
             _kill_and_reap(process)
         if process.stdout is not None:
@@ -259,6 +382,99 @@ def _kill_and_reap(process: subprocess.Popen[bytes]) -> None:
             raise GooseExecutionError("Goose process group could not be reaped after termination") from exc
 
 
+
+def _run_goose_process(
+    *,
+    binary: Path,
+    prefix: Path,
+    home: Path,
+    workspace: Path,
+    command: list[str],
+    prompt: str,
+    max_turns: int,
+    max_runtime_seconds: int,
+    max_output_bytes: int,
+) -> tuple[int, int, int, bytes]:
+    """Run Goose only with a fresh, disposable path root and disabled tools."""
+    with _isolated_goose_profile(home, prefix) as (_profile, environment):
+        environment["GOOSE_MAX_TURNS"] = str(max_turns)
+        started = time.monotonic()
+        try:
+            process = subprocess.Popen(
+                command, cwd=workspace, env=environment,
+                stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                shell=False, close_fds=True, start_new_session=True,
+            )
+        except OSError as exc:
+            raise GooseExecutionError("Goose process could not be started") from exc
+
+        assert process.stdin is not None and process.stdout is not None and process.stderr is not None
+        try:
+            process.stdin.write(prompt.encode("utf-8"))
+            process.stdin.close()
+        except (BrokenPipeError, OSError) as exc:
+            _kill_and_reap(process)
+            raise GooseExecutionError("Goose closed its instruction input unexpectedly") from exc
+
+        selector = selectors.DefaultSelector()
+        buffers = {"stdout": bytearray(), "stderr": bytearray()}
+        total = 0
+        overflow = False
+        timed_out = False
+        try:
+            selector.register(process.stdout, selectors.EVENT_READ, "stdout")
+            selector.register(process.stderr, selectors.EVENT_READ, "stderr")
+            while selector.get_map():
+                remaining = max_runtime_seconds - (time.monotonic() - started)
+                if remaining <= 0:
+                    timed_out = True
+                    _kill_group(process)
+                    break
+                for key, _ in selector.select(min(0.2, remaining)):
+                    chunk = os.read(key.fileobj.fileno(), min(65536, max_output_bytes + 1 - total))
+                    if not chunk:
+                        selector.unregister(key.fileobj)
+                        continue
+                    total += len(chunk)
+                    if total > max_output_bytes:
+                        overflow = True
+                        _kill_group(process)
+                        break
+                    buffers[key.data].extend(chunk)
+                if overflow:
+                    break
+            if timed_out or overflow:
+                _kill_and_reap(process)
+            else:
+                process.wait(timeout=max(1, max_runtime_seconds - int(time.monotonic() - started)))
+        except OSError as exc:
+            _kill_and_reap(process)
+            raise GooseExecutionError(
+                "Goose output collection failed; do not retry automatically"
+            ) from exc
+        except subprocess.TimeoutExpired:
+            timed_out = True
+            _kill_and_reap(process)
+        finally:
+            selector.close()
+            process.stdout.close()
+            process.stderr.close()
+            if process.stdin is not None and not process.stdin.closed:
+                process.stdin.close()
+
+        elapsed = int((time.monotonic() - started) * 1000)
+        if timed_out:
+            raise GooseExecutionError(
+                "Goose exceeded the local runtime limit; do not retry automatically"
+            )
+        if overflow:
+            raise GooseExecutionError(
+                "Goose exceeded the local output limit; do not retry automatically"
+            )
+        combined = bytes(buffers["stdout"]) + bytes(buffers["stderr"])
+        return int(process.returncode or 0), elapsed, total, combined
+
+
 def preflight_goose(
     *,
     goose_bin: str | Path,
@@ -277,8 +493,14 @@ def preflight_goose(
     if android_user_id(uid) != 0:
         raise GooseExecutionError("current Android user is not the primary Android user")
     home, prefix, binary = _validate_home_and_binary(goose_bin)
-    version_output = _probe(binary, ("--version",))
-    help_output = _probe(binary, ("run", "--help"))
+    with _isolated_goose_profile(home, prefix) as (profile, environment):
+        isolated_cwd = profile / "home"
+        version_output = _probe(
+            binary, ("--version",), environment=environment, cwd=isolated_cwd
+        )
+        help_output = _probe(
+            binary, ("run", "--help"), environment=environment, cwd=isolated_cwd
+        )
     if "-i" not in help_output and "--instructions" not in help_output:
         raise GooseExecutionError("installed Goose CLI does not advertise stdin instruction support")
     version_lines = version_output.strip().splitlines()
@@ -344,95 +566,22 @@ def execute_goose(
         command.extend(["--max-turns", str(max_turns)])
     command.extend(["-i", "-"])
 
-    environment = {
-        "HOME": str(home),
-        "PATH": f"{prefix / 'bin'}:/system/bin",
-        "XDG_CONFIG_HOME": str(home / ".config"),
-        "XDG_CACHE_HOME": str(home / ".cache"),
-        "GOOSE_MAX_TURNS": str(max_turns),
-        "GOOSE_DISABLE_SESSION_NAMING": "true",
-        "LANG": os.environ.get("LANG", "C.UTF-8"),
-        "LC_ALL": os.environ.get("LC_ALL", "C.UTF-8"),
-        "TERM": "dumb",
-    }
-    tmpdir = os.environ.get("TMPDIR")
-    if tmpdir:
-        candidate = Path(tmpdir).resolve()
-        if _inside(candidate, prefix) or _inside(candidate, home):
-            environment["TMPDIR"] = str(candidate)
-
-    started = time.monotonic()
-    try:
-        process = subprocess.Popen(
-            command, cwd=workspace_path, env=environment,
-            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-            shell=False, close_fds=True, start_new_session=True,
-        )
-    except OSError as exc:
-        raise GooseExecutionError("Goose process could not be started") from exc
-
-    assert process.stdin is not None and process.stdout is not None and process.stderr is not None
-    try:
-        process.stdin.write(prompt.encode("utf-8"))
-        process.stdin.close()
-    except (BrokenPipeError, OSError) as exc:
-        _kill_and_reap(process)
-        raise GooseExecutionError("Goose closed its instruction input unexpectedly") from exc
-
-    selector = selectors.DefaultSelector()
-    buffers = {"stdout": bytearray(), "stderr": bytearray()}
-    total = 0
-    overflow = False
-    timed_out = False
-    try:
-        selector.register(process.stdout, selectors.EVENT_READ, "stdout")
-        selector.register(process.stderr, selectors.EVENT_READ, "stderr")
-        while selector.get_map():
-            remaining = max_runtime_seconds - (time.monotonic() - started)
-            if remaining <= 0:
-                timed_out = True
-                _kill_group(process)
-                break
-            for key, _ in selector.select(min(0.2, remaining)):
-                chunk = os.read(key.fileobj.fileno(), min(65536, max_output_bytes + 1 - total))
-                if not chunk:
-                    selector.unregister(key.fileobj)
-                    continue
-                total += len(chunk)
-                if total > max_output_bytes:
-                    overflow = True
-                    _kill_group(process)
-                    break
-                buffers[key.data].extend(chunk)
-            if overflow:
-                break
-        if timed_out or overflow:
-            _kill_and_reap(process)
-        else:
-            process.wait(timeout=max(1, max_runtime_seconds - int(time.monotonic() - started)))
-    except OSError as exc:
-        _kill_and_reap(process)
-        raise GooseExecutionError(
-            "Goose output collection failed; do not retry automatically"
-        ) from exc
-    except subprocess.TimeoutExpired:
-        timed_out = True
-        _kill_and_reap(process)
-    finally:
-        selector.close()
-        process.stdout.close()
-        process.stderr.close()
-    elapsed = int((time.monotonic() - started) * 1000)
-    if timed_out:
-        raise GooseExecutionError("Goose exceeded the local runtime limit; do not retry automatically")
-    if overflow:
-        raise GooseExecutionError("Goose exceeded the local output limit; do not retry automatically")
-    combined = bytes(buffers["stdout"]) + bytes(buffers["stderr"])
+    exit_code, elapsed, total, combined = _run_goose_process(
+        binary=binary,
+        prefix=prefix,
+        home=home,
+        workspace=workspace_path,
+        command=command,
+        prompt=prompt,
+        max_turns=max_turns,
+        max_runtime_seconds=max_runtime_seconds,
+        max_output_bytes=max_output_bytes,
+    )
     return GooseReceipt(
         version=version,
-        exit_code=int(process.returncode or 0),
+        exit_code=exit_code,
         elapsed_ms=elapsed,
         output_bytes=total,
         output_sha256=hashlib.sha256(combined).hexdigest(),
-        status="completed" if process.returncode == 0 else "failed",
+        status="completed" if exit_code == 0 else "failed",
     )
