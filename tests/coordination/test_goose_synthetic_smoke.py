@@ -5,7 +5,12 @@ from http.server import ThreadingHTTPServer
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
-from coordination.worker.goose_executor import GooseExecutionError, _validate_synthetic_openai_host
+from coordination.worker.goose_executor import (
+    GOOSE_EXECUTION_GATE_PASSED,
+    GooseExecutionError,
+    _validate_synthetic_openai_host,
+)
+from coordination.worker.goose_synthetic_smoke import run_synthetic_smoke
 from coordination.worker.goose_synthetic_smoke import (
     SMOKE_MARKER,
     _SyntheticHandler,
@@ -39,6 +44,19 @@ class SyntheticOpenAIHostTests(unittest.TestCase):
             with self.subTest(value=value):
                 with self.assertRaises(GooseExecutionError):
                     _validate_synthetic_openai_host(value)
+
+
+class SyntheticSmokeAuthorizationTests(unittest.TestCase):
+    def test_requires_both_explicit_one_shot_authorizations(self):
+        with self.assertRaisesRegex(GooseExecutionError, "one-shot synthetic-smoke authorization"):
+            run_synthetic_smoke(
+                goose_bin="/unused",
+                authorize_synthetic_smoke=False,
+                acknowledge_unconfined_risk=True,
+            )
+
+    def test_synthetic_smoke_does_not_open_task_execution_gate(self):
+        self.assertIs(GOOSE_EXECUTION_GATE_PASSED, False)
 
 
 class SyntheticOpenAIHandlerTests(unittest.TestCase):
