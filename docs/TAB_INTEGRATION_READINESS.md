@@ -582,15 +582,15 @@ Le review su #45/#46 sono finding statici, non approvazioni. Le mitigazioni succ
 | #51 V1-H | `8921f3d272ecdd4a60dbdfca3f1d9f4f355f4f4e` | #50 `230697c1e7e5b48367a2afcbb41a50ced0279098` | 21 / 0 | #1036 push + #1037 pull_request success |
 | #52 V1-I | `86357814679310b129dfa7ba0169d41d346ece34` | #51 `8921f3d272ecdd4a60dbdfca3f1d9f4f355f4f4e` | 15 / 0 | #1040 push + #1041 pull_request success |
 | #53 V1-J | `cfedd82962a7579d856c45f2d4cbed3ce4f1481a` | #52 `86357814679310b129dfa7ba0169d41d346ece34` | 28 / 0 | #1044 push + #1045 pull_request success |
-| #54 V1-K | `c8bac4c4cffdf3bb17ee4731515e18b3f1772ee9` | #53 `cfedd82962a7579d856c45f2d4cbed3ce4f1481a` | 42 / 0 | #1046 push + #1047 pull_request success |
+| #54 V1-K | `c74819cb753fb00599646b3787b48b955dbc2775` | #53 `cfedd82962a7579d856c45f2d4cbed3ce4f1481a` | 44 / 0 | #1071 push + #1072 pull_request success |
 
 #48–#54 risultano open/draft/non-merged/mergeable e senza review submission al controllo. Il codice V1-E–K copre policy locale, planning/report, workspace snapshot/manifest, controlli statici trusted e preparazione one-shot. Non esegue task code, Goose o polling e non costituisce isolamento OS.
 
 ### Primo successore da riallineare — PR #55 V1-L
 
-La branch `feature/tab-v1l-check-command` è ferma alla head `62b5726821161985132a70f72a8b6f64488cff45`; la sua base nominale è `feature/tab-v1k-supervised-preparation`, ora avanzata a `c8bac4c4cffdf3bb17ee4731515e18b3f1772ee9`.
+La branch `feature/tab-v1l-check-command` è ferma alla head `62b5726821161985132a70f72a8b6f64488cff45`; la sua base nominale è `feature/tab-v1k-supervised-preparation`, ora avanzata a `c74819cb753fb00599646b3787b48b955dbc2775`.
 
-Compare live: **18 ahead / 27 behind**, mergeable=false. Le run #422 push e #423 pull_request sono verdi soltanto sulla vecchia head e non validano la combinazione con la base corrente. Nessuna review submission. Il prossimo intervento sulla catena core è riallineare V1-L con merge commit non-forzato o checkout locale controllato, verificare i conflitti su readiness/manifest/workflow e rieseguire la CI sulla nuova head. Non creare una seconda PR V1-L e non cambiare la base.
+Compare live aggiornato: **18 ahead / 29 behind**, mergeable=false. Le run #422 push e #423 pull_request sono verdi soltanto sulla vecchia head e non validano la combinazione con la base corrente. Nessuna review submission. Il prossimo intervento sulla catena core è riallineare V1-L con merge commit non-forzato o checkout locale controllato, verificare i conflitti su readiness/manifest/workflow e rieseguire la CI sulla nuova head. Non creare una seconda PR V1-L e non cambiare la base.
 
 ### Recovery e gate Goose — branch parallele
 
