@@ -432,7 +432,7 @@ La branch `feat/tab-goose-isolated-profile-20261205` aggiunge al preflight e al 
 
 Questo è un **profilo di preflight/smoke test senza estensioni**, non il profilo operativo TAB definitivo: non importa provider o credenziali personali e Developer è disabilitata, quindi non può modificare la workspace. Per una prova end-to-end occorre predisporre un provider sintetico esplicito, preferibilmente mock su loopback, e verificare separatamente il contratto di configurazione. Il profilo non costituisce una sandbox OS: Goose resta nello stesso Android UID e il controllo non isola filesystem, processi o rete a livello kernel.
 
-Il gate resta aperto e `GOOSE_EXECUTION_GATE_PASSED = False`; nessuna invocazione Goose, modifica runtime o deployment è stata effettuata.
+Il gate di esecuzione resta chiuso e `GOOSE_EXECUTION_GATE_PASSED = False`; nessuna invocazione Goose, modifica runtime o deployment è stata effettuata.
 
 
 ### Binario v1.60.2 in staging senza sostituzione del pacchetto Termux — 5 dicembre 2026
