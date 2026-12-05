@@ -60,7 +60,7 @@ class GooseExecutorTests(unittest.TestCase):
                 patch("coordination.worker.goose_executor._isolated_goose_profile",
                       return_value=nullcontext((profile, {}))),
                 patch("coordination.worker.goose_executor._probe",
-                      side_effect=["goose 1.60.2", "run -i --no-session --max-turns"]) as probe,
+                      side_effect=["1.60.2", "run -i --no-session --max-turns"]) as probe,
             ):
                 version, help_output = preflight_goose_metadata(
                     goose_bin=staged, expected_android_user_id=0, uid=10123
@@ -72,6 +72,51 @@ class GooseExecutorTests(unittest.TestCase):
                 [call.args[1] for call in probe.call_args_list],
                 [("--version",), ("run", "--help")],
             )
+
+    def test_metadata_preflight_accepts_goose_prefixed_version_output(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            home = Path(temporary) / "home"
+            prefix = Path(temporary) / "prefix"
+            profile = home / "temporary-profile"
+            staged = home / OFFICIAL_GOOSE_V1602_STAGING_RELATIVE / "goose"
+            home.mkdir()
+            staged.parent.mkdir(parents=True)
+            with (
+                patch("coordination.worker.goose_executor.android_user_id", return_value=0),
+                patch("coordination.worker.goose_executor._validate_home_and_binary",
+                      return_value=(home, prefix, staged)),
+                patch("coordination.worker.goose_executor._isolated_goose_profile",
+                      return_value=nullcontext((profile, {}))),
+                patch("coordination.worker.goose_executor._probe",
+                      side_effect=["goose 1.60.2", "run -i --no-session --max-turns"]),
+            ):
+                version, _ = preflight_goose_metadata(
+                    goose_bin=staged, expected_android_user_id=0, uid=10123
+                )
+            self.assertEqual(version, "goose 1.60.2")
+
+    def test_metadata_preflight_rejects_other_or_prefix_similar_versions(self):
+        for reported in ("1.60.20", "goose 1.60.20", "1.60.1", "goose 1.61.0"):
+            with self.subTest(reported=reported), tempfile.TemporaryDirectory() as temporary:
+                home = Path(temporary) / "home"
+                prefix = Path(temporary) / "prefix"
+                profile = home / "temporary-profile"
+                staged = home / OFFICIAL_GOOSE_V1602_STAGING_RELATIVE / "goose"
+                home.mkdir()
+                staged.parent.mkdir(parents=True)
+                with (
+                    patch("coordination.worker.goose_executor.android_user_id", return_value=0),
+                    patch("coordination.worker.goose_executor._validate_home_and_binary",
+                          return_value=(home, prefix, staged)),
+                    patch("coordination.worker.goose_executor._isolated_goose_profile",
+                          return_value=nullcontext((profile, {}))),
+                    patch("coordination.worker.goose_executor._probe", return_value=reported) as probe,
+                ):
+                    with self.assertRaisesRegex(GooseExecutionError, "reported version line"):
+                        preflight_goose_metadata(
+                            goose_bin=staged, expected_android_user_id=0, uid=10123
+                        )
+                probe.assert_called_once()
 
     def test_metadata_preflight_rejects_non_staged_binary_before_probing(self):
         with tempfile.TemporaryDirectory() as temporary:
