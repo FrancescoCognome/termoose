@@ -67,3 +67,9 @@ Il reader bounded dell'albero inbox avvia Git in una nuova sessione e, in caso d
 ### Ispezione recovery (read-only)
 
 `inspect-recovery TASK_ID` non richiede `--policy` e non legge l'inbox. Legge soltanto l'eventuale receipt `.git/tab-state/TASK_ID.json` se privata, regolare, bounded e priva di symlink; interroga il solo ref remoto di claim con `git ls-remote`. Exit code 0 indica nessun claim o receipt/ref coerenti; exit code 1 richiede revisione umana; exit code 2 indica errore d'ispezione. Nessun risultato autorizza resume, cleanup, retry o takeover.
+
+### Metadata-only Goose CLI preflight — PR #111
+
+La PR #111 aggiunge python -m coordination.worker.goose_metadata_preflight --goose-bin <percorso-assoluto> per il solo binario ufficiale v1.60.2 hash-pinned in staging. L'entrypoint ammette esclusivamente --version e run --help, usa il profilo temporaneo con platform extensions disabilitate e non apre Git, LocalPolicy, task o provider.
+
+**Non equivale a "nessuna invocazione":** il binario Goose viene comunque avviato. Non eseguire il preflight finché docs/TAB_GOOSE_SECURITY_GATE.md non è superato e il supervisore non ha concesso l'autorizzazione separata. Il codice resta distinto dall'executor task e non modifica GOOSE_EXECUTION_GATE_PASSED = False. CI PR #111: push #1012 e pull_request #1013 success sulla head ddbd9ff0249b330544cc1513dc8a79a06184fbf3; nessun probe Goose eseguito.
