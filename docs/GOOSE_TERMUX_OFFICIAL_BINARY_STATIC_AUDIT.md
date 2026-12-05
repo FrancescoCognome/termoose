@@ -65,3 +65,54 @@ Controllo aggiuntivo eseguito dall'utente il 4 dicembre 2026 con `readelf`:
 Questi risultati sono coerenti con l'assenza di una tabella di dipendenze dinamiche ELF. Non sono una prova di compatibilità runtime con Android/Bionic, né escludono incompatibilità a livello di syscall, librerie o funzionalità applicative.
 
 Il controllo è stato esclusivamente in lettura; Goose non è stato eseguito.
+
+
+## Terza ispezione ELF: simboli, componenti e metadati toolchain
+
+**Data dell'osservazione: 5 dicembre 2026.** L'utente ha eseguito controlli read-only sullo stesso binario in staging. Goose non è stato avviato.
+
+### Sezioni e simboli
+
+L'output di `readelf -SW` mostra, tra le altre, le sezioni `.text`, `.rodata`, `.tdata`, `.tbss`, `.data.rel.ro`, `.data`, `.bss`, `.comment`, `.symtab` e `.strtab`.
+
+- La sezione `.symtab` è presente (dimensione riportata: `0xd4c4a8`) e `.strtab` è presente (dimensione: `0x1a25b75`).
+- Il conteggio prodotto dal comando dell'utente è di **580.999 voci simbolo**.
+- I nomi dei simboli includono crate/moduli Rust riconoscibili e riferimenti a codice Goose; ciò è coerente con un binario Rust non stripped.
+- La presenza di simboli e stringhe identifica codice/linkage incorporato, ma non prova che una funzione sia raggiungibile in una particolare modalità di esecuzione.
+
+### Componenti identificabili dai simboli e dalle stringhe
+
+I campioni restituiti dall'ispezione includono riferimenti a:
+
+- **Runtime asincrono:** Tokio e futures.
+- **HTTP e autenticazione:** Reqwest, HTTP e OAuth2.
+- **Persistenza:** SQLx e SQLite.
+- **MCP:** `rmcp`, trasporti e servizi client/server, oltre a codice Goose MCP client/server.
+- **ACP e JSON-RPC:** `agent-client-protocol`, schema ACP e attori JSON-RPC.
+- **Agenti ed estensioni:** session runtime, provider manager, extension manager/configuration, tool snapshot, session hooks e servizi agent.
+- **Altre aree applicative:** scheduler, sessioni CLI, gestione ricette, provider registry e codice provider.
+- **Crittografia nativa ARM/OpenSSL:** le stringhe campionate riportano routine ARMv8 per AES-GCM, Montgomery multiplication e GHASH, con riferimenti SPDX/CRYPTOGAMS.
+
+Questi risultati sono indizi statici sui componenti presenti nel file. Non equivalgono a una distinta completa delle dipendenze, non stabiliscono le feature Cargo abilitate e non attestano la disponibilità o il corretto funzionamento di tali componenti su Android.
+
+### Metadati della toolchain
+
+Il contenuto della sezione `.comment` riporta:
+
+- `rustc version 1.99.0 (b940084d7 2026-09-28)`;
+- `GCC: (GNU) 9.4.0`;
+- `GCC: (Ubuntu 11.4.0-1ubuntu1~22.04.3) 11.4.0`.
+
+I metadati identificano versioni dichiarate dai componenti di compilazione presenti nell'ELF; non bastano da soli a ricostruire l'intera toolchain, i flag o l'ambiente di build.
+
+### Limiti e lettura dei risultati
+
+La ricerca eseguita dall'utente per nomi come V8, Deno, JavaScript, Wasmtime, WASM, sandbox e seccomp ha prodotto un campione limitato di righe. Poiché il comando mostrava soltanto le prime corrispondenze e il filtro sui simboli era limitato alle prime 70 righe, **l'assenza di tali nomi nel campione non dimostra che le relative funzionalità o librerie siano assenti dal binario**.
+
+L'ispezione non dimostra:
+- compatibilità con Android/Bionic o con le syscall disponibili sul dispositivo;
+- funzionamento di rete, TLS, OAuth, SQLite, MCP, ACP, estensioni o scheduler in Termux;
+- presenza/assenza definitiva di V8, code-mode, sandboxing o runtime WASM;
+- isolamento di processi o accesso limitato alle risorse dell'UID Android.
+
+Nessun comando ha eseguito il binario. Non sono stati letti file di configurazione Goose, credenziali o segreti. Il gate TAB resta chiuso: `GOOSE_EXECUTION_GATE_PASSED = False`.
