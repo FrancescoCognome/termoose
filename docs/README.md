@@ -17,6 +17,9 @@ Quando due documenti si sovrappongono, prevale la responsabilità indicata qui: 
 
 ## Architettura e sistemi
 
+- [Termoose Agent Bridge (TAB)](TERMOOSE_AGENT_BRIDGE_DESIGN.md) — coordinamento Git-native supervisionato tra ChatGPT e Goose; specifica V1-A.
+- [TAB coordination protocol](../coordination/README.md) — stati, schema task, claim, report e policy del worker.
+
 - [ARCHITECTURE.md](ARCHITECTURE.md) — architettura complessiva.
 - [AGENTIC_SYSTEM.md](AGENTIC_SYSTEM.md) — Goose, agenti e strumenti.
 - [ROUTING.md](ROUTING.md) — routing e decision engine.
