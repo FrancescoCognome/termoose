@@ -36,7 +36,7 @@ Workspace dedicata, prompt, branch Git, approval modes, timeout e limiti output 
 - Codice executor: presente nella PR draft #93, ma hard-disabled.
 - Test: sintetici; non provano il comportamento live di Goose o Termux.
 - Gate: aperto.
-- Autorizzazione supervisore: non concessa.
+- Autorizzazione one-shot per un test sintetico: registrata come concessa in PR #109 ma non utilizzata; non si estende automaticamente al metadata preflight o a task reali. Nessuna autorizzazione per task reali o deployment.
 - Policy/estensioni Goose locali: non lette o modificate.
 - Deployment e invocazioni reali: non eseguiti.
 
