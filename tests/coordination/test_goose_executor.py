@@ -22,6 +22,9 @@ from coordination.worker.goose_executor import (
     _probe,
     _isolated_goose_profile,
     _DISABLED_PLATFORM_EXTENSIONS,
+    OFFICIAL_GOOSE_V1602_BINARY_SHA256,
+    OFFICIAL_GOOSE_V1602_STAGING_RELATIVE,
+    _validate_home_and_binary,
 )
 from coordination.worker.policy import LocalPolicy
 
@@ -345,7 +348,7 @@ class GooseExecutorTests(unittest.TestCase):
                 patch("coordination.worker.goose_executor.android_user_id", return_value=0),
                 patch("coordination.worker.goose_executor._probe") as probe,
             ):
-                with self.assertRaisesRegex(GooseExecutionError, "configured Termux PREFIX/bin"):
+                with self.assertRaisesRegex(GooseExecutionError, "PREFIX/bin or the hash-pinned v1.60.2 staging directory"):
                     preflight_goose(
                         goose_bin=rogue_binary,
                         expected_android_user_id=0,
@@ -354,6 +357,50 @@ class GooseExecutorTests(unittest.TestCase):
                         acknowledge_unconfined_risk=True,
                     )
             probe.assert_not_called()
+
+    def test_staged_official_goose_binary_requires_exact_path_and_sha256(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            home = root / "home"
+            prefix = root / "prefix"
+            home.mkdir(mode=0o700)
+            (prefix / "bin").mkdir(parents=True, mode=0o700)
+            staged_root = home / OFFICIAL_GOOSE_V1602_STAGING_RELATIVE
+            staged_root.mkdir(parents=True, mode=0o700)
+            binary = staged_root / "goose"
+            binary.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+            binary.chmod(0o700)
+            with (
+                patch.dict(os.environ, {"HOME": str(home), "PREFIX": str(prefix)}),
+                patch(
+                    "coordination.worker.goose_executor._sha256_file",
+                    return_value=OFFICIAL_GOOSE_V1602_BINARY_SHA256,
+                ) as digest,
+            ):
+                resolved_home, resolved_prefix, resolved_binary = _validate_home_and_binary(binary)
+            self.assertEqual(resolved_home, home)
+            self.assertEqual(resolved_prefix, prefix)
+            self.assertEqual(resolved_binary, binary)
+            digest.assert_called_once_with(binary)
+
+    def test_staged_official_goose_binary_rejects_hash_mismatch(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            home = root / "home"
+            prefix = root / "prefix"
+            home.mkdir(mode=0o700)
+            (prefix / "bin").mkdir(parents=True, mode=0o700)
+            staged_root = home / OFFICIAL_GOOSE_V1602_STAGING_RELATIVE
+            staged_root.mkdir(parents=True, mode=0o700)
+            binary = staged_root / "goose"
+            binary.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+            binary.chmod(0o700)
+            with (
+                patch.dict(os.environ, {"HOME": str(home), "PREFIX": str(prefix)}),
+                patch("coordination.worker.goose_executor._sha256_file", return_value="0" * 64),
+            ):
+                with self.assertRaisesRegex(GooseExecutionError, "SHA-256 does not match official v1.60.2"):
+                    _validate_home_and_binary(binary)
 
     def test_preflight_rejects_group_writable_termux_bin_directory(self):
         with tempfile.TemporaryDirectory() as temporary:
