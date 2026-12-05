@@ -13,7 +13,7 @@ import re
 from typing import Any
 
 from .core import TaskValidationError, validate_task
-from .policy import LocalPolicy, path_is_allowed
+from .policy import LocalPolicy, path_is_allowed, patterns_may_overlap
 
 
 _SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
@@ -72,6 +72,12 @@ def plan_task(task: Any, *, task_sha256: str, policy: LocalPolicy) -> ExecutionP
     task_exclude = tuple(scope["exclude"])
     if not task_include:
         raise PlanningError("task scope.include must not be empty")
+    if not any(
+        patterns_may_overlap(local_pattern, task_pattern)
+        for local_pattern in policy.allowed_include
+        for task_pattern in task_include
+    ):
+        raise PlanningError("task scope has no possible overlap with local include policy")
 
     return ExecutionPlan(
         task_id=validated["task_id"],

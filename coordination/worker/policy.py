@@ -28,6 +28,23 @@ def _validate_patterns(name: str, patterns: tuple[str, ...], *, required: bool) 
             raise ValueError(f"{name} contains an unsafe repository-relative pattern")
 
 
+def _literal_pattern_prefix(pattern: str) -> tuple[str, ...]:
+    """Return fixed path segments before the first glob metacharacter."""
+    prefix = []
+    for segment in pattern.split("/"):
+        if any(marker in segment for marker in "*?["):
+            break
+        prefix.append(segment)
+    return tuple(prefix)
+
+
+def patterns_may_overlap(left: str, right: str) -> bool:
+    """Conservatively reject only patterns whose fixed prefixes cannot intersect."""
+    left_prefix = _literal_pattern_prefix(left)
+    right_prefix = _literal_pattern_prefix(right)
+    return all(a == b for a, b in zip(left_prefix, right_prefix))
+
+
 @dataclass(frozen=True, slots=True)
 class LocalPolicy:
     """Immutable capabilities and resource ceilings supplied outside the task."""

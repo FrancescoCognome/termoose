@@ -226,6 +226,27 @@ class PipelineTests(unittest.TestCase):
 
         build.assert_not_called()
 
+    def test_poll_snapshot_digest_mismatch_blocks_before_claim(self):
+        changed_intake = {
+            "task_id": TASK_ID,
+            "task_sha256": "f" * 64,
+            "task_commit": TASK_COMMIT,
+            "status": "ready-to-claim",
+        }
+        with (
+            patch("coordination.worker.pipeline.plan_pending_tasks", return_value=[changed_intake]),
+            patch("coordination.worker.pipeline.prepare_task") as prepare,
+        ):
+            with self.assertRaisesRegex(PipelineError, "changed after one-shot poll"):
+                run_task_once(
+                    self.transport,
+                    policy=policy(),
+                    task_id=TASK_ID,
+                    expected_task_sha256=TASK_SHA,
+                    expected_task_commit=TASK_COMMIT,
+                )
+        prepare.assert_not_called()
+
 
 if __name__ == "__main__":
     unittest.main()

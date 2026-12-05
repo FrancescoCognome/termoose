@@ -1048,3 +1048,92 @@ La head \`b974802a96d11c1e2adb32f72b81252809673707\` della PR #90 è stata verif
 
 La PR #90 è ora sulla head \`a79283b38efae87f41cd44cae5e54f8581a2548c\`, base #74 \`a2531e38c48cf7a5794c486d6d9b07433f8d5681\`; resta open/draft/non-merged/mergeable e senza review submission. GitHub Actions run [#694](https://github.com/FrancescoCognome/termoose/actions/runs/46571967614) è completed/success sulla SHA esatta \`a79283b38efae87f41cd44cae5e54f8581a2548c\`: validator 219 file / 64 Python / 8 shell, router 102/102, TAB 142/142. Il test end-to-end V1-AB è passato. Questo aggiornamento è solo documentale; il successivo commit che lo registra verrà verificato separatamente. Nessun test locale/Termux, Goose, polling, publisher live o deployment.
 
+
+
+---
+
+## Refresh live GitHub — 2 dicembre 2026, 03:43 CET
+
+Questa sezione supersede le precedenti conclusioni live su SHA, stato PR e CI. Gli audit Android/Termux mantengono le date e il perimetro delle prove originali.
+
+### Catena documentale/worker #43 → #46
+
+Il repository è privato, default branch `main`; head live di `main`: `e4c8ce4d47c96c21d97e1c28a2661d9b9d58588b`.
+
+| PR | Head | Base | Compare live | CI verificata sulla head | Review |
+|---:|---|---|---:|---|---|
+| #43 | `d3c61d8436c831419bf224300277afd4e24918c9` | `main` | 26 ahead / 11 behind; diverged; mergeable=false | run #215, success | Nessuna review submission/thread |
+| #44 | `579a7e3cd1ad574e6b629759ebcf0c4d506ee56d` | #43 esatta | 19 / 0 | run #216, success | Nessuna review submission/thread |
+| #45 | `27bf9c0afaebc1245d6dfc7c985940e3075591c6` | #44 esatta | 35 / 0 | run #217, success | COMMENTED: publisher legacy non legato alla LocalPolicy/report |
+| #46 | `4039d625649e29c84085ff292daed032ca07c4a7` | #45 esatta | 59 / 0 | run #234, success | COMMENTED: scope caller-supplied e blob segreti nei commit intermedi |
+
+Run IDs: [#215](https://github.com/FrancescoCognome/termoose/actions/runs/46187220846), [#216](https://github.com/FrancescoCognome/termoose/actions/runs/46190966370), [#217](https://github.com/FrancescoCognome/termoose/actions/runs/46191305468), [#234](https://github.com/FrancescoCognome/termoose/actions/runs/46196591835). Tutte le PR restano open/draft/non-merged. I due COMMENT sono finding, non approvazioni. Le mitigazioni successive V1-O (#61) e V1-V (#67) non modificano retroattivamente #45/#46. La divergenza #43 resta bloccante; nessun merge, retarget, force-push o riscrittura della storia è stato effettuato.
+
+### Orchestratore, publisher e prototipo Goose
+
+| PR | Head esatta | Base esatta | CI |
+|---:|---|---|---|
+| #72 V1-Z | `8b937749ab278003414c1940959a7df52d7f51e2` | #71 `c71dac3dc65f57e4be0ddedb46b4a7603fc0cca2` | run #540 success |
+| #73 V1-Y | `1aaee4ea2f2e78a26b2febf21bd68f918eb01e28` | #72 `8b937749ab278003414c1940959a7df52d7f51e2` | run #548 success |
+| #74 V1-AA | `a2531e38c48cf7a5794c486d6d9b07433f8d5681` | #73 `1aaee4ea2f2e78a26b2febf21bd68f918eb01e28` | run #690 success |
+
+Le run #540, #548 e #690 sono rispettivamente [#46350842819](https://github.com/FrancescoCognome/termoose/actions/runs/46350842819), [#46355034634](https://github.com/FrancescoCognome/termoose/actions/runs/46355034634) e [#46569358115](https://github.com/FrancescoCognome/termoose/actions/runs/46569358115). Le PR sono open/draft/non-merged e senza review submission al controllo.
+
+La PR #90 V1-AB è open/draft/non-merged/mergeable, base #74 `a2531e38c48cf7a5794c486d6d9b07433f8d5681`, head `5e52836f3855afa4aae45774bd5c921a804a50f0`; run #695 ([46572103310](https://github.com/FrancescoCognome/termoose/actions/runs/46572103310)) è completed/success sulla head esatta. La suite TAB è 142/142, router 102/102 e validator 219 file / 64 Python / 8 shell. Nessuna review submission/thread. Issue [#47](https://github.com/FrancescoCognome/termoose/issues/47) resta aperta.
+
+### V1-AC — polling one-shot
+
+La branch `feature/tab-v1ac-one-shot-poll` è stata creata da #90 head `5e52836f3855afa4aae45774bd5c921a804a50f0`. La tranche implementa:
+
+- `poll-once` come comando esplicito, non un servizio;
+- scansione predefinita read-only; claim/preparazione soltanto per il task nominato da `--prepare-task-id`;
+- confronto digest e commit inbox della scansione iniziale con il secondo intake prima del claim;
+- limite di 100 task, budget 120 s e timeout Git per comando 15 s;
+- stop file assoluto esterno al checkout, controllato tra operazioni Git;
+- nessun task-code execution, shell generica, Goose, publisher, loop, timer o scheduler;
+- recovery di claim/esiti incerti esclusivamente supervisionato.
+
+**Stato codice:** implementazione sulla branch dedicata; CI sulla nuova head ancora da verificare.
+**Test locali:** non eseguiti in questo ambiente.
+**Termux/Android:** nessun controllo o cambiamento in questo passaggio.
+**Goose:** non invocato; gate `TAB_GOOSE_SECURITY_GATE.md` ancora aperto.
+**Autorizzazione/deployment:** non concessi e non eseguiti.
+
+
+
+### V1-AC CI correction — 2 dicembre 2026
+
+La prima run #697 sulla head `672252cf726a2663b5e1224aa3e7e85cdf8f8146` è fallita con 149/150 test superati. Il solo fallimento era un'aspettativa errata del test: la LocalPolicy rifiuta i check non allowlisted in fase di planning, mentre l'assenza di intersezione tra pattern include viene verificata sui path concreti durante i controlli successivi. La fixture è stata corretta per usare un check esplicitamente non allowlisted; non è stato allentato alcun controllo runtime. La nuova head e la CI successiva restano da verificare.
+
+
+### V1-AC — verifica CI finale della tranche, 2 dicembre 2026
+
+La PR [#91](https://github.com/FrancescoCognome/termoose/pull/91) è open/draft/non-merged/mergeable, stacked su #90. La head verificata è `9edfc6ddf5ee77d0cee2c7d5bbc18d604504d2a9`, base esatta `5e52836f3855afa4aae45774bd5c921a804a50f0`.
+
+- Run #697 ([46798503498](https://github.com/FrancescoCognome/termoose/actions/runs/46798503498)) sulla prima head `672252cf726a2663b5e1224aa3e7e85cdf8f8146`: failure 149/150. Il solo errore era un'aspettativa non corretta del test sulla semantica della scope policy.
+- Run #699 ([46798757164](https://github.com/FrancescoCognome/termoose/actions/runs/46798757164)) sulla head corretta `23ec3d8ed532ab4ffe3ce19ae1255e3bdbc91caa`: success; validator, router 102/102, TAB 150/150.
+- Run #701 ([46798836840](https://github.com/FrancescoCognome/termoose/actions/runs/46798836840)) sulla head esatta `9edfc6ddf5ee77d0cee2c7d5bbc18d604504d2a9`: completed/success; validator superato, router 102/102, TAB 150/150. Il job Static validation e tutti i suoi step risultano success.
+
+Il diff PR è stato controllato via patch GitHub: nessuna nuova riga aggiunta con whitespace finale. `git diff --check` locale non è stato eseguito perché non è disponibile un checkout locale in questo ambiente. I test CI sono sintetici; nessun test Termux/Android, Goose, publisher live, polling in background o deployment è stato eseguito. Questo addendum registra la verifica del codice V1-AC; ogni successivo commit documentale richiede la propria verifica CI.
+
+
+### V1-AC — refresh della head PR #91, 2 dicembre 2026
+
+La head corrente della PR #91 è `26d0eaeb2033af8e6eb2c2221ff4df79eee612d3`, base #90 `5e52836f3855afa4aae45774bd5c921a804a50f0`; PR open/draft/non-merged/mergeable. GitHub Actions run [#703](https://github.com/FrancescoCognome/termoose/actions/runs/46798986892) è completed/success sulla head esatta: validator superato (8 esempi contratto, 4 schemi), router 102/102, TAB 150/150. La head aggiunge soltanto la registrazione documentale della verifica già eseguita sul codice/test; nessuna modifica runtime o autorizzazione è intervenuta.
+
+
+### V1-AC — minimizzazione dell'output inbox, 2 dicembre 2026
+
+La head `0901d546b61539bdc31c7dfb2cf904dee40e911d` rimuove i titoli dei task remoti dall'output CLI: il polling restituisce identificativi, digest, commit e classificazione, senza riecheggiare testo libero controllato dal task. Un test dedicato verifica l'assenza del campo titolo. Run [#707](https://github.com/FrancescoCognome/termoose/actions/runs/46799363189) è completed/success sulla SHA esatta: validator, 8 esempi contratto/4 schemi, router 102/102 e TAB 150/150. Nessun'altra modifica runtime o autorizzazione.
+
+
+### V1-AC — blocco preventivo di scope senza intersezione, 2 dicembre 2026
+
+La review del primo test polling ha evidenziato che `plan_task` poteva classificare come ready-to-claim un task il cui include remoto aveva un prefisso letterale incompatibile con tutti gli include locali (esempio `src/**` contro `docs/**`). Questo avrebbe consentito un claim seguito da controlli statici destinati a fallire. La policy ora usa un controllo conservativo dei prefissi: rifiuta soltanto quando i prefissi letterali dimostrano che l'intersezione è impossibile; i pattern con wildcard restano ammessi per la verifica sui path concreti. Il test polling usa nuovamente il caso `src/**` e verifica che il claim non venga tentato. Questa modifica restringe l'ammissibilità e non amplia i privilegi remoti.
+
+
+### V1-AC — CI dopo il blocco preventivo di scope disgiunta, 2 dicembre 2026
+
+La head `65f227d53b0534b400e85b9c1f59cf22b33df7a3` aggiunge il rifiuto in planning dei task i cui prefissi letterali di scope non possono intersecare alcun include della LocalPolicy. Il controllo è conservativo: i pattern con wildcard non dimostrabilmente disgiunti restano soggetti ai controlli sui path concreti. Il test polling verifica che `src/**` contro `docs/**` venga bloccato prima del claim; il test orchestrator verifica la stessa regola nel planner.
+
+Run [#711](https://github.com/FrancescoCognome/termoose/actions/runs/46799675310) è completed/success sulla SHA esatta: validator superato (8 esempi contratto, 4 schemi), router 102/102 e TAB 151/151. Nessun task remoto è stato eseguito; nessun claim reale è stato creato.
