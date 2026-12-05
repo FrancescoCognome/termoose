@@ -272,7 +272,7 @@ L'entrypoint dedicato è `python -m coordination.worker.goose_metadata_preflight
 
 **Separazione dei gate:** `require_goose_execution_gate()` resta invariato e `GOOSE_EXECUTION_GATE_PASSED = False`. `preflight_goose()`, `execute_goose()` e il percorso task TAB continuano a richiedere il gate di esecuzione. Il metadata preflight non modifica né abilita quel gate e non costituisce una prova di sandbox o di sicurezza runtime.
 
-Questa aggiunta al codice non equivale a esecuzione già avvenuta. I due probe non sono stati lanciati durante lo sviluppo o la CI; l'eventuale invocazione locale resta limitata all'autorizzazione esplicita già fornita dall'utente per questi due metadati.
+Questa aggiunta al codice non equivale a esecuzione già avvenuta. I due probe non sono stati lanciati durante lo sviluppo o la CI. Non eseguire alcun probe finché il gate non è superato e il supervisore non ha confermato separatamente l'autorizzazione applicabile a quel preciso probe.
 
 ## Chiarimento vincolante — metadata-only non significa non-invocazione (5 dicembre 2026)
 
