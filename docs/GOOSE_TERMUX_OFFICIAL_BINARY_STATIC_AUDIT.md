@@ -116,3 +116,54 @@ L'ispezione non dimostra:
 - isolamento di processi o accesso limitato alle risorse dell'UID Android.
 
 Nessun comando ha eseguito il binario. Non sono stati letti file di configurazione Goose, credenziali o segreti. Il gate TAB resta chiuso: `GOOSE_EXECUTION_GATE_PASSED = False`.
+
+
+
+## Quarta ispezione read-only: stringhe mirate e simboli di rete
+
+**Data dell'osservazione: 5 dicembre 2026.** L'utente ha eseguito una ricerca di stringhe e simboli sul medesimo eseguibile in staging. Goose non è stato avviato.
+
+### Come interpretare i conteggi delle stringhe
+
+Il comando ha riportato questi conteggi per le espressioni regolari usate:
+
+| Categoria del filtro | Corrispondenze |
+|---|---:|
+| JavaScript / V8 / WASM | 523 |
+| Sandbox / sicurezza | 327 |
+| Android / libc / musl | 95 |
+| Processi / syscall | 38 |
+| TLS / crittografia | 2.431 |
+| Rete / protocolli | 1.994 |
+
+I conteggi sono **conteggi di corrispondenze testuali, non conteggi di librerie, simboli o funzionalità**. I campioni forniti mostrano che diversi filtri sono troppo permissivi o intercettano dati non interpretabili:
+
+- Il filtro JavaScript/V8/WASM restituisce anche sequenze apparentemente binarie o frammenti senza un identificatore riconoscibile. Il numero 523 non prova la presenza di V8, Deno, QuickJS, Wasmtime o di un runtime WASM.
+- Il filtro Android/libc/musl restituisce campioni come sequenze di caratteri non interpretabili contenenti sottostringhe simili a `NDK`; non identifica una dipendenza Android/Bionic né una build specifica per Android.
+- Il filtro sandbox/sicurezza intercetta in larga parte nomi di campi, tipi e strutture dello schema MCP (per esempio `inputSchema`, `ToolAnnotations`, `RootsCapabilities` e `ElicitRequestParams`). Queste corrispondenze descrivono il protocollo e non dimostrano sandboxing, seccomp, Landlock o isolamento del processo.
+- I conteggi TLS e rete sono compatibili con le numerose stringhe di librerie e protocolli presenti, ma non quantificano componenti distinti né provano che siano operativi sul dispositivo.
+
+Di conseguenza i conteggi sono conservati come output del comando, ma non vengono usati come prova positiva o negativa della presenza di quei runtime o meccanismi.
+
+### Evidenze più specifiche nei simboli e nelle stringhe
+
+Tra i campioni leggibili sono presenti:
+
+- Riferimenti a `axum_server`, `TcpListener`, `TcpStream` e `rustls`, coerenti con codice per server HTTP/TLS e listener TCP.
+- Tipi e funzioni del trasporto MCP su socket Unix, inclusi `UnixSocketHttpClient`, `connect_over_unix_socket` e `streamable_http_client`.
+- Stringhe riferite a HTTP/2, `text/event-stream`, `Mcp-Session-Id` e `Last-Event-Id`, coerenti con componenti di comunicazione HTTP e streaming.
+- Riferimenti a OAuth e a flussi/provider remoti, già coerenti con i componenti identificati nella terza ispezione.
+
+I nomi dei simboli sono riferimenti a codice Rust incorporato e monomorfizzato. Non costituiscono da soli prova che i listener vengano avviati in ogni modalità, che le connessioni siano raggiungibili dall'esterno o che i trasporti funzionino correttamente in Termux. Le righe di simboli mostrate non forniscono inoltre una mappatura completa delle syscall o delle API native effettivamente invocate.
+
+### Conclusioni aggiornate e limiti
+
+L'ispezione rafforza l'evidenza statica della presenza di componenti per comunicazione HTTP/TLS, TCP e trasporto MCP su socket Unix. Non risolve invece le domande su V8/code-mode/WASM, sandboxing, compatibilità Android/Bionic o disponibilità delle syscall.
+
+Restano quindi non dimostrati:
+- la compatibilità runtime del binario Linux musl con Android/Bionic sul dispositivo;
+- il funzionamento effettivo di listener TCP, TLS, OAuth e socket Unix in Termux;
+- la presenza o assenza definitiva di un runtime JavaScript/WASM e delle modalità code-mode;
+- l'esistenza di un confine di isolamento per processi, filesystem, rete o risorse dell'UID Android.
+
+Nessun comando ha eseguito Goose. Non sono stati letti file di configurazione, credenziali o segreti. Il gate TAB resta chiuso: `GOOSE_EXECUTION_GATE_PASSED = False`.
