@@ -72,6 +72,8 @@ Il reader bounded dell'albero inbox avvia Git in una nuova sessione e, in caso d
 
 La PR #111 aggiunge un entrypoint per il solo binario ufficiale v1.60.2 hash-pinned in staging:
 
-    python -m coordination.worker.goose_metadata_preflight --goose-bin /absolute/path/to/goose L'entrypoint ammette esclusivamente --version e run --help, usa il profilo temporaneo con platform extensions disabilitate e non apre Git, LocalPolicy, task o provider.
+    python -m coordination.worker.goose_metadata_preflight --goose-bin /absolute/path/to/goose
+
+L'entrypoint ammette esclusivamente --version e run --help, usa il profilo temporaneo con platform extensions disabilitate e non apre Git, LocalPolicy, task o provider.
 
 **Non equivale a "nessuna invocazione":** il binario Goose viene comunque avviato. Non eseguire il preflight finché docs/TAB_GOOSE_SECURITY_GATE.md non è superato e il supervisore non ha concesso l'autorizzazione separata. Il codice resta distinto dall'executor task e non modifica GOOSE_EXECUTION_GATE_PASSED = False. CI PR #111: push #1012 e pull_request #1013 success sulla head ddbd9ff0249b330544cc1513dc8a79a06184fbf3; nessun probe Goose eseguito.
