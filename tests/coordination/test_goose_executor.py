@@ -291,7 +291,7 @@ class GooseExecutorTests(unittest.TestCase):
                 patch("coordination.worker.goose_executor.GOOSE_EXECUTION_GATE_PASSED", True),
                 patch.dict(os.environ, {"HOME": str(home), "PREFIX": str(Path(temporary) / "prefix")}),
                 patch("coordination.worker.goose_executor._probe",
-                      side_effect=["goose 1.6.0", "run -i --no-session --max-turns"]),
+                      side_effect=["goose 1.60.2", "run -i --no-session --max-turns"]),
             ):
                 result = preflight_goose(
                     goose_bin=binary,
@@ -300,7 +300,33 @@ class GooseExecutorTests(unittest.TestCase):
                     supervisor_authorized=True,
                     acknowledge_unconfined_risk=True,
                 )
-            self.assertEqual(result[3], "goose 1.6.0")
+            self.assertEqual(result[3], "goose 1.60.2")
+
+    def test_preflight_rejects_unverified_goose_version_before_help_probe(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            home = root / "home"
+            prefix = root / "prefix"
+            binary = prefix / "bin" / "goose"
+            home.mkdir(mode=0o700)
+            binary.parent.mkdir(parents=True)
+            binary.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+            binary.chmod(0o700)
+            with (
+                patch("coordination.worker.goose_executor.GOOSE_EXECUTION_GATE_PASSED", True),
+                patch.dict(os.environ, {"HOME": str(home), "PREFIX": str(prefix)}),
+                patch("coordination.worker.goose_executor.android_user_id", return_value=0),
+                patch("coordination.worker.goose_executor._probe", return_value="goose 1.6.0") as probe,
+            ):
+                with self.assertRaisesRegex(GooseExecutionError, "verified only for the official Goose v1.60.2"):
+                    preflight_goose(
+                        goose_bin=binary,
+                        expected_android_user_id=0,
+                        uid=10123,
+                        supervisor_authorized=True,
+                        acknowledge_unconfined_risk=True,
+                    )
+            probe.assert_called_once()
 
     def test_preflight_rejects_binary_outside_configured_termux_prefix(self):
         with tempfile.TemporaryDirectory() as temporary:
