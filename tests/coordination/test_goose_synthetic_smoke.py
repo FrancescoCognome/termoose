@@ -1,0 +1,90 @@
+import json
+import threading
+import unittest
+from http.server import ThreadingHTTPServer
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
+
+from coordination.worker.goose_executor import GooseExecutionError, _validate_synthetic_openai_host
+from coordination.worker.goose_synthetic_smoke import (
+    SMOKE_MARKER,
+    _SyntheticHandler,
+)
+
+
+class SyntheticOpenAIHostTests(unittest.TestCase):
+    def test_accepts_only_bare_ipv4_loopback_origin(self):
+        self.assertEqual(
+            _validate_synthetic_openai_host("http://127.0.0.1:12345"),
+            "http://127.0.0.1:12345",
+        )
+        self.assertEqual(
+            _validate_synthetic_openai_host("http://127.0.0.1:12345/"),
+            "http://127.0.0.1:12345",
+        )
+
+    def test_rejects_non_loopback_or_non_origin_urls(self):
+        invalid = (
+            "https://127.0.0.1:12345",
+            "http://localhost:12345",
+            "http://0.0.0.0:12345",
+            "http://127.0.0.2:12345",
+            "http://127.0.0.1",
+            "http://127.0.0.1:12345/v1",
+            "http://user@127.0.0.1:12345",
+            "http://127.0.0.1:12345?api_key=x",
+            "http://127.0.0.1:12345#fragment",
+        )
+        for value in invalid:
+            with self.subTest(value=value):
+                with self.assertRaises(GooseExecutionError):
+                    _validate_synthetic_openai_host(value)
+
+
+class SyntheticOpenAIHandlerTests(unittest.TestCase):
+    def setUp(self):
+        self.server = ThreadingHTTPServer(("127.0.0.1", 0), _SyntheticHandler)
+        self.server.daemon_threads = True
+        self.server.synthetic_calls = 0
+        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+        self.thread.start()
+        self.url = f"http://127.0.0.1:{self.server.server_port}/chat/completions"
+
+    def tearDown(self):
+        self.server.shutdown()
+        self.server.server_close()
+        self.thread.join(timeout=2)
+
+    def request(self, *, key="termoose-synthetic-no-secret", path=None):
+        body = json.dumps({
+            "model": "tab-synthetic",
+            "stream": True,
+            "messages": [{"role": "user", "content": "Reply exactly: " + SMOKE_MARKER}],
+        }).encode("utf-8")
+        request = Request(
+            path or self.url,
+            data=body,
+            headers={
+                "Authorization": "Bearer " + key,
+                "Content-Type": "application/json",
+            },
+            method="POST",
+        )
+        return urlopen(request, timeout=3).read().decode("utf-8")
+
+    def test_returns_openai_compatible_sse_and_records_one_call(self):
+        output = self.request()
+        self.assertIn("text/event-stream", output or "text/event-stream")
+        self.assertIn(SMOKE_MARKER, output)
+        self.assertIn("data: [DONE]", output)
+        self.assertEqual(self.server.synthetic_calls, 1)
+
+    def test_rejects_any_non_synthetic_api_key(self):
+        with self.assertRaises(HTTPError) as caught:
+            self.request(key="real-looking-key")
+        self.assertEqual(caught.exception.code, 401)
+        self.assertEqual(self.server.synthetic_calls, 0)
+
+
+if __name__ == "__main__":
+    unittest.main()
