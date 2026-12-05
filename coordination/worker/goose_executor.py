@@ -7,6 +7,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import selectors
 import signal
 import stat
@@ -506,7 +507,12 @@ def preflight_goose(
     version_lines = version_output.strip().splitlines()
     if not version_lines:
         raise GooseExecutionError("Goose CLI did not report a version")
-    return home, prefix, binary, version_lines[0][:120], help_output
+    version = version_lines[0][:120]
+    if re.match(r"^goose\\s+1\\.60\\.2(?:\\s|$)", version) is None:
+        raise GooseExecutionError(
+            "isolated Goose profile is verified only for the official Goose v1.60.2 CLI"
+        )
+    return home, prefix, binary, version, help_output
 
 
 def execute_goose(
