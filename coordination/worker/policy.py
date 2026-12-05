@@ -1,0 +1,88 @@
+"""Independent local policy primitives for TAB planning.
+
+Policy objects are supplied by the trusted local caller. They are never
+constructed from task fields or loaded from the task repository.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+import fnmatch
+import re
+
+
+_POLICY_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
+
+
+def _validate_patterns(name: str, patterns: tuple[str, ...], *, required: bool) -> None:
+    if not isinstance(patterns, tuple) or (required and not patterns):
+        raise ValueError(f"{name} must be a non-empty tuple" if required else f"{name} must be a tuple")
+    if len(patterns) > 100:
+        raise ValueError(f"{name} has too many patterns")
+    for pattern in patterns:
+        if (
+            not isinstance(pattern, str) or not pattern or len(pattern) > 240
+            or pattern.startswith(("/", "-", chr(92))) or chr(92) in pattern
+            or any(ord(char) < 32 or ord(char) == 127 for char in pattern)
+            or any(part in {"", ".", ".."} for part in pattern.split("/"))
+        ):
+            raise ValueError(f"{name} contains an unsafe repository-relative pattern")
+
+
+@dataclass(frozen=True, slots=True)
+class LocalPolicy:
+    """Immutable capabilities and resource ceilings supplied outside the task."""
+
+    policy_id: str
+    allowed_checks: tuple[str, ...]
+    allowed_include: tuple[str, ...]
+    required_checks: tuple[str, ...]
+    denied_paths: tuple[str, ...] = ()
+    max_changed_files: int = 50
+    max_runtime_seconds: int = 300
+    max_output_bytes: int = 1_048_576
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.policy_id, str) or not _POLICY_ID_RE.fullmatch(self.policy_id):
+            raise ValueError("invalid local policy_id")
+        if not isinstance(self.allowed_checks, tuple) or len(self.allowed_checks) > 30:
+            raise ValueError("allowed_checks must be a tuple of at most 30 entries")
+        for check in self.allowed_checks:
+            if not isinstance(check, str) or not re.fullmatch(r"[a-z][a-z0-9_-]{0,63}", check):
+                raise ValueError("invalid local check identifier")
+        if len(set(self.allowed_checks)) != len(self.allowed_checks):
+            raise ValueError("duplicate local check identifier")
+        if not isinstance(self.required_checks, tuple) or not self.required_checks:
+            raise ValueError("required_checks must be a non-empty tuple")
+        if any(check not in self.allowed_checks for check in self.required_checks):
+            raise ValueError("required_checks must be a subset of allowed_checks")
+        if len(set(self.required_checks)) != len(self.required_checks):
+            raise ValueError("duplicate required check identifier")
+        _validate_patterns("allowed_include", self.allowed_include, required=True)
+        _validate_patterns("denied_paths", self.denied_paths, required=False)
+        if type(self.max_changed_files) is not int or not 1 <= self.max_changed_files <= 500:
+            raise ValueError("max_changed_files must be an integer in 1..500")
+        if type(self.max_runtime_seconds) is not int or not 1 <= self.max_runtime_seconds <= 3600:
+            raise ValueError("max_runtime_seconds must be an integer in 1..3600")
+        if type(self.max_output_bytes) is not int or not 1024 <= self.max_output_bytes <= 10_485_760:
+            raise ValueError("max_output_bytes must be an integer in 1024..10485760")
+
+
+def path_is_allowed(path: str, *, policy: LocalPolicy, task_include: tuple[str, ...],
+                    task_exclude: tuple[str, ...]) -> bool:
+    """A path must satisfy BOTH include sets; either exclusion denies it."""
+    if (
+        not isinstance(path, str) or not path or path.startswith("/")
+        or chr(92) in path or any(ord(char) < 32 or ord(char) == 127 for char in path)
+    ):
+        return False
+    if any(part in {"", ".", ".."} for part in path.split("/")):
+        return False
+    if not any(fnmatch.fnmatchcase(path, pattern) for pattern in policy.allowed_include):
+        return False
+    if not any(fnmatch.fnmatchcase(path, pattern) for pattern in task_include):
+        return False
+    if any(fnmatch.fnmatchcase(path, pattern) for pattern in policy.denied_paths):
+        return False
+    if any(fnmatch.fnmatchcase(path, pattern) for pattern in task_exclude):
+        return False
+    return True

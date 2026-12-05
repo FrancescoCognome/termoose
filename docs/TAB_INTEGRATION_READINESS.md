@@ -288,3 +288,86 @@ Aperta [issue #47 — Complete the supervised Git-only orchestrator before Goose
 ### Stato attività programmata
 
 Le istruzioni dell'attività “Controllo Termoose” sono state aggiornate per proseguire con implementazioni incrementali nel repository, test e PR draft, non soltanto controlli di stato. La configurazione restituita indica tuttavia l'attività disabilitata/pausata; non va considerata un'esecuzione notturna attiva finché non viene riabilitata dal supervisore.
+
+
+---
+
+## Addendum — V1-E prima tranche: policy locale e planning (29 novembre 2026)
+
+La branch `feature/tab-v1e-local-policy` introduce una prima base dell'orchestratore Git-only:
+
+- `coordination/worker/policy.py`: LocalPolicy immutabile, costruita dal chiamante locale fidato; allowlist dei controlli, include/exclude e limiti di risorse.
+- `coordination/worker/orchestrator.py`: piano deterministico associato a task SHA-256 e policy ID; rifiuta check fuori allowlist e mantiene distinti i due insiemi include.
+- Un path concreto deve soddisfare contemporaneamente include locale e include task; qualsiasi esclusione locale/remota prevale.
+- `tests/coordination/test_orchestrator.py`: test per espansione scope, allowlist, hash, limiti file, esclusioni e mismatch tra piano/policy.
+- Documentazione worker, indice e manifest aggiornati.
+
+**Limite esplicito:** è soltanto planning. Non integra fetch Git, claim, workspace, runner, timeout/output enforcement runtime, secret scanner, report, pubblicazione o polling. Non invoca Goose. Il loader locale è ora implementato in policy_store.py: richiede un percorso assoluto fuori dal checkout, file regolare non symlink, ownership UID corrente, assenza di write per gruppo/altri, O_NOFOLLOW, limite 16 KiB e JSON rigoroso. Intake V1-C e piano policy sono ora collegati nel lifecycle one-shot: plan legge e classifica l'inbox senza claim; claim richiede un task ID esplicito, ripete il fetch, verifica lo stesso SHA-256, crea il ref remoto esclusivo e registra uno stato locale minimale sotto .git/tab-state. Non è integrato alcun runner, workspace o report end-to-end.
+
+La branch deriva dalla head PR #46 `4039d625649e29c84085ff292daed032ca07c4a7`; la PR stacked V1-E deve avere come base `docs/goose-termux-executor-architecture`. Test e CI vanno dichiarati solo dopo l'esito sulla head esatta della PR. Nessun merge, push a main, deployment o modifica Termux.
+
+
+### Verifica CI V1-E — codice e test
+
+La head di codice `e15e66c90db4e021eb73be281363662f1e706ea6` ha superato:
+- GitHub Actions run #249 (push) e #250 (pull_request), entrambe success.
+- Repository validator: 181 file tracciati, 42 file Python, 8 shell; 8 esempi contratto e 4 schemi.
+- Test router: 102/102.
+- Test coordinamento TAB: 42/42, inclusi i nuovi test V1-E.
+
+La suite verifica la policy locale immutabile, la congiunzione degli scope, il binding del piano a task/hash/policy e i limiti. Questi risultati non attestano un orchestratore end-to-end né test Termux/Goose.
+
+L'aggiornamento documentale che ha prodotto la head 0caf28b63a889dfc79a20931030bd79c49160b5c è stato validato dalla run #251 (push), anch'essa success: 181 file tracciati, 42 Python, 8 shell, 8 esempi/4 schemi, 102 test router e 42 test TAB. La run #251 è riferita esattamente a quella head.
+
+
+### Addendum — V1-E intake one-shot e claim supervisionato (29 novembre 2026)
+
+La branch V1-E collega ora le primitive precedenti in un lifecycle esplicito, senza esecuzione:
+
+- `plan_pending_tasks` esegue un fetch singolo, applica LocalPolicy e classifica i task come `ready-to-claim` o `blocked`; non crea claim.
+- `claim_task` richiede un task ID esplicito, riapplica la policy e invoca il claim Git soltanto dopo esito positivo.
+- Il claim rifà il fetch e verifica `expected_task_sha256`: una modifica del task tra planning e claim blocca l'acquisizione.
+- Lo stato minimale viene scritto sotto `.git/tab-state`; checkout con .git non reale, metadata non posseduti dall'utente, directory non privata o stato preesistente vengono rifiutati.
+- Un claim remoto incerto o una persistenza locale fallita richiedono ispezione manuale; nessun retry/takeover automatico.
+- La CLI `coordination.worker.orchestrator_cli` espone soltanto `plan` e `claim TASK_ID`. Nessun runner, polling, Goose o pubblicazione orchestrata.
+
+Verifica sulla head codice `969c9c894d4a9689acf6c0200fc539d20870dd87`:
+- GitHub Actions run #296 (push): success.
+- Repository validator: 186 file tracciati, 47 Python, 8 shell; 8 esempi contratto e 4 schemi.
+- Router regression: 102/102.
+- TAB coordination: 60/60.
+
+La presente appendice aggiorna soltanto lo stato documentale; la nuova head richiede una nuova run CI prima di considerare aggiornata la readiness.
+
+
+### Nota V1-E — controlli baseline obbligatori (29 novembre 2026)
+
+La LocalPolicy richiede ora uno o più `required_checks`, che devono essere inclusi nell'allowlist locale. Il piano li aggiunge sempre ai controlli richiesti dal task: il task non può sopprimere i controlli baseline omettendoli da `requested_checks`.
+
+Verifica sulla head `8d9665aba9b1417cfe6b09b8519db68dba7b98df`:
+- GitHub Actions run #312 (push) e #313 (pull_request): success.
+- Repository validator: 186 file tracciati, 47 Python, 8 shell; 8 esempi/4 schemi.
+- Router regression: 102/102.
+- TAB coordination: 62/62.
+
+Questa nota è documentale; la head aggiornata deve superare una nuova run CI.
+
+## Refresh live sincronizzazione TAB — 5 dicembre 2026
+
+Questa verifica supersede la tabella del 4 dicembre per la catena iniziale e registra il primo successore riallineato.
+
+| PR | Head verificata | Base verificata | Compare | CI sulla head indicata |
+|---|---|---|---:|---|
+| #43 | `24c509c0e191836d68222278430c38309555f8ae` | main `e4c8ce4d47c96c21d97e1c28a2661d9b9d58588b` | 27 / 0 | #1017 push + #1018 pull_request success |
+| #44 | `2fd60ce651fb18a9993b04d8aee043c334853cb8` | #43 `24c509c0e191836d68222278430c38309555f8ae` | 20 / 0 | #1019 pull_request success |
+| #45 | `3aa559f773855de6b66ba4d8eb99989e1da1bfe2` | #44 `2fd60ce651fb18a9993b04d8aee043c334853cb8` | 36 / 0 | #1020 pull_request success |
+| #46 | `26ef3dea3410fdb2c3397f523b0ae70e65202659` | #45 `3aa559f773855de6b66ba4d8eb99989e1da1bfe2` | 60 / 0 | #1021 pull_request success |
+| #48 | sync merge commit `27c6c076fd8d71b0bac6e0add651e9e7e3a7d202` | #46 `26ef3dea3410fdb2c3397f523b0ae70e65202659` | 64 / 0 | #1024 push + #1025 pull_request success |
+
+Le PR #43–#46 restano open/draft/non-merged/mergeable. #45 e #46 mantengono le review COMMENTED già documentate; nessuna review è stata approvata. PR #48 è open/draft/non-merged/mergeable e non ha review submission. Tutti i riallineamenti sono merge commit con vecchia head come primo parent e base aggiornata come secondo parent; nessun force-push, retarget, merge PR o aggiornamento di main.
+
+### Prossimo blocco downstream
+
+PR #49 (head `ce0e88604871ff2e320fcadd9d45a2fc16ab9ac2`) è ora **diverged: 21 ahead / 16 behind** rispetto alla nuova head di #48. PR #50 è 9 ahead / 0 behind rispetto alla head corrente di #49, ma eredita la stack da riallineare. Il prossimo intervento è quindi sincronizzare #49 con #48, verificare sovrapposizioni e CI, poi proseguire in ordine. Non considerare ancora consolidate le PR #49–#111.
+
+Questa verifica è repository-side. Nessuna invocazione Goose, task remoto, modifica Termux/Android o deployment; il gate Goose resta aperto.

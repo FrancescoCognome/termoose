@@ -151,15 +151,25 @@ class GitTransport:
             tasks.append(RemoteTask(task, hashlib.sha256(encoded).hexdigest(), commit, path))
         return sorted(tasks, key=lambda item: item.task["task_id"])
 
-    def claim(self, task_id: str, task_ref: str = "main", state_dir: str | Path | None = None) -> str:
+    def claim(
+        self, task_id: str, task_ref: str = "main", state_dir: str | Path | None = None,
+        expected_task_sha256: str | None = None,
+    ) -> str:
         if not TASK_RE.fullmatch(task_id):
             raise GitAdapterError("invalid task ID")
+        if expected_task_sha256 is not None and (
+            not isinstance(expected_task_sha256, str)
+            or not re.fullmatch(r"[0-9a-f]{64}", expected_task_sha256)
+        ):
+            raise GitAdapterError("expected task digest must be a full lowercase SHA-256")
         lock_path = Path(state_dir or self.repo / ".git") / "tab-worker.lock"
         with WorkerLock(lock_path, f"claim:{task_id}"):
             matches = [item for item in self.fetch_tasks(task_ref) if item.task["task_id"] == task_id]
             if len(matches) != 1:
                 raise GitAdapterError("task not found uniquely in pending inbox")
             task = matches[0]
+            if expected_task_sha256 is not None and task.sha256 != expected_task_sha256:
+                raise GitAdapterError("task changed after policy planning; no claim was created")
             tree = self._git("rev-parse", f"{task.commit}^{{tree}}").stdout.strip()
             import secrets
             claim = {

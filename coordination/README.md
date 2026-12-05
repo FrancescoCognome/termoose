@@ -3,7 +3,7 @@
 TAB coordina incarichi asincroni tra ChatGPT e Goose usando il repository Git come coda persistente, registro degli stati e canale di report.
 
 **Configurazione adottata:** autonomia `supervised`; pubblicazione tramite branch e Pull Request.  
-**Stato:** V1-A documentale, V1-B core offline e V1-C Git adapter implementati in branch di revisione; nessuna integrazione Goose né deployment Termux.
+**Stato:** V1-A/B/C in revisione; V1-E ha una prima tranche di policy locale e planning. Nessuna integrazione Goose né deployment Termux.
 
 ## Documenti
 
@@ -36,6 +36,13 @@ V1-B e V1-C sono codice revisionabile, non un servizio operativo. Non sono state
 - CLI di sola validazione: `python -m coordination.worker.cli validate coordination/templates/task-template.json`.
 - Test offline: `python -m unittest discover -s tests/coordination -p 'test_*.py' -v`.
 - Nessuna invocazione Goose: resta rinviata a V1-D.
+
+## Worker V1-E (policy e planning)
+
+- [Fondazione orchestratore V1-E](worker/ORCHESTRATOR_V1E.md) — policy locale immutabile, loader protetto fuori dal checkout, piano deterministico e scope AND tra policy locale e task remoto.
+- API: LocalPolicy, load_local_policy, plan_task, plan_pending_tasks, claim_task, validate_changed_paths.
+- CLI one-shot: coordination.worker.orchestrator_cli ... plan oppure claim TASK_ID; nessun runner, polling, Goose o pubblicazione orchestrata.
+- Test: inclusi nella suite tests/coordination.
 
 ## Worker V1-C (Git)
 

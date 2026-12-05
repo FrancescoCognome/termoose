@@ -1,24 +1,24 @@
-# TAB V1-B — worker core offline
+# TAB worker — V1-B core, V1-C Git adapter e V1-E planning
 
-**Stato:** implementazione locale/offline per test e revisione; non è un worker operativo e non va installata su Termux.
+**Stato:** V1-B e V1-C sono componenti revisionabili; V1-E aggiunge una prima API di pianificazione con policy locale indipendente. Non è ancora un worker operativo e non va installato su Termux.
 
-## Perimetro
+## Componenti
 
-Questa tranche implementa soltanto parsing JSON UTF-8 con rifiuto di chiavi duplicate e limite 64 KiB, validazione fail-closed del contratto task v1 e dei path relativi, state machine esplicita, lock locale esclusivo senza recupero automatico dei lock esistenti, persistenza atomica di stato locale non segreto e CLI di sola validazione.
+- V1-B: parsing JSON UTF-8 bounded, rifiuto chiavi duplicate, validazione task v1, state machine, lock esclusivo e stato atomico.
+- V1-C: trasporto Git esplicito, fetch inbox, claim remoto esclusivo e pubblicazione branch/PR draft tramite CLI separata.
+- V1-E (prima tranche): LocalPolicy immutabile, loader protetto da file esterno al checkout, planning one-shot, claim esplicito legato al digest del task e stato locale sotto .git/tab-state. Vedi ORCHESTRATOR_V1E.md.
 
-Non contiene Git adapter, polling, rete, invocazione Goose, shell runner, deployment o accesso a Termux. FakeGoose esiste soltanto come test double nelle fixture e non è collegato alla CLI.
+La policy è fornita dal chiamante locale fidato, non dal task né dal repository remoto. Il task può restringere allowlist e scope, mai ampliarli; i required_checks definiti dalla policy locale restano obbligatori anche se il task non li richiede.
 
-## Esecuzione
+## Verifiche
 
 Dalla root del repository:
 
     python -m coordination.worker.cli validate coordination/templates/task-template.json
     python -m unittest discover -s tests/coordination -p 'test_*.py' -v
 
-La CLI dichiara esplicitamente execution=not-performed, network=not-used e goose=not-invoked. La suite viene eseguita anche dal workflow GitHub Actions di validazione. Un lock già presente blocca l'acquisizione; non tentare di cancellarlo automaticamente.
+La CLI V1-B dichiara execution=not-performed, network=not-used e goose=not-invoked. I test Git usano repository bare sintetici. La CI esegue l'intera suite di coordinamento.
 
-La suite CI usa lo stesso comando di test e valida anche la base documentale V1-A prima dei test del worker.
+## Limiti
 
-## Gate successivi
-
-Git adapter (V1-C), Goose adapter (V1-D) e qualsiasi deployment (V1-E) restano fasi separate con review e autorizzazione esplicita.
+V1-E integra intake Git one-shot e claim esplicito dopo policy validation; non integra workspace, runner, report completo o pubblicazione orchestrata. Non esegue comandi, non avvia polling e non invoca Goose. Il claim viene verificato sul task digest per evitare race tra planning e acquisizione. Il gate Goose e l'eventuale deployment Termux restano indipendenti e bloccati.
