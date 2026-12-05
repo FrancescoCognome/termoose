@@ -24,6 +24,15 @@ from .policy import LocalPolicy
 # documented security gate is evidenced as passed.
 GOOSE_EXECUTION_GATE_PASSED = False
 
+# SHA-256 of the official Goose v1.60.2 aarch64-unknown-linux-musl executable
+# already verified in the user's private staging directory. Never install or
+# replace the package-managed $PREFIX/bin/goose as part of this adapter.
+OFFICIAL_GOOSE_V1602_BINARY_SHA256 = "2b55d8166292bdb5ffa2f389f9e6e2fc4d9fde903892ade060088906aad71761"
+OFFICIAL_GOOSE_V1602_STAGING_RELATIVE = Path(
+    "goose-official-staging-v1.60.2-retry"
+) / "payload"
+MAX_STAGED_GOOSE_BINARY_BYTES = 200 * 1024 * 1024
+
 
 class GooseExecutionError(RuntimeError):
     """Goose could not be invoked or did not finish within local limits."""
@@ -117,6 +126,16 @@ _DISABLED_PLATFORM_EXTENSIONS = (
     "todo",
     "tom",
 )
+
+
+
+def _sha256_file(path: Path) -> str:
+    """Hash a bounded local executable without loading it into memory."""
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        while chunk := stream.read(1024 * 1024):
+            digest.update(chunk)
+    return digest.hexdigest()
 
 
 def _system_goose_config_path() -> Path:
@@ -255,14 +274,42 @@ def _validate_home_and_binary(goose_bin: str | Path) -> tuple[Path, Path, Path]:
         if not binary_input.is_absolute():
             raise GooseExecutionError("Goose executable path must be absolute")
         binary_candidate = Path(os.path.abspath(binary_input))
-        if binary_candidate.parent.resolve(strict=True) != bin_dir:
-            raise GooseExecutionError("Goose executable must be located in the configured Termux PREFIX/bin")
-        binary = bin_dir / binary_candidate.name
+        candidate_parent = binary_candidate.parent.resolve(strict=True)
+        staged_root = home / OFFICIAL_GOOSE_V1602_STAGING_RELATIVE
+        staged_binary = staged_root / "goose"
+        staged_mode = candidate_parent == staged_root.resolve(strict=True)
+        prefix_mode = candidate_parent == bin_dir
+        if not prefix_mode and not staged_mode:
+            raise GooseExecutionError(
+                "Goose executable must be in PREFIX/bin or the hash-pinned v1.60.2 staging directory"
+            )
+        if staged_mode:
+            for directory in (
+                home / "goose-official-staging-v1.60.2-retry",
+                staged_root,
+            ):
+                directory_info = directory.lstat()
+                if (not stat.S_ISDIR(directory_info.st_mode) or stat.S_ISLNK(directory_info.st_mode)
+                        or directory_info.st_uid != os.getuid()
+                        or directory_info.st_mode & (stat.S_IWGRP | stat.S_IWOTH)):
+                    raise GooseExecutionError(
+                        "official Goose staging directories must be real, user-owned and not writable by others"
+                    )
+            if binary_candidate.name != "goose" or binary_candidate != staged_binary:
+                raise GooseExecutionError("only the exact staged Goose v1.60.2 executable is allowed")
+            binary = staged_binary
+        else:
+            binary = bin_dir / binary_candidate.name
         binary_info = binary.lstat()
         if (stat.S_ISLNK(binary_info.st_mode) or not stat.S_ISREG(binary_info.st_mode)
                 or binary_info.st_uid != os.getuid() or not os.access(binary, os.X_OK)
                 or binary_info.st_mode & (stat.S_IWGRP | stat.S_IWOTH)):
             raise GooseExecutionError("Goose executable must be a regular, user-owned, non-writable-by-others file")
+        if staged_mode:
+            if binary_info.st_size > MAX_STAGED_GOOSE_BINARY_BYTES:
+                raise GooseExecutionError("staged Goose executable exceeds the 200 MiB verification limit")
+            if _sha256_file(binary) != OFFICIAL_GOOSE_V1602_BINARY_SHA256:
+                raise GooseExecutionError("staged Goose executable SHA-256 does not match official v1.60.2")
     except GooseExecutionError:
         raise
     except (KeyError, OSError, RuntimeError) as exc:
