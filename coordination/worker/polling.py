@@ -1,9 +1,10 @@
 """Supervised one-shot inbox polling; no scheduler or task-code execution."""
 from __future__ import annotations
 
+import time
 from typing import Any
 
-from .git_adapter import GitTransport
+from .git_adapter import GitAdapterError, GitTransport
 from .orchestrator import PlanningError, plan_task
 from .pipeline import run_task_once
 from .policy import LocalPolicy
@@ -93,3 +94,84 @@ def poll_tasks_once(
     result["claim"] = "created" if pipeline.get("prepared") is not None else "not-created"
     result["publication"] = pipeline.get("publication", "not-authorized")
     return result
+
+
+def poll_tasks_bounded(
+    transport: GitTransport,
+    *,
+    policy: LocalPolicy,
+    task_ref: str = "main",
+    enabled: bool,
+    max_cycles: int,
+    interval_seconds: int,
+) -> dict[str, Any]:
+    """Run a bounded foreground inbox scan; never claims or prepares tasks."""
+    if type(enabled) is not bool or not enabled:
+        raise PollingError("bounded scheduler requires the explicit enable flag")
+    if type(max_cycles) is not int or not 1 <= max_cycles <= 10:
+        raise PollingError("max_cycles must be an integer in 1..10")
+    if type(interval_seconds) is not int or not 1 <= interval_seconds <= 300:
+        raise PollingError("interval_seconds must be an integer in 1..300")
+
+    control = getattr(transport, "control", None)
+    if (control is None or getattr(control, "stop_file", None) is None
+            or not callable(getattr(control, "check", None))):
+        raise PollingError("bounded scheduler requires a budgeted Git control and an external stop file")
+
+    cycles: list[dict[str, Any]] = []
+    stop_reason = "max-cycles"
+    for cycle_number in range(1, max_cycles + 1):
+        try:
+            control.check()
+        except GitAdapterError as exc:
+            message = str(exc).lower()
+            stop_reason = (
+                "stop-file" if "stop file" in message
+                else "budget-exhausted" if "budget" in message
+                else "control-error"
+            )
+            break
+
+        scanned = poll_tasks_once(transport, policy=policy, task_ref=task_ref)
+        cycles.append({
+            "cycle": cycle_number,
+            "status": scanned.get("status"),
+            "task_count": scanned.get("task_count", 0),
+            "ready_count": scanned.get("ready_count", 0),
+            "blocked_count": scanned.get("blocked_count", 0),
+        })
+        if cycle_number == max_cycles:
+            break
+
+        try:
+            remaining = control.check()
+        except GitAdapterError as exc:
+            message = str(exc).lower()
+            stop_reason = (
+                "stop-file" if "stop file" in message
+                else "budget-exhausted" if "budget" in message
+                else "control-error"
+            )
+            break
+        if remaining <= interval_seconds:
+            stop_reason = "budget-insufficient-for-next-cycle"
+            break
+        try:
+            time.sleep(interval_seconds)
+        except KeyboardInterrupt:
+            stop_reason = "keyboard-interrupt"
+            break
+
+    return {
+        "status": "bounded-complete" if stop_reason == "max-cycles" else "stopped",
+        "task_ref": task_ref,
+        "cycle_count": len(cycles),
+        "cycles": cycles,
+        "stop_reason": stop_reason,
+        "claim": "not-attempted",
+        "execution": "not-performed",
+        "goose": "not-invoked",
+        "polling": "bounded-foreground",
+        "scheduler": "bounded-opt-in",
+        "publication": "not-authorized",
+    }
