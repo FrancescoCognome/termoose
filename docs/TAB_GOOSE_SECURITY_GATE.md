@@ -273,3 +273,11 @@ L'entrypoint dedicato è `python -m coordination.worker.goose_metadata_preflight
 **Separazione dei gate:** `require_goose_execution_gate()` resta invariato e `GOOSE_EXECUTION_GATE_PASSED = False`. `preflight_goose()`, `execute_goose()` e il percorso task TAB continuano a richiedere il gate di esecuzione. Il metadata preflight non modifica né abilita quel gate e non costituisce una prova di sandbox o di sicurezza runtime.
 
 Questa aggiunta al codice non equivale a esecuzione già avvenuta. I due probe non sono stati lanciati durante lo sviluppo o la CI; l'eventuale invocazione locale resta limitata all'autorizzazione esplicita già fornita dall'utente per questi due metadati.
+
+## Chiarimento vincolante — metadata-only non significa non-invocazione (5 dicembre 2026)
+
+La PR #111 aggiunge un comando che avvia il binario Goose soltanto con gli argomenti informativi --version e run --help, in un profilo temporaneo e senza task/provider. Questo riduce lo scope del probe, ma **avvia comunque Goose** e quindi conta come invocazione.
+
+Il probe metadata-only non è un'eccezione al gate. Non eseguirlo finché il gate non è superato e il supervisore non ha confermato separatamente l'autorizzazione applicabile a quel preciso probe. La precedente indicazione di eseguire il preflight dopo la sola CI è superseduta. La CI PR #111 (push #1012 e pull_request #1013) verifica soltanto codice e test sintetici: non ha avviato il binario ufficiale in staging.
+
+L'autorizzazione one-shot per un test sintetico registrata in PR #109 risulta inutilizzata e non amplia automaticamente il proprio ambito al metadata preflight o a task reali. GOOSE_EXECUTION_GATE_PASSED resta False. Il profilo temporaneo non è una sandbox OS e non confina stesso UID o rete.
