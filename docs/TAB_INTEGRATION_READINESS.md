@@ -612,3 +612,19 @@ La CI #1063 push e #1064 pull_request è fallita sulla precedente head `a3f56018
 ### Confini delle evidenze
 
 Le run GitHub Actions verificano repository validator, regressione router e suite sintetiche TAB; non sono review, autorizzazioni, test Termux o deployment. In questo ambiente non è disponibile un checkout locale: `git diff --check` locale non è stato eseguito. Nessuna modifica/installazione/avvio su Termux o Android, nessun accesso a credenziali/dati personali, nessun task remoto eseguito, nessun merge o push a `main`.
+
+
+### V1-AC bounded scheduler — refresh CI finale, 5 dicembre 2026
+
+Questa nota supersede la frase nel precedente addendum che indicava la CI di V1-AC bounded ancora pendente sulla head `88588841928683cd7e249bb1b674ad7112369ce5`.
+
+La PR #91 ha completato la correzione del fixture e la pulizia whitespace. Head finale verificata: `5679bc9ccb2e5e093c8be61a44ec992efab0e5d1`, base #90 `5e52836f3855afa4aae45774bd5c921a804a50f0`; open/draft/non-merged/mergeable.
+
+- Push run #1069: [47473707278](https://github.com/FrancescoCognome/termoose/actions/runs/47473707278), success sulla head esatta.
+- Pull-request run #1070: [47473713305](https://github.com/FrancescoCognome/termoose/actions/runs/47473713305), success sulla head esatta.
+- Validator: 221 file tracciati, 66 Python, 8 shell; 8 esempi contratto e 4 schemi.
+- Router regression: 102/102.
+- TAB coordination: 161/161.
+- Patch GitHub: nessuna nuova riga con trailing whitespace e nessun marker di conflitto.
+
+Il bounded scheduler resta foreground, read-only, opt-in, limitato a 10 cicli/600 s, con budget/timeout e stop file espliciti. Nessun claim/prepare automatico, task code, Goose o servizio persistente. Test locali e Termux non eseguiti.
