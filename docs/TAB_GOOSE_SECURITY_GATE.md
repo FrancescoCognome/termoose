@@ -249,3 +249,10 @@ La tranche `feat/tab-goose-isolated-profile-20261205` introduce un profilo usa-e
 **Limiti importanti:** il profilo non è una sandbox OS e non riduce i permessi del processo rispetto allo stesso Android UID. La disabilitazione delle estensioni è un controllo di configurazione, non un confine contro codice nativo vulnerabile o malevolo. Inoltre, il profilo non importa la configurazione provider né credenziali personali: finché non viene definito un provider sintetico esplicito, non è ancora possibile completare una prova di inferenza end-to-end. Developer resta disabilitata, quindi questo profilo non è destinato a eseguire task che modificano workspace.
 
 Il kill switch resta `GOOSE_EXECUTION_GATE_PASSED = False`. Questa tranche non avvia Goose, non effettua richieste al provider, non legge configurazioni/segreti personali e non autorizza task reali, pubblicazione o deployment.
+
+
+### Binario ufficiale in staging, senza installazione — 5 dicembre 2026
+
+Il preflight ora accetta, oltre al normale `$PREFIX/bin`, soltanto il candidato ufficiale v1.60.2 nella directory di staging esatta `$HOME/goose-official-staging-v1.60.2-retry/payload/goose`. Per questo percorso verifica le directory con `lstat()`, proprietario e permessi, limita la dimensione a 200 MiB e ricalcola SHA-256 in streaming. Il digest richiesto è `2b55d8166292bdb5ffa2f389f9e6e2fc4d9fde903892ade060088906aad71761`, corrispondente al binario già verificato in staging.
+
+Questa allowlist evita di dover copiare il candidato in `$PREFIX/bin` e quindi evita di sovrascrivere il path che il pacchetto Termux `goose` (Pressly Goose) dichiara di possedere. Il binario viene solo letto per il controllo hash; nessuna installazione, sostituzione o invocazione è eseguita da questa modifica. Il preflight continua a richiedere la versione CLI esatta `goose 1.60.2` e il gate resta chiuso.
