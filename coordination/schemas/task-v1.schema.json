@@ -156,7 +156,8 @@
     },
     "base_ref": {
       "type": "string",
-      "pattern": "^[A-Za-z0-9._/-]{1,120}$"
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]{0,119}$",
+      "description": "Optional base ref; must also be present in the independent local policy allowlist."
     },
     "publication": {
       "const": "pull_request"

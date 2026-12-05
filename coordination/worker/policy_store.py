@@ -14,7 +14,8 @@ from .policy import LocalPolicy
 MAX_POLICY_BYTES = 16 * 1024
 _REQUIRED_KEYS = {"policy_id", "allowed_checks", "allowed_include", "required_checks"}
 _OPTIONAL_KEYS = {
-    "denied_paths", "max_changed_files", "max_runtime_seconds", "max_output_bytes"
+    "denied_paths", "max_changed_files", "max_runtime_seconds", "max_output_bytes",
+    "allowed_base_refs"
 }
 
 
@@ -104,6 +105,7 @@ def load_local_policy(path: str | Path, *, repository_root: str | Path) -> Local
             max_changed_files=value.get("max_changed_files", 50),
             max_runtime_seconds=value.get("max_runtime_seconds", 300),
             max_output_bytes=value.get("max_output_bytes", 1_048_576),
+            allowed_base_refs=_string_tuple(value.get("allowed_base_refs", ["main"]), "allowed_base_refs"),
         )
     except (TypeError, ValueError) as exc:
         raise PolicyLoadError("local policy values violate the policy contract") from exc

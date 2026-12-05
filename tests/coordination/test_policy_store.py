@@ -31,6 +31,7 @@ class LocalPolicyStoreTests(unittest.TestCase):
             "max_changed_files": 12,
             "max_runtime_seconds": 120,
             "max_output_bytes": 8192,
+            "allowed_base_refs": ["main", "release/2026"],
         }
 
     def write_policy(self, raw=None, mode=0o600):
@@ -49,6 +50,14 @@ class LocalPolicyStoreTests(unittest.TestCase):
         self.assertEqual(value.allowed_include, ("docs/**", "coordination/**"))
         self.assertEqual(value.required_checks, ("repository-validation",))
         self.assertEqual(value.max_runtime_seconds, 120)
+        self.assertEqual(value.allowed_base_refs, ("main", "release/2026"))
+
+    def test_unsafe_base_ref_rejected(self):
+        value = self.payload()
+        value["allowed_base_refs"] = ["../outside"]
+        self.write_policy(json.dumps(value).encode())
+        with self.assertRaises(PolicyLoadError):
+            self.load()
 
     def test_relative_path_rejected(self):
         with self.assertRaises(PolicyLoadError):

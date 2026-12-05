@@ -40,6 +40,7 @@ class LocalPolicy:
     max_changed_files: int = 50
     max_runtime_seconds: int = 300
     max_output_bytes: int = 1_048_576
+    allowed_base_refs: tuple[str, ...] = ("main",)
 
     def __post_init__(self) -> None:
         if not isinstance(self.policy_id, str) or not _POLICY_ID_RE.fullmatch(self.policy_id):
@@ -65,6 +66,15 @@ class LocalPolicy:
             raise ValueError("max_runtime_seconds must be an integer in 1..3600")
         if type(self.max_output_bytes) is not int or not 1024 <= self.max_output_bytes <= 10_485_760:
             raise ValueError("max_output_bytes must be an integer in 1024..10485760")
+        if (not isinstance(self.allowed_base_refs, tuple) or not self.allowed_base_refs
+                or len(self.allowed_base_refs) > 20):
+            raise ValueError("allowed_base_refs must be a non-empty tuple of at most 20 refs")
+        for ref in self.allowed_base_refs:
+            if (not isinstance(ref, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._/-]{0,119}", ref)
+                    or any(part in {"", ".", ".."} for part in ref.split("/"))):
+                raise ValueError("allowed_base_refs contains an unsafe Git ref")
+        if len(set(self.allowed_base_refs)) != len(self.allowed_base_refs):
+            raise ValueError("allowed_base_refs contains duplicates")
 
 
 def path_is_allowed(path: str, *, policy: LocalPolicy, task_include: tuple[str, ...],

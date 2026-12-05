@@ -39,6 +39,7 @@ class ExecutionPlan:
     goose: str = "not-invoked"
     publication: str = "not-authorized"
     polling: str = "not-started"
+    base_ref: str = "main"
 
     def to_dict(self) -> dict[str, Any]:
         value = asdict(self)
@@ -62,6 +63,10 @@ def plan_task(task: Any, *, task_sha256: str, policy: LocalPolicy) -> ExecutionP
     if unknown_checks:
         raise PlanningError("task requests checks outside the local allowlist")
 
+    base_ref = validated.get("base_ref", "main")
+    if base_ref not in policy.allowed_base_refs:
+        raise PlanningError("task base_ref is outside the local base-ref allowlist")
+
     scope = validated["scope"]
     task_include = tuple(scope["include"])
     task_exclude = tuple(scope["exclude"])
@@ -82,6 +87,7 @@ def plan_task(task: Any, *, task_sha256: str, policy: LocalPolicy) -> ExecutionP
         max_changed_files=policy.max_changed_files,
         max_runtime_seconds=policy.max_runtime_seconds,
         max_output_bytes=policy.max_output_bytes,
+        base_ref=base_ref,
     )
 
 
@@ -107,6 +113,9 @@ def validate_changed_paths(paths: list[str], *, plan: ExecutionPlan,
         raise PlanningError("task failed contract validation") from exc
     if plan.task_id != validated["task_id"] or plan.policy_id != policy.policy_id:
         raise PlanningError("plan, task and local policy do not match")
+    expected_base_ref = validated.get("base_ref", "main")
+    if plan.base_ref != expected_base_ref or plan.base_ref not in policy.allowed_base_refs:
+        raise PlanningError("plan base ref does not match the task and local allowlist")
     if plan.local_include_constraints != policy.allowed_include:
         raise PlanningError("plan local scope does not match current policy")
     if (

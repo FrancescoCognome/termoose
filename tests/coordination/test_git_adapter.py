@@ -115,6 +115,14 @@ class GitAdapterTests(unittest.TestCase):
         with self.assertRaises(GitAdapterError):
             GitTransport(self.worker).push_task_branch(branch, base, ["docs/**"], [])
 
+    def test_fetch_commit_resolves_locally_selected_base_ref(self):
+        commit = GitTransport(self.worker).fetch_commit("main")
+        self.assertEqual(commit, run("git", "rev-parse", "main", cwd=self.worker))
+
+    def test_fetch_commit_rejects_invalid_ref(self):
+        with self.assertRaises(GitAdapterError):
+            GitTransport(self.worker).fetch_commit("../outside")
+
     def test_fetch_and_validate_inbox(self):
         items = GitTransport(self.worker).fetch_tasks("main")
         self.assertEqual([x.task["task_id"] for x in items],["TAB-20261128-007"])

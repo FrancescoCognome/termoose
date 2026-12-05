@@ -529,3 +529,102 @@ Le PR #43–#53 restano open/draft/non-merged/mergeable. #43/#44/#48/#49/#50/#51
 PR #54 (head `05120d0b82aec3582fd83b98df1a2fc1d15386e5`) è **diverged: 41 ahead / 25 behind** rispetto alla nuova head di #53 `0649edfc03def87c0123d6868f13bfd0d4cefbd4`. La CI storica sulla vecchia base non valida il riallineamento. Il prossimo intervento è sincronizzare #54, controllando i path sovrapposti e la policy di preparazione, poi verificare la nuova head con CI.
 
 Nessuna invocazione Goose, nessun task remoto, nessuna modifica Termux/Android o deployment; il gate Goose resta aperto.
+
+
+---
+
+## Addendum — V1-K preparazione supervisionata one-shot (29 novembre 2026)
+
+V1-K collega claim e workspace in una CLI esplicita `prepare TASK_ID`:
+- valida il task contro LocalPolicy;
+- limita il campo task `base_ref` a `LocalPolicy.allowed_base_refs` (default main);
+- fetch della base approvata e risoluzione a commit SHA completo prima del claim;
+- crea claim remoto esclusivo legato al digest del task e del piano;
+- ripete fetch e verifica task/plan digest;
+- snapshot privata V1-H con manifest V1-I;
+- persiste receipt workspace e base commit in `.git/tab-state`;
+- scrive report locale `phase=claimed`, con base ref e commit SHA esatto, check `not-run`, execution non avvenuta e Goose non invocato.
+
+Se il fetch base fallisce, il claim non viene creato. Se il claim remoto riesce ma la preparazione workspace/persistenza fallisce, lo stato resta claimed e richiede recovery manuale. Nessun retry/takeover. La CLI non esegue task, check, runner o Goose; non crea branch/commit/PR e non avvia polling. La workspace resta una snapshot non sandbox.
+
+
+### Verifica CI V1-K — head codice
+
+Head codice PR #54 `b6905b01ff8f96a6023d5b92c9a48d45de042b95`: run #410 (push) e #411 (pull_request) success; repository validator 198 file/53 Python/8 shell, 8 esempi/4 schemi; router 102/102; TAB coordination 96/96. La head successiva di sola documentazione richiederà la nuova CI automatica.
+
+
+---
+
+## Refresh live GitHub — 5 dicembre 2026
+
+Questa sezione supersede gli snapshot precedenti relativi a head, base, compare e CI delle PR TAB. Le evidenze runtime/Android mantengono invece il proprio perimetro e la propria data. Il repository è privato; default branch `main`, head verificata `e4c8ce4d47c96c21d97e1c28a2661d9b9d58588b`.
+
+### Catena prioritaria #43 → #46
+
+Le quattro branch sono ora linearmente allineate alle rispettive basi: nessuna divergenza e tutte le PR risultano open/draft/non-merged/mergeable.
+
+| PR | Head esatta | Base esatta | Compare live | CI sulla head | Review |
+|---:|---|---|---:|---|---|
+| #43 | `24c509c0e191836d68222278430c38309555f8ae` | main `e4c8ce4d47c96c21d97e1c28a2661d9b9d58588b` | 27 / 0 | #1017 push + #1018 pull_request success | Nessuna |
+| #44 | `2fd60ce651fb18a9993b04d8aee043c334853cb8` | #43 `24c509c0e191836d68222278430c38309555f8ae` | 20 / 0 | #1019 pull_request success | Nessuna |
+| #45 | `3aa559f773855de6b66ba4d8eb99989e1da1bfe2` | #44 `2fd60ce651fb18a9993b04d8aee043c334853cb8` | 36 / 0 | #1020 pull_request success | COMMENTED: publisher legacy non legato a LocalPolicy/report |
+| #46 | `26ef3dea3410fdb2c3397f523b0ae70e65202659` | #45 `3aa559f773855de6b66ba4d8eb99989e1da1bfe2` | 60 / 0 | #1021 pull_request success | COMMENTED: scope CLI non fidato e blob intermedi |
+
+Le review su #45/#46 sono finding statici, non approvazioni. Le mitigazioni successive V1-O e V1-V sono presenti nelle branch successive, ma non modificano retroattivamente il contenuto delle PR originarie. Nessun merge, retarget, force-push o aggiornamento di `main`.
+
+### Stack policy e lifecycle #48 → #54
+
+| PR | Head esatta | Base esatta | Compare | CI sulla head |
+|---:|---|---|---:|---|
+| #48 V1-E | `4c96ed7a18e44446bbf98a0e5a76574959805fb2` | #46 `26ef3dea3410fdb2c3397f523b0ae70e65202659` | 64 / 0 | #1026 push + #1027 pull_request success |
+| #49 V1-F | `edc2b128649a4de7d28c4aeb62978d4dc8e31747` | #48 `4c96ed7a18e44446bbf98a0e5a76574959805fb2` | 22 / 0 | #1028 push + #1029 pull_request success |
+| #50 V1-G | `230697c1e7e5b48367a2afcbb41a50ced0279098` | #49 `edc2b128649a4de7d28c4aeb62978d4dc8e31747` | 10 / 0 | #1032 push + #1033 pull_request success |
+| #51 V1-H | `8921f3d272ecdd4a60dbdfca3f1d9f4f355f4f4e` | #50 `230697c1e7e5b48367a2afcbb41a50ced0279098` | 21 / 0 | #1036 push + #1037 pull_request success |
+| #52 V1-I | `86357814679310b129dfa7ba0169d41d346ece34` | #51 `8921f3d272ecdd4a60dbdfca3f1d9f4f355f4f4e` | 15 / 0 | #1040 push + #1041 pull_request success |
+| #53 V1-J | `cfedd82962a7579d856c45f2d4cbed3ce4f1481a` | #52 `86357814679310b129dfa7ba0169d41d346ece34` | 28 / 0 | #1044 push + #1045 pull_request success |
+| #54 V1-K | `c74819cb753fb00599646b3787b48b955dbc2775` | #53 `cfedd82962a7579d856c45f2d4cbed3ce4f1481a` | 44 / 0 | #1071 push + #1072 pull_request success |
+
+#48–#54 risultano open/draft/non-merged/mergeable e senza review submission al controllo. Il codice V1-E–K copre policy locale, planning/report, workspace snapshot/manifest, controlli statici trusted e preparazione one-shot. Non esegue task code, Goose o polling e non costituisce isolamento OS.
+
+### Primo successore da riallineare — PR #55 V1-L
+
+La branch `feature/tab-v1l-check-command` è ferma alla head `62b5726821161985132a70f72a8b6f64488cff45`; la sua base nominale è `feature/tab-v1k-supervised-preparation`, ora avanzata a `c74819cb753fb00599646b3787b48b955dbc2775`.
+
+Compare live aggiornato: **18 ahead / 29 behind**, mergeable=false. Le run #422 push e #423 pull_request sono verdi soltanto sulla vecchia head e non validano la combinazione con la base corrente. Nessuna review submission. Il prossimo intervento sulla catena core è riallineare V1-L con merge commit non-forzato o checkout locale controllato, verificare i conflitti su readiness/manifest/workflow e rieseguire la CI sulla nuova head. Non creare una seconda PR V1-L e non cambiare la base.
+
+### Recovery e gate Goose — branch parallele
+
+- PR #106, ispezione read-only dei claim: head `e19edbe552200836cc7a5ac6d2c7472db32e003c`, base #105 `1dfd045ed3871bd63f05234cefaad3715584b64b`; run #951 push e #952 pull_request success. Nessuna review submission. L'ispezione non acquisisce, elimina o recupera claim.
+- PR #111, profilo Goose temporaneo e metadata preflight: head `ddbd9ff0249b330544cc1513dc8a79a06184fbf3`; run #1012/#1013 success.
+- PR #112, chiarimento che `--version` e `run --help` avviano comunque il binario: head `ae1e9081e564a344df69091df9191ae356653062`; run #1022/#1023 success.
+- #106, #111 e #112 sono open/draft/non-merged e senza review submission.
+
+Il gate `docs/TAB_GOOSE_SECURITY_GATE.md` resta aperto. `GOOSE_EXECUTION_GATE_PASSED = False`. L'autorizzazione one-shot per il test sintetico citata in #109 risulta inutilizzata e non copre metadata probe, task reali o deployment. Nessuna invocazione Goose è stata eseguita; il profilo temporaneo non è una sandbox OS e non confina stesso UID o rete.
+
+### Polling bounded — PR #91, stack separato
+
+La PR #91 resta stacked su #90 (head base `5e52836f3855afa4aae45774bd5c921a804a50f0`). La nuova head dopo l'aggiunta di `poll-bounded` è `88588841928683cd7e249bb1b674ad7112369ce5`.
+
+`poll-bounded` è foreground e solo opt-in: richiede `--enable-scheduler`, 1–10 cicli, intervallo 1–300 s, budget 1–600 s, timeout Git 1–30 s, massimo 100 task per ciclo e stop file assoluto esterno al checkout. È read-only: non prepara, non reclama, non seleziona automaticamente task e non avvia servizi persistenti.
+
+La CI #1063 push e #1064 pull_request è fallita sulla precedente head `a3f56018949eb91fa1c3d3841e43fbfa8609c0bb` per un fixture di test che non impostava `max_tasks`. Il fixture è stato corretto nella head `88588841928683cd7e249bb1b674ad7112369ce5`; al momento del refresh non risultava ancora una run CI sulla head corretta. Non dichiarare V1-AC bounded validata finché la nuova CI non termina con successo.
+
+### Confini delle evidenze
+
+Le run GitHub Actions verificano repository validator, regressione router e suite sintetiche TAB; non sono review, autorizzazioni, test Termux o deployment. In questo ambiente non è disponibile un checkout locale: `git diff --check` locale non è stato eseguito. Nessuna modifica/installazione/avvio su Termux o Android, nessun accesso a credenziali/dati personali, nessun task remoto eseguito, nessun merge o push a `main`.
+
+
+### V1-AC bounded scheduler — refresh CI finale, 5 dicembre 2026
+
+Questa nota supersede la frase nel precedente addendum che indicava la CI di V1-AC bounded ancora pendente sulla head `88588841928683cd7e249bb1b674ad7112369ce5`.
+
+La PR #91 ha completato la correzione del fixture e la pulizia whitespace. Head finale verificata: `5679bc9ccb2e5e093c8be61a44ec992efab0e5d1`, base #90 `5e52836f3855afa4aae45774bd5c921a804a50f0`; open/draft/non-merged/mergeable.
+
+- Push run #1069: [47473707278](https://github.com/FrancescoCognome/termoose/actions/runs/47473707278), success sulla head esatta.
+- Pull-request run #1070: [47473713305](https://github.com/FrancescoCognome/termoose/actions/runs/47473713305), success sulla head esatta.
+- Validator: 221 file tracciati, 66 Python, 8 shell; 8 esempi contratto e 4 schemi.
+- Router regression: 102/102.
+- TAB coordination: 161/161.
+- Patch GitHub: nessuna nuova riga con trailing whitespace e nessun marker di conflitto.
+
+Il bounded scheduler resta foreground, read-only, opt-in, limitato a 10 cicli/600 s, con budget/timeout e stop file espliciti. Nessun claim/prepare automatico, task code, Goose o servizio persistente. Test locali e Termux non eseguiti.

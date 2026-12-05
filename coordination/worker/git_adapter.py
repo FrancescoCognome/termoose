@@ -123,9 +123,19 @@ class GitTransport:
 
     @staticmethod
     def _validate_ref(ref: str) -> str:
-        if not isinstance(ref, str) or not re.fullmatch(r"[A-Za-z0-9._/-]{1,120}", ref) or ".." in ref or ref.startswith("-"):
+        if (not isinstance(ref, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._/-]{0,119}", ref)
+                or any(part in {"", ".", ".."} for part in ref.split("/"))):
             raise GitAdapterError("invalid Git ref")
         return ref
+
+    def fetch_commit(self, ref: str) -> str:
+        """Fetch one locally approved branch/ref and return its exact commit SHA."""
+        ref = self._validate_ref(ref)
+        self._git("fetch", "--no-tags", "--no-recurse-submodules", self.remote, ref)
+        commit = self._git("rev-parse", "--verify", "FETCH_HEAD^{commit}").stdout.strip()
+        if not re.fullmatch(r"[0-9a-f]{40,64}", commit):
+            raise GitAdapterError("fetched base ref did not resolve to a full commit SHA")
+        return commit
 
     def fetch_tasks(self, task_ref: str = "main") -> list[RemoteTask]:
         task_ref = self._validate_ref(task_ref)

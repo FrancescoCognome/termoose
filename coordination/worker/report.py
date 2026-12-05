@@ -64,6 +64,8 @@ class AuditReport:
     polling: str = "not-started"
     publication: str = "not-authorized"
     schema: str = "TAB-audit-report-v1"
+    base_ref: str = "main"
+    base_commit: str | None = None
 
     def __post_init__(self) -> None:
         if not isinstance(self.report_id, str) or not re.fullmatch(r"[0-9a-f]{32}", self.report_id):
@@ -81,6 +83,13 @@ class AuditReport:
             raise ReportError("invalid task commit")
         if not isinstance(self.policy_id, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}", self.policy_id):
             raise ReportError("invalid policy ID")
+        if (not isinstance(self.base_ref, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._/-]{0,119}", self.base_ref)
+                or any(part in {"", ".", ".."} for part in self.base_ref.split("/"))):
+            raise ReportError("invalid report base ref")
+        if self.base_commit is not None and (
+            not isinstance(self.base_commit, str) or not re.fullmatch(r"[0-9a-f]{40,64}", self.base_commit)
+        ):
+            raise ReportError("invalid report base commit")
         if not isinstance(self.phase, str) or self.phase not in {"planned", "claimed", "checks", "publication"}:
             raise ReportError("invalid report phase")
         if not isinstance(self.status, str) or self.status not in {"ready-to-claim", "claimed", "blocked", "passed", "failed"}:
@@ -119,7 +128,8 @@ class AuditReport:
 
 def report_from_plan(plan: ExecutionPlan, *, task_commit: str,
                      status: str = "ready-to-claim",
-                     checks: tuple[CheckResult, ...] | None = None) -> AuditReport:
+                     checks: tuple[CheckResult, ...] | None = None,
+                     base_commit: str | None = None) -> AuditReport:
     """Create a report containing metadata and bounded summaries, never raw output."""
     if checks is None:
         checks = tuple(
@@ -150,6 +160,8 @@ def report_from_plan(plan: ExecutionPlan, *, task_commit: str,
         max_changed_files=plan.max_changed_files,
         max_runtime_seconds=plan.max_runtime_seconds,
         max_output_bytes=plan.max_output_bytes,
+        base_ref=plan.base_ref,
+        base_commit=base_commit,
     )
 
 
@@ -190,6 +202,7 @@ def report_from_blocked_task(task: dict[str, Any], *, task_sha256: str,
         max_changed_files=policy.max_changed_files,
         max_runtime_seconds=policy.max_runtime_seconds,
         max_output_bytes=policy.max_output_bytes,
+        base_ref=task.get("base_ref", "main"),
     )
 
 def write_report(repository: str | Path, report: AuditReport) -> Path:

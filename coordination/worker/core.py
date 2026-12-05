@@ -9,7 +9,7 @@ from typing import Any
 MAX_TASK_BYTES = 64 * 1024
 MAX_TASK_OUTPUT_BYTES = 1024 * 1024
 TASK_ID_RE = re.compile(r"^TAB-[0-9]{8}-[0-9]{3}$")
-BASE_REF_RE = re.compile(r"^[A-Za-z0-9._/-]{1,120}$")
+BASE_REF_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/-]{0,119}$")
 TRANSITIONS = {
     "pending": {"claimed", "blocked", "failed", "cancelled"},
     "claimed": {"running", "blocked", "failed", "cancelled"},
@@ -79,7 +79,10 @@ def validate_task(task: Any) -> dict[str, Any]:
         if len(set(scope[key])) != len(scope[key]): raise TaskValidationError(f"scope.{key} must be unique")
         for index, path in enumerate(scope[key]): _safe_relative_path(path, f"scope.{key}[{index}]")
     _string_list(task["acceptance_criteria"], "acceptance_criteria", minimum=1, maximum=30, item_max=500)
-    if "base_ref" in task and (not isinstance(task["base_ref"],str) or not BASE_REF_RE.fullmatch(task["base_ref"]) or ".." in task["base_ref"]): raise TaskValidationError("invalid base_ref")
+    if "base_ref" in task and (
+        not isinstance(task["base_ref"], str) or not BASE_REF_RE.fullmatch(task["base_ref"])
+        or any(part in {"", ".", ".."} for part in task["base_ref"].split("/"))
+    ): raise TaskValidationError("invalid base_ref")
     if "publication" in task and task["publication"] != "pull_request": raise TaskValidationError("publication must be pull_request")
     if "runtime_changes" in task and task["runtime_changes"] is not False: raise TaskValidationError("runtime_changes forbidden by local policy")
     if "requires_human_decision" in task and not isinstance(task["requires_human_decision"], bool): raise TaskValidationError("requires_human_decision must be boolean")

@@ -2,16 +2,18 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
 
-from coordination.worker.git_adapter import RemoteTask
-from coordination.worker.lifecycle import OrchestrationError, claim_task, plan_pending_tasks
+from coordination.worker.git_adapter import GitAdapterError, RemoteTask
+from coordination.worker.lifecycle import OrchestrationError, claim_task, plan_pending_tasks, prepare_task
 from coordination.worker.policy import LocalPolicy
 
 
-def task(task_id="TAB-20261129-001", requested=None):
+def task(task_id="TAB-20261129-001", requested=None, base_ref=None):
     return {
         "schema_version": "1.0",
         "task_id": task_id,
@@ -28,6 +30,7 @@ def task(task_id="TAB-20261129-001", requested=None):
         "requested_checks": requested if requested is not None else ["repository-validation"],
         "publication": "pull_request",
         "runtime_changes": False,
+        **({"base_ref": base_ref} if base_ref is not None else {}),
     }
 
 
@@ -46,6 +49,7 @@ class FakeTransport:
         self.repo = Path(repo)
         self.items = items
         self.claim_calls = []
+        self.base_commit = None
 
     def fetch_tasks(self, task_ref):
         return list(self.items)
@@ -54,14 +58,28 @@ class FakeTransport:
         self.claim_calls.append((task_id, task_ref, expected_task_sha256))
         return "c" * 40
 
+    def fetch_commit(self, ref):
+        if ref != "main" or self.base_commit is None:
+            raise GitAdapterError("unapproved or unavailable base")
+        return self.base_commit
+
 
 class LifecycleTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.repo = Path(self.tmp.name) / "checkout"
-        (self.repo / ".git").mkdir(parents=True)
+        self.repo.mkdir()
+        subprocess.run(["git", "init", "--initial-branch=main", str(self.repo)], check=True, capture_output=True)
+        subprocess.run(["git", "config", "user.name", "TAB lifecycle tests"], cwd=self.repo, check=True)
+        subprocess.run(["git", "config", "user.email", "tab-lifecycle@localhost"], cwd=self.repo, check=True)
+        (self.repo / "docs").mkdir()
+        (self.repo / "docs" / "base.md").write_text("trusted base\n", encoding="utf-8")
+        subprocess.run(["git", "add", "."], cwd=self.repo, check=True)
+        subprocess.run(["git", "commit", "-m", "base"], cwd=self.repo, check=True, capture_output=True)
+        base_commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=self.repo, check=True, capture_output=True, text=True).stdout.strip()
         self.item = RemoteTask(task(), "a" * 64, "b" * 40, "coordination/inbox/TAB-20261129-001.json")
         self.transport = FakeTransport(self.repo, [self.item])
+        self.transport.base_commit = base_commit
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -102,6 +120,14 @@ class LifecycleTests(unittest.TestCase):
         self.assertEqual(result[0]["status"], "blocked")
         self.assertEqual(transport.claim_calls, [])
 
+    def test_claim_rejects_mismatched_preflight_digest_before_remote_claim(self):
+        with self.assertRaises(OrchestrationError):
+            claim_task(
+                self.transport, policy=policy(), task_id="TAB-20261129-001",
+                expected_task_sha256="a" * 64, expected_plan_sha256="0" * 64,
+            )
+        self.assertEqual(self.transport.claim_calls, [])
+
     def test_explicit_claim_persists_minimal_state_without_execution(self):
         receipt = claim_task(
             self.transport, policy=policy(), task_id="TAB-20261129-001"
@@ -115,6 +141,43 @@ class LifecycleTests(unittest.TestCase):
         self.assertEqual(len(self.transport.claim_calls), 1)
         self.assertEqual(self.transport.claim_calls[0][2], "a" * 64)
 
+    def test_prepare_task_claims_and_creates_private_workspace_without_execution(self):
+        receipt = prepare_task(
+            self.transport, policy=policy(), task_id="TAB-20261129-001"
+        )
+        self.assertTrue(Path(receipt.workspace.path).is_dir())
+        self.assertTrue(Path(receipt.workspace.manifest_path).is_file())
+        self.assertTrue(Path(receipt.report_path).is_file())
+        state = json.loads(Path(receipt.claim.state_path).read_text(encoding="utf-8"))
+        self.assertTrue(state["workspace_prepared"])
+        self.assertEqual(state["base_ref"], "main")
+        self.assertEqual(state["base_commit"], self.transport.base_commit)
+        self.assertEqual(state["execution"], "not-performed")
+        report = json.loads(Path(receipt.report_path).read_text(encoding="utf-8"))
+        self.assertEqual(report["phase"], "claimed")
+        self.assertEqual(report["status"], "claimed")
+        self.assertEqual(report["base_ref"], "main")
+        self.assertEqual(report["base_commit"], self.transport.base_commit)
+        self.assertTrue(all(item["status"] == "not-run" for item in report["approved_checks"]))
+        self.assertEqual(len(self.transport.claim_calls), 1)
+
+    def test_unapproved_task_base_ref_is_blocked_before_claim(self):
+        blocked_task = task(base_ref="feature/unapproved")
+        transport = FakeTransport(
+            self.repo,
+            [RemoteTask(blocked_task, "d" * 64, "b" * 40, "coordination/inbox/TAB-20261129-001.json")],
+        )
+        transport.base_commit = self.transport.base_commit
+        with self.assertRaises(OrchestrationError):
+            prepare_task(transport, policy=policy(), task_id="TAB-20261129-001")
+        self.assertEqual(transport.claim_calls, [])
+
+    def test_missing_base_ref_fails_before_remote_claim(self):
+        transport = FakeTransport(self.repo, [self.item])
+        with self.assertRaises(OrchestrationError):
+            prepare_task(transport, policy=policy(), task_id="TAB-20261129-001")
+        self.assertEqual(transport.claim_calls, [])
+
     def test_existing_local_state_blocks_second_claim_attempt(self):
         state_dir = self.repo / ".git" / "tab-state"
         state_dir.mkdir(mode=0o700)
@@ -126,7 +189,7 @@ class LifecycleTests(unittest.TestCase):
         self.assertEqual(self.transport.claim_calls, [])
 
     def test_claim_requires_real_git_directory(self):
-        (self.repo / ".git").rmdir()
+        shutil.rmtree(self.repo / ".git")
         (self.repo / ".git").write_text("gitdir: elsewhere", encoding="utf-8")
         with self.assertRaises(OrchestrationError):
             claim_task(self.transport, policy=policy(), task_id="TAB-20261129-001")
