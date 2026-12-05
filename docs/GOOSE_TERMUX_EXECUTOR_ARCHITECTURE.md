@@ -440,3 +440,17 @@ Il gate resta aperto e `GOOSE_EXECUTION_GATE_PASSED = False`; nessuna invocazion
 L'adapter consente ora di puntare direttamente al candidato verificato in `$HOME/goose-official-staging-v1.60.2-retry/payload/goose`, senza copiarlo in `$PREFIX/bin`. L'eccezione è limitata a quel percorso esatto e richiede directory reali/user-owned/non scrivibili da gruppo o altri, file eseguibile regolare e SHA-256 `2b55d8166292bdb5ffa2f389f9e6e2fc4d9fde903892ade060088906aad71761`; il controllo del digest è streaming e rifiuta file oltre 200 MiB.
 
 La scelta evita la collisione documentata tra il path `$PREFIX/bin/goose` e il pacchetto Termux Pressly Goose. Il controllo non installa, non sostituisce e non esegue il binario. Il preflight accetta solo la CLI v1.60.2 perché il contratto `GOOSE_PATH_ROOT` e la configurazione delle estensioni sono stati verificati su quel tag. Il gate resta chiuso.
+
+## Addendum — preflight metadata-only distinto dall'esecuzione (5 dicembre 2026)
+
+L'adapter espone ora un entrypoint separato per i soli metadati della CLI:
+
+```bash
+python -m coordination.worker.goose_metadata_preflight --goose-bin "$HOME/goose-official-staging-v1.60.2-retry/payload/goose"
+```
+
+L'entrypoint consente esclusivamente `--version` e, solo se la versione è esattamente v1.60.2, `run --help`. L'eseguibile deve essere quello staged e hash-pinned; vengono mantenuti il profilo temporaneo, l'ambiente allowlist e i controlli sul config di sistema. Non vengono caricati provider, task o prompt e non viene creato un trasporto Git.
+
+Il metodo interno `_probe` rifiuta ogni argv diversa dalle due tuple esatte prima di invocare `subprocess.Popen`. Il percorso di esecuzione resta separato: `preflight_goose()` ed `execute_goose()` richiedono ancora `require_goose_execution_gate()`; `GOOSE_EXECUTION_GATE_PASSED` resta `False`.
+
+Questo preflight verifica soltanto che la CLI pinned risponda ai due comandi informativi. Non dimostra isolamento OS, compatibilità completa, capacità di eseguire task o sicurezza del runtime. Nessun comando Goose è stato eseguito durante sviluppo o CI.
