@@ -74,13 +74,13 @@ Queste funzioni sono filtri applicativi, non una sandbox o un sistema completo d
 L'utente ha fornito l'output redatto del file attivo `~/goose-xdg/goose/config.yaml` e del provider `~/goose-xdg/goose/custom_providers/kai_router.json`.
 
 - `GOOSE_PROVIDER=kai_router`, `GOOSE_MODEL=kai-router`.
-- Provider `engine=openai`, endpoint `http://127.0.0.1:8080/v1/chat/completions`, `requires_auth=false`.
+- Provider `engine=openai`, endpoint `http://127.0.0.1:8080/v1/chat/completions`, `requires_auth=false`, `api_key_env=KAI_ROUTER_KEY`.
 - Modello `kai-router`, context limit dichiarato a Goose: 16.384 token.
 - `supports_streaming` non è presente nel JSON: il comportamento predefinito della versione Goose installata non è stato verificato.
 - Estensione Developer abilitata; `GOOSE_MODE=auto`, strategia contesto `summarize`, telemetria disabilitata.
 - `GOOSE_ENABLE_ROUTER=false` riguarda il distinto selettore intelligente degli strumenti di Goose; non disabilita il provider personalizzato `kai_router`.
 
-La configurazione del provider è descritta in [GOOSE_ROUTER_INTEGRATION.md](GOOSE_ROUTER_INTEGRATION.md). Nessun valore segreto o nome di variabile di autenticazione è stato registrato.
+La configurazione del provider è descritta in [GOOSE_ROUTER_INTEGRATION.md](GOOSE_ROUTER_INTEGRATION.md). Il wrapper storico impostava `KAI_ROUTER_KEY=local`, valore fittizio che non deve essere riutilizzato come credenziale reale.
 
 ## 6. Cosa non è stato verificato
 
@@ -176,7 +176,7 @@ La configurazione non include ancora comandi/percorsi reali per Termux e non leg
 Questo test copre il wiring HTTP → dispatcher → classifier → backend client → guardia risposta, ma non il comportamento di llama-server, d1 o Groq reali.
 
 
-## 19. Stato del router mantenuto — riconciliazione del 27 novembre 2026
+## 19. Stato del router mantenuto — riconciliazione del 30 novembre 2026
 
 Le sezioni 7–10 descrivono le fasi in cui i moduli furono introdotti separatamente. Alcune frasi sul mancato collegamento sono state superate dalle successive modifiche del repository e non descrivono più lo stato del branch `main` al 27-11. Il confronto del codice mantenuto mostra:
 
@@ -186,8 +186,8 @@ Le sezioni 7–10 descrivono le fasi in cui i moduli furono introdotti separatam
 | Dieta strumenti fail-open | **Corretto nel filtro mantenuto** | `apply_tool_policy()` imposta lista vuota e `tool_choice=none` quando non resta alcun tool; test in `test_policy.py`. |
 | Body HTTP senza limite | **Corretto nel boundary mantenuto** | `make_handler()` usa `read_json_body()`, Content-Length obbligatorio e cap configurabile (default 1 MiB); la validazione request è collegata al POST. |
 | Conferma non vincolata al comando | **Blocco presente, approvazione non integrata** | Le risposte pericolose vengono rimosse/bloccate; il percorso HTTP non implementa un flusso di conferma utente collegato a una challenge esatta. Non dichiarare attiva l'autorizzazione. |
-| Autenticazione locale assente | **Aperto** | Il server è vincolato a loopback, ma non verifica un token per le richieste entranti. Loopback non equivale ad autenticazione tra processi locali. |
-| Concorrenza cloud non serializzata | **Aperto / da specificare** | Il dispatcher serializza il percorso locale con `_local_lock`; non applica un semaforo equivalente alle richieste cloud. Il prompt che chiede esecuzione sequenziale non è un vincolo runtime. |
+| Autenticazione locale assente | **Implementata nel branch, promozione pendente** | Le API `/v1/models` e `/v1/chat/completions` richiedono Bearer token da provider iniettato; confronto `hmac.compare_digest`; fail-closed con 401/503; `/status` pubblico. Test loopback coprono token assente/errato/valido e provider in errore. Non è una sandbox contro processi con lo stesso UID. |
+| Concorrenza cloud non serializzata | **Corretta nel dispatcher (30-11)** | PR #83 aggiunge `_cloud_lock` e serializza le richieste cloud all'interno della singola istanza del processo. `test_cloud_dispatch_is_serialized` verifica che due chiamate non entrino contemporaneamente. Non coordina istanze router distinte e non limita la coda HTTP in attesa; CI #626 superata sull'head della PR. |
 | Lifecycle fragile con `pkill` e `shell=True` | **Mitigato nel supervisor mantenuto** | `ProcessSupervisor` usa argv e possiede i soli processi avviati da esso; rifiuta backend noti non gestiti già sani. Le ProcessSpec specifiche Termux sono ancora parziali e il supervisor è opzionale. |
 | Log con testo e reasoning | **Parzialmente mitigato, audit residuo** | L'access log HTTP standard è disabilitato e gli errori interni sono sanitizzati. Questo non certifica che ogni provider, backend o processo esterno abbia log minimizzati. |
 | PII pre-egress assente | **Aperto / non integrato** | Nessuno stage PII è collegato al dispatcher o al provider cloud. Il gate fail-closed pre-egress resta bloccante prima dell'uso cloud con dati personali. |
@@ -197,8 +197,38 @@ Le sezioni 7–10 descrivono le fasi in cui i moduli furono introdotti separatam
 - `apps/router/http.py`: validazione della request, cap body/response, guardia JSON e guardia SSE prima del rilascio della risposta.
 - `apps/router/sse.py` e `apps/router/responses.py`: blocco dei tool call distruttivi nelle risposte stream e non-stream.
 - `apps/router/policy.py`: allowlist fail-closed per le definizioni tool.
-- `apps/router/dispatcher.py`: lock sul percorso locale; nessun lock/semaforo cloud equivalente.
+- `apps/router/dispatcher.py`: `_local_lock` serializza il lifecycle/dispatch locale; `_cloud_lock` serializza il dispatch cloud nella singola istanza (PR #83, CI #626). Nessun coordinamento fra processi router distinti né limite alla coda HTTP.
 - `apps/router/processes.py`: supervisor per processi posseduti, senza comandi shell.
-- `apps/router/application.py`: composition root e bind loopback; nessuna autenticazione HTTP entrante e nessuna integrazione PII.
+- `apps/router/application.py` e `apps/router/serve.py`: composition root, bind loopback, entrypoint e iniezione del token da ambiente; nessuna integrazione PII.
 
 Questa riconciliazione è una lettura statica del branch mantenuto e dei test versionati. Non è una nuova esecuzione della suite, un test con provider reali, una verifica Goose/Termux o una prova di deployment. I test HTTP/SSE citati sono test offline presenti nel repository.
+
+
+### Aggiornamento successivo — 30 novembre 2026
+
+La PR #83 (`fix(router): serialize cloud delegation`) è stata unita a `main` con squash merge `00397b1489cbdf01ef73278e57ce1360cb357f50`. La run GitHub Actions #626 è terminata con esito `success` sull'head `8e58ae92889a6f264392d93bc5b237f21f9e9410`. La serializzazione è un vincolo runtime in-process, non un coordinatore distribuito: più istanze del router possono ancora inviare richieste cloud in parallelo e il server HTTP non applica un limite alla coda di richieste in attesa.
+
+
+### Aggiornamento — autenticazione locale (30 novembre 2026)
+
+Con la PR #86 (`feat(router): require bearer auth for local API`) il controllo Bearer è stato unito a `main` il 30 novembre 2026 (merge `1b99d934e113f68dcf0ce6354692455d3fe03a42`; CI #634 success sulla head della PR #86):
+
+- `GET /v1/models` e `POST /v1/chat/completions` richiedono un singolo header `Authorization: Bearer <token>`;
+- il token atteso arriva da `router_auth_token_provider` iniettato nel composition root; nessun token predefinito, file segreto o lettura automatica dell'ambiente nel modulo HTTP;
+- il confronto usa `hmac.compare_digest`; credenziali non ASCII, mancanti, duplicate o errate sono rifiutate;
+- provider assente, vuoto o in errore produce `503 AUTH_UNAVAILABLE`; credenziale non valida produce `401 UNAUTHORIZED` senza invocare il dispatcher;
+- `GET /status` resta pubblico per health check.
+
+La configurazione Goose osservata sul dispositivo (`requires_auth=false`) non è stata modificata. La PR #86 ha aggiunto il token provider al boundary HTTP, ma l'applicazione mantenuta richiedeva ancora un entrypoint operativo che iniettasse la credenziale. La tranche `feat/router-env-bootstrap` aggiunge `python -m apps.router`, richiede `KAI_ROUTER_KEY` (minimo 32 caratteri ASCII senza spazi), disabilita il cloud per default e richiede `GROQ_API_KEY` solo se `KAI_CLOUD=1`. L'esempio Goose versionato usa `requires_auth=true` e `api_key_env=KAI_ROUTER_KEY`. La protezione resta un gate applicativo, non una barriera contro processi con lo stesso UID.
+
+
+### Aggiornamento — bootstrap ambiente (30 novembre 2026)
+
+Il branch `feat/router-env-bootstrap` aggiunge:
+
+- `apps/router/serve.py` e `apps/router/__main__.py`: entrypoint `python -m apps.router`, con token obbligatorio da `KAI_ROUTER_KEY`, validazione minima della lunghezza/alfabeto, bind loopback e porta configurabili;
+- cloud disabilitato per default; `KAI_CLOUD=1` richiede `GROQ_API_KEY` nell'ambiente del processo router;
+- `config/providers/kai_router.example.json`: custom provider Goose con `requires_auth=true` e `api_key_env=KAI_ROUTER_KEY`;
+- test per token mancante/debole, cloud off by default, credenziale Groq obbligatoria se cloud attivo, host non loopback e porta non valida.
+
+Questo entrypoint avvia il router mantenuto e non è una sostituzione drop-in del servizio storico `~/kai-ecosystem/scripts/router.py`, che ha propri caricamento Groq, logica di routing e lifecycle backend. La cattura del 30 novembre descrive ancora il servizio storico e il provider Goose con `requires_auth=false`, wrapper che impostano `KAI_ROUTER_KEY=local`. Non sono state modificate configurazioni, file o processi su Termux. Prima di scegliere la migrazione occorre un audit live read-only del router storico, del wrapper di avvio e del provider XDG effettivamente caricato.
