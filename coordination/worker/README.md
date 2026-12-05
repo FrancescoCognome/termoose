@@ -15,7 +15,7 @@
 - **V1-Z:** pipeline one-shot intake → policy → prepare/claim → controlli statici → publication preflight.
 - **V1-Y:** publisher separato che, con `allow_publication: true` nella LocalPolicy locale, crea un singolo commit snapshot, branch dedicato e una draft PR verificata. Non fa merge o push a `main`; esiti incerti richiedono recovery manuale.
 - **V1-AB:** test end-to-end sintetico che collega pipeline e publisher su bare remote locale temporaneo con provider PR fittizio. La modifica workspace è una fixture del test harness, non task code.
-- **V1-AC:** comando `orchestrator_cli poll-once`. Scansiona l'inbox una sola volta; read-only per default. `--prepare-task-id` seleziona esplicitamente un solo task per claim/prepare. Digest e commit inbox sono confrontati prima del claim. Budget default 120 s, timeout Git 15 s, massimo 100 task, stop file assoluto esterno al checkout. Nessun loop, timer, servizio o scheduler.
+- **V1-AC:** `poll-once` resta una scansione read-only per default; `--prepare-task-id` prepara soltanto il task esplicitamente nominato. È aggiunto `poll-bounded`, scheduler foreground opt-in che richiede `--enable-scheduler`, max 1–10 cicli, intervallo 1–300 s, budget esplicito 1–600 s, timeout Git 1–30 s e stop file assoluto esterno al checkout. Non prepara né acquisisce task, non esegue task code e non avvia servizi/background process.
 
 ## Policy e lifecycle
 
@@ -29,6 +29,7 @@ Comandi principali:
 - `run TASK_ID`: ciclo one-shot fino al publication preflight non mutante.
 - `publish TASK_ID`: mutazione remota separata, consentita soltanto con grant locale.
 - `poll-once`: una scansione; per default non fa claim. La preparazione richiede `--prepare-task-id TASK_ID`.
+- `poll-bounded`: loop foreground limitato e solo read-only; richiede `--enable-scheduler`, `--max-cycles`, `--interval-seconds`, `--budget-seconds`, `--git-timeout-seconds` e `--stop-file`. Non seleziona, prepara o reclama task.
 - `execute TASK_ID`: stub fail-closed; Goose non viene invocato.
 
 Esempio di verifica locale:
@@ -42,7 +43,7 @@ Esempio di verifica locale:
 - I controlli dinamici sono assenti: il registry accetta soltanto implementazioni trusted già presenti.
 - Il secret scan è euristico e non sostituisce scanner dedicati e review.
 - Il publisher è stato esercitato end-to-end soltanto su un bare remote temporaneo e provider fake; nessuna pubblicazione live è stata verificata in questa tranche.
-- Il polling è one-shot; scheduler e background service sono disabilitati.
+- `poll-once` resta il default one-shot. `poll-bounded` è esplicitamente opt-in, limitato a 10 cicli/600 secondi e richiede uno stop file esterno; nessun daemon, timer persistente o background service.
 - Il codice non costituisce isolamento OS da processi con lo stesso UID.
 - Il gate Goose richiede un confine OS verificato su filesystem, processi e rete, test avversariali e autorizzazione separata. Il bootstrap ufficiale Termux nel profilo Android secondario ID 10 è bloccato.
 - PR #90 e #91 sono draft stacked, non mergeate. La CI verde non equivale a test locali, Termux o runtime live.
