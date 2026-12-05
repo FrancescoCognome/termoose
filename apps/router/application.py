@@ -106,6 +106,7 @@ def build_application(
     config: RouterRuntimeConfig | None = None,
     *,
     api_key_provider: Callable[[], str | None] | None = None,
+    router_auth_token_provider: Callable[[], str | None] | None = None,
     ensure_classifier: Callable[[], bool] | None = None,
     opener: Callable[..., Any] = urllib.request.urlopen,
     health_check: Callable[[str], bool] = default_health_check,
@@ -168,5 +169,6 @@ def build_application(
         max_body_bytes=config.max_body_bytes,
         max_sse_bytes=config.max_sse_bytes,
         max_response_bytes=config.max_response_bytes,
+        auth_token_provider=router_auth_token_provider,
     )
     return RouterApplication(server, dispatcher, backends, supervisor)
