@@ -1552,3 +1552,17 @@ PR #111 separa i due controlli informativi della CLI dal gate di esecuzione TAB.
 - Test sintetici verificano l'allowlist, il rifiuto di argv arbitrarie e la permanenza del kill switch.
 
 **Non ancora eseguito:** nessun probe Goose è stato eseguito in CI o dall'assistente. La CI repository-side sulla head `f09da5b91fc49edc06819bbc33401e9b812cab8b` è completata con successo: pull_request run #1002 e push run #1001. Il prossimo controllo resta il probe locale dell'utente in Termux, limitato ai due comandi informativi autorizzati. L'esecuzione di task, il gate TAB, il deployment e le modifiche al dispositivo restano non autorizzati e bloccati.
+
+## Refresh live PR #111 e confine del metadata preflight — 5 dicembre 2026
+
+Questa sezione supersede i riferimenti precedenti alla head/CI preliminare della PR #111 e chiarisce che il preflight informativo non è un'eccezione al divieto di invocazione Goose.
+
+- PR #111: branch feat/tab-goose-isolated-profile-20261205, base PR #106 alla SHA e19edbe552200836cc7a5ac6d2c7472db32e003c, head corrente ddbd9ff0249b330544cc1513dc8a79a06184fbf3.
+- Stato rilevato: open, draft, non merged, mergeable; nessuna review submission.
+- GitHub Actions push run #1012 (47461903220) e pull_request run #1013 (47461910227): entrambe completed/success sulla head esatta ddbd9ff0249b330544cc1513dc8a79a06184fbf3.
+- La tranche contiene il profilo temporaneo, l'allowlist del binario ufficiale v1.60.2 hash-pinned e l'entrypoint goose_metadata_preflight. Questi sono codice e test repository-side, non una prova sul binario Termux.
+- Il metadata preflight ammette soltanto goose --version e goose run --help; non legge task, repository Git, LocalPolicy, provider o prompt. Tuttavia **avvia comunque il binario Goose**: è un'invocazione, non un controllo puramente statico.
+- La precedente indicazione di eseguire il probe locale dopo la sola CI è superseduta: non eseguire il metadata preflight finché il gate docs/TAB_GOOSE_SECURITY_GATE.md non è superato e il supervisore non ha dato l'autorizzazione separata richiesta. Nessuna invocazione è avvenuta in questo aggiornamento.
+- Il profilo temporaneo e la disabilitazione delle estensioni non sono una sandbox OS; same-UID e rete non sono confinati. GOOSE_EXECUTION_GATE_PASSED = False resta invariato.
+
+La PR #111 è stacked direttamente su #106; le PR documentali #107→#110 costituiscono una catena distinta. Non sono stati cambiati branch base, merge, runtime Termux o configurazioni locali.
