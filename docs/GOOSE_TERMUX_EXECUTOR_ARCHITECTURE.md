@@ -433,3 +433,10 @@ La branch `feat/tab-goose-isolated-profile-20261205` aggiunge al preflight e al 
 Questo è un **profilo di preflight/smoke test senza estensioni**, non il profilo operativo TAB definitivo: non importa provider o credenziali personali e Developer è disabilitata, quindi non può modificare la workspace. Per una prova end-to-end occorre predisporre un provider sintetico esplicito, preferibilmente mock su loopback, e verificare separatamente il contratto di configurazione. Il profilo non costituisce una sandbox OS: Goose resta nello stesso Android UID e il controllo non isola filesystem, processi o rete a livello kernel.
 
 Il gate resta aperto e `GOOSE_EXECUTION_GATE_PASSED = False`; nessuna invocazione Goose, modifica runtime o deployment è stata effettuata.
+
+
+### Binario v1.60.2 in staging senza sostituzione del pacchetto Termux — 5 dicembre 2026
+
+L'adapter consente ora di puntare direttamente al candidato verificato in `$HOME/goose-official-staging-v1.60.2-retry/payload/goose`, senza copiarlo in `$PREFIX/bin`. L'eccezione è limitata a quel percorso esatto e richiede directory reali/user-owned/non scrivibili da gruppo o altri, file eseguibile regolare e SHA-256 `2b55d8166292bdb5ffa2f389f9e6e2fc4d9fde903892ade060088906aad71761`; il controllo del digest è streaming e rifiuta file oltre 200 MiB.
+
+La scelta evita la collisione documentata tra il path `$PREFIX/bin/goose` e il pacchetto Termux Pressly Goose. Il controllo non installa, non sostituisce e non esegue il binario. Il preflight accetta solo la CLI v1.60.2 perché il contratto `GOOSE_PATH_ROOT` e la configurazione delle estensioni sono stati verificati su quel tag. Il gate resta chiuso.
