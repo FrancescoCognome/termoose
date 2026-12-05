@@ -1566,3 +1566,7 @@ Questa sezione supersede i riferimenti precedenti alla head/CI preliminare della
 - Il profilo temporaneo e la disabilitazione delle estensioni non sono una sandbox OS; same-UID e rete non sono confinati. GOOSE_EXECUTION_GATE_PASSED = False resta invariato.
 
 La PR #111 è stacked direttamente su #106; le PR documentali #107→#110 costituiscono una catena distinta. Non sono stati cambiati branch base, merge, runtime Termux o configurazioni locali.
+
+### Ambito dell'autorizzazione one-shot registrata in PR #109
+
+PR #109 registra un'autorizzazione one-shot per un test Goose sintetico, ancora inutilizzata. Questa registrazione non chiude il gate e non amplia per inferenza l'autorizzazione al metadata preflight, a task remoti reali, a pubblicazione o a deployment. Il metadata preflight avvia il binario Goose: resta soggetto al divieto di invocazione finché il gate non è superato e il supervisore non ha confermato separatamente l'ambito preciso del probe.
