@@ -7,8 +7,9 @@
 | Modulo | Responsabilità |
 |---|---|
 | `application.py` | Composizione esplicita di server, dispatcher, provider e supervisor; costruisce ma non avvia |
-| `http.py` | API Chat Completions, /status, /v1/models, parsing e limiti HTTP |
-| `dispatcher.py` | Orchestrazione request-level, routing, prompt e fallback |
+| `serve.py` / `__main__.py` | Entry point `python -m apps.router`; legge solo variabili d'ambiente esplicite e avvia il server |
+| `http.py` | API Chat Completions, /status, /v1/models, Bearer auth, parsing e limiti HTTP |
+| `dispatcher.py` | Orchestrazione request-level, routing, prompt e fallback; chiamate cloud serializzate nel singolo processo |
 | `routing.py` | Planner puro per route agentiche, cloud, utility, sticky e classifier |
 | `classifier.py` | Client d1 systemone, endpoint loopback e validazione confidence |
 | `providers.py` | Trasporti OpenAI-compatible locali/Groq, TPM budget e retry 429 |
@@ -21,6 +22,19 @@
 | `sse.py` | Ispezione SSE completa con ricostruzione dei tool-call frammentati |
 
 Tutto il codice usa la standard library Python. I trasporti provider effettuano rete solo quando invocati; il supervisor avvia processi solo quando configurato e invocato; `build_application()` non avvia automaticamente server o modelli. `build_termux_process_specs()` costruisce configurazioni, ma non controlla l'esistenza dei modelli né avvia processi.
+
+### Avvio tramite ambiente
+
+Dalla root del repository: `python -m apps.router`. L'avvio richiede `KAI_ROUTER_KEY` valorizzata con almeno 32 caratteri ASCII senza spazi. La stessa variabile è usata dal custom provider Goose (vedi `config/providers/kai_router.example.json`). Il valore è letto dall'ambiente e non viene scritto o stampato.
+
+- `KAI_ROUTER_HOST`: bind loopback, predefinito `127.0.0.1`; host non loopback rifiutati.
+- `KAI_ROUTER_PORT`: porta 1–65535, predefinita `8080`.
+- `KAI_CLOUD`: predefinito `0`; valori espliciti `1/true/yes/on` abilitano il cloud.
+- `GROQ_API_KEY`: obbligatoria se `KAI_CLOUD=1`.
+
+Il token deve essere iniettato dall'esterno del repository e condiviso con Goose. Il router non carica file `.env` né genera o persiste credenziali. Il cloud resta spento per default.
+
+**Compatibilità runtime:** questo entrypoint avvia l'applicazione mantenuta, non il servizio storico `~/kai-ecosystem/scripts/router.py`. Non sostituire il router live finché non sono verificati i backend, i processi d1/Chat, il caricamento Groq, il PII pre-egress e il piano di rollback.
 
 ## ProcessSpec Termux derivati
 
@@ -40,12 +54,13 @@ Queste esclusioni sono intenzionali: non si dichiara copertura completa dei proc
 ## Confini e limitazioni
 
 - **Nessun deploy:** il router mantenuto non è collegato ai processi attivi del telefono e non sostituisce il router live.
-- **Bind:** loopback soltanto; non è implementata autenticazione locale. Non esporre l'endpoint su interfacce remote.
+- **Bind e autenticazione:** loopback soltanto. `GET /v1/models` e `POST /v1/chat/completions` richiedono `Authorization: Bearer <token>`; il confronto usa `hmac.compare_digest`. Il token arriva da `router_auth_token_provider` iniettato da `build_application()`: non esiste un token predefinito né viene letto/salvato dal repository. Provider assente, vuoto o in errore produce `503 AUTH_UNAVAILABLE`; credenziale assente o errata produce `401`. `GET /status` resta pubblico per health check. Il gate protegge da chiamanti locali senza token, non da processi con lo stesso UID che possono leggere il segreto o la memoria del router.
 - **Processi:** il supervisor termina solo i processi creati da lui e conosciuti tramite ProcessSpec. Se un altro backend noto è attivo ma non posseduto, rifiuta l'avvio; non uccide processi preesistenti.
 - **Approvazioni:** il registro è in memoria e monouso, ma il token non è ancora trasportato attraverso un flusso di conferma Goose fidato.
 - **Sicurezza shell:** il rilevamento distruttivo è euristico, non è un parser completo né una sandbox.
 - **Streaming:** lo stream SSE è bufferizzato fino a 8 MiB prima di essere rilasciato; questo protegge l'ispezione dei tool call ma aumenta il time-to-first-token.
 - **Groq:** TPM budget 8.000 e retry 429 sono approssimazioni configurabili; non sono stati verificati con un account live.
+- **Concorrenza cloud:** il dispatcher serializza le richieste cloud una alla volta nel singolo processo, coerentemente con il prompt dell'agente principale. Non coordina istanze router distinte e non limita la coda HTTP in attesa.
 - **Logging:** l'access log HTTP è disabilitato, ma retention e redazione dei log del provider/processi devono essere configurate prima del deploy.
 - **Goose:** il provider attivo dichiara OpenAI Chat Completions ma non specifica `supports_streaming`; il comportamento effettivo della versione installata va verificato.
 - **Readiness e conflitti:** i test del supervisor usano processi sintetici; non provano il comportamento con llama.cpp o con processi già presenti sul dispositivo.

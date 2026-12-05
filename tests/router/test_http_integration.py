@@ -57,14 +57,33 @@ class RouterHTTPIntegrationTests(unittest.TestCase):
                 return FakeResponse(body)
             raise AssertionError("unexpected URL")
 
+        router_token = "test-router-token"
         app = build_application(
             RouterRuntimeConfig(port=0),
+            router_auth_token_provider=lambda: router_token,
             opener=opener,
         )
         thread = threading.Thread(target=app.serve_forever, daemon=True)
         thread.start()
         connection = http.client.HTTPConnection("127.0.0.1", app.server.server_address[1], timeout=5)
         try:
+            connection.request("GET", "/v1/models")
+            unauthorized_models = connection.getresponse()
+            self.assertEqual(unauthorized_models.status, 401)
+            unauthorized_models.read()
+            self.assertEqual(requests, [])
+
+            connection.request("GET", "/v1/models", headers={"Authorization": "Bearer wrong-token"})
+            invalid_models = connection.getresponse()
+            self.assertEqual(invalid_models.status, 401)
+            invalid_models.read()
+            self.assertEqual(requests, [])
+
+            connection.request("GET", "/v1/models", headers={"Authorization": f"Bearer {router_token}"})
+            authorized_models = connection.getresponse()
+            self.assertEqual(authorized_models.status, 200)
+            self.assertEqual(json.loads(authorized_models.read())["data"][0]["id"], "kai-router")
+
             request_body = json.dumps({
                 "model": "kai-router",
                 "messages": [{"role": "user", "content": "ciao"}],
@@ -74,6 +93,24 @@ class RouterHTTPIntegrationTests(unittest.TestCase):
                 "/v1/chat/completions",
                 body=request_body,
                 headers={"Content-Type": "application/json"},
+            )
+            unauthorized_chat = connection.getresponse()
+            self.assertEqual(unauthorized_chat.status, 401)
+            unauthorized_chat.read()
+            self.assertEqual(requests, [])
+            connection.close()
+            connection = http.client.HTTPConnection(
+                "127.0.0.1", app.server.server_address[1], timeout=5
+            )
+
+            connection.request(
+                "POST",
+                "/v1/chat/completions",
+                body=request_body,
+                headers={
+                    "Content-Type": "application/json",
+                    "Authorization": f"Bearer {router_token}",
+                },
             )
             response = connection.getresponse()
             body = json.loads(response.read().decode("utf-8"))
@@ -87,6 +124,35 @@ class RouterHTTPIntegrationTests(unittest.TestCase):
             health = connection.getresponse()
             self.assertEqual(health.status, 200)
             self.assertEqual(json.loads(health.read()), {"status": "ok"})
+        finally:
+            connection.close()
+            app.shutdown()
+            thread.join(timeout=5)
+            self.assertFalse(thread.is_alive())
+
+
+    def test_api_fails_closed_when_token_provider_is_unavailable(self) -> None:
+        def unavailable_token() -> str | None:
+            raise RuntimeError("secret provider failure")
+
+        app = build_application(
+            RouterRuntimeConfig(port=0),
+            router_auth_token_provider=unavailable_token,
+            opener=lambda *_args, **_kwargs: None,
+        )
+        thread = threading.Thread(target=app.serve_forever, daemon=True)
+        thread.start()
+        connection = http.client.HTTPConnection("127.0.0.1", app.server.server_address[1], timeout=5)
+        try:
+            connection.request("GET", "/v1/models", headers={"Authorization": "Bearer any-token"})
+            response = connection.getresponse()
+            self.assertEqual(response.status, 503)
+            payload = json.loads(response.read())
+            self.assertEqual(payload["error"]["code"], "AUTH_UNAVAILABLE")
+
+            connection.request("GET", "/status")
+            health = connection.getresponse()
+            self.assertEqual(health.status, 200)
         finally:
             connection.close()
             app.shutdown()
