@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import threading
 import unittest
 
 from apps.router.classifier import ClassifierError, ClassifierResult
@@ -119,6 +120,60 @@ class RouterDispatcherTests(unittest.TestCase):
         self.assertEqual(seen["body"]["model"], "openai/gpt-oss-120b")
         self.assertEqual(seen["body"]["max_tokens"], 2000)
         self.assertEqual(seen["body"]["tool_choice"], "none")
+
+    def test_cloud_dispatch_is_serialized(self) -> None:
+        first_started = threading.Event()
+        release_first = threading.Event()
+        second_started = threading.Event()
+        state_lock = threading.Lock()
+        calls = 0
+        active = 0
+        max_active = 0
+        errors = []
+
+        def cloud(_body):
+            nonlocal calls, active, max_active
+            with state_lock:
+                calls += 1
+                call_number = calls
+                active += 1
+                max_active = max(max_active, active)
+            if call_number == 1:
+                first_started.set()
+                if not release_first.wait(2):
+                    errors.append("first cloud call timed out")
+            else:
+                second_started.set()
+            with state_lock:
+                active -= 1
+            return UpstreamResponse(
+                200,
+                {"Content-Type": "application/json"},
+                b'{"choices":[{"message":{"role":"assistant","content":"ok"},"finish_reason":"stop"}]}',
+            )
+
+        dispatcher = RouterDispatcher(
+            FakeClassifier(),
+            self.backends,
+            cloud_enabled=True,
+            cloud_dispatcher=cloud,
+            clock=self.clock,
+        )
+        request = payload("delegate", [tool("subagent__execute_task")])
+        first = threading.Thread(target=dispatcher, args=(request,))
+        second = threading.Thread(target=dispatcher, args=(request,))
+        first.start()
+        self.assertTrue(first_started.wait(1))
+        second.start()
+        self.assertFalse(second_started.wait(0.1), "second cloud call entered before first completed")
+        release_first.set()
+        first.join(2)
+        second.join(2)
+        self.assertFalse(first.is_alive())
+        self.assertFalse(second.is_alive())
+        self.assertEqual(errors, [])
+        self.assertTrue(second_started.is_set())
+        self.assertEqual(max_active, 1)
 
     def test_main_agent_without_cloud_uses_local_coding(self) -> None:
         dispatcher = RouterDispatcher(FakeClassifier(), self.backends, cloud_enabled=False, clock=self.clock)
