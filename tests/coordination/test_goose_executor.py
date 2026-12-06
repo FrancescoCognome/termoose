@@ -54,6 +54,7 @@ class GooseExecutorTests(unittest.TestCase):
             home.mkdir()
             staged.parent.mkdir(parents=True)
             with (
+                patch("coordination.worker.goose_executor.GOOSE_INVOCATION_GATE_PASSED", True),
                 patch("coordination.worker.goose_executor.android_user_id", return_value=0),
                 patch("coordination.worker.goose_executor._validate_home_and_binary",
                       return_value=(home, prefix, staged)),
@@ -63,7 +64,8 @@ class GooseExecutorTests(unittest.TestCase):
                       side_effect=["1.60.2", "run -i --no-session --max-turns"]) as probe,
             ):
                 version, help_output = preflight_goose_metadata(
-                    goose_bin=staged, expected_android_user_id=0, uid=10123
+                    goose_bin=staged, expected_android_user_id=0, uid=10123,
+                    supervisor_authorized=True, acknowledge_unconfined_risk=True
                 )
             self.assertIs(GOOSE_EXECUTION_GATE_PASSED, False)
             self.assertEqual(version, "1.60.2")
@@ -105,6 +107,7 @@ class GooseExecutorTests(unittest.TestCase):
                 home.mkdir()
                 staged.parent.mkdir(parents=True)
                 with (
+                    patch("coordination.worker.goose_executor.GOOSE_INVOCATION_GATE_PASSED", True),
                     patch("coordination.worker.goose_executor.android_user_id", return_value=0),
                     patch("coordination.worker.goose_executor._validate_home_and_binary",
                           return_value=(home, prefix, staged)),
@@ -133,7 +136,8 @@ class GooseExecutorTests(unittest.TestCase):
             ):
                 with self.assertRaisesRegex(GooseExecutionError, "only the hash-pinned staged"):
                     preflight_goose_metadata(
-                        goose_bin=ordinary_binary, expected_android_user_id=0, uid=10123
+                        goose_bin=ordinary_binary, expected_android_user_id=0, uid=10123,
+                        supervisor_authorized=True, acknowledge_unconfined_risk=True
                     )
             probe.assert_not_called()
 
@@ -255,6 +259,7 @@ class GooseExecutorTests(unittest.TestCase):
             home_link = root / "home-link"
             home_link.symlink_to(real_home, target_is_directory=True)
             with (
+                patch("coordination.worker.goose_executor.GOOSE_INVOCATION_GATE_PASSED", True),
                 patch("coordination.worker.goose_executor.GOOSE_EXECUTION_GATE_PASSED", True),
                 patch.dict(os.environ, {"HOME": str(home_link), "PREFIX": str(root / "prefix")}),
                 patch("coordination.worker.goose_executor.android_user_id", return_value=0),
@@ -294,6 +299,7 @@ class GooseExecutorTests(unittest.TestCase):
                 binary.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
                 binary.chmod(0o700)
                 with (
+                    patch("coordination.worker.goose_executor.GOOSE_INVOCATION_GATE_PASSED", True),
                     patch("coordination.worker.goose_executor.GOOSE_EXECUTION_GATE_PASSED", True),
                     patch.dict(os.environ, {"HOME": str(home), "PREFIX": str(root / "prefix")}),
                     patch("coordination.worker.goose_executor.android_user_id", return_value=0),
