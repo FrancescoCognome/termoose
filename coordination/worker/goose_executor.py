@@ -589,11 +589,12 @@ def preflight_goose_metadata(
 ) -> tuple[str, str]:
     """Run only the pinned CLI version and run-help metadata probes.
 
-    This entrypoint is independent of the task-execution gate. It accepts no
-    task, prompt, provider, environment override or arbitrary argv. It is
-    restricted to the hash-pinned staged v1.60.2 executable and the two exact
-    commands in _ALLOWED_GOOSE_METADATA_PROBES. It never fetches remote work
-    or calls the task executor.
+    This entrypoint is independent of the task-execution gate but remains
+    behind the shared Goose invocation gate and one-shot supervisor grant. It
+    accepts no task, prompt, provider, environment override or arbitrary argv.
+    It is restricted to the hash-pinned staged v1.60.2 executable and the two
+    exact commands in _ALLOWED_GOOSE_METADATA_PROBES. It never fetches remote
+    work or calls the task executor.
     """
     require_goose_invocation_gate(
         supervisor_authorized=supervisor_authorized,
