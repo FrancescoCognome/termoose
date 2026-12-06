@@ -8,9 +8,10 @@ from urllib.request import Request, urlopen
 
 from coordination.worker.goose_executor import (
     GOOSE_EXECUTION_GATE_PASSED,
-    GOOSE_SYNTHETIC_SMOKE_GATE_PASSED,
+    GOOSE_INVOCATION_GATE_PASSED,
     GooseExecutionError,
     _validate_synthetic_openai_host,
+    preflight_goose_metadata,
 )
 from coordination.worker.goose_synthetic_smoke import run_synthetic_smoke
 from coordination.worker.goose_synthetic_smoke import (
@@ -61,14 +62,14 @@ class SyntheticSmokeAuthorizationTests(unittest.TestCase):
         self.assertIs(GOOSE_EXECUTION_GATE_PASSED, False)
 
     def test_synthetic_smoke_static_gate_blocks_before_any_goose_probe(self):
-        self.assertIs(GOOSE_SYNTHETIC_SMOKE_GATE_PASSED, False)
+        self.assertIs(GOOSE_INVOCATION_GATE_PASSED, False)
         with patch(
             "coordination.worker.goose_synthetic_smoke.preflight_goose_metadata"
         ) as preflight, patch(
             "coordination.worker.goose_synthetic_smoke.android_user_id"
         ) as user_id:
             with self.assertRaisesRegex(
-                GooseExecutionError, "synthetic Goose smoke gate is not passed"
+                GooseExecutionError, "Goose invocation gate is not passed"
             ):
                 run_synthetic_smoke(
                     goose_bin="/unused",
@@ -77,6 +78,21 @@ class SyntheticSmokeAuthorizationTests(unittest.TestCase):
                 )
         preflight.assert_not_called()
         user_id.assert_not_called()
+
+    def test_metadata_preflight_static_gate_blocks_before_uid_or_path_probe(self):
+        with patch("coordination.worker.goose_executor.android_user_id") as user_id, patch(
+            "coordination.worker.goose_executor._validate_home_and_binary"
+        ) as validate_binary:
+            with self.assertRaisesRegex(
+                GooseExecutionError, "Goose invocation gate is not passed"
+            ):
+                preflight_goose_metadata(
+                    goose_bin="/unused",
+                    supervisor_authorized=True,
+                    acknowledge_unconfined_risk=True,
+                )
+        user_id.assert_not_called()
+        validate_binary.assert_not_called()
 
 
 class SyntheticOpenAIHandlerTests(unittest.TestCase):
