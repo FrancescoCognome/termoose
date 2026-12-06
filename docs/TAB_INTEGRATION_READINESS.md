@@ -1631,3 +1631,8 @@ La head corrente della PR #122 è `074dba66064cbbd24b8de35ff73ec03eef226216` (no
 La dipendenza immediata non risolta è più a monte: #117 → #114 → #111 → #106 → #105 → #104 → #103 → #102 → #101 → #100 → #99 → #98 → #97 → #96 → #95 → #94 → #93. La PR #93 usa una base #91 non più aggiornata; il confronto fra la head corrente #91 e la head #93 è 60 ahead / 12 behind (diverged). Il confronto diretto `main` → head #122 è 852 ahead / 11 behind. #122 non è quindi una PR autonoma e non va retargettata direttamente su `main` senza ricostruire e revisionare l'intera catena.
 
 Le PR #115, #116, #118, #119, #120 e #121 sono state chiuse senza merge: le modifiche accettate sono nella #122, mentre la mitigazione keyring di #118 è esclusa perché inefficace sul dispositivo. #117 resta open/draft. Entrambi i gate statici Goose sono ancora `False`; CI verde non equivale a review, autorizzazione o deployment.
+
+
+## Consolidamento dei chiarimenti metadata #112/#113 — 7 dicembre 2026
+
+I chiarimenti delle PR documentali #112 e #113 sono recepiti nella linea #122: il metadata-only preflight avvia il binario Goose e resta un'invocazione soggetta al gate comune; il risultato storico Termux è limitato a versione `1.60.2` e help CLI, senza exit code numerico registrato, task, provider, prompt o modifiche runtime. Non è una prova di inferenza, isolamento OS o readiness task. Le PR #112/#113 saranno chiuse come superseded dalla documentazione aggiornata della #122, senza merge. Il gate corrente resta chiuso.
