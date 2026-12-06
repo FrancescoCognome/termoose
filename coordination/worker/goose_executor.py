@@ -484,14 +484,13 @@ def _synthetic_provider_environment(
     """Build the minimal current Goose OpenAI-compatible provider override."""
     result = dict(environment)
     result.pop("OPENAI_HOST", None)
-    result.pop("OPENAI_BASE_PATH", None)
     result["GOOSE_PROVIDER"] = "openai"
     result["GOOSE_MODEL"] = "tab-synthetic"
-    # Goose v1.60.2 treats OPENAI_HOST as a legacy override and then resolves
-    # OPENAI_BASE_PATH from config, not the environment. OPENAI_BASE_URL is
-    # the standard environment override; a versionless origin defaults to
-    # the versionless chat/completions path.
+    # The pinned Goose v1.60.2 provider reads OPENAI_BASE_PATH from the
+    # environment when OPENAI_BASE_URL is used. Set it explicitly: otherwise
+    # provider/config defaults can select v1/chat/completions.
     result["OPENAI_BASE_URL"] = _validate_synthetic_openai_host(host)
+    result["OPENAI_BASE_PATH"] = "chat/completions"
     result["OPENAI_API_KEY"] = "termoose-synthetic-no-secret"
     return result
 
