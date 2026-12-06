@@ -121,8 +121,8 @@ class GooseExecutorTests(unittest.TestCase):
                     with self.assertRaisesRegex(GooseExecutionError, "reported version line"):
                         preflight_goose_metadata(
                             goose_bin=staged, expected_android_user_id=0, uid=10123,
-                    supervisor_authorized=True,
-                    acknowledge_unconfined_risk=True
+                            supervisor_authorized=True,
+                            acknowledge_unconfined_risk=True,
                         )
                 probe.assert_called_once()
 
