@@ -289,3 +289,21 @@ La tranche `feat/tab-synthetic-goose-loopback-smoke-20261205` aggiunge un percor
 **Limiti:** il percorso invoca davvero la CLI Goose e quindi opera con lo stesso Android UID; il binding loopback del server non limita la rete del processo Goose. Il profilo non è una sandbox OS. Il test dimostra soltanto che la CLI può completare una richiesta sintetica verso il responder locale; non dimostra confinamento filesystem/processi/rete, sicurezza per task remoti o capacità di modifica workspace.
 
 **Stato al 5 dicembre 2026:** harness e test repository-side aggiunti. La CI PR #114 sulla head `9b931c4c0090cd3fb191abffbf5f2a29053e5b6f` è completata con successo (run #47547247516, inclusi validazione statica, regressione router offline e suite TAB worker). La prova su Termux non è ancora stata eseguita. Nessun task remoto è stato letto o eseguito, nessun provider reale o segreto è stato caricato e nessuna modifica runtime/device è stata effettuata. `GOOSE_EXECUTION_GATE_PASSED = False` resta invariato. La prova va eseguita soltanto dopo esito positivo della CI e con la distinta autorizzazione one-shot del supervisore.
+
+## Addendum — enforcement del gate sintetico (6 dicembre 2026)
+
+La review statica della PR #114 ha rilevato che i due flag CLI `--authorize-synthetic-smoke` e `--acknowledge-unconfined-risk`, pur essendo necessari, non verificavano un gate statico indipendente prima del preflight metadata. Poiché il preflight avvia il binario Goose, i flag da soli non erano sufficienti a rispettare la regola secondo cui il gate documentale deve essere superato prima di qualsiasi invocazione.
+
+La correzione in PR #115 introduce in `coordination/worker/goose_executor.py`:
+
+- `GOOSE_SYNTHETIC_SMOKE_GATE_PASSED = False`, separato da `GOOSE_EXECUTION_GATE_PASSED = False`;
+- `require_goose_synthetic_smoke_gate()`, che richiede prima l'autorizzazione one-shot e la presa d'atto del rischio same-UID, poi rifiuta l'invocazione finché il gate statico sintetico resta falso;
+- controllo eseguito prima di Android UID inspection, verifica binario, metadata preflight, apertura del responder loopback o creazione di subprocess.
+
+I flag CLI da soli non possono aprire il gate. La costante potrà essere modificata soltanto in una successiva modifica revisionata dopo che le condizioni applicabili di questo documento siano state verificate e il gate sia formalmente chiuso. L'apertura del gate sintetico non apre il gate di esecuzione dei task, che resta separato e falso.
+
+### Evidenza metadata preflight
+
+La PR #112 chiarisce che `goose --version` e `goose run --help` avviano il binario e sono quindi invocazioni, non controlli puramente statici. La PR #113 registra un preflight riferito dall'utente sul checkout Termux contro la precedente head #111 `ddbd9ff0249b330544cc1513dc8a79a06184fbf3`: versione `1.60.2` e help CLI atteso; il transcript non contiene un exit code numerico. Questa evidenza storica non autorizza nuove invocazioni e non sostituisce le verifiche sulla head corrente.
+
+**Stato al 6 dicembre 2026:** `GOOSE_EXECUTION_GATE_PASSED = False`; `GOOSE_SYNTHETIC_SMOKE_GATE_PASSED = False`. Nessun synthetic smoke Termux è stato eseguito in questa tranche; nessuna invocazione Goose è stata effettuata. Il rischio same-UID non è una sandbox e resta esplicitamente documentato.
