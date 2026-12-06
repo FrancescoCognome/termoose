@@ -192,7 +192,19 @@ def run_synthetic_smoke(
         server_thread.join(timeout=2)
 
     if exit_code != 0:
-        raise GooseExecutionError("synthetic Goose process returned a non-zero exit code")
+        # The runner captures bounded stdout/stderr. Surface a bounded,
+        # control-character-sanitized tail so device-specific CLI failures
+        # can be diagnosed without an unbounded log dump.
+        diagnostic = output.decode("utf-8", errors="replace")
+        diagnostic = "".join(
+            char if char.isprintable() or char in "\n\t" else "?"
+            for char in diagnostic
+        ).strip()
+        detail = diagnostic[-4096:] if diagnostic else "(Goose produced no captured output)"
+        raise GooseExecutionError(
+            f"synthetic Goose process returned exit code {exit_code}; "
+            f"captured output tail:\n{detail}"
+        )
     if server.synthetic_calls != 1:
         raise GooseExecutionError("synthetic provider did not receive exactly one completion request")
     if SMOKE_MARKER.encode("utf-8") not in output:
