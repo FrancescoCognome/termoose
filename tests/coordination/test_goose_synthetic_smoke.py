@@ -1,5 +1,6 @@
 import json
 import threading
+from unittest.mock import patch
 import unittest
 from http.server import ThreadingHTTPServer
 from urllib.error import HTTPError
@@ -7,6 +8,8 @@ from urllib.request import Request, urlopen
 
 from coordination.worker.goose_executor import (
     GOOSE_EXECUTION_GATE_PASSED,
+    GOOSE_INVOCATION_GATE_PASSED,
+    preflight_goose_metadata,
     GooseExecutionError,
     _validate_synthetic_openai_host,
     _isolated_extensions_config,
@@ -90,6 +93,25 @@ class SyntheticSmokeAuthorizationTests(unittest.TestCase):
     def test_synthetic_smoke_does_not_open_task_execution_gate(self):
         self.assertIs(GOOSE_EXECUTION_GATE_PASSED, False)
 
+
+    def test_synthetic_smoke_static_gate_blocks_before_any_goose_probe(self):
+        self.assertIs(GOOSE_INVOCATION_GATE_PASSED, False)
+        with patch("coordination.worker.goose_synthetic_smoke.preflight_goose_metadata") as preflight, patch(
+            "coordination.worker.goose_synthetic_smoke.android_user_id"
+        ) as user_id:
+            with self.assertRaisesRegex(GooseExecutionError, "invocation gate closed"):
+                run_synthetic_smoke(goose_bin="/unused", authorize_synthetic_smoke=True, acknowledge_unconfined_risk=True)
+        preflight.assert_not_called()
+        user_id.assert_not_called()
+
+    def test_metadata_preflight_static_gate_blocks_before_uid_or_path_probe(self):
+        with patch("coordination.worker.goose_executor.android_user_id") as user_id, patch(
+            "coordination.worker.goose_executor._validate_home_and_binary"
+        ) as validate_binary:
+            with self.assertRaisesRegex(GooseExecutionError, "invocation gate closed"):
+                preflight_goose_metadata(goose_bin="/unused", supervisor_authorized=True, acknowledge_unconfined_risk=True)
+        user_id.assert_not_called()
+        validate_binary.assert_not_called()
 
 class SyntheticOpenAIHandlerTests(unittest.TestCase):
     def setUp(self):

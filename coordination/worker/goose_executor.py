@@ -25,6 +25,11 @@ from .policy import LocalPolicy
 # documented security gate is evidenced as passed.
 GOOSE_EXECUTION_GATE_PASSED = False
 
+# Static gate for every metadata or synthetic-smoke invocation. It can be
+# opened only after the documented Goose security gate has passed; CLI flags
+# alone cannot invoke the binary.
+GOOSE_INVOCATION_GATE_PASSED = False
+
 # SHA-256 of the official Goose v1.60.2 aarch64-unknown-linux-musl executable
 # already verified in the user's private staging directory. Never install or
 # replace the package-managed $PREFIX/bin/goose as part of this adapter.
@@ -48,14 +53,35 @@ def require_goose_execution_gate(
     acknowledge_unconfined_risk: bool,
 ) -> None:
     """Fail closed unless code gate and two per-invocation supervisor flags pass."""
+    require_goose_invocation_gate(
+        supervisor_authorized=supervisor_authorized,
+        acknowledge_unconfined_risk=acknowledge_unconfined_risk,
+    )
     if GOOSE_EXECUTION_GATE_PASSED is not True:
         raise GooseExecutionError(
-            "TAB Goose security gate is not passed; Goose invocation is hard-disabled"
+            "TAB Goose task-execution gate is not passed; task execution is hard-disabled"
         )
+
+
+def require_goose_invocation_gate(
+    *,
+    supervisor_authorized: bool,
+    acknowledge_unconfined_risk: bool,
+) -> None:
+    """Fail closed until the documented gate and one-shot supervisor grant pass."""
     if supervisor_authorized is not True:
-        raise GooseExecutionError("separate one-shot supervisor authorization is required")
+        raise GooseExecutionError(
+            "separate one-shot supervisor authorization for Goose invocation is required"
+        )
     if acknowledge_unconfined_risk is not True:
-        raise GooseExecutionError("explicit acknowledgement of the same-UID risk is required")
+        raise GooseExecutionError(
+            "explicit acknowledgement of the same-UID risk is required"
+        )
+    if GOOSE_INVOCATION_GATE_PASSED is not True:
+        raise GooseExecutionError(
+            "TAB Goose security gate is not passed: invocation gate closed; metadata probes and synthetic smoke are hard-disabled"
+        )
+
 
 @dataclass(frozen=True, slots=True)
 class GooseReceipt:
@@ -600,15 +626,22 @@ def preflight_goose_metadata(
     goose_bin: str | Path,
     expected_android_user_id: int = 0,
     uid: int | None = None,
+    supervisor_authorized: bool = False,
+    acknowledge_unconfined_risk: bool = False,
 ) -> tuple[str, str]:
     """Run only the pinned CLI version and run-help metadata probes.
 
-    This entrypoint is independent of the task-execution gate. It accepts no
-    task, prompt, provider, environment override or arbitrary argv. It is
-    restricted to the hash-pinned staged v1.60.2 executable and the two exact
-    commands in _ALLOWED_GOOSE_METADATA_PROBES. It never fetches remote work
-    or calls the task executor.
+    This entrypoint is independent of the task-execution gate but remains
+    behind the shared Goose invocation gate and one-shot supervisor grant. It
+    accepts no task, prompt, provider, environment override or arbitrary argv.
+    It is restricted to the hash-pinned staged v1.60.2 executable and the two
+    exact commands in _ALLOWED_GOOSE_METADATA_PROBES. It never fetches remote
+    work or calls the task executor.
     """
+    require_goose_invocation_gate(
+        supervisor_authorized=supervisor_authorized,
+        acknowledge_unconfined_risk=acknowledge_unconfined_risk,
+    )
     if type(expected_android_user_id) is not int or expected_android_user_id != 0:
         raise GooseExecutionError("Goose metadata preflight is restricted to Android user ID 0")
     if android_user_id(uid) != 0:

@@ -1552,3 +1552,66 @@ PR #111 separa i due controlli informativi della CLI dal gate di esecuzione TAB.
 - Test sintetici verificano l'allowlist, il rifiuto di argv arbitrarie e la permanenza del kill switch.
 
 **Non ancora eseguito:** nessun probe Goose è stato eseguito in CI o dall'assistente. La CI repository-side sulla head `f09da5b91fc49edc06819bbc33401e9b812cab8b` è completata con successo: pull_request run #1002 e push run #1001. Il prossimo controllo resta il probe locale dell'utente in Termux, limitato ai due comandi informativi autorizzati. L'esecuzione di task, il gate TAB, il deployment e le modifiche al dispositivo restano non autorizzati e bloccati.
+
+## Verifica live e correzione del gate Goose — 6 dicembre 2026
+
+Questa sezione supersede gli snapshot precedenti sullo stato corrente delle PR #43–#46 e sulle autorizzazioni Goose. Le evidenze storiche restano conservate con la propria data e non sono una descrizione del runtime attuale.
+
+### Catena primaria #43 → #46
+
+Repository privato `FrancescoCognome/termoose`; default branch `main` osservata a `e4c8ce4d47c96c21d97e1c28a2661d9b9d58588b`.
+
+| PR | Head esatta | Base esatta | Compare base → head | CI sulla head | Review |
+|---|---|---|---:|---|---|
+| [#43](https://github.com/FrancescoCognome/termoose/pull/43) | `24c509c0e191836d68222278430c38309555f8ae` | `main` `e4c8ce4d47c96c21d97e1c28a2661d9b9d58588b` | 27 / 0 | push #1017 e PR #1018: success | nessuna submission |
+| [#44](https://github.com/FrancescoCognome/termoose/pull/44) | `2fd60ce651fb18a9993b04d8aee043c334853cb8` | #43 `24c509c0e191836d68222278430c38309555f8ae` | 20 / 0 | PR #1019: success | nessuna submission |
+| [#45](https://github.com/FrancescoCognome/termoose/pull/45) | `3aa559f773855de6b66ba4d8eb99989e1da1bfe2` | #44 `2fd60ce651fb18a9993b04d8aee043c334853cb8` | 36 / 0 | PR #1020: success | COMMENTED |
+| [#46](https://github.com/FrancescoCognome/termoose/pull/46) | `26ef3dea3410fdb2c3397f523b0ae70e65202659` | #45 `3aa559f773855de6b66ba4d8eb99989e1da1bfe2` | 60 / 0 | PR #1021: success | COMMENTED |
+
+Al controllo live tutte e quattro le PR risultano open, draft, non merged e mergeable. I compare confermano che la catena è allineata in ordine e nessun anello è dietro la propria base. Questo supersede le note precedenti che descrivevano #43 diverged o chiedevano ancora il riallineamento #44–#46.
+
+I due finding di review restano distinti e aperti:
+- #45: il vecchio comando `git_cli publish` bypassava il binding a LocalPolicy, report e task scope.
+- #46: i pattern `--include/--exclude` erano caller-controlled e la scansione del solo diff finale non copriva blob segreti nei commit intermedi.
+
+Le tranche successive hanno introdotto mitigazioni, ma non modificano retroattivamente il contenuto dei diff #45/#46. Le review restano COMMENTED, non APPROVE. #43 e #44 non hanno review submission. Nessuna PR è stata approvata o merged.
+
+### Stato live della stack #48→#55
+
+Il refresh live del 6 dicembre corregge la precedente nota che indicava #48 come diverged. Le PR #48–#54 risultano allineate in sequenza; la prima divergenza attuale è #55.
+
+| PR | Head esatta | Base esatta | Compare base → head | CI sulla head | Review |
+|---|---|---|---:|---|---|
+| [#48](https://github.com/FrancescoCognome/termoose/pull/48) | `4c96ed7a18e44446bbf98a0e5a76574959805fb2` | #46 `26ef3dea3410fdb2c3397f523b0ae70e65202659` | 65 / 0 | #1026 push, #1027 PR: success | nessuna |
+| [#49](https://github.com/FrancescoCognome/termoose/pull/49) | `edc2b128649a4de7d28c4aeb62978d4dc8e31747` | #48 `4c96ed7a18e44446bbf98a0e5a76574959805fb2` | 22 / 0 | #1028 push, #1029 PR: success | nessuna |
+| [#50](https://github.com/FrancescoCognome/termoose/pull/50) | `230697c1e7e5b48367a2afcbb41a50ced0279098` | #49 `edc2b128649a4de7d28c4aeb62978d4dc8e31747` | 11 / 0 | #1032 push, #1033 PR: success | nessuna |
+| [#51](https://github.com/FrancescoCognome/termoose/pull/51) | `8921f3d272ecdd4a60dbdfca3f1d9f4f355f4f4e` | #50 `230697c1e7e5b48367a2afcbb41a50ced0279098` | 22 / 0 | #1036 push, #1037 PR: success | nessuna |
+| [#52](https://github.com/FrancescoCognome/termoose/pull/52) | `86357814679310b129dfa7ba0169d41d346ece34` | #51 `8921f3d272ecdd4a60dbdfca3f1d9f4f355f4f4e` | 15 / 0 | #1040 push, #1041 PR: success | nessuna |
+| [#53](https://github.com/FrancescoCognome/termoose/pull/53) | `cfedd82962a7579d856c45f2d4cbed3ce4f1481a` | #52 `86357814679310b129dfa7ba0169d41d346ece34` | 28 / 0 | #1044 push, #1045 PR: success | nessuna |
+| [#54](https://github.com/FrancescoCognome/termoose/pull/54) | `2915fffd58360be87bf4d832a607028b595a8ad1` | #53 `cfedd82962a7579d856c45f2d4cbed3ce4f1481a` | 45 / 0 | #1073 push, #1074 PR: success | nessuna |
+| [#55](https://github.com/FrancescoCognome/termoose/pull/55) | `62b5726821161985132a70f72a8b6f64488cff45` | #54 `2915fffd58360be87bf4d832a607028b595a8ad1` | 18 / 30, diverged | #422/#423 success sulla head, ma prima dell'avanzamento base | nessuna |
+
+Le PR #48–#54 sono open/draft/non-merged/mergeable. #55 è open/draft/non-merged/non-mergeable. Nessuna ha review submission. Il prossimo consolidamento downstream è #55: merge commit non-forzato della base #54 corrente, review delle sovrapposizioni e nuova CI sulla head risultante. Non fare takeover/recovery di claim durante il riallineamento.
+
+- PR #111 metadata preflight/profile: head `79752422b37aa016c2c97cedb8129484b36a1f75`; CI pull_request #1083 success; gate task hard-disabled.
+- PR #112 head `ae1e9081e564a344df69091df9191ae356653062`, base #111 `ddbd9ff0249b330544cc1513dc8a79a06184fbf3`; push #1022 e pull_request #1023 success. Chiarisce che i probe metadata avviano Goose e richiedono gate superato più autorizzazione separata.
+- PR #113 head `7c04c3c8e416ab9c37920e6288b7ee3f0ddcc4e4`, stessa base; pull_request #1084 success. Registra il preflight Termux riferito dall'utente: versione `1.60.2`, help atteso, nessun exit code numerico nel transcript.
+- PR #114 synthetic smoke harness: head `dfa2febe0ddf8a78e6cba181ca5ac0c67352ab4e`, base #111 `79752422b37aa016c2c97cedb8129484b36a1f75`, CI pull_request #1086 success. Il harness non è stato eseguito su Termux.
+
+### Correzione del gate sintetico
+
+La review statica del harness #114 ha trovato che i flag one-shot, da soli, consentivano di raggiungere il metadata preflight senza un gate statico specifico per il synthetic smoke. PR #115 aggiunge `GOOSE_INVOCATION_GATE_PASSED = False`, separato da `GOOSE_EXECUTION_GATE_PASSED = False`, e ne verifica il valore prima di qualsiasi ispezione runtime o subprocess. Il test aggiunto verifica che, anche con entrambi i flag true, il gate chiuso impedisca il metadata preflight.
+
+Il gate sintetico potrà essere aperto soltanto in una modifica separata revisionata dopo il superamento documentato del gate e con autorizzazione one-shot del supervisore. Il comando metadata standalone richiede `--authorize-metadata-preflight` e `--acknowledge-unconfined-risk`; i flag restano insufficienti finché il gate statico comune è falso. La prova non è stata eseguita in questo run.
+
+### Stato operativo
+
+- Codice e test sintetici: implementati in branch/PR draft; la CI GitHub è l'evidenza disponibile.
+- Review: #43/#44 senza submission; #45/#46 con finding COMMENTED; PR #115 da revisionare.
+- Autorizzazione: nessuna nuova autorizzazione viene inferita da CI o dai flag del programma.
+- Runtime/deployment: nessuna invocazione Goose, nessun task remoto, nessuna modifica/ installazione/avvio di processi o servizi Termux/Android, nessun accesso a credenziali o dati personali.
+- Nessun merge, auto-merge, approvazione, force-push o push a `main`.
+
+**Verifiche locali:** non eseguite in questo ambiente; non si dichiara `git diff --check` locale.
+
+**CI code/test head PR #115:** push run [#1090](https://github.com/FrancescoCognome/termoose/actions/runs/47600151231) completed/success sulla head `70ad64a1bdf276af2929f0cfafc6b0406b285f0d`. Repository validator: 227 file tracciati, 71 Python, 8 shell, 8 esempi contratto e 4 schemi; router regression 102/102; TAB coordination 211/211. Nessun pull_request run è stato trovato: il workflow nel branch base #114 non include ancora il branch base stesso nel filtro pull_request; il push run sulla medesima SHA è l'evidenza CI disponibile. I successivi aggiornamenti documentali sono separati dal code/test head e richiedono la propria verifica CI.

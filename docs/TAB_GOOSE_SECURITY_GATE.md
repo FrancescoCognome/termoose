@@ -436,3 +436,8 @@ La revisione della catena di PR ha rilevato una dipendenza che impedisce il merg
 - La CI verde della #120 e lo smoke sintetico riuscito non sostituiscono il gate di invocazione e non autorizzano a rimuoverlo o a saltarlo.
 
 **Decisione di integrazione:** non unire #120 né retargettarla direttamente su `main` nella forma corrente. Prima occorre integrare e preservare il gate della #115 nella linea di sviluppo che contiene le correzioni TLS/endpoint, quindi rieseguire la CI sulla combinazione risultante e verificare che entrambi i gate statici restino `False`. La #118 non va unita autonomamente. Nessun merge, apertura gate, task remoto o deployment è implicato da questa nota.
+
+
+## Gate comune d'invocazione Goose — integrazione 7 dicembre 2026
+
+La linea integrata conserva `GOOSE_INVOCATION_GATE_PASSED = False`, distinto da `GOOSE_EXECUTION_GATE_PASSED = False`. `require_goose_invocation_gate()` viene verificato prima di UID/path inspection, metadata preflight e synthetic smoke; i flag one-shot CLI non possono aprire il gate statico. Il metadata preflight richiede `--authorize-metadata-preflight` e `--acknowledge-unconfined-risk`; lo smoke richiede le proprie conferme one-shot. Entrambi i gate restano chiusi. Nessuna invocazione Goose, task remoto o deployment è autorizzato da questa integrazione.
