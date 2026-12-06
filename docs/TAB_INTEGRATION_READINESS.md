@@ -1617,3 +1617,18 @@ Il gate comune di invocazione potrà essere aperto soltanto in una modifica sepa
 **CI code/test head PR #115:** push run [#1090](https://github.com/FrancescoCognome/termoose/actions/runs/47600151231) success sulla head `70ad64a1bdf276af2929f0cfafc6b0406b285f0d`.
 
 **CI docs refresh PR #115:** head `e1deddb61fded6de4fef61cdb4242876330f5cba`, push run [#1098](https://github.com/FrancescoCognome/termoose/actions/runs/47600740474) e pull_request run [#1099](https://github.com/FrancescoCognome/termoose/actions/runs/47600744139), entrambi success. Validator: 227 file tracciati, 71 Python, 8 shell, 8 esempi contratto e 4 schemi; router regression 102/102; TAB coordination 211/211. I commit tra le due head hanno aggiornato soltanto readiness e README di coordination; nessun file di codice o test è cambiato.
+
+
+## Verifica successiva — 6 dicembre 2026, head security-gate PR #115
+
+Questa sezione supersede i riferimenti CI precedenti della PR #115 riportati sopra; gli snapshot precedenti restano conservati come cronologia.
+
+- PR #115: open, draft, non merged, base PR #114 head `dfa2febe0ddf8a78e6cba181ca5ac0c67352ab4e`; head esatta `8ef77efbd2acc99ed71532937059c12ecdcecf76`.
+- Check GitHub [47600907183](https://github.com/FrancescoCognome/termoose/actions/runs/47600907183) e [47600911902](https://github.com/FrancescoCognome/termoose/actions/runs/47600911902): entrambi completed/success sulla head esatta.
+- La modifica introduce `GOOSE_INVOCATION_GATE_PASSED = False`, distinto da `GOOSE_EXECUTION_GATE_PASSED = False`. I flag CLI di autorizzazione e presa d'atto del rischio non aprono il gate.
+- Il gate viene verificato prima di UID/path inspection e subprocess sia nel metadata preflight standalone sia nel synthetic smoke. Nessun probe, smoke o task è stato eseguito.
+- La catena #43→#46 è open/draft/non-merged/mergeable e allineata: #43 27/0, #44 20/0, #45 36/0, #46 60/0 rispetto alle rispettive basi. Head e CI sono elencate nella sezione precedente. #43/#44 non hanno review submission; #45/#46 mantengono review COMMENTED.
+- I fix #61 (legacy publish disabilitato), #67 (rifiuto storie multi-commit) e #73 (publisher integrato) hanno CI success sulle rispettive head, ma non sono integrati nella catena corrente #43→#46. Compare #46 head → #73 head: diverged 384 ahead / 15 behind, merge base `4039d625649e29c84085ff292daed032ca07c4a7`. I finding #45/#46 non vanno quindi considerati chiusi.
+- Nessuna modifica a `main`, nessun merge/approvazione, nessuna invocazione Goose, nessun task remoto e nessun deployment Termux/Android.
+
+Verifiche locali e `git diff --check`: non eseguite in questo ambiente. Le check GitHub sopra attestano soltanto la CI repository-side.
