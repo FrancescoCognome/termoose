@@ -289,3 +289,18 @@ La tranche `feat/tab-synthetic-goose-loopback-smoke-20261205` aggiunge un percor
 **Limiti:** il percorso invoca davvero la CLI Goose e quindi opera con lo stesso Android UID; il binding loopback del server non limita la rete del processo Goose. Il profilo non è una sandbox OS. Il test dimostra soltanto che la CLI può completare una richiesta sintetica verso il responder locale; non dimostra confinamento filesystem/processi/rete, sicurezza per task remoti o capacità di modifica workspace.
 
 **Stato al 5 dicembre 2026:** harness e test repository-side aggiunti. La CI PR #114 sulla head `9b931c4c0090cd3fb191abffbf5f2a29053e5b6f` è completata con successo (run #47547247516, inclusi validazione statica, regressione router offline e suite TAB worker). La prova su Termux non è ancora stata eseguita. Nessun task remoto è stato letto o eseguito, nessun provider reale o segreto è stato caricato e nessuna modifica runtime/device è stata effettuata. `GOOSE_EXECUTION_GATE_PASSED = False` resta invariato. La prova va eseguita soltanto dopo esito positivo della CI e con la distinta autorizzazione one-shot del supervisore.
+
+
+## Diagnostica smoke Goose su Termux: keychain non disponibile (6 dicembre 2026)
+
+La prima esecuzione reale dello smoke sintetico sul dispositivo ha superato i controlli preliminari e avviato il binario Goose ufficiale staged v1.60.2, ma il processo è terminato con exit code `1` prima che fosse confermata una richiesta al responder loopback. La diagnostica catturata è:
+
+```text
+Error builder error.
+Please check your system keychain and run 'goose configure' again.
+If your system is unable to use the keyring, please try setting secret key(s) via environment variables.
+```
+
+Il profilo temporaneo già esportava `GOOSE_DISABLE_KEYRING=true`; il sorgente upstream Goose v1.60.2 documenta sia la variabile d'ambiente sia la chiave di configurazione `GOOSE_DISABLE_KEYRING` per disabilitare il keyring. Come difesa ridondante, la correzione successiva scrive ora anche `GOOSE_DISABLE_KEYRING: true` nel `config.yaml` temporaneo, oltre a mantenere la variabile nell'ambiente del processo. Un test repository-side controlla la presenza dell'impostazione nel contenuto generato.
+
+**Stato:** questa è una correzione proposta, non ancora verificata sul dispositivo. Il prossimo smoke dovrà dimostrare che Goose usa il profilo senza keychain e riceve esattamente una richiesta sintetica. Se l'errore persiste, non si dovrà aggirare il keyring né leggere/modificare configurazioni personali: si raccoglierà ulteriore diagnostica. Nessun task remoto è stato letto o eseguito; nessuna credenziale reale è stata usata; `GOOSE_EXECUTION_GATE_PASSED = False` resta invariato.
