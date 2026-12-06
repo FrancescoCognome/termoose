@@ -252,10 +252,6 @@ def _isolated_goose_profile(
                 "XDG_STATE_HOME": str(root / "xdg" / "state"),
                 "XDG_RUNTIME_DIR": str(root / "xdg" / "runtime"),
                 "TMPDIR": str(root / "tmp"),
-                # The staged Goose binary targets Linux musl, not Android.
-                # Reqwest 0.13's rustls-platform-verifier therefore uses the
-                # Linux CA discovery path; Termux's bundle is not at /etc/ssl.
-                "SSL_CERT_FILE": str(_termux_ca_bundle(prefix)),
                 "GOOSE_DISABLE_KEYRING": "true",
                 "GOOSE_TELEMETRY_ENABLED": "false",
                 "GOOSE_DISABLE_SESSION_NAMING": "true",
@@ -515,6 +511,11 @@ def _run_goose_process(
 ) -> tuple[int, int, int, bytes]:
     """Run Goose only with a fresh, disposable path root and disabled tools."""
     with _isolated_goose_profile(home, prefix) as (_profile, environment):
+        # The staged Goose binary targets Linux musl, not Android. Reqwest
+        # 0.13's Rustls verifier uses Linux CA discovery, while Termux stores
+        # its bundle under PREFIX rather than /etc/ssl. Metadata-only probes
+        # do not need this; every provider-backed process does.
+        environment["SSL_CERT_FILE"] = str(_termux_ca_bundle(prefix))
         environment["GOOSE_MAX_TURNS"] = str(max_turns)
         if synthetic_openai_host is not None:
             environment = _synthetic_provider_environment(environment, synthetic_openai_host)
