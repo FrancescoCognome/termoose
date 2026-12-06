@@ -457,6 +457,25 @@ def _validate_synthetic_openai_host(value: str) -> str:
     return f"http://127.0.0.1:{port}"
 
 
+def _synthetic_provider_environment(
+    environment: dict[str, str],
+    host: str,
+) -> dict[str, str]:
+    """Build the minimal current Goose OpenAI-compatible provider override."""
+    result = dict(environment)
+    result.pop("OPENAI_HOST", None)
+    result.pop("OPENAI_BASE_PATH", None)
+    result["GOOSE_PROVIDER"] = "openai"
+    result["GOOSE_MODEL"] = "tab-synthetic"
+    # Goose v1.60.2 treats OPENAI_HOST as a legacy override and then resolves
+    # OPENAI_BASE_PATH from config, not the environment. OPENAI_BASE_URL is
+    # the standard environment override; a versionless origin defaults to
+    # the versionless chat/completions path.
+    result["OPENAI_BASE_URL"] = _validate_synthetic_openai_host(host)
+    result["OPENAI_API_KEY"] = "termoose-synthetic-no-secret"
+    return result
+
+
 def _run_goose_process(
     *,
     binary: Path,
@@ -474,11 +493,7 @@ def _run_goose_process(
     with _isolated_goose_profile(home, prefix) as (_profile, environment):
         environment["GOOSE_MAX_TURNS"] = str(max_turns)
         if synthetic_openai_host is not None:
-            environment["GOOSE_PROVIDER"] = "openai"
-            environment["GOOSE_MODEL"] = "tab-synthetic"
-            environment["OPENAI_HOST"] = _validate_synthetic_openai_host(synthetic_openai_host)
-            environment["OPENAI_BASE_PATH"] = "chat/completions"
-            environment["OPENAI_API_KEY"] = "termoose-synthetic-no-secret"
+            environment = _synthetic_provider_environment(environment, synthetic_openai_host)
         started = time.monotonic()
         try:
             process = subprocess.Popen(
