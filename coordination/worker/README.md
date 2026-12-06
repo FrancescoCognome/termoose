@@ -71,3 +71,16 @@ Il reader bounded dell'albero inbox avvia Git in una nuova sessione e, in caso d
 ## Gate separato per il synthetic smoke
 
 Il harness loopback della PR #114 è codice preparato, non un test già eseguito su Termux. La PR #115 aggiunge `GOOSE_INVOCATION_GATE_PASSED = False` e lo controlla prima di qualsiasi metadata probe standalone o smoke subprocess. I flag one-shot `--authorize-synthetic-smoke` e `--acknowledge-unconfined-risk` sono necessari ma non sufficienti: finché il gate statico comune alle invocazioni resta falso, il binario Goose non viene invocato. Il comando metadata standalone richiede `--authorize-metadata-preflight` e `--acknowledge-unconfined-risk`; anche questi flag non aprono il gate statico. Questo gate non apre `GOOSE_EXECUTION_GATE_PASSED` e non autorizza task remoti.
+
+### Metadata-only Goose CLI preflight — gate chiuso
+
+Il codice `goose_metadata_preflight` ammette soltanto `--version` e `run --help` sul binario hash-pinned; avvia comunque il binario e quindi conta come invocazione.
+
+Esempio CLI, utilizzabile soltanto dopo il superamento documentato del gate e una distinta autorizzazione one-shot:
+
+    python -m coordination.worker.goose_metadata_preflight \
+      --goose-bin /absolute/path/to/goose \
+      --authorize-metadata-preflight \
+      --acknowledge-unconfined-risk
+
+Il comando passa da `require_goose_invocation_gate()`; `GOOSE_INVOCATION_GATE_PASSED = False` blocca attualmente il probe anche quando i flag sono presenti. Nessuna invocazione è stata eseguita da questa tranche.
