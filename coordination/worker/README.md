@@ -89,3 +89,8 @@ Il comando passa da `require_goose_invocation_gate()`; `GOOSE_INVOCATION_GATE_PA
 ## Stato live aggiornato — 7 dicembre 2026
 
 La PR [#122](https://github.com/FrancescoCognome/termoose/pull/122) integra gate comune, metadata CLI, diagnostica bounded, endpoint loopback e CA/TLS Termux. Head `074dba66064cbbd24b8de35ff73ec03eef226216`; CI push #47718303497 e pull_request #47718307628 success (router 102/102, TAB worker 217/217). PR #122 è draft e stacked sulla #117; la dipendenza a monte #93 è diverged rispetto alla head corrente #91 (60 ahead / 12 behind). Non è pronta per merge in main. I gate restano chiusi e nessuna invocazione Goose o task remoto è stata eseguita.
+
+
+### Confine del metadata-only preflight
+
+Il modulo `goose_metadata_preflight` ammette esclusivamente `--version` e `run --help` sul binario hash-pinned v1.60.2 in staging. Avvia comunque il processo Goose, quindi è soggetto al gate comune d'invocazione e alle due conferme one-shot CLI; non legge task, provider o prompt e non apre il gate di task execution.
