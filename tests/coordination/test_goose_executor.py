@@ -231,8 +231,10 @@ class GooseExecutorTests(unittest.TestCase):
 
     def test_supervisor_authorization_is_separate_from_local_policy(self):
         transport = Mock()
-        patch("coordination.worker.goose_executor.GOOSE_INVOCATION_GATE_PASSED", True),
-        with patch("coordination.worker.goose_executor.GOOSE_EXECUTION_GATE_PASSED", True):
+        with (
+            patch("coordination.worker.goose_executor.GOOSE_INVOCATION_GATE_PASSED", True),
+            patch("coordination.worker.goose_executor.GOOSE_EXECUTION_GATE_PASSED", True),
+        ):
             with self.assertRaisesRegex(TaskExecutionError, "separate one-shot supervisor authorization"):
                 execute_task_once(
                     transport,
