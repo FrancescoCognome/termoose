@@ -356,3 +356,32 @@ Di conseguenza, **non è corretto classificare il problema come un errore keyrin
 Non ripetere lo smoke e non modificare `~/.config/goose`, `secrets.yaml`, keychain o altre configurazioni personali. Prima di un nuovo avvio serve una diagnostica statica o un percorso di logging controllato che esponga la catena dell'errore originale di `try_build_session()`, senza stampare segreti o intestazioni. La diagnosi dovrà distinguere almeno la costruzione del client HTTP dalla lettura delle credenziali. Nessun workaround keyring o TLS va introdotto senza una causa verificata.
 
 Nessun task remoto è stato letto o eseguito; nessuna credenziale reale è stata usata; nessuna configurazione personale è stata modificata. `GOOSE_EXECUTION_GATE_PASSED = False` resta invariato.
+
+
+## Correzione del trust store TLS per il profilo isolato Termux — 6 dicembre 2026
+
+Il riesame della release ufficiale Goose v1.60.2 ha individuato una causa concreta, più coerente con i tre smoke falliti rispetto alle ipotesi keyring o endpoint:
+
+1. L'asset ufficiale scaricato è `aarch64-unknown-linux-musl`, quindi è un eseguibile Linux musl statico, non una build Rust `target_os=android`. Questo dato è già registrato nell'audit ELF del 4 dicembre.
+2. Goose v1.60.2 usa Reqwest 0.13.2 con il backend `rustls`; il percorso `ApiClient::with_timeout_and_tls()` chiama `reqwest::Client::builder().build()?` mentre costruisce il provider.
+3. Reqwest 0.13.2 inizializza il verifier Rustls durante la costruzione del client. Su Linux il `rustls-platform-verifier` usa il trust store Linux e il relativo caricamento può fallire già in `ClientBuilder::build()`, prima di qualunque richiesta HTTP, anche se la destinazione successiva è HTTP loopback.
+4. Termux conserva il bundle CA in `$PREFIX/etc/tls/cert.pem`, non nei percorsi Linux standard. Il profilo isolato di Termoose costruiva un ambiente allowlist e ometteva `SSL_CERT_FILE`; di conseguenza il processo Goose non riceveva il percorso del bundle CA Termux.
+
+Questo spiega con un unico meccanismo perché `goose --version` e `goose run --help` funzionassero (non costruiscono il provider HTTP), mentre lo smoke falliva in fase di costruzione della sessione con `builder error` e senza raggiungere il responder loopback. Il testo keychain resta un messaggio generico del wrapper CLI.
+
+### Correzione proposta
+
+La branch `fix/tab-goose-termux-rustls-ca-bundle-20261206` risolve il bundle CA esclusivamente dal percorso Termux noto `PREFIX/etc/tls/cert.pem`, verifica che il file risolva dentro PREFIX e sia un file regolare leggibile, e passa il percorso a Goose con `SSL_CERT_FILE` nel solo ambiente temporaneo. Non eredita `SSL_CERT_FILE` dal chiamante e non disabilita la verifica TLS. Se il bundle manca o risolve fuori PREFIX, il profilo fallisce prima di avviare Goose.
+
+I test repository-side coprono il percorso CA, il rifiuto quando manca e la presenza di `SSL_CERT_FILE` nell'ambiente isolato. La correzione non modifica il binario, non tocca `~/.config/goose`, non legge segreti e non abilita il gate TAB.
+
+**Stato:** causa radice altamente probabile e correzione implementata in una PR draft separata; resta da confermare sul dispositivo che il bundle locale esista e che lo smoke sintetico riceva esattamente una richiesta. Fino a tale verifica non considerare Goose collegato e non eseguire task remoti. `GOOSE_EXECUTION_GATE_PASSED = False` resta invariato.
+
+Fonti tecniche:
+- [Goose v1.60.2 Reqwest API client](https://github.com/aaif-goose/goose/blob/v1.60.2/crates/goose-providers/src/api_client.rs)
+- [Goose v1.60.2 OpenAI provider](https://github.com/aaif-goose/goose/blob/v1.60.2/crates/goose/src/providers/openai_def.rs)
+- [Reqwest v0.13.2 ClientBuilder](https://github.com/seanmonstar/reqwest/blob/v0.13.2/src/async_impl/client.rs)
+- [Reqwest v0.13.2 TLS features](https://github.com/seanmonstar/reqwest/blob/v0.13.2/Cargo.toml)
+- [rustls-platform-verifier deployment notes](https://github.com/rustls/rustls-platform-verifier)
+- [rustls-native-certs: SSL_CERT_FILE handling](https://github.com/rustls/rustls-native-certs)
+- [Termux OpenSSL trust store path](https://github.com/termux/termux-packages/blob/master/packages/openssl/build.sh)
