@@ -349,7 +349,7 @@ L'ispezione del sorgente Goose v1.60.2 ha rivelato che il testo sul keychain è 
 - `crates/goose/src/providers/openai_def.rs` costruisce il provider OpenAI dopo aver risolto l'endpoint e le credenziali.
 - `crates/goose-providers/src/api_client.rs`: `ApiClient::with_timeout_and_tls()` crea un client con `reqwest::Client::builder()` e chiama `.build()?`. Un errore in questa fase può propagarsi durante la costruzione del provider, prima di qualsiasi richiesta HTTP.
 
-Di conseguenza, **non è corretto classificare il problema come un errore keyring accertato**. La stringa `builder error` è compatibile con un errore di costruzione del client HTTP, ma l'output attuale non contiene la catena delle cause e non consente di confermarlo. La causa resta da identificare.
+Di conseguenza, **non è corretto classificare il problema come un errore keyring accertato**. La stringa `builder error` coincide esattamente con il testo prodotto da `reqwest::Error` quando la sua categoria è `Kind::Builder` (sorgente reqwest v0.13.2, `src/error.rs`). Nel percorso OpenAI di Goose, `ApiClient::with_timeout_and_tls()` chiama `reqwest::Client::builder().build()?` prima di inviare la richiesta: questo è quindi un candidato concreto e coerente con l'errore osservato. La sola stringa non identifica però quale opzione o componente abbia fatto fallire la costruzione; serve ancora la catena della causa.
 
 ### Prossimo passo
 
