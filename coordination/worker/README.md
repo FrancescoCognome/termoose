@@ -70,4 +70,4 @@ Il reader bounded dell'albero inbox avvia Git in una nuova sessione e, in caso d
 
 ## Gate separato per il synthetic smoke
 
-Il harness loopback della PR #114 è codice preparato, non un test già eseguito su Termux. La PR #115 aggiunge `GOOSE_SYNTHETIC_SMOKE_GATE_PASSED = False` e lo controlla prima di qualsiasi metadata probe o subprocess. I flag one-shot `--authorize-synthetic-smoke` e `--acknowledge-unconfined-risk` sono necessari ma non sufficienti: finché il gate statico resta falso, il binario Goose non viene invocato. Questo gate non apre `GOOSE_EXECUTION_GATE_PASSED` e non autorizza task remoti.
+Il harness loopback della PR #114 è codice preparato, non un test già eseguito su Termux. La PR #115 aggiunge `GOOSE_INVOCATION_GATE_PASSED = False` e lo controlla prima di qualsiasi metadata probe standalone o smoke subprocess. I flag one-shot `--authorize-synthetic-smoke` e `--acknowledge-unconfined-risk` sono necessari ma non sufficienti: finché il gate statico comune alle invocazioni resta falso, il binario Goose non viene invocato. Questo gate non apre `GOOSE_EXECUTION_GATE_PASSED` e non autorizza task remoti.
