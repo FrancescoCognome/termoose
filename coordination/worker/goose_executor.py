@@ -71,7 +71,7 @@ def require_goose_invocation_gate(
     """Fail closed until the documented gate and one-shot supervisor grant pass."""
     if supervisor_authorized is not True:
         raise GooseExecutionError(
-            "explicit one-shot Goose invocation supervisor authorization is required"
+            "separate one-shot supervisor authorization for Goose invocation is required"
         )
     if acknowledge_unconfined_risk is not True:
         raise GooseExecutionError(
