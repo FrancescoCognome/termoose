@@ -247,8 +247,10 @@ class GooseExecutorTests(unittest.TestCase):
 
     def test_local_policy_grant_is_still_required_after_gate_and_authorization(self):
         transport = Mock()
-        patch("coordination.worker.goose_executor.GOOSE_INVOCATION_GATE_PASSED", True),
-        with patch("coordination.worker.goose_executor.GOOSE_EXECUTION_GATE_PASSED", True):
+        with (
+            patch("coordination.worker.goose_executor.GOOSE_INVOCATION_GATE_PASSED", True),
+            patch("coordination.worker.goose_executor.GOOSE_EXECUTION_GATE_PASSED", True),
+        ):
             with self.assertRaisesRegex(TaskExecutionError, "disabled by the independent local policy"):
                 execute_task_once(
                     transport,
