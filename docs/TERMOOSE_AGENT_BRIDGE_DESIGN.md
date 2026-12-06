@@ -181,3 +181,12 @@ L'hardening OS più forte (isolamento effettivo di filesystem, processi e rete) 
 
 La prova end-to-end Git-only e il polling one-shot sono verificati in CI nelle PR draft #90 e #91; l'adapter hard-disabled è in #93 e le correzioni/test aggiuntivi in #94. La catena resta stacked e non mergeata. Nessuna invocazione Goose, task remoto o modifica runtime è stata eseguita.
 
+
+
+## Stato live aggiornato — 7 dicembre 2026
+
+La linea Goose V1-AD e le tranche successive di gate, metadata preflight, smoke sintetico, diagnostica, endpoint e CA/TLS sono consolidate nella PR draft [#122](https://github.com/FrancescoCognome/termoose/pull/122), basata sulla PR #117. La head corrente è `3a978c7873df857d1bd757bdc8e7f6683f50d736`; la CI completa su questa head è in corso. L'ultima head con CI push e pull_request entrambe verdi è `932c34a22a4a54af46b213707b584a9434d6574b` (router 102/102, TAB worker 217/217).
+
+La catena #117 → #114 → #111 → #106–#93 resta stacked. #93 è diverged rispetto alla head corrente #91 (60 ahead / 12 behind); il confronto diretto della linea #122 con `main` è 860 ahead / 11 behind. Non è quindi una PR autonoma pronta per merge in `main`. Le PR #115, #116, #118, #119, #120 e #121 sono chiuse senza merge; i contenuti adottati sono nella #122, mentre il workaround keyring inefficace della #118 è escluso.
+
+`GOOSE_INVOCATION_GATE_PASSED = False` e `GOOSE_EXECUTION_GATE_PASSED = False` restano separati e chiusi. Il test sintetico su Termux è evidenza storica limitata alla head #120 testata: non dimostra isolamento OS, non autorizza ulteriori invocazioni e non abilita task remoti o deployment.
