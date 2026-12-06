@@ -1,6 +1,6 @@
 # TAB worker — V1-B–V1-AD
 
-**Stato:** componenti Git-only V1-B–V1-AC e adapter Goose V1-AD sviluppati in branch stacked e ancora in revisione. L'adapter è hard-disabled da un kill switch statico; LocalPolicy e flag CLI non possono abilitarlo. Gate e autorizzazione one-shot del supervisore restano aperti.
+**Stato:** componenti Git-only V1-B–V1-AC e adapter Goose V1-AD sviluppati in branch stacked e ancora in revisione. La linea Goose corrente è consolidata nella PR draft #122, basata su #117; il percorso d'invocazione resta hard-disabled da `GOOSE_INVOCATION_GATE_PASSED = False`, e l'esecuzione task da `GOOSE_EXECUTION_GATE_PASSED = False`. LocalPolicy e flag CLI non possono aprire i gate.
 
 ## Componenti
 
@@ -84,3 +84,8 @@ Esempio CLI, utilizzabile soltanto dopo il superamento documentato del gate e un
       --acknowledge-unconfined-risk
 
 Il comando passa da `require_goose_invocation_gate()`; `GOOSE_INVOCATION_GATE_PASSED = False` blocca attualmente il probe anche quando i flag sono presenti. Nessuna invocazione è stata eseguita da questa tranche.
+
+
+## Stato live aggiornato — 7 dicembre 2026
+
+La PR [#122](https://github.com/FrancescoCognome/termoose/pull/122) integra gate comune, metadata CLI, diagnostica bounded, endpoint loopback e CA/TLS Termux. Head `7e1622b326ca8905c9ffb079610e42619e744cec`; CI push #47717294641 e pull_request #47717299484 success (router 102/102, TAB worker 217/217). PR #122 è draft e stacked sulla #117; la dipendenza a monte #93 è diverged rispetto alla head corrente #91 (60 ahead / 12 behind). Non è pronta per merge in main. I gate restano chiusi e nessuna invocazione Goose o task remoto è stata eseguita.
