@@ -1614,4 +1614,6 @@ Il gate sintetico potrà essere aperto soltanto in una modifica separata revisio
 
 **Verifiche locali:** non eseguite in questo ambiente; non si dichiara `git diff --check` locale.
 
-**CI code/test head PR #115:** push run [#1090](https://github.com/FrancescoCognome/termoose/actions/runs/47600151231) completed/success sulla head `70ad64a1bdf276af2929f0cfafc6b0406b285f0d`. Repository validator: 227 file tracciati, 71 Python, 8 shell, 8 esempi contratto e 4 schemi; router regression 102/102; TAB coordination 211/211. Nessun pull_request run è stato trovato: il workflow nel branch base #114 non include ancora il branch base stesso nel filtro pull_request; il push run sulla medesima SHA è l'evidenza CI disponibile. I successivi aggiornamenti documentali sono separati dal code/test head e richiedono la propria verifica CI.
+**CI code/test head PR #115:** push run [#1090](https://github.com/FrancescoCognome/termoose/actions/runs/47600151231) success sulla head `70ad64a1bdf276af2929f0cfafc6b0406b285f0d`.
+
+**CI docs refresh PR #115:** head `e1deddb61fded6de4fef61cdb4242876330f5cba`, push run [#1098](https://github.com/FrancescoCognome/termoose/actions/runs/47600740474) e pull_request run [#1099](https://github.com/FrancescoCognome/termoose/actions/runs/47600744139), entrambi success. Validator: 227 file tracciati, 71 Python, 8 shell, 8 esempi contratto e 4 schemi; router regression 102/102; TAB coordination 211/211. I commit tra le due head hanno aggiornato soltanto readiness e README di coordination; nessun file di codice o test è cambiato.
