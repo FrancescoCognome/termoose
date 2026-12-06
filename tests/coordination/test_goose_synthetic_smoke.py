@@ -44,6 +44,10 @@ class SyntheticProviderEnvironmentTests(unittest.TestCase):
         self.assertEqual(environment["OPENAI_API_KEY"], "termoose-synthetic-no-secret")
         self.assertEqual(environment["GOOSE_DISABLE_KEYRING"], "true")
 
+    def test_rejects_non_loopback_base_url(self):
+        with self.assertRaises(GooseExecutionError):
+            _synthetic_provider_environment({}, "http://example.com:12345")
+
 
 class SyntheticOpenAIHostTests(unittest.TestCase):
     def test_accepts_only_bare_ipv4_loopback_origin(self):
