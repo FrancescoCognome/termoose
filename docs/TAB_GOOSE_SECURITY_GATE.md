@@ -1,6 +1,6 @@
 # TAB — Goose execution security gate
 
-**Stato: APERTO.** L'executor Goose V1-AD è presente come codice di ricerca nella PR #93, ma resta hard-disabled. Nessuna invocazione automatica da TAB è autorizzata.
+**Stato: APERTO.** L'executor Goose V1-AD e le successive correzioni di invocazione, endpoint e CA/TLS sono consolidate nella PR draft #122, stacked sulla #117. Il gate resta hard-disabled; nessuna invocazione automatica da TAB è autorizzata.
 
 ## Ambito
 
@@ -439,3 +439,12 @@ La linea consolidata mantiene il profilo diagnostico bounded, l'override esplici
 
 
 **Verifica CI della linea consolidata — PR #122, 7 dicembre 2026:** head `27b836c136f301338298a99d1432f3ebdb9d749b`, base PR #117 `8dceb01654f1c8edb6184bfa81f1553ea4d0e349`, 11 ahead / 0 behind. Push [#47717194912](https://github.com/FrancescoCognome/termoose/actions/runs/47717194912) e pull_request [#47717212693](https://github.com/FrancescoCognome/termoose/actions/runs/47717212693) completati con successo: validator 227 file, router 102/102, TAB worker 217/217. La CI non esegue Goose e non apre i gate.
+
+
+## Stato corrente della linea integrata — 7 dicembre 2026
+
+La PR [#122](https://github.com/FrancescoCognome/termoose/pull/122) contiene il gate comune d'invocazione, i controlli CLI, il responder sintetico loopback, l'override esplicito `OPENAI_BASE_PATH=chat/completions` e il trust store Termux `PREFIX/etc/tls/cert.pem` per processi provider-backed. Head `7e1622b326ca8905c9ffb079610e42619e744cec`; CI push #47717294641 e pull_request #47717299484 success (router 102/102, TAB worker 217/217). La prova dispositivo sintetica documentata riguarda soltanto la head #120 testata e non prova isolamento OS.
+
+La PR #122 resta draft e stacked sulla #117. La catena a monte include #114, #111 e #106–#93; #93 è diverged rispetto alla head aggiornata #91 (60 ahead / 12 behind). Il confronto diretto con `main` è 852 ahead / 11 behind: non è sicuro trattare #122 come PR autonoma verso `main`. Prima di qualsiasi merge occorre riallineare e revisionare la catena, compresi i finding già registrati nelle PR precedenti.
+
+`GOOSE_INVOCATION_GATE_PASSED = False` e `GOOSE_EXECUTION_GATE_PASSED = False` restano separati e chiusi. Nessuna invocazione Goose, task remoto, deployment o modifica Termux/Android è stata eseguita o autorizzata da questa tranche.
