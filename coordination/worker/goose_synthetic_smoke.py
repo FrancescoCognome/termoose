@@ -168,7 +168,11 @@ def run_synthetic_smoke(
         with tempfile.TemporaryDirectory(prefix=".tab-synthetic-workspace-", dir=str(home)) as raw_workspace:
             workspace = Path(raw_workspace)
             os.chmod(workspace, 0o700)
-            command = [str(binary), "run"]
+            command = [
+                str(binary), "run",
+                "--provider", "openai",
+                "--model", "tab-synthetic",
+            ]
             if "--no-session" in help_output:
                 command.append("--no-session")
             if "--max-turns" in help_output:
