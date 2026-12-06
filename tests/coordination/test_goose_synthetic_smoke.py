@@ -69,7 +69,7 @@ class SyntheticSmokeAuthorizationTests(unittest.TestCase):
             "coordination.worker.goose_synthetic_smoke.android_user_id"
         ) as user_id:
             with self.assertRaisesRegex(
-                GooseExecutionError, "Goose invocation gate is not passed"
+                GooseExecutionError, "Goose security gate is not passed"
             ):
                 run_synthetic_smoke(
                     goose_bin="/unused",
