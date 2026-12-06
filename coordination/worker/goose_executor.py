@@ -25,6 +25,11 @@ from .policy import LocalPolicy
 # documented security gate is evidenced as passed.
 GOOSE_EXECUTION_GATE_PASSED = False
 
+# Separate static gate for the fixed synthetic smoke. It can be opened only
+# after the documented Goose security gate has passed; CLI flags alone cannot
+# enable any Goose invocation.
+GOOSE_SYNTHETIC_SMOKE_GATE_PASSED = False
+
 # SHA-256 of the official Goose v1.60.2 aarch64-unknown-linux-musl executable
 # already verified in the user's private staging directory. Never install or
 # replace the package-managed $PREFIX/bin/goose as part of this adapter.
@@ -56,6 +61,27 @@ def require_goose_execution_gate(
         raise GooseExecutionError("separate one-shot supervisor authorization is required")
     if acknowledge_unconfined_risk is not True:
         raise GooseExecutionError("explicit acknowledgement of the same-UID risk is required")
+
+
+def require_goose_synthetic_smoke_gate(
+    *,
+    supervisor_authorized: bool,
+    acknowledge_unconfined_risk: bool,
+) -> None:
+    """Fail closed until the documented gate and one-shot supervisor grant pass."""
+    if supervisor_authorized is not True:
+        raise GooseExecutionError(
+            "explicit one-shot synthetic-smoke supervisor authorization is required"
+        )
+    if acknowledge_unconfined_risk is not True:
+        raise GooseExecutionError(
+            "explicit acknowledgement of the same-UID risk is required"
+        )
+    if GOOSE_SYNTHETIC_SMOKE_GATE_PASSED is not True:
+        raise GooseExecutionError(
+            "TAB synthetic Goose smoke gate is not passed; invocation is hard-disabled"
+        )
+
 
 @dataclass(frozen=True, slots=True)
 class GooseReceipt:
