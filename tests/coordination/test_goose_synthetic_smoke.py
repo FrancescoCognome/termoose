@@ -10,6 +10,7 @@ from coordination.worker.goose_executor import (
     GooseExecutionError,
     _validate_synthetic_openai_host,
     _isolated_extensions_config,
+    _synthetic_provider_environment,
 )
 from coordination.worker.goose_synthetic_smoke import run_synthetic_smoke
 from coordination.worker.goose_synthetic_smoke import (
@@ -23,6 +24,25 @@ class IsolatedGooseProfileConfigurationTests(unittest.TestCase):
         config = _isolated_extensions_config()
         self.assertTrue(config.startswith("GOOSE_DISABLE_KEYRING: true"))
         self.assertIn("extensions:", config)
+
+
+class SyntheticProviderEnvironmentTests(unittest.TestCase):
+    def test_uses_standard_versionless_base_url_and_drops_legacy_overrides(self):
+        environment = _synthetic_provider_environment(
+            {
+                "GOOSE_DISABLE_KEYRING": "true",
+                "OPENAI_HOST": "https://personal.example",
+                "OPENAI_BASE_PATH": "v1/chat/completions",
+            },
+            "http://127.0.0.1:12345",
+        )
+        self.assertEqual(environment["OPENAI_BASE_URL"], "http://127.0.0.1:12345")
+        self.assertNotIn("OPENAI_HOST", environment)
+        self.assertNotIn("OPENAI_BASE_PATH", environment)
+        self.assertEqual(environment["GOOSE_PROVIDER"], "openai")
+        self.assertEqual(environment["GOOSE_MODEL"], "tab-synthetic")
+        self.assertEqual(environment["OPENAI_API_KEY"], "termoose-synthetic-no-secret")
+        self.assertEqual(environment["GOOSE_DISABLE_KEYRING"], "true")
 
 
 class SyntheticOpenAIHostTests(unittest.TestCase):
