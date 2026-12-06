@@ -304,3 +304,8 @@ If your system is unable to use the keyring, please try setting secret key(s) vi
 Il profilo temporaneo già esportava `GOOSE_DISABLE_KEYRING=true`; il sorgente upstream Goose v1.60.2 documenta sia la variabile d'ambiente sia la chiave di configurazione `GOOSE_DISABLE_KEYRING` per disabilitare il keyring. Come difesa ridondante, la correzione successiva scrive ora anche `GOOSE_DISABLE_KEYRING: true` nel `config.yaml` temporaneo, oltre a mantenere la variabile nell'ambiente del processo. Un test repository-side controlla la presenza dell'impostazione nel contenuto generato.
 
 **Stato:** questa è una correzione proposta, non ancora verificata sul dispositivo. Il prossimo smoke dovrà dimostrare che Goose usa il profilo senza keychain e riceve esattamente una richiesta sintetica. Se l'errore persiste, non si dovrà aggirare il keyring né leggere/modificare configurazioni personali: si raccoglierà ulteriore diagnostica. Nessun task remoto è stato letto o eseguito; nessuna credenziale reale è stata usata; `GOOSE_EXECUTION_GATE_PASSED = False` resta invariato.
+
+
+## Validazione delle PR sovrapposte — 6 dicembre 2026
+
+Il workflow repository-side include ora anche il branch base della PR diagnostica #117 tra le destinazioni del trigger `pull_request`. Questo consente alla PR #118, che è impilata sopra #117, di attivare la stessa suite di validazione senza retargettare le PR o creare una PR cumulativa verso `main`. La modifica al trigger è nella PR #117; la validazione della correzione keyring resta in sospeso fino al completamento effettivo della CI sulla head aggiornata della #118.
