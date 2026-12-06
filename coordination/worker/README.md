@@ -52,7 +52,7 @@ Esempio di verifica locale:
 - Il codice non costituisce isolamento OS da processi con lo stesso UID: Goose potrebbe accedere alle risorse dell'utente Termux principale. Il rischio è stato accettato il 3 dicembre 2026 soltanto per un eventuale test sintetico controllato; non autorizza invocazioni, task reali o uso continuativo. Il kill switch resta chiuso.
 - Il kill switch statico blocca l'esecuzione prima di policy load, accesso Git e subprocess; TAB non legge o inietta il token router condiviso.
 - Nessun task può modificare la policy, scegliere il binario Goose, ampliare lo scope o autorizzare merge/deployment.
-- PR #90/#91 e #93–#106 restano draft stacked, non mergeate; #106 aggiunge soltanto l'ispezione read-only dei claim, senza recovery automatica. La CI verde non equivale a test locali o runtime live.
+- Stato live 6 dicembre 2026: PR #90/#91 e #93–#115 restano open/draft/non-merged. #106 aggiunge soltanto l'ispezione read-only dei claim; #111 prepara un profilo temporaneo con estensioni disabilitate; #114 contiene un harness loopback sintetico non eseguito su Termux; #115 impone un gate statico comune a metadata probe e synthetic smoke. La head #115 `8ef77efbd2acc99ed71532937059c12ecdcecf76` ha entrambe le check GitHub completate con successo. `GOOSE_INVOCATION_GATE_PASSED` e `GOOSE_EXECUTION_GATE_PASSED` restano false. Nessuna invocazione Goose o esecuzione di task remoto è autorizzata o avvenuta.
 
 
 ### Limite del listing dell'albero Git
@@ -67,3 +67,20 @@ Il reader bounded dell'albero inbox avvia Git in una nuova sessione e, in caso d
 ### Ispezione recovery (read-only)
 
 `inspect-recovery TASK_ID` non richiede `--policy` e non legge l'inbox. Legge soltanto l'eventuale receipt `.git/tab-state/TASK_ID.json` se privata, regolare, bounded e priva di symlink; interroga il solo ref remoto di claim con `git ls-remote`. Exit code 0 indica nessun claim o receipt/ref coerenti; exit code 1 richiede revisione umana; exit code 2 indica errore d'ispezione. Nessun risultato autorizza resume, cleanup, retry o takeover.
+
+## Gate di invocazione separato dal task execution
+
+Il harness loopback della PR #114 è codice preparato, non un test già eseguito su Termux. La PR #115 aggiunge `GOOSE_INVOCATION_GATE_PASSED = False` e lo controlla prima di qualsiasi metadata probe standalone o smoke subprocess. I flag one-shot `--authorize-synthetic-smoke` e `--acknowledge-unconfined-risk` sono necessari ma non sufficienti: finché il gate statico comune alle invocazioni resta falso, il binario Goose non viene invocato. Il comando metadata standalone richiede `--authorize-metadata-preflight` e `--acknowledge-unconfined-risk`; anche questi flag non aprono il gate statico. Questo gate non apre `GOOSE_EXECUTION_GATE_PASSED` e non autorizza task remoti.
+
+### Metadata-only Goose CLI preflight — gate chiuso
+
+Il codice `goose_metadata_preflight` ammette soltanto `--version` e `run --help` sul binario hash-pinned; avvia comunque il binario e quindi conta come invocazione.
+
+Esempio CLI, utilizzabile soltanto dopo il superamento documentato del gate e una distinta autorizzazione one-shot:
+
+    python -m coordination.worker.goose_metadata_preflight \
+      --goose-bin /absolute/path/to/goose \
+      --authorize-metadata-preflight \
+      --acknowledge-unconfined-risk
+
+Il comando passa da `require_goose_invocation_gate()`; `GOOSE_INVOCATION_GATE_PASSED = False` blocca attualmente il probe anche quando i flag sono presenti. Nessuna invocazione è stata eseguita da questa tranche.
