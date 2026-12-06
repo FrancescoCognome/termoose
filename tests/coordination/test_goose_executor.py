@@ -23,6 +23,7 @@ from coordination.worker.goose_executor import (
     preflight_goose_metadata,
     _probe,
     _isolated_goose_profile,
+    _termux_ca_bundle,
     _DISABLED_PLATFORM_EXTENSIONS,
     OFFICIAL_GOOSE_V1602_BINARY_SHA256,
     OFFICIAL_GOOSE_V1602_STAGING_RELATIVE,
@@ -54,6 +55,7 @@ class GooseExecutorTests(unittest.TestCase):
             home.mkdir()
             staged.parent.mkdir(parents=True)
             with (
+                patch("coordination.worker.goose_executor.GOOSE_INVOCATION_GATE_PASSED", True),
                 patch("coordination.worker.goose_executor.android_user_id", return_value=0),
                 patch("coordination.worker.goose_executor._validate_home_and_binary",
                       return_value=(home, prefix, staged)),
@@ -63,7 +65,8 @@ class GooseExecutorTests(unittest.TestCase):
                       side_effect=["1.60.2", "run -i --no-session --max-turns"]) as probe,
             ):
                 version, help_output = preflight_goose_metadata(
-                    goose_bin=staged, expected_android_user_id=0, uid=10123
+                    goose_bin=staged, expected_android_user_id=0, uid=10123,
+                    supervisor_authorized=True, acknowledge_unconfined_risk=True
                 )
             self.assertIs(GOOSE_EXECUTION_GATE_PASSED, False)
             self.assertEqual(version, "1.60.2")
@@ -82,6 +85,7 @@ class GooseExecutorTests(unittest.TestCase):
             home.mkdir()
             staged.parent.mkdir(parents=True)
             with (
+                patch("coordination.worker.goose_executor.GOOSE_INVOCATION_GATE_PASSED", True),
                 patch("coordination.worker.goose_executor.android_user_id", return_value=0),
                 patch("coordination.worker.goose_executor._validate_home_and_binary",
                       return_value=(home, prefix, staged)),
@@ -91,7 +95,9 @@ class GooseExecutorTests(unittest.TestCase):
                       side_effect=["goose 1.60.2", "run -i --no-session --max-turns"]),
             ):
                 version, _ = preflight_goose_metadata(
-                    goose_bin=staged, expected_android_user_id=0, uid=10123
+                    goose_bin=staged, expected_android_user_id=0, uid=10123,
+                    supervisor_authorized=True,
+                    acknowledge_unconfined_risk=True
                 )
             self.assertEqual(version, "goose 1.60.2")
 
@@ -105,6 +111,7 @@ class GooseExecutorTests(unittest.TestCase):
                 home.mkdir()
                 staged.parent.mkdir(parents=True)
                 with (
+                    patch("coordination.worker.goose_executor.GOOSE_INVOCATION_GATE_PASSED", True),
                     patch("coordination.worker.goose_executor.android_user_id", return_value=0),
                     patch("coordination.worker.goose_executor._validate_home_and_binary",
                           return_value=(home, prefix, staged)),
@@ -114,7 +121,9 @@ class GooseExecutorTests(unittest.TestCase):
                 ):
                     with self.assertRaisesRegex(GooseExecutionError, "reported version line"):
                         preflight_goose_metadata(
-                            goose_bin=staged, expected_android_user_id=0, uid=10123
+                            goose_bin=staged, expected_android_user_id=0, uid=10123,
+                            supervisor_authorized=True,
+                            acknowledge_unconfined_risk=True,
                         )
                 probe.assert_called_once()
 
@@ -126,6 +135,7 @@ class GooseExecutorTests(unittest.TestCase):
             prefix.mkdir()
             ordinary_binary = prefix / "bin" / "goose"
             with (
+                patch("coordination.worker.goose_executor.GOOSE_INVOCATION_GATE_PASSED", True),
                 patch("coordination.worker.goose_executor.android_user_id", return_value=0),
                 patch("coordination.worker.goose_executor._validate_home_and_binary",
                       return_value=(home, prefix, ordinary_binary)),
@@ -133,7 +143,8 @@ class GooseExecutorTests(unittest.TestCase):
             ):
                 with self.assertRaisesRegex(GooseExecutionError, "only the hash-pinned staged"):
                     preflight_goose_metadata(
-                        goose_bin=ordinary_binary, expected_android_user_id=0, uid=10123
+                        goose_bin=ordinary_binary, expected_android_user_id=0, uid=10123,
+                        supervisor_authorized=True, acknowledge_unconfined_risk=True
                     )
             probe.assert_not_called()
 
@@ -221,7 +232,10 @@ class GooseExecutorTests(unittest.TestCase):
 
     def test_supervisor_authorization_is_separate_from_local_policy(self):
         transport = Mock()
-        with patch("coordination.worker.goose_executor.GOOSE_EXECUTION_GATE_PASSED", True):
+        with (
+            patch("coordination.worker.goose_executor.GOOSE_INVOCATION_GATE_PASSED", True),
+            patch("coordination.worker.goose_executor.GOOSE_EXECUTION_GATE_PASSED", True),
+        ):
             with self.assertRaisesRegex(TaskExecutionError, "separate one-shot supervisor authorization"):
                 execute_task_once(
                     transport,
@@ -234,7 +248,10 @@ class GooseExecutorTests(unittest.TestCase):
 
     def test_local_policy_grant_is_still_required_after_gate_and_authorization(self):
         transport = Mock()
-        with patch("coordination.worker.goose_executor.GOOSE_EXECUTION_GATE_PASSED", True):
+        with (
+            patch("coordination.worker.goose_executor.GOOSE_INVOCATION_GATE_PASSED", True),
+            patch("coordination.worker.goose_executor.GOOSE_EXECUTION_GATE_PASSED", True),
+        ):
             with self.assertRaisesRegex(TaskExecutionError, "disabled by the independent local policy"):
                 execute_task_once(
                     transport,
@@ -255,8 +272,10 @@ class GooseExecutorTests(unittest.TestCase):
             home_link = root / "home-link"
             home_link.symlink_to(real_home, target_is_directory=True)
             with (
+                patch("coordination.worker.goose_executor.GOOSE_INVOCATION_GATE_PASSED", True),
                 patch("coordination.worker.goose_executor.GOOSE_EXECUTION_GATE_PASSED", True),
                 patch.dict(os.environ, {"HOME": str(home_link), "PREFIX": str(root / "prefix")}),
+
                 patch("coordination.worker.goose_executor.android_user_id", return_value=0),
                 patch("coordination.worker.goose_executor._probe") as probe,
             ):
@@ -294,8 +313,10 @@ class GooseExecutorTests(unittest.TestCase):
                 binary.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
                 binary.chmod(0o700)
                 with (
+                    patch("coordination.worker.goose_executor.GOOSE_INVOCATION_GATE_PASSED", True),
                     patch("coordination.worker.goose_executor.GOOSE_EXECUTION_GATE_PASSED", True),
                     patch.dict(os.environ, {"HOME": str(home), "PREFIX": str(root / "prefix")}),
+
                     patch("coordination.worker.goose_executor.android_user_id", return_value=0),
                     patch("coordination.worker.goose_executor._probe") as probe,
                 ):
@@ -334,6 +355,8 @@ class GooseExecutorTests(unittest.TestCase):
                 with (
                     patch("coordination.worker.goose_executor.GOOSE_EXECUTION_GATE_PASSED", True),
                     patch.dict(os.environ, {"HOME": str(home), "PREFIX": str(root / "prefix")}),
+                    patch("coordination.worker.goose_executor.GOOSE_INVOCATION_GATE_PASSED", True),
+
                     patch("coordination.worker.goose_executor.android_user_id", return_value=0),
                     patch("coordination.worker.goose_executor._probe") as probe,
                 ):
@@ -360,6 +383,8 @@ class GooseExecutorTests(unittest.TestCase):
             with (
                 patch("coordination.worker.goose_executor.GOOSE_EXECUTION_GATE_PASSED", True),
                 patch.dict(os.environ, {"HOME": str(home), "PREFIX": str(Path(temporary) / "prefix")}),
+                patch("coordination.worker.goose_executor.GOOSE_INVOCATION_GATE_PASSED", True),
+
                 patch("coordination.worker.goose_executor.android_user_id", return_value=0),
                 patch("coordination.worker.goose_executor._probe") as probe,
             ):
@@ -405,6 +430,7 @@ class GooseExecutorTests(unittest.TestCase):
             binary.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
             binary.chmod(0o700)
             with (
+                patch("coordination.worker.goose_executor.GOOSE_INVOCATION_GATE_PASSED", True),
                 patch("coordination.worker.goose_executor.GOOSE_EXECUTION_GATE_PASSED", True),
                 patch.dict(os.environ, {"HOME": str(home), "PREFIX": str(Path(temporary) / "prefix")}),
                 patch("coordination.worker.goose_executor._probe",
@@ -428,6 +454,7 @@ class GooseExecutorTests(unittest.TestCase):
             binary.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
             binary.chmod(0o700)
             with (
+                patch("coordination.worker.goose_executor.GOOSE_INVOCATION_GATE_PASSED", True),
                 patch("coordination.worker.goose_executor.GOOSE_EXECUTION_GATE_PASSED", True),
                 patch.dict(os.environ, {"HOME": str(home), "PREFIX": str(Path(temporary) / "prefix")}),
                 patch("coordination.worker.goose_executor._probe",
@@ -455,6 +482,8 @@ class GooseExecutorTests(unittest.TestCase):
             with (
                 patch("coordination.worker.goose_executor.GOOSE_EXECUTION_GATE_PASSED", True),
                 patch.dict(os.environ, {"HOME": str(home), "PREFIX": str(prefix)}),
+                patch("coordination.worker.goose_executor.GOOSE_INVOCATION_GATE_PASSED", True),
+
                 patch("coordination.worker.goose_executor.android_user_id", return_value=0),
                 patch("coordination.worker.goose_executor._probe", return_value="goose 1.6.0") as probe,
             ):
@@ -482,6 +511,8 @@ class GooseExecutorTests(unittest.TestCase):
             with (
                 patch("coordination.worker.goose_executor.GOOSE_EXECUTION_GATE_PASSED", True),
                 patch.dict(os.environ, {"HOME": str(home), "PREFIX": str(prefix)}),
+                patch("coordination.worker.goose_executor.GOOSE_INVOCATION_GATE_PASSED", True),
+
                 patch("coordination.worker.goose_executor.android_user_id", return_value=0),
                 patch("coordination.worker.goose_executor._probe") as probe,
             ):
@@ -554,6 +585,8 @@ class GooseExecutorTests(unittest.TestCase):
             with (
                 patch("coordination.worker.goose_executor.GOOSE_EXECUTION_GATE_PASSED", True),
                 patch.dict(os.environ, {"HOME": str(home), "PREFIX": str(prefix)}),
+                patch("coordination.worker.goose_executor.GOOSE_INVOCATION_GATE_PASSED", True),
+
                 patch("coordination.worker.goose_executor.android_user_id", return_value=0),
                 patch("coordination.worker.goose_executor._probe") as probe,
             ):
@@ -583,6 +616,8 @@ class GooseExecutorTests(unittest.TestCase):
             with (
                 patch("coordination.worker.goose_executor.GOOSE_EXECUTION_GATE_PASSED", True),
                 patch.dict(os.environ, {"HOME": str(home), "PREFIX": str(prefix)}),
+                patch("coordination.worker.goose_executor.GOOSE_INVOCATION_GATE_PASSED", True),
+
                 patch("coordination.worker.goose_executor.android_user_id", return_value=0),
                 patch("coordination.worker.goose_executor._probe") as probe,
             ):
@@ -628,6 +663,7 @@ class GooseExecutorTests(unittest.TestCase):
                 "task_sha256": task_item.sha256, "task_commit": task_item.commit,
             }]
             with (
+                patch("coordination.worker.goose_executor.GOOSE_INVOCATION_GATE_PASSED", True),
                 patch("coordination.worker.goose_executor.GOOSE_EXECUTION_GATE_PASSED", True),
                 patch.dict(os.environ, {"HOME": str(home)}),
                 patch("coordination.worker.execution.preflight_goose"),
@@ -669,6 +705,7 @@ class GooseExecutorTests(unittest.TestCase):
             prefix = root / "prefix"
             binary = prefix / "bin" / "goose"
             with (
+                patch("coordination.worker.goose_executor.GOOSE_INVOCATION_GATE_PASSED", True),
                 patch("coordination.worker.goose_executor.GOOSE_EXECUTION_GATE_PASSED", True),
                 patch.dict(os.environ, {"HOME": str(home)}),
                 patch("coordination.worker.goose_executor.preflight_goose",
@@ -694,6 +731,7 @@ class GooseExecutorTests(unittest.TestCase):
             prefix = root / "prefix"
             binary = prefix / "bin" / "goose"
             with (
+                patch("coordination.worker.goose_executor.GOOSE_INVOCATION_GATE_PASSED", True),
                 patch("coordination.worker.goose_executor.GOOSE_EXECUTION_GATE_PASSED", True),
                 patch.dict(os.environ, {"HOME": str(home)}),
                 patch("coordination.worker.goose_executor.preflight_goose",
@@ -717,6 +755,9 @@ class GooseExecutorTests(unittest.TestCase):
             workspace = home / "workspace"
             workspace.mkdir()
             prefix = root / "prefix"
+            ca_bundle = prefix / "etc" / "tls" / "cert.pem"
+            ca_bundle.parent.mkdir(parents=True)
+            ca_bundle.write_text("synthetic CA bundle", encoding="utf-8")
             binary = prefix / "bin" / "goose"
             binary.parent.mkdir(parents=True)
             binary.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
@@ -732,6 +773,7 @@ class GooseExecutorTests(unittest.TestCase):
                 raise OSError("synthetic spawn failure")
 
             with (
+                patch("coordination.worker.goose_executor.GOOSE_INVOCATION_GATE_PASSED", True),
                 patch("coordination.worker.goose_executor.GOOSE_EXECUTION_GATE_PASSED", True),
                 patch.dict(os.environ, {
                     "HOME": str(home),
@@ -759,6 +801,7 @@ class GooseExecutorTests(unittest.TestCase):
             environment = captured["environment"]
             self.assertNotEqual(environment["HOME"], str(home))
             self.assertEqual(environment["PATH"], f"{prefix / 'bin'}:/system/bin")
+            self.assertEqual(environment["SSL_CERT_FILE"], str(ca_bundle.resolve()))
             self.assertTrue(Path(environment["HOME"]).is_relative_to(Path(environment["GOOSE_PATH_ROOT"])))
             self.assertTrue(Path(environment["TMPDIR"]).is_relative_to(Path(environment["GOOSE_PATH_ROOT"])))
             self.assertNotIn("TAB_TEST_INJECTED_SECRET", environment)
@@ -773,6 +816,9 @@ class GooseExecutorTests(unittest.TestCase):
             prefix = root / "prefix"
             home.mkdir(mode=0o700)
             prefix.mkdir(mode=0o700)
+            ca_bundle = prefix / "etc" / "tls" / "cert.pem"
+            ca_bundle.parent.mkdir(parents=True)
+            ca_bundle.write_text("synthetic CA bundle", encoding="utf-8")
             captured_root = None
             with patch.dict(os.environ, {
                 "HOME": str(home),
@@ -788,6 +834,7 @@ class GooseExecutorTests(unittest.TestCase):
                     self.assertTrue(Path(environment["HOME"]).is_relative_to(profile))
                     self.assertTrue(Path(environment["TMPDIR"]).is_relative_to(profile))
                     self.assertTrue(Path(environment["XDG_CONFIG_HOME"]).is_relative_to(profile))
+                    self.assertNotIn("SSL_CERT_FILE", environment)
                     self.assertEqual(environment["GOOSE_DISABLE_KEYRING"], "true")
                     self.assertEqual(environment["GOOSE_TELEMETRY_ENABLED"], "false")
                     self.assertEqual(environment["GOOSE_MODE"], "approve")
@@ -802,6 +849,22 @@ class GooseExecutorTests(unittest.TestCase):
                         )
             self.assertIsNotNone(captured_root)
             self.assertFalse(captured_root.exists(), "temporary Goose profile was not cleaned up")
+
+    def test_termux_ca_bundle_resolves_only_inside_prefix(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            prefix = root / "prefix"
+            bundle = prefix / "etc" / "tls" / "cert.pem"
+            bundle.parent.mkdir(parents=True)
+            bundle.write_text("synthetic CA bundle", encoding="utf-8")
+            self.assertEqual(_termux_ca_bundle(prefix), bundle.resolve())
+
+    def test_termux_ca_bundle_fails_closed_when_missing(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            prefix = Path(temporary) / "prefix"
+            prefix.mkdir()
+            with self.assertRaisesRegex(GooseExecutionError, "Termux CA bundle is missing"):
+                _termux_ca_bundle(prefix)
 
     def test_isolated_goose_profile_refuses_system_wide_config(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -823,6 +886,9 @@ class GooseExecutorTests(unittest.TestCase):
     def test_probe_stops_when_combined_output_exceeds_64_kib(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
+            ca_bundle = root / "etc" / "tls" / "cert.pem"
+            ca_bundle.parent.mkdir(parents=True)
+            ca_bundle.write_text("synthetic CA bundle", encoding="utf-8")
             binary = root / "goose"
             binary.write_text(
                 "#!/bin/sh\nprintf '%65537s' '' >&2\nsleep 5\n",
@@ -839,6 +905,9 @@ class GooseExecutorTests(unittest.TestCase):
     def test_probe_kills_descendant_when_parent_exits_before_pipe_closes(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
+            ca_bundle = root / "etc" / "tls" / "cert.pem"
+            ca_bundle.parent.mkdir(parents=True)
+            ca_bundle.write_text("synthetic CA bundle", encoding="utf-8")
             marker = root / "descendant-survived"
             binary = root / "goose"
             child_code = (
@@ -869,6 +938,9 @@ class GooseExecutorTests(unittest.TestCase):
             workspace = home / "workspace"
             workspace.mkdir()
             prefix = root / "prefix"
+            ca_bundle = prefix / "etc" / "tls" / "cert.pem"
+            ca_bundle.parent.mkdir(parents=True)
+            ca_bundle.write_text("synthetic CA bundle", encoding="utf-8")
             binary = prefix / "bin" / "goose"
             binary.parent.mkdir(parents=True)
             marker = root / "output-descendant-survived"
@@ -902,6 +974,7 @@ class GooseExecutorTests(unittest.TestCase):
 
             try:
                 with (
+                    patch("coordination.worker.goose_executor.GOOSE_INVOCATION_GATE_PASSED", True),
                     patch("coordination.worker.goose_executor.GOOSE_EXECUTION_GATE_PASSED", True),
                     patch.dict(os.environ, {"HOME": str(home)}),
                     patch("coordination.worker.goose_executor.preflight_goose",
@@ -930,11 +1003,15 @@ class GooseExecutorTests(unittest.TestCase):
             workspace = home / "workspace"
             workspace.mkdir()
             prefix = root / "prefix"
+            ca_bundle = prefix / "etc" / "tls" / "cert.pem"
+            ca_bundle.parent.mkdir(parents=True)
+            ca_bundle.write_text("synthetic CA bundle", encoding="utf-8")
             binary = prefix / "bin" / "goose"
             binary.parent.mkdir(parents=True)
             binary.write_text("#!/bin/sh\nwhile IFS= read -r line; do :; done\nprintf '%10000s' ''\n", encoding="utf-8")
             binary.chmod(0o700)
             with (
+                patch("coordination.worker.goose_executor.GOOSE_INVOCATION_GATE_PASSED", True),
                 patch("coordination.worker.goose_executor.GOOSE_EXECUTION_GATE_PASSED", True),
                 patch.dict(os.environ, {"HOME": str(home)}),
                 patch("coordination.worker.goose_executor.preflight_goose",
@@ -956,11 +1033,15 @@ class GooseExecutorTests(unittest.TestCase):
             workspace = home / "workspace"
             workspace.mkdir()
             prefix = root / "prefix"
+            ca_bundle = prefix / "etc" / "tls" / "cert.pem"
+            ca_bundle.parent.mkdir(parents=True)
+            ca_bundle.write_text("synthetic CA bundle", encoding="utf-8")
             binary = prefix / "bin" / "goose"
             binary.parent.mkdir(parents=True)
             binary.write_text("#!/bin/sh\n/bin/sleep 5\n", encoding="utf-8")
             binary.chmod(0o700)
             with (
+                patch("coordination.worker.goose_executor.GOOSE_INVOCATION_GATE_PASSED", True),
                 patch("coordination.worker.goose_executor.GOOSE_EXECUTION_GATE_PASSED", True),
                 patch.dict(os.environ, {"HOME": str(home)}),
                 patch("coordination.worker.goose_executor.preflight_goose",
