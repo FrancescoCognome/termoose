@@ -67,3 +67,7 @@ Il reader bounded dell'albero inbox avvia Git in una nuova sessione e, in caso d
 ### Ispezione recovery (read-only)
 
 `inspect-recovery TASK_ID` non richiede `--policy` e non legge l'inbox. Legge soltanto l'eventuale receipt `.git/tab-state/TASK_ID.json` se privata, regolare, bounded e priva di symlink; interroga il solo ref remoto di claim con `git ls-remote`. Exit code 0 indica nessun claim o receipt/ref coerenti; exit code 1 richiede revisione umana; exit code 2 indica errore d'ispezione. Nessun risultato autorizza resume, cleanup, retry o takeover.
+
+## Gate separato per il synthetic smoke
+
+Il harness loopback della PR #114 è codice preparato, non un test già eseguito su Termux. La PR #115 aggiunge `GOOSE_SYNTHETIC_SMOKE_GATE_PASSED = False` e lo controlla prima di qualsiasi metadata probe o subprocess. I flag one-shot `--authorize-synthetic-smoke` e `--acknowledge-unconfined-risk` sono necessari ma non sufficienti: finché il gate statico resta falso, il binario Goose non viene invocato. Questo gate non apre `GOOSE_EXECUTION_GATE_PASSED` e non autorizza task remoti.
