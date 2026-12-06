@@ -148,7 +148,10 @@ def _system_goose_config_path() -> Path:
 
 
 def _isolated_extensions_config() -> str:
-    lines = ["extensions:"]
+    # Set this in both the process environment and Goose config: the pinned
+    # CLI supports either mechanism, and the explicit config value makes the
+    # disposable profile self-describing for keyring-free secret handling.
+    lines = ["GOOSE_DISABLE_KEYRING: true", "extensions:"]
     for name in _DISABLED_PLATFORM_EXTENSIONS:
         lines.extend((
             f"  {name}:",
