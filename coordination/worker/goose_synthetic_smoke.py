@@ -21,6 +21,7 @@ from .goose_executor import (
     _validate_home_and_binary,
     android_user_id,
     preflight_goose_metadata,
+    require_goose_synthetic_smoke_gate,
 )
 
 SMOKE_MARKER = "TERMoose synthetic smoke passed."
@@ -143,10 +144,10 @@ def run_synthetic_smoke(
     acknowledge_unconfined_risk: bool,
 ) -> dict[str, Any]:
     """Run one fixed prompt against a fake local OpenAI-compatible responder."""
-    if authorize_synthetic_smoke is not True or acknowledge_unconfined_risk is not True:
-        raise GooseExecutionError(
-            "explicit one-shot synthetic-smoke authorization and same-UID risk acknowledgement are required"
-        )
+    require_goose_synthetic_smoke_gate(
+        supervisor_authorized=authorize_synthetic_smoke,
+        acknowledge_unconfined_risk=acknowledge_unconfined_risk,
+    )
     if android_user_id() != 0:
         raise GooseExecutionError("synthetic Goose smoke is restricted to Android user ID 0")
 
