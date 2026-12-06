@@ -448,3 +448,10 @@ La PR [#122](https://github.com/FrancescoCognome/termoose/pull/122) contiene il 
 La PR #122 resta draft e stacked sulla #117. La catena a monte include #114, #111 e #106–#93; #93 è diverged rispetto alla head aggiornata #91 (60 ahead / 12 behind). Il confronto diretto con `main` è 852 ahead / 11 behind: non è sicuro trattare #122 come PR autonoma verso `main`. Prima di qualsiasi merge occorre riallineare e revisionare la catena, compresi i finding già registrati nelle PR precedenti.
 
 `GOOSE_INVOCATION_GATE_PASSED = False` e `GOOSE_EXECUTION_GATE_PASSED = False` restano separati e chiusi. Nessuna invocazione Goose, task remoto, deployment o modifica Termux/Android è stata eseguita o autorizzata da questa tranche.
+
+
+### Evidenza storica metadata-only CLI preflight su Termux — 5 dicembre 2026
+
+La PR documentale #113 registra che il supervisore eseguì il preflight nel clone separato `~/termoose-termux-review-103-20261203`, sul commit #111 `ddbd9ff0249b330544cc1513dc8a79a06184fbf3`, usando il binario ufficiale Goose v1.60.2 hash-pinned in staging. Output osservato: `--version` restituì `1.60.2` senza prefisso; `run --help` restituì la guida CLI attesa. La trascrizione non riporta il valore numerico di `$?`, quindi non si dichiara un exit code.
+
+La prova era limitata ai due comandi informativi: nessun task, provider, prompt, fetch remoto o test d'inferenza; nessuna modifica a runtime o configurazione Termux. Il comando avvia comunque il binario Goose: è un'invocazione metadata-only, non una verifica puramente statica. Questa evidenza storica non apre il gate corrente, non autorizza nuove invocazioni e non dimostra isolamento OS.
