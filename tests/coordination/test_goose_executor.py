@@ -718,6 +718,9 @@ class GooseExecutorTests(unittest.TestCase):
             workspace = home / "workspace"
             workspace.mkdir()
             prefix = root / "prefix"
+            ca_bundle = prefix / "etc" / "tls" / "cert.pem"
+            ca_bundle.parent.mkdir(parents=True)
+            ca_bundle.write_text("synthetic CA bundle", encoding="utf-8")
             binary = prefix / "bin" / "goose"
             binary.parent.mkdir(parents=True)
             binary.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
@@ -760,6 +763,7 @@ class GooseExecutorTests(unittest.TestCase):
             environment = captured["environment"]
             self.assertNotEqual(environment["HOME"], str(home))
             self.assertEqual(environment["PATH"], f"{prefix / 'bin'}:/system/bin")
+            self.assertEqual(environment["SSL_CERT_FILE"], str(ca_bundle.resolve()))
             self.assertTrue(Path(environment["HOME"]).is_relative_to(Path(environment["GOOSE_PATH_ROOT"])))
             self.assertTrue(Path(environment["TMPDIR"]).is_relative_to(Path(environment["GOOSE_PATH_ROOT"])))
             self.assertNotIn("TAB_TEST_INJECTED_SECRET", environment)
@@ -792,7 +796,7 @@ class GooseExecutorTests(unittest.TestCase):
                     self.assertTrue(Path(environment["HOME"]).is_relative_to(profile))
                     self.assertTrue(Path(environment["TMPDIR"]).is_relative_to(profile))
                     self.assertTrue(Path(environment["XDG_CONFIG_HOME"]).is_relative_to(profile))
-                    self.assertEqual(environment["SSL_CERT_FILE"], str(ca_bundle.resolve()))
+                    self.assertNotIn("SSL_CERT_FILE", environment)
                     self.assertEqual(environment["GOOSE_DISABLE_KEYRING"], "true")
                     self.assertEqual(environment["GOOSE_TELEMETRY_ENABLED"], "false")
                     self.assertEqual(environment["GOOSE_MODE"], "approve")
@@ -896,6 +900,9 @@ class GooseExecutorTests(unittest.TestCase):
             workspace = home / "workspace"
             workspace.mkdir()
             prefix = root / "prefix"
+            ca_bundle = prefix / "etc" / "tls" / "cert.pem"
+            ca_bundle.parent.mkdir(parents=True)
+            ca_bundle.write_text("synthetic CA bundle", encoding="utf-8")
             binary = prefix / "bin" / "goose"
             binary.parent.mkdir(parents=True)
             marker = root / "output-descendant-survived"
@@ -957,6 +964,9 @@ class GooseExecutorTests(unittest.TestCase):
             workspace = home / "workspace"
             workspace.mkdir()
             prefix = root / "prefix"
+            ca_bundle = prefix / "etc" / "tls" / "cert.pem"
+            ca_bundle.parent.mkdir(parents=True)
+            ca_bundle.write_text("synthetic CA bundle", encoding="utf-8")
             binary = prefix / "bin" / "goose"
             binary.parent.mkdir(parents=True)
             binary.write_text("#!/bin/sh\nwhile IFS= read -r line; do :; done\nprintf '%10000s' ''\n", encoding="utf-8")
@@ -983,6 +993,9 @@ class GooseExecutorTests(unittest.TestCase):
             workspace = home / "workspace"
             workspace.mkdir()
             prefix = root / "prefix"
+            ca_bundle = prefix / "etc" / "tls" / "cert.pem"
+            ca_bundle.parent.mkdir(parents=True)
+            ca_bundle.write_text("synthetic CA bundle", encoding="utf-8")
             binary = prefix / "bin" / "goose"
             binary.parent.mkdir(parents=True)
             binary.write_text("#!/bin/sh\n/bin/sleep 5\n", encoding="utf-8")
