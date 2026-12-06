@@ -1589,7 +1589,7 @@ Le tranche successive hanno introdotto mitigazioni, ma non modificano retroattiv
 
 La review statica del harness #114 ha trovato che i flag one-shot, da soli, consentivano di raggiungere il metadata preflight senza un gate statico specifico per il synthetic smoke. PR #115 aggiunge `GOOSE_INVOCATION_GATE_PASSED = False`, separato da `GOOSE_EXECUTION_GATE_PASSED = False`, e ne verifica il valore prima di qualsiasi ispezione runtime o subprocess. Il test aggiunto verifica che, anche con entrambi i flag true, il gate chiuso impedisca il metadata preflight.
 
-Il gate sintetico potrà essere aperto soltanto in una modifica separata revisionata dopo il superamento documentato del gate e con autorizzazione one-shot del supervisore. La prova non è stata eseguita in questo run.
+Il gate sintetico potrà essere aperto soltanto in una modifica separata revisionata dopo il superamento documentato del gate e con autorizzazione one-shot del supervisore. Il comando metadata standalone richiede `--authorize-metadata-preflight` e `--acknowledge-unconfined-risk`; i flag restano insufficienti finché il gate statico comune è falso. La prova non è stata eseguita in questo run.
 
 ### Stato operativo
 
