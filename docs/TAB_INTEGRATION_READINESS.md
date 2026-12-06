@@ -1552,3 +1552,51 @@ PR #111 separa i due controlli informativi della CLI dal gate di esecuzione TAB.
 - Test sintetici verificano l'allowlist, il rifiuto di argv arbitrarie e la permanenza del kill switch.
 
 **Non ancora eseguito:** nessun probe Goose è stato eseguito in CI o dall'assistente. La CI repository-side sulla head `f09da5b91fc49edc06819bbc33401e9b812cab8b` è completata con successo: pull_request run #1002 e push run #1001. Il prossimo controllo resta il probe locale dell'utente in Termux, limitato ai due comandi informativi autorizzati. L'esecuzione di task, il gate TAB, il deployment e le modifiche al dispositivo restano non autorizzati e bloccati.
+
+## Verifica live e correzione del gate Goose — 6 dicembre 2026
+
+Questa sezione supersede gli snapshot precedenti sullo stato corrente delle PR #43–#46 e sulle autorizzazioni Goose. Le evidenze storiche restano conservate con la propria data e non sono una descrizione del runtime attuale.
+
+### Catena primaria #43 → #46
+
+Repository privato `FrancescoCognome/termoose`; default branch `main` osservata a `e4c8ce4d47c96c21d97e1c28a2661d9b9d58588b`.
+
+| PR | Head esatta | Base esatta | Compare base → head | CI sulla head | Review |
+|---|---|---|---:|---|---|
+| [#43](https://github.com/FrancescoCognome/termoose/pull/43) | `24c509c0e191836d68222278430c38309555f8ae` | `main` `e4c8ce4d47c96c21d97e1c28a2661d9b9d58588b` | 27 / 0 | push #1017 e PR #1018: success | nessuna submission |
+| [#44](https://github.com/FrancescoCognome/termoose/pull/44) | `2fd60ce651fb18a9993b04d8aee043c334853cb8` | #43 `24c509c0e191836d68222278430c38309555f8ae` | 20 / 0 | PR #1019: success | nessuna submission |
+| [#45](https://github.com/FrancescoCognome/termoose/pull/45) | `3aa559f773855de6b66ba4d8eb99989e1da1bfe2` | #44 `2fd60ce651fb18a9993b04d8aee043c334853cb8` | 36 / 0 | PR #1020: success | COMMENTED |
+| [#46](https://github.com/FrancescoCognome/termoose/pull/46) | `26ef3dea3410fdb2c3397f523b0ae70e65202659` | #45 `3aa559f773855de6b66ba4d8eb99989e1da1bfe2` | 60 / 0 | PR #1021: success | COMMENTED |
+
+Al controllo live tutte e quattro le PR risultano open, draft, non merged e mergeable. I compare confermano che la catena è allineata in ordine e nessun anello è dietro la propria base. Questo supersede le note precedenti che descrivevano #43 diverged o chiedevano ancora il riallineamento #44–#46.
+
+I due finding di review restano distinti e aperti:
+- #45: il vecchio comando `git_cli publish` bypassava il binding a LocalPolicy, report e task scope.
+- #46: i pattern `--include/--exclude` erano caller-controlled e la scansione del solo diff finale non copriva blob segreti nei commit intermedi.
+
+Le tranche successive hanno introdotto mitigazioni, ma non modificano retroattivamente il contenuto dei diff #45/#46. Le review restano COMMENTED, non APPROVE. #43 e #44 non hanno review submission. Nessuna PR è stata approvata o merged.
+
+### Stato dei successori e blocchi
+
+- PR #54 V1-K: head `2915fffd58360be87bf4d832a607028b595a8ad1`, base #53 `cfedd82962a7579d856c45f2d4cbed3ce4f1481a`, compare 45/0; push #1073 e PR #1074 success.
+- PR #55 V1-L: head `62b5726821161985132a70f72a8b6f64488cff45`; la base V1-K corrente è `2915fffd58360be87bf4d832a607028b595a8ad1`. Le run #422/#423 appartengono alla head precedente e non validano il riallineamento; la PR resta da sincronizzare con merge commit non-forzato e nuova CI.
+- PR #91 V1-AC bounded polling: head `5679bc9ccb2e5e093c8be61a44ec992efab0e5d1`; push #1069 e PR #1070 success. Lo scheduler è foreground, bounded, opt-in e non esegue claim.
+- PR #106 recovery inspection: head `e19edbe552200836cc7a5ac6d2c7472db32e003c`; push #951 e PR #952 success. È sola ispezione; nessun takeover/retry.
+- PR #111 metadata preflight/profile: head `79752422b37aa016c2c97cedb8129484b36a1f75`; gate task hard-disabled. PR #112 è una correzione documentale sul fatto che anche i probe metadata invocano il binario; PR #113 registra un preflight Termux riferito dall'utente sulla precedente head #111 `ddbd9ff0249b330544cc1513dc8a79a06184fbf3`, con versione `1.60.2` e help atteso, ma senza exit code numerico nel transcript.
+- PR #114 synthetic smoke harness: head `dfa2febe0ddf8a78e6cba181ca5ac0c67352ab4e`, base #111 `79752422b37aa016c2c97cedb8129484b36a1f75`, CI PR #1086 success. Il harness non è stato eseguito su Termux.
+
+### Correzione del gate sintetico
+
+La review statica del harness #114 ha trovato che i flag one-shot, da soli, consentivano di raggiungere il metadata preflight senza un gate statico specifico per il synthetic smoke. PR #115 aggiunge `GOOSE_SYNTHETIC_SMOKE_GATE_PASSED = False`, separato da `GOOSE_EXECUTION_GATE_PASSED = False`, e ne verifica il valore prima di qualsiasi ispezione runtime o subprocess. Il test aggiunto verifica che, anche con entrambi i flag true, il gate chiuso impedisca il metadata preflight.
+
+Il gate sintetico potrà essere aperto soltanto in una modifica separata revisionata dopo il superamento documentato del gate e con autorizzazione one-shot del supervisore. La prova non è stata eseguita in questo run.
+
+### Stato operativo
+
+- Codice e test sintetici: implementati in branch/PR draft; la CI GitHub è l'evidenza disponibile.
+- Review: #43/#44 senza submission; #45/#46 con finding COMMENTED; PR #115 da revisionare.
+- Autorizzazione: nessuna nuova autorizzazione viene inferita da CI o dai flag del programma.
+- Runtime/deployment: nessuna invocazione Goose, nessun task remoto, nessuna modifica/ installazione/avvio di processi o servizi Termux/Android, nessun accesso a credenziali o dati personali.
+- Nessun merge, auto-merge, approvazione, force-push o push a `main`.
+
+**Verifiche locali:** non eseguite in questo ambiente; non si dichiara `git diff --check` locale. La CI sulla head finale di PR #115 dovrà essere controllata separatamente.
