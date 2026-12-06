@@ -1598,11 +1598,11 @@ Le PR #48–#54 sono open/draft/non-merged/mergeable. #55 è open/draft/non-merg
 - PR #113 head `7c04c3c8e416ab9c37920e6288b7ee3f0ddcc4e4`, stessa base; pull_request #1084 success. Registra il preflight Termux riferito dall'utente: versione `1.60.2`, help atteso, nessun exit code numerico nel transcript.
 - PR #114 synthetic smoke harness: head `dfa2febe0ddf8a78e6cba181ca5ac0c67352ab4e`, base #111 `79752422b37aa016c2c97cedb8129484b36a1f75`, CI pull_request #1086 success. Il harness non è stato eseguito su Termux.
 
-### Correzione del gate sintetico
+### Gate comune per metadata e synthetic smoke
 
 La review statica del harness #114 ha trovato che i flag one-shot, da soli, consentivano di raggiungere il metadata preflight senza un gate statico specifico per il synthetic smoke. PR #115 aggiunge `GOOSE_INVOCATION_GATE_PASSED = False`, separato da `GOOSE_EXECUTION_GATE_PASSED = False`, e ne verifica il valore prima di qualsiasi ispezione runtime o subprocess. Il test aggiunto verifica che, anche con entrambi i flag true, il gate chiuso impedisca il metadata preflight.
 
-Il gate sintetico potrà essere aperto soltanto in una modifica separata revisionata dopo il superamento documentato del gate e con autorizzazione one-shot del supervisore. Il comando metadata standalone richiede `--authorize-metadata-preflight` e `--acknowledge-unconfined-risk`; i flag restano insufficienti finché il gate statico comune è falso. La prova non è stata eseguita in questo run.
+Il gate comune di invocazione potrà essere aperto soltanto in una modifica separata revisionata dopo il superamento documentato del gate e con autorizzazione one-shot del supervisore. Il comando metadata standalone richiede `--authorize-metadata-preflight` e `--acknowledge-unconfined-risk`; i flag restano insufficienti finché il gate statico comune è falso. La prova non è stata eseguita in questo run.
 
 ### Stato operativo
 
