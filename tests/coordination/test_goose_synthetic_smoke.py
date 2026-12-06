@@ -21,8 +21,8 @@ from coordination.worker.goose_synthetic_smoke import (
 class IsolatedGooseProfileConfigurationTests(unittest.TestCase):
     def test_explicitly_disables_keyring_in_disposable_config(self):
         config = _isolated_extensions_config()
-        self.assertIn("GOOSE_DISABLE_KEYRING: true\\n", config)
-        self.assertIn("extensions:\\n", config)
+        self.assertTrue(config.startswith("GOOSE_DISABLE_KEYRING: true"))
+        self.assertIn("extensions:", config)
 
 
 class SyntheticOpenAIHostTests(unittest.TestCase):
