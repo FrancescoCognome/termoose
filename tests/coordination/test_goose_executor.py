@@ -55,8 +55,6 @@ class GooseExecutorTests(unittest.TestCase):
             staged.parent.mkdir(parents=True)
             with (
                 patch("coordination.worker.goose_executor.GOOSE_INVOCATION_GATE_PASSED", True),
-                patch("coordination.worker.goose_executor.GOOSE_INVOCATION_GATE_PASSED", True),
-
                 patch("coordination.worker.goose_executor.android_user_id", return_value=0),
                 patch("coordination.worker.goose_executor._validate_home_and_binary",
                       return_value=(home, prefix, staged)),
@@ -87,7 +85,6 @@ class GooseExecutorTests(unittest.TestCase):
             staged.parent.mkdir(parents=True)
             with (
                 patch("coordination.worker.goose_executor.GOOSE_INVOCATION_GATE_PASSED", True),
-
                 patch("coordination.worker.goose_executor.android_user_id", return_value=0),
                 patch("coordination.worker.goose_executor._validate_home_and_binary",
                       return_value=(home, prefix, staged)),
@@ -114,8 +111,6 @@ class GooseExecutorTests(unittest.TestCase):
                 staged.parent.mkdir(parents=True)
                 with (
                     patch("coordination.worker.goose_executor.GOOSE_INVOCATION_GATE_PASSED", True),
-                    patch("coordination.worker.goose_executor.GOOSE_INVOCATION_GATE_PASSED", True),
-
                     patch("coordination.worker.goose_executor.android_user_id", return_value=0),
                     patch("coordination.worker.goose_executor._validate_home_and_binary",
                           return_value=(home, prefix, staged)),
