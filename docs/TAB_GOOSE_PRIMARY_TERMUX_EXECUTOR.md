@@ -1,6 +1,6 @@
 # TAB — executor Goose nel profilo Termux principale
 
-**Stato: design e codice dormiente, non abilitato.** La PR #93 contiene il percorso one-shot per il profilo Android principale (UID applicativo 0), ma il gate di sicurezza resta aperto e il kill switch nel codice è chiuso.
+**Stato: design e codice dormiente, non abilitato.** Il percorso one-shot per il profilo Android principale (UID applicativo 0) è consolidato nella PR draft #122, stacked sulla #117. La PR #93 è un antenato della catena TAB e resta da riallineare rispetto alla #91 aggiornata (60 commit avanti / 12 indietro). Il gate d'invocazione e quello d'esecuzione restano chiusi.
 
 ## Ruolo previsto
 
@@ -45,3 +45,8 @@ Workspace dedicata, prompt, branch Git, approval modes, timeout e limiti output 
 Il metadata preflight e il synthetic smoke sono invocazioni Goose, anche se non caricano task remoti. Entrambi passano da `require_goose_invocation_gate()`, che richiede autorizzazione one-shot del supervisore, presa d'atto del rischio same-UID e `GOOSE_INVOCATION_GATE_PASSED = True`. Il valore nel repository resta **False**. La CLI metadata richiede `--authorize-metadata-preflight` e `--acknowledge-unconfined-risk`; il synthetic smoke richiede `--authorize-synthetic-smoke` e `--acknowledge-unconfined-risk`. I flag non aprono il gate.
 
 Questo gate è distinto da `GOOSE_EXECUTION_GATE_PASSED = False`, che continua a bloccare l'esecuzione di task. Nessun metadata probe o synthetic smoke viene avviato finché il gate documentale non è superato e il supervisore non ha dato l'autorizzazione separata applicabile. Nessun test Termux è stato eseguito in questa tranche. Il preflight metadata riferito dall'utente il 5 dicembre sulla precedente head #111 `ddbd9ff0249b330544cc1513dc8a79a06184fbf3` ha mostrato versione `1.60.2` e help CLI atteso; la trascrizione non riporta un exit code numerico. È evidenza storica limitata a quei due probe, non autorizzazione per nuove invocazioni.
+
+
+## Stato live aggiornato — 7 dicembre 2026
+
+Il codice e i test della linea Goose sono nella PR [#122](https://github.com/FrancescoCognome/termoose/pull/122), head `7e1622b326ca8905c9ffb079610e42619e744cec`, draft e non merged. CI push #47717294641 e pull_request #47717299484: success. La PR conserva `GOOSE_INVOCATION_GATE_PASSED = False` e `GOOSE_EXECUTION_GATE_PASSED = False`. Nessun task TAB è stato eseguito. L'invocazione sintetica sul dispositivo resta evidenza storica limitata al commit #120 testato, non prova isolamento OS né autorizzazione per ulteriori invocazioni.
