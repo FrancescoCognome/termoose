@@ -52,7 +52,7 @@ Esempio di verifica locale:
 - Il codice non costituisce isolamento OS da processi con lo stesso UID: Goose potrebbe accedere alle risorse dell'utente Termux principale. Il rischio è stato accettato il 3 dicembre 2026 soltanto per un eventuale test sintetico controllato; non autorizza invocazioni, task reali o uso continuativo. Il kill switch resta chiuso.
 - Il kill switch statico blocca l'esecuzione prima di policy load, accesso Git e subprocess; TAB non legge o inietta il token router condiviso.
 - Nessun task può modificare la policy, scegliere il binario Goose, ampliare lo scope o autorizzare merge/deployment.
-- PR #90/#91 e #93–#106 restano draft stacked, non mergeate; #106 aggiunge soltanto l'ispezione read-only dei claim, senza recovery automatica. La CI verde non equivale a test locali o runtime live.
+- Stato live 6 dicembre 2026: PR #90/#91 e #93–#115 restano open/draft/non-merged. #106 aggiunge soltanto l'ispezione read-only dei claim; #111 prepara un profilo temporaneo con estensioni disabilitate; #114 contiene un harness loopback sintetico non eseguito su Termux; #115 impone un gate statico comune a metadata probe e synthetic smoke. La head #115 `8ef77efbd2acc99ed71532937059c12ecdcecf76` ha entrambe le check GitHub completate con successo. `GOOSE_INVOCATION_GATE_PASSED` e `GOOSE_EXECUTION_GATE_PASSED` restano false. Nessuna invocazione Goose o esecuzione di task remoto è autorizzata o avvenuta.
 
 
 ### Limite del listing dell'albero Git
