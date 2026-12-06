@@ -1622,3 +1622,12 @@ Il gate sintetico potrà essere aperto soltanto in una modifica separata revisio
 La nuova PR d'integrazione è basata sulla head aggiornata della PR #117 (`8dceb01654f1c8edb6184bfa81f1553ea4d0e349`) per evitare la divergenza della PR #118. Include la diagnostica bounded #117, le correzioni endpoint e TLS delle PR #119/#120, il gate statico #115 e i test CLI #116. La modifica keyring di #118 è esclusa perché il test su Termux ne ha dimostrato l'inefficacia.
 
 PR [#122](https://github.com/FrancescoCognome/termoose/pull/122), head `27b836c136f301338298a99d1432f3ebdb9d749b`, base #117 `8dceb01654f1c8edb6184bfa81f1553ea4d0e349`, compare 11 ahead / 0 behind. CI push [#47717194912](https://github.com/FrancescoCognome/termoose/actions/runs/47717194912) e pull_request [#47717212693](https://github.com/FrancescoCognome/termoose/actions/runs/47717212693): entrambi success. Validator: 227 file tracciati, 71 Python, 8 shell; router regression 102/102; TAB worker tests 217/217. Entrambi i gate statici restano `False`; nessuna invocazione Goose, task remoto o deployment è eseguito o autorizzato.
+
+
+## Aggiornamento di dipendenze e CI — 7 dicembre 2026
+
+La head corrente della PR #122 è `7e1622b326ca8905c9ffb079610e42619e744cec` (non la precedente `27b836c...` riportata nella fotografia CI precedente). Base immediata #117 `8dceb01654f1c8edb6184bfa81f1553ea4d0e349`; compare 14 ahead / 0 behind. CI push [#47717294641](https://github.com/FrancescoCognome/termoose/actions/runs/47717294641) e pull_request [#47717299484](https://github.com/FrancescoCognome/termoose/actions/runs/47717299484) entrambe success: validator 227 file, router 102/102, TAB worker 217/217.
+
+La dipendenza immediata non risolta è più a monte: #117 → #114 → #111 → #106 → #105 → #104 → #103 → #102 → #101 → #100 → #99 → #98 → #97 → #96 → #95 → #94 → #93. La PR #93 usa una base #91 non più aggiornata; il confronto fra la head corrente #91 e la head #93 è 60 ahead / 12 behind (diverged). Il confronto diretto `main` → head #122 è 852 ahead / 11 behind. #122 non è quindi una PR autonoma e non va retargettata direttamente su `main` senza ricostruire e revisionare l'intera catena.
+
+Le PR #115, #116, #118, #119, #120 e #121 sono state chiuse senza merge: le modifiche accettate sono nella #122, mentre la mitigazione keyring di #118 è esclusa perché inefficace sul dispositivo. #117 resta open/draft. Entrambi i gate statici Goose sono ancora `False`; CI verde non equivale a review, autorizzazione o deployment.
