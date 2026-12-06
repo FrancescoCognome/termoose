@@ -3,7 +3,7 @@
 TAB coordina incarichi asincroni tra ChatGPT e un worker di sviluppo usando il repository Git come coda persistente, registro degli stati e canale di report.
 
 **Configurazione adottata:** autonomia `supervised`; ogni risultato pubblicabile passa da branch dedicato e draft Pull Request.  
-**Stato corrente verificato (6 dicembre 2026):** autonomia `supervised`, pubblicazione `branch + draft PR`; `main` resta a `e4c8ce4d47c96c21d97e1c28a2661d9b9d58588b`. La catena #43→#46 è allineata in sequenza (compare 27/0, 20/0, 36/0, 60/0); tutte open/draft/non-merged/mergeable. CI sulle head correnti: #1017/#1018, #1019, #1020, #1021 success. I finding COMMENTED su #45/#46 restano aperti; nessuna review APPROVE.
+**Snapshot verificato (6 dicembre 2026):** autonomia `supervised`, pubblicazione `branch + draft PR`; `main` resta a `e4c8ce4d47c96c21d97e1c28a2661d9b9d58588b`. La catena #43→#46 è allineata in sequenza (compare 27/0, 20/0, 36/0, 60/0); tutte open/draft/non-merged/mergeable. CI sulle head correnti: #1017/#1018, #1019, #1020, #1021 success. I finding COMMENTED su #45/#46 restano aperti; nessuna review APPROVE.
 
 La stack V1-E→V1-K (#48→#54) è anch'essa allineata (65/0, 22/0, 11/0, 22/0, 15/0, 28/0, 45/0) con CI push/PR #1026–#1074 success. La PR #55 V1-L è il primo branch diverged: head `62b5726821161985132a70f72a8b6f64488cff45` contro base V1-K `2915fffd58360be87bf4d832a607028b595a8ad1`, 18 ahead / 30 behind; le vecchie run #422/#423 non validano la base aggiornata.
 
@@ -86,3 +86,12 @@ La CI esegue validator, regressione router e suite TAB. Le prove su Termux, l'us
 ### Consolidamento Goose — 7 dicembre 2026
 
 La linea d'integrazione viene ricostruita sulla head aggiornata della PR #117, evitando la dipendenza dalla PR #118: il workaround `GOOSE_DISABLE_KEYRING` nel file di configurazione temporaneo è stato provato inefficace sul dispositivo. Sono mantenute la diagnostica bounded #117, le correzioni endpoint #119 e CA/TLS #120, il gate comune #115 e i test CLI #116. `GOOSE_INVOCATION_GATE_PASSED = False` e `GOOSE_EXECUTION_GATE_PASSED = False` restano distinti e chiusi. PR [#122](https://github.com/FrancescoCognome/termoose/pull/122), head `27b836c136f301338298a99d1432f3ebdb9d749b`: CI push #47717194912 e pull_request #47717212693 entrambe success (router 102/102, TAB worker 217/217). Nessuna invocazione Goose, task remoto o modifica runtime è autorizzata.
+
+
+## Stato live aggiornato — 7 dicembre 2026
+
+La linea Goose consolidata è la PR [#122](https://github.com/FrancescoCognome/termoose/pull/122), draft, open e mergeable, head `7e1622b326ca8905c9ffb079610e42619e744cec`. È basata sulla head #117 `8dceb01654f1c8edb6184bfa81f1553ea4d0e349`; compare base → head: 14 ahead / 0 behind. CI sulla head esatta: push [#47717294641](https://github.com/FrancescoCognome/termoose/actions/runs/47717294641) e pull_request [#47717299484](https://github.com/FrancescoCognome/termoose/actions/runs/47717299484), entrambe success; repository validator 227 file (71 Python, 8 shell), router 102/102, TAB worker 217/217.
+
+La catena upstream non è ancora pronta per l'integrazione in `main`: #117 dipende da #114 → #111 → #106 → #105 → #104 → #103 → #102 → #101 → #100 → #99 → #98 → #97 → #96 → #95 → #94 → #93. La PR #93 è basata su una versione precedente di #91: confronto head #91 corrente → head #93 = 60 ahead / 12 behind, diverged. Di conseguenza anche la PR #122 resta una tranche stacked, non una PR autonoma verso `main`. Il confronto diretto `main` → head #122 restituisce 852 ahead / 11 behind; non va interpretato come una proposta pronta da unire.
+
+Le PR #115, #116, #118, #119, #120 e #121 sono chiuse, non mergeate: il loro contenuto adottato è consolidato in #122, mentre il workaround keyring di #118 è escluso. #117 resta aperta/draft e costituisce la base immediata di #122. Entrambi i gate Goose restano `False`; nessuna invocazione Goose, task remoto, deployment o modifica runtime è autorizzata da CI.
