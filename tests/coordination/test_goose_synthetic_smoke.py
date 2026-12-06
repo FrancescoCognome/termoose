@@ -83,7 +83,7 @@ class SyntheticOpenAIHostTests(unittest.TestCase):
 
 class SyntheticSmokeAuthorizationTests(unittest.TestCase):
     def test_requires_both_explicit_one_shot_authorizations(self):
-        with self.assertRaisesRegex(GooseExecutionError, "one-shot synthetic-smoke authorization"):
+        with self.assertRaisesRegex(GooseExecutionError, "separate one-shot supervisor authorization"):
             run_synthetic_smoke(
                 goose_bin="/unused",
                 authorize_synthetic_smoke=False,
