@@ -84,7 +84,7 @@ class SyntheticSmokeAuthorizationTests(unittest.TestCase):
             "coordination.worker.goose_executor._validate_home_and_binary"
         ) as validate_binary:
             with self.assertRaisesRegex(
-                GooseExecutionError, "Goose invocation gate is not passed"
+                GooseExecutionError, "Goose security gate is not passed"
             ):
                 preflight_goose_metadata(
                     goose_bin="/unused",
