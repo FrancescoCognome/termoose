@@ -219,3 +219,10 @@ La richiesta operativa corrente mantiene distinti:
 - eventuale deployment Termux, che richiede un'autorizzazione separata.
 
 Il processo Goose sul profilo principale non è confinato a livello OS e può raggiungere le risorse dello stesso UID. Non viene dichiarato sandboxed. TAB non legge o inietta il token router condiviso. Nessun task remoto, subprocess Goose, accesso a credenziali o modifica runtime è stato eseguito.
+
+
+## Stato live aggiornato — 7 dicembre 2026
+
+La linea Goose corrente è la PR draft #122, head `3a978c7873df857d1bd757bdc8e7f6683f50d736`, basata su #117. La CI completa su questa head è in corso; l'ultima head verificata con CI push e pull_request entrambe verdi è `932c34a22a4a54af46b213707b584a9434d6574b` (router 102/102, TAB worker 217/217). La PR resta stacked: #93 è diverged rispetto alla head aggiornata #91 (60 ahead / 12 behind), e il confronto con `main` è 860 ahead / 11 behind. Non retargettare direttamente #122 su `main` e non effettuare merge in blocco della catena senza riallineamento e review.
+
+L'adapter mantiene distinti `GOOSE_INVOCATION_GATE_PASSED = False` e `GOOSE_EXECUTION_GATE_PASSED = False`. Nessuna invocazione Goose, task remoto o modifica runtime è stata eseguita durante il consolidamento. Il test dispositivo sintetico della #120 non prova confinamento OS e non costituisce autorizzazione per ulteriori invocazioni.
