@@ -223,6 +223,9 @@ Il processo Goose sul profilo principale non è confinato a livello OS e può ra
 
 ## Stato live aggiornato — 7 dicembre 2026
 
-La linea Goose corrente è la PR draft #122, head `3a978c7873df857d1bd757bdc8e7f6683f50d736`, basata su #117. La CI completa su questa head è in corso; l'ultima head verificata con CI push e pull_request entrambe verdi è `932c34a22a4a54af46b213707b584a9434d6574b` (router 102/102, TAB worker 217/217). La PR resta stacked: #93 è diverged rispetto alla head aggiornata #91 (60 ahead / 12 behind), e il confronto con `main` è 860 ahead / 11 behind. Non retargettare direttamente #122 su `main` e non effettuare merge in blocco della catena senza riallineamento e review.
+La linea Goose corrente è la PR draft #122, head `074dba66064cbbd24b8de35ff73ec03eef226216`, basata su #117. La CI completa su questa head è in corso; l'ultima head verificata con CI push e pull_request entrambe verdi è `074dba66064cbbd24b8de35ff73ec03eef226216` (router 102/102, TAB worker 217/217). La PR resta stacked: #93 è diverged rispetto alla head aggiornata #91 (60 ahead / 12 behind), e il confronto con `main` è 863 ahead / 11 behind. Non retargettare direttamente #122 su `main` e non effettuare merge in blocco della catena senza riallineamento e review.
 
 L'adapter mantiene distinti `GOOSE_INVOCATION_GATE_PASSED = False` e `GOOSE_EXECUTION_GATE_PASSED = False`. Nessuna invocazione Goose, task remoto o modifica runtime è stata eseguita durante il consolidamento. Il test dispositivo sintetico della #120 non prova confinamento OS e non costituisce autorizzazione per ulteriori invocazioni.
+
+
+**Aggiornamento CI finale — 7 dicembre 2026:** PR #122 head `074dba66064cbbd24b8de35ff73ec03eef226216`, base #117, compare 25 ahead / 0 behind. Push [#47718303497](https://github.com/FrancescoCognome/termoose/actions/runs/47718303497) e pull_request [#47718307628](https://github.com/FrancescoCognome/termoose/actions/runs/47718307628) success: validator 227 file (71 Python, 8 shell), router 102/102, TAB worker 217/217. Il confronto diretto con `main` resta 863 ahead / 11 behind (diverged); la catena non è pronta per merge autonomo.
