@@ -9,12 +9,20 @@ from coordination.worker.goose_executor import (
     GOOSE_EXECUTION_GATE_PASSED,
     GooseExecutionError,
     _validate_synthetic_openai_host,
+    _isolated_extensions_config,
 )
 from coordination.worker.goose_synthetic_smoke import run_synthetic_smoke
 from coordination.worker.goose_synthetic_smoke import (
     SMOKE_MARKER,
     _SyntheticHandler,
 )
+
+
+class IsolatedGooseProfileConfigurationTests(unittest.TestCase):
+    def test_explicitly_disables_keyring_in_disposable_config(self):
+        config = _isolated_extensions_config()
+        self.assertIn("GOOSE_DISABLE_KEYRING: true\\n", config)
+        self.assertIn("extensions:\\n", config)
 
 
 class SyntheticOpenAIHostTests(unittest.TestCase):
