@@ -290,7 +290,7 @@ La tranche `feat/tab-synthetic-goose-loopback-smoke-20261205` aggiunge un percor
 
 **Stato al 5 dicembre 2026:** harness e test repository-side aggiunti. La CI PR #114 sulla head `9b931c4c0090cd3fb191abffbf5f2a29053e5b6f` è completata con successo (run #47547247516, inclusi validazione statica, regressione router offline e suite TAB worker). La prova su Termux non è ancora stata eseguita. Nessun task remoto è stato letto o eseguito, nessun provider reale o segreto è stato caricato e nessuna modifica runtime/device è stata effettuata. `GOOSE_EXECUTION_GATE_PASSED = False` resta invariato. La prova va eseguita soltanto dopo esito positivo della CI e con la distinta autorizzazione one-shot del supervisore.
 
-## Addendum — enforcement del gate sintetico (6 dicembre 2026)
+## Addendum — enforcement del gate comune di invocazione (6 dicembre 2026)
 
 La review statica della PR #114 ha rilevato che i due flag CLI `--authorize-synthetic-smoke` e `--acknowledge-unconfined-risk`, pur essendo necessari, non verificavano un gate statico indipendente prima del preflight metadata. Poiché il preflight avvia il binario Goose, i flag da soli non erano sufficienti a rispettare la regola secondo cui il gate documentale deve essere superato prima di qualsiasi invocazione.
 
