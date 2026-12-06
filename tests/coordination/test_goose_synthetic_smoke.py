@@ -1,11 +1,14 @@
+import io
 import json
 import threading
+from contextlib import redirect_stderr
 from unittest.mock import patch
 import unittest
 from http.server import ThreadingHTTPServer
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
+from coordination.worker.goose_metadata_preflight import main as metadata_preflight_main
 from coordination.worker.goose_executor import (
     GOOSE_EXECUTION_GATE_PASSED,
     GOOSE_INVOCATION_GATE_PASSED,
@@ -139,6 +142,39 @@ class SyntheticOpenAIHandlerTests(unittest.TestCase):
             self.request(key="real-looking-key")
         self.assertEqual(caught.exception.code, 401)
         self.assertEqual(self.server.synthetic_calls, 0)
+
+
+class MetadataPreflightCliGateTests(unittest.TestCase):
+    def test_explicit_cli_flags_still_cannot_bypass_closed_invocation_gate(self):
+        stderr = io.StringIO()
+        with (
+            patch("coordination.worker.goose_executor.GOOSE_INVOCATION_GATE_PASSED", False),
+            patch("coordination.worker.goose_executor.android_user_id") as user_id,
+            patch("coordination.worker.goose_executor._validate_home_and_binary") as validate_binary,
+            redirect_stderr(stderr),
+        ):
+            result = metadata_preflight_main([
+                "--goose-bin", "/unused/goose",
+                "--authorize-metadata-preflight",
+                "--acknowledge-unconfined-risk",
+            ])
+
+        self.assertEqual(result, 2)
+        self.assertIn("invocation gate closed", stderr.getvalue())
+        user_id.assert_not_called()
+        validate_binary.assert_not_called()
+
+    def test_cli_requires_both_one_shot_acknowledgement_flags(self):
+        stderr = io.StringIO()
+        with (
+            patch("coordination.worker.goose_metadata_preflight.preflight_goose_metadata") as preflight,
+            redirect_stderr(stderr),
+        ):
+            with self.assertRaises(SystemExit) as caught:
+                metadata_preflight_main(["--goose-bin", "/unused/goose"])
+
+        self.assertEqual(caught.exception.code, 2)
+        preflight.assert_not_called()
 
 
 if __name__ == "__main__":
