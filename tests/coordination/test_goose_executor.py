@@ -23,6 +23,7 @@ from coordination.worker.goose_executor import (
     preflight_goose_metadata,
     _probe,
     _isolated_goose_profile,
+    _termux_ca_bundle,
     _DISABLED_PLATFORM_EXTENSIONS,
     OFFICIAL_GOOSE_V1602_BINARY_SHA256,
     OFFICIAL_GOOSE_V1602_STAGING_RELATIVE,
@@ -773,6 +774,9 @@ class GooseExecutorTests(unittest.TestCase):
             prefix = root / "prefix"
             home.mkdir(mode=0o700)
             prefix.mkdir(mode=0o700)
+            ca_bundle = prefix / "etc" / "tls" / "cert.pem"
+            ca_bundle.parent.mkdir(parents=True)
+            ca_bundle.write_text("synthetic CA bundle", encoding="utf-8")
             captured_root = None
             with patch.dict(os.environ, {
                 "HOME": str(home),
@@ -788,6 +792,7 @@ class GooseExecutorTests(unittest.TestCase):
                     self.assertTrue(Path(environment["HOME"]).is_relative_to(profile))
                     self.assertTrue(Path(environment["TMPDIR"]).is_relative_to(profile))
                     self.assertTrue(Path(environment["XDG_CONFIG_HOME"]).is_relative_to(profile))
+                    self.assertEqual(environment["SSL_CERT_FILE"], str(ca_bundle.resolve()))
                     self.assertEqual(environment["GOOSE_DISABLE_KEYRING"], "true")
                     self.assertEqual(environment["GOOSE_TELEMETRY_ENABLED"], "false")
                     self.assertEqual(environment["GOOSE_MODE"], "approve")
@@ -802,6 +807,22 @@ class GooseExecutorTests(unittest.TestCase):
                         )
             self.assertIsNotNone(captured_root)
             self.assertFalse(captured_root.exists(), "temporary Goose profile was not cleaned up")
+
+    def test_termux_ca_bundle_resolves_only_inside_prefix(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            prefix = root / "prefix"
+            bundle = prefix / "etc" / "tls" / "cert.pem"
+            bundle.parent.mkdir(parents=True)
+            bundle.write_text("synthetic CA bundle", encoding="utf-8")
+            self.assertEqual(_termux_ca_bundle(prefix), bundle.resolve())
+
+    def test_termux_ca_bundle_fails_closed_when_missing(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            prefix = Path(temporary) / "prefix"
+            prefix.mkdir()
+            with self.assertRaisesRegex(GooseExecutionError, "Termux CA bundle is missing"):
+                _termux_ca_bundle(prefix)
 
     def test_isolated_goose_profile_refuses_system_wide_config(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -823,6 +844,9 @@ class GooseExecutorTests(unittest.TestCase):
     def test_probe_stops_when_combined_output_exceeds_64_kib(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
+            ca_bundle = root / "etc" / "tls" / "cert.pem"
+            ca_bundle.parent.mkdir(parents=True)
+            ca_bundle.write_text("synthetic CA bundle", encoding="utf-8")
             binary = root / "goose"
             binary.write_text(
                 "#!/bin/sh\nprintf '%65537s' '' >&2\nsleep 5\n",
@@ -839,6 +863,9 @@ class GooseExecutorTests(unittest.TestCase):
     def test_probe_kills_descendant_when_parent_exits_before_pipe_closes(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
+            ca_bundle = root / "etc" / "tls" / "cert.pem"
+            ca_bundle.parent.mkdir(parents=True)
+            ca_bundle.write_text("synthetic CA bundle", encoding="utf-8")
             marker = root / "descendant-survived"
             binary = root / "goose"
             child_code = (
