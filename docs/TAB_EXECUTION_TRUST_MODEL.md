@@ -229,3 +229,12 @@ L'adapter mantiene distinti `GOOSE_INVOCATION_GATE_PASSED = False` e `GOOSE_EXEC
 
 
 **Aggiornamento CI finale — 7 dicembre 2026:** PR #122 head `074dba66064cbbd24b8de35ff73ec03eef226216`, base #117, compare 25 ahead / 0 behind. Push [#47718303497](https://github.com/FrancescoCognome/termoose/actions/runs/47718303497) e pull_request [#47718307628](https://github.com/FrancescoCognome/termoose/actions/runs/47718307628) success: validator 227 file (71 Python, 8 shell), router 102/102, TAB worker 217/217. Il confronto diretto con `main` resta 863 ahead / 11 behind (diverged); la catena non è pronta per merge autonomo.
+
+
+## Stato live finale — 7 dicembre 2026
+
+PR [#122](https://github.com/FrancescoCognome/termoose/pull/122), head `6e9d6c2e14197a4d222c578c759d44eccb005aef`, draft/open/mergeable, base immediata #117. Compare base #117 → head: 37 ahead / 0 behind. CI sulla head esatta: push [#47718634025](https://github.com/FrancescoCognome/termoose/actions/runs/47718634025) e pull_request [#47718636525](https://github.com/FrancescoCognome/termoose/actions/runs/47718636525), entrambe success; validator 227 file (71 Python, 8 shell), router 102/102, TAB worker 217/217.
+
+La catena upstream resta bloccata dalla divergenza #93 rispetto alla head corrente #91 (60 ahead / 12 behind) e presenta conflitti a tre vie in quattro file. Compare diretto `main` → head #122: 875 ahead / 11 behind, diverged. #122 non è una PR autonoma verso `main`; nessun merge è stato eseguito. Le PR #112, #113, #115, #116, #118, #119, #120 e #121 sono chiuse senza merge dopo il consolidamento dei contenuti applicabili; #117 resta aperta/draft come base della #122.
+
+`GOOSE_INVOCATION_GATE_PASSED = False` e `GOOSE_EXECUTION_GATE_PASSED = False` restano distinti e chiusi. Nessuna invocazione Goose, task remoto, deployment o modifica runtime Termux/Android è stata eseguita.

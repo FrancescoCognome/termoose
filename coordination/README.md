@@ -95,3 +95,12 @@ La linea Goose consolidata è la PR [#122](https://github.com/FrancescoCognome/t
 La catena upstream non è ancora pronta per l'integrazione in `main`: #117 dipende da #114 → #111 → #106 → #105 → #104 → #103 → #102 → #101 → #100 → #99 → #98 → #97 → #96 → #95 → #94 → #93. La PR #93 è basata su una versione precedente di #91: confronto head #91 corrente → head #93 = 60 ahead / 12 behind, diverged. Di conseguenza anche la PR #122 resta una tranche stacked, non una PR autonoma verso `main`. Il confronto diretto `main` → head #122 restituisce 852 ahead / 11 behind; non va interpretato come una proposta pronta da unire.
 
 Le PR #115, #116, #118, #119, #120 e #121 sono chiuse, non mergeate: il loro contenuto adottato è consolidato in #122, mentre il workaround keyring di #118 è escluso. #117 resta aperta/draft e costituisce la base immediata di #122. Entrambi i gate Goose restano `False`; nessuna invocazione Goose, task remoto, deployment o modifica runtime è autorizzata da CI.
+
+
+## Stato live finale — 7 dicembre 2026
+
+PR [#122](https://github.com/FrancescoCognome/termoose/pull/122), head `6e9d6c2e14197a4d222c578c759d44eccb005aef`, draft/open/mergeable, base immediata #117. Compare base #117 → head: 37 ahead / 0 behind. CI sulla head esatta: push [#47718634025](https://github.com/FrancescoCognome/termoose/actions/runs/47718634025) e pull_request [#47718636525](https://github.com/FrancescoCognome/termoose/actions/runs/47718636525), entrambe success; validator 227 file (71 Python, 8 shell), router 102/102, TAB worker 217/217.
+
+La catena upstream resta bloccata dalla divergenza #93 rispetto alla head corrente #91 (60 ahead / 12 behind) e presenta conflitti a tre vie in quattro file. Compare diretto `main` → head #122: 875 ahead / 11 behind, diverged. #122 non è una PR autonoma verso `main`; nessun merge è stato eseguito. Le PR #112, #113, #115, #116, #118, #119, #120 e #121 sono chiuse senza merge dopo il consolidamento dei contenuti applicabili; #117 resta aperta/draft come base della #122.
+
+`GOOSE_INVOCATION_GATE_PASSED = False` e `GOOSE_EXECUTION_GATE_PASSED = False` restano distinti e chiusi. Nessuna invocazione Goose, task remoto, deployment o modifica runtime Termux/Android è stata eseguita.

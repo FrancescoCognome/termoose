@@ -94,3 +94,12 @@ La PR [#122](https://github.com/FrancescoCognome/termoose/pull/122) integra gate
 ### Confine del metadata-only preflight
 
 Il modulo `goose_metadata_preflight` ammette esclusivamente `--version` e `run --help` sul binario hash-pinned v1.60.2 in staging. Avvia comunque il processo Goose, quindi è soggetto al gate comune d'invocazione e alle due conferme one-shot CLI; non legge task, provider o prompt e non apre il gate di task execution.
+
+
+## Stato live finale — 7 dicembre 2026
+
+PR [#122](https://github.com/FrancescoCognome/termoose/pull/122), head `6e9d6c2e14197a4d222c578c759d44eccb005aef`, draft/open/mergeable, base immediata #117. Compare base #117 → head: 37 ahead / 0 behind. CI sulla head esatta: push [#47718634025](https://github.com/FrancescoCognome/termoose/actions/runs/47718634025) e pull_request [#47718636525](https://github.com/FrancescoCognome/termoose/actions/runs/47718636525), entrambe success; validator 227 file (71 Python, 8 shell), router 102/102, TAB worker 217/217.
+
+La catena upstream resta bloccata dalla divergenza #93 rispetto alla head corrente #91 (60 ahead / 12 behind) e presenta conflitti a tre vie in quattro file. Compare diretto `main` → head #122: 875 ahead / 11 behind, diverged. #122 non è una PR autonoma verso `main`; nessun merge è stato eseguito. Le PR #112, #113, #115, #116, #118, #119, #120 e #121 sono chiuse senza merge dopo il consolidamento dei contenuti applicabili; #117 resta aperta/draft come base della #122.
+
+`GOOSE_INVOCATION_GATE_PASSED = False` e `GOOSE_EXECUTION_GATE_PASSED = False` restano distinti e chiusi. Nessuna invocazione Goose, task remoto, deployment o modifica runtime Termux/Android è stata eseguita.
