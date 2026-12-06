@@ -27,7 +27,7 @@ class IsolatedGooseProfileConfigurationTests(unittest.TestCase):
 
 
 class SyntheticProviderEnvironmentTests(unittest.TestCase):
-    def test_uses_standard_versionless_base_url_and_drops_legacy_overrides(self):
+    def test_pins_versionless_chat_path_and_drops_legacy_host_override(self):
         environment = _synthetic_provider_environment(
             {
                 "GOOSE_DISABLE_KEYRING": "true",
@@ -38,7 +38,7 @@ class SyntheticProviderEnvironmentTests(unittest.TestCase):
         )
         self.assertEqual(environment["OPENAI_BASE_URL"], "http://127.0.0.1:12345")
         self.assertNotIn("OPENAI_HOST", environment)
-        self.assertNotIn("OPENAI_BASE_PATH", environment)
+        self.assertEqual(environment["OPENAI_BASE_PATH"], "chat/completions")
         self.assertEqual(environment["GOOSE_PROVIDER"], "openai")
         self.assertEqual(environment["GOOSE_MODEL"], "tab-synthetic")
         self.assertEqual(environment["OPENAI_API_KEY"], "termoose-synthetic-no-secret")
