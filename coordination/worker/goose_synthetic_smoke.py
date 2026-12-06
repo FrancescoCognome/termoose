@@ -21,7 +21,7 @@ from .goose_executor import (
     _validate_home_and_binary,
     android_user_id,
     preflight_goose_metadata,
-    require_goose_synthetic_smoke_gate,
+    require_goose_invocation_gate,
 )
 
 SMOKE_MARKER = "TERMoose synthetic smoke passed."
@@ -144,7 +144,7 @@ def run_synthetic_smoke(
     acknowledge_unconfined_risk: bool,
 ) -> dict[str, Any]:
     """Run one fixed prompt against a fake local OpenAI-compatible responder."""
-    require_goose_synthetic_smoke_gate(
+    require_goose_invocation_gate(
         supervisor_authorized=authorize_synthetic_smoke,
         acknowledge_unconfined_risk=acknowledge_unconfined_risk,
     )
@@ -152,7 +152,10 @@ def run_synthetic_smoke(
         raise GooseExecutionError("synthetic Goose smoke is restricted to Android user ID 0")
 
     version, help_output = preflight_goose_metadata(
-        goose_bin=goose_bin, expected_android_user_id=0
+        goose_bin=goose_bin,
+        expected_android_user_id=0,
+        supervisor_authorized=authorize_synthetic_smoke,
+        acknowledge_unconfined_risk=acknowledge_unconfined_risk,
     )
     home, prefix, binary = _validate_home_and_binary(goose_bin)
     expected_binary = home / "goose-official-staging-v1.60.2-retry" / "payload" / "goose"
