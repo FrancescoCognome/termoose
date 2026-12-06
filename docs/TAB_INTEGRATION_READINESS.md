@@ -966,7 +966,7 @@ Questa sezione supersede il refresh delle 04:25 e tutte le precedenti conclusion
 
 - \`main\`: \`e4c8ce4d47c96c21d97e1c28a2661d9b9d58588b\`.
 - #43: head \`d3c61d8436c831419bf224300277afd4e24918c9\`; compare \`main...head\` 26 ahead / 11 behind, diverged; GitHub riporta \`mergeable=false\`. Run #215 (\`46187220846\`) success sulla head esatta. Nessuna review submission/thread.
-- #44: head \`579a7e3cd1ad574e6b629759ebcf0c4d506ee56d\`, base #43 esatta; compare 19 ahead / 0 behind. Run #216 (\`46190966370\`) success sulla head esatta. Nessuna review submission/thread.
+- #44: head \`579a7e3cd1ad574e6b629759ebcf0c4d506ee56d\`, base #43 esatta; compare 25 ahead / 0 behind. Run #216 (\`46190966370\`) success sulla head esatta. Nessuna review submission/thread.
 - #45: head \`27bf9c0afaebc1245d6dfc7c985940e3075591c6\`, base #44 esatta; compare 35 / 0. Run #217 (\`46191305468\`) success sulla head esatta. Review \`COMMENTED\`: il publisher legacy V1-C non lega la pubblicazione a LocalPolicy, report, base e scope approvati.
 - #46: head \`4039d625649e29c84085ff292daed032ca07c4a7\`, base #45 esatta; compare 59 / 0. Run #234 (\`46196591835\`) success sulla head esatta. Review \`COMMENTED\`: include/exclude caller-supplied e scansione del solo diff finale non coprono i blob segreti nei commit intermedi.
 
@@ -1496,7 +1496,7 @@ Questa verifica sostituisce le precedenti tabelle di allineamento e la nota stor
 | PR | Head SHA | Base | Compare base → head | CI sulla head | Review |
 |---|---|---|---:|---|---|
 | [#43](https://github.com/FrancescoCognome/termoose/pull/43) | `d3c61d8436c831419bf224300277afd4e24918c9` | `main` (`e4c8ce4d47c96c21d97e1c28a2661d9b9d58588b`) | diverged: 26 ahead / 11 behind; merge-base `7e1d943e70db5f8a948bf1f842e3f36ced5fba20` | run #215 success | nessuna submission |
-| [#44](https://github.com/FrancescoCognome/termoose/pull/44) | `579a7e3cd1ad574e6b629759ebcf0c4d506ee56d` | #43 | 19 ahead / 0 behind | run #216 success | nessuna submission |
+| [#44](https://github.com/FrancescoCognome/termoose/pull/44) | `579a7e3cd1ad574e6b629759ebcf0c4d506ee56d` | #43 | 25 ahead / 0 behind | run #216 success | nessuna submission |
 | [#45](https://github.com/FrancescoCognome/termoose/pull/45) | `27bf9c0afaebc1245d6dfc7c985940e3075591c6` | #44 | 35 ahead / 0 behind | run #217 success | COMMENTED: il vecchio comando publish bypassava policy/report; V1-O successivo lo disabilita |
 | [#46](https://github.com/FrancescoCognome/termoose/pull/46) | `4039d625649e29c84085ff292daed032ca07c4a7` | #45 | 59 ahead / 0 behind | run #234 success | COMMENTED: bypass policy/report e storia multi-commit; mitigazioni successive V1-O/V1-V non modificano la review storica |
 
@@ -1621,12 +1621,12 @@ Il gate sintetico potrà essere aperto soltanto in una modifica separata revisio
 
 La nuova PR d'integrazione è basata sulla head aggiornata della PR #117 (`8dceb01654f1c8edb6184bfa81f1553ea4d0e349`) per evitare la divergenza della PR #118. Include la diagnostica bounded #117, le correzioni endpoint e TLS delle PR #119/#120, il gate statico #115 e i test CLI #116. La modifica keyring di #118 è esclusa perché il test su Termux ne ha dimostrato l'inefficacia.
 
-PR [#122](https://github.com/FrancescoCognome/termoose/pull/122), head `27b836c136f301338298a99d1432f3ebdb9d749b`, base #117 `8dceb01654f1c8edb6184bfa81f1553ea4d0e349`, compare 11 ahead / 0 behind. CI push [#47717194912](https://github.com/FrancescoCognome/termoose/actions/runs/47717194912) e pull_request [#47717212693](https://github.com/FrancescoCognome/termoose/actions/runs/47717212693): entrambi success. Validator: 227 file tracciati, 71 Python, 8 shell; router regression 102/102; TAB worker tests 217/217. Entrambi i gate statici restano `False`; nessuna invocazione Goose, task remoto o deployment è eseguito o autorizzato.
+PR [#122](https://github.com/FrancescoCognome/termoose/pull/122), head `27b836c136f301338298a99d1432f3ebdb9d749b`, base #117 `8dceb01654f1c8edb6184bfa81f1553ea4d0e349`, compare 11 ahead / 0 behind. CI push [#47718303497](https://github.com/FrancescoCognome/termoose/actions/runs/47718303497) e pull_request [#47718307628](https://github.com/FrancescoCognome/termoose/actions/runs/47718307628): entrambi success. Validator: 227 file tracciati, 71 Python, 8 shell; router regression 102/102; TAB worker tests 217/217. Entrambi i gate statici restano `False`; nessuna invocazione Goose, task remoto o deployment è eseguito o autorizzato.
 
 
 ## Aggiornamento di dipendenze e CI — 7 dicembre 2026
 
-La head corrente della PR #122 è `7e1622b326ca8905c9ffb079610e42619e744cec` (non la precedente `27b836c...` riportata nella fotografia CI precedente). Base immediata #117 `8dceb01654f1c8edb6184bfa81f1553ea4d0e349`; compare 14 ahead / 0 behind. CI push [#47717294641](https://github.com/FrancescoCognome/termoose/actions/runs/47717294641) e pull_request [#47717299484](https://github.com/FrancescoCognome/termoose/actions/runs/47717299484) entrambe success: validator 227 file, router 102/102, TAB worker 217/217.
+La head corrente della PR #122 è `074dba66064cbbd24b8de35ff73ec03eef226216` (non la precedente `27b836c...` riportata nella fotografia CI precedente). Base immediata #117 `8dceb01654f1c8edb6184bfa81f1553ea4d0e349`; compare 25 ahead / 0 behind. CI push [#47718303497](https://github.com/FrancescoCognome/termoose/actions/runs/47718303497) e pull_request [#47718307628](https://github.com/FrancescoCognome/termoose/actions/runs/47718307628) entrambe success: validator 227 file, router 102/102, TAB worker 217/217.
 
 La dipendenza immediata non risolta è più a monte: #117 → #114 → #111 → #106 → #105 → #104 → #103 → #102 → #101 → #100 → #99 → #98 → #97 → #96 → #95 → #94 → #93. La PR #93 usa una base #91 non più aggiornata; il confronto fra la head corrente #91 e la head #93 è 60 ahead / 12 behind (diverged). Il confronto diretto `main` → head #122 è 852 ahead / 11 behind. #122 non è quindi una PR autonoma e non va retargettata direttamente su `main` senza ricostruire e revisionare l'intera catena.
 
