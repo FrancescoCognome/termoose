@@ -424,3 +424,15 @@ La prova usa esclusivamente provider, chiave, prompt e risposta sintetici; non u
 **Limite della prova:** dimostra una singola richiesta sintetica completata dalla CLI Goose verso il responder locale. Non dimostra isolamento OS di filesystem, processi o rete, né sicurezza rispetto a task remoti non attendibili. Il rischio same-UID resta quello già documentato; nessun gate viene aperto da questo risultato.
 
 **Conclusione:** integrazione tecnica del solo smoke sintetico Goose su Termux confermata. TAB resta Git-only e hard-disabled per l'esecuzione Goose automatica. Qualunque successivo test con provider reale, task reale, apertura del gate o deployment richiede una decisione e autorizzazione separate.
+
+
+## Nota d'integrazione PR e dipendenze di sicurezza — 6 dicembre 2026
+
+La revisione della catena di PR ha rilevato una dipendenza che impedisce il merge diretto della PR #120:
+
+- La PR #115 introduce il gate statico comune `GOOSE_INVOCATION_GATE_PASSED = False`, verificato prima di UID/path inspection, metadata probe e avvio del synthetic smoke. È distinto da `GOOSE_EXECUTION_GATE_PASSED = False`.
+- La catena da cui discende la head #120 passa per #119 → #118 → #117 → #114 → #111 → #106, ma **non include il commit della PR #115**, che è un branch follow-up separato basato sulla head #114.
+- La PR #118 risulta inoltre `mergeable=false`; il suo workaround keyring è già stato verificato inefficace sul dispositivo e non deve essere trattato come correzione.
+- La CI verde della #120 e lo smoke sintetico riuscito non sostituiscono il gate di invocazione e non autorizzano a rimuoverlo o a saltarlo.
+
+**Decisione di integrazione:** non unire #120 né retargettarla direttamente su `main` nella forma corrente. Prima occorre integrare e preservare il gate della #115 nella linea di sviluppo che contiene le correzioni TLS/endpoint, quindi rieseguire la CI sulla combinazione risultante e verificare che entrambi i gate statici restino `False`. La #118 non va unita autonomamente. Nessun merge, apertura gate, task remoto o deployment è implicato da questa nota.
