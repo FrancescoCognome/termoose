@@ -79,7 +79,7 @@ def require_goose_invocation_gate(
         )
     if GOOSE_INVOCATION_GATE_PASSED is not True:
         raise GooseExecutionError(
-            "TAB Goose invocation gate is not passed; metadata probes and synthetic smoke are hard-disabled"
+            "TAB Goose security gate is not passed: invocation gate closed; metadata probes and synthetic smoke are hard-disabled"
         )
 
 
