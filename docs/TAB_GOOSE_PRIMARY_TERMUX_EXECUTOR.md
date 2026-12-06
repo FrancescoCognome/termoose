@@ -39,3 +39,9 @@ Workspace dedicata, prompt, branch Git, approval modes, timeout e limiti output 
 - Autorizzazione supervisore: non concessa.
 - Policy/estensioni Goose locali: non lette o modificate.
 - Deployment e invocazioni reali: non eseguiti.
+
+## Gate comune per metadata probe e synthetic smoke — 6 dicembre 2026
+
+Il metadata preflight e il synthetic smoke sono invocazioni Goose, anche se non caricano task remoti. Entrambi passano da `require_goose_invocation_gate()`, che richiede autorizzazione one-shot del supervisore, presa d'atto del rischio same-UID e `GOOSE_INVOCATION_GATE_PASSED = True`. Il valore nel repository resta **False**. La CLI metadata richiede `--authorize-metadata-preflight` e `--acknowledge-unconfined-risk`; il synthetic smoke richiede `--authorize-synthetic-smoke` e `--acknowledge-unconfined-risk`. I flag non aprono il gate.
+
+Questo gate è distinto da `GOOSE_EXECUTION_GATE_PASSED = False`, che continua a bloccare l'esecuzione di task. Nessun metadata probe o synthetic smoke viene avviato finché il gate documentale non è superato e il supervisore non ha dato l'autorizzazione separata applicabile. Nessun test Termux è stato eseguito in questa tranche.
