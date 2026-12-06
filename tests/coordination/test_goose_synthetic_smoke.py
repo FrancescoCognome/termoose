@@ -1,5 +1,6 @@
 import json
 import threading
+from unittest.mock import patch
 import unittest
 from http.server import ThreadingHTTPServer
 from urllib.error import HTTPError
@@ -7,6 +8,7 @@ from urllib.request import Request, urlopen
 
 from coordination.worker.goose_executor import (
     GOOSE_EXECUTION_GATE_PASSED,
+    GOOSE_SYNTHETIC_SMOKE_GATE_PASSED,
     GooseExecutionError,
     _validate_synthetic_openai_host,
 )
@@ -57,6 +59,24 @@ class SyntheticSmokeAuthorizationTests(unittest.TestCase):
 
     def test_synthetic_smoke_does_not_open_task_execution_gate(self):
         self.assertIs(GOOSE_EXECUTION_GATE_PASSED, False)
+
+    def test_synthetic_smoke_static_gate_blocks_before_any_goose_probe(self):
+        self.assertIs(GOOSE_SYNTHETIC_SMOKE_GATE_PASSED, False)
+        with patch(
+            "coordination.worker.goose_synthetic_smoke.preflight_goose_metadata"
+        ) as preflight, patch(
+            "coordination.worker.goose_synthetic_smoke.android_user_id"
+        ) as user_id:
+            with self.assertRaisesRegex(
+                GooseExecutionError, "synthetic Goose smoke gate is not passed"
+            ):
+                run_synthetic_smoke(
+                    goose_bin="/unused",
+                    authorize_synthetic_smoke=True,
+                    acknowledge_unconfined_risk=True,
+                )
+        preflight.assert_not_called()
+        user_id.assert_not_called()
 
 
 class SyntheticOpenAIHandlerTests(unittest.TestCase):
