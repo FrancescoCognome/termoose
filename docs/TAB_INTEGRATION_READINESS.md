@@ -1599,4 +1599,6 @@ Il gate sintetico potrà essere aperto soltanto in una modifica separata revisio
 - Runtime/deployment: nessuna invocazione Goose, nessun task remoto, nessuna modifica/ installazione/avvio di processi o servizi Termux/Android, nessun accesso a credenziali o dati personali.
 - Nessun merge, auto-merge, approvazione, force-push o push a `main`.
 
-**Verifiche locali:** non eseguite in questo ambiente; non si dichiara `git diff --check` locale. La CI sulla head finale di PR #115 dovrà essere controllata separatamente.
+**Verifiche locali:** non eseguite in questo ambiente; non si dichiara `git diff --check` locale.
+
+**CI code/test head PR #115:** push run [#1090](https://github.com/FrancescoCognome/termoose/actions/runs/47600151231) completed/success sulla head `70ad64a1bdf276af2929f0cfafc6b0406b285f0d`. Repository validator: 227 file tracciati, 71 Python, 8 shell, 8 esempi contratto e 4 schemi; router regression 102/102; TAB coordination 211/211. Nessun pull_request run è stato trovato: il workflow nel branch base #114 non include ancora il branch base stesso nel filtro pull_request; il push run sulla medesima SHA è l'evidenza CI disponibile. I successivi aggiornamenti documentali sono separati dal code/test head e richiedono la propria verifica CI.
