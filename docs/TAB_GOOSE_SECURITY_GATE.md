@@ -326,3 +326,33 @@ L'ispezione del sorgente upstream Goose v1.60.2 (crates/goose/src/providers/open
 La correzione usa OPENAI_BASE_URL con un origin HTTP loopback senza path, lascia che Goose selezioni il path versionless chat/completions previsto da quel formato e passa esplicitamente --provider openai --model tab-synthetic alla CLI. Rimuove inoltre eventuali override legacy dall'ambiente sintetico. Un test unitario verifica questi valori e la conservazione del flag keyring disabilitato.
 
 **Limite della diagnosi:** questa incongruenza spiega un possibile errore di instradamento della richiesta dopo la costruzione del provider; **non spiega né dimostra di risolvere** il messaggio keychain/keyring osservato sul dispositivo. Il nuovo smoke resta da validare su Termux dopo la CI. Non leggere né modificare configurazioni personali, non usare credenziali reali e non eseguire task remoti. GOOSE_EXECUTION_GATE_PASSED = False resta invariato.
+
+
+## Terzo smoke su Termux: il messaggio keychain non identifica la causa (6 dicembre 2026)
+
+Il supervisore ha eseguito lo smoke sulla head PR #119 `87012bdf7fb17a61a6a432f3f7954d375a52f689`. Anche dopo il passaggio a `OPENAI_BASE_URL` e agli argomenti CLI espliciti, Goose termina con exit code `1` e stampa ancora:
+
+```text
+Error builder error.
+Please check your system keychain and run 'goose configure' again.
+If your system is unable to use the keyring, please try setting secret key(s) via environment variables.
+```
+
+La correzione endpoint della PR #119 **non risolve il blocco**. Non è stata confermata alcuna richiesta al responder loopback; il gate TAB resta chiuso.
+
+### Riesame del messaggio upstream
+
+L'ispezione del sorgente Goose v1.60.2 ha rivelato che il testo sul keychain è un messaggio generico del wrapper CLI, non una diagnosi specifica:
+
+- `crates/goose-cli/src/session/builder.rs`: `build_session()` aggiunge il suggerimento sul keychain a **qualsiasi** errore restituito da `try_build_session()`. Il testo viene quindi mostrato anche quando la causa non è il keyring.
+- `crates/goose/src/config/base.rs`: `Config::default()` seleziona lo storage file quando `GOOSE_DISABLE_KEYRING` è presente nell'ambiente. Inoltre `get_secrets()` usa le variabili d'ambiente per tutte le chiavi richieste quando la chiave primaria è presente; lo smoke fornisce `OPENAI_API_KEY` sintetica.
+- `crates/goose/src/providers/openai_def.rs` costruisce il provider OpenAI dopo aver risolto l'endpoint e le credenziali.
+- `crates/goose-providers/src/api_client.rs`: `ApiClient::with_timeout_and_tls()` crea un client con `reqwest::Client::builder()` e chiama `.build()?`. Un errore in questa fase può propagarsi durante la costruzione del provider, prima di qualsiasi richiesta HTTP.
+
+Di conseguenza, **non è corretto classificare il problema come un errore keyring accertato**. La stringa `builder error` è compatibile con un errore di costruzione del client HTTP, ma l'output attuale non contiene la catena delle cause e non consente di confermarlo. La causa resta da identificare.
+
+### Prossimo passo
+
+Non ripetere lo smoke e non modificare `~/.config/goose`, `secrets.yaml`, keychain o altre configurazioni personali. Prima di un nuovo avvio serve una diagnostica statica o un percorso di logging controllato che esponga la catena dell'errore originale di `try_build_session()`, senza stampare segreti o intestazioni. La diagnosi dovrà distinguere almeno la costruzione del client HTTP dalla lettura delle credenziali. Nessun workaround keyring o TLS va introdotto senza una causa verificata.
+
+Nessun task remoto è stato letto o eseguito; nessuna credenziale reale è stata usata; nessuna configurazione personale è stata modificata. `GOOSE_EXECUTION_GATE_PASSED = False` resta invariato.
