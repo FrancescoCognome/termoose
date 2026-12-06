@@ -396,3 +396,31 @@ L'analisi di Goose v1.60.2 `crates/goose/src/providers/openai_def.rs` chiarisce 
 La correzione nella stessa PR #120 imposta esplicitamente `OPENAI_BASE_PATH=chat/completions` insieme all'origine loopback e aggiorna il test unitario per vincolare tale comportamento. Il responder resta volutamente limitato al solo percorso versionless: così il prossimo smoke verifica davvero che l'override esplicito sia applicato, anziché accettare silenziosamente percorsi diversi.
 
 **Stato:** CA/TLS e avvio provider verificati sul dispositivo; mismatch endpoint individuato e corretto nel repository, CI in attesa di completamento. Smoke sintetico da ripetere una sola volta dopo CI verde. Gate esecuzione TAB ancora chiuso.
+
+
+### Esito finale smoke sintetico su Termux — 6 dicembre 2026
+
+Il supervisore ha ripetuto lo smoke sul commit esatto `aa456db49e2a462f111cf3768aa8fe4260e97d62` della PR #120, dopo aver verificato il checkout detached e la corrispondenza SHA. Il comando ha terminato con exit code `0` e il risultato strutturato è:
+
+```json
+{
+  "elapsed_ms": 775,
+  "execution_gate_opened": false,
+  "exit_code": 0,
+  "goose_version": "1.60.2",
+  "output_bytes": 209,
+  "provider": "openai-compatible-loopback",
+  "requests_received": 1,
+  "response_marker": "TERMoose synthetic smoke passed.",
+  "status": "passed",
+  "task_fetched_or_executed": false
+}
+```
+
+**Esito: [CONFERMATO - TEST SINTETICO DISPOSITIVO]** Goose v1.60.2 ha costruito il provider, inviato esattamente una richiesta al responder OpenAI-compatible associato a loopback e ricevuto il marker atteso. Il test conferma sul dispositivo il funzionamento combinato del trust store Termux (`SSL_CERT_FILE`) e del percorso esplicito `OPENAI_BASE_PATH=chat/completions`. Tempo osservato: 775 ms.
+
+La prova usa esclusivamente provider, chiave, prompt e risposta sintetici; non usa credenziali reali né provider esterni. Non legge task remoti, non esegue task TAB, non modifica workspace e non effettua pubblicazioni o deployment. I campi `execution_gate_opened=false` e `task_fetched_or_executed=false` confermano che il gate operativo TAB è rimasto chiuso.
+
+**Limite della prova:** dimostra una singola richiesta sintetica completata dalla CLI Goose verso il responder locale. Non dimostra isolamento OS di filesystem, processi o rete, né sicurezza rispetto a task remoti non attendibili. Il rischio same-UID resta quello già documentato; nessun gate viene aperto da questo risultato.
+
+**Conclusione:** integrazione tecnica del solo smoke sintetico Goose su Termux confermata. TAB resta Git-only e hard-disabled per l'esecuzione Goose automatica. Qualunque successivo test con provider reale, task reale, apertura del gate o deployment richiede una decisione e autorizzazione separate.
