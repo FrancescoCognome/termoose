@@ -300,7 +300,7 @@ La correzione in PR #115 introduce in `coordination/worker/goose_executor.py`:
 - `require_goose_synthetic_smoke_gate()`, che richiede prima l'autorizzazione one-shot e la presa d'atto del rischio same-UID, poi rifiuta l'invocazione finché il gate statico comune per le invocazioni resta falso;
 - controllo eseguito prima di Android UID inspection, verifica binario, metadata preflight, apertura del responder loopback o creazione di subprocess.
 
-I flag CLI da soli non possono aprire il gate. La costante potrà essere modificata soltanto in una successiva modifica revisionata dopo che le condizioni applicabili di questo documento siano state verificate e il gate sia formalmente chiuso. L'apertura del gate sintetico non apre il gate di esecuzione dei task, che resta separato e falso.
+I flag CLI da soli non possono aprire il gate. Il comando standalone `goose_metadata_preflight` richiede inoltre `--authorize-metadata-preflight` e `--acknowledge-unconfined-risk`; anche con entrambi i flag, il gate statico comune resta obbligatorio. La costante potrà essere modificata soltanto in una successiva modifica revisionata dopo che le condizioni applicabili di questo documento siano state verificate e il gate sia formalmente chiuso. L'apertura del gate sintetico non apre il gate di esecuzione dei task, che resta separato e falso.
 
 ### Evidenza metadata preflight
 
