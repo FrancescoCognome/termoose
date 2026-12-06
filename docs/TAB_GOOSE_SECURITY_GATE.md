@@ -318,3 +318,11 @@ Il supervisore ha ripetuto lo smoke sul commit `2414fea4e5b0eafbe65287a781c6a0ff
 Il processo raggiunge il binario Goose ma non è confermata alcuna richiesta al responder loopback. Il messaggio generico non dimostra ancora quale componente stia inizializzando il keyring né quale percorso/configurazione venga effettivamente consultato durante la costruzione del provider. Non si aggiungeranno workaround speculativi e non si leggeranno o modificheranno configurazioni/segreti personali. Il prossimo passo è una diagnosi mirata del percorso di inizializzazione Goose v1.60.2, mantenendo provider sintetico e profilo temporaneo.
 
 Nessun task remoto è stato letto o eseguito; nessuna credenziale reale è stata usata; nessuna configurazione personale è stata modificata. `GOOSE_EXECUTION_GATE_PASSED = False` resta invariato.
+
+## Correzione endpoint provider sintetico — 6 dicembre 2026
+
+L'ispezione del sorgente upstream Goose v1.60.2 (crates/goose/src/providers/openai_def.rs) ha evidenziato un errore indipendente nella configurazione dell'endpoint sintetico: quando è impostato OPENAI_HOST, Goose lo tratta come override legacy e, in quel ramo, risolve OPENAI_BASE_PATH dalla configurazione anziché dall'ambiente. Il runner precedente impostava invece OPENAI_HOST insieme a OPENAI_BASE_PATH=chat/completions; di conseguenza il path richiesto dal client poteva non corrispondere a quello esposto dal responder loopback.
+
+La correzione usa OPENAI_BASE_URL con un origin HTTP loopback senza path, lascia che Goose selezioni il path versionless chat/completions previsto da quel formato e passa esplicitamente --provider openai --model tab-synthetic alla CLI. Rimuove inoltre eventuali override legacy dall'ambiente sintetico. Un test unitario verifica questi valori e la conservazione del flag keyring disabilitato.
+
+**Limite della diagnosi:** questa incongruenza spiega un possibile errore di instradamento della richiesta dopo la costruzione del provider; **non spiega né dimostra di risolvere** il messaggio keychain/keyring osservato sul dispositivo. Il nuovo smoke resta da validare su Termux dopo la CI. Non leggere né modificare configurazioni personali, non usare credenziali reali e non eseguire task remoti. GOOSE_EXECUTION_GATE_PASSED = False resta invariato.
