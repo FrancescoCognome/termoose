@@ -147,6 +147,26 @@ def _system_goose_config_path() -> Path:
     return Path("/etc/goose/config.yaml")
 
 
+def _termux_ca_bundle(prefix: Path) -> Path:
+    """Resolve the Termux-managed CA bundle for Linux-targeted Rustls clients."""
+    candidate = prefix / "etc" / "tls" / "cert.pem"
+    try:
+        resolved_prefix = prefix.resolve(strict=True)
+        resolved_bundle = candidate.resolve(strict=True)
+        resolved_bundle.relative_to(resolved_prefix)
+        bundle_info = resolved_bundle.stat()
+    except (OSError, ValueError) as exc:
+        raise GooseExecutionError(
+            "Termux CA bundle is missing or resolves outside PREFIX; "
+            "expected PREFIX/etc/tls/cert.pem"
+        ) from exc
+    if not stat.S_ISREG(bundle_info.st_mode) or not os.access(resolved_bundle, os.R_OK):
+        raise GooseExecutionError(
+            "Termux CA bundle must resolve to a readable regular file under PREFIX"
+        )
+    return resolved_bundle
+
+
 def _isolated_extensions_config() -> str:
     # Set this in both the process environment and Goose config: the pinned
     # CLI supports either mechanism, and the explicit config value makes the
@@ -232,6 +252,10 @@ def _isolated_goose_profile(
                 "XDG_STATE_HOME": str(root / "xdg" / "state"),
                 "XDG_RUNTIME_DIR": str(root / "xdg" / "runtime"),
                 "TMPDIR": str(root / "tmp"),
+                # The staged Goose binary targets Linux musl, not Android.
+                # Reqwest 0.13's rustls-platform-verifier therefore uses the
+                # Linux CA discovery path; Termux's bundle is not at /etc/ssl.
+                "SSL_CERT_FILE": str(_termux_ca_bundle(prefix)),
                 "GOOSE_DISABLE_KEYRING": "true",
                 "GOOSE_TELEMETRY_ENABLED": "false",
                 "GOOSE_DISABLE_SESSION_NAMING": "true",
