@@ -385,3 +385,14 @@ Fonti tecniche:
 - [rustls-platform-verifier deployment notes](https://github.com/rustls/rustls-platform-verifier)
 - [rustls-native-certs: SSL_CERT_FILE handling](https://github.com/rustls/rustls-native-certs)
 - [Termux OpenSSL trust store path](https://github.com/termux/termux-packages/blob/master/packages/openssl/build.sh)
+
+
+### Esito smoke dispositivo e correzione endpoint — 6 dicembre 2026
+
+Il primo smoke dopo la correzione CA ha superato la costruzione del provider e ha raggiunto il responder loopback. Il server ha ricevuto una richiesta a `/v1/chat/completions`, ma accettava solo `/chat/completions` e ha risposto 404. Questo conferma che il blocco precedente era superato e isola il problema successivo al solo percorso HTTP.
+
+L'analisi di Goose v1.60.2 `crates/goose/src/providers/openai_def.rs` chiarisce che, quando viene usato `OPENAI_BASE_URL`, `OPENAI_BASE_PATH` letto dall'ambiente prevale sul percorso predefinito. Il precedente helper Termoose rimuoveva `OPENAI_BASE_PATH` invece di impostarlo: la supposizione che l'origine senza `/v1` avrebbe sempre selezionato il percorso versionless non era sufficientemente robusta nel contesto di configurazione effettivo del CLI.
+
+La correzione nella stessa PR #120 imposta esplicitamente `OPENAI_BASE_PATH=chat/completions` insieme all'origine loopback e aggiorna il test unitario per vincolare tale comportamento. Il responder resta volutamente limitato al solo percorso versionless: così il prossimo smoke verifica davvero che l'override esplicito sia applicato, anziché accettare silenziosamente percorsi diversi.
+
+**Stato:** CA/TLS e avvio provider verificati sul dispositivo; mismatch endpoint individuato e corretto nel repository, CI in attesa di completamento. Smoke sintetico da ripetere una sola volta dopo CI verde. Gate esecuzione TAB ancora chiuso.
