@@ -426,18 +426,6 @@ La prova usa esclusivamente provider, chiave, prompt e risposta sintetici; non u
 **Conclusione:** integrazione tecnica del solo smoke sintetico Goose su Termux confermata. TAB resta Git-only e hard-disabled per l'esecuzione Goose automatica. Qualunque successivo test con provider reale, task reale, apertura del gate o deployment richiede una decisione e autorizzazione separate.
 
 
-## Nota d'integrazione PR e dipendenze di sicurezza — 6 dicembre 2026
-
-La revisione della catena di PR ha rilevato una dipendenza che impedisce il merge diretto della PR #120:
-
-- La PR #115 introduce il gate statico comune `GOOSE_INVOCATION_GATE_PASSED = False`, verificato prima di UID/path inspection, metadata probe e avvio del synthetic smoke. È distinto da `GOOSE_EXECUTION_GATE_PASSED = False`.
-- La catena da cui discende la head #120 passa per #119 → #118 → #117 → #114 → #111 → #106, ma **non include il commit della PR #115**, che è un branch follow-up separato basato sulla head #114.
-- La PR #118 risulta inoltre `mergeable=false`; il suo workaround keyring è già stato verificato inefficace sul dispositivo e non deve essere trattato come correzione.
-- La CI verde della #120 e lo smoke sintetico riuscito non sostituiscono il gate di invocazione e non autorizzano a rimuoverlo o a saltarlo.
-
-**Decisione di integrazione:** non unire #120 né retargettarla direttamente su `main` nella forma corrente. Prima occorre integrare e preservare il gate della #115 nella linea di sviluppo che contiene le correzioni TLS/endpoint, quindi rieseguire la CI sulla combinazione risultante e verificare che entrambi i gate statici restino `False`. La #118 non va unita autonomamente. Nessun merge, apertura gate, task remoto o deployment è implicato da questa nota.
-
-
 ## Gate comune d'invocazione Goose — integrazione 7 dicembre 2026
 
 La linea integrata conserva `GOOSE_INVOCATION_GATE_PASSED = False`, distinto da `GOOSE_EXECUTION_GATE_PASSED = False`. `require_goose_invocation_gate()` viene verificato prima di UID/path inspection, metadata preflight e synthetic smoke; i flag one-shot CLI non possono aprire il gate statico. Il metadata preflight richiede `--authorize-metadata-preflight` e `--acknowledge-unconfined-risk`; lo smoke richiede le proprie conferme one-shot. Entrambi i gate restano chiusi. Nessuna invocazione Goose, task remoto o deployment è autorizzato da questa integrazione.
