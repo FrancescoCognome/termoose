@@ -309,3 +309,12 @@ Il profilo temporaneo già esportava `GOOSE_DISABLE_KEYRING=true`; il sorgente u
 ## Validazione delle PR sovrapposte — 6 dicembre 2026
 
 Il workflow repository-side include ora anche il branch base della PR diagnostica #117 tra le destinazioni del trigger `pull_request`. Questo consente alla PR #118, che è impilata sopra #117, di attivare la stessa suite di validazione senza retargettare le PR o creare una PR cumulativa verso `main`. La modifica al trigger è nella PR #117. La CI della PR #118 è stata eseguita con successo sulla head `d8aa98c7c42ec239d3f6872d06196cd45bacb8c9` (run #47648461664): validazione repository, regressione router e suite TAB worker superate; 210 test TAB worker completati in 11,585 secondi. Questo conferma la validazione repository-side, non ancora la correzione sul dispositivo.
+
+
+## Second smoke su Termux: mitigazione keyring inefficace (6 dicembre 2026)
+
+Il supervisore ha ripetuto lo smoke sul commit `2414fea4e5b0eafbe65287a781c6a0ffb347af85`, dopo aver verificato il checkout esatto della head PR #118. Anche con `GOOSE_DISABLE_KEYRING=true` nell'ambiente del subprocess e `GOOSE_DISABLE_KEYRING: true` nel `config.yaml` usa-e-getta, Goose v1.60.2 termina con exit code `1` e lo stesso errore keychain/keyring. La modifica introdotta dalla PR #118 è quindi **inefficace sul dispositivo** e non deve essere considerata una mitigazione verificata.
+
+Il processo raggiunge il binario Goose ma non è confermata alcuna richiesta al responder loopback. Il messaggio generico non dimostra ancora quale componente stia inizializzando il keyring né quale percorso/configurazione venga effettivamente consultato durante la costruzione del provider. Non si aggiungeranno workaround speculativi e non si leggeranno o modificheranno configurazioni/segreti personali. Il prossimo passo è una diagnosi mirata del percorso di inizializzazione Goose v1.60.2, mantenendo provider sintetico e profilo temporaneo.
+
+Nessun task remoto è stato letto o eseguito; nessuna credenziale reale è stata usata; nessuna configurazione personale è stata modificata. `GOOSE_EXECUTION_GATE_PASSED = False` resta invariato.
