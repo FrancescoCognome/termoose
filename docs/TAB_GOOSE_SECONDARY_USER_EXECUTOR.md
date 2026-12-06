@@ -17,3 +17,8 @@ Il prototipo V1-AA richiedeva user ID 10 e rimaneva hard-disabled. È sostituito
 - mantiene la pubblicazione separata e limitata a branch/draft PR.
 
 La scelta non autorizza deployment, modifica della policy locale, invocazione Goose o task remoto automatico. I controlli e i limiti sono descritti in [TAB_GOOSE_SECURITY_GATE.md](TAB_GOOSE_SECURITY_GATE.md) e [TAB_GOOSE_PRIMARY_TERMUX_EXECUTOR.md](TAB_GOOSE_PRIMARY_TERMUX_EXECUTOR.md).
+
+
+## Stato aggiornato — 7 dicembre 2026
+
+Il percorso V1-AD non è più descritto soltanto dalla PR #93: gate d'invocazione, controlli metadata, smoke sintetico, diagnostica e correzioni provider sono consolidati nella PR draft #122. La catena upstream conserva un blocker di divergenza (#93 rispetto alla head corrente #91: 60 ahead / 12 behind); la PR #122 non è pronta per merge autonomo su `main`. I gate d'invocazione e d'esecuzione restano chiusi e il profilo Android secondario ID 10 resta escluso.
