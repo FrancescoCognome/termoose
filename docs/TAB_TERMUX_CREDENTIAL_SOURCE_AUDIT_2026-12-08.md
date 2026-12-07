@@ -123,3 +123,21 @@ L'utente ha riportato un controllo statico non divulgativo sul percorso risolto 
 **Controllo successivo proposto:** una scansione locale che analizzi soltanto la forma sintattica del RHS, restituendo una categoria tra literal, semplice espansione di variabile, command substitution, concatenazione/mista o non classificabile. Deve inoltre rilevare se l'espressione fa riferimento a un altro nome di variabile, restituendo soltanto il nome della variabile (non il suo valore). Non stampare la riga, il RHS, stringhe letterali, lunghezze o hash. Non seguire la catena aprendo altri file di segreti. Se la sorgente è una variabile già presente nell'ambiente del processo, sarà necessario progettare un launcher fidato che recuperi la credenziale dal provider autorizzato in memoria; non si deve leggere l'ambiente del router con metodi privilegiati né copiare la credenziale su disco o nella CLI di Goose.
 
 Lo smoke PR #130 resta sospeso e non invocato; l'autorizzazione one-shot non è consumata.
+
+
+## Launcher-resolved auth.env confirmation — 8 dicembre 2026
+
+Un successivo controllo statico ha risolto `AUTH_FILE` separatamente per `router-start.sh` e `goose-auto.sh`, senza stampare i percorsi completi o il contenuto dei file. Per entrambi i launcher il risultato è:
+
+- una sola assegnazione `AUTH_FILE`;
+- basename del candidato: `auth.env`;
+- file esistente e regolare;
+- una riga;
+- pattern `export KAI_ROUTER_KEY=...` presente;
+- riferimento al nome `KAI_ROUTER_KEY` presente.
+
+Questo conferma che entrambi i launcher risolvono un file `auth.env` che esporta `KAI_ROUTER_KEY`. Un controllo precedente sul percorso ipotizzato `~/kai-ecosystem/scripts/auth.env` aveva restituito `auth_file_present: False`; il controllo più recente basato sulla risoluzione di `AUTH_FILE` ha invece trovato il candidato per entrambi i launcher. Non assumiamo che il percorso ipotizzato in precedenza coincida con quello effettivo: il dato affidabile è il risultato della risoluzione eseguita dai launcher.
+
+La provenienza e la semantica del valore RHS restano non determinate. Non è stato letto, stampato, hashato o passato ad altri processi. Non si può concludere che sia la credenziale upstream Kai Router, né che sia una chiave locale. Prima dello smoke è ancora necessario identificare in modo non divulgativo la categoria sintattica del RHS e il suo eventuale riferimento a un'altra variabile, senza eseguire configurazioni o seguire file di segreti.
+
+Lo smoke provider-backed resta non invocato; l'autorizzazione one-shot rimane inutilizzata.
