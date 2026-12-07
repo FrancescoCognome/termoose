@@ -3,6 +3,7 @@ import json
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from unittest.mock import patch
 from pathlib import Path
@@ -169,6 +170,39 @@ class GitAdapterTests(unittest.TestCase):
             ):
                 with self.assertRaisesRegex(GitAdapterError, "listing exceeds"):
                     transport._git_bytes_bounded("unused", max_output_bytes=1024)
+
+    def test_bounded_git_listing_kills_descendant_when_parent_exits(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            fake_bin = root / "bin"
+            fake_bin.mkdir()
+            marker = root / "git-descendant-survived"
+            child_code = (
+                "import pathlib,sys,time; time.sleep(0.5); "
+                "pathlib.Path(sys.argv[1]).write_text('survived')"
+            )
+            fake_git = fake_bin / "git"
+            fake_git.write_text(
+                f"#!{sys.executable}\n"
+                "import subprocess,sys\n"
+                f"subprocess.Popen([sys.executable, '-c', {child_code!r}, {str(marker)!r}])\n"
+                "sys.stdout.buffer.write(b'x' * 2048)\n"
+                "sys.stdout.flush()\n",
+                encoding="utf-8",
+            )
+            fake_git.chmod(0o700)
+            transport = object.__new__(GitTransport)
+            transport.repo = root
+            transport.timeout = 5
+            transport.control = None
+            with patch(
+                "coordination.worker.git_adapter._controlled_env",
+                return_value={"PATH": str(fake_bin)},
+            ):
+                with self.assertRaisesRegex(GitAdapterError, "listing exceeds"):
+                    transport._git_bytes_bounded("ls-tree", max_output_bytes=1024)
+            time.sleep(0.8)
+            self.assertFalse(marker.exists(), "Git descendant survived bounded listing termination")
 
     def test_fetch_and_validate_inbox(self):
         items = GitTransport(self.worker).fetch_tasks("main")
