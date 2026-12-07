@@ -26,7 +26,7 @@ PROVIDER_SMOKE_PROMPT = (
     "Reply with exactly this text and nothing else: " + PROVIDER_SMOKE_MARKER
 )
 PROVIDER_MODEL = "kai-router"
-MAX_RUNTIME_SECONDS = 45
+MAX_RUNTIME_SECONDS = 180
 MAX_OUTPUT_BYTES = 64 * 1024
 
 
@@ -147,7 +147,7 @@ def main(argv: list[str] | None = None) -> int:
             credential_cache.append(_required_auth_token(environ))
         return credential_cache[0]
     app = build_application(
-        RouterRuntimeConfig(host="127.0.0.1", port=0, cloud_enabled=False),
+        RouterRuntimeConfig(host="127.0.0.1", port=0, cloud_enabled=False, d1_timeout=2.0, local_timeout=180.0),
         router_auth_token_provider=trusted_credential_provider,
     )
     server_thread = threading.Thread(target=app.serve_forever, name="termoose-provider-smoke-router", daemon=True)
