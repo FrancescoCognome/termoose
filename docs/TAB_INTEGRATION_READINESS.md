@@ -1776,3 +1776,8 @@ La linea #127 → #128 → #129 implementa il server MCP workspace, il broker ef
 Il launcher è in-process, non esposto via HTTP, e verifica gate, autorizzazione one-shot e LocalPolicy prima di leggere la credenziale router. Il broker conserva la credenziale upstream; Goose riceve solo il token effimero. Il profilo temporaneo contiene provider JSON senza segreti e la sola estensione `tab_workspace` STDIO con cinque strumenti allowlisted. Nessun codice task remoto è eseguito dai test CI.
 
 `GOOSE_INVOCATION_GATE_PASSED = True` resta limitato ai metadata probes e al synthetic smoke fisso; `GOOSE_EXECUTION_GATE_PASSED = False` resta chiuso. Il percorso provider-backed non è stato provato live sul dispositivo e richiede una nuova autorizzazione one-shot sintetica. Nessun task reale, claim, publish, merge, deployment o modifica runtime Termux/Android è avvenuto. PR #123–#129 restano open/draft/non-merged; `main` invariato.
+
+
+## Gate smoke provider-backed — 7 dicembre 2026
+
+Un solo smoke provider-backed è stato autorizzato dall'utente. Il comando dedicato è preparato nella PR draft #130; non è ancora stato eseguito sul dispositivo. Prima dell'esecuzione: aggiornare un worktree separato alla head CI-verde #130, controllare che il backend chat locale e il classifier locale già configurati siano disponibili, e poi eseguire il comando esattamente una volta. La prova avvia un RouterApplication temporanea con cloud disabilitato e Goose staged v1.60.2, prompt fisso, workspace temporanea vuota, broker effimero e token di sessione. Non tocca il router service esistente, non legge task/inbox, non modifica workspace di progetto e non apre il gate task. Nessun retry in caso di errore.

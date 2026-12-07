@@ -150,6 +150,7 @@
     "../apps/router/serve.py",
     "../apps/router/__main__.py",
     "../coordination/worker/goose_synthetic_smoke.py",
+    "../coordination/worker/provider_smoke.py",
     "../coordination/worker/workspace_mcp.py",
     "../coordination/worker/provider_broker.py"
   ],

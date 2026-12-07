@@ -175,6 +175,8 @@ class _BrokerRequestHandler(BaseHTTPRequestHandler):
                 or not isinstance(body.get("messages"), list) or body.get("stream") is True):
             self._error(400, "unsupported_chat_request")
             return
+        with self.broker._metrics_lock:
+            self.broker._completion_requests += 1
         self._forward_chat(raw)
 
     def _forward_chat(self, raw: bytes) -> None:
@@ -256,6 +258,13 @@ class ProviderSessionBroker:
         self._thread: threading.Thread | None = None
         self._started = False
         self._closed = False
+        self._metrics_lock = threading.Lock()
+        self._completion_requests = 0
+
+    @property
+    def completion_requests(self) -> int:
+        with self._metrics_lock:
+            return self._completion_requests
 
     @property
     def host(self) -> str:

@@ -76,3 +76,10 @@ Il launcher `RouterApplication.execute_tab_task()` non è esposto dall'HTTP API.
 ### Prossimo passaggio che richiede autorizzazione
 
 Il codice e i test mock sono pronti. Per verificare sul dispositivo il collegamento effettivo Router → broker → Goose serve una nuova autorizzazione one-shot esplicita per un synthetic smoke provider-backed, senza leggere inbox/task, senza modificare workspace e senza pubblicazione. Questa prova non apre il gate per task reali; il gate di esecuzione task rimane chiuso. Fino a tale autorizzazione il percorso resta dormiente.
+
+
+## Smoke provider-backed autorizzato — 7 dicembre 2026
+
+Il supervisore ha autorizzato un solo test provider-backed sintetico sul Termux principale. La PR draft #130 aggiunge il comando one-shot `python -m coordination.worker.provider_smoke`. Il comando avvia una RouterApplication temporanea con cloud disabilitato, legge la credenziale trusted solo dopo il gate, passa la credenziale in memoria al broker e avvia Goose v1.60.2 staged con il token di sessione effimero. Usa un prompt fisso e una directory temporanea vuota; non legge inbox/task o workspace del repository, non crea claim e non pubblica.
+
+La prova raggiunge il backend locale chat configurato dal Router (default `127.0.0.1:8087`; classifier locale `127.0.0.1:8083`). Non contatta Groq o altri provider cloud. Se il backend locale non è pronto il test fallisce e si ferma: nessun retry. `GOOSE_EXECUTION_GATE_PASSED = False` resta chiuso. L'autorizzazione vale per una sola invocazione; nessun ulteriore tentativo è autorizzato da questa decisione.
