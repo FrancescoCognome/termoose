@@ -156,3 +156,21 @@ Il controllo corretto, che espande staticamente `$HOME` e `${HOME}` senza esegui
 Il precedente risultato `auth_file_unresolved` era un falso negativo introdotto dal diagnostico, che rifiutava ogni carattere `$` senza distinguere le normali espansioni di HOME. Non costituisce un errore dei launcher. Il percorso effettivo è stato risolto dal controllo aggiornato, ma non viene riportato qui.
 
 Resta da classificare il RHS dell'assegnazione senza divulgarlo. Il prossimo controllo dovrà distinguere espansione parametrica, valore letterale, command substitution e forma mista; non deve valutare l'espressione, seguire file inclusi, interrogare l'ambiente di processi esistenti o stampare contenuti/valori.
+
+
+## RHS classification result — 8 dicembre 2026
+
+Il controllo statico non divulgativo eseguito dall'utente sul singolo export in `auth.env` ha restituito:
+
+- una sola assegnazione export;
+- categoria `literal_or_shell_expression`;
+- nessun riferimento a variabili;
+- nessuna autoreferenzialità;
+- nessuna sostituzione di comando rilevata;
+- nessuna virgoletta non terminata.
+
+Il risultato esclude, per la forma analizzata, una normale espansione parametrica e una command substitution riconosciuta dal controllo. **Non prova che il RHS sia una semplice credenziale letterale**, perché la categoria include anche possibili forme shell non classificate; soprattutto, non determina se il valore sia una chiave locale del router, un placeholder o una credenziale upstream. Il valore effettivo non è stato letto, stampato, hashato o divulgato.
+
+La fonte corrente di `KAI_ROUTER_KEY` è quindi un'assegnazione statica nel file `auth.env` risolto dai launcher. La sua semantica e l'autorità che l'ha generata restano sconosciute. Non riutilizzare automaticamente questo valore come credenziale upstream. Prima di procedere, il codice repo-side deve ottenere la credenziale upstream da una sorgente/provider fidato già autorizzato, senza leggere il valore di `auth.env` per dedurne la semantica e senza passarlo a Goose.
+
+**Stato:** smoke sintetico non invocato; autorizzazione one-shot non consumata.
