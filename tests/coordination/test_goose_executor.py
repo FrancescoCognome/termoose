@@ -705,6 +705,85 @@ class GooseExecutorTests(unittest.TestCase):
             self.assertEqual(result["post_execution_checks"]["status"], "passed")
 
 
+    def test_trusted_provider_token_is_only_exposed_as_session_token_and_broker_closes(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            home = Path(temporary) / "home"
+            prefix = Path(temporary) / "prefix"
+            workspace = home / "workspace"
+            home.mkdir(mode=0o700)
+            prefix.mkdir(mode=0o700)
+            workspace.mkdir(mode=0o700)
+            upstream_secret = "UPSTREAM_SECRET_" + "X" * 40
+            captured = {}
+
+            def fake_run(**kwargs):
+                broker = kwargs["provider_broker"]
+                captured["provider_config"] = broker.provider_config()
+                captured["goose_environment"] = broker.goose_environment()
+                captured["workspace_mcp_config"] = kwargs["workspace_mcp_config"]
+                captured["broker"] = broker
+                return 0, 0.1, 2, b"synthetic"
+
+            with (
+                patch("coordination.worker.goose_executor.GOOSE_EXECUTION_GATE_PASSED", True),
+                patch.dict(os.environ, {"HOME": str(home), "PREFIX": str(prefix)}),
+                patch("coordination.worker.goose_executor.preflight_goose",
+                      return_value=(home, prefix, Path("/unused/goose"), "1.60.2", "--help")),
+                patch("coordination.worker.goose_executor._run_goose_process",
+                      side_effect=fake_run),
+            ):
+                receipt = execute_goose(
+                    goose_bin="/unused/goose",
+                    workspace=workspace,
+                    prompt="synthetic provider integration test",
+                    expected_android_user_id=0,
+                    policy=self._policy(),
+                    supervisor_authorized=True,
+                    acknowledge_unconfined_risk=True,
+                    max_runtime_seconds=5,
+                    max_output_bytes=1024,
+                    max_turns=1,
+                    uid=10123,
+                    provider_credential=upstream_secret,
+                    provider_base_url="http://127.0.0.1:8080",
+                    provider_model="kai-router",
+                    workspace_local_include=("src/**",),
+                    workspace_task_include=("src/*.py",),
+                    workspace_denied_paths=("src/private/**",),
+                )
+
+            self.assertEqual(receipt.exit_code, 0)
+            self.assertNotIn(upstream_secret, json.dumps(captured["provider_config"]))
+            self.assertNotIn(upstream_secret, json.dumps(captured["goose_environment"]))
+            self.assertIn("TAB_PROVIDER_SESSION_TOKEN", captured["goose_environment"])
+            self.assertNotEqual(
+                captured["goose_environment"]["TAB_PROVIDER_SESSION_TOKEN"], upstream_secret
+            )
+            self.assertEqual(
+                captured["workspace_mcp_config"]["local_include"], ["src/**"]
+            )
+            self.assertEqual(
+                captured["workspace_mcp_config"]["task_include"], ["src/*.py"]
+            )
+            self.assertTrue(captured["broker"]._closed)
+            self.assertNotIn(upstream_secret, json.dumps(receipt.to_dict()))
+
+    def test_execute_task_once_requires_trusted_provider_before_remote_access(self):
+        transport = Mock()
+        with patch("coordination.worker.goose_executor.GOOSE_EXECUTION_GATE_PASSED", True):
+            with self.assertRaisesRegex(TaskExecutionError, "trusted in-memory Kai Router"):
+                execute_task_once(
+                    transport,
+                    policy=self._policy(),
+                    policy_path="/unused/policy.json",
+                    task_id="TAB-20261203-001",
+                    goose_bin="/unused/goose",
+                    supervisor_authorized=True,
+                    acknowledge_unconfined_risk=True,
+                )
+        transport.fetch_tasks.assert_not_called()
+        transport.claim.assert_not_called()
+
     def test_execute_goose_rejects_symlink_workspace_before_spawning(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

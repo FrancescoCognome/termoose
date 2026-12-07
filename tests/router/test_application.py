@@ -83,6 +83,26 @@ class ApplicationCompositionTests(unittest.TestCase):
             app._serving = False
             app.shutdown()
 
+    def test_trusted_tab_launcher_rejects_disabled_policy_before_reading_credential(self) -> None:
+        calls = []
+        app = build_application(
+            RouterRuntimeConfig(port=0),
+            router_auth_token_provider=lambda: calls.append("credential") or "K" * 40,
+        )
+        try:
+            app._serving = True
+            with patch("coordination.worker.goose_executor.require_goose_execution_gate"):
+                with self.assertRaises(GooseExecutionError):
+                    app.execute_tab_task(
+                        object(), policy=object(), policy_path="/private/policy.json",
+                        task_id="TAB-20261207-001", goose_bin="/private/goose",
+                        supervisor_authorized=True, acknowledge_unconfined_risk=True,
+                    )
+            self.assertEqual(calls, [])
+        finally:
+            app._serving = False
+            app.shutdown()
+
     def test_rejects_non_loopback_bind(self) -> None:
         with self.assertRaises(ValueError):
             RouterRuntimeConfig(host="0.0.0.0")
