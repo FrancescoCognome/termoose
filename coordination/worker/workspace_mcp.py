@@ -354,6 +354,7 @@ class WorkspaceCapability:
         parent, name = self._parent(parts)
         temporary_name = f".tab-mcp-tmp-{os.urandom(8).hex()}"
         temporary_fd: int | None = None
+        temporary_created = False
         try:
             try:
                 previous = os.stat(name, dir_fd=parent, follow_symlinks=False)
@@ -377,6 +378,7 @@ class WorkspaceCapability:
 
             flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0)
             temporary_fd = os.open(temporary_name, flags, 0o600, dir_fd=parent)
+            temporary_created = True
             view = memoryview(payload)
             while view:
                 written = os.write(temporary_fd, view)
@@ -399,12 +401,13 @@ class WorkspaceCapability:
         finally:
             if temporary_fd is not None:
                 os.close(temporary_fd)
-            try:
-                os.unlink(temporary_name, dir_fd=parent)
-            except FileNotFoundError:
-                pass
-            except OSError:
-                pass
+            if temporary_created:
+                try:
+                    os.unlink(temporary_name, dir_fd=parent)
+                except FileNotFoundError:
+                    pass
+                except OSError:
+                    pass
             os.close(parent)
 
     def create_directory(self, path: str) -> dict[str, Any]:
@@ -564,14 +567,24 @@ def _load_config(path: str | Path) -> WorkspaceCapability:
     if not config_path.is_absolute():
         raise WorkspaceMCPError("configuration path must be absolute")
     try:
+        current = Path(config_path.anchor)
+        for part in config_path.parts[1:]:
+            current = current / part
+            component_info = current.lstat()
+            if stat.S_ISLNK(component_info.st_mode):
+                raise WorkspaceMCPError("configuration path must not contain symlinks")
         info = config_path.lstat()
         if (not stat.S_ISREG(info.st_mode) or stat.S_ISLNK(info.st_mode)
-                or info.st_uid != os.getuid() or info.st_mode & 0o077
-                or info.st_size > MAX_CONFIG_BYTES):
+                or info.st_uid != os.getuid() or info.st_nlink != 1
+                or info.st_mode & 0o077 or info.st_size > MAX_CONFIG_BYTES):
             raise WorkspaceMCPError("configuration must be a private, bounded regular file")
         descriptor = os.open(config_path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
         with os.fdopen(descriptor, "rb") as stream:
             before = os.fstat(stream.fileno())
+            if (before.st_dev != info.st_dev or before.st_ino != info.st_ino
+                    or before.st_uid != os.getuid() or before.st_nlink != 1
+                    or before.st_mode & 0o077):
+                raise WorkspaceMCPError("configuration changed before it could be read")
             raw = stream.read(MAX_CONFIG_BYTES + 1)
             after = os.fstat(stream.fileno())
         if (len(raw) > MAX_CONFIG_BYTES or before.st_ino != after.st_ino
@@ -623,8 +636,11 @@ def serve_stdio(server: WorkspaceMCPServer) -> int:
             print("MCP protocol line exceeded the 1 MiB limit", file=sys.stderr)
             return 2
         try:
-            message = json.loads(raw_line.decode("utf-8", errors="strict"))
-        except (UnicodeError, json.JSONDecodeError):
+            message = json.loads(
+                raw_line.decode("utf-8", errors="strict"),
+                object_pairs_hook=_no_duplicate_pairs,
+            )
+        except (UnicodeError, json.JSONDecodeError, ValueError):
             response = {"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": "parse error"}}
         else:
             response = server.handle(message)
