@@ -248,8 +248,7 @@ class WorkspaceCapability:
                         os.close(child)
                 elif stat.S_ISREG(info.st_mode) and not stat.S_ISLNK(info.st_mode):
                     if (info.st_uid != os.getuid() or info.st_nlink != 1
-                            or info.st_mode & 0o077 or info.st_dev != self._root_dev
-                            or info.st_size > self.max_file_bytes):
+                            or info.st_mode & 0o077 or info.st_dev != self._root_dev):
                         raise WorkspaceMCPError("workspace file failed ownership, link or permission checks")
                     count += 1
                     total += info.st_size
@@ -366,6 +365,7 @@ class WorkspaceCapability:
                 not stat.S_ISREG(previous.st_mode) or stat.S_ISLNK(previous.st_mode)
                 or previous.st_uid != os.getuid() or previous.st_nlink != 1
                 or previous.st_mode & 0o077 or previous.st_dev != self._root_dev
+                or previous.st_size > self.max_file_bytes
             ):
                 raise WorkspaceMCPError("existing target is not a safe private regular file")
 
