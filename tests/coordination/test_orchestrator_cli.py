@@ -112,7 +112,7 @@ class OrchestratorCliGooseGateTests(unittest.TestCase):
         self.assertEqual(result, 2)
         load_policy.assert_not_called()
         transport.assert_not_called()
-        self.assertIn("security gate is not passed", stderr.getvalue())
+        self.assertIn("task-execution gate is not passed", stderr.getvalue())
 
 
 class OrchestratorCliBoundedPollingTests(unittest.TestCase):
