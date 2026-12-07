@@ -53,7 +53,7 @@ def _upstream_port(base_url: str) -> int:
 
 
 class _BrokerHTTPServer(ThreadingHTTPServer):
-    daemon_threads = True
+    daemon_threads = False
     block_on_close = True
     allow_reuse_address = False
 
@@ -185,7 +185,8 @@ class _BrokerRequestHandler(BaseHTTPRequestHandler):
                 return
             content_encoding = response.getheader("Content-Encoding", "identity").lower()
             content_type = response.getheader("Content-Type", "")
-            if content_encoding not in {"", "identity"} or not content_type.lower().startswith("application/json"):
+            media_type = content_type.split(";", 1)[0].strip().lower()
+            if content_encoding not in {"", "identity"} or media_type != "application/json":
                 self._error(502, "unsupported_upstream_response")
                 return
             payload = response.read(MAX_RESPONSE_BYTES + 1)
