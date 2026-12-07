@@ -559,11 +559,12 @@ class WorkspaceMCPServer:
             return {"jsonrpc": "2.0", "id": None, "error": {"code": -32600, "message": "invalid JSON-RPC request"}}
         method = message.get("method")
         request_id = message.get("id")
-        if method in {"notifications/initialized", "notifications/cancelled"} and "id" not in message:
+        # JSON-RPC notifications have no id and must never receive a response
+        # or perform a tool call (including mutating tools/call).
+        if "id" not in message:
             return None
-        # A tools/call notification is not a request and must never mutate state.
-        if method == "tools/call" and "id" not in message:
-            return None
+        if (isinstance(request_id, bool) or not isinstance(request_id, (str, int))):
+            return {"jsonrpc": "2.0", "id": None, "error": {"code": -32600, "message": "request id must be a string or integer"}}
         if not isinstance(method, str):
             return {"jsonrpc": "2.0", "id": request_id, "error": {"code": -32600, "message": "method is required"}}
         params = message.get("params", {})
