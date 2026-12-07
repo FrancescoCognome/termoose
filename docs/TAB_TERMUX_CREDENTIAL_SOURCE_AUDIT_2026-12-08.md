@@ -104,3 +104,22 @@ Questa evidenza conferma che entrambi gli script includono un file indicato da `
 **Prossimo controllo non divulgativo:** verificare soltanto se il file `auth.env` esiste al percorso risolto da `AUTH_FILE`, e restituire indicatori booleani per le forme di assegnazione/export della variabile `KAI_ROUTER_KEY` (incluse eventuali righe `export KEY=...` e `KEY=...`), senza stampare righe, valori, lunghezze, hash o altri contenuti. Verificare anche se lo stesso nome di variabile compare in più file di configurazione, limitandosi ai basename. Non leggere né mostrare segreti.
 
 Lo smoke PR #130 resta non invocato; l'autorizzazione one-shot non è consumata.
+
+
+## Follow-up boolean scan of auth.env — 8 dicembre 2026
+
+L'utente ha riportato un controllo statico non divulgativo sul percorso risolto da `AUTH_FILE` nei due launcher:
+
+- entrambi i launcher presentano una singola assegnazione `AUTH_FILE`;
+- il percorso risolto identifica un unico file `auth.env`;
+- il file esiste, è regolare e leggibile per la scansione statica;
+- il file contiene una sola riga;
+- il pattern di assegnazione semplice `KAI_ROUTER_KEY=...` non è stato rilevato;
+- è stato rilevato il pattern `export KAI_ROUTER_KEY=...`;
+- è stato rilevato il nome `KAI_ROUTER_KEY` nel file.
+
+**Conclusione supportata:** `auth.env` esporta `KAI_ROUTER_KEY` con un'assegnazione sulla stessa istruzione `export`. Questo identifica il punto in cui la variabile viene introdotta nell'ambiente dei launcher. Non identifica la provenienza del valore RHS: non sappiamo se sia un literal, un'espansione di un'altra variabile o il risultato di un'espressione/comando. Il contenuto della riga, il valore, la lunghezza, l'hash e qualsiasi segreto non sono stati letti o divulgati.
+
+**Controllo successivo proposto:** una scansione locale che analizzi soltanto la forma sintattica del RHS, restituendo una categoria tra literal, semplice espansione di variabile, command substitution, concatenazione/mista o non classificabile. Deve inoltre rilevare se l'espressione fa riferimento a un altro nome di variabile, restituendo soltanto il nome della variabile (non il suo valore). Non stampare la riga, il RHS, stringhe letterali, lunghezze o hash. Non seguire la catena aprendo altri file di segreti. Se la sorgente è una variabile già presente nell'ambiente del processo, sarà necessario progettare un launcher fidato che recuperi la credenziale dal provider autorizzato in memoria; non si deve leggere l'ambiente del router con metodi privilegiati né copiare la credenziale su disco o nella CLI di Goose.
+
+Lo smoke PR #130 resta sospeso e non invocato; l'autorizzazione one-shot non è consumata.
