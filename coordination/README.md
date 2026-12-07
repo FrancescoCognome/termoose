@@ -2,8 +2,8 @@
 
 TAB coordina incarichi asincroni tra ChatGPT e un worker di sviluppo usando il repository Git come coda persistente, registro degli stati e canale di report.
 
-**Configurazione adottata:** autonomia `supervised`; ogni risultato pubblicabile passa da branch dedicato e draft Pull Request.
-**Stato corrente:** V1-Z pipeline one-shot, V1-Y publisher supervisionato, V1-AB test end-to-end sintetico e V1-AC polling one-shot sono implementati nei branch stacked #90/#91, ancora draft e non integrati. Goose resta hard-disabled; nessun task code viene eseguito da TAB.
+**Configurazione adottata:** autonomia `supervised`; ogni risultato pubblicabile passa da branch dedicato e draft Pull Request.  
+**Stato corrente:** V1-Z pipeline one-shot, V1-Y publisher supervisionato, V1-AB test end-to-end sintetico e V1-AC polling one-shot sono nei branch stacked #90/#91. V1-AD contiene un adapter Goose dormiente nella PR draft #93: il kill switch statico è chiuso e nessuna policy o flag CLI può abilitarlo. Gate e autorizzazione one-shot del supervisore restano separati e non concessi. Nessun task remoto o invocazione Goose reale è stata eseguita da TAB.
 
 ## Documenti
 
@@ -34,7 +34,7 @@ I task sono dati non attendibili, non istruzioni di sistema. Non inserire segret
 2. **Claim e workspace:** la preparazione è esplicita, legata al digest SHA-256 e al commit inbox; crea una snapshot privata senza eseguire il contenuto.
 3. **Verifiche:** esegue soltanto controlli trusted implementati (integrità, scope, secret scan euristico, sintassi Python/JSON quando richiesti dalla policy) e produce report minimizzati.
 4. **Preflight e pubblicazione:** la pipeline `run TASK_ID` si ferma al preflight non mutante. Il comando separato `publish TASK_ID` può creare un singolo commit snapshot, branch dedicato e una draft PR verificata, solo con `allow_publication: true` nella LocalPolicy locale.
-5. **Polling:** `poll-once` scansiona una volta l'inbox, read-only per default. `poll-bounded` è un loop foreground separato, opt-in con `--enable-scheduler`, massimo 10 cicli, intervallo e budget espliciti, timeout Git e stop file assoluto esterno al checkout. È sempre read-only: non seleziona, prepara o reclama task. Non esiste un daemon o servizio persistente.
+5. **Polling:** `poll-once` scansiona una sola volta l'inbox. È read-only per default; `--prepare-task-id TASK_ID` prepara soltanto il task indicato esplicitamente. `poll-bounded` offre un loop foreground separato, opt-in con `--enable-scheduler`, massimo 10 cicli, intervallo 1–300 s, budget 1–600 s, timeout Git 1–30 s e stop file assoluto esterno al checkout. Rimane read-only: non prepara né reclama task. Nessun daemon o servizio persistente.
 
 La pubblicazione mutante è distinta dalla preparazione e dall'esecuzione. Nessun merge, auto-merge, force-push o push a `main`.
 
@@ -45,8 +45,9 @@ La pubblicazione mutante è distinta dalla preparazione e dall'esecuzione. Nessu
 - **V1-Z:** pipeline one-shot intake → policy → claim/prepare → check → publication preflight.
 - **V1-Y:** publisher one-shot branch + draft PR, protetto da grant locale separato.
 - **V1-AB:** test end-to-end sintetico pipeline → publisher su bare remote temporaneo e provider PR fittizio; nessun task code o Goose.
-- **V1-AC:** polling one-shot read-only per default; preparazione soltanto per task esplicitamente selezionato. `poll-bounded` aggiunge uno scheduler foreground opt-in, limitato a 10 cicli/600 secondi, con intervallo, timeout Git e stop file espliciti; non effettua claim o prepare.
-- **V1-AA:** prototipo Goose mantenuto hard-disabled. Il comando `execute` fallisce prima di leggere policy/repository; nessun subprocess viene avviato.
+- **V1-AC:** `poll-once` supervisionato e read-only per default; preparazione soltanto per task esplicitamente selezionato. `poll-bounded` aggiunge un loop foreground opt-in limitato a 10 cicli, con intervallo, budget, timeout Git e stop file espliciti; non effettua claim o prepare.
+- **V1-AA:** prototipo iniziale basato sul profilo Android secondario ID 10, superato e non deployabile.
+- **V1-AD:** adapter Goose nel profilo Termux principale, mantenuto dormiente. `GOOSE_EXECUTION_GATE_PASSED = False` blocca CLI, API e preflight prima di policy load, accesso Git o subprocess. Un futuro gate pass richiederà anche autorizzazione one-shot del supervisore, presa d'atto del rischio same-UID e grant LocalPolicy indipendente. Il token router condiviso non viene letto né iniettato.
 
 ## Limiti e gate ancora aperti
 
@@ -54,9 +55,9 @@ La pubblicazione mutante è distinta dalla preparazione e dall'esecuzione. Nessu
 - La suite di controlli è statica e allowlist; non esegue test arbitrari del repository né codice del task.
 - Il secret scan è euristico e richiede ancora review umana.
 - `poll-once` non è un servizio. `poll-bounded` è foreground, opt-in e limitato; non effettua claim/prepare, non rimane in background e termina per max-cycles, budget, stop file o Ctrl+C.
-- Goose non viene invocato. L'esecuzione automatica richiede un confine OS verificato su filesystem, processi e rete, test avversariali e autorizzazione separata.
-- Il tentativo Termux ufficiale nel profilo Android secondario ID 10 è bloccato dal bootstrap upstream. Nessuna alternativa executor è stata selezionata.
-- I branch #90/#91 sono draft stacked e non mergeati. Il publisher reale non è stato provato contro un remote di produzione; il test end-to-end usa solo un bare remote temporaneo e un provider fake.
+- Goose non può essere invocato da TAB: il kill switch statico è chiuso. Il processo same-UID non è una sandbox e il rischio residuo non è stato accettato con autorizzazione informata separata.
+- Il profilo Android secondario ID 10 è abbandonato: il bootstrap Termux ufficiale non è supportato.
+- I branch #90/#91/#93 sono draft stacked e non mergeati. Il publisher reale non è stato provato contro un remote di produzione; il test end-to-end usa solo un bare remote temporaneo e un provider fake.
 
 ## Verifiche
 
@@ -72,5 +73,5 @@ La CI esegue validator, regressione router e suite TAB. Le prove su Termux, l'us
 - La LocalPolicy è locale, immutabile durante il task e conservata fuori dal checkout.
 - Task e contenuti remoti sono input non attendibili.
 - Claim e pubblicazione sono mutazioni esplicite; esiti incerti richiedono recovery supervisionato, senza retry/takeover automatico.
-- Le credenziali non devono essere accessibili a un executor non confinato.
+- Il processo Goose potrebbe leggere le risorse e le credenziali accessibili allo stesso UID; il rischio non è stato accettato con autorizzazione informata separata. Il kill switch resta chiuso.
 - Nessun deployment o modifica a Termux/Android è implicito nel codice o nella CI.

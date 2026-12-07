@@ -80,7 +80,7 @@ class WorkspaceTests(unittest.TestCase):
         self.assertEqual(diff.deleted, (".gitattributes",))
         self.assertEqual(diff.changed_paths, (".gitattributes", "docs/guide.md", "docs/new.md"))
 
-    def test_rejects_symlinks_and_hardlinks_inside_workspace(self):
+    def test_rejects_symlinks_inside_workspace(self):
         receipt = create_workspace(
             self.repo, task_id="TAB-20261129-001",
             source_commit=self.base, expected_base=self.base,
@@ -92,7 +92,14 @@ class WorkspaceTests(unittest.TestCase):
                 receipt.path, receipt.manifest_path,
                 expected_manifest_sha256=receipt.manifest_sha256,
             )
-        (root / "escape").unlink()
+
+    @unittest.skipUnless(hasattr(os, "link"), "hard-link creation is unavailable on this platform")
+    def test_rejects_hardlinks_inside_workspace(self):
+        receipt = create_workspace(
+            self.repo, task_id="TAB-20261129-001",
+            source_commit=self.base, expected_base=self.base,
+        )
+        root = Path(receipt.path)
         os.link(root / "docs" / "guide.md", root / "hardlink.md")
         with self.assertRaises(WorkspaceError):
             inspect_workspace_changes(

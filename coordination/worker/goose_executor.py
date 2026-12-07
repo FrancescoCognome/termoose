@@ -1,8 +1,4 @@
-"""One-shot Goose executor for a dedicated Android secondary user.
-
-This is an operational adapter, not an OS sandbox. The Android user boundary
-must be provisioned and tested by the operator before local policy enables it.
-"""
+"""Dormant one-shot Goose executor; invocation is hard-disabled pending gate review."""
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
@@ -17,22 +13,33 @@ import subprocess
 import time
 from typing import Any
 
+from .policy import LocalPolicy
+
+
+# Static kill switch. LocalPolicy, CLI flags, environment and task data cannot
+# enable execution. Change only in a separately reviewed commit after the
+# documented security gate is evidenced as passed.
+GOOSE_EXECUTION_GATE_PASSED = False
+
 
 class GooseExecutionError(RuntimeError):
     """Goose could not be invoked or did not finish within local limits."""
 
-# Hard-disabled until the OS security gate is satisfied and the supervisor gives
-# separate authorization in a later reviewed change. This is not a runtime toggle.
-GOOSE_EXECUTION_ENABLED = False
 
-
-def _require_goose_execution_enabled() -> None:
-    if not GOOSE_EXECUTION_ENABLED:
+def require_goose_execution_gate(
+    *,
+    supervisor_authorized: bool,
+    acknowledge_unconfined_risk: bool,
+) -> None:
+    """Fail closed unless code gate and two per-invocation supervisor flags pass."""
+    if GOOSE_EXECUTION_GATE_PASSED is not True:
         raise GooseExecutionError(
-            "Goose invocation is hard-disabled until TAB_GOOSE_SECURITY_GATE.md "
-            "is satisfied and separate supervisor authorization is recorded"
+            "TAB Goose security gate is not passed; Goose invocation is hard-disabled"
         )
-
+    if supervisor_authorized is not True:
+        raise GooseExecutionError("separate one-shot supervisor authorization is required")
+    if acknowledge_unconfined_risk is not True:
+        raise GooseExecutionError("explicit acknowledgement of the same-UID risk is required")
 
 @dataclass(frozen=True, slots=True)
 class GooseReceipt:
@@ -102,8 +109,8 @@ def _validate_home_and_binary(goose_bin: str | Path) -> tuple[Path, Path, Path]:
     except (KeyError, OSError, RuntimeError) as exc:
         raise GooseExecutionError("Goose executable or private HOME is unavailable") from exc
     if (not stat.S_ISDIR(home_info.st_mode) or stat.S_ISLNK(home_info.st_mode)
-            or home_info.st_uid != os.getuid() or home_info.st_mode & 0o077):
-        raise GooseExecutionError("Goose HOME must be a real, private directory owned by this user")
+            or home_info.st_uid != os.getuid()):
+        raise GooseExecutionError("Goose HOME must be a real directory owned by this user")
     if (not stat.S_ISREG(binary_info.st_mode) or not os.access(binary, os.X_OK)
             or binary.parent.name != "bin"):
         raise GooseExecutionError("Goose must be an executable file inside the Termux PREFIX/bin directory")
@@ -114,8 +121,8 @@ def _validate_home_and_binary(goose_bin: str | Path) -> tuple[Path, Path, Path]:
     if config_root.exists():
         info = config_root.lstat()
         if (not stat.S_ISDIR(info.st_mode) or stat.S_ISLNK(info.st_mode)
-                or info.st_uid != os.getuid() or info.st_mode & 0o077):
-            raise GooseExecutionError("Goose XDG config directory must be private and user-owned")
+                or info.st_uid != os.getuid()):
+            raise GooseExecutionError("Goose XDG config directory must be a real directory owned by this user")
     return home, prefix, binary
 
 
@@ -166,13 +173,18 @@ def preflight_goose(
     goose_bin: str | Path,
     expected_android_user_id: int,
     uid: int | None = None,
+    supervisor_authorized: bool = False,
+    acknowledge_unconfined_risk: bool = False,
 ) -> tuple[Path, Path, Path, str, str]:
-    """Validate profile, binary and supported CLI syntax without claiming a task."""
-    _require_goose_execution_enabled()
-    if type(expected_android_user_id) is not int or expected_android_user_id != 10:
-        raise GooseExecutionError("Goose execution is restricted to the dedicated Android user ID 10")
-    if android_user_id(uid) != expected_android_user_id:
-        raise GooseExecutionError("current Android user does not match local executor policy")
+    """Validate the CLI only after the code gate and supervisor authorization pass."""
+    require_goose_execution_gate(
+        supervisor_authorized=supervisor_authorized,
+        acknowledge_unconfined_risk=acknowledge_unconfined_risk,
+    )
+    if type(expected_android_user_id) is not int or expected_android_user_id != 0:
+        raise GooseExecutionError("Goose execution is restricted to the primary Android user ID 0")
+    if android_user_id(uid) != 0:
+        raise GooseExecutionError("current Android user is not the primary Android user")
     home, prefix, binary = _validate_home_and_binary(goose_bin)
     version_output = _probe(binary, ("--version",))
     help_output = _probe(binary, ("run", "--help"))
@@ -190,6 +202,9 @@ def execute_goose(
     workspace: str | Path,
     prompt: str,
     expected_android_user_id: int,
+    policy: LocalPolicy,
+    supervisor_authorized: bool,
+    acknowledge_unconfined_risk: bool,
     max_runtime_seconds: int,
     max_output_bytes: int,
     max_turns: int = 8,
@@ -201,9 +216,17 @@ def execute_goose(
     kernel sandbox. Goose extensions retain the permissions of this Android
     app UID. Network access is not isolated by this adapter.
     """
-    _require_goose_execution_enabled()
+    require_goose_execution_gate(
+        supervisor_authorized=supervisor_authorized,
+        acknowledge_unconfined_risk=acknowledge_unconfined_risk,
+    )
+    if (not isinstance(policy, LocalPolicy) or policy.allow_goose_execution is not True
+            or policy.expected_android_user_id != 0):
+        raise GooseExecutionError("Goose execution is disabled by the independent local policy")
     home, prefix, binary, version, help_output = preflight_goose(
-        goose_bin=goose_bin, expected_android_user_id=expected_android_user_id, uid=uid
+        goose_bin=goose_bin, expected_android_user_id=expected_android_user_id, uid=uid,
+        supervisor_authorized=supervisor_authorized,
+        acknowledge_unconfined_risk=acknowledge_unconfined_risk,
     )
     if type(max_runtime_seconds) is not int or not 1 <= max_runtime_seconds <= 3600:
         raise GooseExecutionError("Goose runtime limit is invalid")

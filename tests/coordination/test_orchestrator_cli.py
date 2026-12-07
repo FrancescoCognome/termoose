@@ -92,24 +92,30 @@ class OrchestratorCliClaimGateTests(unittest.TestCase):
         self.assertEqual(expected["publication"], "not-authorized")
 
 
-    def test_execute_command_fails_before_policy_repository_or_remote_access(self):
-        error = StringIO()
+
+class OrchestratorCliGooseGateTests(unittest.TestCase):
+    def test_execute_rejects_before_policy_or_repository_access_even_with_flags(self):
+        stderr = StringIO()
         with (
             patch("coordination.worker.orchestrator_cli.load_local_policy") as load_policy,
             patch("coordination.worker.orchestrator_cli.GitTransport") as transport,
-            redirect_stderr(error),
+            redirect_stderr(stderr),
         ):
             result = main([
-                "--repo", "/path/that-must-not-be-opened",
-                "--policy", "/policy/that-must-not-be-read.json",
-                "execute", "TAB-20261201-001",
+                "--repo", "/tmp/termoose",
+                "--policy", "/tmp/tab-policy.json",
+                "execute", "TAB-20261203-001",
+                "--goose-bin", "/termux/usr/bin/goose",
+                "--authorize-goose-execution",
+                "--acknowledge-unconfined-risk",
             ])
         self.assertEqual(result, 2)
-        self.assertIn("Goose execution is hard-disabled", error.getvalue())
         load_policy.assert_not_called()
         transport.assert_not_called()
+        self.assertIn("security gate is not passed", stderr.getvalue())
 
 
+class OrchestratorCliBoundedPollingTests(unittest.TestCase):
     def test_poll_bounded_requires_explicit_scheduler_flag_before_policy_read(self):
         error = StringIO()
         with (
@@ -194,7 +200,6 @@ class OrchestratorCliClaimGateTests(unittest.TestCase):
             enabled=True, max_cycles=2, interval_seconds=1,
         )
         self.assertEqual(json.loads(output.getvalue()), expected)
-
 
 if __name__ == "__main__":
     unittest.main()

@@ -1137,3 +1137,66 @@ La review del primo test polling ha evidenziato che `plan_task` poteva classific
 La head `65f227d53b0534b400e85b9c1f59cf22b33df7a3` aggiunge il rifiuto in planning dei task i cui prefissi letterali di scope non possono intersecare alcun include della LocalPolicy. Il controllo è conservativo: i pattern con wildcard non dimostrabilmente disgiunti restano soggetti ai controlli sui path concreti. Il test polling verifica che `src/**` contro `docs/**` venga bloccato prima del claim; il test orchestrator verifica la stessa regola nel planner.
 
 Run [#711](https://github.com/FrancescoCognome/termoose/actions/runs/46799675310) è completed/success sulla SHA esatta: validator superato (8 esempi contratto, 4 schemi), router 102/102 e TAB 151/151. Nessun task remoto è stato eseguito; nessun claim reale è stato creato.
+
+
+---
+
+## Decisione V1-AD — executor Goose su Termux principale (2 dicembre 2026) [SUPERATO il 3 dicembre 2026]
+
+**Snapshot storico non autorizzativo.** Questa sezione registrava una proposta di uso del profilo Termux principale e descriveva erroneamente il rischio same-UID come già accettato. Tale accettazione non era supportata da un'autorizzazione informata e separata del supervisore. La proposta non ha chiuso il gate e non ha autorizzato invocazioni Goose. I dettagli tecnici sottostanti sono conservati per tracciabilità, ma non descrivono lo stato operativo corrente.
+
+La PR #93 V1-AD:
+- collega il comando one-shot `execute TASK_ID --goose-bin ABSOLUTE_PATH` a `execute_task_once`;
+- richiede LocalPolicy esterna e owner-controlled con `allow_goose_execution: true` e `expected_android_user_id: 0`; il default resta disabilitato;
+- legge il solo `KAI_ROUTER_KEY` da `~/.config/kai-router/auth.env` senza eseguire il file;
+- conserva limiti runtime/output/turni, workspace snapshot, controlli post-esecuzione e stato incerto senza retry automatico;
+- mantiene la pubblicazione separata tramite `--publish` e `allow_publication: true`, limitata a branch e draft PR.
+
+La PR #93 è draft, stacked su #91 e non mergeata. Il branch è allineato alla base (26 commit ahead, 0 behind al controllo corrente). Non è stata rilevata una GitHub Actions run sulla head finale; CI e test locali restano da verificare. Nessuna invocazione Goose reale, task remoto o modifica runtime Termux è stata effettuata.
+
+
+---
+
+## Correzione V1-AD — gate Goose e autorizzazione separata (3 dicembre 2026)
+
+La precedente sezione del 2 dicembre che descriveva come già accettato il rischio same-UID è superseduta. La proposta di usare il profilo Termux principale non equivaleva a una chiusura del gate né a un'autorizzazione one-shot del supervisore.
+
+La head precedente della PR #93, `85aa4f71be2f27aefbff77f51381edef9b0b8e00`, aveva CI run [#749](https://github.com/FrancescoCognome/termoose/actions/runs/47002498596) completed/success. Quella CI precede la correzione di sicurezza descritta qui e non valida le modifiche successive.
+
+La correzione V1-AD:
+- ripristina `GOOSE_EXECUTION_GATE_PASSED = False` come kill switch statico;
+- blocca CLI, API e preflight prima di policy load, accesso Git, claim o subprocess;
+- richiede in futuro, oltre al gate, due flag one-shot distinti per autorizzazione del supervisore e presa d'atto del rischio same-UID;
+- rimuove la lettura/iniezione del token router condiviso `KAI_ROUTER_KEY` / `auth.env`;
+- mantiene separati il grant LocalPolicy e l'eventuale grant di pubblicazione.
+
+**Stato:** codice corretto in branch PR #93; CI sulla nuova head da verificare. Gate aperto; nessuna autorizzazione Goose, lettura di credenziali, invocazione, task remoto o modifica Termux/Android. Il successo CI #749 non va attribuito alla nuova head.
+
+
+### V1-AD — correzione test CLI dopo il gate hard-disabled (3 dicembre 2026)
+
+La run push #774 [47023128750](https://github.com/FrancescoCognome/termoose/actions/runs/47023128750) sulla head `270d9bc9aca006ae9602e676f174192ddec42cb4` ha superato validator e router regression, ma la suite TAB è fallita su un test CLI storico che si aspettava ancora che `execute` invocasse il dispatcher Goose. Il nuovo comportamento corretto è il rifiuto prima di policy e Git; il test obsoleto è stato rimosso e sostituito da `test_execute_rejects_before_policy_or_repository_access_even_with_flags`.
+
+Commit della correzione test: `5e8ec7a8c1dc664ca3eb0c851dc6d27be0bec55d`. Al momento di questo aggiornamento non è ancora disponibile una run CI verificata sulla nuova head. Il fallimento #774 non viene nascosto né attribuito alla nuova revisione.
+
+
+### V1-AD hardening — CI success sulla head verificata (3 dicembre 2026)
+
+La GitHub Actions run [#779](https://github.com/FrancescoCognome/termoose/actions/runs/47023364347) è **completed / success** sulla head esatta `750e10893966b3b020c15a6fd7a56291f7174b2d`.
+
+- Repository validator: 222 file tracciati, 66 Python, 8 shell.
+- Router regression: 102/102.
+- TAB coordination: 156/156.
+- I test aggiunti verificano il kill switch statico, il blocco prima di policy/Git/subprocess, la separazione tra autorizzazione one-shot e LocalPolicy, e il percorso sintetico solo con gate simulato aperto e Goose mockato.
+
+Questa run valida il codice e i test sulla SHA indicata. Il successivo commit che registra questo risultato nel readiness document è documentale e non viene attribuito retroattivamente alla run #779. Nessun test locale o Termux, invocazione Goose, task remoto o deployment è stato eseguito.
+
+
+### V1-AD — CI sul refresh documentale readiness (3 dicembre 2026)
+
+La run [#780](https://github.com/FrancescoCognome/termoose/actions/runs/47023610560) è completed/success sulla head esatta `43da9543137bab4b1a9a363c937f724cddf64a5b`, che include il precedente refresh readiness-only:
+- validator: 222 file tracciati, 66 Python, 8 shell;
+- router regression: 102/102;
+- TAB coordination: 156/156.
+
+Il successivo aggiornamento che registra questa run è a sua volta documentale; non viene dichiarato verificato da #780. La run #779 resta la verifica della head codice/test precedente.

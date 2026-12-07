@@ -1,0 +1,41 @@
+# TAB — executor Goose nel profilo Termux principale
+
+**Stato: design e codice dormiente, non abilitato.** La PR #93 contiene il percorso one-shot per il profilo Android principale (UID applicativo 0), ma il gate di sicurezza resta aperto e il kill switch nel codice è chiuso.
+
+## Ruolo previsto
+
+Goose resta il braccio operativo di Termoose su Termux e l'esecutore materiale degli audit. Il profilo principale è il candidato operativo perché il bootstrap ufficiale Termux nel profilo Android secondario ID 10 non è risultato disponibile.
+
+Questa scelta di collocazione non costituisce un'autorizzazione a eseguire task remoti. Non è stato dimostrato un confine OS per Goose: nello stesso UID il processo può raggiungere file, configurazioni, credenziali, processi e rete accessibili all'utente Termux. Non descrivere questa modalità come sandboxed.
+
+## Gate e autorizzazioni
+
+L'esecuzione TAB → Goose resta disabilitata finché:
+
+1. `docs/TAB_GOOSE_SECURITY_GATE.md` non viene chiuso con evidenze e review;
+2. il supervisore non concede un'autorizzazione one-shot separata, distinta dalla LocalPolicy;
+3. l'eventuale accesso a servizi, rete, credenziali o dati non necessari non viene esplicitamente autorizzato.
+
+La LocalPolicy esterna resta un ulteriore vincolo: `allow_goose_execution` è false per default e l'eventuale policy futura deve fissare `expected_android_user_id: 0`. La policy non può sostituire né il gate né l'autorizzazione del supervisore.
+
+## Enforcement presente nel branch V1-AD
+
+- `GOOSE_EXECUTION_GATE_PASSED = False` è un kill switch statico.
+- CLI, API di esecuzione e preflight rifiutano prima di accedere al repository, leggere task, creare claim o avviare subprocess.
+- Una policy locale permissiva e i flag CLI non possono superare il kill switch.
+- Il percorso futuro richiederà anche due conferme one-shot: autorizzazione del supervisore e presa d'atto esplicita del rischio same-UID.
+- Il codice non legge né inietta il token router condiviso `KAI_ROUTER_KEY` / `auth.env`.
+- Pubblicazione, merge, deployment e modifiche runtime restano separati.
+
+## Limiti
+
+Workspace dedicata, prompt, branch Git, approval modes, timeout e limiti output non impediscono a Goose di accedere a risorse raggiungibili dallo stesso UID. Il process-group cleanup è best-effort, non un limite kernel. La configurazione Goose personale potrebbe contenere credenziali accessibili allo stesso UID: non è stata ispezionata né copiata.
+
+## Stato operativo
+
+- Codice executor: presente nella PR draft #93, ma hard-disabled.
+- Test: sintetici; non provano il comportamento live di Goose o Termux.
+- Gate: aperto.
+- Autorizzazione supervisore: non concessa.
+- Policy/estensioni Goose locali: non lette o modificate.
+- Deployment e invocazioni reali: non eseguiti.

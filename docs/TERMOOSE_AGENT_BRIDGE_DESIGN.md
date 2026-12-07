@@ -158,3 +158,14 @@ L'adapter richiede `allow_goose_execution: true` e `expected_android_user_id: 10
 L'adapter è in revisione; nessuna installazione Termux/Goose nel profilo 10, invocazione reale o prova cross-user è stata eseguita da questa PR. Prima dell'attivazione servono intervento autorizzato sul dispositivo, verifica UID/HOME, assenza di Shevery/ADB/rish e task sintetico.
 
 Dettagli: [TAB_GOOSE_SECONDARY_USER_EXECUTOR.md](TAB_GOOSE_SECONDARY_USER_EXECUTOR.md).
+
+
+---
+
+## Aggiornamento V1-AD — executor Goose early alpha (2 dicembre 2026)
+
+La precedente impostazione che mantiene Goose automatico bloccato fino alla dimostrazione di un confine OS esterno è superata per l'early alpha. TAB può invocare Goose direttamente nel profilo Termux principale, senza container, VM, PRoot, profilo Android secondario o runner remoto. Il processo mantiene i permessi del medesimo UID e **non è una sandbox**; il rischio residuo è accettato per questa fase e resta esplicito.
+
+La PR draft #93 collega il comando one-shot `execute` all'executor già presente. L'esecuzione richiede LocalPolicy esterna e opt-in esplicito (`allow_goose_execution: true`, `expected_android_user_id: 0`); la pubblicazione resta separata (`allow_publication: true` e `--publish`). Restano task non attendibili, workspace snapshot, timeout/limiti, controlli post-esecuzione, nessun retry automatico, nessun merge e nessun push a `main`.
+
+Questa decisione non autorizza deployment o modifica runtime Termux. Nessun task remoto o invocazione Goose reale è stata ancora eseguita da TAB.

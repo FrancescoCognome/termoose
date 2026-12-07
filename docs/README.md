@@ -17,13 +17,14 @@ Quando due documenti si sovrappongono, prevale la responsabilità indicata qui: 
 
 ## Architettura e sistemi
 
-- [Termoose Agent Bridge (TAB)](TERMOOSE_AGENT_BRIDGE_DESIGN.md) — design aggiornato: percorso Git-only non esecutivo; Goose automatico resta bloccato.
+- [Termoose Agent Bridge (TAB)](TERMOOSE_AGENT_BRIDGE_DESIGN.md) — orchestrazione Git-only supervisionata; adapter Goose in PR draft ma hard-disabled finché gate e autorizzazione separata restano aperti.
 - [TAB coordination protocol](../coordination/README.md) — stati, schema task, claim, report e policy del worker.
 - [TAB V1-B offline worker](../coordination/worker/README.md) — core offline, parser e state machine.
 - [TAB V1-C Git adapter](TAB_GIT_ADAPTER_V1-C.md) — fetch inbox e claim esclusivi; publisher legacy disabilitato, nessuna invocazione Goose.
 - [TAB V1-E policy e planning](../coordination/worker/ORCHESTRATOR_V1E.md) — prima tranche dell'orchestratore Git-only, con policy locale indipendente e scope non ampliabile dal task.
 - [TAB V1-Z orchestratore one-shot](TAB_ORCHESTRATOR_V1Z.md) — pipeline esplicita intake → prepare/claim → controlli statici → publication preflight; nessun runner, Goose, polling o push/PR.
-- [TAB Goose security gate](TAB_GOOSE_SECURITY_GATE.md) — isolamento OS, rischio shell e autorizzazioni richieste prima dell'esecuzione.
+- [TAB Goose security gate](TAB_GOOSE_SECURITY_GATE.md) — gate aperto, kill switch statico e autorizzazione one-shot separata.
+- [TAB Goose executor su Termux principale](TAB_GOOSE_PRIMARY_TERMUX_EXECUTOR.md) — design dormiente; adapter hard-disabled in attesa di gate e autorizzazione.
 - [Goose come esecutore locale su Termux](GOOSE_TERMUX_EXECUTOR_ARCHITECTURE.md) — decisione D-022, audit e accesso per capacità.
 - [TAB execution trust model](TAB_EXECUTION_TRUST_MODEL.md) — modalità Git-only, Goose manuale e Goose automatico, requisiti e roadmap dell'executor.
 - [TAB Goose executor su utente Android secondario](TAB_GOOSE_SECONDARY_USER_EXECUTOR.md) — percorso D-024, ora sospeso perché il bootstrap ufficiale Termux nel profilo 10 non è completabile.

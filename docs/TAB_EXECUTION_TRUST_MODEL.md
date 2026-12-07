@@ -182,3 +182,40 @@ Dettagli e limiti: [TAB_GOOSE_SECONDARY_USER_EXECUTOR.md](TAB_GOOSE_SECONDARY_US
 Il bootstrap del Termux ufficiale nell'utente Android secondario ID 10 non è completabile sul dispositivo; vedere [TAB_TERMUX_ANDROID_SECONDARY_USER_BOOTSTRAP_BLOCKER.md](TAB_TERMUX_ANDROID_SECONDARY_USER_BOOTSTRAP_BLOCKER.md). D-024 è sospesa: il profilo 10 non è un executor TAB disponibile e non va usato per installare o invocare Goose. Non tentare copie del prefisso, symlink o fork non verificati.
 
 D-022 resta invariata: Goose è il braccio operativo su Termux e l'esecutore materiale degli audit; i servizi già distribuiti non vengono ricollocati. La sospensione di D-024 non autorizza un executor alternativo né modifica il gate per l'invocazione automatica da task remoti. TAB resta Git-only/non esecutivo finché non viene verificato un percorso compatibile con D-022 e il supervisore non concede l'autorizzazione separata.
+
+
+---
+
+## Decisione V1-AD — Goose su Termux principale (2 dicembre 2026) [SUPERATO il 3 dicembre 2026]
+
+Le sezioni precedenti che richiedono un confine OS esterno come prerequisito assoluto sono superate per l'early alpha. Termoose non è ancora usato nel quotidiano e si accetta che Goose operi con i permessi del processo Termux principale, senza container, VM, PRoot, profilo Android secondario o runner remoto.
+
+Non si dichiara che questa modalità sia una sandbox: Goose può accedere a file, processi, configurazioni, credenziali e rete raggiungibili dallo stesso UID. Il prompt, cwd, branch Git e policy applicativa non impongono un confine OS. Il rischio residuo è documentato e potrà essere rivalutato se cambia la quantità o sensibilità dei dati e servizi disponibili al profilo principale.
+
+La nuova implementazione V1-AD nella PR #93:
+- abilita il percorso CLI one-shot soltanto tramite `allow_goose_execution: true` e `expected_android_user_id: 0` nella LocalPolicy locale;
+- tratta task e repository come input non attendibili;
+- mantiene workspace snapshot, timeout, limiti output/turni, process-group cleanup best-effort e controlli post-esecuzione;
+- legge il solo token router `KAI_ROUTER_KEY` da `~/.config/kai-router/auth.env` senza eseguire il file;
+- non avvia polling, scheduler o retry automatici;
+- mantiene la pubblicazione separata con grant `allow_publication: true` e flag `--publish`;
+- non esegue merge, auto-merge, push a `main` o deployment.
+
+La PR è draft e non integrata. Nessuna policy locale, configurazione Goose o runtime Termux è stata modificata; nessun task remoto o invocazione Goose reale è stato eseguito.
+
+
+---
+
+## Correzione V1-AD — 3 dicembre 2026
+
+La sezione del 2 dicembre intitolata "Decisione superseding — Goose su Termux principale" è superseduta nella parte in cui afferma che il rischio same-UID sarebbe già accettato o che l'utente avrebbe già autorizzato l'esecuzione automatica. La scelta del profilo principale come candidato operativo non equivale a una chiusura del gate né a un'autorizzazione one-shot.
+
+La richiesta operativa corrente mantiene distinti:
+- codice dell'adapter presente nella PR #93;
+- gate di sicurezza, ancora aperto;
+- kill switch statico `GOOSE_EXECUTION_GATE_PASSED = False`;
+- autorizzazione one-shot del supervisore, non concessa;
+- grant LocalPolicy, che resta necessario ma non sufficiente;
+- eventuale deployment Termux, che richiede un'autorizzazione separata.
+
+Il processo Goose sul profilo principale non è confinato a livello OS e può raggiungere le risorse dello stesso UID. Non viene dichiarato sandboxed. TAB non legge o inietta il token router condiviso. Nessun task remoto, subprocess Goose, accesso a credenziali o modifica runtime è stato eseguito.
