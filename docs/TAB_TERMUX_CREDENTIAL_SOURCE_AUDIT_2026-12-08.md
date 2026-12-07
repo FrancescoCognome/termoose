@@ -75,3 +75,32 @@ L'evidenza indica che entrambi gli script fanno riferimento al basename `auth.en
 
 **Passo diagnostico successivo:** eseguire un'ulteriore scansione statica che classifichi soltanto la presenza di sintassi di inclusione shell (sia `source` sia `.`), assegnazioni, export, espansioni indirette e riferimenti a `AUTH_FILE`; restituire esclusivamente categorie booleane e basename, senza righe, valori o contenuti. La sorgente effettiva resta non verificata e lo smoke PR #130 resta non invocato.
 
+
+
+## Follow-up boolean scan of shell inclusion syntax — 8 dicembre 2026
+
+L'utente ha riportato un controllo booleano aggiuntivo sui due launcher intermedi. Nessuna riga sorgente, valore o contenuto di configurazione è stato stampato.
+
+| Indicatore | `router-start.sh` | `goose-auto.sh` |
+|---|---:|---:|
+| File presente | sì | sì |
+| Comando `source` | no | no |
+| Inclusione tramite `.` | sì | sì |
+| Assegnazione di `AUTH_FILE` | sì | sì |
+| Espansione di `AUTH_FILE` | sì | sì |
+| Riferimento a `auth.env` | sì | sì |
+| Assegnazione diretta di `KAI_ROUTER_KEY` | no | no |
+| Espansione di `KAI_ROUTER_KEY` | sì | sì |
+| Export diretto della chiave | no | no |
+| `set -a` / allexport | no | no |
+| `eval` | no | no |
+| Command substitution | no | no |
+| Espansione indiretta | no | no |
+
+Questa evidenza conferma che entrambi gli script includono un file indicato da `AUTH_FILE` tramite la sintassi shell POSIX `.`, e successivamente espandono `KAI_ROUTER_KEY`. I launcher non assegnano direttamente la chiave e non la esportano direttamente secondo i pattern controllati. Il file incluso è identificato dal basename `auth.env`.
+
+**Interpretazione:** `auth.env` è ora il candidato immediato per la definizione o l'export della variabile, ma non è ancora confermato che contenga la credenziale upstream usata dal router. Non sono noti il percorso risolto, il formato del file, l'eventuale presenza di una definizione della chiave o la distinzione tra chiave locale e credenziale upstream. Il file non è stato aperto né il suo contenuto letto.
+
+**Prossimo controllo non divulgativo:** verificare soltanto se il file `auth.env` esiste al percorso risolto da `AUTH_FILE`, e restituire indicatori booleani per le forme di assegnazione/export della variabile `KAI_ROUTER_KEY` (incluse eventuali righe `export KEY=...` e `KEY=...`), senza stampare righe, valori, lunghezze, hash o altri contenuti. Verificare anche se lo stesso nome di variabile compare in più file di configurazione, limitandosi ai basename. Non leggere né mostrare segreti.
+
+Lo smoke PR #130 resta non invocato; l'autorizzazione one-shot non è consumata.
