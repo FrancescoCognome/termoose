@@ -127,3 +127,8 @@ Questa decisione descrive la collocazione operativa e l'accettazione del rischio
 Il 3 dicembre 2026 l'autorizzazione one-shot fornita dall'utente riguardava il solo task sintetico TAB-20261203-001 sul profilo principale, senza pubblicazione. Il tentativo si è fermato al preflight prima dell'avvio di Goose; lo stato riportato era claimed e goose_execution_status assente. Prima di ogni nuovo tentativo è richiesta ispezione read-only del claim. Quell'autorizzazione non si estende a task reali, invocazioni successive, polling esecutivo o pubblicazione.
 
 L'early alpha resta one-shot e supervisionata: niente daemon che esegua task, niente retry/takeover automatico, niente accesso a dati personali/ADB/rish/Shevery, niente merge o push a main. Riferimento: [TAB automation gaps](TAB_AUTOMATION_GAPS_AND_NEXT_STEPS_2026-12-07.md).
+
+
+### Aggiornamento D-025 — 7 dicembre 2026
+
+È autorizzata la modifica repository-side che apre il gate d'invocazione soltanto per metadata preflight e synthetic smoke fisso su loopback, con autorizzazioni CLI one-shot. Il gate di esecuzione task resta `GOOSE_EXECUTION_GATE_PASSED = False`; questa modifica non autorizza task remoti, invocazioni sul dispositivo, pubblicazione o deployment. Il rischio same-UID resta accettato soltanto nel perimetro del test sintetico controllato, senza dichiarare sandbox. Prima di eseguire la prova su Termux servirà una nuova autorizzazione one-shot riferita al comando specifico.

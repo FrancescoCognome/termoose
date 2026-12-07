@@ -15,6 +15,7 @@ from unittest.mock import Mock, patch
 from coordination.worker.execution import TaskExecutionError, execute_task_once
 from coordination.worker.goose_executor import (
     GOOSE_EXECUTION_GATE_PASSED,
+    GOOSE_INVOCATION_GATE_PASSED,
     GooseExecutionError,
     android_user_id,
     build_task_prompt,
@@ -43,7 +44,8 @@ class GooseExecutorTests(unittest.TestCase):
             allow_goose_execution=allow,
         )
 
-    def test_code_gate_is_closed_by_default(self):
+    def test_invocation_gate_is_open_but_task_execution_gate_is_closed_by_default(self):
+        self.assertIs(GOOSE_INVOCATION_GATE_PASSED, True)
         self.assertIs(GOOSE_EXECUTION_GATE_PASSED, False)
 
     def test_metadata_preflight_works_without_opening_execution_gate(self):
@@ -184,7 +186,7 @@ class GooseExecutorTests(unittest.TestCase):
 
     def test_preflight_fails_before_running_goose_when_gate_is_closed(self):
         with patch("coordination.worker.goose_executor.subprocess.run") as run:
-            with self.assertRaisesRegex(GooseExecutionError, "security gate is not passed"):
+            with self.assertRaisesRegex(GooseExecutionError, "task-execution gate is not passed"):
                 preflight_goose(
                     goose_bin="/does/not/exist/goose",
                     expected_android_user_id=0,
@@ -199,7 +201,7 @@ class GooseExecutorTests(unittest.TestCase):
             patch("coordination.worker.goose_executor.subprocess.run") as run,
             patch("coordination.worker.goose_executor.subprocess.Popen") as popen,
         ):
-            with self.assertRaisesRegex(GooseExecutionError, "security gate is not passed"):
+            with self.assertRaisesRegex(GooseExecutionError, "task-execution gate is not passed"):
                 execute_goose(
                     goose_bin="/does/not/exist/goose",
                     workspace="/unused",
@@ -217,7 +219,7 @@ class GooseExecutorTests(unittest.TestCase):
 
     def test_execute_task_once_fails_before_remote_access_when_gate_is_closed(self):
         transport = Mock()
-        with self.assertRaisesRegex(TaskExecutionError, "security gate is not passed"):
+        with self.assertRaisesRegex(TaskExecutionError, "task-execution gate is not passed"):
             execute_task_once(
                 transport,
                 policy=self._policy(),

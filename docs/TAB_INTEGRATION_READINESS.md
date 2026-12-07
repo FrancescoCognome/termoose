@@ -1760,3 +1760,10 @@ Per l'early alpha la destinazione è il Termux principale, con rischio same-UID 
 ### CI finale della PR #124 — 7 dicembre 2026
 
 La head `6c8bab2b2d50ed5a4b2ed70187e28b40e1ffb0a1` ha completato la workflow push [#1250](https://github.com/FrancescoCognome/termoose/actions/runs/47812314260) con esito success: repository validator 233 file tracciati (74 Python, 8 shell), router regression 110/110 e TAB worker 225/225. La workflow pull_request non ha prodotto una run separata su questa base; la validazione completa sulla head è stata eseguita dall'evento push. La PR resta draft e non merged.
+
+
+## Aggiornamento operativo — 7 dicembre 2026
+
+La PR dedicata sopra #124 abilita `GOOSE_INVOCATION_GATE_PASSED = True` soltanto per i due probe metadata esatti e il synthetic smoke fisso su loopback, con flag one-shot obbligatori. `GOOSE_EXECUTION_GATE_PASSED = False` resta chiuso: l'esecuzione di task remoti continua a essere rifiutata prima dell'accesso Git e del subprocess.
+
+L'apertura limitata non è una sandbox né una chiusura complessiva del gate. Nessun metadata probe, synthetic smoke, task remoto o deployment è stato eseguito; una nuova autorizzazione one-shot sarà richiesta prima della futura prova sul dispositivo.

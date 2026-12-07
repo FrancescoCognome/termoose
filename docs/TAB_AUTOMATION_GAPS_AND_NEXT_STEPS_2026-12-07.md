@@ -15,7 +15,7 @@ Il percorso più rapido è completare prima l'automazione Git-only già implemen
 - **Publisher separato:** orchestrator_cli publish TASK_ID crea un singolo snapshot commit e una sola PR draft verificata. Richiede allow_publication=true nella policy locale; il default è false. Non fa merge né push a main.
 - **Polling:** poll-once è read-only per default; la preparazione richiede la selezione esplicita di un solo task ID. poll-bounded è un loop foreground read-only, opt-in, massimo 10 cicli e budget massimo 600 secondi; non reclama, prepara o esegue task e non crea un servizio persistente.
 - **Recovery:** inspect-recovery TASK_ID legge lo stato locale e il claim remoto senza mutarli. Non effettua retry, cleanup o takeover.
-- **Executor Goose:** il percorso one-shot è presente come prototipo, ma GOOSE_INVOCATION_GATE_PASSED = False e GOOSE_EXECUTION_GATE_PASSED = False. CLI e policy non possono aprire questi interruttori.
+- **Executor Goose:** il gate d'invocazione è aperto soltanto per metadata preflight e synthetic smoke fisso, sempre con flag one-shot. GOOSE_EXECUTION_GATE_PASSED resta False: task remoti non eseguibili.
 
 ## Cosa manca per l'automazione effettiva
 
@@ -23,7 +23,7 @@ Il percorso più rapido è completare prima l'automazione Git-only già implemen
 2. **Recovery del precedente task sintetico:** TAB-20261203-001 risulta ancora claimed, con goose_execution_status assente. Il tentativo autorizzato il 3 dicembre si è fermato al preflight prima dell'avvio di Goose. Prima di un nuovo tentativo va eseguita soltanto l'ispezione read-only del claim; non creare un claim duplicato e non tentare takeover.
 3. **Preflight dispositivo:** diagnosticare il blocco del preflight Goose nel Termux principale senza leggere o copiare configurazioni personali o segreti. La precedente autorizzazione era limitata al task sintetico e non è un'autorizzazione permanente.
 4. **Prova sintetica aggiornata:** dopo il preflight e una nuova autorizzazione one-shot, verificare la richiesta loopback sintetica. La prova non deve leggere l'inbox di task reali né usare provider/credenziali personali.
-5. **Apertura separata dei gate:** soltanto dopo esito osservato e review si potrà valutare una modifica revisionata dei gate d'invocazione/esecuzione. La policy locale deve restare indipendente e limitata al profilo Android principale (expected_android_user_id: 0).
+5. **Gate di esecuzione task:** resta da completare una review separata e raccogliere le evidenze richieste prima di valutare l'apertura del gate. La modifica corrente apre soltanto l'invocazione per metadata/synthetic smoke; la policy locale resta indipendente e limitata al profilo Android principale (expected_android_user_id: 0).
 6. **Primo task reale:** richiederà autorizzazione esplicita per quel task, scope minimo, policy locale, controlli post-esecuzione e pubblicazione disabilitata. Il polling bounded attuale non esegue task: non va trasformato implicitamente in un daemon esecutivo.
 
 ## Decisione sull'executor
@@ -52,3 +52,10 @@ La head `6c8bab2b2d50ed5a4b2ed70187e28b40e1ffb0a1` ha completato la workflow pus
 
 
 **Stato del claim:** prima di riprovare TAB-20261203-001 eseguire inspect-recovery in sola lettura; non reclamare di nuovo e non fare takeover automatico.
+
+
+## Aggiornamento — gate sintetico predisposto (7 dicembre 2026)
+
+La modifica dedicata sopra la PR #124 abilita esclusivamente metadata preflight e synthetic smoke fisso su loopback. Il gate di esecuzione task resta chiuso; nessun task remoto viene letto o eseguito. I flag one-shot restano obbligatori e non sostituiscono una nuova autorizzazione esplicita del supervisore per l'invocazione sul dispositivo.
+
+Nessun comando Goose è stato eseguito e nessuna modifica runtime Termux/Android è stata effettuata. La PR deve superare review e CI prima di pianificare la prova sintetica.
