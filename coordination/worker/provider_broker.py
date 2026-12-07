@@ -59,7 +59,24 @@ class _BrokerHTTPServer(ThreadingHTTPServer):
 
     def __init__(self, address: tuple[str, int], broker: "ProviderSessionBroker") -> None:
         self.broker = broker
+        self._request_slots = threading.BoundedSemaphore(4)
         super().__init__(address, _BrokerRequestHandler)
+
+    def process_request(self, request: Any, client_address: Any) -> None:
+        if not self._request_slots.acquire(blocking=False):
+            self.shutdown_request(request)
+            return
+        try:
+            super().process_request(request, client_address)
+        except Exception:
+            self._request_slots.release()
+            raise
+
+    def process_request_thread(self, request: Any, client_address: Any) -> None:
+        try:
+            super().process_request_thread(request, client_address)
+        finally:
+            self._request_slots.release()
 
 
 class _BrokerRequestHandler(BaseHTTPRequestHandler):
@@ -90,6 +107,10 @@ class _BrokerRequestHandler(BaseHTTPRequestHandler):
 
     def _error(self, status: int, code: str) -> None:
         self._respond(status, json.dumps({"error": code}, separators=(",", ":")).encode("utf-8"))
+
+    def handle_expect_100(self) -> bool:
+        self._error(417, "expect_continue_not_supported")
+        return False
 
     def _authorized(self) -> bool:
         values = self.headers.get_all("Authorization", [])
