@@ -1508,3 +1508,47 @@ Tutte e quattro le PR risultano ancora open, draft e non merged. #43 è il blocc
 - PR #106 è draft e stacked su #105. Il primo commit di codice `819b01439beecbd86787e015a8739ff9b1b19910` ha superato push #937 e pull_request #938 (TAB 191/191). Il commit successivo `6c1299ec9daf0d5d65796acec53cc5a9b34a8071` aggiunge un test d'integrazione con bare remote reale, verificando che `ls-remote` legga il claim senza creare/modificare `FETCH_HEAD`; push run #941 e pull_request run #942: entrambe success sulla stessa SHA, TAB 192/192.
 - La PR #106 aggiunge soltanto un'operazione read-only di ispezione; non implementa un'azione di recovery. Ogni stato non coerente richiede revisione umana e nessun claim viene preso in carico automaticamente.
 - Questi risultati sono CI repository-side. Non sono test locali o Termux e non dimostrano l'isolamento OS del processo Goose. `GOOSE_EXECUTION_GATE_PASSED = False` resta invariato; nessuna invocazione Goose, nessun task remoto e nessun deployment.
+
+
+## Profilo Goose isolato: stato della tranche 5 dicembre 2026
+
+La nuova branch `feat/tab-goose-isolated-profile-20261205`, stacked su PR #106, prepara il profilo temporaneo richiesto dal gate:
+
+- `GOOSE_PATH_ROOT` usa una directory temporanea privata; HOME, XDG e TMPDIR sono separati dalla home personale.
+- Il profilo genera una configurazione Goose effimera che disabilita Developer, Extension Manager, Summon, Top Of Mind e tutte le altre platform extensions note per v1.60.2.
+- L'ambiente del processo è allowlist e non eredita variabili provider/secret né `GOOSE_ADDITIONAL_CONFIG_FILES`.
+- Se `/etc/goose/config.yaml` esiste o non è possibile verificarne l'assenza, il preflight fallisce chiuso.
+- Sono aggiunti test sintetici per isolamento del profilo, disabilitazione delle estensioni, mancata eredità di variabili arbitrarie e cleanup.
+
+**Non è ancora un test end-to-end:** il profilo non contiene provider/model config e non abilita Developer. Il prossimo blocco è predisporre un provider sintetico esplicito, preferibilmente un mock locale, senza copiare la configurazione o i segreti personali. Il test di compatibilità runtime resta non autorizzato da questa modifica.
+
+Stato invariato: `GOOSE_EXECUTION_GATE_PASSED = False`; nessuna invocazione Goose, nessun task remoto, nessun deployment o modifica al dispositivo. La CI va verificata sulla head esatta della nuova PR.
+
+
+### CI PR #111 — profilo Goose temporaneo e binario hash-pinned (5 dicembre 2026)
+
+- PR #111, head testata `7908d3cde9a80902ced015e44679304b9a156d10`, pull_request run [#987](https://github.com/FrancescoCognome/termoose/actions/runs/47457955839): **success**. Push run #986: success.
+- `scripts/validate_repo.py`: success; router baseline: **102 test superati**; TAB worker suite: **197 test superati**, nessuno skip.
+- I test aggiunti coprono il profilo temporaneo, l'esclusione della configurazione di sistema, il rifiuto di versioni Goose non verificate e l'allowlist del binario in staging con SHA-256 corretto/errato.
+- PR #111 resta aperta, draft e non mergeata, stacked su PR #106. Il risultato è CI repository-side, non un test del binario su Termux.
+- `GOOSE_EXECUTION_GATE_PASSED = False` resta invariato. Goose non è stato invocato; nessun task remoto o modifica runtime/device.
+
+
+### Preflight senza installare il binario — 5 dicembre 2026
+
+Il percorso del candidato ufficiale v1.60.2 in staging è stato aggiunto all'allowlist dell'adapter: `$HOME/goose-official-staging-v1.60.2-retry/payload/goose`. Il preflight ne ricontrolla SHA-256 (`2b55d8166292bdb5ffa2f389f9e6e2fc4d9fde903892ade060088906aad71761`), proprietà, permessi e percorso esatto. Non è necessario installare o sostituire `$PREFIX/bin/goose`, evitando il conflitto con il pacchetto Termux Pressly Goose.
+
+La modifica è solo repository-side: il file di staging non è stato letto né eseguito in questa sessione, e non sono state effettuate modifiche al dispositivo. Il prossimo passaggio operativo, dopo CI, sarà un preflight esplicitamente autorizzato (`--version` e `run --help`) sul binario hash-pinned; questo non equivale ancora a un test di inferenza o a un task TAB. Il gate resta chiuso.
+
+## Aggiornamento — metadata-only Goose preflight (5 dicembre 2026)
+
+PR #111 separa i due controlli informativi della CLI dal gate di esecuzione TAB.
+
+- Nuovo entrypoint locale: `python -m coordination.worker.goose_metadata_preflight --goose-bin <percorso-assoluto>`.
+- L'entrypoint non richiede `--repo` o `--policy`, non costruisce un Git transport e non legge task remoti.
+- L'unico binario ammesso è quello ufficiale v1.60.2 già in staging, con path esatto e SHA-256 verificato dall'adapter.
+- L'unica argv allowlist è `("--version",)` e `("run", "--help")`; il secondo probe parte soltanto dopo la verifica della versione.
+- Il profilo temporaneo continua a non ereditare configurazione o credenziali personali.
+- Test sintetici verificano l'allowlist, il rifiuto di argv arbitrarie e la permanenza del kill switch.
+
+**Non ancora eseguito:** nessun probe Goose è stato eseguito in CI o dall'assistente. La CI repository-side sulla head `f09da5b91fc49edc06819bbc33401e9b812cab8b` è completata con successo: pull_request run #1002 e push run #1001. Il prossimo controllo resta il probe locale dell'utente in Termux, limitato ai due comandi informativi autorizzati. L'esecuzione di task, il gate TAB, il deployment e le modifiche al dispositivo restano non autorizzati e bloccati.

@@ -418,3 +418,39 @@ L'utente ha confrontato in sola lettura lo SHA-256 di `$PREFIX/bin/goose` con qu
 Questo dimostra l'identità rispetto all'archivio locale, ma non autentica la release: non è stata verificata una firma digitale né confrontato l'hash con un digest pubblicato da una fonte indipendente. La cronologia collega l'archivio alla build community non ufficiale di shawn111.
 
 La provenienza del binario è ora confermata rispetto all'archivio conservato; restano i limiti di manutenzione e ufficialità già documentati e la sovrapposizione del path con il pacchetto Pressly. Il confronto non ha invocato Goose né modificato il dispositivo.
+
+
+## Addendum — profilo temporaneo Goose per TAB (5 dicembre 2026)
+
+La branch `feat/tab-goose-isolated-profile-20261205` aggiunge al preflight e al percorso executor un profilo temporaneo distinto dalla configurazione personale:
+
+- `GOOSE_PATH_ROOT` punta a una directory temporanea privata creata sotto la HOME Termux validata. Goose v1.60.2 usa questa variabile per spostare config, data, state, plugin e agent directories sotto la root temporanea; il comportamento è verificato in [paths.rs upstream](https://github.com/aaif-goose/goose/blob/v1.60.2/crates/goose/src/config/paths.rs).
+- `HOME`, XDG config/data/cache/state/runtime e `TMPDIR` sono impostati a percorsi temporanei. L'ambiente è allowlist e non eredita variabili provider, credenziali o `GOOSE_ADDITIONAL_CONFIG_FILES`.
+- Il profilo genera un file Goose temporaneo con tutte le platform extensions note esplicitamente disabilitate, incluse Developer, Extension Manager, Summon e Top Of Mind. La configurazione è limitata al profilo temporaneo e viene rimossa a fine processo.
+- `GOOSE_DISABLE_KEYRING=true`, `GOOSE_TELEMETRY_ENABLED=false` e `GOOSE_MODE=approve` sono impostati nell'ambiente del processo.
+- La configurazione di sistema `/etc/goose/config.yaml` non viene letta: se presente, il preflight rifiuta il profilo perché Goose la unirebbe comunque al file utente. Anche l'impossibilità di verificarne l'assenza produce un rifiuto.
+
+Questo è un **profilo di preflight/smoke test senza estensioni**, non il profilo operativo TAB definitivo: non importa provider o credenziali personali e Developer è disabilitata, quindi non può modificare la workspace. Per una prova end-to-end occorre predisporre un provider sintetico esplicito, preferibilmente mock su loopback, e verificare separatamente il contratto di configurazione. Il profilo non costituisce una sandbox OS: Goose resta nello stesso Android UID e il controllo non isola filesystem, processi o rete a livello kernel.
+
+Il gate di esecuzione resta chiuso e `GOOSE_EXECUTION_GATE_PASSED = False`; nessuna invocazione Goose, modifica runtime o deployment è stata effettuata.
+
+
+### Binario v1.60.2 in staging senza sostituzione del pacchetto Termux — 5 dicembre 2026
+
+L'adapter consente ora di puntare direttamente al candidato verificato in `$HOME/goose-official-staging-v1.60.2-retry/payload/goose`, senza copiarlo in `$PREFIX/bin`. L'eccezione è limitata a quel percorso esatto e richiede directory reali/user-owned/non scrivibili da gruppo o altri, file eseguibile regolare e SHA-256 `2b55d8166292bdb5ffa2f389f9e6e2fc4d9fde903892ade060088906aad71761`; il controllo del digest è streaming e rifiuta file oltre 200 MiB.
+
+La scelta evita la collisione documentata tra il path `$PREFIX/bin/goose` e il pacchetto Termux Pressly Goose. Il controllo non installa, non sostituisce e non esegue il binario. Il preflight accetta solo la CLI v1.60.2 perché il contratto `GOOSE_PATH_ROOT` e la configurazione delle estensioni sono stati verificati su quel tag. Il gate resta chiuso.
+
+## Addendum — preflight metadata-only distinto dall'esecuzione (5 dicembre 2026)
+
+L'adapter espone ora un entrypoint separato per i soli metadati della CLI:
+
+```bash
+python -m coordination.worker.goose_metadata_preflight --goose-bin "$HOME/goose-official-staging-v1.60.2-retry/payload/goose"
+```
+
+L'entrypoint consente esclusivamente `--version` e, solo se la versione è esattamente v1.60.2, `run --help`. L'eseguibile deve essere quello staged e hash-pinned; vengono mantenuti il profilo temporaneo, l'ambiente allowlist e i controlli sul config di sistema. Non vengono caricati provider, task o prompt e non viene creato un trasporto Git.
+
+Il metodo interno `_probe` rifiuta ogni argv diversa dalle due tuple esatte prima di invocare `subprocess.Popen`. Il percorso di esecuzione resta separato: `preflight_goose()` ed `execute_goose()` richiedono ancora `require_goose_execution_gate()`; `GOOSE_EXECUTION_GATE_PASSED` resta `False`.
+
+Questo preflight verifica soltanto che la CLI pinned risponda ai due comandi informativi. Non dimostra isolamento OS, compatibilità completa, capacità di eseguire task o sicurezza del runtime. Nessun comando Goose è stato eseguito durante sviluppo o CI.

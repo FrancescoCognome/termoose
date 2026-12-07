@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from contextlib import nullcontext
 import os
 import subprocess
 import sys
@@ -19,7 +20,13 @@ from coordination.worker.goose_executor import (
     build_task_prompt,
     execute_goose,
     preflight_goose,
+    preflight_goose_metadata,
     _probe,
+    _isolated_goose_profile,
+    _DISABLED_PLATFORM_EXTENSIONS,
+    OFFICIAL_GOOSE_V1602_BINARY_SHA256,
+    OFFICIAL_GOOSE_V1602_STAGING_RELATIVE,
+    _validate_home_and_binary,
 )
 from coordination.worker.policy import LocalPolicy
 
@@ -37,6 +44,118 @@ class GooseExecutorTests(unittest.TestCase):
 
     def test_code_gate_is_closed_by_default(self):
         self.assertIs(GOOSE_EXECUTION_GATE_PASSED, False)
+
+    def test_metadata_preflight_works_without_opening_execution_gate(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            home = Path(temporary) / "home"
+            prefix = Path(temporary) / "prefix"
+            profile = home / "temporary-profile"
+            staged = home / OFFICIAL_GOOSE_V1602_STAGING_RELATIVE / "goose"
+            home.mkdir()
+            staged.parent.mkdir(parents=True)
+            with (
+                patch("coordination.worker.goose_executor.android_user_id", return_value=0),
+                patch("coordination.worker.goose_executor._validate_home_and_binary",
+                      return_value=(home, prefix, staged)),
+                patch("coordination.worker.goose_executor._isolated_goose_profile",
+                      return_value=nullcontext((profile, {}))),
+                patch("coordination.worker.goose_executor._probe",
+                      side_effect=["1.60.2", "run -i --no-session --max-turns"]) as probe,
+            ):
+                version, help_output = preflight_goose_metadata(
+                    goose_bin=staged, expected_android_user_id=0, uid=10123
+                )
+            self.assertIs(GOOSE_EXECUTION_GATE_PASSED, False)
+            self.assertEqual(version, "1.60.2")
+            self.assertIn("--no-session", help_output)
+            self.assertEqual(
+                [call.args[1] for call in probe.call_args_list],
+                [("--version",), ("run", "--help")],
+            )
+
+    def test_metadata_preflight_accepts_goose_prefixed_version_output(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            home = Path(temporary) / "home"
+            prefix = Path(temporary) / "prefix"
+            profile = home / "temporary-profile"
+            staged = home / OFFICIAL_GOOSE_V1602_STAGING_RELATIVE / "goose"
+            home.mkdir()
+            staged.parent.mkdir(parents=True)
+            with (
+                patch("coordination.worker.goose_executor.android_user_id", return_value=0),
+                patch("coordination.worker.goose_executor._validate_home_and_binary",
+                      return_value=(home, prefix, staged)),
+                patch("coordination.worker.goose_executor._isolated_goose_profile",
+                      return_value=nullcontext((profile, {}))),
+                patch("coordination.worker.goose_executor._probe",
+                      side_effect=["goose 1.60.2", "run -i --no-session --max-turns"]),
+            ):
+                version, _ = preflight_goose_metadata(
+                    goose_bin=staged, expected_android_user_id=0, uid=10123
+                )
+            self.assertEqual(version, "goose 1.60.2")
+
+    def test_metadata_preflight_rejects_other_or_prefix_similar_versions(self):
+        for reported in ("1.60.20", "goose 1.60.20", "1.60.1", "goose 1.61.0"):
+            with self.subTest(reported=reported), tempfile.TemporaryDirectory() as temporary:
+                home = Path(temporary) / "home"
+                prefix = Path(temporary) / "prefix"
+                profile = home / "temporary-profile"
+                staged = home / OFFICIAL_GOOSE_V1602_STAGING_RELATIVE / "goose"
+                home.mkdir()
+                staged.parent.mkdir(parents=True)
+                with (
+                    patch("coordination.worker.goose_executor.android_user_id", return_value=0),
+                    patch("coordination.worker.goose_executor._validate_home_and_binary",
+                          return_value=(home, prefix, staged)),
+                    patch("coordination.worker.goose_executor._isolated_goose_profile",
+                          return_value=nullcontext((profile, {}))),
+                    patch("coordination.worker.goose_executor._probe", return_value=reported) as probe,
+                ):
+                    with self.assertRaisesRegex(GooseExecutionError, "reported version line"):
+                        preflight_goose_metadata(
+                            goose_bin=staged, expected_android_user_id=0, uid=10123
+                        )
+                probe.assert_called_once()
+
+    def test_metadata_preflight_rejects_non_staged_binary_before_probing(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            home = Path(temporary) / "home"
+            prefix = Path(temporary) / "prefix"
+            home.mkdir()
+            prefix.mkdir()
+            ordinary_binary = prefix / "bin" / "goose"
+            with (
+                patch("coordination.worker.goose_executor.android_user_id", return_value=0),
+                patch("coordination.worker.goose_executor._validate_home_and_binary",
+                      return_value=(home, prefix, ordinary_binary)),
+                patch("coordination.worker.goose_executor._probe") as probe,
+            ):
+                with self.assertRaisesRegex(GooseExecutionError, "only the hash-pinned staged"):
+                    preflight_goose_metadata(
+                        goose_bin=ordinary_binary, expected_android_user_id=0, uid=10123
+                    )
+            probe.assert_not_called()
+
+    def test_probe_rejects_every_argv_except_the_two_metadata_commands(self):
+        rejected = (
+            ("run",),
+            ("run", "--instructions", "untrusted task"),
+            ("info",),
+            ("mcp", "list"),
+            ("recipe", "run", "untrusted"),
+            ("--version", "--help"),
+        )
+        for argv in rejected:
+            with self.subTest(argv=argv), patch(
+                "coordination.worker.goose_executor.subprocess.Popen"
+            ) as popen:
+                with self.assertRaisesRegex(GooseExecutionError, "not allowlisted"):
+                    _probe(
+                        Path("/unused/goose"), argv,
+                        environment={}, cwd=Path("/tmp"),
+                    )
+                popen.assert_not_called()
 
     def test_android_user_id_mapping(self):
         self.assertEqual(android_user_id(10123), 0)
@@ -289,7 +408,7 @@ class GooseExecutorTests(unittest.TestCase):
                 patch("coordination.worker.goose_executor.GOOSE_EXECUTION_GATE_PASSED", True),
                 patch.dict(os.environ, {"HOME": str(home), "PREFIX": str(Path(temporary) / "prefix")}),
                 patch("coordination.worker.goose_executor._probe",
-                      side_effect=["goose 1.6.0", "run -i --no-session --max-turns"]),
+                      side_effect=["goose 1.60.2", "run -i --no-session --max-turns"]),
             ):
                 result = preflight_goose(
                     goose_bin=binary,
@@ -298,7 +417,56 @@ class GooseExecutorTests(unittest.TestCase):
                     supervisor_authorized=True,
                     acknowledge_unconfined_risk=True,
                 )
-            self.assertEqual(result[3], "goose 1.6.0")
+            self.assertEqual(result[3], "goose 1.60.2")
+
+    def test_primary_profile_preflight_accepts_plain_official_version_output(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            home = Path(temporary) / "home"
+            binary = Path(temporary) / "prefix" / "bin" / "goose"
+            home.mkdir(mode=0o700)
+            binary.parent.mkdir(parents=True)
+            binary.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+            binary.chmod(0o700)
+            with (
+                patch("coordination.worker.goose_executor.GOOSE_EXECUTION_GATE_PASSED", True),
+                patch.dict(os.environ, {"HOME": str(home), "PREFIX": str(Path(temporary) / "prefix")}),
+                patch("coordination.worker.goose_executor._probe",
+                      side_effect=["1.60.2", "run -i --no-session --max-turns"]),
+            ):
+                result = preflight_goose(
+                    goose_bin=binary,
+                    expected_android_user_id=0,
+                    uid=10123,
+                    supervisor_authorized=True,
+                    acknowledge_unconfined_risk=True,
+                )
+            self.assertEqual(result[3], "1.60.2")
+
+    def test_preflight_rejects_unverified_goose_version_before_help_probe(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            home = root / "home"
+            prefix = root / "prefix"
+            binary = prefix / "bin" / "goose"
+            home.mkdir(mode=0o700)
+            binary.parent.mkdir(parents=True)
+            binary.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+            binary.chmod(0o700)
+            with (
+                patch("coordination.worker.goose_executor.GOOSE_EXECUTION_GATE_PASSED", True),
+                patch.dict(os.environ, {"HOME": str(home), "PREFIX": str(prefix)}),
+                patch("coordination.worker.goose_executor.android_user_id", return_value=0),
+                patch("coordination.worker.goose_executor._probe", return_value="goose 1.6.0") as probe,
+            ):
+                with self.assertRaisesRegex(GooseExecutionError, "verified only for the official Goose v1.60.2"):
+                    preflight_goose(
+                        goose_bin=binary,
+                        expected_android_user_id=0,
+                        uid=10123,
+                        supervisor_authorized=True,
+                        acknowledge_unconfined_risk=True,
+                    )
+            probe.assert_called_once()
 
     def test_preflight_rejects_binary_outside_configured_termux_prefix(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -317,7 +485,7 @@ class GooseExecutorTests(unittest.TestCase):
                 patch("coordination.worker.goose_executor.android_user_id", return_value=0),
                 patch("coordination.worker.goose_executor._probe") as probe,
             ):
-                with self.assertRaisesRegex(GooseExecutionError, "configured Termux PREFIX/bin"):
+                with self.assertRaisesRegex(GooseExecutionError, "PREFIX/bin or the hash-pinned v1.60.2 staging directory"):
                     preflight_goose(
                         goose_bin=rogue_binary,
                         expected_android_user_id=0,
@@ -326,6 +494,50 @@ class GooseExecutorTests(unittest.TestCase):
                         acknowledge_unconfined_risk=True,
                     )
             probe.assert_not_called()
+
+    def test_staged_official_goose_binary_requires_exact_path_and_sha256(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            home = root / "home"
+            prefix = root / "prefix"
+            home.mkdir(mode=0o700)
+            (prefix / "bin").mkdir(parents=True, mode=0o700)
+            staged_root = home / OFFICIAL_GOOSE_V1602_STAGING_RELATIVE
+            staged_root.mkdir(parents=True, mode=0o700)
+            binary = staged_root / "goose"
+            binary.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+            binary.chmod(0o700)
+            with (
+                patch.dict(os.environ, {"HOME": str(home), "PREFIX": str(prefix)}),
+                patch(
+                    "coordination.worker.goose_executor._sha256_file",
+                    return_value=OFFICIAL_GOOSE_V1602_BINARY_SHA256,
+                ) as digest,
+            ):
+                resolved_home, resolved_prefix, resolved_binary = _validate_home_and_binary(binary)
+            self.assertEqual(resolved_home, home)
+            self.assertEqual(resolved_prefix, prefix)
+            self.assertEqual(resolved_binary, binary)
+            digest.assert_called_once_with(binary)
+
+    def test_staged_official_goose_binary_rejects_hash_mismatch(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            home = root / "home"
+            prefix = root / "prefix"
+            home.mkdir(mode=0o700)
+            (prefix / "bin").mkdir(parents=True, mode=0o700)
+            staged_root = home / OFFICIAL_GOOSE_V1602_STAGING_RELATIVE
+            staged_root.mkdir(parents=True, mode=0o700)
+            binary = staged_root / "goose"
+            binary.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+            binary.chmod(0o700)
+            with (
+                patch.dict(os.environ, {"HOME": str(home), "PREFIX": str(prefix)}),
+                patch("coordination.worker.goose_executor._sha256_file", return_value="0" * 64),
+            ):
+                with self.assertRaisesRegex(GooseExecutionError, "SHA-256 does not match official v1.60.2"):
+                    _validate_home_and_binary(binary)
 
     def test_preflight_rejects_group_writable_termux_bin_directory(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -509,17 +721,28 @@ class GooseExecutorTests(unittest.TestCase):
             binary.parent.mkdir(parents=True)
             binary.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
             binary.chmod(0o700)
+            captured = {}
+
+            def fail_spawn(*args, **kwargs):
+                environment = kwargs["env"]
+                captured["environment"] = dict(environment)
+                captured["config"] = (
+                    Path(environment["GOOSE_PATH_ROOT"]) / "config" / "config.yaml"
+                ).read_text(encoding="utf-8")
+                raise OSError("synthetic spawn failure")
+
             with (
                 patch("coordination.worker.goose_executor.GOOSE_EXECUTION_GATE_PASSED", True),
                 patch.dict(os.environ, {
                     "HOME": str(home),
                     "TMPDIR": str(root / "untrusted-tmp"),
                     "TAB_TEST_INJECTED_SECRET": "must-not-be-inherited",
+                    "GOOSE_ADDITIONAL_CONFIG_FILES": str(root / "untrusted.yaml"),
                 }),
                 patch("coordination.worker.goose_executor.preflight_goose",
-                      return_value=(home, prefix, binary, "goose 1.6.0", "--no-session --max-turns")),
+                      return_value=(home, prefix, binary, "goose 1.60.2", "--no-session --max-turns")),
                 patch("coordination.worker.goose_executor.subprocess.Popen",
-                      side_effect=OSError("synthetic spawn failure")) as popen,
+                      side_effect=fail_spawn) as popen,
             ):
                 with self.assertRaisesRegex(GooseExecutionError, "could not be started"):
                     execute_goose(
@@ -533,11 +756,69 @@ class GooseExecutorTests(unittest.TestCase):
             self.assertFalse(kwargs["shell"])
             self.assertTrue(kwargs["close_fds"])
             self.assertTrue(kwargs["start_new_session"])
-            environment = kwargs["env"]
-            self.assertEqual(environment["HOME"], str(home))
+            environment = captured["environment"]
+            self.assertNotEqual(environment["HOME"], str(home))
             self.assertEqual(environment["PATH"], f"{prefix / 'bin'}:/system/bin")
+            self.assertTrue(Path(environment["HOME"]).is_relative_to(Path(environment["GOOSE_PATH_ROOT"])))
+            self.assertTrue(Path(environment["TMPDIR"]).is_relative_to(Path(environment["GOOSE_PATH_ROOT"])))
             self.assertNotIn("TAB_TEST_INJECTED_SECRET", environment)
-            self.assertNotIn("TMPDIR", environment)
+            self.assertNotIn("GOOSE_ADDITIONAL_CONFIG_FILES", environment)
+            for name in _DISABLED_PLATFORM_EXTENSIONS:
+                self.assertIn(f"  {name}:\n    enabled: false", captured["config"])
+
+    def test_isolated_goose_profile_uses_private_path_root_and_disables_extensions(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            home = root / "home"
+            prefix = root / "prefix"
+            home.mkdir(mode=0o700)
+            prefix.mkdir(mode=0o700)
+            captured_root = None
+            with patch.dict(os.environ, {
+                "HOME": str(home),
+                "TAB_TEST_INJECTED_SECRET": "must-not-be-inherited",
+                "GOOSE_ADDITIONAL_CONFIG_FILES": str(root / "untrusted.yaml"),
+                "OPENAI_API_KEY": "must-not-be-inherited",
+            }):
+                with _isolated_goose_profile(home, prefix) as (profile, environment):
+                    captured_root = profile
+                    self.assertTrue(profile.is_relative_to(home))
+                    self.assertEqual(environment["GOOSE_PATH_ROOT"], str(profile))
+                    self.assertNotEqual(environment["HOME"], str(home))
+                    self.assertTrue(Path(environment["HOME"]).is_relative_to(profile))
+                    self.assertTrue(Path(environment["TMPDIR"]).is_relative_to(profile))
+                    self.assertTrue(Path(environment["XDG_CONFIG_HOME"]).is_relative_to(profile))
+                    self.assertEqual(environment["GOOSE_DISABLE_KEYRING"], "true")
+                    self.assertEqual(environment["GOOSE_TELEMETRY_ENABLED"], "false")
+                    self.assertEqual(environment["GOOSE_MODE"], "approve")
+                    self.assertNotIn("TAB_TEST_INJECTED_SECRET", environment)
+                    self.assertNotIn("OPENAI_API_KEY", environment)
+                    self.assertNotIn("GOOSE_ADDITIONAL_CONFIG_FILES", environment)
+                    config = (profile / "config" / "config.yaml").read_text(encoding="utf-8")
+                    for name in _DISABLED_PLATFORM_EXTENSIONS:
+                        self.assertIn(
+                            f"  {name}:\n    enabled: false\n    type: platform\n    name: {name}",
+                            config,
+                        )
+            self.assertIsNotNone(captured_root)
+            self.assertFalse(captured_root.exists(), "temporary Goose profile was not cleaned up")
+
+    def test_isolated_goose_profile_refuses_system_wide_config(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            home = root / "home"
+            home.mkdir(mode=0o700)
+            prefix = root / "prefix"
+            prefix.mkdir(mode=0o700)
+            system_config = root / "system-config.yaml"
+            system_config.write_text("extensions: {}\n", encoding="utf-8")
+            with patch(
+                "coordination.worker.goose_executor._system_goose_config_path",
+                return_value=system_config,
+            ):
+                with self.assertRaisesRegex(GooseExecutionError, "system-wide Goose config exists"):
+                    with _isolated_goose_profile(home, prefix):
+                        self.fail("profile should not be created when system config exists")
 
     def test_probe_stops_when_combined_output_exceeds_64_kib(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -548,9 +829,12 @@ class GooseExecutorTests(unittest.TestCase):
                 encoding="utf-8",
             )
             binary.chmod(0o700)
-            with patch.dict(os.environ, {"HOME": str(root)}):
+            with _isolated_goose_profile(root, root) as (profile, environment):
                 with self.assertRaisesRegex(GooseExecutionError, "output exceeds 64 KiB"):
-                    _probe(binary, ("--version",), timeout=10)
+                    _probe(
+                        binary, ("--version",), environment=environment,
+                        cwd=profile / "home", timeout=10,
+                    )
 
     def test_probe_kills_descendant_when_parent_exits_before_pipe_closes(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -568,9 +852,12 @@ class GooseExecutorTests(unittest.TestCase):
                 encoding="utf-8",
             )
             binary.chmod(0o700)
-            with patch.dict(os.environ, {"HOME": str(root)}):
+            with _isolated_goose_profile(root, root) as (profile, environment):
                 with self.assertRaisesRegex(GooseExecutionError, "preflight timed out"):
-                    _probe(binary, ("--version",), timeout=0.2)
+                    _probe(
+                        binary, ("--version",), environment=environment,
+                        cwd=profile / "home", timeout=0.2,
+                    )
             time.sleep(0.8)
             self.assertFalse(marker.exists(), "descendant outlived the timed-out preflight")
 

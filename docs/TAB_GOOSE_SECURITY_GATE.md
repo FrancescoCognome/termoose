@@ -233,3 +233,43 @@ La review ha rilevato che i controlli anti-symlink verificavano tipo e proprieta
 
 Questa modifica riduce il rischio di sostituzione tramite directory condivise, ma non elimina ogni race TOCTOU e non crea un confine contro processi con lo stesso UID. Il kill switch resta chiuso; nessun Goose installato viene invocato.
 
+
+
+## Profilo Goose temporaneo per preflight e smoke test — 5 dicembre 2026
+
+La tranche `feat/tab-goose-isolated-profile-20261205` introduce un profilo usa-e-getta per i probe CLI e per l'eventuale smoke test sintetico:
+
+- Crea una directory temporanea privata sotto la HOME Termux validata e la usa come `GOOSE_PATH_ROOT`; `HOME`, XDG config/data/cache/state/runtime e `TMPDIR` puntano tutti a sottodirectory temporanee.
+- Si basa sul comportamento verificato nel sorgente upstream Goose `v1.60.2`: `Paths::path_root()` legge `GOOSE_PATH_ROOT` e ricolloca config, data, state, plugin e agent directories sotto tale root ([sorgente](https://github.com/aaif-goose/goose/blob/v1.60.2/crates/goose/src/config/paths.rs)).
+- Genera un `config/config.yaml` temporaneo che disabilita esplicitamente le estensioni platform note, incluse Developer, Extension Manager, Summon e Top Of Mind. Sono disabilitate anche le estensioni platform opzionali compilabili nella release. I default della release sono verificabili nel [registry delle platform extensions](https://github.com/aaif-goose/goose/blob/v1.60.2/crates/goose/src/agents/platform_extensions/mod.rs).
+- Usa un ambiente allowlist: non eredita `GOOSE_ADDITIONAL_CONFIG_FILES`, chiavi provider o variabili arbitrarie del processo chiamante; disabilita il keyring e la telemetria.
+- Il file di configurazione di sistema Unix `/etc/goose/config.yaml` viene controllato soltanto con `lstat()`. Se esiste, o non è possibile verificarne l'assenza, il profilo fallisce chiuso perché Goose lo unirebbe comunque alla configurazione utente.
+- La directory temporanea viene eliminata al termine del probe/esecuzione, anche in caso di errore gestito.
+
+**Limiti importanti:** il profilo non è una sandbox OS e non riduce i permessi del processo rispetto allo stesso Android UID. La disabilitazione delle estensioni è un controllo di configurazione, non un confine contro codice nativo vulnerabile o malevolo. Inoltre, il profilo non importa la configurazione provider né credenziali personali: finché non viene definito un provider sintetico esplicito, non è ancora possibile completare una prova di inferenza end-to-end. Developer resta disabilitata, quindi questo profilo non è destinato a eseguire task che modificano workspace.
+
+Il kill switch resta `GOOSE_EXECUTION_GATE_PASSED = False`. Questa tranche non avvia Goose, non effettua richieste al provider, non legge configurazioni/segreti personali e non autorizza task reali, pubblicazione o deployment.
+
+
+### Binario ufficiale in staging, senza installazione — 5 dicembre 2026
+
+Il preflight ora accetta, oltre al normale `$PREFIX/bin`, soltanto il candidato ufficiale v1.60.2 nella directory di staging esatta `$HOME/goose-official-staging-v1.60.2-retry/payload/goose`. Per questo percorso verifica le directory con `lstat()`, proprietario e permessi, limita la dimensione a 200 MiB e ricalcola SHA-256 in streaming. Il digest richiesto è `2b55d8166292bdb5ffa2f389f9e6e2fc4d9fde903892ade060088906aad71761`, corrispondente al binario già verificato in staging.
+
+Questa allowlist evita di dover copiare il candidato in `$PREFIX/bin` e quindi evita di sovrascrivere il path che il pacchetto Termux `goose` (Pressly Goose) dichiara di possedere. Il binario viene solo letto per il controllo hash; nessuna installazione, sostituzione o invocazione è eseguita da questa modifica. Il preflight continua a richiedere la versione CLI esatta `goose 1.60.2` e il gate resta chiuso.
+
+## Addendum — metadata-only CLI preflight (5 dicembre 2026)
+
+La PR #111 introduce un percorso distinto dal gate di esecuzione per verificare esclusivamente i metadati della CLI Goose:
+
+- comando consentito 1: `goose --version`;
+- comando consentito 2: `goose run --help`;
+- binario ammesso: soltanto `$HOME/goose-official-staging-v1.60.2-retry/payload/goose`, con i controlli di ownership, permessi, tipo file, dimensione e SHA-256 già definiti dall'adapter;
+- versione accettata: esclusivamente Goose AI CLI v1.60.2;
+- profilo: temporaneo e isolato da HOME/XDG/configurazioni/provider personali; rifiuta la presenza o l'impossibilità di verificare `/etc/goose/config.yaml`;
+- argv: allowlist chiusa nel codice. Ogni altro comando, inclusi `run` senza `--help`, `run --instructions`, `info`, `mcp` e recipe, viene rifiutato prima di creare un subprocess.
+
+L'entrypoint dedicato è `python -m coordination.worker.goose_metadata_preflight --goose-bin <percorso-assoluto>`. Non richiede repository, policy, task, rete Git, claim, provider o prompt. Restituisce soltanto la versione e l'help del comando consentito.
+
+**Separazione dei gate:** `require_goose_execution_gate()` resta invariato e `GOOSE_EXECUTION_GATE_PASSED = False`. `preflight_goose()`, `execute_goose()` e il percorso task TAB continuano a richiedere il gate di esecuzione. Il metadata preflight non modifica né abilita quel gate e non costituisce una prova di sandbox o di sicurezza runtime.
+
+Questa aggiunta al codice non equivale a esecuzione già avvenuta. I due probe non sono stati lanciati durante lo sviluppo o la CI; l'eventuale invocazione locale resta limitata all'autorizzazione esplicita già fornita dall'utente per questi due metadati.
