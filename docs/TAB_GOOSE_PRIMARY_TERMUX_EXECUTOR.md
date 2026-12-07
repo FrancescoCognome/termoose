@@ -1,6 +1,6 @@
 # TAB — executor Goose nel profilo Termux principale
 
-**Stato: design e codice dormiente, non abilitato.** La PR #93 contiene il percorso one-shot per il profilo Android principale (UID applicativo 0), ma il gate di sicurezza resta aperto e il kill switch nel codice è chiuso.
+**Stato: design e codice dormiente, non abilitato.** Il percorso one-shot per il profilo Android principale (UID applicativo 0) è consolidato nella PR draft #122, stacked sulla #117. La PR #93 è stata riallineata sulla head corrente #91 tramite merge commit non-forzato. La catena downstream fino a #122 è allineata; tutte le PR restano draft e non mergeate. Il gate d'invocazione e quello d'esecuzione restano chiusi.
 
 ## Ruolo previsto
 
@@ -39,3 +39,46 @@ Workspace dedicata, prompt, branch Git, approval modes, timeout e limiti output 
 - Autorizzazione supervisore: non concessa.
 - Policy/estensioni Goose locali: non lette o modificate.
 - Deployment e invocazioni reali: non eseguiti.
+
+## Gate comune per metadata probe e synthetic smoke — 6 dicembre 2026
+
+Il metadata preflight e il synthetic smoke sono invocazioni Goose, anche se non caricano task remoti. Entrambi passano da `require_goose_invocation_gate()`, che richiede autorizzazione one-shot del supervisore, presa d'atto del rischio same-UID e `GOOSE_INVOCATION_GATE_PASSED = True`. Il valore nel repository resta **False**. La CLI metadata richiede `--authorize-metadata-preflight` e `--acknowledge-unconfined-risk`; il synthetic smoke richiede `--authorize-synthetic-smoke` e `--acknowledge-unconfined-risk`. I flag non aprono il gate.
+
+Questo gate è distinto da `GOOSE_EXECUTION_GATE_PASSED = False`, che continua a bloccare l'esecuzione di task. Nessun metadata probe o synthetic smoke viene avviato finché il gate documentale non è superato e il supervisore non ha dato l'autorizzazione separata applicabile. Nessun test Termux è stato eseguito in questa tranche. Il preflight metadata riferito dall'utente il 5 dicembre sulla precedente head #111 `ddbd9ff0249b330544cc1513dc8a79a06184fbf3` ha mostrato versione `1.60.2` e help CLI atteso; la trascrizione non riporta un exit code numerico. È evidenza storica limitata a quei due probe, non autorizzazione per nuove invocazioni.
+
+
+## Stato live aggiornato — 7 dicembre 2026
+
+Il codice e i test della linea Goose sono nella PR [#122](https://github.com/FrancescoCognome/termoose/pull/122), head `074dba66064cbbd24b8de35ff73ec03eef226216`, draft e non merged. CI push #47718303497 e pull_request #47718307628: success. La PR conserva `GOOSE_INVOCATION_GATE_PASSED = False` e `GOOSE_EXECUTION_GATE_PASSED = False`. Nessun task TAB è stato eseguito. L'invocazione sintetica sul dispositivo resta evidenza storica limitata al commit #120 testato, non prova isolamento OS né autorizzazione per ulteriori invocazioni.
+
+
+### Evidenza storica metadata-only CLI preflight su Termux — 5 dicembre 2026
+
+La PR documentale #113 registra che il supervisore eseguì il preflight nel clone separato `~/termoose-termux-review-103-20261203`, sul commit #111 `ddbd9ff0249b330544cc1513dc8a79a06184fbf3`, usando il binario ufficiale Goose v1.60.2 hash-pinned in staging. Output osservato: `--version` restituì `1.60.2` senza prefisso; `run --help` restituì la guida CLI attesa. La trascrizione non riporta il valore numerico di `$?`, quindi non si dichiara un exit code.
+
+La prova era limitata ai due comandi informativi: nessun task, provider, prompt, fetch remoto o test d'inferenza; nessuna modifica a runtime o configurazione Termux. Il comando avvia comunque il binario Goose: è un'invocazione metadata-only, non una verifica puramente statica. Questa evidenza storica non apre il gate corrente, non autorizza nuove invocazioni e non dimostra isolamento OS.
+
+
+## Stato live finale — 7 dicembre 2026
+
+PR [#122](https://github.com/FrancescoCognome/termoose/pull/122), head `ff6dafb4338504d9dd1dd1fa4eeca1e08ed67773`, draft/open/mergeable, base immediata #117. Compare base #117 → head: 38 ahead / 0 behind. CI sulla head esatta: push [#47718773735](https://github.com/FrancescoCognome/termoose/actions/runs/47718773735) e pull_request [#47718780410](https://github.com/FrancescoCognome/termoose/actions/runs/47718780410), entrambe success; validator 227 file (71 Python, 8 shell), router 102/102, TAB worker 217/217.
+
+La catena upstream resta bloccata dalla divergenza #93 rispetto alla head corrente #91 (60 ahead / 12 behind) e presenta conflitti a tre vie in quattro file. Compare diretto `main` → head #122: 876 ahead / 11 behind, diverged. #122 non è una PR autonoma verso `main`; nessun merge è stato eseguito. Le PR #112, #113, #115, #116, #118, #119, #120 e #121 sono chiuse senza merge dopo il consolidamento dei contenuti applicabili; #117 resta aperta/draft come base della #122.
+
+`GOOSE_INVOCATION_GATE_PASSED = False` e `GOOSE_EXECUTION_GATE_PASSED = False` restano distinti e chiusi. Nessuna invocazione Goose, task remoto, deployment o modifica runtime Termux/Android è stata eseguita.
+
+
+---
+
+## Stato live aggiornato — 7 dicembre 2026
+
+La catena TAB Goose è stata riallineata con merge commit non-forzati: #91 → #93 → #94 → #95 → #96 → #97–#106 → #111 → #114 → #117 → #122. Le PR della catena restano open/draft/non-merged; nessuna è stata retargettata su `main`.
+
+La PR [#122](https://github.com/FrancescoCognome/termoose/pull/122) usa come base la head #117 `9c9c1f52ab4ad3c3cfee526d4836030233d6c983`. La head aggiornata #122 è `cf3f2bc794d471d50e09bd566fe666662abca14b`; compare base → head 44 ahead / 0 behind. CI sulla head esatta:
+- push [#47785672926](https://github.com/FrancescoCognome/termoose/actions/runs/47785672926): success;
+- pull_request [#47785682648](https://github.com/FrancescoCognome/termoose/actions/runs/47785682648): success.
+- Repository validator: 227 file tracciati, 71 Python, 8 shell; router regression superata; TAB worker **222/222 test superati**.
+
+L'integrazione conserva polling bounded foreground read-only (#91), recovery claim read-only (#106), profilo temporaneo e harness sintetico (#111/#114), gate d'invocazione (#115), diagnostica bounded e correzioni endpoint/CA-TLS (#117 e contenuti consolidati in #122). Il workaround keyring della #118 resta escluso perché inefficace sul dispositivo.
+
+`GOOSE_INVOCATION_GATE_PASSED = False` e `GOOSE_EXECUTION_GATE_PASSED = False` restano distinti e chiusi. I flag CLI e la LocalPolicy non possono aprirli. Nessuna invocazione Goose, metadata preflight, synthetic smoke, task remoto, deployment o modifica runtime Termux/Android è stata eseguita nel riallineamento. La CI verde non equivale a review o autorizzazione.

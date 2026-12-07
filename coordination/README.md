@@ -3,7 +3,13 @@
 TAB coordina incarichi asincroni tra ChatGPT e un worker di sviluppo usando il repository Git come coda persistente, registro degli stati e canale di report.
 
 **Configurazione adottata:** autonomia `supervised`; ogni risultato pubblicabile passa da branch dedicato e draft Pull Request.  
-**Stato corrente (4 dicembre 2026):** V1-Z pipeline one-shot, V1-Y publisher supervisionato, V1-AB test end-to-end sintetico, V1-AC polling one-shot e V1-AD adapter Goose hard-disabled sono nella catena stacked #90/#91/#93. Le PR #94–#105 aggiungono diagnostica e hardening di inbox, workspace, preflight e configurazione Goose; la PR #106, stacked su #105, aggiunge l'ispezione read-only dei claim orfani e degli esiti incerti. Le PR TAB #90, #91 e #93–#106 restano open/draft/non-merged. La catena iniziale #43→#46 è ancora draft: #43 è diverged da main (26 ahead/11 behind), mentre #44–#46 sono lineari rispetto alla rispettiva base stacked. La head #106 `ff31fe8cec76574426244f12ae9fea9a9a68d18e` ha CI push #945 e pull_request #946 success (router 102/102, TAB 192/192). Il kill switch Goose resta chiuso; nessun task remoto o invocazione Goose reale è stata eseguita da TAB.
+**Snapshot verificato (7 dicembre 2026):** autonomia `supervised`, pubblicazione `branch + draft PR`; nessun merge o push a `main`. La catena TAB Goose #91 → #93 → #94 → #95 → #96 → #97–#106 → #111 → #114 → #117 → #122 è riallineata: ogni PR usa come base la head della PR precedente; tutte le PR della linea sono open/draft/non-merged/mergeable. Le head modificate hanno CI GitHub Actions verde su `push` e/o `pull_request`; #122 head `25fedadbdf2844e59b974f365066e1e32931ac82`, entrambe le run #47785890141 e #47785899439 success. Nessuna review APPROVE è inferita dalla CI.
+
+La stack V1-E→V1-K (#48→#54) è anch'essa allineata (65/0, 22/0, 11/0, 22/0, 15/0, 28/0, 45/0) con CI push/PR #1026–#1074 success. La PR #55 V1-L è il primo branch diverged: head `62b5726821161985132a70f72a8b6f64488cff45` contro base V1-K `2915fffd58360be87bf4d832a607028b595a8ad1`, 18 ahead / 30 behind; le vecchie run #422/#423 non validano la base aggiornata.
+
+V1-AB (#90) verifica la pipeline sintetica fino al publisher; V1-AC (#91) aggiunge polling foreground bounded, opt-in e senza claim automatici; #106 aggiunge soltanto l'ispezione read-only dei claim orfani. V1-AD (#93) mantiene l'executor Goose hard-disabled. Le PR #111–#115 separano il profilo metadata, chiariscono che i probe metadata sono invocazioni e preparano il synthetic smoke loopback. La PR #115 aggiunge `GOOSE_INVOCATION_GATE_PASSED = False` per bloccare metadata preflight e synthetic smoke prima di UID/path inspection o subprocess. La head e le run CI correnti sono riportate nel corpo della PR; il gate resta chiuso.
+
+`GOOSE_INVOCATION_GATE_PASSED = False` e `GOOSE_EXECUTION_GATE_PASSED = False` restano distinti e chiusi. Nessuna invocazione Goose, nessun task remoto, nessun accesso a credenziali/dati personali e nessuna modifica, installazione o avvio di processi/servizi Termux/Android sono stati eseguiti da questa tranche. CI verde non equivale a review, autorizzazione o deployment.
 
 ## Documenti
 
@@ -57,7 +63,7 @@ La pubblicazione mutante è distinta dalla preparazione e dall'esecuzione. Nessu
 - `poll-once` non è un servizio. `poll-bounded` è foreground, opt-in e limitato; non effettua claim/prepare, non rimane in background e termina per max-cycles, budget, stop file o Ctrl+C.
 - Goose non può essere invocato da TAB: il kill switch statico è chiuso. Il processo same-UID non è una sandbox. L'accettazione informata del 3 dicembre riguarda soltanto un eventuale test sintetico controllato, non task reali o uso continuativo.
 - Il profilo Android secondario ID 10 è abbandonato: il bootstrap Termux ufficiale non è supportato.
-- Le PR #90/#91/#93–#98 sono draft stacked e non mergeate. Il publisher reale non è stato provato contro un remote di produzione; il test end-to-end usa solo un bare remote temporaneo e un provider fake. Le PR #96–#98 hanno CI push/pull_request verde; #96, #97 e #98 hanno anche test Termux su clone separati.
+- Le PR #90/#91, #93–#106, #111, #114, #117 e #122 restano draft e non mergeate. La catena #91→#122 è allineata; la CI verde certifica soltanto i test repository-side, non review, sicurezza, prove live o deployment. Il publisher reale non è stato provato contro un remote di produzione; il test end-to-end usa solo un bare remote temporaneo e un provider fake.
 
 ## Verifiche
 
@@ -75,3 +81,26 @@ La CI esegue validator, regressione router e suite TAB. Le prove su Termux, l'us
 - Claim e pubblicazione sono mutazioni esplicite; esiti incerti richiedono recovery supervisionato, senza retry/takeover automatico.
 - Il processo Goose potrebbe leggere le risorse e le credenziali accessibili allo stesso UID; l'accettazione informata ricevuta il 3 dicembre è limitata a un eventuale test sintetico controllato e non apre il gate. Il kill switch resta chiuso.
 - Nessun deployment o modifica a Termux/Android è implicito nel codice o nella CI.
+
+
+### Consolidamento Goose — 7 dicembre 2026
+
+La linea d'integrazione è consolidata sulla head aggiornata della PR #117, evitando la dipendenza dalla PR #118: il workaround `GOOSE_DISABLE_KEYRING` nel file di configurazione temporaneo è stato provato inefficace sul dispositivo. Sono mantenute la diagnostica bounded #117, le correzioni endpoint #119 e CA/TLS #120, il gate comune #115 e i test CLI #116. L'integrazione downstream include inoltre recovery read-only #106 e polling bounded foreground #91. `GOOSE_INVOCATION_GATE_PASSED = False` e `GOOSE_EXECUTION_GATE_PASSED = False` restano distinti e chiusi. PR [#122](https://github.com/FrancescoCognome/termoose/pull/122), head corrente `25fedadbdf2844e59b974f365066e1e32931ac82`, CI push #47785890141 e pull_request #47785899439 entrambe success. Nessuna invocazione Goose, task remoto o modifica runtime è autorizzata.
+
+
+## Stato live aggiornato — 7 dicembre 2026
+
+La linea Goose consolidata è la PR [#122](https://github.com/FrancescoCognome/termoose/pull/122), draft, open e mergeable, head `074dba66064cbbd24b8de35ff73ec03eef226216`. È basata sulla head #117 `8dceb01654f1c8edb6184bfa81f1553ea4d0e349`; compare base → head: 25 ahead / 0 behind. CI sulla head esatta: push [#47718303497](https://github.com/FrancescoCognome/termoose/actions/runs/47718303497) e pull_request [#47718307628](https://github.com/FrancescoCognome/termoose/actions/runs/47718307628), entrambe success; repository validator 227 file (71 Python, 8 shell), router 102/102, TAB worker 217/217.
+
+La catena upstream non è ancora pronta per l'integrazione in `main`: #117 dipende da #114 → #111 → #106 → #105 → #104 → #103 → #102 → #101 → #100 → #99 → #98 → #97 → #96 → #95 → #94 → #93. La PR #93 è basata su una versione precedente di #91: confronto head #91 corrente → head #93 = 60 ahead / 12 behind, diverged. Di conseguenza anche la PR #122 resta una tranche stacked, non una PR autonoma verso `main`. Il confronto diretto `main` → head #122 restituisce 852 ahead / 11 behind; non va interpretato come una proposta pronta da unire.
+
+Le PR #115, #116, #118, #119, #120 e #121 sono chiuse, non mergeate: il loro contenuto adottato è consolidato in #122, mentre il workaround keyring di #118 è escluso. #117 resta aperta/draft e costituisce la base immediata di #122. Entrambi i gate Goose restano `False`; nessuna invocazione Goose, task remoto, deployment o modifica runtime è autorizzata da CI.
+
+
+## Stato live finale — 7 dicembre 2026
+
+PR [#122](https://github.com/FrancescoCognome/termoose/pull/122), head `ff6dafb4338504d9dd1dd1fa4eeca1e08ed67773`, draft/open/mergeable, base immediata #117. Compare base #117 → head: 38 ahead / 0 behind. CI sulla head esatta: push [#47718773735](https://github.com/FrancescoCognome/termoose/actions/runs/47718773735) e pull_request [#47718780410](https://github.com/FrancescoCognome/termoose/actions/runs/47718780410), entrambe success; validator 227 file (71 Python, 8 shell), router 102/102, TAB worker 217/217.
+
+La catena upstream resta bloccata dalla divergenza #93 rispetto alla head corrente #91 (60 ahead / 12 behind) e presenta conflitti a tre vie in quattro file. Compare diretto `main` → head #122: 876 ahead / 11 behind, diverged. #122 non è una PR autonoma verso `main`; nessun merge è stato eseguito. Le PR #112, #113, #115, #116, #118, #119, #120 e #121 sono chiuse senza merge dopo il consolidamento dei contenuti applicabili; #117 resta aperta/draft come base della #122.
+
+`GOOSE_INVOCATION_GATE_PASSED = False` e `GOOSE_EXECUTION_GATE_PASSED = False` restano distinti e chiusi. Nessuna invocazione Goose, task remoto, deployment o modifica runtime Termux/Android è stata eseguita.

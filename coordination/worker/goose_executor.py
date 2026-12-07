@@ -25,6 +25,11 @@ from .policy import LocalPolicy
 # documented security gate is evidenced as passed.
 GOOSE_EXECUTION_GATE_PASSED = False
 
+# Static gate for every metadata or synthetic-smoke invocation. It can be
+# opened only after the documented Goose security gate has passed; CLI flags
+# alone cannot invoke the binary.
+GOOSE_INVOCATION_GATE_PASSED = False
+
 # SHA-256 of the official Goose v1.60.2 aarch64-unknown-linux-musl executable
 # already verified in the user's private staging directory. Never install or
 # replace the package-managed $PREFIX/bin/goose as part of this adapter.
@@ -48,14 +53,35 @@ def require_goose_execution_gate(
     acknowledge_unconfined_risk: bool,
 ) -> None:
     """Fail closed unless code gate and two per-invocation supervisor flags pass."""
+    require_goose_invocation_gate(
+        supervisor_authorized=supervisor_authorized,
+        acknowledge_unconfined_risk=acknowledge_unconfined_risk,
+    )
     if GOOSE_EXECUTION_GATE_PASSED is not True:
         raise GooseExecutionError(
-            "TAB Goose security gate is not passed; Goose invocation is hard-disabled"
+            "TAB Goose task-execution gate is not passed; task execution is hard-disabled"
         )
+
+
+def require_goose_invocation_gate(
+    *,
+    supervisor_authorized: bool,
+    acknowledge_unconfined_risk: bool,
+) -> None:
+    """Fail closed until the documented gate and one-shot supervisor grant pass."""
     if supervisor_authorized is not True:
-        raise GooseExecutionError("separate one-shot supervisor authorization is required")
+        raise GooseExecutionError(
+            "separate one-shot supervisor authorization for Goose invocation is required"
+        )
     if acknowledge_unconfined_risk is not True:
-        raise GooseExecutionError("explicit acknowledgement of the same-UID risk is required")
+        raise GooseExecutionError(
+            "explicit acknowledgement of the same-UID risk is required"
+        )
+    if GOOSE_INVOCATION_GATE_PASSED is not True:
+        raise GooseExecutionError(
+            "TAB Goose security gate is not passed: invocation gate closed; metadata probes and synthetic smoke are hard-disabled"
+        )
+
 
 @dataclass(frozen=True, slots=True)
 class GooseReceipt:
@@ -145,6 +171,26 @@ def _sha256_file(path: Path) -> str:
 def _system_goose_config_path() -> Path:
     """Return Goose's Unix-wide config path for the pinned v1.60.2 CLI."""
     return Path("/etc/goose/config.yaml")
+
+
+def _termux_ca_bundle(prefix: Path) -> Path:
+    """Resolve the Termux-managed CA bundle for Linux-targeted Rustls clients."""
+    candidate = prefix / "etc" / "tls" / "cert.pem"
+    try:
+        resolved_prefix = prefix.resolve(strict=True)
+        resolved_bundle = candidate.resolve(strict=True)
+        resolved_bundle.relative_to(resolved_prefix)
+        bundle_info = resolved_bundle.stat()
+    except (OSError, ValueError) as exc:
+        raise GooseExecutionError(
+            "Termux CA bundle is missing or resolves outside PREFIX; "
+            "expected PREFIX/etc/tls/cert.pem"
+        ) from exc
+    if not stat.S_ISREG(bundle_info.st_mode) or not os.access(resolved_bundle, os.R_OK):
+        raise GooseExecutionError(
+            "Termux CA bundle must resolve to a readable regular file under PREFIX"
+        )
+    return resolved_bundle
 
 
 def _isolated_extensions_config() -> str:
@@ -454,6 +500,24 @@ def _validate_synthetic_openai_host(value: str) -> str:
     return f"http://127.0.0.1:{port}"
 
 
+def _synthetic_provider_environment(
+    environment: dict[str, str],
+    host: str,
+) -> dict[str, str]:
+    """Build the minimal current Goose OpenAI-compatible provider override."""
+    result = dict(environment)
+    result.pop("OPENAI_HOST", None)
+    result["GOOSE_PROVIDER"] = "openai"
+    result["GOOSE_MODEL"] = "tab-synthetic"
+    # The pinned Goose v1.60.2 provider reads OPENAI_BASE_PATH from the
+    # environment when OPENAI_BASE_URL is used. Set it explicitly: otherwise
+    # provider/config defaults can select v1/chat/completions.
+    result["OPENAI_BASE_URL"] = _validate_synthetic_openai_host(host)
+    result["OPENAI_BASE_PATH"] = "chat/completions"
+    result["OPENAI_API_KEY"] = "termoose-synthetic-no-secret"
+    return result
+
+
 def _run_goose_process(
     *,
     binary: Path,
@@ -469,13 +533,14 @@ def _run_goose_process(
 ) -> tuple[int, int, int, bytes]:
     """Run Goose only with a fresh, disposable path root and disabled tools."""
     with _isolated_goose_profile(home, prefix) as (_profile, environment):
+        # The staged Goose binary targets Linux musl, not Android. Reqwest
+        # 0.13's Rustls verifier uses Linux CA discovery, while Termux stores
+        # its bundle under PREFIX rather than /etc/ssl. Metadata-only probes
+        # do not need this; every provider-backed process does.
+        environment["SSL_CERT_FILE"] = str(_termux_ca_bundle(prefix))
         environment["GOOSE_MAX_TURNS"] = str(max_turns)
         if synthetic_openai_host is not None:
-            environment["GOOSE_PROVIDER"] = "openai"
-            environment["GOOSE_MODEL"] = "tab-synthetic"
-            environment["OPENAI_HOST"] = _validate_synthetic_openai_host(synthetic_openai_host)
-            environment["OPENAI_BASE_PATH"] = "chat/completions"
-            environment["OPENAI_API_KEY"] = "termoose-synthetic-no-secret"
+            environment = _synthetic_provider_environment(environment, synthetic_openai_host)
         started = time.monotonic()
         try:
             process = subprocess.Popen(
@@ -558,15 +623,22 @@ def preflight_goose_metadata(
     goose_bin: str | Path,
     expected_android_user_id: int = 0,
     uid: int | None = None,
+    supervisor_authorized: bool = False,
+    acknowledge_unconfined_risk: bool = False,
 ) -> tuple[str, str]:
     """Run only the pinned CLI version and run-help metadata probes.
 
-    This entrypoint is independent of the task-execution gate. It accepts no
-    task, prompt, provider, environment override or arbitrary argv. It is
-    restricted to the hash-pinned staged v1.60.2 executable and the two exact
-    commands in _ALLOWED_GOOSE_METADATA_PROBES. It never fetches remote work
-    or calls the task executor.
+    This entrypoint is independent of the task-execution gate but remains
+    behind the shared Goose invocation gate and one-shot supervisor grant. It
+    accepts no task, prompt, provider, environment override or arbitrary argv.
+    It is restricted to the hash-pinned staged v1.60.2 executable and the two
+    exact commands in _ALLOWED_GOOSE_METADATA_PROBES. It never fetches remote
+    work or calls the task executor.
     """
+    require_goose_invocation_gate(
+        supervisor_authorized=supervisor_authorized,
+        acknowledge_unconfined_risk=acknowledge_unconfined_risk,
+    )
     if type(expected_android_user_id) is not int or expected_android_user_id != 0:
         raise GooseExecutionError("Goose metadata preflight is restricted to Android user ID 0")
     if android_user_id(uid) != 0:

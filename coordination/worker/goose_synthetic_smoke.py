@@ -21,6 +21,7 @@ from .goose_executor import (
     _validate_home_and_binary,
     android_user_id,
     preflight_goose_metadata,
+    require_goose_invocation_gate,
 )
 
 SMOKE_MARKER = "TERMoose synthetic smoke passed."
@@ -143,15 +144,18 @@ def run_synthetic_smoke(
     acknowledge_unconfined_risk: bool,
 ) -> dict[str, Any]:
     """Run one fixed prompt against a fake local OpenAI-compatible responder."""
-    if authorize_synthetic_smoke is not True or acknowledge_unconfined_risk is not True:
-        raise GooseExecutionError(
-            "explicit one-shot synthetic-smoke authorization and same-UID risk acknowledgement are required"
-        )
+    require_goose_invocation_gate(
+        supervisor_authorized=authorize_synthetic_smoke,
+        acknowledge_unconfined_risk=acknowledge_unconfined_risk,
+    )
     if android_user_id() != 0:
         raise GooseExecutionError("synthetic Goose smoke is restricted to Android user ID 0")
 
     version, help_output = preflight_goose_metadata(
-        goose_bin=goose_bin, expected_android_user_id=0
+        goose_bin=goose_bin,
+        expected_android_user_id=0,
+        supervisor_authorized=authorize_synthetic_smoke,
+        acknowledge_unconfined_risk=acknowledge_unconfined_risk,
     )
     home, prefix, binary = _validate_home_and_binary(goose_bin)
     expected_binary = home / "goose-official-staging-v1.60.2-retry" / "payload" / "goose"
@@ -168,7 +172,11 @@ def run_synthetic_smoke(
         with tempfile.TemporaryDirectory(prefix=".tab-synthetic-workspace-", dir=str(home)) as raw_workspace:
             workspace = Path(raw_workspace)
             os.chmod(workspace, 0o700)
-            command = [str(binary), "run"]
+            command = [
+                str(binary), "run",
+                "--provider", "openai",
+                "--model", "tab-synthetic",
+            ]
             if "--no-session" in help_output:
                 command.append("--no-session")
             if "--max-turns" in help_output:
@@ -223,12 +231,12 @@ def run_synthetic_smoke(
     }
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Run the fixed loopback-only Goose synthetic smoke test.")
     parser.add_argument("--goose-bin", required=True, type=Path)
     parser.add_argument("--authorize-synthetic-smoke", action="store_true", required=True)
     parser.add_argument("--acknowledge-unconfined-risk", action="store_true", required=True)
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     try:
         result = run_synthetic_smoke(
             goose_bin=args.goose_bin,

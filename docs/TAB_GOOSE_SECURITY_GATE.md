@@ -1,6 +1,6 @@
 # TAB — Goose execution security gate
 
-**Stato: APERTO.** L'executor Goose V1-AD è presente come codice di ricerca nella PR #93, ma resta hard-disabled. Nessuna invocazione automatica da TAB è autorizzata.
+**Stato: APERTO.** L'executor Goose V1-AD e le successive correzioni di invocazione, endpoint e CA/TLS sono consolidate nella PR draft #122, stacked sulla #117. Il gate resta hard-disabled; nessuna invocazione automatica da TAB è autorizzata.
 
 ## Ambito
 
@@ -289,3 +289,202 @@ La tranche `feat/tab-synthetic-goose-loopback-smoke-20261205` aggiunge un percor
 **Limiti:** il percorso invoca davvero la CLI Goose e quindi opera con lo stesso Android UID; il binding loopback del server non limita la rete del processo Goose. Il profilo non è una sandbox OS. Il test dimostra soltanto che la CLI può completare una richiesta sintetica verso il responder locale; non dimostra confinamento filesystem/processi/rete, sicurezza per task remoti o capacità di modifica workspace.
 
 **Stato al 5 dicembre 2026:** harness e test repository-side aggiunti. La CI PR #114 sulla head `9b931c4c0090cd3fb191abffbf5f2a29053e5b6f` è completata con successo (run #47547247516, inclusi validazione statica, regressione router offline e suite TAB worker). La prova su Termux non è ancora stata eseguita. Nessun task remoto è stato letto o eseguito, nessun provider reale o segreto è stato caricato e nessuna modifica runtime/device è stata effettuata. `GOOSE_EXECUTION_GATE_PASSED = False` resta invariato. La prova va eseguita soltanto dopo esito positivo della CI e con la distinta autorizzazione one-shot del supervisore.
+
+
+## Diagnostica smoke Goose su Termux: keychain non disponibile (6 dicembre 2026)
+
+La prima esecuzione reale dello smoke sintetico sul dispositivo ha superato i controlli preliminari e avviato il binario Goose ufficiale staged v1.60.2, ma il processo è terminato con exit code `1` prima che fosse confermata una richiesta al responder loopback. La diagnostica catturata è:
+
+```text
+Error builder error.
+Please check your system keychain and run 'goose configure' again.
+If your system is unable to use the keyring, please try setting secret key(s) via environment variables.
+```
+
+Il profilo temporaneo già esportava `GOOSE_DISABLE_KEYRING=true`; il sorgente upstream Goose v1.60.2 documenta sia la variabile d'ambiente sia la chiave di configurazione `GOOSE_DISABLE_KEYRING` per disabilitare il keyring. Come difesa ridondante, la correzione successiva scrive ora anche `GOOSE_DISABLE_KEYRING: true` nel `config.yaml` temporaneo, oltre a mantenere la variabile nell'ambiente del processo. Un test repository-side controlla la presenza dell'impostazione nel contenuto generato.
+
+**Stato:** questa è una correzione proposta, non ancora verificata sul dispositivo. Il prossimo smoke dovrà dimostrare che Goose usa il profilo senza keychain e riceve esattamente una richiesta sintetica. Se l'errore persiste, non si dovrà aggirare il keyring né leggere/modificare configurazioni personali: si raccoglierà ulteriore diagnostica. Nessun task remoto è stato letto o eseguito; nessuna credenziale reale è stata usata; `GOOSE_EXECUTION_GATE_PASSED = False` resta invariato.
+
+
+## Validazione delle PR sovrapposte — 6 dicembre 2026
+
+Il workflow repository-side include ora anche il branch base della PR diagnostica #117 tra le destinazioni del trigger `pull_request`. Questo consente alla PR #118, che è impilata sopra #117, di attivare la stessa suite di validazione senza retargettare le PR o creare una PR cumulativa verso `main`. La modifica al trigger è nella PR #117. La CI della PR #118 è stata eseguita con successo sulla head `d8aa98c7c42ec239d3f6872d06196cd45bacb8c9` (run #47648461664): validazione repository, regressione router e suite TAB worker superate; 210 test TAB worker completati in 11,585 secondi. Questo conferma la validazione repository-side, non ancora la correzione sul dispositivo.
+
+
+## Second smoke su Termux: mitigazione keyring inefficace (6 dicembre 2026)
+
+Il supervisore ha ripetuto lo smoke sul commit `2414fea4e5b0eafbe65287a781c6a0ffb347af85`, dopo aver verificato il checkout esatto della head PR #118. Anche con `GOOSE_DISABLE_KEYRING=true` nell'ambiente del subprocess e `GOOSE_DISABLE_KEYRING: true` nel `config.yaml` usa-e-getta, Goose v1.60.2 termina con exit code `1` e lo stesso errore keychain/keyring. La modifica introdotta dalla PR #118 è quindi **inefficace sul dispositivo** e non deve essere considerata una mitigazione verificata.
+
+Il processo raggiunge il binario Goose ma non è confermata alcuna richiesta al responder loopback. Il messaggio generico non dimostra ancora quale componente stia inizializzando il keyring né quale percorso/configurazione venga effettivamente consultato durante la costruzione del provider. Non si aggiungeranno workaround speculativi e non si leggeranno o modificheranno configurazioni/segreti personali. Il prossimo passo è una diagnosi mirata del percorso di inizializzazione Goose v1.60.2, mantenendo provider sintetico e profilo temporaneo.
+
+Nessun task remoto è stato letto o eseguito; nessuna credenziale reale è stata usata; nessuna configurazione personale è stata modificata. `GOOSE_EXECUTION_GATE_PASSED = False` resta invariato.
+
+## Correzione endpoint provider sintetico — 6 dicembre 2026
+
+L'ispezione del sorgente upstream Goose v1.60.2 (crates/goose/src/providers/openai_def.rs) ha evidenziato un errore indipendente nella configurazione dell'endpoint sintetico: quando è impostato OPENAI_HOST, Goose lo tratta come override legacy e, in quel ramo, risolve OPENAI_BASE_PATH dalla configurazione anziché dall'ambiente. Il runner precedente impostava invece OPENAI_HOST insieme a OPENAI_BASE_PATH=chat/completions; di conseguenza il path richiesto dal client poteva non corrispondere a quello esposto dal responder loopback.
+
+La correzione usa OPENAI_BASE_URL con un origin HTTP loopback senza path, lascia che Goose selezioni il path versionless chat/completions previsto da quel formato e passa esplicitamente --provider openai --model tab-synthetic alla CLI. Rimuove inoltre eventuali override legacy dall'ambiente sintetico. Un test unitario verifica questi valori e la conservazione del flag keyring disabilitato.
+
+**Limite della diagnosi:** questa incongruenza spiega un possibile errore di instradamento della richiesta dopo la costruzione del provider; **non spiega né dimostra di risolvere** il messaggio keychain/keyring osservato sul dispositivo. Il nuovo smoke resta da validare su Termux dopo la CI. Non leggere né modificare configurazioni personali, non usare credenziali reali e non eseguire task remoti. GOOSE_EXECUTION_GATE_PASSED = False resta invariato.
+
+
+## Terzo smoke su Termux: il messaggio keychain non identifica la causa (6 dicembre 2026)
+
+Il supervisore ha eseguito lo smoke sulla head PR #119 `87012bdf7fb17a61a6a432f3f7954d375a52f689`. Anche dopo il passaggio a `OPENAI_BASE_URL` e agli argomenti CLI espliciti, Goose termina con exit code `1` e stampa ancora:
+
+```text
+Error builder error.
+Please check your system keychain and run 'goose configure' again.
+If your system is unable to use the keyring, please try setting secret key(s) via environment variables.
+```
+
+La correzione endpoint della PR #119 **non risolve il blocco**. Non è stata confermata alcuna richiesta al responder loopback; il gate TAB resta chiuso.
+
+### Riesame del messaggio upstream
+
+L'ispezione del sorgente Goose v1.60.2 ha rivelato che il testo sul keychain è un messaggio generico del wrapper CLI, non una diagnosi specifica:
+
+- `crates/goose-cli/src/session/builder.rs`: `build_session()` aggiunge il suggerimento sul keychain a **qualsiasi** errore restituito da `try_build_session()`. Il testo viene quindi mostrato anche quando la causa non è il keyring.
+- `crates/goose/src/config/base.rs`: `Config::default()` seleziona lo storage file quando `GOOSE_DISABLE_KEYRING` è presente nell'ambiente. Inoltre `get_secrets()` usa le variabili d'ambiente per tutte le chiavi richieste quando la chiave primaria è presente; lo smoke fornisce `OPENAI_API_KEY` sintetica.
+- `crates/goose/src/providers/openai_def.rs` costruisce il provider OpenAI dopo aver risolto l'endpoint e le credenziali.
+- `crates/goose-providers/src/api_client.rs`: `ApiClient::with_timeout_and_tls()` crea un client con `reqwest::Client::builder()` e chiama `.build()?`. Un errore in questa fase può propagarsi durante la costruzione del provider, prima di qualsiasi richiesta HTTP.
+
+Di conseguenza, **non è corretto classificare il problema come un errore keyring accertato**. La stringa `builder error` coincide esattamente con il testo prodotto da `reqwest::Error` quando la sua categoria è `Kind::Builder` (sorgente reqwest v0.13.2, `src/error.rs`). Nel percorso OpenAI di Goose, `ApiClient::with_timeout_and_tls()` chiama `reqwest::Client::builder().build()?` prima di inviare la richiesta: questo è quindi un candidato concreto e coerente con l'errore osservato. La sola stringa non identifica però quale opzione o componente abbia fatto fallire la costruzione; serve ancora la catena della causa.
+
+### Prossimo passo
+
+Non ripetere lo smoke e non modificare `~/.config/goose`, `secrets.yaml`, keychain o altre configurazioni personali. Prima di un nuovo avvio serve una diagnostica statica o un percorso di logging controllato che esponga la catena dell'errore originale di `try_build_session()`, senza stampare segreti o intestazioni. La diagnosi dovrà distinguere almeno la costruzione del client HTTP dalla lettura delle credenziali. Nessun workaround keyring o TLS va introdotto senza una causa verificata.
+
+Nessun task remoto è stato letto o eseguito; nessuna credenziale reale è stata usata; nessuna configurazione personale è stata modificata. `GOOSE_EXECUTION_GATE_PASSED = False` resta invariato.
+
+
+## Correzione del trust store TLS per il profilo isolato Termux — 6 dicembre 2026
+
+Il riesame della release ufficiale Goose v1.60.2 ha individuato una causa concreta, più coerente con i tre smoke falliti rispetto alle ipotesi keyring o endpoint:
+
+1. L'asset ufficiale scaricato è `aarch64-unknown-linux-musl`, quindi è un eseguibile Linux musl statico, non una build Rust `target_os=android`. Questo dato è già registrato nell'audit ELF del 4 dicembre.
+2. Goose v1.60.2 usa Reqwest 0.13.2 con il backend `rustls`; il percorso `ApiClient::with_timeout_and_tls()` chiama `reqwest::Client::builder().build()?` mentre costruisce il provider.
+3. Reqwest 0.13.2 inizializza il verifier Rustls durante la costruzione del client. Su Linux il `rustls-platform-verifier` usa il trust store Linux e il relativo caricamento può fallire già in `ClientBuilder::build()`, prima di qualunque richiesta HTTP, anche se la destinazione successiva è HTTP loopback.
+4. Termux conserva il bundle CA in `$PREFIX/etc/tls/cert.pem`, non nei percorsi Linux standard. Il profilo isolato di Termoose costruiva un ambiente allowlist e ometteva `SSL_CERT_FILE`; di conseguenza il processo Goose non riceveva il percorso del bundle CA Termux.
+
+Questo spiega con un unico meccanismo perché `goose --version` e `goose run --help` funzionassero (non costruiscono il provider HTTP), mentre lo smoke falliva in fase di costruzione della sessione con `builder error` e senza raggiungere il responder loopback. Il testo keychain resta un messaggio generico del wrapper CLI.
+
+### Correzione proposta
+
+La branch `fix/tab-goose-termux-rustls-ca-bundle-20261206` risolve il bundle CA esclusivamente dal percorso Termux noto `PREFIX/etc/tls/cert.pem`, verifica che il file risolva dentro PREFIX e sia un file regolare leggibile, e passa il percorso a Goose con `SSL_CERT_FILE` nel solo ambiente temporaneo. Non eredita `SSL_CERT_FILE` dal chiamante e non disabilita la verifica TLS. Se il bundle manca o risolve fuori PREFIX, il profilo fallisce prima di avviare Goose.
+
+I test repository-side coprono il percorso CA, il rifiuto quando manca e la presenza di `SSL_CERT_FILE` nell'ambiente isolato. La correzione non modifica il binario, non tocca `~/.config/goose`, non legge segreti e non abilita il gate TAB.
+
+**Stato:** causa radice altamente probabile e correzione implementata in una PR draft separata; resta da confermare sul dispositivo che il bundle locale esista e che lo smoke sintetico riceva esattamente una richiesta. Fino a tale verifica non considerare Goose collegato e non eseguire task remoti. `GOOSE_EXECUTION_GATE_PASSED = False` resta invariato.
+
+Fonti tecniche:
+- [Goose v1.60.2 Reqwest API client](https://github.com/aaif-goose/goose/blob/v1.60.2/crates/goose-providers/src/api_client.rs)
+- [Goose v1.60.2 OpenAI provider](https://github.com/aaif-goose/goose/blob/v1.60.2/crates/goose/src/providers/openai_def.rs)
+- [Reqwest v0.13.2 ClientBuilder](https://github.com/seanmonstar/reqwest/blob/v0.13.2/src/async_impl/client.rs)
+- [Reqwest v0.13.2 TLS features](https://github.com/seanmonstar/reqwest/blob/v0.13.2/Cargo.toml)
+- [rustls-platform-verifier deployment notes](https://github.com/rustls/rustls-platform-verifier)
+- [rustls-native-certs: SSL_CERT_FILE handling](https://github.com/rustls/rustls-native-certs)
+- [Termux OpenSSL trust store path](https://github.com/termux/termux-packages/blob/master/packages/openssl/build.sh)
+
+
+### Esito smoke dispositivo e correzione endpoint — 6 dicembre 2026
+
+Il primo smoke dopo la correzione CA ha superato la costruzione del provider e ha raggiunto il responder loopback. Il server ha ricevuto una richiesta a `/v1/chat/completions`, ma accettava solo `/chat/completions` e ha risposto 404. Questo conferma che il blocco precedente era superato e isola il problema successivo al solo percorso HTTP.
+
+L'analisi di Goose v1.60.2 `crates/goose/src/providers/openai_def.rs` chiarisce che, quando viene usato `OPENAI_BASE_URL`, `OPENAI_BASE_PATH` letto dall'ambiente prevale sul percorso predefinito. Il precedente helper Termoose rimuoveva `OPENAI_BASE_PATH` invece di impostarlo: la supposizione che l'origine senza `/v1` avrebbe sempre selezionato il percorso versionless non era sufficientemente robusta nel contesto di configurazione effettivo del CLI.
+
+La correzione nella stessa PR #120 imposta esplicitamente `OPENAI_BASE_PATH=chat/completions` insieme all'origine loopback e aggiorna il test unitario per vincolare tale comportamento. Il responder resta volutamente limitato al solo percorso versionless: così il prossimo smoke verifica davvero che l'override esplicito sia applicato, anziché accettare silenziosamente percorsi diversi.
+
+**Stato:** CA/TLS e avvio provider verificati sul dispositivo; mismatch endpoint individuato e corretto nel repository, CI in attesa di completamento. Smoke sintetico da ripetere una sola volta dopo CI verde. Gate esecuzione TAB ancora chiuso.
+
+
+### Esito finale smoke sintetico su Termux — 6 dicembre 2026
+
+Il supervisore ha ripetuto lo smoke sul commit esatto `aa456db49e2a462f111cf3768aa8fe4260e97d62` della PR #120, dopo aver verificato il checkout detached e la corrispondenza SHA. Il comando ha terminato con exit code `0` e il risultato strutturato è:
+
+```json
+{
+  "elapsed_ms": 775,
+  "execution_gate_opened": false,
+  "exit_code": 0,
+  "goose_version": "1.60.2",
+  "output_bytes": 209,
+  "provider": "openai-compatible-loopback",
+  "requests_received": 1,
+  "response_marker": "TERMoose synthetic smoke passed.",
+  "status": "passed",
+  "task_fetched_or_executed": false
+}
+```
+
+**Esito: [CONFERMATO - TEST SINTETICO DISPOSITIVO]** Goose v1.60.2 ha costruito il provider, inviato esattamente una richiesta al responder OpenAI-compatible associato a loopback e ricevuto il marker atteso. Il test conferma sul dispositivo il funzionamento combinato del trust store Termux (`SSL_CERT_FILE`) e del percorso esplicito `OPENAI_BASE_PATH=chat/completions`. Tempo osservato: 775 ms.
+
+La prova usa esclusivamente provider, chiave, prompt e risposta sintetici; non usa credenziali reali né provider esterni. Non legge task remoti, non esegue task TAB, non modifica workspace e non effettua pubblicazioni o deployment. I campi `execution_gate_opened=false` e `task_fetched_or_executed=false` confermano che il gate operativo TAB è rimasto chiuso.
+
+**Limite della prova:** dimostra una singola richiesta sintetica completata dalla CLI Goose verso il responder locale. Non dimostra isolamento OS di filesystem, processi o rete, né sicurezza rispetto a task remoti non attendibili. Il rischio same-UID resta quello già documentato; nessun gate viene aperto da questo risultato.
+
+**Conclusione:** integrazione tecnica del solo smoke sintetico Goose su Termux confermata. TAB resta Git-only e hard-disabled per l'esecuzione Goose automatica. Qualunque successivo test con provider reale, task reale, apertura del gate o deployment richiede una decisione e autorizzazione separate.
+
+
+## Gate comune d'invocazione Goose — integrazione 7 dicembre 2026
+
+La linea integrata conserva `GOOSE_INVOCATION_GATE_PASSED = False`, distinto da `GOOSE_EXECUTION_GATE_PASSED = False`. `require_goose_invocation_gate()` viene verificato prima di UID/path inspection, metadata preflight e synthetic smoke; i flag one-shot CLI non possono aprire il gate statico. Il metadata preflight richiede `--authorize-metadata-preflight` e `--acknowledge-unconfined-risk`; lo smoke richiede le proprie conferme one-shot. Entrambi i gate restano chiusi. Nessuna invocazione Goose, task remoto o deployment è autorizzato da questa integrazione.
+
+
+## Consolidamento della linea Goose senza workaround keyring — 7 dicembre 2026
+
+La nuova linea d'integrazione parte dalla head aggiornata della PR #117, non dalla catena #118 → #119. La PR #118 è esclusa perché la doppia impostazione `GOOSE_DISABLE_KEYRING` (ambiente e `config.yaml` temporaneo) ha riprodotto lo stesso errore sul dispositivo e non è una mitigazione efficace. Il suo esito resta documentato come evidenza storica; non viene mantenuto il cambiamento che scrive `GOOSE_DISABLE_KEYRING: true` nel file di configurazione generato. La variabile d'ambiente già prevista dal profilo resta invariata.
+
+La linea consolidata mantiene il profilo diagnostico bounded, l'override esplicito `OPENAI_BASE_PATH=chat/completions`, il trust store Termux `PREFIX/etc/tls/cert.pem` via `SSL_CERT_FILE` soltanto per processi provider-backed, il gate comune `GOOSE_INVOCATION_GATE_PASSED = False` e il gate task `GOOSE_EXECUTION_GATE_PASSED = False`. I test CLI verificano inoltre che i flag one-shot non superino il gate statico e che argparse richieda entrambe le conferme. Nessuna invocazione Goose o task remoto è stata eseguita durante il consolidamento.
+
+
+**Verifica CI della linea consolidata — PR #122, 7 dicembre 2026:** head `27b836c136f301338298a99d1432f3ebdb9d749b`, base PR #117 `8dceb01654f1c8edb6184bfa81f1553ea4d0e349`, 11 ahead / 0 behind. Push [#47718303497](https://github.com/FrancescoCognome/termoose/actions/runs/47718303497) e pull_request [#47718307628](https://github.com/FrancescoCognome/termoose/actions/runs/47718307628) completati con successo: validator 227 file, router 102/102, TAB worker 217/217. La CI non esegue Goose e non apre i gate.
+
+
+## Stato corrente della linea integrata — 7 dicembre 2026
+
+La PR [#122](https://github.com/FrancescoCognome/termoose/pull/122) contiene il gate comune d'invocazione, i controlli CLI, il responder sintetico loopback, l'override esplicito `OPENAI_BASE_PATH=chat/completions` e il trust store Termux `PREFIX/etc/tls/cert.pem` per processi provider-backed. Head `074dba66064cbbd24b8de35ff73ec03eef226216`; CI push #47718303497 e pull_request #47718307628 success (router 102/102, TAB worker 217/217). La prova dispositivo sintetica documentata riguarda soltanto la head #120 testata e non prova isolamento OS.
+
+La PR #122 resta draft e stacked sulla #117. La catena a monte include #114, #111 e #106–#93; #93 è diverged rispetto alla head aggiornata #91 (60 ahead / 12 behind). Il confronto diretto con `main` è 852 ahead / 11 behind: non è sicuro trattare #122 come PR autonoma verso `main`. Prima di qualsiasi merge occorre riallineare e revisionare la catena, compresi i finding già registrati nelle PR precedenti.
+
+`GOOSE_INVOCATION_GATE_PASSED = False` e `GOOSE_EXECUTION_GATE_PASSED = False` restano separati e chiusi. Nessuna invocazione Goose, task remoto, deployment o modifica Termux/Android è stata eseguita o autorizzata da questa tranche.
+
+
+### Evidenza storica metadata-only CLI preflight su Termux — 5 dicembre 2026
+
+La PR documentale #113 registra che il supervisore eseguì il preflight nel clone separato `~/termoose-termux-review-103-20261203`, sul commit #111 `ddbd9ff0249b330544cc1513dc8a79a06184fbf3`, usando il binario ufficiale Goose v1.60.2 hash-pinned in staging. Output osservato: `--version` restituì `1.60.2` senza prefisso; `run --help` restituì la guida CLI attesa. La trascrizione non riporta il valore numerico di `$?`, quindi non si dichiara un exit code.
+
+La prova era limitata ai due comandi informativi: nessun task, provider, prompt, fetch remoto o test d'inferenza; nessuna modifica a runtime o configurazione Termux. Il comando avvia comunque il binario Goose: è un'invocazione metadata-only, non una verifica puramente statica. Questa evidenza storica non apre il gate corrente, non autorizza nuove invocazioni e non dimostra isolamento OS.
+
+
+## Stato live finale — 7 dicembre 2026
+
+PR [#122](https://github.com/FrancescoCognome/termoose/pull/122), head `ff6dafb4338504d9dd1dd1fa4eeca1e08ed67773`, draft/open/mergeable, base immediata #117. Compare base #117 → head: 38 ahead / 0 behind. CI sulla head esatta: push [#47718773735](https://github.com/FrancescoCognome/termoose/actions/runs/47718773735) e pull_request [#47718780410](https://github.com/FrancescoCognome/termoose/actions/runs/47718780410), entrambe success; validator 227 file (71 Python, 8 shell), router 102/102, TAB worker 217/217.
+
+La catena upstream resta bloccata dalla divergenza #93 rispetto alla head corrente #91 (60 ahead / 12 behind) e presenta conflitti a tre vie in quattro file. Compare diretto `main` → head #122: 876 ahead / 11 behind, diverged. #122 non è una PR autonoma verso `main`; nessun merge è stato eseguito. Le PR #112, #113, #115, #116, #118, #119, #120 e #121 sono chiuse senza merge dopo il consolidamento dei contenuti applicabili; #117 resta aperta/draft come base della #122.
+
+`GOOSE_INVOCATION_GATE_PASSED = False` e `GOOSE_EXECUTION_GATE_PASSED = False` restano distinti e chiusi. Nessuna invocazione Goose, task remoto, deployment o modifica runtime Termux/Android è stata eseguita.
+
+
+## Refresh live del gate — 7 dicembre 2026, 03:07 CET
+
+La PR [#122](https://github.com/FrancescoCognome/termoose/pull/122) è open/draft/mergeable sulla head `39c62ed1be3e61fd9b09303cab4d96d4d2aba8f1`, base #117 `8dceb01654f1c8edb6184bfa81f1553ea4d0e349`. Compare base → head 40/0; compare `main` → head 878/11, diverged. CI push [#1196](https://github.com/FrancescoCognome/termoose/actions/runs/47733928270) e pull_request [#1197](https://github.com/FrancescoCognome/termoose/actions/runs/47733933859) completate con successo.
+
+La nuova copertura CLI del synthetic smoke verifica che i due flag espliciti non superino `GOOSE_INVOCATION_GATE_PASSED = False`: il comando ritorna errore prima di UID/path inspection, metadata probe o runner. Il test è mock-only e non invoca Goose.
+
+`GOOSE_INVOCATION_GATE_PASSED = False` e `GOOSE_EXECUTION_GATE_PASSED = False` restano chiusi. Il blocco upstream #93/#91 (60 ahead / 12 behind, quattro file sovrapposti) impedisce di considerare #122 una PR autonoma verso `main`. Nessuna invocazione, task remoto o modifica runtime è autorizzata o avvenuta in questa tranche.
+
+---
+
+## Stato live aggiornato — 7 dicembre 2026
+
+La catena TAB Goose è stata riallineata con merge commit non-forzati: #91 → #93 → #94 → #95 → #96 → #97–#106 → #111 → #114 → #117 → #122. Le PR della catena restano open/draft/non-merged; nessuna è stata retargettata su `main`.
+
+La PR [#122](https://github.com/FrancescoCognome/termoose/pull/122) usa come base la head #117 `9c9c1f52ab4ad3c3cfee526d4836030233d6c983`. La head aggiornata #122 è `cf3f2bc794d471d50e09bd566fe666662abca14b`; compare base → head 44 ahead / 0 behind. CI sulla head esatta:
+- push [#47785672926](https://github.com/FrancescoCognome/termoose/actions/runs/47785672926): success;
+- pull_request [#47785682648](https://github.com/FrancescoCognome/termoose/actions/runs/47785682648): success.
+- Repository validator: 227 file tracciati, 71 Python, 8 shell; router regression superata; TAB worker **222/222 test superati**.
+
+L'integrazione conserva polling bounded foreground read-only (#91), recovery claim read-only (#106), profilo temporaneo e harness sintetico (#111/#114), gate d'invocazione (#115), diagnostica bounded e correzioni endpoint/CA-TLS (#117 e contenuti consolidati in #122). Il workaround keyring della #118 resta escluso perché inefficace sul dispositivo.
+
+`GOOSE_INVOCATION_GATE_PASSED = False` e `GOOSE_EXECUTION_GATE_PASSED = False` restano distinti e chiusi. I flag CLI e la LocalPolicy non possono aprirli. Nessuna invocazione Goose, metadata preflight, synthetic smoke, task remoto, deployment o modifica runtime Termux/Android è stata eseguita nel riallineamento. La CI verde non equivale a review o autorizzazione.

@@ -181,3 +181,40 @@ L'hardening OS più forte (isolamento effettivo di filesystem, processi e rete) 
 
 La prova end-to-end Git-only e il polling one-shot sono verificati in CI nelle PR draft #90 e #91; l'adapter hard-disabled è in #93 e le correzioni/test aggiuntivi in #94. La catena resta stacked e non mergeata. Nessuna invocazione Goose, task remoto o modifica runtime è stata eseguita.
 
+
+
+## Stato live aggiornato — 7 dicembre 2026
+
+La linea Goose V1-AD e le tranche successive di gate, metadata preflight, smoke sintetico, diagnostica, endpoint e CA/TLS sono consolidate nella PR draft [#122](https://github.com/FrancescoCognome/termoose/pull/122), basata sulla PR #117. La head corrente è `074dba66064cbbd24b8de35ff73ec03eef226216`; la CI completa su questa head è in corso. L'ultima head con CI push e pull_request entrambe verdi è `074dba66064cbbd24b8de35ff73ec03eef226216` (router 102/102, TAB worker 217/217).
+
+La catena #117 → #114 → #111 → #106–#93 resta stacked. #93 è diverged rispetto alla head corrente #91 (60 ahead / 12 behind); il confronto diretto della linea #122 con `main` è 863 ahead / 11 behind. Non è quindi una PR autonoma pronta per merge in `main`. Le PR #115, #116, #118, #119, #120 e #121 sono chiuse senza merge; i contenuti adottati sono nella #122, mentre il workaround keyring inefficace della #118 è escluso.
+
+`GOOSE_INVOCATION_GATE_PASSED = False` e `GOOSE_EXECUTION_GATE_PASSED = False` restano separati e chiusi. Il test sintetico su Termux è evidenza storica limitata alla head #120 testata: non dimostra isolamento OS, non autorizza ulteriori invocazioni e non abilita task remoti o deployment.
+
+
+**Aggiornamento CI finale — 7 dicembre 2026:** PR #122 head `074dba66064cbbd24b8de35ff73ec03eef226216`, base #117, compare 25 ahead / 0 behind. Push [#47718303497](https://github.com/FrancescoCognome/termoose/actions/runs/47718303497) e pull_request [#47718307628](https://github.com/FrancescoCognome/termoose/actions/runs/47718307628) success: validator 227 file (71 Python, 8 shell), router 102/102, TAB worker 217/217. Il confronto diretto con `main` resta 863 ahead / 11 behind (diverged); la catena non è pronta per merge autonomo.
+
+
+## Stato live finale — 7 dicembre 2026
+
+PR [#122](https://github.com/FrancescoCognome/termoose/pull/122), head `ff6dafb4338504d9dd1dd1fa4eeca1e08ed67773`, draft/open/mergeable, base immediata #117. Compare base #117 → head: 38 ahead / 0 behind. CI sulla head esatta: push [#47718773735](https://github.com/FrancescoCognome/termoose/actions/runs/47718773735) e pull_request [#47718780410](https://github.com/FrancescoCognome/termoose/actions/runs/47718780410), entrambe success; validator 227 file (71 Python, 8 shell), router 102/102, TAB worker 217/217.
+
+La catena upstream resta bloccata dalla divergenza #93 rispetto alla head corrente #91 (60 ahead / 12 behind) e presenta conflitti a tre vie in quattro file. Compare diretto `main` → head #122: 876 ahead / 11 behind, diverged. #122 non è una PR autonoma verso `main`; nessun merge è stato eseguito. Le PR #112, #113, #115, #116, #118, #119, #120 e #121 sono chiuse senza merge dopo il consolidamento dei contenuti applicabili; #117 resta aperta/draft come base della #122.
+
+`GOOSE_INVOCATION_GATE_PASSED = False` e `GOOSE_EXECUTION_GATE_PASSED = False` restano distinti e chiusi. Nessuna invocazione Goose, task remoto, deployment o modifica runtime Termux/Android è stata eseguita.
+
+
+---
+
+## Stato live aggiornato — 7 dicembre 2026
+
+La catena TAB Goose è stata riallineata con merge commit non-forzati: #91 → #93 → #94 → #95 → #96 → #97–#106 → #111 → #114 → #117 → #122. Le PR della catena restano open/draft/non-merged; nessuna è stata retargettata su `main`.
+
+La PR [#122](https://github.com/FrancescoCognome/termoose/pull/122) usa come base la head #117 `9c9c1f52ab4ad3c3cfee526d4836030233d6c983`. La head aggiornata #122 è `cf3f2bc794d471d50e09bd566fe666662abca14b`; compare base → head 44 ahead / 0 behind. CI sulla head esatta:
+- push [#47785672926](https://github.com/FrancescoCognome/termoose/actions/runs/47785672926): success;
+- pull_request [#47785682648](https://github.com/FrancescoCognome/termoose/actions/runs/47785682648): success.
+- Repository validator: 227 file tracciati, 71 Python, 8 shell; router regression superata; TAB worker **222/222 test superati**.
+
+L'integrazione conserva polling bounded foreground read-only (#91), recovery claim read-only (#106), profilo temporaneo e harness sintetico (#111/#114), gate d'invocazione (#115), diagnostica bounded e correzioni endpoint/CA-TLS (#117 e contenuti consolidati in #122). Il workaround keyring della #118 resta escluso perché inefficace sul dispositivo.
+
+`GOOSE_INVOCATION_GATE_PASSED = False` e `GOOSE_EXECUTION_GATE_PASSED = False` restano distinti e chiusi. I flag CLI e la LocalPolicy non possono aprirli. Nessuna invocazione Goose, metadata preflight, synthetic smoke, task remoto, deployment o modifica runtime Termux/Android è stata eseguita nel riallineamento. La CI verde non equivale a review o autorizzazione.
