@@ -1468,3 +1468,9 @@ L'utente ha eseguito la suite completa `tests/coordination` nel clone separato `
 - Questa è una verifica repository-side completa su Termux, non un test del binario Goose installato: nessuna invocazione Goose, nessun task remoto e nessuna modifica al checkout operativo o al runtime.
 - Il risultato non dimostra isolamento OS/rete e non modifica il gate: `GOOSE_EXECUTION_GATE_PASSED = False`.
 
+
+
+### Hardening dei permessi delle directory di configurazione Goose (4 dicembre 2026)
+
+Una review statica ha rilevato che il preflight controllava tipo e proprietario dei percorsi HOME/XDG/Goose ma non il bit di scrittura per gruppo/altri sulle directory. PR #105 aggiunge il rifiuto per `$HOME`, `$HOME/.config` e `$HOME/.config/goose` quando sono scrivibili da gruppo/altri, con test sintetici per tutti e tre i livelli. La misura evita la sostituzione del percorso da parte di soggetti che dispongono di quei permessi; non elimina ogni race TOCTOU e non isola processi con lo stesso UID. Il gate Goose resta chiuso.
+

@@ -190,6 +190,44 @@ class GooseExecutorTests(unittest.TestCase):
                         )
                 probe.assert_not_called()
 
+    def test_preflight_rejects_group_or_world_writable_config_path_directories(self):
+        for target_kind in ("home", "xdg-config", "goose-config"):
+            with self.subTest(target_kind=target_kind), tempfile.TemporaryDirectory() as temporary:
+                root = Path(temporary)
+                home = root / "home"
+                home.mkdir(mode=0o700)
+                if target_kind == "home":
+                    home.chmod(0o770)
+                else:
+                    config_root = home / ".config"
+                    config_root.mkdir(mode=0o700)
+                    if target_kind == "xdg-config":
+                        config_root.chmod(0o770)
+                    else:
+                        goose_config = config_root / "goose"
+                        goose_config.mkdir(mode=0o700)
+                        goose_config.chmod(0o770)
+
+                binary = root / "prefix" / "bin" / "goose"
+                binary.parent.mkdir(parents=True)
+                binary.write_text("#!/bin/sh\\nexit 0\\n", encoding="utf-8")
+                binary.chmod(0o700)
+                with (
+                    patch("coordination.worker.goose_executor.GOOSE_EXECUTION_GATE_PASSED", True),
+                    patch.dict(os.environ, {"HOME": str(home), "PREFIX": str(root / "prefix")}),
+                    patch("coordination.worker.goose_executor.android_user_id", return_value=0),
+                    patch("coordination.worker.goose_executor._probe") as probe,
+                ):
+                    with self.assertRaisesRegex(GooseExecutionError, "private, real directory"):
+                        preflight_goose(
+                            goose_bin=binary,
+                            expected_android_user_id=0,
+                            uid=10123,
+                            supervisor_authorized=True,
+                            acknowledge_unconfined_risk=True,
+                        )
+                probe.assert_not_called()
+
     def test_preflight_rejects_dangling_config_symlink_before_probing(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
