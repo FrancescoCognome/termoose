@@ -219,6 +219,7 @@ class ProviderSessionBroker:
         self.session_token = secrets.token_urlsafe(32)
         self._server = _BrokerHTTPServer(("127.0.0.1", 0), self)
         self._thread: threading.Thread | None = None
+        self._started = False
         self._closed = False
 
     @property
@@ -263,16 +264,36 @@ class ProviderSessionBroker:
             daemon=True,
         )
         self._thread.start()
+        probe = http.client.HTTPConnection("127.0.0.1", self.port, timeout=5)
+        try:
+            probe.request("GET", "/__tab_provider_ready__")
+            response = probe.getresponse()
+            response.read()
+            if response.status != 404:
+                raise ProviderBrokerError("provider broker readiness check returned an unexpected response")
+        except (OSError, http.client.HTTPException, TimeoutError, ProviderBrokerError) as exc:
+            self._closed = True
+            self._server.server_close()
+            self._thread.join(timeout=5)
+            self.session_token = ""
+            self.upstream_token = ""
+            if isinstance(exc, ProviderBrokerError):
+                raise
+            raise ProviderBrokerError("provider broker failed its loopback readiness check") from exc
+        finally:
+            probe.close()
+        self._started = True
         return self
 
     def close(self) -> None:
         if self._closed:
             return
         self._closed = True
-        if self._thread is not None:
+        if self._started:
             self._server.shutdown()
-            self._thread.join(timeout=5)
         self._server.server_close()
+        if self._thread is not None:
+            self._thread.join(timeout=5)
         # Drop references to credentials as soon as the listener is stopped.
         self.session_token = ""
         self.upstream_token = ""
