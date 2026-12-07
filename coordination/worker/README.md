@@ -22,3 +22,6 @@ La suite CI usa lo stesso comando di test e valida anche la base documentale V1-
 ## Gate successivi
 
 Git adapter (V1-C), Goose adapter (V1-D) e qualsiasi deployment (V1-E) restano fasi separate con review e autorizzazione esplicita.
+
+
+**Gate V1-O/V1-V:** `git_cli publish` è disabilitato e il push adapter rifiuta branch con più commit rispetto alla base. La pubblicazione integrata con LocalPolicy e report verificato resta una tranche separata; non usare direttamente le primitive Python di basso livello.

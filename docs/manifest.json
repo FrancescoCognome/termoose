@@ -118,7 +118,8 @@
     "../tests/router/test_termux_specs.py",
     "../tests/router/test_serve.py",
     "../tests/coordination/test_worker.py",
-    "../tests/coordination/test_git_adapter.py"
+    "../tests/coordination/test_git_adapter.py",
+    "../tests/coordination/test_git_cli.py"
   ],
   "source_references": [
     "Kai + Goose - Parte 1.md",

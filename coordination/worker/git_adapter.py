@@ -217,6 +217,14 @@ class GitTransport:
         ancestor = self._git("merge-base", "--is-ancestor", expected_base, head_sha, check=False)
         if ancestor.returncode:
             raise GitAdapterError("branch is not descended from the expected base")
+        # A final-tree diff does not reveal blobs introduced and then deleted
+        # by intermediate commits. Require a single snapshot commit directly
+        # on the approved base so every newly reachable file is in that tree diff.
+        commit_line = self._git("rev-list", "--parents", "-n", "1", head_sha).stdout.strip().split()
+        if len(commit_line) != 2 or commit_line[1] != expected_base:
+            raise GitAdapterError(
+                "task branch must be a single snapshot commit directly on the expected base"
+            )
         paths_raw = self._git_bytes("diff", "--name-only", "-z", f"{expected_base}...{head_sha}", "--")
         paths = [item.decode("utf-8", "strict") for item in paths_raw.split(bytes([0])) if item]
         if not paths:

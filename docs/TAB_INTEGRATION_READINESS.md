@@ -288,3 +288,17 @@ Aperta [issue #47 — Complete the supervised Git-only orchestrator before Goose
 ### Stato attività programmata
 
 Le istruzioni dell'attività “Controllo Termoose” sono state aggiornate per proseguire con implementazioni incrementali nel repository, test e PR draft, non soltanto controlli di stato. La configurazione restituita indica tuttavia l'attività disabilitata/pausata; non va considerata un'esecuzione notturna attiva finché non viene riabilitata dal supervisore.
+
+
+---
+
+## Addendum — mitigazioni conservative del publisher legacy (7 dicembre 2026)
+
+- Il comando `git_cli publish` fallisce chiuso con exit code 2 prima di inizializzare il trasporto, aprire il checkout o contattare GitHub.
+- `push_task_branch` accetta soltanto un commit snapshot con un unico parent uguale alla base attesa. Il diff finale non può quindi nascondere contenuti introdotti e rimossi in commit intermedi.
+- I test coprono il caso avversariale di un segreto introdotto e poi rimosso; verificano che nessun branch remoto venga pubblicato.
+- La workflow include il branch stacked di questa correzione.
+
+Queste mitigazioni non equivalgono a un publisher integrato con LocalPolicy e report verificato. La PR V1-Y (#73) dipende dal precedente stack V1-P–V1-Z e da componenti assenti nella base #46 (lifecycle, orchestrator, policy_store, publication, workspace e pipeline one-shot). Non è stata copiata isolatamente né dichiarata integrata. Recuperare quello stack amplia sensibilmente l'ambito funzionale e richiede una decisione separata.
+
+Nessun Goose/task avviato; nessun runtime Termux/Android modificato. Nessun merge, force-push, retarget o aggiornamento di main.

@@ -1,14 +1,14 @@
 # TAB V1-C — Git adapter
 
-**Stato:** codice implementato in PR draft #45; non installato né eseguito su Termux.
+**Stato:** trasporto Git in PR draft #45; publisher CLI legacy disabilitato e branch multi-commit rifiutati nella PR draft successiva; non installato né eseguito su Termux.
 
 ## Funzioni
 
 - Fetch del branch task configurato e lettura dei file JSON in `coordination/inbox/`.
 - Validazione UTF-8 strict, limite 64 KiB, chiavi duplicate, schema v1, path, nome file e stato `pending`.
 - Claim remoto con ref `refs/heads/tab/claims/<task_id>`, creato con empty force-with-lease: il server deve confermare atomicamente che il ref non esiste già; verificato rileggendo il remote.
-- Push limitato a branch `agent/goose/TAB-...`.
-- Apertura di PR draft tramite GitHub CLI (`gh`); autenticazione demandata al credential store locale.
+- Le primitive push/PR restano nel codice storico, ma il comando CLI `publish` è disabilitato prima di aprire il checkout o contattare GitHub.
+- Il trasporto rifiuta branch di pubblicazione che non siano un singolo commit snapshot direttamente figlio della base approvata.
 - Test con repository bare locale sintetico, senza rete o credenziali.
 
 ## Prerequisiti locali (non ancora da eseguire)
@@ -25,10 +25,9 @@ TAB non configura né legge credenziali, non installa strumenti e non modifica i
 ```bash
 python -m coordination.worker.git_cli --repo /percorso/checkout list
 python -m coordination.worker.git_cli --repo /percorso/checkout claim TAB-YYYYMMDD-NNN
-python -m coordination.worker.git_cli --repo /percorso/checkout publish agent/goose/TAB-YYYYMMDD-NNN --title "Titolo" --body-file /percorso/report.md
 ```
 
-`list` e `claim` sono operazioni esplicite, non un demone di polling. Il branch da pubblicare deve esistere già localmente e contenere le modifiche e il report. La PR viene sempre aperta in bozza.
+`list` e `claim` sono operazioni esplicite, non un demone di polling. Il comando `publish` è mantenuto solo per compatibilità e fallisce chiuso con exit code 2 prima di ogni accesso al checkout o alla rete. Non esiste ancora un publisher operativo integrato con LocalPolicy e report.
 
 ## Sicurezza e limiti
 
