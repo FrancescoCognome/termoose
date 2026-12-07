@@ -74,7 +74,7 @@ class RouterApplication:
     dispatcher: RouterDispatcher
     backends: LocalBackendManager
     supervisor: ProcessSupervisor | None
-    trusted_router_credential_provider: Callable[[], str | None] | None = field(
+    _trusted_router_credential_provider: Callable[[], str | None] | None = field(
         default=None, repr=False
     )
     _state_lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
@@ -128,10 +128,17 @@ class RouterApplication:
             supervisor_authorized=supervisor_authorized,
             acknowledge_unconfined_risk=acknowledge_unconfined_risk,
         )
+        from coordination.worker.policy import LocalPolicy
+        if (not isinstance(policy, LocalPolicy)
+                or policy.allow_goose_execution is not True
+                or policy.expected_android_user_id != 0):
+            raise GooseExecutionError(
+                "trusted TAB launch requires an enabled primary-user LocalPolicy"
+            )
         with self._state_lock:
             if self._closed or not self._serving:
                 raise RuntimeError("TAB launch requires an active router application")
-        provider = self.trusted_router_credential_provider
+        provider = self._trusted_router_credential_provider
         if provider is None:
             raise GooseExecutionError("trusted Kai Router credential provider is unavailable")
         try:
@@ -231,5 +238,5 @@ def build_application(
     )
     return RouterApplication(
         server, dispatcher, backends, supervisor,
-        trusted_router_credential_provider=router_auth_token_provider,
+        _trusted_router_credential_provider=router_auth_token_provider,
     )
