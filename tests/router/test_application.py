@@ -5,6 +5,7 @@ import unittest
 from unittest.mock import patch
 
 from coordination.worker.goose_executor import GooseExecutionError
+from coordination.worker.policy import LocalPolicy
 
 from apps.router.application import RouterRuntimeConfig, build_application
 from apps.router.providers import GroqChatDispatcher
@@ -58,8 +59,16 @@ class ApplicationCompositionTests(unittest.TestCase):
                 patch("coordination.worker.execution.execute_task_once",
                       return_value={"status": "synthetic-mock"}) as execute,
             ):
+                policy = LocalPolicy(
+                    policy_id="test-tab-policy",
+                    allowed_checks=("workspace-integrity", "path-scope", "secret-scan"),
+                    allowed_include=("docs/**",),
+                    required_checks=("workspace-integrity", "path-scope", "secret-scan"),
+                    expected_android_user_id=0,
+                    allow_goose_execution=True,
+                )
                 result = app.execute_tab_task(
-                    object(), policy=object(), policy_path="/private/policy.json",
+                    object(), policy=policy, policy_path="/private/policy.json",
                     task_id="TAB-20261207-001", goose_bin="/private/goose",
                     supervisor_authorized=True, acknowledge_unconfined_risk=True,
                 )
