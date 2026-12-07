@@ -18,7 +18,6 @@ from .goose_executor import (
     android_user_id, preflight_goose_metadata, require_goose_invocation_gate,
 )
 from .provider_broker import ProviderBrokerError, ProviderSessionBroker
-from .workspace_mcp import WorkspaceCapability, WorkspaceMCPError
 
 PROVIDER_SMOKE_MARKER = "TERMoose provider-backed smoke passed."
 PROVIDER_SMOKE_PROMPT = (
@@ -60,16 +59,6 @@ def run_provider_backed_synthetic_smoke(
     with tempfile.TemporaryDirectory(prefix=".tab-provider-smoke-", dir=str(home)) as raw_workspace:
         workspace = Path(raw_workspace)
         os.chmod(workspace, 0o700)
-        workspace_config = {
-            "workspace_root": str(workspace), "local_include": ["smoke.txt"],
-            "task_include": ["smoke.txt"], "denied_paths": [],
-        }
-        try:
-            with WorkspaceCapability(root=workspace, local_include=("smoke.txt",),
-                                     task_include=("smoke.txt",), denied_paths=()):
-                pass
-        except (WorkspaceMCPError, OSError, ValueError) as exc:
-            raise GooseExecutionError("temporary smoke workspace MCP scope was rejected") from exc
         try:
             broker = ProviderSessionBroker(
                 upstream_base_url=upstream_base_url, upstream_token=upstream_token,
@@ -83,7 +72,7 @@ def run_provider_backed_synthetic_smoke(
                     binary=binary, prefix=prefix, home=home, workspace=workspace,
                     command=command, prompt=PROVIDER_SMOKE_PROMPT, max_turns=1,
                     max_runtime_seconds=MAX_RUNTIME_SECONDS, max_output_bytes=MAX_OUTPUT_BYTES,
-                    provider_broker=broker, workspace_mcp_config=workspace_config,
+                    provider_broker=broker,
                 )
         except ProviderBrokerError as exc:
             raise GooseExecutionError("trusted Kai Router provider broker failed") from exc

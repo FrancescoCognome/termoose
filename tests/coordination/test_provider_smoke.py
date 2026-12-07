@@ -66,7 +66,6 @@ class ProviderBackedSmokeTests(unittest.TestCase):
             def fake_run(**kwargs):
                 captured["prompt"] = kwargs["prompt"]
                 captured["workspace"] = kwargs["workspace"]
-                captured["config"] = kwargs["workspace_mcp_config"]
                 kwargs["provider_broker"].completion_requests += 1
                 return 0, 10, len(PROVIDER_SMOKE_MARKER), PROVIDER_SMOKE_MARKER.encode()
             with (
@@ -75,7 +74,6 @@ class ProviderBackedSmokeTests(unittest.TestCase):
                 patch("coordination.worker.provider_smoke._validate_home_and_binary",
                       return_value=(home, prefix, home / "goose-official-staging-v1.60.2-retry/payload/goose")),
                 patch("coordination.worker.provider_smoke.ProviderSessionBroker", FakeBroker),
-                patch("coordination.worker.provider_smoke.WorkspaceCapability"),
                 patch("coordination.worker.provider_smoke._run_goose_process", side_effect=fake_run),
             ):
                 result = run_provider_backed_synthetic_smoke(
@@ -88,7 +86,6 @@ class ProviderBackedSmokeTests(unittest.TestCase):
             self.assertFalse(result["task_fetched_or_executed"])
             self.assertFalse(result["upstream_credential_passed_to_goose"])
             self.assertIn("Do not call tools", captured["prompt"])
-            self.assertEqual(captured["config"]["task_include"], ["smoke.txt"])
 
 if __name__ == "__main__":
     unittest.main()
