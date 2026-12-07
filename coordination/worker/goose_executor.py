@@ -135,6 +135,25 @@ def _validate_home_and_binary(goose_bin: str | Path) -> tuple[Path, Path, Path]:
         if (not stat.S_ISDIR(info.st_mode) or stat.S_ISLNK(info.st_mode)
                 or info.st_uid != os.getuid()):
             raise GooseExecutionError("Goose XDG config directory must be a real directory owned by this user")
+    goose_config_dir = config_root / "goose"
+    try:
+        config_info = goose_config_dir.lstat()
+    except FileNotFoundError:
+        pass
+    else:
+        if (not stat.S_ISDIR(config_info.st_mode) or stat.S_ISLNK(config_info.st_mode)
+                or config_info.st_uid != os.getuid()):
+            raise GooseExecutionError("Goose config directory must be a real directory owned by this user")
+        config_file = goose_config_dir / "config.yaml"
+        try:
+            file_info = config_file.lstat()
+        except FileNotFoundError:
+            pass
+        else:
+            if (not stat.S_ISREG(file_info.st_mode) or stat.S_ISLNK(file_info.st_mode)
+                    or file_info.st_uid != os.getuid()
+                    or file_info.st_mode & (stat.S_IWGRP | stat.S_IWOTH)):
+                raise GooseExecutionError("Goose config file must be a regular, user-owned, non-writable-by-others file")
     return home, prefix, binary
 
 

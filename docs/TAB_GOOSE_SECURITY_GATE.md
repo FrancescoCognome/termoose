@@ -194,3 +194,10 @@ La review statica ha rilevato che il controllo precedente usava `Path.exists()` 
 La correzione usa direttamente `lstat()`: una directory assente resta ammessa, mentre qualsiasi oggetto presente che non sia una directory reale, user-owned e non simbolica viene rifiutato. Il test aggiunto crea un symlink dangling sintetico e verifica che il preflight fallisca prima di invocare il probe. Nessun file Goose personale o segreto viene letto.
 
 Il kill switch statico resta `GOOSE_EXECUTION_GATE_PASSED = False`. Questo test repository-side non invoca Goose e non chiude il gate.
+
+
+## Symlink nei percorsi Goose annidati (3 dicembre 2026)
+
+Il controllo XDG ora valida anche `$HOME/.config/goose` e, se presente, `$HOME/.config/goose/config.yaml`. La sola validazione di `$HOME/.config` non era sufficiente: la directory Goose o il file di configurazione potevano essere link simbolici pur con la radice XDG reale. I percorsi annidati devono essere una directory reale posseduta dall'utente e un file regolare posseduto dall'utente, non scrivibile da gruppo/altri. L'assenza del percorso resta consentita. I test sintetici verificano rifiuto prima dei probe CLI per symlink della directory e del file.
+
+Il gate Goose resta chiuso; nessun file di configurazione personale viene letto o stampato e nessuna invocazione Goose è effettuata.
