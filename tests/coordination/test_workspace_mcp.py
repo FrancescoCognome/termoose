@@ -203,6 +203,28 @@ class WorkspaceCapabilityTests(unittest.TestCase):
         })
         self.assertTrue(response["result"]["isError"])
 
+    def test_initialize_rejects_unhashable_protocol_version_without_crashing(self) -> None:
+        server = WorkspaceMCPServer(self.capability)
+        for version in ([], {}, 7, None):
+            with self.subTest(version=version):
+                response = server.handle({
+                    "jsonrpc": "2.0", "id": 8, "method": "initialize",
+                    "params": {"protocolVersion": version},
+                })
+                self.assertEqual(response["result"]["protocolVersion"], "2025-03-26")
+
+    def test_tool_call_rejects_undeclared_argument_fields(self) -> None:
+        server = WorkspaceMCPServer(self.capability)
+        response = server.handle({
+            "jsonrpc": "2.0", "id": 9, "method": "tools/call",
+            "params": {
+                "name": "write_file",
+                "arguments": {"path": "src/ignored.py", "content": "x", "extra": True},
+            },
+        })
+        self.assertTrue(response["result"]["isError"])
+        self.assertFalse((self.root / "src" / "ignored.py").exists())
+
     def test_config_loader_requires_private_config_outside_workspace(self) -> None:
         config = self.base / "mcp.json"
         config.write_text(json.dumps({
