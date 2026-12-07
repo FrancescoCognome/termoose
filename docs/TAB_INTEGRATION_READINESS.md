@@ -1409,3 +1409,33 @@ PR #102 è stacked su PR #101. Il gate resta `GOOSE_EXECUTION_GATE_PASSED = Fals
 - I due casi di symlink annidato vengono rifiutati prima dei probe CLI; nessun file Goose personale è stato letto.
 - PR #102 resta open/draft/non-merged, stacked su PR #101. Il gate resta chiuso.
 
+
+
+## Addendum — errore nella raccolta output Goose (3 dicembre 2026)
+
+La review ha individuato che `execute_goose()` trattava `OSError` da `os.read()` come EOF. Ciò poteva produrre una receipt con hash/byte count incompleti senza segnalare la perdita di output. PR #103 ora tratta l'errore come fallimento, termina il process group e non restituisce una receipt; la registrazione dei pipe è inclusa nel blocco protetto. Il test usa un processo sintetico e un marker differito per verificare la terminazione del discendente.
+
+PR #103 è stacked su PR #102. Nessuna invocazione del Goose installato o task remoto; il gate resta `GOOSE_EXECUTION_GATE_PASSED = False`.
+
+
+### CI conclusiva PR #103 (3 dicembre 2026)
+
+- Push run [#908](https://github.com/FrancescoCognome/termoose/actions/runs/47222277884) e pull_request run [#909](https://github.com/FrancescoCognome/termoose/actions/runs/47222285268) sono completed/success sulla head codice/test 2631fcd739bc3072eaf2d7991421b82e17ad0e79.
+- Entrambe le run hanno superato repository validator, router regression e TAB worker tests.
+- Le prime due iterazioni del test sintetico hanno rilevato problemi nel fixture (patch di `os.read` applicata durante l'avvio Popen; successivamente import subprocess mancante); fixture corretto e nuova head verificata verde.
+- PR #103 resta open/draft/non-merged, stacked su PR #102. Nessuna invocazione Goose installato o task remoto.
+
+
+
+### Verifica completa Termux PR #103 (4 dicembre 2026)
+
+L'utente ha eseguito la suite completa `tests/coordination` nel clone isolato `~/termoose-termux-review-103-20261203`, senza usare il checkout operativo:
+
+- HEAD testata: `47a94b8f81826566c2e7c99a41179266050e6f4a` (head documentale PR #103; include il codice/test già validato in `2631fcd739bc3072eaf2d7991421b82e17ad0e79)).
+- Comando: `python -m unittest discover -s tests/coordination -p 'test_*.py' -v`.
+- Risultato riportato: 176 test eseguiti; 175 superati e 1 skipped perché la piattaforma non consente la creazione di hard link.
+- La suite comprende Git adapter/CLI, Goose executor, lifecycle, policy planner/CLI, pipeline, policy store, polling, publication, publisher, audit report, static checks, worker e workspace.
+- Inclusi i test recenti per cleanup dei processi discendenti, errori di lettura output, symlink Goose annidati/dangling e listing Git bounded.
+- Nessun Goose installato invocato, nessun task remoto eseguito, nessuna configurazione personale letta/modificata e nessun checkout operativo toccato.
+- Il risultato è un test della suite repository-side su Termux; non abilita l'execution gate. `GOOSE_EXECUTION_GATE_PASSED = False` resta invariato.
+

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import os
+import subprocess
 import sys
 import tempfile
 import time
@@ -450,6 +451,67 @@ class GooseExecutorTests(unittest.TestCase):
                     _probe(binary, ("--version",), timeout=0.2)
             time.sleep(0.8)
             self.assertFalse(marker.exists(), "descendant outlived the timed-out preflight")
+
+    def test_execute_goose_fails_closed_on_output_read_error_and_kills_descendant(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            home = root / "home"
+            home.mkdir()
+            workspace = home / "workspace"
+            workspace.mkdir()
+            prefix = root / "prefix"
+            binary = prefix / "bin" / "goose"
+            binary.parent.mkdir(parents=True)
+            marker = root / "output-descendant-survived"
+            child_code = (
+                "import pathlib,sys,time; time.sleep(0.5); "
+                "pathlib.Path(sys.argv[1]).write_text('survived')"
+            )
+            binary.write_text(
+                f"#!{sys.executable}\n"
+                "import subprocess,sys,time\n"
+                f"subprocess.Popen([sys.executable, '-c', {child_code!r}, {str(marker)!r}])\n"
+                "sys.stdout.write('synthetic output\n')\n"
+                "sys.stdout.flush()\n"
+                "time.sleep(5)\n",
+                encoding="utf-8",
+            )
+            binary.chmod(0o700)
+            real_popen = subprocess.Popen
+            read_patcher = patch(
+                "coordination.worker.goose_executor.os.read",
+                side_effect=OSError("synthetic read failure"),
+            )
+            read_patch_started = False
+
+            def spawn_then_inject_read_error(*args, **kwargs):
+                nonlocal read_patch_started
+                process = real_popen(*args, **kwargs)
+                read_patcher.start()
+                read_patch_started = True
+                return process
+
+            try:
+                with (
+                    patch("coordination.worker.goose_executor.GOOSE_EXECUTION_GATE_PASSED", True),
+                    patch.dict(os.environ, {"HOME": str(home)}),
+                    patch("coordination.worker.goose_executor.preflight_goose",
+                          return_value=(home, prefix, binary, "goose 1.6.0", "--no-session --max-turns")),
+                    patch("coordination.worker.goose_executor.subprocess.Popen",
+                          side_effect=spawn_then_inject_read_error),
+                ):
+                    with self.assertRaisesRegex(GooseExecutionError, "output collection failed"):
+                        execute_goose(
+                            goose_bin=binary, workspace=workspace, prompt="synthetic",
+                            expected_android_user_id=0, policy=self._policy(),
+                            supervisor_authorized=True, acknowledge_unconfined_risk=True,
+                            max_runtime_seconds=5, max_output_bytes=1024, max_turns=1,
+                        )
+            finally:
+                if read_patch_started:
+                    read_patcher.stop()
+            time.sleep(0.8)
+            self.assertFalse(marker.exists(), "Goose descendant survived output read failure")
 
     def test_execute_goose_enforces_output_limit_with_synthetic_process(self):
         with tempfile.TemporaryDirectory() as temporary:

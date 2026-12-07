@@ -362,12 +362,12 @@ def execute_goose(
 
     selector = selectors.DefaultSelector()
     buffers = {"stdout": bytearray(), "stderr": bytearray()}
-    selector.register(process.stdout, selectors.EVENT_READ, "stdout")
-    selector.register(process.stderr, selectors.EVENT_READ, "stderr")
     total = 0
     overflow = False
     timed_out = False
     try:
+        selector.register(process.stdout, selectors.EVENT_READ, "stdout")
+        selector.register(process.stderr, selectors.EVENT_READ, "stderr")
         while selector.get_map():
             remaining = max_runtime_seconds - (time.monotonic() - started)
             if remaining <= 0:
@@ -375,10 +375,7 @@ def execute_goose(
                 _kill_group(process)
                 break
             for key, _ in selector.select(min(0.2, remaining)):
-                try:
-                    chunk = os.read(key.fileobj.fileno(), min(65536, max_output_bytes + 1 - total))
-                except OSError:
-                    chunk = b""
+                chunk = os.read(key.fileobj.fileno(), min(65536, max_output_bytes + 1 - total))
                 if not chunk:
                     selector.unregister(key.fileobj)
                     continue
@@ -394,6 +391,11 @@ def execute_goose(
             _kill_and_reap(process)
         else:
             process.wait(timeout=max(1, max_runtime_seconds - int(time.monotonic() - started)))
+    except OSError as exc:
+        _kill_and_reap(process)
+        raise GooseExecutionError(
+            "Goose output collection failed; do not retry automatically"
+        ) from exc
     except subprocess.TimeoutExpired:
         timed_out = True
         _kill_and_reap(process)
