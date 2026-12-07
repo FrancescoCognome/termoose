@@ -17,7 +17,7 @@ from coordination.worker.goose_executor import (
     _synthetic_provider_environment,
 )
 from coordination.worker.goose_metadata_preflight import main as metadata_preflight_main
-from coordination.worker.goose_synthetic_smoke import run_synthetic_smoke
+from coordination.worker.goose_synthetic_smoke import main as synthetic_smoke_main, run_synthetic_smoke
 from coordination.worker.goose_synthetic_smoke import (
     SMOKE_MARKER,
     _SyntheticHandler,
@@ -183,6 +183,40 @@ class MetadataPreflightCliGateTests(unittest.TestCase):
                 metadata_preflight_main(["--goose-bin", "/unused/goose"])
         self.assertEqual(caught.exception.code, 2)
         preflight.assert_not_called()
+
+
+
+class SyntheticSmokeCliGateTests(unittest.TestCase):
+    def test_explicit_cli_flags_do_not_bypass_closed_invocation_gate(self):
+        stderr = io.StringIO()
+        with (
+            patch("coordination.worker.goose_executor.GOOSE_INVOCATION_GATE_PASSED", False),
+            patch("coordination.worker.goose_synthetic_smoke.android_user_id") as user_id,
+            patch("coordination.worker.goose_synthetic_smoke.preflight_goose_metadata") as preflight,
+            patch("coordination.worker.goose_synthetic_smoke._run_goose_process") as runner,
+            redirect_stderr(stderr),
+        ):
+            result = synthetic_smoke_main([
+                "--goose-bin", "/unused/goose",
+                "--authorize-synthetic-smoke",
+                "--acknowledge-unconfined-risk",
+            ])
+        self.assertEqual(result, 2)
+        self.assertIn("invocation gate closed", stderr.getvalue())
+        user_id.assert_not_called()
+        preflight.assert_not_called()
+        runner.assert_not_called()
+
+    def test_cli_requires_both_one_shot_acknowledgement_flags(self):
+        stderr = io.StringIO()
+        with (
+            patch("coordination.worker.goose_synthetic_smoke.run_synthetic_smoke") as smoke,
+            redirect_stderr(stderr),
+        ):
+            with self.assertRaises(SystemExit) as caught:
+                synthetic_smoke_main(["--goose-bin", "/unused/goose"])
+        self.assertEqual(caught.exception.code, 2)
+        smoke.assert_not_called()
 
 
 if __name__ == "__main__":

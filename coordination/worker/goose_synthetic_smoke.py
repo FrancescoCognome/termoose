@@ -231,12 +231,12 @@ def run_synthetic_smoke(
     }
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Run the fixed loopback-only Goose synthetic smoke test.")
     parser.add_argument("--goose-bin", required=True, type=Path)
     parser.add_argument("--authorize-synthetic-smoke", action="store_true", required=True)
     parser.add_argument("--acknowledge-unconfined-risk", action="store_true", required=True)
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     try:
         result = run_synthetic_smoke(
             goose_bin=args.goose_bin,
