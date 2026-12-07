@@ -17,7 +17,10 @@ from coordination.worker.goose_executor import (
     _synthetic_provider_environment,
 )
 from coordination.worker.goose_metadata_preflight import main as metadata_preflight_main
-from coordination.worker.goose_synthetic_smoke import main as synthetic_smoke_main, run_synthetic_smoke
+from coordination.worker.goose_synthetic_smoke import (
+    main as synthetic_smoke_main,
+    run_synthetic_smoke,
+)
 from coordination.worker.goose_synthetic_smoke import (
     SMOKE_MARKER,
     _SyntheticHandler,
@@ -183,7 +186,6 @@ class MetadataPreflightCliGateTests(unittest.TestCase):
                 metadata_preflight_main(["--goose-bin", "/unused/goose"])
         self.assertEqual(caught.exception.code, 2)
         preflight.assert_not_called()
-
 
 
 class SyntheticSmokeCliGateTests(unittest.TestCase):

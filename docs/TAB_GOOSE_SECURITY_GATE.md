@@ -464,3 +464,12 @@ PR [#122](https://github.com/FrancescoCognome/termoose/pull/122), head `ff6dafb4
 La catena upstream resta bloccata dalla divergenza #93 rispetto alla head corrente #91 (60 ahead / 12 behind) e presenta conflitti a tre vie in quattro file. Compare diretto `main` → head #122: 876 ahead / 11 behind, diverged. #122 non è una PR autonoma verso `main`; nessun merge è stato eseguito. Le PR #112, #113, #115, #116, #118, #119, #120 e #121 sono chiuse senza merge dopo il consolidamento dei contenuti applicabili; #117 resta aperta/draft come base della #122.
 
 `GOOSE_INVOCATION_GATE_PASSED = False` e `GOOSE_EXECUTION_GATE_PASSED = False` restano distinti e chiusi. Nessuna invocazione Goose, task remoto, deployment o modifica runtime Termux/Android è stata eseguita.
+
+
+## Refresh live del gate — 7 dicembre 2026, 03:07 CET
+
+La PR [#122](https://github.com/FrancescoCognome/termoose/pull/122) è open/draft/mergeable sulla head `39c62ed1be3e61fd9b09303cab4d96d4d2aba8f1`, base #117 `8dceb01654f1c8edb6184bfa81f1553ea4d0e349`. Compare base → head 40/0; compare `main` → head 878/11, diverged. CI push [#1196](https://github.com/FrancescoCognome/termoose/actions/runs/47733928270) e pull_request [#1197](https://github.com/FrancescoCognome/termoose/actions/runs/47733933859) completate con successo.
+
+La nuova copertura CLI del synthetic smoke verifica che i due flag espliciti non superino `GOOSE_INVOCATION_GATE_PASSED = False`: il comando ritorna errore prima di UID/path inspection, metadata probe o runner. Il test è mock-only e non invoca Goose.
+
+`GOOSE_INVOCATION_GATE_PASSED = False` e `GOOSE_EXECUTION_GATE_PASSED = False` restano chiusi. Il blocco upstream #93/#91 (60 ahead / 12 behind, quattro file sovrapposti) impedisce di considerare #122 una PR autonoma verso `main`. Nessuna invocazione, task remoto o modifica runtime è autorizzata o avvenuta in questa tranche.

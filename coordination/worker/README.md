@@ -103,3 +103,12 @@ PR [#122](https://github.com/FrancescoCognome/termoose/pull/122), head `ff6dafb4
 La catena upstream resta bloccata dalla divergenza #93 rispetto alla head corrente #91 (60 ahead / 12 behind) e presenta conflitti a tre vie in quattro file. Compare diretto `main` → head #122: 876 ahead / 11 behind, diverged. #122 non è una PR autonoma verso `main`; nessun merge è stato eseguito. Le PR #112, #113, #115, #116, #118, #119, #120 e #121 sono chiuse senza merge dopo il consolidamento dei contenuti applicabili; #117 resta aperta/draft come base della #122.
 
 `GOOSE_INVOCATION_GATE_PASSED = False` e `GOOSE_EXECUTION_GATE_PASSED = False` restano distinti e chiusi. Nessuna invocazione Goose, task remoto, deployment o modifica runtime Termux/Android è stata eseguita.
+
+
+## Verifica CLI synthetic smoke — 7 dicembre 2026
+
+`goose_synthetic_smoke.main(argv)` accetta ora un argv esplicito per test deterministici dell'entrypoint. I test verificano che:
+- anche con entrambi i flag one-shot presenti, il gate statico chiuso blocchi il comando prima di UID inspection, metadata preflight e runner;
+- l'assenza dei flag richiesti venga rifiutata da argparse prima di chiamare il runner.
+
+Questi test usano mock; non avviano il binario Goose e non aprono alcun gate. La modifica è nella PR [#122](https://github.com/FrancescoCognome/termoose), head `39c62ed1be3e61fd9b09303cab4d96d4d2aba8f1`; CI push #1196 e pull_request #1197 entrambe success.

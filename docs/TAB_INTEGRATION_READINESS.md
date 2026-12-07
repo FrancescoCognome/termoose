@@ -1645,3 +1645,41 @@ PR [#122](https://github.com/FrancescoCognome/termoose/pull/122), head `ff6dafb4
 La catena upstream resta bloccata dalla divergenza #93 rispetto alla head corrente #91 (60 ahead / 12 behind) e presenta conflitti a tre vie in quattro file. Compare diretto `main` → head #122: 876 ahead / 11 behind, diverged. #122 non è una PR autonoma verso `main`; nessun merge è stato eseguito. Le PR #112, #113, #115, #116, #118, #119, #120 e #121 sono chiuse senza merge dopo il consolidamento dei contenuti applicabili; #117 resta aperta/draft come base della #122.
 
 `GOOSE_INVOCATION_GATE_PASSED = False` e `GOOSE_EXECUTION_GATE_PASSED = False` restano distinti e chiusi. Nessuna invocazione Goose, task remoto, deployment o modifica runtime Termux/Android è stata eseguita.
+
+
+## Verifica live aggiornata — 7 dicembre 2026, 03:07 CET
+
+Questa sezione supersede gli snapshot live precedenti contenuti in questo documento. La verifica è stata eseguita sul repository remoto; non descrive lo stato runtime del telefono.
+
+### Catena primaria #43 → #46
+
+`main` è a `e4c8ce4d47c96c21d97e1c28a2661d9b9d58588b`.
+
+| PR | Head esatta | Base | Compare base → head | CI pull_request | Review |
+|---|---|---|---:|---|---|
+| [#43](https://github.com/FrancescoCognome/termoose/pull/43) | `24c509c0e191836d68222278430c38309555f8ae` | `main` | 27 / 0 | #1018 success | nessuna submission |
+| [#44](https://github.com/FrancescoCognome/termoose/pull/44) | `2fd60ce651fb18a9993b04d8aee043c334853cb8` | #43 | 20 / 0 | #1019 success | nessuna submission |
+| [#45](https://github.com/FrancescoCognome/termoose/pull/45) | `3aa559f773855de6b66ba4d8eb99989e1da1bfe2` | #44 | 36 / 0 | #1020 success | COMMENTED |
+| [#46](https://github.com/FrancescoCognome/termoose/pull/46) | `26ef3dea3410fdb2c3397f523b0ae70e65202659` | #45 | 60 / 0 | #1021 success | COMMENTED |
+
+Tutte e quattro risultano open/draft/non-merged/mergeable. #45 e #46 mantengono finding COMMENTED sui percorsi di pubblicazione; non sono approvazioni. Le mitigazioni successive non chiudono retroattivamente quei finding e non sono ancora integrate nella catena primaria.
+
+### Linea Goose e dipendenze
+
+- PR [#91](https://github.com/FrancescoCognome/termoose/pull/91): open/draft, head `5679bc9ccb2e5e093c8be61a44ec992efab0e5d1`, base #90 `5e52836f3855afa4aae45774bd5c921a804a50f0`.
+- PR [#93](https://github.com/FrancescoCognome/termoose/pull/93): open/draft, non-mergeable; head `c81d63546ec809ec9be92cc69fb3ad6b6b4c3530`, base #91 alla vecchia SHA `28233007fe328e9ef559f9c320519a788c9c2d0e`. Compare head #91 corrente → head #93: 60 ahead / 12 behind, diverged. Le quattro sovrapposizioni sono `coordination/README.md`, `coordination/worker/README.md`, `coordination/worker/orchestrator_cli.py` e `tests/coordination/test_orchestrator_cli.py`.
+- PR [#117](https://github.com/FrancescoCognome/termoose/pull/117): open/draft, head `8dceb01654f1c8edb6184bfa81f1553ea4d0e349`, base #114.
+- PR [#122](https://github.com/FrancescoCognome/termoose/pull/122): open/draft/mergeable, branch `integrate/tab-goose-security-tls-gate-20261207`, head `39c62ed1be3e61fd9b09303cab4d96d4d2aba8f1`, base #117 `8dceb01654f1c8edb6184bfa81f1553ea4d0e349`. Compare #117 → #122: 40 ahead / 0 behind. Compare `main` → #122: 878 ahead / 11 behind, diverged; non è una PR autonoma pronta per `main`.
+
+CI sulla head #122 `39c62ed1be3e61fd9b09303cab4d96d4d2aba8f1`:
+- push run [#1196](https://github.com/FrancescoCognome/termoose/actions/runs/47733928270): success;
+- pull_request run [#1197](https://github.com/FrancescoCognome/termoose/actions/runs/47733933859): success.
+Entrambe hanno completato con successo validator, router regression e TAB worker tests. La nuova tranche aggiunge test CLI per il synthetic smoke; i test usano mock e non avviano Goose.
+
+Le PR #115 e #116 sono chiuse senza merge dopo il consolidamento dei rispettivi contenuti in #122; la mitigazione keyring della #118 è esclusa perché inefficace sul dispositivo.
+
+### Stato dei gate e del runtime
+
+`GOOSE_INVOCATION_GATE_PASSED = False` e `GOOSE_EXECUTION_GATE_PASSED = False` restano distinti e chiusi. I flag CLI non li aprono. Nessuna invocazione Goose, metadata probe, synthetic smoke, esecuzione di task remoto, deployment o modifica Termux/Android è stata effettuata in questa verifica. La prova sintetica dispositivo documentata in precedenza riguarda esclusivamente il commit #120 e non dimostra isolamento OS.
+
+Review PR #122: nessuna submission e nessun thread inline al controllo. CI verde non equivale a review, autorizzazione o deployment.
