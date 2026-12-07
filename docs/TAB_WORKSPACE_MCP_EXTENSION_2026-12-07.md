@@ -51,7 +51,7 @@ Il file di configurazione non deve contenere token, chiavi API, segreti provider
 - Limiti per dimensione file, numero file, byte complessivi, profondità e numero directory.
 - Scrittura tramite file temporaneo esclusivo, flush/fsync e rename atomico; una collisione sul nome temporaneo non rimuove il file preesistente.
 - Configurazione privata, bounded, senza chiavi JSON duplicate e verificata contro sostituzioni durante la lettura.
-- Protocollo MCP limitato a initialize, ping, tools/list e tools/call; le notification non eseguono operazioni mutative.
+- Protocollo MCP limitato a initialize, ping, tools/list e tools/call; negozia le versioni 2024-11-05 e 2025-03-26, risponde con method-not-found a server/discover per consentire il fallback Goose e ignora le notification senza effetti mutativi.
 
 ## Limiti di sicurezza
 
