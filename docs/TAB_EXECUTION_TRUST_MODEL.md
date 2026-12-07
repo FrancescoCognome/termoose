@@ -268,3 +268,14 @@ La scelta non apre i gate: GOOSE_INVOCATION_GATE_PASSED = False e GOOSE_EXECUTIO
 La PR dedicata sopra #124 abilita `GOOSE_INVOCATION_GATE_PASSED = True` soltanto per i due probe metadata esatti e il synthetic smoke fisso su loopback, con flag one-shot obbligatori. `GOOSE_EXECUTION_GATE_PASSED = False` resta chiuso: l'esecuzione di task remoti continua a essere rifiutata prima dell'accesso Git e del subprocess.
 
 L'apertura limitata non è una sandbox né una chiusura complessiva del gate. Nessun metadata probe, synthetic smoke, task remoto o deployment è stato eseguito; una nuova autorizzazione one-shot sarà richiesta prima della futura prova sul dispositivo.
+
+
+## Aggiornamento live — launcher trusted, broker e Workspace MCP (7 dicembre 2026)
+
+Le PR draft #127–#129 completano il wiring repository-side del provider trusted e del filesystem MCP. `RouterApplication.execute_tab_task()` è un metodo in-process non esposto via HTTP; controlla prima il gate e una LocalPolicy abilitata per Android user 0, quindi legge la credenziale dal callback già usato dal router per l'autenticazione. L'endpoint upstream deriva dal listener IPv4 loopback attivo e il modello è fissato a `kai-router`.
+
+`execute_task_once` richiede esplicitamente credenziale, endpoint e modello trusted prima di intake/claim. `execute_goose` mantiene la credenziale upstream nel broker in-process; il provider custom temporaneo contiene soltanto endpoint, modello e nome della variabile `api_key_env`. Goose riceve `TAB_PROVIDER_SESSION_TOKEN`, non la credenziale upstream. Il processo MCP STDIO viene avviato con percorsi assoluti e `available_tools` limitati a `list_directory`, `read_file`, `write_file`, `create_directory`, `delete_file`; le scope sono derivate da LocalPolicy e dal task. La chiave sessione può essere ereditata dal processo MCP e resta accessibile ai processi same-UID: non è un confine OS.
+
+Stato dei gate: `GOOSE_INVOCATION_GATE_PASSED = True` soltanto per metadata probes e synthetic smoke fisso su loopback, con autorizzazione one-shot; `GOOSE_EXECUTION_GATE_PASSED = False`. Il synthetic smoke storico è documentato separatamente. Le nuove integrazioni broker/MCP sono state validate soltanto con test mock CI: PR #129 head `4db0a3e463e2e62b43f87202d7df06e352425718`, push #1301 e pull_request #1302 success, router 113/113 e TAB 252/252. Nessuna prova provider-backed live, task reale, claim, publish o modifica runtime è stata eseguita.
+
+Una prova provider-backed sintetica sul dispositivo richiede nuova autorizzazione one-shot esplicita; non autorizza né apre l'esecuzione di task reali. Nessuna PR è stata mergeata e `main` resta invariato.

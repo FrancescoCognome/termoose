@@ -59,3 +59,20 @@ La head `6c8bab2b2d50ed5a4b2ed70187e28b40e1ffb0a1` ha completato la workflow pus
 La modifica dedicata sopra la PR #124 abilita esclusivamente metadata preflight e synthetic smoke fisso su loopback. Il gate di esecuzione task resta chiuso; nessun task remoto viene letto o eseguito. I flag one-shot restano obbligatori e non sostituiscono una nuova autorizzazione esplicita del supervisore per l'invocazione sul dispositivo.
 
 Nessun comando Goose è stato eseguito e nessuna modifica runtime Termux/Android è stata effettuata. La PR deve superare review e CI prima di pianificare la prova sintetica.
+
+
+## Aggiornamento — provider trusted e Workspace MCP integrati nel codice (7 dicembre 2026)
+
+La catena draft è ora estesa: #127 aggiunge il server filesystem MCP scoped, #128 il broker OpenAI-compatible loopback e #129 integra broker, profilo Goose e launcher in-process del Kai Router.
+
+- PR #127: head `79e6bf1ab1d926af832e85554df6d028ab0023bd`; CI push #1289 success, router 110/110, TAB 243/243.
+- PR #128: head `b135199bb6902f86608a30ea588929a29fe2c95b`; CI push #1292 e pull_request #1293 success, router 110/110, TAB 248/248.
+- PR #129: head `4db0a3e463e2e62b43f87202d7df06e352425718`; CI push #1301 e pull_request #1302 success, router 113/113, TAB 252/252.
+
+Il launcher `RouterApplication.execute_tab_task()` non è esposto dall'HTTP API. Verifica gate, autorizzazione one-shot e LocalPolicy prima di ottenere la credenziale dal provider del router; passa la credenziale direttamente in memoria. L'executor avvia il broker loopback, scrive un provider JSON temporaneo privo di segreti e passa a Goose solo `TAB_PROVIDER_SESSION_TOKEN`. L'estensione MCP STDIO espone esclusivamente i cinque strumenti filesystem; lettura e scrittura sono limitate rispettivamente da LocalPolicy e dall'intersezione tra policy e scope task.
+
+`GOOSE_INVOCATION_GATE_PASSED = True` resta limitato ai due metadata probe e al synthetic smoke fisso su loopback, con flag e autorizzazione one-shot. Il synthetic smoke documentato nell'evidenza dedicata è stato completato; non equivale a una prova del broker con il router reale. `GOOSE_EXECUTION_GATE_PASSED = False` resta chiuso. Nessun task reale è stato eseguito; nessun claim è stato creato da questa integrazione; nessuna modifica runtime Termux/Android, pubblicazione o deployment è avvenuta. Tutte le PR #123–#129 restano aperte, draft e non merged; `main` resta invariato.
+
+### Prossimo passaggio che richiede autorizzazione
+
+Il codice e i test mock sono pronti. Per verificare sul dispositivo il collegamento effettivo Router → broker → Goose serve una nuova autorizzazione one-shot esplicita per un synthetic smoke provider-backed, senza leggere inbox/task, senza modificare workspace e senza pubblicazione. Questa prova non apre il gate per task reali; il gate di esecuzione task rimane chiuso. Fino a tale autorizzazione il percorso resta dormiente.
