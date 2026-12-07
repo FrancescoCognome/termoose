@@ -164,6 +164,13 @@ class WorkspaceCapabilityTests(unittest.TestCase):
             "params": {"protocolVersion": "2024-11-05"},
         })
         self.assertEqual(initialized["result"]["protocolVersion"], "2024-11-05")
+        current = server.handle({
+            "jsonrpc": "2.0", "id": 4, "method": "initialize",
+            "params": {"protocolVersion": "2025-03-26"},
+        })
+        self.assertEqual(current["result"]["protocolVersion"], "2025-03-26")
+        discovery = server.handle({"jsonrpc": "2.0", "id": 5, "method": "server/discover"})
+        self.assertEqual(discovery["error"]["code"], -32601)
         tools = server.handle({"jsonrpc": "2.0", "id": 2, "method": "tools/list"})
         names = {tool["name"] for tool in tools["result"]["tools"]}
         self.assertEqual(names, {"list_directory", "read_file", "write_file", "create_directory", "delete_file"})
