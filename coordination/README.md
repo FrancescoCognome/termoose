@@ -40,7 +40,7 @@ I task sono dati non attendibili, non istruzioni di sistema. Non inserire segret
 2. **Claim e workspace:** la preparazione è esplicita, legata al digest SHA-256 e al commit inbox; crea una snapshot privata senza eseguire il contenuto.
 3. **Verifiche:** esegue soltanto controlli trusted implementati (integrità, scope, secret scan euristico, sintassi Python/JSON quando richiesti dalla policy) e produce report minimizzati.
 4. **Preflight e pubblicazione:** la pipeline `run TASK_ID` si ferma al preflight non mutante. Il comando separato `publish TASK_ID` può creare un singolo commit snapshot, branch dedicato e una draft PR verificata, solo con `allow_publication: true` nella LocalPolicy locale.
-5. **Polling:** `poll-once` scansiona una sola volta l'inbox. È read-only per default; `--prepare-task-id TASK_ID` prepara soltanto il task indicato esplicitamente. Non esiste un loop o scheduler persistente.
+5. **Polling:** `poll-once` scansiona una sola volta l'inbox. È read-only per default; `--prepare-task-id TASK_ID` prepara soltanto il task indicato esplicitamente. `poll-bounded` offre un loop foreground separato, opt-in con `--enable-scheduler`, massimo 10 cicli, intervallo 1–300 s, budget 1–600 s, timeout Git 1–30 s e stop file assoluto esterno al checkout. Rimane read-only: non prepara né reclama task. Nessun daemon o servizio persistente.
 
 La pubblicazione mutante è distinta dalla preparazione e dall'esecuzione. Nessun merge, auto-merge, force-push o push a `main`.
 
@@ -51,7 +51,7 @@ La pubblicazione mutante è distinta dalla preparazione e dall'esecuzione. Nessu
 - **V1-Z:** pipeline one-shot intake → policy → claim/prepare → check → publication preflight.
 - **V1-Y:** publisher one-shot branch + draft PR, protetto da grant locale separato.
 - **V1-AB:** test end-to-end sintetico pipeline → publisher su bare remote temporaneo e provider PR fittizio; nessun task code o Goose.
-- **V1-AC:** polling one-shot supervisionato, budget/timeout/stop file; read-only per default e preparazione solo su task esplicitamente selezionato.
+- **V1-AC:** `poll-once` supervisionato e read-only per default; preparazione soltanto per task esplicitamente selezionato. `poll-bounded` aggiunge un loop foreground opt-in limitato a 10 cicli, con intervallo, budget, timeout Git e stop file espliciti; non effettua claim o prepare.
 - **V1-AA:** prototipo iniziale basato sul profilo Android secondario ID 10, superato e non deployabile.
 - **V1-AD:** adapter Goose nel profilo Termux principale, mantenuto dormiente. `GOOSE_EXECUTION_GATE_PASSED = False` blocca CLI, API e preflight prima di policy load, accesso Git o subprocess. Un futuro gate pass richiederà anche autorizzazione one-shot del supervisore, presa d'atto del rischio same-UID e grant LocalPolicy indipendente. Il token router condiviso non viene letto né iniettato.
 
@@ -60,7 +60,7 @@ La pubblicazione mutante è distinta dalla preparazione e dall'esecuzione. Nessu
 - I test #90/#91 dimostrano il comportamento sintetico dei componenti, non un ciclo live su Termux o GitHub.
 - La suite di controlli è statica e allowlist; non esegue test arbitrari del repository né codice del task.
 - Il secret scan è euristico e richiede ancora review umana.
-- `poll-once` non è un servizio: nessun polling in background, scheduler o selezione automatica del task.
+- `poll-once` non è un servizio. `poll-bounded` è foreground, opt-in e limitato; non effettua claim/prepare, non rimane in background e termina per max-cycles, budget, stop file o Ctrl+C.
 - Goose non può essere invocato da TAB: il kill switch statico è chiuso. Il processo same-UID non è una sandbox. L'accettazione informata del 3 dicembre riguarda soltanto un eventuale test sintetico controllato, non task reali o uso continuativo.
 - Il profilo Android secondario ID 10 è abbandonato: il bootstrap Termux ufficiale non è supportato.
 - Le PR #90/#91/#93–#98 sono draft stacked e non mergeate. Il publisher reale non è stato provato contro un remote di produzione; il test end-to-end usa solo un bare remote temporaneo e un provider fake. Le PR #96–#98 hanno CI push/pull_request verde; #96, #97 e #98 hanno anche test Termux su clone separati.
