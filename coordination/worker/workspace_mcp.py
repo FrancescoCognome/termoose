@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import fnmatch
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -102,9 +103,9 @@ class WorkspaceCapability:
         max_total_bytes: int = 50 * 1024 * 1024,
     ) -> None:
         self.root_input = Path(root)
-        self.local_include = local_include
-        self.task_include = task_include
-        self.denied_paths = denied_paths
+        self.local_include = _validate_patterns(list(local_include), "local_include", required=True)
+        self.task_include = _validate_patterns(list(task_include), "task_include", required=True)
+        self.denied_paths = _validate_patterns(list(denied_paths), "denied_paths", required=False)
         self.max_file_bytes = max_file_bytes
         self.max_files = max_files
         self.max_total_bytes = max_total_bytes
@@ -247,7 +248,8 @@ class WorkspaceCapability:
                         os.close(child)
                 elif stat.S_ISREG(info.st_mode) and not stat.S_ISLNK(info.st_mode):
                     if (info.st_uid != os.getuid() or info.st_nlink != 1
-                            or info.st_mode & 0o077 or info.st_dev != self._root_dev):
+                            or info.st_mode & 0o077 or info.st_dev != self._root_dev
+                            or info.st_size > self.max_file_bytes):
                         raise WorkspaceMCPError("workspace file failed ownership, link or permission checks")
                     count += 1
                     total += info.st_size
@@ -276,13 +278,18 @@ class WorkspaceCapability:
             for name in sorted(os.listdir(descriptor)):
                 relative = f"{normalized}/{name}" if normalized else name
                 info = os.stat(name, dir_fd=descriptor, follow_symlinks=False)
+                if name == ".git" or any(ord(char) < 32 or ord(char) == 127 for char in name):
+                    continue
                 if stat.S_ISDIR(info.st_mode) and not stat.S_ISLNK(info.st_mode):
-                    if not self._may_read_directory(relative):
+                    if (info.st_uid != os.getuid() or info.st_mode & 0o077
+                            or info.st_dev != self._root_dev or not self._may_read_directory(relative)):
                         continue
                     kind = "directory"
                     size = None
                 elif stat.S_ISREG(info.st_mode) and not stat.S_ISLNK(info.st_mode):
-                    if not self._can_read(relative):
+                    if (info.st_uid != os.getuid() or info.st_nlink != 1
+                            or info.st_mode & 0o077 or info.st_dev != self._root_dev
+                            or info.st_size > self.max_file_bytes or not self._can_read(relative)):
                         continue
                     kind = "file"
                     size = info.st_size
@@ -386,7 +393,7 @@ class WorkspaceCapability:
             if (not stat.S_ISREG(result.st_mode) or result.st_uid != os.getuid()
                     or result.st_nlink != 1 or result.st_mode & 0o077):
                 raise WorkspaceMCPError("written file failed final safety checks")
-            return {"path": path, "bytes_written": len(payload), "sha256": __import__("hashlib").sha256(payload).hexdigest()}
+            return {"path": path, "bytes_written": len(payload), "sha256": hashlib.sha256(payload).hexdigest()}
         except OSError as exc:
             raise WorkspaceMCPError("file could not be written safely") from exc
         finally:
@@ -520,6 +527,9 @@ class WorkspaceMCPServer:
         request_id = message.get("id")
         if method in {"notifications/initialized", "notifications/cancelled"} and "id" not in message:
             return None
+        # A tools/call notification is not a request and must never mutate state.
+        if method == "tools/call" and "id" not in message:
+            return None
         if not isinstance(method, str):
             return {"jsonrpc": "2.0", "id": request_id, "error": {"code": -32600, "message": "method is required"}}
         params = message.get("params", {})
@@ -573,16 +583,16 @@ def _load_config(path: str | Path) -> WorkspaceCapability:
         raise
     except (OSError, UnicodeError, json.JSONDecodeError, ValueError) as exc:
         raise WorkspaceMCPError("configuration could not be loaded safely") from exc
-    if not isinstance(value, dict) or set(value) - {
+    if (not isinstance(value, dict) or set(value) - {
         "workspace_root", "local_include", "task_include", "denied_paths",
         "max_file_bytes", "max_files", "max_total_bytes",
-    }:
-        raise WorkspaceMCPError("configuration contains unknown fields")
+    } or not isinstance(value.get("workspace_root"), str)):
+        raise WorkspaceMCPError("configuration contains unknown or missing fields")
     local_include = _validate_patterns(value.get("local_include"), "local_include", required=True)
     task_include = _validate_patterns(value.get("task_include"), "task_include", required=True)
     denied_paths = _validate_patterns(value.get("denied_paths", []), "denied_paths", required=False)
-    return WorkspaceCapability(
-        root=value.get("workspace_root"),
+    capability = WorkspaceCapability(
+        root=value["workspace_root"],
         local_include=local_include,
         task_include=task_include,
         denied_paths=denied_paths,
@@ -590,10 +600,25 @@ def _load_config(path: str | Path) -> WorkspaceCapability:
         max_files=value.get("max_files", 5000),
         max_total_bytes=value.get("max_total_bytes", 50 * 1024 * 1024),
     )
+    try:
+        config_real = config_path.resolve(strict=True)
+        config_real.relative_to(capability.root_input.resolve(strict=True))
+    except ValueError:
+        pass
+    except OSError as exc:
+        capability.close()
+        raise WorkspaceMCPError("configuration path could not be resolved safely") from exc
+    else:
+        capability.close()
+        raise WorkspaceMCPError("configuration must be stored outside the workspace")
+    return capability
 
 
 def serve_stdio(server: WorkspaceMCPServer) -> int:
-    for raw_line in sys.stdin.buffer:
+    while True:
+        raw_line = sys.stdin.buffer.readline(MAX_PROTOCOL_LINE_BYTES + 1)
+        if not raw_line:
+            return 0
         if len(raw_line) > MAX_PROTOCOL_LINE_BYTES:
             print("MCP protocol line exceeded the 1 MiB limit", file=sys.stderr)
             return 2
