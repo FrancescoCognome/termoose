@@ -135,3 +135,53 @@ La review ha rilevato che il precedente `_probe()` usava `subprocess.run(capture
 La correzione legge stdout e stderr combinati in streaming, interrompe il process group appena il totale supera 64 KiB e applica il timeout durante l'intera lettura. Il test usa un eseguibile sintetico che supera il limite scrivendo su stderr; non invoca Goose né accede al profilo reale.
 
 Questo hardening riguarda esclusivamente il preflight e non cambia il gate statico: `GOOSE_EXECUTION_GATE_PASSED` resta `False`. Non dimostra isolamento OS, protezione dei file di configurazione o isolamento della rete.
+
+
+## Discendenti del preflight CLI — 3 dicembre 2026
+
+Una review successiva ha individuato un caso limite: il processo CLI padre può terminare lasciando un discendente con la pipe stdout ancora aperta. In tale situazione il preflight scade durante la lettura, ma il solo controllo `process.poll()` non rileva più il padre come attivo e può lasciare il discendente in esecuzione.
+
+La correzione termina il process group/sessione per ogni preflight incompleto, anche quando il processo padre risulta già terminato. Un test sintetico avvia un discendente che mantiene aperta la pipe e tenta di scrivere un marker dopo il timeout; il marker deve restare assente. Il test non invoca Goose installato.
+
+La terminazione del process group resta best-effort e non equivale a isolamento kernel; il gate Goose resta chiuso.
+
+
+## Dry-run CLI del kill switch in clone separato — 3 dicembre 2026
+
+Il supervisore ha eseguito il probe in `~/termoose-probe-descendant-20261203`, branch `fix/goose-probe-descendant-cleanup-20261203`, HEAD `03d889942fe3b2ed9832c6393ae7b27d28fa79de`. La verifica statica ha trovato `GOOSE_EXECUTION_GATE_PASSED = False`.
+
+La CLI è stata invocata con l'ID fittizio `TAB-20990101-999` e ha restituito:
+
+```text
+TAB ERROR: TAB Goose security gate is not passed; Goose invocation is hard-disabled
+Codice di uscita: 2
+PASS: gate chiuso; nessun task, accesso Git o processo Goose avviato.
+```
+
+**Esito: PASS.** Il controllo ha confermato il rifiuto fail-closed prima del caricamento della LocalPolicy, dell'accesso al repository/inbox, del preflight e della creazione di subprocess. Il task storico è stato usato soltanto come valore di riferimento CLI; non è stato letto né eseguito. L'ID passato a `execute` era fittizio. Nessun remote è stato contattato e Goose non è stato avviato.
+
+Questo è un probe del percorso negativo del kill switch, eseguito in un clone separato. Non è la prova sintetica Goose, non verifica l'isolamento filesystem/processi/rete, non chiude il gate e non costituisce autorizzazione one-shot. Il task `TAB-20261203-001` resta claimed e non eseguito; non ricrearlo, non riprepararlo e non ritentare execute.
+
+`GOOSE_EXECUTION_GATE_PASSED = False` resta invariato. TAB resta Git-only.
+
+
+## Provenienza storica del binario Goose su Termux — 3 dicembre 2026
+
+La cronologia utente ricostruita in `docs/GOOSE_TERMUX_EXECUTOR_ARCHITECTURE.md` mostra che il binario AI dinamico AArch64 con versione `1.6.0` deriva con elevata plausibilità dall'asset community non ufficiale di shawn111 (`goose-termux-aarch64.tar.bz2`). La stessa cronologia distingue quel file dalla precedente CLI statica `1.56.0` in `~/.local/bin`.
+
+Il path attuale `$PREFIX/bin/goose` è anche dichiarato dal pacchetto Termux `goose` (Pressly, installato `3.29.0-1`). Il mismatch MD5 riportato da `dpkg -V` è coerente con la sostituzione manuale del payload del pacchetto con il binario community. `dpkg -S` identifica il proprietario registrato del path, non l'origine dei byte attuali.
+
+Non è conservato un hash dell'asset scaricato e non è stata effettuata una verifica crittografica del file corrente contro il rilascio: la chain of custody resta incompleta. Le fonti pubbliche classificano l'asset come non ufficiale e riportano che il suo autore aveva smesso di seguire il progetto all'inizio del 2026 ([Termux #25820](https://github.com/termux/termux-packages/issues/25820)); upstream non aveva previsto un target Android ufficiale nella pipeline release al 14 maggio 2026 ([Goose #6592](https://github.com/aaif-goose/goose/issues/6592)).
+
+**Conseguenza:** non invocare il binario attuale per il test sintetico né per task TAB. Non aggiornare, reinstallare o sostituire il pacchetto/file: il path è condiviso con Pressly Goose e un upgrade potrebbe sovrascriverlo. Il kill switch resta chiuso. La verifica non ha eseguito comandi sul dispositivo e non ha modificato il runtime.
+
+
+### Verifica SHA-256 dell'archivio conservato — esito riferito dall'utente (3 dicembre 2026)
+
+L'utente ha eseguito un confronto read-only tra SHA-256 del binario corrente `$PREFIX/bin/goose` e SHA-256 del membro `goose` estratto in streaming dall'archivio locale originale `~/goose-termux.tar.bz2`. **I due digest coincidono.**
+
+Questo chiude la discrepanza di provenienza a livello di identità dei byte rispetto all'archivio conservato: il binario installato è identico al payload Goose contenuto in quell'archivio. Non prova però che l'archivio o la release community siano firmati/autentici, sicuri, aggiornati o mantenuti; non è una verifica contro un hash pubblicato o una firma upstream.
+
+La provenienza non è più classificata come ignota: è confermata rispetto all'archivio locale storico, che la cronologia collega al rilascio community non ufficiale di shawn111. Restano valide le cautele sul binario non ufficiale e datato e sulla collisione di path con il pacchetto Pressly. Nessuna invocazione Goose, modifica o installazione è stata eseguita durante il confronto.
+
+**Il risultato non apre il gate TAB.** I test avversariali runtime su HOME/config e rete e la prova sintetica indipendente restano incompleti; non usare il task storico e non eseguire Goose prima del completamento dei gate e dell'autorizzazione one-shot prevista.
