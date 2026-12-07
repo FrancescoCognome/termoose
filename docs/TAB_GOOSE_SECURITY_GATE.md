@@ -273,3 +273,19 @@ L'entrypoint dedicato è `python -m coordination.worker.goose_metadata_preflight
 **Separazione dei gate:** `require_goose_execution_gate()` resta invariato e `GOOSE_EXECUTION_GATE_PASSED = False`. `preflight_goose()`, `execute_goose()` e il percorso task TAB continuano a richiedere il gate di esecuzione. Il metadata preflight non modifica né abilita quel gate e non costituisce una prova di sandbox o di sicurezza runtime.
 
 Questa aggiunta al codice non equivale a esecuzione già avvenuta. I due probe non sono stati lanciati durante lo sviluppo o la CI; l'eventuale invocazione locale resta limitata all'autorizzazione esplicita già fornita dall'utente per questi due metadati.
+
+
+## Harness per smoke test sintetico Goose su loopback — 5 dicembre 2026
+
+La tranche `feat/tab-synthetic-goose-loopback-smoke-20261205` aggiunge un percorso autonomo per una sola prova di inferenza sintetica, distinto da `execute_task_once()` e dal gate TAB:
+
+- Avvia un server OpenAI-compatible effimero, in-process, associato esclusivamente a `127.0.0.1` e a una porta dinamica.
+- Il server accetta soltanto `POST /chat/completions`, il modello fisso `tab-synthetic`, il prompt statico contenente il marker di test e la chiave fittizia `termoose-synthetic-no-secret`. Non effettua chiamate a provider esterni e non salva il contenuto delle richieste.
+- Il profilo Goose temporaneo riceve soltanto le variabili `GOOSE_PROVIDER=openai`, `GOOSE_MODEL=tab-synthetic`, `OPENAI_HOST=http://127.0.0.1:<porta>`, `OPENAI_BASE_PATH=chat/completions` e la chiave fittizia. Nessuna variabile provider del chiamante viene ereditata.
+- Il binario è ancora vincolato al payload ufficiale v1.60.2 in staging e passa prima dal metadata preflight già verificato.
+- Workspace temporanea privata, un solo turno, timeout 45 secondi, output massimo 64 KiB; server e workspace vengono chiusi/rimossi al termine.
+- Il comando richiede due flag espliciti one-shot: `--authorize-synthetic-smoke` e `--acknowledge-unconfined-risk`. Non accetta task ID, prompt, endpoint, credenziali o parametri di pubblicazione.
+
+**Limiti:** il percorso invoca davvero la CLI Goose e quindi opera con lo stesso Android UID; il binding loopback del server non limita la rete del processo Goose. Il profilo non è una sandbox OS. Il test dimostra soltanto che la CLI può completare una richiesta sintetica verso il responder locale; non dimostra confinamento filesystem/processi/rete, sicurezza per task remoti o capacità di modifica workspace.
+
+**Stato al 5 dicembre 2026:** harness e test repository-side aggiunti. La CI PR #114 sulla head `9b931c4c0090cd3fb191abffbf5f2a29053e5b6f` è completata con successo (run #47547247516, inclusi validazione statica, regressione router offline e suite TAB worker). La prova su Termux non è ancora stata eseguita. Nessun task remoto è stato letto o eseguito, nessun provider reale o segreto è stato caricato e nessuna modifica runtime/device è stata effettuata. `GOOSE_EXECUTION_GATE_PASSED = False` resta invariato. La prova va eseguita soltanto dopo esito positivo della CI e con la distinta autorizzazione one-shot del supervisore.
