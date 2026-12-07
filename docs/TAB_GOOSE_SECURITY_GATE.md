@@ -1,6 +1,6 @@
 # TAB — Goose execution security gate
 
-**Stato complessivo: APERTO per l'esecuzione di task.** La modifica revisionata successiva abilita in modo circoscritto `GOOSE_INVOCATION_GATE_PASSED = True`: soltanto i due probe metadata esatti e il synthetic smoke fisso su loopback possono invocare Goose, e richiedono comunque i rispettivi flag one-shot espliciti. `GOOSE_EXECUTION_GATE_PASSED = False` resta chiuso; nessun task remoto può essere eseguito. L'apertura limitata non equivale a chiusura del gate di sicurezza, sandbox o autorizzazione a eseguire il test sul dispositivo.
+**Stato complessivo: APERTO per l'esecuzione di task.** La modifica corrente abilita in modo circoscritto `GOOSE_INVOCATION_GATE_PASSED = True`: soltanto i due probe metadata esatti e il synthetic smoke fisso su loopback possono invocare Goose, e richiedono comunque i rispettivi flag one-shot espliciti. `GOOSE_EXECUTION_GATE_PASSED = False` resta chiuso; nessun task remoto può essere eseguito. L'apertura limitata non equivale a chiusura del gate di sicurezza, sandbox o autorizzazione a eseguire il test sul dispositivo.
 
 ## Ambito
 

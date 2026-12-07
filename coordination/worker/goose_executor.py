@@ -1,4 +1,4 @@
-"""Dormant one-shot Goose executor; invocation is hard-disabled pending gate review."""
+"""One-shot Goose executor; task execution remains hard-disabled by a separate gate."""
 from __future__ import annotations
 
 from contextlib import contextmanager
