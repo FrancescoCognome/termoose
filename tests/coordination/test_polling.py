@@ -7,7 +7,7 @@ from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
 from coordination.worker.git_adapter import GitAdapterError, GitOperationControl, RemoteTask, GitTransport
-from coordination.worker.polling import PollingError, poll_tasks_once
+from coordination.worker.polling import PollingError, poll_tasks_bounded, poll_tasks_once
 from coordination.worker.policy import LocalPolicy
 
 
@@ -173,6 +173,149 @@ class PollingTests(unittest.TestCase):
         with self.assertRaisesRegex(GitAdapterError, "inbox exceeds"):
             transport._fetch_tasks_unlocked("main")
         transport._git_bytes.assert_not_called()
+
+
+    def test_bounded_scheduler_requires_explicit_opt_in_and_external_stop_file(self):
+        transport = SimpleNamespace(control=None)
+        with self.assertRaisesRegex(PollingError, "explicit enable flag"):
+            poll_tasks_bounded(
+                transport, policy=policy(), enabled=False,
+                max_cycles=2, interval_seconds=1,
+            )
+        with self.assertRaisesRegex(PollingError, "external stop file"):
+            poll_tasks_bounded(
+                transport, policy=policy(), enabled=True,
+                max_cycles=2, interval_seconds=1,
+            )
+
+    def test_bounded_scheduler_runs_finite_read_only_cycles(self):
+        with tempfile.TemporaryDirectory() as directory:
+            control = GitOperationControl(
+                budget_seconds=30,
+                max_tasks=10,
+                stop_file=Path(directory) / "STOP",
+            )
+            transport = SimpleNamespace(control=control)
+            scanned = {
+                "status": "scanned",
+                "task_count": 2,
+                "ready_count": 1,
+                "blocked_count": 1,
+            }
+            with (
+                patch("coordination.worker.polling.poll_tasks_once", side_effect=[scanned, scanned]) as poll,
+                patch("coordination.worker.polling.time.sleep") as sleep,
+                patch("coordination.worker.polling.run_task_once") as run,
+            ):
+                result = poll_tasks_bounded(
+                    transport, policy=policy(), enabled=True,
+                    max_cycles=2, interval_seconds=1,
+                )
+
+        self.assertEqual(result["status"], "bounded-complete")
+        self.assertEqual(result["cycle_count"], 2)
+        self.assertEqual(result["stop_reason"], "max-cycles")
+        self.assertEqual(result["scheduler"], "bounded-opt-in")
+        self.assertEqual(result["claim"], "not-attempted")
+        self.assertEqual(result["execution"], "not-performed")
+        self.assertEqual(result["goose"], "not-invoked")
+        self.assertEqual([item["task_count"] for item in result["cycles"]], [2, 2])
+        self.assertEqual(poll.call_count, 2)
+        self.assertTrue(all("prepare_task_id" not in call.kwargs for call in poll.call_args_list))
+        sleep.assert_called_once_with(1)
+        run.assert_not_called()
+
+    def test_bounded_scheduler_honors_stop_file_before_first_cycle(self):
+        with tempfile.TemporaryDirectory() as directory:
+            stop = Path(directory) / "STOP"
+            stop.touch()
+            control = GitOperationControl(
+                budget_seconds=30, max_tasks=10, stop_file=stop,
+            )
+            transport = SimpleNamespace(control=control)
+            with patch("coordination.worker.polling.poll_tasks_once") as poll:
+                result = poll_tasks_bounded(
+                    transport, policy=policy(), enabled=True,
+                    max_cycles=3, interval_seconds=1,
+                )
+        self.assertEqual(result["status"], "stopped")
+        self.assertEqual(result["stop_reason"], "stop-file")
+        self.assertEqual(result["cycle_count"], 0)
+        poll.assert_not_called()
+
+    def test_bounded_scheduler_honors_stop_file_between_cycles(self):
+        with tempfile.TemporaryDirectory() as directory:
+            stop = Path(directory) / "STOP"
+            control = GitOperationControl(
+                budget_seconds=30, max_tasks=10, stop_file=stop,
+            )
+            transport = SimpleNamespace(control=control)
+            scanned = {"status": "scanned", "task_count": 0, "ready_count": 0, "blocked_count": 0}
+
+            def request_stop(_seconds):
+                stop.touch()
+
+            with (
+                patch("coordination.worker.polling.poll_tasks_once", return_value=scanned) as poll,
+                patch("coordination.worker.polling.time.sleep", side_effect=request_stop),
+            ):
+                result = poll_tasks_bounded(
+                    transport, policy=policy(), enabled=True,
+                    max_cycles=3, interval_seconds=1,
+                )
+        self.assertEqual(result["status"], "stopped")
+        self.assertEqual(result["stop_reason"], "stop-file")
+        self.assertEqual(result["cycle_count"], 1)
+        poll.assert_called_once()
+
+    def test_bounded_scheduler_stops_when_budget_cannot_cover_next_interval(self):
+        control = SimpleNamespace(
+            stop_file=Path("/tmp/TAB-STOP"),
+            max_tasks=10,
+            check=Mock(side_effect=[10.0, 0.5]),
+        )
+        transport = SimpleNamespace(control=control)
+        scanned = {"status": "scanned", "task_count": 0, "ready_count": 0, "blocked_count": 0}
+        with (
+            patch("coordination.worker.polling.poll_tasks_once", return_value=scanned) as poll,
+            patch("coordination.worker.polling.time.sleep") as sleep,
+        ):
+            result = poll_tasks_bounded(
+                transport, policy=policy(), enabled=True,
+                max_cycles=3, interval_seconds=1,
+            )
+        self.assertEqual(result["status"], "stopped")
+        self.assertEqual(result["stop_reason"], "budget-insufficient-for-next-cycle")
+        self.assertEqual(result["cycle_count"], 1)
+        poll.assert_called_once()
+        sleep.assert_not_called()
+
+    def test_bounded_scheduler_rejects_task_budget_above_hard_limit(self):
+        control = SimpleNamespace(
+            stop_file=Path("/tmp/TAB-STOP"),
+            max_tasks=101,
+            check=lambda: 10.0,
+        )
+        with self.assertRaisesRegex(PollingError, "max_tasks"):
+            poll_tasks_bounded(
+                SimpleNamespace(control=control), policy=policy(), enabled=True,
+                max_cycles=2, interval_seconds=1,
+            )
+
+    def test_bounded_scheduler_rejects_unbounded_parameters(self):
+        transport = SimpleNamespace(
+            control=SimpleNamespace(stop_file=Path("/tmp/TAB-STOP"), check=lambda: 10.0)
+        )
+        with self.assertRaisesRegex(PollingError, "max_cycles"):
+            poll_tasks_bounded(
+                transport, policy=policy(), enabled=True,
+                max_cycles=11, interval_seconds=1,
+            )
+        with self.assertRaisesRegex(PollingError, "interval_seconds"):
+            poll_tasks_bounded(
+                transport, policy=policy(), enabled=True,
+                max_cycles=2, interval_seconds=0,
+            )
 
 
 if __name__ == "__main__":
