@@ -22,6 +22,8 @@ MAX_CONFIG_BYTES = 16 * 1024
 MAX_PROTOCOL_LINE_BYTES = 1024 * 1024
 MAX_READ_BYTES = 64 * 1024
 MAX_DIRECTORY_ENTRIES = 500
+MAX_DIRECTORY_DEPTH = 64
+MAX_WORKSPACE_DIRECTORIES = 5000
 MAX_FILE_BYTES_HARD = 10 * 1024 * 1024
 MAX_FILES_HARD = 10_000
 MAX_TOTAL_BYTES_HARD = 512 * 1024 * 1024
@@ -68,8 +70,9 @@ def _validate_relative_path(value: Any, *, allow_root: bool = False) -> tuple[st
             or any(ord(char) < 32 or ord(char) == 127 for char in value)):
         raise WorkspaceMCPError("path must be relative and contain no control characters")
     parts = value.split("/")
-    if any(part in {"", ".", "..", ".git"} for part in parts):
-        raise WorkspaceMCPError("path contains an empty, traversal or Git-metadata component")
+    if (len(parts) > MAX_DIRECTORY_DEPTH
+            or any(part in {"", ".", "..", ".git"} or part.startswith(".tab-mcp-") for part in parts)):
+        raise WorkspaceMCPError("path contains a reserved, traversal or over-deep component")
     return tuple(parts)
 
 
@@ -219,12 +222,15 @@ class WorkspaceCapability:
                 and _may_contain(path, self.task_include)
                 and not _matches(path, self.denied_paths))
 
-    def _scan_tree(self) -> tuple[int, int]:
+    def _scan_tree(self) -> tuple[int, int, int]:
         count = 0
         total = 0
+        directory_count = 0
 
-        def walk(directory_fd: int, prefix: str) -> None:
-            nonlocal count, total
+        def walk(directory_fd: int, prefix: str, depth: int) -> None:
+            nonlocal count, total, directory_count
+            if depth > MAX_DIRECTORY_DEPTH:
+                raise WorkspaceMCPError("workspace directory nesting exceeds the hard depth limit")
             try:
                 names = os.listdir(directory_fd)
             except OSError as exc:
@@ -241,9 +247,12 @@ class WorkspaceCapability:
                     if (info.st_uid != os.getuid() or info.st_mode & 0o077
                             or info.st_dev != self._root_dev):
                         raise WorkspaceMCPError("workspace directory failed safety checks")
+                    directory_count += 1
+                    if directory_count > MAX_WORKSPACE_DIRECTORIES:
+                        raise WorkspaceMCPError("workspace exceeds the hard directory-count limit")
                     child = self._open_directory(tuple(relative.split("/")))
                     try:
-                        walk(child, relative)
+                        walk(child, relative, depth + 1)
                     finally:
                         os.close(child)
                 elif stat.S_ISREG(info.st_mode) and not stat.S_ISLNK(info.st_mode):
@@ -259,10 +268,10 @@ class WorkspaceCapability:
 
         root = self._fd()
         try:
-            walk(root, "")
+            walk(root, "", 0)
         finally:
             os.close(root)
-        return count, total
+        return count, total, directory_count
 
     def list_directory(self, path: str = "", *, limit: int = 200) -> dict[str, Any]:
         parts = _validate_relative_path(path, allow_root=True)
@@ -277,7 +286,12 @@ class WorkspaceCapability:
             for name in sorted(os.listdir(descriptor)):
                 relative = f"{normalized}/{name}" if normalized else name
                 info = os.stat(name, dir_fd=descriptor, follow_symlinks=False)
-                if name == ".git" or any(ord(char) < 32 or ord(char) == 127 for char in name):
+                if (name == ".git" or name.startswith(".tab-mcp-")
+                        or any(ord(char) < 32 or ord(char) == 127 for char in name)):
+                    continue
+                try:
+                    name.encode("utf-8", errors="strict")
+                except UnicodeError:
                     continue
                 if stat.S_ISDIR(info.st_mode) and not stat.S_ISLNK(info.st_mode):
                     if (info.st_uid != os.getuid() or info.st_mode & 0o077
@@ -324,6 +338,10 @@ class WorkspaceCapability:
                     raise WorkspaceMCPError("file failed ownership, link, type or size checks")
                 os.lseek(descriptor, offset, os.SEEK_SET)
                 payload = os.read(descriptor, max_bytes + 1)
+                after = os.fstat(descriptor)
+                if (before.st_dev != after.st_dev or before.st_ino != after.st_ino
+                        or before.st_size != after.st_size or before.st_mtime_ns != after.st_mtime_ns):
+                    raise WorkspaceMCPError("file changed while being read")
                 if len(payload) > max_bytes:
                     raise WorkspaceMCPError("file read exceeded the requested byte limit")
                 try:
@@ -370,7 +388,7 @@ class WorkspaceCapability:
             ):
                 raise WorkspaceMCPError("existing target is not a safe private regular file")
 
-            count, total = self._scan_tree()
+            count, total, _directory_count = self._scan_tree()
             next_count = count + (1 if previous is None else 0)
             next_total = total - (previous.st_size if previous is not None else 0) + len(payload)
             if next_count > self.max_files or next_total > self.max_total_bytes:
@@ -393,7 +411,8 @@ class WorkspaceCapability:
             os.fsync(parent)
             result = os.stat(name, dir_fd=parent, follow_symlinks=False)
             if (not stat.S_ISREG(result.st_mode) or result.st_uid != os.getuid()
-                    or result.st_nlink != 1 or result.st_mode & 0o077):
+                    or result.st_nlink != 1 or result.st_mode & 0o077
+                    or result.st_dev != self._root_dev):
                 raise WorkspaceMCPError("written file failed final safety checks")
             return {"path": path, "bytes_written": len(payload), "sha256": hashlib.sha256(payload).hexdigest()}
         except OSError as exc:
@@ -414,6 +433,9 @@ class WorkspaceCapability:
         parts = _validate_relative_path(path)
         if not self._may_write_directory(path):
             raise WorkspaceMCPError("directory is outside the effective local/task write scope")
+        _file_count, _total_bytes, directory_count = self._scan_tree()
+        if directory_count >= MAX_WORKSPACE_DIRECTORIES:
+            raise WorkspaceMCPError("workspace exceeds the hard directory-count limit")
         parent, name = self._parent(parts)
         try:
             try:
