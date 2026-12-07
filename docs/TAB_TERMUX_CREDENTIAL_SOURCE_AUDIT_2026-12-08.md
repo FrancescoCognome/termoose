@@ -141,3 +141,18 @@ Questo conferma che entrambi i launcher risolvono un file `auth.env` che esporta
 La provenienza e la semantica del valore RHS restano non determinate. Non è stato letto, stampato, hashato o passato ad altri processi. Non si può concludere che sia la credenziale upstream Kai Router, né che sia una chiave locale. Prima dello smoke è ancora necessario identificare in modo non divulgativo la categoria sintattica del RHS e il suo eventuale riferimento a un'altra variabile, senza eseguire configurazioni o seguire file di segreti.
 
 Lo smoke provider-backed resta non invocato; l'autorizzazione one-shot rimane inutilizzata.
+
+
+## Rerun after correcting AUTH_FILE path expansion handling — 8 dicembre 2026
+
+Il controllo corretto, che espande staticamente `$HOME` e `${HOME}` senza eseguire i launcher, ha confermato nuovamente per entrambi `router-start.sh` e `goose-auto.sh`:
+
+- una assegnazione `AUTH_FILE`;
+- basename `auth.env`;
+- file esistente e regolare;
+- una riga;
+- pattern di export `KAI_ROUTER_KEY` presente.
+
+Il precedente risultato `auth_file_unresolved` era un falso negativo introdotto dal diagnostico, che rifiutava ogni carattere `$` senza distinguere le normali espansioni di HOME. Non costituisce un errore dei launcher. Il percorso effettivo è stato risolto dal controllo aggiornato, ma non viene riportato qui.
+
+Resta da classificare il RHS dell'assegnazione senza divulgarlo. Il prossimo controllo dovrà distinguere espansione parametrica, valore letterale, command substitution e forma mista; non deve valutare l'espressione, seguire file inclusi, interrogare l'ambiente di processi esistenti o stampare contenuti/valori.
