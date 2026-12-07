@@ -17,12 +17,13 @@ from .publication import PublicationGateError, build_publication_plan
 from .pipeline import PipelineError, run_task_once
 from .polling import PollingError, poll_tasks_bounded, poll_tasks_once
 from .publisher import PublicationError, publish_prepared_task
+from .recovery import RecoveryInspectionError, inspect_claim_recovery
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="TAB Git-only orchestrator; Goose remains hard-disabled pending security gate")
     parser.add_argument("--repo", required=True, type=Path, help="dedicated local Git checkout")
-    parser.add_argument("--policy", required=True, type=Path, help="absolute local policy file outside checkout")
+    parser.add_argument("--policy", required=False, type=Path, help="absolute local policy file outside checkout (not read by inspect-recovery)")
     parser.add_argument("--remote", default="origin")
     parser.add_argument("--task-ref", default="main")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -65,6 +66,11 @@ def main(argv: list[str] | None = None) -> int:
     bounded.add_argument("--max-tasks", type=int, default=100)
     bounded.add_argument("--stop-file", type=Path, required=True,
                          help="absolute stop file outside the checkout; presence stops the loop")
+    inspect_recovery = sub.add_parser(
+        "inspect-recovery",
+        help="read local claim receipt and remote claim ref without changing either",
+    )
+    inspect_recovery.add_argument("task_id")
     execute = sub.add_parser("execute", help="HARD-DISABLED until the security gate and separate supervisor authorization pass")
     execute.add_argument("task_id")
     execute.add_argument("--goose-bin", required=True, type=Path, help="absolute path to the Goose executable")
@@ -108,7 +114,12 @@ def main(argv: list[str] | None = None) -> int:
                 raise PollingError("git-timeout-seconds must be an integer in 1..30")
             if not args.stop_file.is_absolute():
                 raise PollingError("stop-file must use an absolute path")
-        policy = load_local_policy(args.policy, repository_root=args.repo)
+        if args.command == "inspect-recovery":
+            policy = None
+        else:
+            if args.policy is None:
+                raise PolicyLoadError("a local --policy file is required for this command")
+            policy = load_local_policy(args.policy, repository_root=args.repo)
         if args.command in {"poll-once", "poll-bounded"}:
             if type(args.git_timeout_seconds) is not int or not 1 <= args.git_timeout_seconds <= 30:
                 raise PollingError("git-timeout-seconds must be an integer in 1..30")
@@ -125,20 +136,14 @@ def main(argv: list[str] | None = None) -> int:
             )
         else:
             transport = GitTransport(args.repo, args.remote)
-        if args.command == "poll-once":
+        if args.command == "inspect-recovery":
+            result = inspect_claim_recovery(transport, task_id=args.task_id)
+        elif args.command == "poll-once":
             result = poll_tasks_once(
                 transport,
                 policy=policy,
                 task_ref=args.task_ref,
                 prepare_task_id=args.prepare_task_id,
-            )
-        elif args.command == "execute":
-            result = execute_task_once(
-                transport, policy=policy, policy_path=args.policy,
-                task_id=args.task_id, goose_bin=args.goose_bin,
-                task_ref=args.task_ref, publish=args.publish,
-                supervisor_authorized=args.authorize_goose_execution,
-                acknowledge_unconfined_risk=args.acknowledge_unconfined_risk,
             )
         elif args.command == "poll-bounded":
             result = poll_tasks_bounded(
@@ -148,6 +153,14 @@ def main(argv: list[str] | None = None) -> int:
                 enabled=args.enable_scheduler,
                 max_cycles=args.max_cycles,
                 interval_seconds=args.interval_seconds,
+            )
+        elif args.command == "execute":
+            result = execute_task_once(
+                transport, policy=policy, policy_path=args.policy,
+                task_id=args.task_id, goose_bin=args.goose_bin,
+                task_ref=args.task_ref, publish=args.publish,
+                supervisor_authorized=args.authorize_goose_execution,
+                acknowledge_unconfined_risk=args.acknowledge_unconfined_risk,
             )
         elif args.command == "plan":
             result = {
@@ -221,6 +234,8 @@ def main(argv: list[str] | None = None) -> int:
                 checks=checked, expected_base_commit=checked.report.base_commit,
             ).to_dict()
         print(json.dumps(result, ensure_ascii=False, sort_keys=True, indent=2))
+        if args.command == "inspect-recovery":
+            return 1 if result.get("action_required") else 0
         if args.command == "poll-once":
             if result.get("status") == "selected-task-blocked":
                 return 1
@@ -241,7 +256,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "execute" and result.get("status") not in {"execution-checked", "published"}:
             return 1
         return 0
-    except (GitAdapterError, PolicyLoadError, OrchestrationError, PublicationGateError, PlanningError, PipelineError, PollingError, PublicationError, TaskExecutionError, OSError) as exc:
+    except (GitAdapterError, PolicyLoadError, OrchestrationError, RecoveryInspectionError, PublicationGateError, PlanningError, PipelineError, PollingError, PublicationError, TaskExecutionError, OSError) as exc:
         print(f"TAB ERROR: {exc}", file=sys.stderr)
         return 2
 

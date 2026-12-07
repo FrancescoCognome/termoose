@@ -1474,3 +1474,37 @@ L'utente ha eseguito la suite completa `tests/coordination` nel clone separato `
 
 Una review statica ha rilevato che il preflight controllava tipo e proprietario dei percorsi HOME/XDG/Goose ma non il bit di scrittura per gruppo/altri sulle directory. PR #105 aggiunge il rifiuto per `$HOME`, `$HOME/.config` e `$HOME/.config/goose` quando sono scrivibili da gruppo/altri, con test sintetici per tutti e tre i livelli. La misura evita la sostituzione del percorso da parte di soggetti che dispongono di quei permessi; non elimina ogni race TOCTOU e non isola processi con lo stesso UID. Il gate Goose resta chiuso.
 
+
+
+## Addendum — ispezione recovery supervisionata (4 dicembre 2026)
+
+La tranche TAB stacked su PR #105 aggiunge `orchestrator_cli inspect-recovery TASK_ID`, un comando esclusivamente read-only per classificare lo stato di un claim senza tentare di recuperarlo.
+
+- Confronta la receipt privata già presente in `.git/tab-state/TASK_ID.json` con il solo ref remoto `refs/heads/tab/claims/TASK_ID`, interrogato tramite `git ls-remote`; non legge il task inbox.
+- Non crea la directory di stato, non segue symlink, applica limiti di tipo/proprietà/link count/permessi e legge al massimo 64 KiB.
+- Classifica: `no-claim`, `consistent`, `orphaned-remote-claim`, `local-state-without-remote-claim`, `claim-ref-mismatch`, `local-state-invalid` o `remote-inspection-unavailable`.
+- Solo `no-claim` e `consistent` restituiscono exit code 0; ogni anomalia richiede revisione umana (exit code 1). Errori di invocazione/ispezione sono exit code 2.
+- Nessun ref, file o workspace viene modificato; nessun retry, cleanup, resume o takeover automatico. Goose resta hard-disabled e non viene invocato.
+
+La workflow CI è stata aggiornata nella base PR #105 per includere il branch di questa tranche sia nel filtro push sia nel filtro pull_request: senza il branch base nella seconda lista, una PR stacked successiva non avrebbe attivato il workflow. La CI va valutata sulla head esatta della PR #106; il controllo repository non equivale a test Termux o deployment.
+
+
+## Verifica live della catena PR #43→#46 (4 dicembre 2026)
+
+Questa verifica sostituisce le precedenti tabelle di allineamento e la nota storica che descriveva la catena come interamente compare-clean. SHA e confronti sono stati riletti dal remoto durante questo controllo; non è stato eseguito alcun merge o retarget.
+
+| PR | Head SHA | Base | Compare base → head | CI sulla head | Review |
+|---|---|---|---:|---|---|
+| [#43](https://github.com/FrancescoCognome/termoose/pull/43) | `d3c61d8436c831419bf224300277afd4e24918c9` | `main` (`e4c8ce4d47c96c21d97e1c28a2661d9b9d58588b`) | diverged: 26 ahead / 11 behind; merge-base `7e1d943e70db5f8a948bf1f842e3f36ced5fba20` | run #215 success | nessuna submission |
+| [#44](https://github.com/FrancescoCognome/termoose/pull/44) | `579a7e3cd1ad574e6b629759ebcf0c4d506ee56d` | #43 | 19 ahead / 0 behind | run #216 success | nessuna submission |
+| [#45](https://github.com/FrancescoCognome/termoose/pull/45) | `27bf9c0afaebc1245d6dfc7c985940e3075591c6` | #44 | 35 ahead / 0 behind | run #217 success | COMMENTED: il vecchio comando publish bypassava policy/report; V1-O successivo lo disabilita |
+| [#46](https://github.com/FrancescoCognome/termoose/pull/46) | `4039d625649e29c84085ff292daed032ca07c4a7` | #45 | 59 ahead / 0 behind | run #234 success | COMMENTED: bypass policy/report e storia multi-commit; mitigazioni successive V1-O/V1-V non modificano la review storica |
+
+Tutte e quattro le PR risultano ancora open, draft e non merged. #43 è il blocco di sincronizzazione con `main`; #44–#46 sono lineari rispetto alla rispettiva base stacked. Non risultano thread inline; le review COMMENTED di #45/#46 restano registrate e non sono approvazioni.
+
+## Verifica PR #105 e recovery inspection PR #106 (4 dicembre 2026)
+
+- PR #105 resta draft e stacked su PR #104. Il commit workflow `1dfd045ed3871bd63f05234cefaad3715584b64b` aggiunge il branch #105 e la nuova base stacked ai filtri push/pull_request. CI run #932: success sulla stessa SHA.
+- PR #106 è draft e stacked su #105. Il primo commit di codice `819b01439beecbd86787e015a8739ff9b1b19910` ha superato push #937 e pull_request #938 (TAB 191/191). Il commit successivo `6c1299ec9daf0d5d65796acec53cc5a9b34a8071` aggiunge un test d'integrazione con bare remote reale, verificando che `ls-remote` legga il claim senza creare/modificare `FETCH_HEAD`; push run #941 e pull_request run #942: entrambe success sulla stessa SHA, TAB 192/192.
+- La PR #106 aggiunge soltanto un'operazione read-only di ispezione; non implementa un'azione di recovery. Ogni stato non coerente richiede revisione umana e nessun claim viene preso in carico automaticamente.
+- Questi risultati sono CI repository-side. Non sono test locali o Termux e non dimostrano l'isolamento OS del processo Goose. `GOOSE_EXECUTION_GATE_PASSED = False` resta invariato; nessuna invocazione Goose, nessun task remoto e nessun deployment.

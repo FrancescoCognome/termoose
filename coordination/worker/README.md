@@ -34,6 +34,8 @@ Comandi principali:
 - `publish TASK_ID`: mutazione remota separata, consentita soltanto con grant locale.
 - `poll-once`: una scansione; per default non fa claim. La preparazione richiede `--prepare-task-id TASK_ID`.
 - `poll-bounded --enable-scheduler --max-cycles N --interval-seconds N --budget-seconds N --git-timeout-seconds N --stop-file /absolute/path`: polling foreground limitato e read-only; non prepara né reclama task.
+
+- **Recovery supervisionato:** `inspect-recovery TASK_ID` confronta in sola lettura la receipt locale privata con il ref remoto `tab/claims/TASK_ID`. Classifica assenza, coerenza, claim remoto orfano, stato locale isolato, mismatch o remote non disponibile. Non crea directory, non modifica ref/stato, non pulisce artefatti, non ritenta e non effettua takeover.
 - `execute TASK_ID --goose-bin /absolute/path/to/goose`: hard-disabled finché il gate statico non viene chiuso in una modifica revisionata. Per task su un inbox branch diverso da `main`, passare sempre `--task-ref <branch>` prima del sottocomando; `prepare` registra il ref e il successivo caricamento lo verifica. In futuro richiederà anche autorizzazione one-shot del supervisore, presa d'atto del rischio same-UID e grant LocalPolicy separato. La pubblicazione resta un'azione distinta.
 
 Esempio di verifica locale:
@@ -51,7 +53,7 @@ Esempio di verifica locale:
 - Il codice non costituisce isolamento OS da processi con lo stesso UID: Goose potrebbe accedere alle risorse dell'utente Termux principale. Il rischio è stato accettato il 3 dicembre 2026 soltanto per un eventuale test sintetico controllato; non autorizza invocazioni, task reali o uso continuativo. Il kill switch resta chiuso.
 - Il kill switch statico blocca l'esecuzione prima di policy load, accesso Git e subprocess; TAB non legge o inietta il token router condiviso.
 - Nessun task può modificare la policy, scegliere il binario Goose, ampliare lo scope o autorizzare merge/deployment.
-- PR #90/#91 e la nuova PR V1-AD sono draft stacked, non mergeate. La CI verde non equivale a test locali o runtime live.
+- PR #90/#91 e #93–#106 restano draft stacked, non mergeate; #106 aggiunge soltanto l'ispezione read-only dei claim, senza recovery automatica. La CI verde non equivale a test locali o runtime live.
 
 
 ### Limite del listing dell'albero Git
@@ -62,3 +64,7 @@ Il builder della workspace legge ora l'output di `git ls-tree` in streaming e ap
 ### Cleanup dei discendenti nel listing inbox
 
 Il reader bounded dell'albero inbox avvia Git in una nuova sessione e, in caso di timeout, overflow o errore di lettura, termina il process group anche se il processo Git padre è già uscito lasciando stdout aperto. La terminazione resta best-effort e non è isolamento OS.
+
+### Ispezione recovery (read-only)
+
+`inspect-recovery TASK_ID` non richiede `--policy` e non legge l'inbox. Legge soltanto l'eventuale receipt `.git/tab-state/TASK_ID.json` se privata, regolare, bounded e priva di symlink; interroga il solo ref remoto di claim con `git ls-remote`. Exit code 0 indica nessun claim o receipt/ref coerenti; exit code 1 richiede revisione umana; exit code 2 indica errore d'ispezione. Nessun risultato autorizza resume, cleanup, retry o takeover.

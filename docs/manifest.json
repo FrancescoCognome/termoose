@@ -138,7 +138,8 @@
     "../coordination/worker/pipeline.py",
     "../coordination/worker/goose_executor.py",
     "../coordination/worker/execution.py",
-    "../coordination/worker/polling.py"
+    "../coordination/worker/polling.py",
+    "../coordination/worker/recovery.py"
   ],
   "test_code": [
     "../tests/router/test_termux_specs.py",
@@ -156,7 +157,8 @@
     "../tests/coordination/test_pipeline.py",
     "../tests/coordination/test_goose_executor.py",
     "../tests/coordination/test_publisher.py",
-    "../tests/coordination/test_polling.py"
+    "../tests/coordination/test_polling.py",
+    "../tests/coordination/test_recovery.py"
   ],
   "source_references": [
     "Kai + Goose - Parte 1.md",
