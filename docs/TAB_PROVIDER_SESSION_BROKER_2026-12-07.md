@@ -59,3 +59,14 @@ Il comando `coordination.worker.provider_smoke` costruisce in-process una Router
 La prova usa un solo prompt fisso, un turno e un marker di risposta. Il profilo temporaneo disabilita tutte le estensioni e non espone strumenti a Goose; il prompt vieta comunque qualsiasi azione o uso di strumenti. L'upstream è il router temporaneo mantenuto dal repository, che usa il backend locale chat configurato (default `127.0.0.1:8087`) e il classifier locale (default `127.0.0.1:8083`). Cloud è disabilitato, non sono previsti retry, task Git, inbox, claim o accesso alla workspace del progetto. Il comando richiede entrambi i flag one-shot e l'esecuzione sul primary Android user.
 
 Il comando non modifica il servizio Kai Router già in esecuzione: crea un'applicazione router temporanea con la stessa composizione/configurazione predefinita e la stessa credenziale iniettata dal processo Termux, su porta casuale. Il backend locale deve già essere raggiungibile. Un errore non autorizza retry; la receipt non contiene chiavi. Il gate task resta chiuso.
+
+## Correzione di provenienza credenziale e profilo smoke — 8 dicembre 2026
+
+La lettura del codice effettivo `coordination/worker/provider_smoke.py` precisa il flusso descritto sopra: `main()` imposta `environ = os.environ` e il callback trusted invoca `_required_auth_token(environ)`. La credenziale è quindi recuperata dall'ambiente del processo che lancia il comando smoke; il comando avvia una RouterApplication temporanea e **non** si collega al processo storico `router.py` già in esecuzione, né può ereditare automaticamente l'ambiente di quel processo.
+
+Il preflight Termux dell'8 dicembre ha riportato `KAI_ROUTER_KEY` assente nella shell. La sorgente della credenziale del router storico non è ancora stata identificata in modo sufficiente a trasferirla in sicurezza al broker. Di conseguenza il comando non è pronto per l'invocazione sul dispositivo: non chiedere di esportare o incollare la chiave e non effettuare lo smoke finché il launcher trusted non è stato corretto e verificato.
+
+**Chiarimento strumenti:** il provider-backed smoke #130 disabilita le estensioni Goose e non espone strumenti; non avvia il server MCP workspace. MCP appartiene all'integrazione task #129, non a questa prova provider-only. La descrizione della PR deve essere coerente con questo comportamento effettivo.
+
+L'autorizzazione one-shot resta inutilizzata; nessun retry è consentito dopo un'eventuale invocazione Goose senza una nuova autorizzazione. Il gate di esecuzione task resta chiuso.
+
