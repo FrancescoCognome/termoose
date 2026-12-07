@@ -1701,7 +1701,7 @@ Le PR della linea sono tutte open, draft, non merged e mergeable. Le basi corris
 | [#94](https://github.com/FrancescoCognome/termoose/pull/94) | `bad583e68f3313bfe66b8b77d56794fbbdbd365d` | #93 `4c120bf9f5276e4239ac04ce9999255e7b4cba83` |
 | [#95](https://github.com/FrancescoCognome/termoose/pull/95) | `070fc460f5c220e4e4759520596dda2da84df287` | #94 `bad583e68f3313bfe66b8b77d56794fbbdbd365d` |
 | [#96](https://github.com/FrancescoCognome/termoose/pull/96) | `bf5b1f6f42a816593e4cefff1fa82f9cf3b04f49` | #95 `070fc460f5c220e4e4759520596dda2da84df287` |
-| [#97](https://github.com/FrancescoCognome/termoose/pull/97) | `771ad38eb558c41ac3a7e825bccb584a01e0226e` | #96 `bf5b1f1f42a816593e4cefff1fa82f9cf3b04f49` |
+| [#97](https://github.com/FrancescoCognome/termoose/pull/97) | `771ad38eb558c41ac3a7e825bccb584a01e0226e` | #96 `bf5b1f6f42a816593e4cefff1fa82f9cf3b04f49` |
 | [#98](https://github.com/FrancescoCognome/termoose/pull/98) | `9a52c5f998ad4763112afcff384f45d1aa2cf5b4` | #97 `771ad38eb558c41ac3a7e825bccb584a01e0226e` |
 | [#99](https://github.com/FrancescoCognome/termoose/pull/99) | `cdf0a2aa884849721bba58fbc41423b32c14d147` | #98 `9a52c5f998ad4763112afcff384f45d1aa2cf5b4` |
 | [#100](https://github.com/FrancescoCognome/termoose/pull/100) | `911a545aa445a6056357688a1026694ba0aedd97` | #99 `cdf0a2aa884849721bba58fbc41423b32c14d147` |
@@ -1727,7 +1727,7 @@ La #93 ora include entrambe le linee: il polling bounded foreground di #91 e l'e
 - #122: push [#47784733512](https://github.com/FrancescoCognome/termoose/actions/runs/47784733512) e pull_request [#47784742720](https://github.com/FrancescoCognome/termoose/actions/runs/47784742720), entrambi success.
 - #91 non ha ricevuto modifiche in questo riallineamento; non è stata trovata una nuova run CI sulla sua head invariata.
 
-Le PR #90/#91 e #93–#122 restano open/draft/non-merged. Nessuna PR è stata approvata o integrata in `main`. Il fatto che GitHub riporti le PR mergeable e la CI verde non equivale a review o autorizzazione di esecuzione.
+Le PR #90/#91, #93–#106, #111, #114, #117 e #122 restano open/draft/non-merged. Nessuna PR è stata approvata o integrata in `main`. Il fatto che GitHub riporti le PR mergeable e la CI verde non equivale a review o autorizzazione di esecuzione.
 
 ### Integrazione funzionale e limiti
 

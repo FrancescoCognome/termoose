@@ -63,7 +63,7 @@ La pubblicazione mutante è distinta dalla preparazione e dall'esecuzione. Nessu
 - `poll-once` non è un servizio. `poll-bounded` è foreground, opt-in e limitato; non effettua claim/prepare, non rimane in background e termina per max-cycles, budget, stop file o Ctrl+C.
 - Goose non può essere invocato da TAB: il kill switch statico è chiuso. Il processo same-UID non è una sandbox. L'accettazione informata del 3 dicembre riguarda soltanto un eventuale test sintetico controllato, non task reali o uso continuativo.
 - Il profilo Android secondario ID 10 è abbandonato: il bootstrap Termux ufficiale non è supportato.
-- Le PR #90/#91 e #93–#122 restano draft e non mergeate. La catena #91→#122 è allineata; la CI verde certifica soltanto i test repository-side, non review, sicurezza, prove live o deployment. Il publisher reale non è stato provato contro un remote di produzione; il test end-to-end usa solo un bare remote temporaneo e un provider fake.
+- Le PR #90/#91, #93–#106, #111, #114, #117 e #122 restano draft e non mergeate. La catena #91→#122 è allineata; la CI verde certifica soltanto i test repository-side, non review, sicurezza, prove live o deployment. Il publisher reale non è stato provato contro un remote di produzione; il test end-to-end usa solo un bare remote temporaneo e un provider fake.
 
 ## Verifiche
 
