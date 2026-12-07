@@ -51,3 +51,16 @@ Il profilo Goose dello smoke #130 disabilita le estensioni e non espone strument
 ## Rischi e limiti residui
 
 L'esecuzione resta nello stesso UID Termux. Il token di sessione del broker non costituisce una sandbox OS; le stringhe Python non garantiscono zeroizzazione sicura della memoria. L'accettazione del rischio same-UID non autorizza task reali né ulteriori invocazioni Goose.
+
+## Follow-up static scan of launcher chain — 8 dicembre 2026
+
+L'utente ha riportato un ulteriore controllo locale, limitato a nomi e metadati:
+
+- `kai.sh` richiama script denominati `router-start.sh` e `goose-auto.sh` (quest'ultimo compare due volte nell'output).
+- L'analisi AST di `router.py` non ha rilevato chiamate a `load_dotenv` o `dotenv_values`.
+- La stringa letterale `KAI_ROUTER_KEY` è stata individuata alla riga 367.
+
+Queste evidenze restringono la catena da ispezionare, ma non dimostrano ancora dove venga caricata la credenziale: il caricamento potrebbe avvenire in `router-start.sh`, in un altro componente o prima dell'avvio del processo. L'output non mostra i contenuti degli script né valori segreti. Non è stato letto alcun segreto e non è stata effettuata alcuna modifica runtime.
+
+**Passo diagnostico successivo:** esaminare staticamente `router-start.sh` e `goose-auto.sh` con un controllo che mostri soltanto nomi dei file richiamati, nomi delle variabili d'ambiente rilevate e basename di eventuali file di configurazione; mai righe sorgente o valori. La sorgente effettiva resta non verificata e lo smoke PR #130 resta non invocato.
+
