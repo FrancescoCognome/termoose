@@ -1781,3 +1781,6 @@ Il launcher è in-process, non esposto via HTTP, e verifica gate, autorizzazione
 ## Gate smoke provider-backed — 7 dicembre 2026
 
 Un solo smoke provider-backed è stato autorizzato dall'utente. Il comando dedicato è preparato nella PR draft #130; non è ancora stato eseguito sul dispositivo. Prima dell'esecuzione: aggiornare un worktree separato alla head CI-verde #130, controllare che il backend chat locale e il classifier locale già configurati siano disponibili, e poi eseguire il comando esattamente una volta. La prova avvia un RouterApplication temporanea con cloud disabilitato e Goose staged v1.60.2, prompt fisso, workspace temporanea vuota, broker effimero e token di sessione. Non tocca il router service esistente, non legge task/inbox, non modifica workspace di progetto e non apre il gate task. Nessun retry in caso di errore.
+
+
+CI finale PR #130, head `3958bdb2c90748a767e71944b991a63195ad68bc`: push run #1308 e pull_request run #1309 success; repository validator, router 113/113 e TAB worker 255/255. Il dispositivo non è stato toccato. L'unico smoke provider-backed autorizzato resta da eseguire sul Termux principale dopo un preflight locale; non sono autorizzati retry o task reali.
