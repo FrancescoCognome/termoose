@@ -639,7 +639,10 @@ class GooseExecutorTests(unittest.TestCase):
             repo = home / "repo"
             repo.mkdir()
             task_id = "TAB-20261203-001"
-            task = {"task_id": task_id, "objective": "Synthetic executor smoke test"}
+            task = {
+                "task_id": task_id, "objective": "Synthetic executor smoke test",
+                "scope": {"include": ["docs/**"], "exclude": []},
+            }
             task_item = SimpleNamespace(task=task, sha256="a" * 64, commit="b" * 40)
             claim = SimpleNamespace(task_sha256=task_item.sha256, task_commit=task_item.commit)
             workspace = SimpleNamespace(path=str(home / "private-workspace"))
@@ -685,10 +688,17 @@ class GooseExecutorTests(unittest.TestCase):
                     task_ref="tab/inbox/synthetic",
                     supervisor_authorized=True,
                     acknowledge_unconfined_risk=True,
+                    provider_credential="K" * 40,
+                    provider_base_url="http://127.0.0.1:8080",
+                    provider_model="kai-router",
                 )
             load_prepared.assert_called_once()
             prepare.assert_not_called()
             run_goose.assert_called_once()
+            self.assertEqual(run_goose.call_args.kwargs["provider_credential"], "K" * 40)
+            self.assertEqual(run_goose.call_args.kwargs["provider_model"], "kai-router")
+            self.assertEqual(run_goose.call_args.kwargs["workspace_local_include"], ("docs/**",))
+            self.assertEqual(run_goose.call_args.kwargs["workspace_task_include"], ("docs/**",))
             run_checks.assert_called_once()
             self.assertEqual(result["status"], "execution-checked")
             self.assertEqual(result["goose"], "invoked")
@@ -867,6 +877,61 @@ class GooseExecutorTests(unittest.TestCase):
             prefix.mkdir()
             with self.assertRaisesRegex(GooseExecutionError, "Termux CA bundle is missing"):
                 _termux_ca_bundle(prefix)
+
+    def test_isolated_profile_writes_only_ephemeral_provider_and_workspace_mcp_config(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            home = root / "home"
+            prefix = root / "prefix"
+            home.mkdir(mode=0o700)
+            prefix.mkdir(mode=0o700)
+            provider = {
+                "name": "tab_session_broker", "engine": "openai",
+                "base_url": "http://127.0.0.1:12345/v1/chat/completions",
+                "requires_auth": True, "api_key_env": "TAB_PROVIDER_SESSION_TOKEN",
+                "supports_streaming": False, "models": [{"name": "kai-router"}],
+            }
+            workspace = root / "workspace"
+            workspace.mkdir(mode=0o700)
+            workspace_config = {
+                "workspace_root": str(workspace),
+                "local_include": ["src/**"], "task_include": ["src/*.py"],
+                "denied_paths": ["src/private/**"],
+            }
+            with _isolated_goose_profile(
+                home, prefix, provider_config=provider,
+                workspace_mcp_config=workspace_config,
+            ) as (profile, environment):
+                provider_file = profile / "config" / "custom_providers" / "tab_session_broker.json"
+                stored_provider = json.loads(provider_file.read_text(encoding="utf-8"))
+                self.assertEqual(stored_provider, provider)
+                self.assertEqual(provider_file.stat().st_mode & 0o777, 0o600)
+                mcp_file = profile / "workspace-mcp.json"
+                self.assertEqual(json.loads(mcp_file.read_text(encoding="utf-8")), workspace_config)
+                self.assertEqual(mcp_file.stat().st_mode & 0o777, 0o600)
+                config_text = (profile / "config" / "config.yaml").read_text(encoding="utf-8")
+                self.assertIn("type: stdio", config_text)
+                self.assertIn("available_tools:", config_text)
+                self.assertIn(str(Path(sys.executable)), config_text)
+                self.assertNotIn("TAB_PROVIDER_SESSION_TOKEN", environment)
+
+    def test_isolated_profile_rejects_provider_config_with_secret_fields(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            home = root / "home"
+            prefix = root / "prefix"
+            home.mkdir(mode=0o700)
+            prefix.mkdir(mode=0o700)
+            provider = {
+                "name": "tab_session_broker", "engine": "openai",
+                "base_url": "http://127.0.0.1:12345/v1/chat/completions",
+                "requires_auth": True, "api_key_env": "TAB_PROVIDER_SESSION_TOKEN",
+                "supports_streaming": False, "models": [{"name": "kai-router"}],
+                "api_key": "must-not-be-written",
+            }
+            with self.assertRaisesRegex(GooseExecutionError, "provider configuration"):
+                with _isolated_goose_profile(home, prefix, provider_config=provider):
+                    self.fail("provider config containing a secret must be rejected")
 
     def test_isolated_goose_profile_refuses_system_wide_config(self):
         with tempfile.TemporaryDirectory() as temporary:

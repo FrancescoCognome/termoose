@@ -131,3 +131,12 @@ Esito: `passed`, exit code 0, versione `1.60.2`, durata 595 ms, una richiesta al
 Questa evidenza sostituisce le precedenti note storiche che indicavano lo smoke come non ancora eseguito. Dimostra soltanto il funzionamento dell'invocazione sintetica e dello scambio locale; non dimostra sandbox o isolamento OS. `GOOSE_EXECUTION_GATE_PASSED = False` resta invariato e l'esecuzione di task TAB resta hard-disabled. Nessun retry, task reale, polling esecutivo, recovery mutativo, cleanup, takeover, pubblicazione o deployment è autorizzato.
 
 Dettagli e output integrale: [TAB_GOOSE_SYNTHETIC_SMOKE_EVIDENCE_2026-12-07.md](../../docs/TAB_GOOSE_SYNTHETIC_SMOKE_EVIDENCE_2026-12-07.md).
+
+
+## Provider e filesystem MCP per Goose — PR #129
+
+Il percorso trusted in-process è preparato nella PR #129: RouterApplication.execute_tab_task() passa la credenziale Kai Router direttamente in memoria al worker, dopo aver verificato il gate e l'autorizzazione one-shot. Il broker locale mantiene il token upstream; Goose riceve solo il token effimero di sessione. Il profilo temporaneo registra il provider custom senza segreti e abilita soltanto tab_workspace STDIO con i cinque strumenti filesystem e available_tools limitato.
+
+L'executor deriva la lettura da LocalPolicy.allowed_include e la scrittura dall'intersezione con task.scope.include, sottraendo i percorsi negati dalla policy e dal task. La configurazione MCP privata è esterna alla workspace. Il launcher non è esposto dall'HTTP router e non legge credenziali da file o env nel worker.
+
+**Stato:** codice e test repository-side, ancora in PR draft. GOOSE_EXECUTION_GATE_PASSED = False; nessuna invocazione Goose, task reale, richiesta provider live, modifica runtime, pubblicazione o deployment è autorizzata o avvenuta. Same-UID non è sandbox OS.
