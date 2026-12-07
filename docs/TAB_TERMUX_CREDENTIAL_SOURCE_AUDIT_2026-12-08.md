@@ -62,5 +62,16 @@ L'utente ha riportato un ulteriore controllo locale, limitato a nomi e metadati:
 
 Queste evidenze restringono la catena da ispezionare, ma non dimostrano ancora dove venga caricata la credenziale: il caricamento potrebbe avvenire in `router-start.sh`, in un altro componente o prima dell'avvio del processo. L'output non mostra i contenuti degli script né valori segreti. Non è stato letto alcun segreto e non è stata effettuata alcuna modifica runtime.
 
-**Passo diagnostico successivo:** esaminare staticamente `router-start.sh` e `goose-auto.sh` con un controllo che mostri soltanto nomi dei file richiamati, nomi delle variabili d'ambiente rilevate e basename di eventuali file di configurazione; mai righe sorgente o valori. La sorgente effettiva resta non verificata e lo smoke PR #130 resta non invocato.
+**Follow-up static scan of intermediate launchers — 8 dicembre 2026**
+
+L'utente ha riportato un controllo statico che non stampa righe sorgente né valori:
+
+| Script | Righe | Variabili rilevate | Script richiamati | File config rilevati | Meccanismi rilevati |
+|---|---:|---|---|---|---|
+| `router-start.sh` | 18 | `AUTH_FILE`, `HOME`, `KAI_CLOUD`, `KAI_ROUTER_KEY` | `router.py` | `auth.env` | Nessuno tra i pattern testati (`source`, `export`, `dotenv`, `keyring`, `secret`) |
+| `goose-auto.sh` | 16 | `AUTH_FILE`, `GOOSE_CONTEXT_STRATEGY`, `GOOSE_ENABLE_ROUTER`, `GOOSE_MODE`, `GOOSE_MODEL`, `GOOSE_PROVIDER`, `HOME`, `KAI_ROUTER_KEY`, `XDG_CONFIG_HOME` | Nessuno rilevato | `auth.env` | Nessuno tra i pattern testati (`source`, `export`, `dotenv`, `keyring`, `secret`) |
+
+L'evidenza indica che entrambi gli script fanno riferimento al basename `auth.env` attraverso la variabile `AUTH_FILE`, e menzionano `KAI_ROUTER_KEY`. `router-start.sh` richiama `router.py`; il controllo non ha rilevato altri script richiamati. Tuttavia, l'assenza dei pattern testati non esclude l'uso della sintassi POSIX `.` per includere un file, assegnazioni indirette, espansioni o altri meccanismi. Non sono stati verificati il percorso risolto di `AUTH_FILE`, il contenuto del file, il momento del caricamento o il valore della variabile. Pertanto `auth.env` è una **sorgente candidata**, non una sorgente confermata.
+
+**Passo diagnostico successivo:** eseguire un'ulteriore scansione statica che classifichi soltanto la presenza di sintassi di inclusione shell (sia `source` sia `.`), assegnazioni, export, espansioni indirette e riferimenti a `AUTH_FILE`; restituire esclusivamente categorie booleane e basename, senza righe, valori o contenuti. La sorgente effettiva resta non verificata e lo smoke PR #130 resta non invocato.
 
