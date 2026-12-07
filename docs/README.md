@@ -79,6 +79,7 @@ Gli audit sono fotografie con data e perimetro dichiarati. Non vanno trattati co
 - [CHAT_CHRONOLOGY_AUDIT_2026-11-27.md](CHAT_CHRONOLOGY_AUDIT_2026-11-27.md) — cronologia e tracciabilità delle decisioni.
 - [TERMUX_EXPORT_V3_AUDIT_2026-11-27.md](TERMUX_EXPORT_V3_AUDIT_2026-11-27.md) — provenienza e integrità export Termux.
 - [TERMUX_GIT_AND_ISOLATION_PREFLIGHT_2026-11-28.md](TERMUX_GIT_AND_ISOLATION_PREFLIGHT_2026-11-28.md) — checkout Git assente nella home, accesso GitHub CLI e inventario preliminare strumenti di isolamento.
+- [TAB_TERMUX_CREDENTIAL_SOURCE_AUDIT_2026-12-08.md](TAB_TERMUX_CREDENTIAL_SOURCE_AUDIT_2026-12-08.md) — preflight non mutante della risoluzione alias, processo router e sorgente credenziale per lo smoke provider-backed.
 - [PII_PIPELINE_AUDIT_2026-11-27.md](PII_PIPELINE_AUDIT_2026-11-27.md) — audit privacy e pre-egress.
 - [MODEL_INVENTORY_AUDIT_2026-11-27.md](MODEL_INVENTORY_AUDIT_2026-11-27.md) — inventario probatorio modelli.
 - [ROUTER_AUDIT_2026-11-26.md](ROUTER_AUDIT_2026-11-26.md) — audit sorgente router.
