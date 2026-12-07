@@ -52,3 +52,8 @@ Esempio di verifica locale:
 - Il kill switch statico blocca l'esecuzione prima di policy load, accesso Git e subprocess; TAB non legge o inietta il token router condiviso.
 - Nessun task può modificare la policy, scegliere il binario Goose, ampliare lo scope o autorizzare merge/deployment.
 - PR #90/#91 e la nuova PR V1-AD sono draft stacked, non mergeate. La CI verde non equivale a test locali o runtime live.
+
+
+### Limite del listing dell'albero Git
+
+Il builder della workspace legge ora l'output di `git ls-tree` in streaming e applica il limite di metadati durante la lettura, anziché catturare l'intero output e controllarlo soltanto dopo. In caso di overflow, timeout o errore di lettura termina best-effort l'intera sessione del processo Git. Questo limita la memoria usata per un albero remoto eccessivamente grande; non costituisce isolamento OS.

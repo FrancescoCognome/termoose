@@ -1359,3 +1359,21 @@ La review repository-side ha individuato una lacuna in `_validate_home_and_binar
 - Il validator, la suite router e la suite TAB sono verdi su entrambe le run PR #99. Il test nuovo rifiuta il symlink dangling prima di qualsiasi probe.
 - PR #99 resta open/draft/non-merged, stacked su PR #98. Il gate Goose resta chiuso; nessuna invocazione Goose, task remoto o modifica runtime.
 
+
+
+## Addendum — listing Git dell'albero workspace bounded (3 dicembre 2026)
+
+La review ha rilevato che `create_workspace()` catturava l'intero output di `git ls-tree` tramite `subprocess.run(capture_output=True)` e verificava il limite `max_files * 4200` soltanto dopo la cattura. Un commit remoto con un albero molto grande poteva quindi consumare memoria oltre il limite dichiarato prima del rifiuto.
+
+PR #100 introduce una lettura streaming con limite applicato durante il trasferimento, timeout e terminazione best-effort del process group anche se il processo Git padre è già uscito ma un discendente mantiene stdout aperto. Il test usa un eseguibile Git sintetico che supera il limite e lascia un discendente con stdout ereditato; il marker differito deve restare assente.
+
+La PR #100 è stacked su PR #99. Il kill switch Goose resta chiuso; nessun Goose, task remoto o checkout operativo è stato avviato o modificato. CI da verificare sulla nuova head.
+
+
+### CI conclusiva PR #100 (3 dicembre 2026)
+
+- Push run [#889](https://github.com/FrancescoCognome/termoose/actions/runs/47220573847) e pull_request run [#890](https://github.com/FrancescoCognome/termoose/actions/runs/47220603589) sono completed/success sulla head codice/test fa3d1ac782c11675a2d3d089b7a992e501657f36.
+- Entrambe le run hanno superato repository validator, router regression e TAB worker tests.
+- La nuova regressione usa un fake Git temporaneo, supera il limite di output e verifica che il discendente che eredita stdout non sopravviva per scrivere il marker.
+- PR #100 resta open/draft/non-merged, stacked su PR #99. Nessun remote task, Goose o runtime device è stato coinvolto; il kill switch resta chiuso.
+
