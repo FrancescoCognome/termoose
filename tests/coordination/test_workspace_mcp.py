@@ -42,6 +42,12 @@ class WorkspaceCapabilityTests(unittest.TestCase):
         names = {entry["name"] for entry in listing["entries"]}
         self.assertIn("main.py", names)
         self.assertNotIn("secret.py", names)
+        exact = self.capability.list_directory("", limit=2)
+        self.assertEqual(len(exact["entries"]), 2)
+        self.assertFalse(exact["truncated"])
+        limited = self.capability.list_directory("src", limit=1)
+        self.assertEqual(len(limited["entries"]), 1)
+        self.assertTrue(limited["truncated"])
         with self.assertRaises(WorkspaceMCPError):
             self.capability.read_file("src/private/secret.py")
 
