@@ -1,14 +1,16 @@
 from __future__ import annotations
 
+import io
 import json
 import os
 from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import patch
+from unittest.mock import patch
 
 from coordination.worker.workspace_mcp import (
-    WorkspaceCapability, WorkspaceMCPError, WorkspaceMCPServer, _load_config,
+    WorkspaceCapability, WorkspaceMCPError, WorkspaceMCPServer, _load_config, serve_stdio,
 )
 
 
@@ -111,6 +113,33 @@ class WorkspaceCapabilityTests(unittest.TestCase):
             self.assertFalse((self.root / "src" / "generated" / "new.py").exists())
         finally:
             broad.close()
+
+    def test_rejects_reserved_internal_paths_and_excessive_depth(self) -> None:
+        with self.assertRaises(WorkspaceMCPError):
+            self.capability.read_file(".tab-mcp-internal")
+        deep_path = "/".join(["src"] + ["nested"] * 64 + ["file.py"])
+        with self.assertRaises(WorkspaceMCPError):
+            self.capability.read_file(deep_path)
+
+    def test_stdio_protocol_emits_jsonrpc_responses_and_suppresses_notifications(self) -> None:
+        messages = [
+            {"jsonrpc": "2.0", "id": 1, "method": "initialize",
+             "params": {"protocolVersion": "2024-11-05"}},
+            {"jsonrpc": "2.0", "method": "notifications/initialized"},
+            {"jsonrpc": "2.0", "id": 2, "method": "tools/list"},
+        ]
+        payload = b"".join(json.dumps(message).encode("utf-8") + b"\\n" for message in messages)
+
+        class Input:
+            buffer = io.BytesIO(payload)
+
+        output = io.StringIO()
+        with patch("coordination.worker.workspace_mcp.sys.stdin", Input()), \
+             patch("coordination.worker.workspace_mcp.sys.stdout", output):
+            self.assertEqual(serve_stdio(WorkspaceMCPServer(self.capability)), 0)
+        responses = [json.loads(line) for line in output.getvalue().splitlines()]
+        self.assertEqual([item["id"] for item in responses], [1, 2])
+        self.assertEqual(len(responses[1]["result"]["tools"]), 5)
 
     def test_rejects_workspace_root_symlink_and_non_private_root(self) -> None:
         alias = self.base / "workspace-link"
