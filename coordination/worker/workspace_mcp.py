@@ -537,6 +537,17 @@ class WorkspaceMCPServer:
         arguments = params.get("arguments", {})
         if not isinstance(arguments, dict):
             raise WorkspaceMCPError("tool arguments must be an object")
+        allowed_arguments = {
+            "list_directory": {"path", "limit"},
+            "read_file": {"path", "offset", "max_bytes"},
+            "write_file": {"path", "content"},
+            "create_directory": {"path"},
+            "delete_file": {"path"},
+        }
+        if not isinstance(name, str) or name not in allowed_arguments:
+            raise WorkspaceMCPError("unknown workspace tool")
+        if set(arguments) - allowed_arguments[name]:
+            raise WorkspaceMCPError("tool arguments contain unsupported fields")
         if name == "list_directory":
             result = self.capability.list_directory(
                 arguments.get("path", ""), limit=arguments.get("limit", 200)
@@ -550,10 +561,8 @@ class WorkspaceMCPServer:
             result = self.capability.write_file(arguments.get("path"), arguments.get("content"))
         elif name == "create_directory":
             result = self.capability.create_directory(arguments.get("path"))
-        elif name == "delete_file":
-            result = self.capability.delete_file(arguments.get("path"))
         else:
-            raise WorkspaceMCPError("unknown workspace tool")
+            result = self.capability.delete_file(arguments.get("path"))
         return {"content": [{"type": "text", "text": json.dumps(result, ensure_ascii=False, sort_keys=True)}]}
 
     def handle(self, message: Any) -> dict[str, Any] | None:
@@ -574,7 +583,11 @@ class WorkspaceMCPServer:
             return {"jsonrpc": "2.0", "id": request_id, "error": {"code": -32602, "message": "params must be an object"}}
         if method == "initialize":
             requested = params.get("protocolVersion")
-            version = requested if requested in _SUPPORTED_PROTOCOL_VERSIONS else _PROTOCOL_VERSION
+            version = (
+                requested
+                if isinstance(requested, str) and requested in _SUPPORTED_PROTOCOL_VERSIONS
+                else _PROTOCOL_VERSION
+            )
             result = {
                 "protocolVersion": version,
                 "capabilities": {"tools": {}},
