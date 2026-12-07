@@ -176,6 +176,11 @@ class WorkspaceCapabilityTests(unittest.TestCase):
         })
         self.assertIsNone(response)
         self.assertFalse((self.root / "src" / "nope.py").exists())
+        progress = server.handle({
+            "jsonrpc": "2.0", "method": "notifications/progress",
+            "params": {"progress": 1, "total": 2},
+        })
+        self.assertIsNone(progress)
 
     def test_unknown_tool_fails_as_tool_error(self) -> None:
         server = WorkspaceMCPServer(self.capability)
