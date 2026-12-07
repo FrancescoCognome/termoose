@@ -1439,3 +1439,32 @@ L'utente ha eseguito la suite completa `tests/coordination` nel clone isolato `~
 - Nessun Goose installato invocato, nessun task remoto eseguito, nessuna configurazione personale letta/modificata e nessun checkout operativo toccato.
 - Il risultato è un test della suite repository-side su Termux; non abilita l'execution gate. `GOOSE_EXECUTION_GATE_PASSED = False` resta invariato.
 
+
+
+### Review del percorso binario Goose (4 dicembre 2026)
+
+La review ha rilevato che il preflight identificava il prefisso dalla sola directory padre chiamata `bin`, anziché confrontarlo con `$PREFIX/bin`; inoltre `resolve()` eliminava l'evidenza di un symlink sul file eseguibile. Il controllo poteva quindi accettare una CLI alternativa, ad esempio in `$HOME/.local/bin`, se passata esplicitamente come `goose_bin`.
+
+La nuova PR #104 vincola il percorso al `PREFIX` reale dell'ambiente Termux e rifiuta binari symlink o non user-owned e directory del prefisso scrivibili da gruppo/altri. Sono aggiunti tre test sintetici per percorso fuori dal prefisso e symlink. Il controllo non autentica il binario community e non apre il gate. PR #104 è stacked su PR #103; CI da verificare.
+
+
+### CI conclusiva PR #104 (4 dicembre 2026)
+
+- Push run [#922](https://github.com/FrancescoCognome/termoose/actions/runs/47224500449) e pull_request run [#923](https://github.com/FrancescoCognome/termoose/actions/runs/47224507839) sono completed/success sulla head codice/test `ad1a782571e28cddd0912d90ebd38d5ee1deb3bd`.
+- Entrambe le run hanno superato repository validator, router regression (102 test) e TAB worker tests (179 test).
+- La regressione aggiunge tre casi: binario esterno al `$PREFIX/bin` effettivo, binario symlink e directory `PREFIX/bin` group-writable. Tutti i test rifiutano il caso prima di invocare il probe.
+- Le prime iterazioni CI avevano evidenziato fixture senza `PREFIX` e un errore sintattico nel controllo dei permessi; sono stati corretti prima della head verde. La head intermedia `26fa4b09af18c5d1ff682016e54b4cd59e65f44e` aveva già superato entrambe le run, poi è stato aggiunto il controllo sulle directory scrivibili.
+- PR #104 resta open/draft/non-merged, stacked su PR #103. Il gate Goose resta chiuso; nessuna invocazione Goose, task remoto o modifica runtime.
+
+
+
+### Verifica completa Termux PR #104 (4 dicembre 2026)
+
+L'utente ha eseguito la suite completa `tests/coordination` nel clone separato `~/termoose-termux-review-103-20261203`, dopo il fetch e checkout detached del branch PR #104.
+
+- Risultato riportato: `Ran 179 tests in 51.374s`; `OK (skipped=1)`.
+- 178 test sono stati eseguiti con esito positivo; un test è stato saltato perché la piattaforma non consente la creazione di hard link (`hard-link creation is unavailable on this platform`). Non risultano failure o errori.
+- La suite include il nuovo hardening del percorso Goose: il binario deve trovarsi direttamente nell'esatto `$PREFIX/bin` reale, non essere un symlink, essere regolare/user-owned/eseguibile e non scrivibile da gruppo/altri; anche `PREFIX` e `PREFIX/bin` sono validati.
+- Questa è una verifica repository-side completa su Termux, non un test del binario Goose installato: nessuna invocazione Goose, nessun task remoto e nessuna modifica al checkout operativo o al runtime.
+- Il risultato non dimostra isolamento OS/rete e non modifica il gate: `GOOSE_EXECUTION_GATE_PASSED = False`.
+

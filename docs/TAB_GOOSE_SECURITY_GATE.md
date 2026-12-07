@@ -208,3 +208,20 @@ Il gate Goose resta chiuso; nessun file di configurazione personale viene letto 
 La raccolta stdout/stderr di `execute_goose()` non deve confondere un errore `os.read()` con EOF. In precedenza l'errore veniva convertito in un buffer vuoto: il descriptor veniva deregistrato e il processo poteva terminare con una receipt apparentemente completa pur avendo output non acquisito. La correzione fa fallire l'esecuzione in modo esplicito, termina il process group e non restituisce una receipt di successo. Anche gli errori di registrazione/selector sono trattati come errore di raccolta. Un test sintetico inietta un errore di lettura e verifica che il discendente venga terminato.
 
 Questo test esercita solo il processo sintetico: il kill switch reale resta chiuso e nessun Goose installato viene invocato.
+
+
+## Percorso del binario Goose vincolato al Termux PREFIX — 4 dicembre 2026
+
+La review ha rilevato che il controllo precedente verificava soltanto che il binario risolto si trovasse in una directory chiamata `bin`. Non confrontava il percorso con `$PREFIX/bin` effettivo e risolveva il file prima di controllare se fosse un symlink. Di conseguenza, anche una CLI alternativa in `$HOME/.local/bin/goose` poteva superare il controllo, pur non essendo il binario previsto dal profilo Termux; un symlink poteva inoltre nascondere la destinazione effettiva.
+
+La correzione vincola il percorso al `PREFIX` assoluto fornito dall'ambiente Termux, richiede `PREFIX` e `PREFIX/bin` come directory reali, user-owned e non scrivibili da gruppo/altri, e richiede il file eseguibile come file regolare, user-owned, non symlink e non scrivibile da gruppo/altri. I test sintetici verificano il rifiuto di una CLI in `~/.local/bin` e di un symlink dentro `$PREFIX/bin`, entrambi prima di qualsiasi probe.
+
+Questo controllo evita la selezione accidentale di una CLI diversa; non autentica la provenienza del binario né dimostra che il payload sia sicuro. Il binario community attuale resta non ufficiale e il kill switch resta chiuso.
+
+
+### Suite completa di regressione su Termux PR #104 (4 dicembre 2026)
+
+La suite `tests/coordination` è stata eseguita nel clone separato della branch PR #104: 179 test in 51.374 secondi, `OK (skipped=1)`. Lo skip riguarda esclusivamente la creazione di hard link non disponibile sulla piattaforma; non sono stati riportati failure o errori.
+
+La suite verifica anche il vincolo del binario al vero `$PREFIX/bin`. Non è stata invocata la CLI Goose installata e non è stato eseguito alcun task. Questa verifica non è un test avversariale runtime, non prova isolamento filesystem/processi/rete e non chiude il gate. `GOOSE_EXECUTION_GATE_PASSED = False` resta invariato.
+

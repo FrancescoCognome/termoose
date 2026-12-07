@@ -109,21 +109,37 @@ def _validate_home_and_binary(goose_bin: str | Path) -> tuple[Path, Path, Path]:
                 or home_info.st_uid != os.getuid()):
             raise GooseExecutionError("Goose HOME must be a real directory owned by this user")
         home = home_input.resolve(strict=True)
-        binary = Path(goose_bin)
-        if not binary.is_absolute():
+        prefix_input = Path(os.environ["PREFIX"])
+        if not prefix_input.is_absolute():
+            raise GooseExecutionError("Termux PREFIX must be an absolute path")
+        prefix_info = prefix_input.lstat()
+        if (not stat.S_ISDIR(prefix_info.st_mode) or stat.S_ISLNK(prefix_info.st_mode)
+                or prefix_info.st_uid != os.getuid()
+                or prefix_info.st_mode & (stat.S_IWGRP | stat.S_IWOTH)):
+            raise GooseExecutionError("Termux PREFIX must be a real directory owned by this user")
+        prefix = prefix_input.resolve(strict=True)
+        bin_dir = prefix / "bin"
+        bin_info = bin_dir.lstat()
+        if (not stat.S_ISDIR(bin_info.st_mode) or stat.S_ISLNK(bin_info.st_mode)
+                or bin_info.st_uid != os.getuid()
+                or bin_info.st_mode & (stat.S_IWGRP | stat.S_IWOTH)):
+            raise GooseExecutionError("Termux PREFIX/bin must be a real directory owned by this user")
+        binary_input = Path(goose_bin)
+        if not binary_input.is_absolute():
             raise GooseExecutionError("Goose executable path must be absolute")
-        binary = binary.resolve(strict=True)
-        binary_info = binary.stat()
+        binary_candidate = Path(os.path.abspath(binary_input))
+        if binary_candidate.parent.resolve(strict=True) != bin_dir:
+            raise GooseExecutionError("Goose executable must be located in the configured Termux PREFIX/bin")
+        binary = bin_dir / binary_candidate.name
+        binary_info = binary.lstat()
+        if (stat.S_ISLNK(binary_info.st_mode) or not stat.S_ISREG(binary_info.st_mode)
+                or binary_info.st_uid != os.getuid() or not os.access(binary, os.X_OK)
+                or binary_info.st_mode & (stat.S_IWGRP | stat.S_IWOTH)):
+            raise GooseExecutionError("Goose executable must be a regular, user-owned, non-writable-by-others file")
     except GooseExecutionError:
         raise
     except (KeyError, OSError, RuntimeError) as exc:
-        raise GooseExecutionError("Goose executable or private HOME is unavailable") from exc
-    if (not stat.S_ISREG(binary_info.st_mode) or not os.access(binary, os.X_OK)
-            or binary.parent.name != "bin"):
-        raise GooseExecutionError("Goose must be an executable file inside the Termux PREFIX/bin directory")
-    prefix = binary.parent.parent
-    if not _inside(binary, prefix) or not prefix.is_dir():
-        raise GooseExecutionError("Goose executable is outside its expected Termux prefix")
+        raise GooseExecutionError("Goose executable, Termux PREFIX or private HOME is unavailable") from exc
     config_root = home / ".config"
     try:
         info = config_root.lstat()
