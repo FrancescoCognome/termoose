@@ -339,8 +339,8 @@ class WorkspaceCapability:
                 os.lseek(descriptor, offset, os.SEEK_SET)
                 payload = os.read(descriptor, max_bytes + 1)
                 after = os.fstat(descriptor)
-                if (before.st_dev != after.st_dev or before.st_ino != after.st_ino
-                        or before.st_size != after.st_size or before.st_mtime_ns != after.st_mtime_ns):
+                if (info.st_dev != after.st_dev or info.st_ino != after.st_ino
+                        or info.st_size != after.st_size or info.st_mtime_ns != after.st_mtime_ns):
                     raise WorkspaceMCPError("file changed while being read")
                 if len(payload) > max_bytes:
                     raise WorkspaceMCPError("file read exceeded the requested byte limit")
