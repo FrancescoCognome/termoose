@@ -261,3 +261,10 @@ L'integrazione conserva polling bounded foreground read-only (#91), recovery cla
 La destinazione scelta è il Termux principale, con accettazione consapevole del rischio same-UID; non viene dichiarato un isolamento OS. Non si perseguono Nix-on-Droid, FluxLinux, VM, PRoot, profili Android alternativi o runner remoti. D-024 resta sospesa per il blocco del bootstrap Termux nel profilo 10.
 
 La scelta non apre i gate: GOOSE_INVOCATION_GATE_PASSED = False e GOOSE_EXECUTION_GATE_PASSED = False restano chiusi. L'autorizzazione del 3 dicembre riguardava soltanto TAB-20261203-001; il preflight si è fermato prima dell'avvio Goose e il task è rimasto claimed senza receipt di esecuzione. Prima di ogni nuovo tentativo serve inspect-recovery in sola lettura. Nessuna autorizzazione a task reali, polling esecutivo o pubblicazione deriva da quella prova.
+
+
+## Aggiornamento operativo — 7 dicembre 2026
+
+La PR dedicata sopra #124 abilita `GOOSE_INVOCATION_GATE_PASSED = True` soltanto per i due probe metadata esatti e il synthetic smoke fisso su loopback, con flag one-shot obbligatori. `GOOSE_EXECUTION_GATE_PASSED = False` resta chiuso: l'esecuzione di task remoti continua a essere rifiutata prima dell'accesso Git e del subprocess.
+
+L'apertura limitata non è una sandbox né una chiusura complessiva del gate. Nessun metadata probe, synthetic smoke, task remoto o deployment è stato eseguito; una nuova autorizzazione one-shot sarà richiesta prima della futura prova sul dispositivo.

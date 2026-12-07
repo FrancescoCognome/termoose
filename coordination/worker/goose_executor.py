@@ -1,4 +1,4 @@
-"""Dormant one-shot Goose executor; invocation is hard-disabled pending gate review."""
+"""One-shot Goose executor; task execution remains hard-disabled by a separate gate."""
 from __future__ import annotations
 
 from contextlib import contextmanager
@@ -25,10 +25,11 @@ from .policy import LocalPolicy
 # documented security gate is evidenced as passed.
 GOOSE_EXECUTION_GATE_PASSED = False
 
-# Static gate for every metadata or synthetic-smoke invocation. It can be
-# opened only after the documented Goose security gate has passed; CLI flags
-# alone cannot invoke the binary.
-GOOSE_INVOCATION_GATE_PASSED = False
+# Static gate limited to the exact metadata probes and the fixed loopback
+# synthetic smoke. Task execution remains independently hard-disabled below.
+# CLI flags are still required for each invocation; this does not authorize a
+# device run, task execution, or claim that same-UID access is sandboxed.
+GOOSE_INVOCATION_GATE_PASSED = True
 
 # SHA-256 of the official Goose v1.60.2 aarch64-unknown-linux-musl executable
 # already verified in the user's private staging directory. Never install or

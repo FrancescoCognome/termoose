@@ -1,7 +1,7 @@
 import io
 import json
 import threading
-from contextlib import redirect_stderr
+from contextlib import redirect_stderr, redirect_stdout
 from unittest.mock import patch
 import unittest
 from http.server import ThreadingHTTPServer
@@ -92,22 +92,20 @@ class SyntheticSmokeAuthorizationTests(unittest.TestCase):
         self.assertIs(GOOSE_EXECUTION_GATE_PASSED, False)
 
 
-    def test_synthetic_smoke_static_gate_blocks_before_any_goose_probe(self):
-        self.assertIs(GOOSE_INVOCATION_GATE_PASSED, False)
-        with patch("coordination.worker.goose_synthetic_smoke.preflight_goose_metadata") as preflight, patch(
-            "coordination.worker.goose_synthetic_smoke.android_user_id"
-        ) as user_id:
-            with self.assertRaisesRegex(GooseExecutionError, "invocation gate closed"):
-                run_synthetic_smoke(goose_bin="/unused", authorize_synthetic_smoke=True, acknowledge_unconfined_risk=True)
-        preflight.assert_not_called()
-        user_id.assert_not_called()
+    def test_invocation_gate_is_open_but_task_execution_gate_remains_closed(self):
+        self.assertIs(GOOSE_INVOCATION_GATE_PASSED, True)
+        self.assertIs(GOOSE_EXECUTION_GATE_PASSED, False)
 
-    def test_metadata_preflight_static_gate_blocks_before_uid_or_path_probe(self):
+    def test_metadata_preflight_still_requires_one_shot_supervisor_authorization(self):
         with patch("coordination.worker.goose_executor.android_user_id") as user_id, patch(
             "coordination.worker.goose_executor._validate_home_and_binary"
         ) as validate_binary:
-            with self.assertRaisesRegex(GooseExecutionError, "invocation gate closed"):
-                preflight_goose_metadata(goose_bin="/unused", supervisor_authorized=True, acknowledge_unconfined_risk=True)
+            with self.assertRaisesRegex(GooseExecutionError, "separate one-shot supervisor authorization"):
+                preflight_goose_metadata(
+                    goose_bin="/unused",
+                    supervisor_authorized=False,
+                    acknowledge_unconfined_risk=True,
+                )
         user_id.assert_not_called()
         validate_binary.assert_not_called()
 
@@ -158,23 +156,18 @@ class SyntheticOpenAIHandlerTests(unittest.TestCase):
 
 
 class MetadataPreflightCliGateTests(unittest.TestCase):
-    def test_explicit_cli_flags_still_cannot_bypass_closed_invocation_gate(self):
-        stderr = io.StringIO()
-        with (
-            patch("coordination.worker.goose_executor.GOOSE_INVOCATION_GATE_PASSED", False),
-            patch("coordination.worker.goose_executor.android_user_id") as user_id,
-            patch("coordination.worker.goose_executor._validate_home_and_binary") as validate_binary,
-            redirect_stderr(stderr),
-        ):
+    def test_cli_flags_reach_only_the_metadata_preflight_entrypoint(self):
+        with patch(
+            "coordination.worker.goose_metadata_preflight.preflight_goose_metadata",
+            return_value=("1.60.2", "run -i --no-session"),
+        ) as preflight, redirect_stdout(io.StringIO()):
             result = metadata_preflight_main([
                 "--goose-bin", "/unused/goose",
                 "--authorize-metadata-preflight",
                 "--acknowledge-unconfined-risk",
             ])
-        self.assertEqual(result, 2)
-        self.assertIn("invocation gate closed", stderr.getvalue())
-        user_id.assert_not_called()
-        validate_binary.assert_not_called()
+        self.assertEqual(result, 0)
+        preflight.assert_called_once()
 
     def test_cli_requires_both_one_shot_acknowledgement_flags(self):
         stderr = io.StringIO()
@@ -189,25 +182,18 @@ class MetadataPreflightCliGateTests(unittest.TestCase):
 
 
 class SyntheticSmokeCliGateTests(unittest.TestCase):
-    def test_explicit_cli_flags_do_not_bypass_closed_invocation_gate(self):
-        stderr = io.StringIO()
-        with (
-            patch("coordination.worker.goose_executor.GOOSE_INVOCATION_GATE_PASSED", False),
-            patch("coordination.worker.goose_synthetic_smoke.android_user_id") as user_id,
-            patch("coordination.worker.goose_synthetic_smoke.preflight_goose_metadata") as preflight,
-            patch("coordination.worker.goose_synthetic_smoke._run_goose_process") as runner,
-            redirect_stderr(stderr),
-        ):
+    def test_cli_forwards_both_one_shot_authorizations_to_fixed_smoke(self):
+        with patch(
+            "coordination.worker.goose_synthetic_smoke.run_synthetic_smoke",
+            return_value={"status": "passed"},
+        ) as smoke, redirect_stdout(io.StringIO()):
             result = synthetic_smoke_main([
                 "--goose-bin", "/unused/goose",
                 "--authorize-synthetic-smoke",
                 "--acknowledge-unconfined-risk",
             ])
-        self.assertEqual(result, 2)
-        self.assertIn("invocation gate closed", stderr.getvalue())
-        user_id.assert_not_called()
-        preflight.assert_not_called()
-        runner.assert_not_called()
+        self.assertEqual(result, 0)
+        smoke.assert_called_once()
 
     def test_cli_requires_both_one_shot_acknowledgement_flags(self):
         stderr = io.StringIO()

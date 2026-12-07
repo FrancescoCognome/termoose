@@ -89,3 +89,23 @@ L'integrazione conserva polling bounded foreground read-only (#91), recovery cla
 Il target operativo è il Termux principale, con rischio same-UID accettato consapevolmente ma senza dichiarare sandbox o isolamento OS. Non si perseguono VM, PRoot, Nix-on-Droid, FluxLinux, profili Android alternativi o runner remoti. D-024 resta sospesa per il blocco del bootstrap Termux nel profilo secondario.
 
 Questa decisione non apre `GOOSE_INVOCATION_GATE_PASSED` né `GOOSE_EXECUTION_GATE_PASSED`: entrambi restano False. L'autorizzazione del 3 dicembre era limitata al task sintetico `TAB-20261203-001`; il preflight si fermò prima dell'avvio Goose e il task rimase claimed senza receipt di esecuzione. Prima di ogni nuovo tentativo è necessaria l'ispezione read-only del claim e una nuova autorizzazione one-shot. Nessun task reale, polling esecutivo o pubblicazione è autorizzato da quella prova.
+
+
+## Aggiornamento — gate d'invocazione limitato (7 dicembre 2026)
+
+`GOOSE_INVOCATION_GATE_PASSED = True` è abilitato soltanto per metadata preflight (`--version`, `run --help`) e per `goose_synthetic_smoke`, che invia un prompt fisso a un responder loopback temporaneo. I comandi richiedono flag one-shot espliciti; il binario deve essere quello staged v1.60.2 con hash verificato.
+
+`GOOSE_EXECUTION_GATE_PASSED = False` resta invariato. Il comando `execute TASK_ID` continua a essere bloccato prima dell'accesso Git e dell'avvio di subprocess; nessun task remoto, claim, polling esecutivo o pubblicazione è abilitato da questa modifica.
+
+La PR abilita il percorso per una prova futura, ma non autorizza né esegue metadata preflight o synthetic smoke sul dispositivo. Il rischio same-UID e l'assenza di isolamento OS restano espliciti. Una nuova autorizzazione one-shot sarà richiesta prima di qualsiasi invocazione reale da Termux.
+
+
+## Evidenza live aggiornata — synthetic smoke su Termux (7 dicembre 2026)
+
+La PR #125 ha aperto il gate d'invocazione in modo limitato; il gate di esecuzione task è rimasto chiuso. Dopo il controllo del binario staged Goose v1.60.2 (SHA-256 corrispondente al pin) e del bundle CA Termux, il supervisore ha autorizzato una sola esecuzione del comando synthetic smoke sulla head `f037124555822b59598aed84946e3d575c47e35b`.
+
+Esito restituito: `passed`, exit code 0, versione Goose `1.60.2`, 595 ms, una richiesta al responder OpenAI-compatible loopback e marker atteso `TERMoose synthetic smoke passed.`. Il risultato dichiara `task_fetched_or_executed: false` e `execution_gate_opened: false`.
+
+Questa evidenza aggiorna le precedenti note storiche che descrivevano il test come non eseguito. Conferma soltanto il funzionamento della specifica invocazione sintetica e dello scambio loopback. Non dimostra sandbox o isolamento OS e non autorizza ulteriori invocazioni. `GOOSE_EXECUTION_GATE_PASSED = False` resta invariato; task reali, polling esecutivo, recovery mutativo, cleanup, takeover, pubblicazione e deployment restano non autorizzati.
+
+Output completo: [TAB_GOOSE_SYNTHETIC_SMOKE_EVIDENCE_2026-12-07.md](TAB_GOOSE_SYNTHETIC_SMOKE_EVIDENCE_2026-12-07.md).

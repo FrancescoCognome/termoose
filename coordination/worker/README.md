@@ -1,6 +1,6 @@
 # TAB worker — V1-B–V1-AD
 
-**Stato:** componenti Git-only V1-B–V1-AC e adapter Goose V1-AD sviluppati in branch stacked e ancora in revisione. La linea Goose corrente è consolidata nella PR draft #122, basata su #117; il percorso d'invocazione resta hard-disabled da `GOOSE_INVOCATION_GATE_PASSED = False`, e l'esecuzione task da `GOOSE_EXECUTION_GATE_PASSED = False`. LocalPolicy e flag CLI non possono aprire i gate.
+**Stato:** componenti Git-only V1-B–V1-AC e adapter Goose V1-AD sviluppati in branch stacked e ancora in revisione. Il gate statico d'invocazione è aperto in modo limitato: consente soltanto i due probe metadata esatti e il synthetic smoke fisso su loopback, sempre con flag one-shot espliciti. `GOOSE_EXECUTION_GATE_PASSED = False` mantiene invece bloccata l'esecuzione dei task; LocalPolicy, CLI e task remoto non possono aprire questo gate.
 
 ## Componenti
 
@@ -16,7 +16,7 @@
 - **V1-Y:** publisher separato che, con `allow_publication: true` nella LocalPolicy locale, crea un singolo commit snapshot, branch dedicato e una draft PR verificata. Non fa merge o push a `main`; esiti incerti richiedono recovery manuale.
 - **V1-AB:** test end-to-end sintetico che collega pipeline e publisher su bare remote locale temporaneo con provider PR fittizio. La modifica workspace è una fixture del test harness, non task code.
 - **V1-AC:** comando `orchestrator_cli poll-once`. Scansiona l'inbox una sola volta; read-only per default. `--prepare-task-id` seleziona esplicitamente un solo task per claim/prepare. Digest e commit inbox sono confrontati prima del claim. Budget default 120 s, timeout Git 15 s, massimo 100 task, stop file assoluto esterno al checkout. `poll-bounded` aggiunge un loop foreground separato, opt-in con `--enable-scheduler`, massimo 10 cicli, intervallo 1–300 s, budget 1–600 s, timeout Git 1–30 s e stop file esterno al checkout; resta read-only e non fa claim/prepare.
-- **V1-AD:** adapter Goose one-shot per il profilo Termux principale, presente ma hard-disabled dal kill switch statico. L'accettazione same-UID del 3 dicembre vale esclusivamente per un eventuale test sintetico controllato; non apre il gate. Il preflight rifiuta anche un percorso HOME simbolico prima di risolverlo, con test sintetico dedicato. Un ulteriore test verifica che il task remoto non possa fornire grant di esecuzione/pubblicazione, binario o policy.
+- **V1-AD:** adapter Goose one-shot per il profilo Termux principale. Il gate d'invocazione consente esclusivamente metadata preflight e synthetic smoke fisso; entrambi richiedono autorizzazione one-shot e presa d'atto del rischio same-UID. Il gate di esecuzione task resta hard-disabled. Lo smoke usa prompt fisso, responder OpenAI-compatible su loopback, profilo temporaneo, binario staged hash-pinned e un solo turno; non legge inbox/task e non pubblica. Il preflight rifiuta HOME simbolico; i test impediscono al task remoto di fornire grant, binario o policy.
 - **PR #94:** persistenza del ref inbox nel prepared state, diagnostica dei mismatch e test sintetici aggiuntivi per workspace, ambiente subprocess, output e timeout.
 
 ## Policy e lifecycle
@@ -36,7 +36,8 @@ Comandi principali:
 - `poll-bounded --enable-scheduler --max-cycles N --interval-seconds N --budget-seconds N --git-timeout-seconds N --stop-file /absolute/path`: polling foreground limitato e read-only; non prepara né reclama task.
 
 - **Recovery supervisionato:** `inspect-recovery TASK_ID` confronta in sola lettura la receipt locale privata con il ref remoto `tab/claims/TASK_ID`. Classifica assenza, coerenza, claim remoto orfano, stato locale isolato, mismatch o remote non disponibile. Non crea directory, non modifica ref/stato, non pulisce artefatti, non ritenta e non effettua takeover.
-- `execute TASK_ID --goose-bin /absolute/path/to/goose`: hard-disabled finché il gate statico non viene chiuso in una modifica revisionata. Per task su un inbox branch diverso da `main`, passare sempre `--task-ref <branch>` prima del sottocomando; `prepare` registra il ref e il successivo caricamento lo verifica. In futuro richiederà anche autorizzazione one-shot del supervisore, presa d'atto del rischio same-UID e grant LocalPolicy separato. La pubblicazione resta un'azione distinta.
+- `execute TASK_ID --goose-bin /absolute/path/to/goose`: resta hard-disabled dal gate statico di esecuzione task. Per task su un inbox branch diverso da `main`, passare sempre `--task-ref <branch>` prima del sottocomando; `prepare` registra il ref e il successivo caricamento lo verifica. L'eventuale uso futuro richiederà autorizzazione one-shot del supervisore, presa d'atto del rischio same-UID e grant LocalPolicy separato.
+- `python -m coordination.worker.goose_synthetic_smoke --goose-bin /absolute/path/to/staged/goose --authorize-synthetic-smoke --acknowledge-unconfined-risk`: esegue soltanto il prompt sintetico fisso verso il responder loopback. È un'invocazione reale del binario Goose, non un test CI né una sandbox; non eseguirla senza una nuova autorizzazione one-shot esplicita. Non legge task remoti e non apre il gate di esecuzione.
 
 Esempio di verifica locale:
 
@@ -119,3 +120,14 @@ Questi test usano mock; non avviano il binario Goose e non aprono alcun gate. La
 Il target operativo è il Termux principale, con rischio same-UID accettato consapevolmente ma senza dichiarare sandbox o isolamento OS. Non si perseguono VM, PRoot, Nix-on-Droid, FluxLinux, profili Android alternativi o runner remoti. D-024 resta sospesa per il blocco del bootstrap Termux nel profilo secondario.
 
 Questa decisione non apre `GOOSE_INVOCATION_GATE_PASSED` né `GOOSE_EXECUTION_GATE_PASSED`: entrambi restano False. L'autorizzazione del 3 dicembre era limitata al task sintetico `TAB-20261203-001`; il preflight si fermò prima dell'avvio Goose e il task rimase claimed senza receipt di esecuzione. Prima di ogni nuovo tentativo è necessaria l'ispezione read-only del claim e una nuova autorizzazione one-shot. Nessun task reale, polling esecutivo o pubblicazione è autorizzato da quella prova.
+
+
+## Evidenza live synthetic smoke su Termux — 7 dicembre 2026
+
+Sulla head della PR #125 `f037124555822b59598aed84946e3d575c47e35b`, il supervisore ha eseguito una sola volta il comando `goose_synthetic_smoke` dopo la verifica dell'hash del binario staged Goose v1.60.2 e della leggibilità del bundle CA Termux.
+
+Esito: `passed`, exit code 0, versione `1.60.2`, durata 595 ms, una richiesta al provider `openai-compatible-loopback` e marker `TERMoose synthetic smoke passed.`. Il risultato dichiara `task_fetched_or_executed: false` ed `execution_gate_opened: false`.
+
+Questa evidenza sostituisce le precedenti note storiche che indicavano lo smoke come non ancora eseguito. Dimostra soltanto il funzionamento dell'invocazione sintetica e dello scambio locale; non dimostra sandbox o isolamento OS. `GOOSE_EXECUTION_GATE_PASSED = False` resta invariato e l'esecuzione di task TAB resta hard-disabled. Nessun retry, task reale, polling esecutivo, recovery mutativo, cleanup, takeover, pubblicazione o deployment è autorizzato.
+
+Dettagli e output integrale: [TAB_GOOSE_SYNTHETIC_SMOKE_EVIDENCE_2026-12-07.md](../../docs/TAB_GOOSE_SYNTHETIC_SMOKE_EVIDENCE_2026-12-07.md).
