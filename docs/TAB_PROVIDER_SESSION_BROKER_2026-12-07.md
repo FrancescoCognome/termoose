@@ -18,7 +18,7 @@ Il modulo non legge file, variabili d'ambiente o configurazioni personali. Il ch
 4. Il broker accetta soltanto `GET /v1/models` e `POST /v1/chat/completions`, autenticati con il token di sessione.
 5. Le richieste chat devono usare l'ID modello configurato e non possono attivare streaming. Il broker inoltra soltanto il path fisso al router locale, aggiungendo l'header bearer upstream.
 6. Il broker rifiuta redirect, destinazioni non loopback, path diversi, body troppo grandi e risposte non JSON o oltre il limite.
-7. Alla chiusura, il listener viene arrestato e i riferimenti in memoria ai token vengono azzerati.
+7. Alla chiusura, il listener viene arrestato e i riferimenti agli oggetti token vengono rilasciati. Le stringhe Python sono immutabili: questo non garantisce la sovrascrittura o la zeroizzazione sicura delle copie eventualmente presenti in memoria.
 
 ## Limiti
 

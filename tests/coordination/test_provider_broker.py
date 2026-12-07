@@ -141,6 +141,7 @@ class ProviderSessionBrokerTests(unittest.TestCase):
                 response.read()
             connection.putrequest("POST", "/v1/chat/completions")
             connection.putheader("Authorization", f"Bearer {broker.session_token}")
+            connection.putheader("Content-Type", "application/json")
             connection.putheader("Content-Length", str(MAX_REQUEST_BYTES + 1))
             connection.endheaders()
             too_large = connection.getresponse()
