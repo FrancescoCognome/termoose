@@ -74,6 +74,19 @@ class StaticCheckTests(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
+    def test_clean_workspace_passes_scope_and_empty_secret_scan(self):
+        result = run_static_checks(
+            self.repo, self.workspace, plan=self.plan, policy=self.policy,
+            task=self.task, task_commit=self.base,
+        )
+        statuses = {item.check_id: item.status for item in result.report.approved_checks}
+        self.assertEqual(result.report.status, "passed")
+        self.assertEqual(statuses["workspace-integrity"], "passed")
+        self.assertEqual(statuses["path-scope"], "passed")
+        self.assertEqual(statuses["secret-scan"], "passed")
+        self.assertEqual(result.diff.changed_paths, ())
+        self.assertEqual(result.secret_findings, ())
+
     def test_runs_only_static_parsers_and_persists_report(self):
         sentinel = self.root_path / "sentinel.txt"
         (self.root_path / "src" / "main.py").write_text(

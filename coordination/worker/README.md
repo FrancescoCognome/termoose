@@ -23,6 +23,8 @@
 
 La policy è fornita dal chiamante locale fidato, non dal task né dal repository remoto. Il task può restringere allowlist e scope, mai ampliarli; i required_checks definiti dalla policy locale restano obbligatori.
 
+`check` accetta anche una workspace integra senza modifiche: l'insieme vuoto dei percorsi non viola lo scope locale/task e il secret scan non trova file da esaminare. Questo comportamento riguarda il controllo statico pre-esecuzione; la validazione delle modifiche effettive nei percorsi di esecuzione/pubblicazione continua a richiedere almeno un percorso.
+
 Comandi principali:
 
 - `plan`: fetch e classificazione senza claim.

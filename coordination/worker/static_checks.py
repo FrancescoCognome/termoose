@@ -265,11 +265,13 @@ def run_static_checks(
         try:
             validate_changed_paths(
                 list(diff.changed_paths), plan=plan, policy=policy,
-                task=task, task_sha256=plan.task_sha256,
+                task=task, task_sha256=plan.task_sha256, allow_empty=True,
             )
-            results["path-scope"] = CheckResult(
-                "path-scope", "passed", f"{len(diff.changed_paths)} changed path(s) satisfy local and task scope"
-            )
+            if diff.changed_paths:
+                summary = f"{len(diff.changed_paths)} changed path(s) satisfy local and task scope"
+            else:
+                summary = "No changed paths; empty workspace satisfies local and task scope"
+            results["path-scope"] = CheckResult("path-scope", "passed", summary)
         except PlanningError:
             results["path-scope"] = CheckResult(
                 "path-scope", "failed", "Changed paths exceed the approved local/task scope or plan"
