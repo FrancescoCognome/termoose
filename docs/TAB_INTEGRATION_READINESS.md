@@ -1714,7 +1714,7 @@ Le PR della linea sono tutte open, draft, non merged e mergeable. Le basi corris
 | [#111](https://github.com/FrancescoCognome/termoose/pull/111) | `78683320bf33f4df2f3dc1ec399e501b650e13f8` | #106 `c91026aab8c4562b74d9b11adf1713b8424d7a17` |
 | [#114](https://github.com/FrancescoCognome/termoose/pull/114) | `e2112eb03687bdd49123505404d0933bf2d5c901` | #111 `78683320bf33f4df2f3dc1ec399e501b650e13f8` |
 | [#117](https://github.com/FrancescoCognome/termoose/pull/117) | `9c9c1f52ab4ad3c3cfee526d4836030233d6c983` | #114 `e2112eb03687bdd49123505404d0933bf2d5c901` |
-| [#122](https://github.com/FrancescoCognome/termoose/pull/122) | `d7b1aa3ed53249cacf96adabe5b0aca34c25f430` | #117 `9c9c1f52ab4ad3c3cfee526d4836030233d6c983` |
+| [#122](https://github.com/FrancescoCognome/termoose/pull/122) | `25fedadbdf2844e59b974f365066e1e32931ac82` | #117 `9c9c1f52ab4ad3c3cfee526d4836030233d6c983` |
 
 La #93 ora include entrambe le linee: il polling bounded foreground di #91 e l'executor Goose hard-disabled. Le PR #106, #111, #114 e #117 sono state propagate downstream con merge commit a due parent, senza rebase o force-push. Le divergenze precedenti sono state conservate tramite merge commit; non sono stati eliminati commit di nessuna delle due linee.
 
@@ -1724,7 +1724,7 @@ La #93 ora include entrambe le linee: il polling bounded foreground di #91 e l'e
 - #111: push e pull_request success.
 - #114: pull_request success.
 - #117: push e pull_request success.
-- #122: push [#47784733512](https://github.com/FrancescoCognome/termoose/actions/runs/47784733512) e pull_request [#47784742720](https://github.com/FrancescoCognome/termoose/actions/runs/47784742720), entrambi success.
+- #122: push [#47785890141](https://github.com/FrancescoCognome/termoose/actions/runs/47785890141) e pull_request [#47785899439](https://github.com/FrancescoCognome/termoose/actions/runs/47785899439), entrambi success.
 - #91 non ha ricevuto modifiche in questo riallineamento; non è stata trovata una nuova run CI sulla sua head invariata.
 
 Le PR #90/#91, #93–#106, #111, #114, #117 e #122 restano open/draft/non-merged. Nessuna PR è stata approvata o integrata in `main`. Il fatto che GitHub riporti le PR mergeable e la CI verde non equivale a review o autorizzazione di esecuzione.
@@ -1737,3 +1737,8 @@ Le PR #90/#91, #93–#106, #111, #114, #117 e #122 restano open/draft/non-merged
 - #122: conserva entrambe le linee e aggiorna la documentazione della stack.
 
 `GOOSE_INVOCATION_GATE_PASSED = False` e `GOOSE_EXECUTION_GATE_PASSED = False` restano distinti e chiusi. I flag CLI o la LocalPolicy non possono aprirli. Nessuna invocazione Goose, metadata preflight, synthetic smoke, task remoto, deployment o modifica runtime Termux/Android è stata eseguita durante questo riallineamento. Nessun segreto o token è stato letto o modificato.
+
+
+### Verifica della head documentale — 7 dicembre 2026
+
+La head di contenuto e test `25fedadbdf2844e59b974f365066e1e32931ac82` ha CI push #47785890141 e pull_request #47785899439 success: validator 227 file, router 102/102, TAB worker 222/222. Le successive correzioni di snapshot in questo commit sono esclusivamente documentali; la relativa CI viene eseguita sulla head aggiornata.
