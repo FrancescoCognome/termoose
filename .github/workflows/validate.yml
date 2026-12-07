@@ -2,9 +2,9 @@ name: Repository validation
 
 on:
   push:
-    branches: [main, 'feature/termose-agent-bridge-v1', 'feature/tab-v1c-git-adapter']
+    branches: [main, 'feature/termose-agent-bridge-v1', 'feature/tab-v1c-git-adapter', 'security/tab-publish-guardrails-20261207']
   pull_request:
-    branches: [main, 'feature/termose-agent-bridge-v1', 'feature/tab-v1b-offline-worker', 'feature/tab-v1c-git-adapter']
+    branches: [main, 'feature/termose-agent-bridge-v1', 'feature/tab-v1b-offline-worker', 'feature/tab-v1c-git-adapter', 'security/tab-publish-guardrails-20261207']
   workflow_dispatch:
 
 permissions:
