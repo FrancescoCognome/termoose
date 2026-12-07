@@ -6,6 +6,7 @@ import hashlib
 import fnmatch
 import os
 import re
+import selectors
 import subprocess
 import time
 from dataclasses import dataclass
@@ -174,6 +175,70 @@ class GitTransport:
             raise GitAdapterError("git object read failed")
         return result.stdout
 
+    def _git_bytes_bounded(self, *args: str, max_output_bytes: int) -> bytes:
+        """Read a bounded Git stdout stream and stop the process on overflow."""
+        if type(max_output_bytes) is not int or max_output_bytes < 1:
+            raise GitAdapterError("Git output limit must be a positive integer")
+        env = _controlled_env()
+        timeout = self.control.timeout(self.timeout) if self.control is not None else self.timeout
+        try:
+            process = subprocess.Popen(
+                ["git", "-c", "core.hooksPath=/dev/null", "-c", "protocol.ext.allow=never",
+                 "-C", str(self.repo), *args],
+                stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                env=env, close_fds=True, shell=False,
+            )
+        except OSError as exc:
+            raise GitAdapterError("bounded Git listing could not be started") from exc
+
+        output = bytearray()
+        selector = selectors.DefaultSelector()
+        try:
+            assert process.stdout is not None
+            selector.register(process.stdout, selectors.EVENT_READ)
+            deadline = time.monotonic() + timeout
+            while selector.get_map():
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    raise GitAdapterError("bounded Git listing timed out")
+                for key, _ in selector.select(min(0.2, remaining)):
+                    chunk = os.read(
+                        key.fileobj.fileno(),
+                        min(65536, max_output_bytes + 1 - len(output)),
+                    )
+                    if not chunk:
+                        selector.unregister(key.fileobj)
+                        continue
+                    output.extend(chunk)
+                    if len(output) > max_output_bytes:
+                        raise GitAdapterError("inbox tree listing exceeds the local output limit")
+                if self.control is not None:
+                    self.control.check()
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise GitAdapterError("bounded Git listing timed out")
+            return_code = process.wait(timeout=remaining)
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            raise GitAdapterError("bounded Git listing unavailable or timed out") from exc
+        finally:
+            selector.close()
+            if process.poll() is None:
+                try:
+                    process.kill()
+                except OSError:
+                    pass
+            try:
+                process.wait(timeout=2)
+            except subprocess.TimeoutExpired:
+                pass
+            if process.stdout is not None:
+                process.stdout.close()
+        if return_code != 0:
+            raise GitAdapterError("bounded Git listing failed")
+        if self.control is not None:
+            self.control.check()
+        return bytes(output)
+
     def _git(self, *args: str, check: bool = True) -> subprocess.CompletedProcess[str]:
         env = _controlled_env()
         timeout = self.control.timeout(self.timeout) if self.control is not None else self.timeout
@@ -231,13 +296,24 @@ class GitTransport:
         task_ref = self._validate_ref(task_ref)
         self._git("fetch", "--no-tags", "--no-recurse-submodules", self.remote, task_ref)
         commit = self._git("rev-parse", "FETCH_HEAD").stdout.strip()
-        names = self._git("ls-tree", "-r", "--name-only", "FETCH_HEAD", "coordination/inbox").stdout.splitlines()
+        max_entries = self.control.max_tasks if self.control is not None else 1000
+        listing_limit = min(4 * 1024 * 1024, max(65536, max_entries * 4096))
+        listing = self._git_bytes_bounded(
+            "ls-tree", "-r", "-z", "--name-only", "FETCH_HEAD", "coordination/inbox",
+            max_output_bytes=listing_limit,
+        )
+        if listing and not listing.endswith(b"\0"):
+            raise GitAdapterError("inbox tree listing is incomplete")
+        raw_names = listing.split(b"\0") if listing else []
+        if raw_names and raw_names[-1] == b"":
+            raw_names.pop()
+        if len(raw_names) > max_entries:
+            raise GitAdapterError("inbox exceeds the local one-shot entry limit")
         task_paths = [
-            path for path in names
-            if re.fullmatch(r"coordination/inbox/TAB-[0-9]{8}-[0-9]{3}\.json", path)
+            path.decode("ascii")
+            for path in raw_names
+            if re.fullmatch(rb"coordination/inbox/TAB-[0-9]{8}-[0-9]{3}\.json", path)
         ]
-        if self.control is not None and len(task_paths) > self.control.max_tasks:
-            raise GitAdapterError("inbox exceeds the local one-shot task limit")
         tasks: list[RemoteTask] = []
         for path in task_paths:
             if self.control is not None:
