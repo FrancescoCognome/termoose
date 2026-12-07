@@ -12,7 +12,47 @@ Nel profilo Termux principale Goose opera con i permessi del processo e dello st
 
 Prompt, cwd, branch Git, LocalPolicy, approval modes Goose, directory dedicata e PRoot non sono una sandbox. Timeout, limiti output e terminazione process-group best-effort sono controlli applicativi, non confinamento kernel.
 
-**Non risulta acquisita un'accettazione informata e separata di questo rischio per l'esecuzione automatica TAB.** La precedente nota V1-AD che descriveva il rischio come già accettato è superseduta: la presenza di una proposta nel branch o di un grant configurabile non prova il consenso del supervisore.
+**Accettazione informata ricevuta il 3 dicembre 2026:** il supervisore accetta esplicitamente il rischio same-UID, in assenza di sandbox, limitatamente a un eventuale **test sintetico controllato** di TAB. L'accettazione tiene conto degli asset potenzialmente esposti descritti sotto. **Non** autorizza task reali, uso automatico continuativo, apertura del kill switch, esecuzione Goose, chiusura del gate, accesso a segreti o modifiche/deployment sul dispositivo. Prima del test restano necessari il completamento delle verifiche e dei test avversariali previsti, un dry-run senza task code e una distinta autorizzazione one-shot del supervisore. La precedente nota V1-AD che descriveva il rischio come già accettato è superseduta; questa è la prima accettazione esplicita e circoscritta registrata.
+
+## Inventario degli asset potenzialmente esposti (evidenze storiche al 3 dicembre 2026)
+
+Questa sezione rende concreto il rischio same-UID usando soltanto percorsi, metadati e inventari già documentati. **Non sono stati letti i contenuti di configurazioni, sessioni, log o segreti** e non si assume che i dati siano rimasti invariati dopo la data di osservazione.
+
+| Asset / evidenza | Stato documentato | Implicazione se Goose gira con lo stesso UID |
+|---|---|---|
+| Configurazione Goose predefinita: `$HOME/.config/goose/config.yaml` | Percorso riportato da `goose info` il 28 novembre | Potenzialmente leggibile dal processo; può contenere impostazioni/provider non destinati ai task remoti. |
+| Profilo Kai: `$HOME/goose-xdg/goose/config.yaml` e `custom_providers/kai_router.json` | Percorsi e file inventariati il 28 novembre; il wrapper `kai` imposta `XDG_CONFIG_HOME=$HOME/goose-xdg` | Configurazione e provider sono nello stesso spazio utente; non sono un confine di sicurezza. |
+| `$HOME/goose-xdg/goose/secrets.yaml` | Presenza e dimensione (154 byte) osservate il 28 novembre; contenuto non letto | Asset sensibile potenzialmente accessibile allo stesso UID. Non leggerlo, copiarlo, stamparlo o inserirlo nel repository per completare il gate. |
+| Sessioni e log Goose | Directory `$HOME/.local/share/goose/sessions` e `$HOME/.local/state/goose/logs` riportate da `goose info` il 28 novembre | Possono contenere cronologia, prompt, output o dati operativi; il loro contenuto non è stato ispezionato. |
+| Estensioni Goose | Inventario read-only del 28 novembre: `developer enabled=true`, `autovisualiser enabled=true` | L'estensione `developer` rende particolarmente rilevante il rischio di accesso tramite strumenti. L'inventario è storico: lo stato attuale non è stato ricontrollato e non va dato per scontato. |
+| Checkout Termoose, home Termux e policy locale | Checkout sotto `$HOME/termoose`; LocalPolicy in `~/.config/termoose/tab-policy.json` (mode 600, directory 700, evidenza locale precedente) | I permessi Unix 600/700 limitano altri UID, non un processo ostile che opera con lo stesso UID proprietario. |
+| Workspace e stato TAB | Workspace sotto `$HOME/termoose/.git/tab-workspaces/`; stato e report sotto `$HOME/termoose/.git/tab-state/` e `tab-reports/` | I percorsi dedicati organizzano i dati ma non impediscono a un processo dello stesso UID di tentare accessi fuori workspace. |
+
+### Cosa è accertato e cosa no
+
+- È accertata la co-localizzazione storica, sotto la stessa home Termux, di checkout, policy, profili Goose e percorsi per sessioni/log.
+- È accertata la presenza storica del file `secrets.yaml`, ma **non** il tipo o il valore dei segreti contenuti.
+- È accertato che `developer` risultava abilitata il 28 novembre; non è accertato che l'inventario sia ancora identico oggi.
+- Non è stato dimostrato che Goose possa leggere ogni singolo file: permessi specifici, processi e stato runtime andrebbero verificati con prove controllate. Il punto del gate è che non esiste un confine OS documentato che garantisca la negazione di tali accessi.
+- Non è stata dimostrata né testata una capacità di accesso di Goose a rish/Shevery o ad altri servizi Android; non va presunta.
+- Nessun contenuto sensibile è stato acquisito per questa analisi e nessun test runtime di accesso agli asset, isolamento filesystem/processi o rete è stato eseguito. Il successivo probe CLI del 3 dicembre, registrato sotto, ha verificato soltanto il rifiuto fail-closed del kill switch e non ha eseguito Goose.
+
+**Valutazione:** il rischio residuo non è astratto: almeno configurazioni Goose, un file di segreti, sessioni/log e la policy locale si trovano in percorsi associati allo stesso account Termux. Le modalità di accesso effettive non sono state testate, ma i permessi di file e directory non costituiscono isolamento contro un processo con lo stesso UID. L'eventuale accettazione del rischio deve quindi essere consapevole di questi asset concreti, non formulata come accettazione di una sandbox.
+
+### Revisione statica dell'adapter V1-AD
+
+La lettura del sorgente `coordination/worker/goose_executor.py` sul branch base della PR #94 conferma i seguenti punti:
+
+- Il kill switch `GOOSE_EXECUTION_GATE_PASSED = False` è controllato da `require_goose_execution_gate()`, chiamato prima del preflight e prima della creazione del subprocess. Con il valore corrente, il codice rifiuta l'invocazione; questo audit non ha chiamato `execute` né `preflight`.
+- Se il gate venisse aperto in futuro, l'ambiente del processo Goose imposterebbe esplicitamente `HOME` alla home Termux completa e `XDG_CONFIG_HOME` a `$HOME/.config`. Non crea una home vuota o un profilo isolato: la configurazione Goose personale rimane nel percorso di ricerca del processo.
+- Il processo riceverebbe `PATH=$PREFIX/bin:/system/bin` e lavorerebbe con `cwd` impostata sulla workspace. La working directory e il prompt che vieta di uscire dalla workspace sono istruzioni/controlli applicativi, non restrizioni filesystem.
+- Il codice usa `shell=False`, ma ciò evita soltanto l'intermediazione di una shell per il subprocess avviato dall'adapter; non confina gli strumenti che Goose stesso può utilizzare.
+- Il controllo dell'Android user ID verifica che il processo sia nel profilo primario (user 0); non cambia UID e non assegna un'identità Unix distinta a Goose.
+- Il sorgente dichiara espressamente che timeout e terminazione del process group sono best-effort e che l'accesso di rete non è isolato.
+
+**Esito della review statica:** il codice implementa un kill switch e limiti applicativi utili, ma non implementa un confine kernel per filesystem, processi o rete. In particolare, passare la home completa come `HOME` e `XDG_CONFIG_HOME` rende improprio descrivere il processo come confinato alla sola workspace. Il prompt non può correggere questo limite.
+
+Questa è una review del sorgente, non una prova runtime o avversariale. Non dimostra che ogni asset elencato sia effettivamente leggibile; dimostra che l'adapter non fornisce un meccanismo OS che ne garantisca l'inaccessibilità.
 
 ## Condizioni per chiudere il gate
 
@@ -26,6 +66,27 @@ Prima di qualsiasi invocazione TAB → Goose devono essere documentate e verific
 6. **Prova sintetica:** prima un dry-run senza task code, poi un test sintetico autorizzato in ambiente concordato; nessun task reale durante il gate.
 7. **Autorizzazione separata:** dopo la chiusura documentata del gate, richiedere un'autorizzazione one-shot del supervisore distinta dalla LocalPolicy. L'autorizzazione alla pubblicazione resta separata.
 8. **Deployment:** qualunque modifica a Termux/Android, configurazione Goose, servizi o policy locali richiede un'autorizzazione di deployment separata, backup e rollback.
+
+## TODO — hardening dopo l'automazione dello sviluppo
+
+- [ ] **Post-automazione:** valutare e implementare un confine di sicurezza più forte per l'executor Goose, con isolamento effettivo di filesystem, processi e rete rispetto alla home/profilo personale Termux.
+- [ ] Confrontare le opzioni tecniche praticabili nell'ambiente Termux/Android e documentare limiti, compatibilità e costi operativi prima di scegliere un'implementazione.
+- [ ] Aggiungere test avversariali e verifiche ripetibili per dimostrare che configurazioni, segreti, sessioni, log, policy e servizi non autorizzati non siano raggiungibili dal task.
+- [ ] Mantenere il requisito di autorizzazione one-shot e la separazione tra esecuzione, pubblicazione e deployment.
+
+**Priorità deliberata:** questo hardening è rinviato fino a quando il flusso di sviluppo TAB non sarà automatizzato. Il rinvio è una scelta di sequenziamento, non una dichiarazione che l'attuale esecuzione sia isolata o sicura. Fino a nuova decisione, l'uso same-UID resta accettato soltanto per l'eventuale test sintetico controllato sopra descritto; non per task reali.
+
+### Test automatizzati supplementari (3 dicembre 2026)
+
+La GitHub Actions run [#795](https://github.com/FrancescoCognome/termoose/actions/runs/47076722459) è **completed / success** sulla head esatta `6cefefa5f283826f0ecc3f48861802b20e4249f8`. La suite TAB ha eseguito 163 test; router 102/102. Sono stati aggiunti test con un eseguibile sintetico temporaneo (non Goose) per verificare:
+
+- rifiuto della workspace se è un symlink o si trova fuori da HOME;
+- ambiente del subprocess costruito da allowlist, senza ereditare variabili arbitrarie e senza accettare un `TMPDIR` esterno;
+- enforcement del limite di output e del timeout, con terminazione del processo sintetico.
+
+Questi test esercitano i controlli applicativi e il comportamento del process group in CI. **Non** invocano Goose, non eseguono task remoti, non accedono alla configurazione/segreti personali, non verificano l'isolamento di rete e non dimostrano un confine kernel. Restano quindi aperti i test avversariali end-to-end elencati nelle condizioni del gate e la successiva prova sintetica sul dispositivo, che richiederà autorizzazione one-shot separata.
+
+La run #814 [47117940603](https://github.com/FrancescoCognome/termoose/actions/runs/47117940603) (push) e la run #815 [47117954092](https://github.com/FrancescoCognome/termoose/actions/runs/47117954092) (pull_request) hanno superato la CI sulla head codice/test `8540c2fc6959cae6d93d62e5ed7fc96d6d44f0d5`: validator 222/66/8, router 102/102 e TAB 164/164. È stato aggiunto anche il rifiuto del `HOME` simbolico prima di `resolve()`, verificato da un test sintetico. Le run precedenti #810/#811 e #812 hanno fallito su problemi del nuovo test e sono state corrette prima delle run verdi. Nessuna di queste prove invoca Goose o dimostra isolamento kernel. La head codice/test successiva `ff56baf9d958108a0fbcba2f916655ed351702d1` aggiunge inoltre un test che esclude dal prompt i grant di esecuzione/pubblicazione, il percorso Goose e la policy forniti dal task remoto; CI #823/#824 success, TAB 165/165.
 
 ## Enforcement nel codice
 
@@ -43,11 +104,26 @@ Il valore statico del gate può cambiare soltanto in una modifica successiva, do
 - [x] Il rischio same-UID e l'assenza di sandbox sono documentati.
 - [x] Il codice TAB è stato modificato per rifiutare l'esecuzione prima di ogni accesso remoto quando il gate è chiuso.
 - [x] L'executor non legge né inietta più il token router condiviso.
-- [ ] Versione/percorso/estensioni Goose locali verificati read-only.
-- [ ] Confine OS dimostrato oppure accettazione informata del rischio same-UID.
+- [x] Versione e percorso CLI verificati read-only; inventario nomi/flag estensioni già acquisito il 28 novembre 2026 (autovisualiser e developer entrambe abilitate). Versione 1.6.0 e help riconfermati il 3 dicembre; l'inventario estensioni resta datato e non prova modifiche successive.
+- [x] Accettazione informata del rischio same-UID ricevuta il 3 dicembre 2026, limitata a un eventuale test sintetico controllato; nessun confine OS è stato dimostrato.
 - [ ] Test avversariali e prova sintetica indipendente completati.
 - [ ] Gate formalmente chiuso con evidenze.
 - [ ] Autorizzazione one-shot separata del supervisore.
 - [ ] Autorizzazione separata per eventuale deployment Termux.
+
+
+### Probe CLI del kill switch su Termux (3 dicembre 2026)
+
+Il supervisore ha eseguito nel checkout Termux il comando `orchestrator_cli execute` per il task già preparato `TAB-20261203-001`, senza flag di autorizzazione e senza richiedere l'esecuzione del task. Output osservato:
+
+```text
+TAB ERROR: TAB Goose security gate is not passed; Goose invocation is hard-disabled
+Codice di uscita: 2
+OK: kill switch verificato.
+```
+
+**Esito: [CONFERMATO - TEST]** il CLI ha rifiutato l'operazione con il codice previsto dal probe. Il gate statico è rimasto chiuso; Goose non è stato invocato, il task non è stato eseguito e non è stata effettuata alcuna pubblicazione o modifica runtime. In base all'ordine di enforcement verificato nel codice, il rifiuto avviene prima del caricamento della LocalPolicy, dell'accesso al repository/inbox, del preflight Goose e della creazione di subprocess.
+
+Questo probe verifica esclusivamente il percorso negativo del kill switch. **Non** è il dry-run richiesto per un futuro test sintetico, non verifica l'isolamento OS o la rete, non chiude il gate e non costituisce autorizzazione one-shot. Il task `TAB-20261203-001` resta claimed e non eseguito; non ricrearlo, non riprepararlo e non ritentare `execute`.
 
 **Conclusione:** TAB resta Git-only. Nessun task remoto viene eseguito da Goose, nessun segreto viene letto e nessuna modifica runtime è autorizzata o effettuata.

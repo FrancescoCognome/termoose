@@ -10,7 +10,9 @@ from pathlib import Path
 
 from coordination.worker.git_adapter import (ClaimNotCreatedError, ClaimResultUncertainError,
                                              GitAdapterError, RemoteTask)
-from coordination.worker.lifecycle import OrchestrationError, check_prepared_task, claim_task, plan_pending_tasks, prepare_task
+from coordination.worker.lifecycle import (OrchestrationError, check_prepared_task,
+                                           claim_task, load_prepared_task,
+                                           plan_pending_tasks, prepare_task)
 from coordination.worker.policy import LocalPolicy
 
 
@@ -204,6 +206,38 @@ class LifecycleTests(unittest.TestCase):
         self.assertEqual(report["base_commit"], self.transport.base_commit)
         self.assertTrue(all(item["status"] == "not-run" for item in report["approved_checks"]))
         self.assertEqual(len(self.transport.claim_calls), 1)
+
+    def test_prepare_persists_inbox_ref_and_load_rejects_wrong_ref_explicitly(self):
+        inbox_ref = "tab/inbox/TAB-20261129-001"
+        prepared = prepare_task(
+            self.transport, policy=policy(), task_id="TAB-20261129-001",
+            task_ref=inbox_ref,
+        )
+        state = json.loads(Path(prepared.claim.state_path).read_text(encoding="utf-8"))
+        self.assertEqual(state["task_ref"], inbox_ref)
+
+        self.transport.fetch_tasks = lambda ref: [self.item] if ref == inbox_ref else []
+        with self.assertRaisesRegex(
+            OrchestrationError, "prepared task belongs to inbox ref.*--task-ref"
+        ):
+            load_prepared_task(
+                self.transport, policy=policy(), task_id="TAB-20261129-001",
+                task_ref="main",
+            )
+
+    def test_load_prepared_task_reports_missing_inbox_ref(self):
+        prepared = prepare_task(
+            self.transport, policy=policy(), task_id="TAB-20261129-001",
+            task_ref="tab/inbox/TAB-20261129-001",
+        )
+        self.transport.fetch_tasks = lambda _ref: []
+        with self.assertRaisesRegex(
+            OrchestrationError, "task is not present in inbox ref.*--task-ref"
+        ):
+            load_prepared_task(
+                self.transport, policy=policy(), task_id="TAB-20261129-001",
+                task_ref="tab/inbox/TAB-20261129-001",
+            )
 
     def test_check_command_runs_static_registry_and_updates_state(self):
         static_task = task(requested=["python-syntax", "json-syntax"])

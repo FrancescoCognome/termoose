@@ -376,3 +376,12 @@ Le variabili Goose/XDG risultavano vuote nella shell interattiva; ciò è coeren
 **Prossimo controllo facoltativo, solo se si vuole identificare l'origine di goose-local:** cercare nei soli script di avvio e nei file di configurazione della shell riferimenti letterali a **goose-local** o **GOOSE_PATH_ROOT**, senza stampare configurazioni Goose, segreti o history. Non è necessario per usare o documentare i due percorsi già verificati.
 
 Nessun file locale, wrapper, profilo, servizio o processo è stato modificato; non è stata avviata una sessione Goose.
+
+
+### Verifica CLI ripetuta e consolidamento delle evidenze (3 dicembre 2026)
+
+L'utente ha nuovamente eseguito, in sola lettura, `/data/data/com.termux/files/usr/bin/goose --version` e `--help`. L'esito conferma la versione CLI **1.6.0** già registrata nel tredicesimo preflight e mostra i sottocomandi: `configure`, `info`, `mcp`, `session`, `project`, `projects`, `run`, `recipe`, `schedule`, `update`, `bench`, `web`, `help`. Non è stata avviata una sessione né eseguito un task.
+
+Questi due controlli erano già stati svolti e documentati: non vanno richiesti nuovamente come prossimo passo. Il percorso assoluto e la risoluzione univoca del binario sono già documentati nell'esito del tredicesimo preflight (28 novembre 2026). L'inventario read-only delle estensioni, svolto il 28 novembre, aveva rilevato `autovisualiser enabled=true` e **`developer enabled=true`**. Quest'ultimo dato è il finding di sicurezza rilevante: il profilo personale non va usato per task remoti TAB. L'inventario delle estensioni è storico e non prova eventuali cambiamenti successivi della configurazione; non si devono leggere o condividere i contenuti dei file di configurazione o dei segreti.
+
+**Stato:** versione e help CLI riconfermati il 3 dicembre; percorso già verificato; nomi/flag delle estensioni già inventariati il 28 novembre. Nessuna modifica runtime o configurazione è stata effettuata.

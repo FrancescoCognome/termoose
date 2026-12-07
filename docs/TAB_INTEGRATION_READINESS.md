@@ -1200,3 +1200,59 @@ La run [#780](https://github.com/FrancescoCognome/termoose/actions/runs/47023610
 - TAB coordination: 156/156.
 
 Il successivo aggiornamento che registra questa run è a sua volta documentale; non viene dichiarato verificato da #780. La run #779 resta la verifica della head codice/test precedente.
+
+
+## Refresh V1-AD / PR #94 — stato e prossimi gate (3 dicembre 2026)
+
+### Catena di revisione
+
+| PR | Tranche | Base | Head corrente al refresh | Stato |
+|---|---|---|---|---|
+| [#90](https://github.com/FrancescoCognome/termoose/pull/90) | V1-AB — pipeline Git-only end-to-end sintetica | V1-AA | `5e52836f3855afa4aae45774bd5c921a804a50f0` | draft, open, non-merged |
+| [#91](https://github.com/FrancescoCognome/termoose/pull/91) | V1-AC — polling esplicito one-shot | #90 | `28233007fe328e9ef559f9c320519a788c9c2d0e` | draft, open, non-merged |
+| [#93](https://github.com/FrancescoCognome/termoose/pull/93) | V1-AD — adapter Goose primario, hard-disabled | #91 | `c81d63546ec809ec9be92cc69fb3ad6b6b4c3530` | draft, open, non-merged |
+| [#94](https://github.com/FrancescoCognome/termoose/pull/94) | Diagnostica inbox, accettazione same-UID circoscritta e test executor sintetici | #93 | `ff56baf9d958108a0fbcba2f916655ed351702d1` (head codice/test verificata; refresh doc successivo) | draft, open, non-merged |
+
+Le PR sono una catena stacked: le head successive includono le rispettive basi, ma nessuna è stata integrata in `main`. La CI non sostituisce la review cumulativa né autorizza il merge.
+
+### Verifiche aggiornate
+
+- PR #90: CI #695 success sulla head esatta; pipeline `run_task_once` → publisher verificata su bare remote locale e provider PR fake, senza eseguire task code o Goose.
+- PR #91: CI #713 success sulla head codice `85f6692e639f564c256a40b21e784c897529528d`; la head corrente `28233007fe328e9ef559f9c320519a788c9c2d0e` contiene successivi aggiornamenti documentali. `poll-once` è read-only per default; nessun loop o scheduler persistente.
+- PR #93: CI #782/#783 success sulla head esatta `c81d63546ec809ec9be92cc69fb3ad6b6b4c3530`; kill switch statico ancora chiuso.
+- PR #94: CI #791 success sulla revisione documentale `5795109ecac63c5ec9e6e8295dd508fd1e2c8464`. La successiva tranche ha aggiunto cinque test executor sintetici. Il primo tentativo CI #792 ha trovato un errore nelle fixture degli script sintetici; corretto in `6cefefa5f283826f0ecc3f48861802b20e4249f8`. Run #795 [47076722459](https://github.com/FrancescoCognome/termoose/actions/runs/47076722459) success sulla head codice/test esatta: router 102/102, TAB 163/163. Run #801 [47077020029](https://github.com/FrancescoCognome/termoose/actions/runs/47077020029) success sulla head documentale `7e900b2e85008f26447ece1beab576d94635d6fb`: validator, router 102/102, TAB 163/163. Le run #803 [47077329152](https://github.com/FrancescoCognome/termoose/actions/runs/47077329152) (push) e #804 [47077340550](https://github.com/FrancescoCognome/termoose/actions/runs/47077340550) (pull_request) sono completed/success sulla head esatta `71af92564f6a784bebd8f42ed3444d1a928addd2`; entrambe hanno superato validator, router 102/102 e TAB 163/163.
+
+I nuovi test coprono rifiuto di workspace symlink/outside-HOME, ambiente subprocess minimizzato, esclusione di TMPDIR non attendibile, limite output e timeout con un eseguibile temporaneo. Non invocano Goose e non dimostrano isolamento kernel, accesso HOME/config o rete.
+
+### Accettazione e gate
+
+Il supervisore ha accettato il rischio same-UID, in assenza di sandbox, **soltanto per un eventuale test sintetico controllato** (3 dicembre 2026). Non è un'autorizzazione all'invocazione: il gate resta APERTO, `GOOSE_EXECUTION_GATE_PASSED = False`, e serve una distinta autorizzazione one-shot dopo i controlli preliminari. L'hardening OS più forte è rinviato, come TODO esplicito, a dopo l'automazione dello sviluppo.
+
+### Lavoro ancora necessario prima dell'intervento sul dispositivo
+
+1. Completare review cumulativa dei diff stacked e dei trust boundary; mantenere tutte le PR draft.
+2. Completare la copertura avversariale repository-side per i casi non ancora provati (prompt injection, tentativi di lettura HOME/config, accessi di rete e integrità della policy).
+3. La verifica del trasporto Git non va ripetuta: per `TAB-20261203-001` l'utente ha già eseguito `plan` e `prepare` con esito positivo. Sono documentati fetch inbox, claim remoto e creazione della workspace snapshot. Il successivo tentativo `execute` è stato bloccato dal preflight del vecchio codice e non ha invocato Goose. Il task resta claimed/non eseguito e non va ricreato, ripreparato o eseguito automaticamente.
+4. **Intervento utente richiesto più avanti:** dopo la review e i controlli repository-side, eseguire un dry-run senza task code e condividere soltanto output non sensibile. Non ripetere i controlli Goose di versione/help/percorso già documentati né il fetch/claim Git già verificato.
+5. Solo dopo dry-run e gate documentato, richiedere autorizzazione one-shot separata prima di qualsiasi test Goose sintetico sul dispositivo. Nessun task reale, merge o deployment.
+
+Nessun test locale o Termux, invocazione Goose, modifica runtime o deployment è stato eseguito in questo refresh.
+
+
+## Refresh PR #94 — HOME symlink hardening e CI (3 dicembre 2026)
+
+La head codice/test verificata prima di questo aggiornamento documentale è `8540c2fc6959cae6d93d62e5ed7fc96d6d44f0d5`.
+
+- Review statica: `_validate_home_and_binary()` risolveva `HOME` prima di controllare il tipo del percorso, rendendo inefficace il controllo contro un link simbolico finale. Il controllo ora esegue `lstat()` sul percorso fornito prima di `resolve()`, richiede un percorso assoluto e preserva le eccezioni diagnostiche `GooseExecutionError`.
+- Aggiunto un test sintetico che fornisce un `HOME` simbolico e verifica che il preflight rifiuti il percorso prima di eseguire qualsiasi probe.
+- Il primo ciclo CI #810/#811 ha rilevato l'eccezione diagnostica incapsulata; corretto in `eac0e85e554620e99df7970f6aa9c33679414ea1`. Il ciclo #812 ha evidenziato una race nel fixture del test output-limit (stdin non consumato); reso deterministico in `8540c2fc6959cae6d93d62e5ed7fc96d6d44f0d5`.
+- Run #814 [47117940603](https://github.com/FrancescoCognome/termoose/actions/runs/47117940603) (push) e #815 [47117954092](https://github.com/FrancescoCognome/termoose/actions/runs/47117954092) (pull_request) sono completed/success sulla head esatta `8540c2fc6959cae6d93d62e5ed7fc96d6d44f0d5`: validator 222 file / 66 Python / 8 shell; router 102/102; TAB 164/164.
+- I test aggiuntivi usano fixture sintetiche e non Goose. Nessun test locale/Termux, invocazione Goose, task remoto o modifica runtime è stato eseguito.
+
+La PR #94 resta draft/open/non-merged e il gate Goose resta aperto: `GOOSE_EXECUTION_GATE_PASSED = False`.
+
+### Test avversariale aggiuntivo — grant non fornibili dal task remoto
+
+Il test `test_task_prompt_excludes_remote_policy_and_executor_grants` verifica che il prompt serializzi soltanto `task_id` e `objective`, escludendo campi remoti che tentano di fornire `allow_goose_execution`, Android user ID, autorizzazioni one-shot, grant di pubblicazione, percorso binario Goose o policy/allowlist alternativa.
+
+Run #823 [47118383579](https://github.com/FrancescoCognome/termoose/actions/runs/47118383579) (push) e #824 [47118400892](https://github.com/FrancescoCognome/termoose/actions/runs/47118400892) (pull_request) sono completed/success sulla head esatta `ff56baf9d958108a0fbcba2f916655ed351702d1`: validator 222/66/8, router 102/102, TAB 165/165. Il test verifica la costruzione del prompt, non il comportamento runtime di Goose.

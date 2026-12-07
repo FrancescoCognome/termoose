@@ -99,18 +99,25 @@ def _inside(path: Path, parent: Path) -> bool:
 
 def _validate_home_and_binary(goose_bin: str | Path) -> tuple[Path, Path, Path]:
     try:
-        home = Path(os.environ["HOME"]).resolve(strict=True)
+        home_input = Path(os.environ["HOME"])
+        if not home_input.is_absolute():
+            raise GooseExecutionError("Goose HOME must be an absolute path")
+        # Inspect the supplied path before resolve(): resolving first would
+        # erase evidence that HOME itself is a symbolic link.
+        home_info = home_input.lstat()
+        if (not stat.S_ISDIR(home_info.st_mode) or stat.S_ISLNK(home_info.st_mode)
+                or home_info.st_uid != os.getuid()):
+            raise GooseExecutionError("Goose HOME must be a real directory owned by this user")
+        home = home_input.resolve(strict=True)
         binary = Path(goose_bin)
         if not binary.is_absolute():
             raise GooseExecutionError("Goose executable path must be absolute")
         binary = binary.resolve(strict=True)
-        home_info = home.lstat()
         binary_info = binary.stat()
+    except GooseExecutionError:
+        raise
     except (KeyError, OSError, RuntimeError) as exc:
         raise GooseExecutionError("Goose executable or private HOME is unavailable") from exc
-    if (not stat.S_ISDIR(home_info.st_mode) or stat.S_ISLNK(home_info.st_mode)
-            or home_info.st_uid != os.getuid()):
-        raise GooseExecutionError("Goose HOME must be a real directory owned by this user")
     if (not stat.S_ISREG(binary_info.st_mode) or not os.access(binary, os.X_OK)
             or binary.parent.name != "bin"):
         raise GooseExecutionError("Goose must be an executable file inside the Termux PREFIX/bin directory")

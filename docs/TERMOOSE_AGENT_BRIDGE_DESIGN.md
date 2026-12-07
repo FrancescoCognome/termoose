@@ -1,12 +1,12 @@
 # Termoose Agent Bridge (TAB) — design v1
 
-**Stato:** specifica V1-A e tranche Git-only V1-B–V1-N/V1-Z, V1-Y e V1-AA in branch stacked di revisione. V1-Z compone intake/claim/check; V1-Y aggiunge publisher draft-only; V1-AA aggiunge executor Goose one-shot disabilitato per default e vincolato all'Android user 10. Nessun deployment o task reale.  
+**Stato al 3 dicembre 2026:** specifica V1-A e tranche Git-only V1-B–V1-N/V1-Z, V1-Y, V1-AB e V1-AC sono in branch stacked di revisione; V1-AB verifica il ciclo Git-only end-to-end con remote e provider PR sintetici, V1-AC aggiunge polling esplicito one-shot. V1-AD aggiunge un adapter Goose per Termux principale, ma il kill switch resta chiuso. PR #90/#91/#93/#94 sono draft, open e non mergeate. Nessun task remoto o Goose reale è stato eseguito.  
 **Configurazione utente:** autonomia `supervised`; pubblicazione `pr`.  
 **Ambito:** coordinamento asincrono ChatGPT ↔ Goose attraverso il repository Git.
 
 ## 1. Obiettivo
 
-TAB è progettato per rendere il repository Termoose un canale persistente e revisionabile per coordinare incarichi e risultati. L'obiettivo futuro è assegnare lavoro a Goose su Termux; l'implementazione attuale resta Git-only e non esecutiva: il worker valida, applica policy, acquisisce claim, prepara workspace, esegue soltanto controlli statici trusted e produce publication preflight. V1-Z compone queste fasi in un comando one-shot e vincola il claim al commit e al digest esatti dell'intake. Goose non è invocato e non esiste un publisher attivo. Il repository è il protocollo condiviso, non un message broker né un'autorità di sicurezza.
+TAB è progettato per rendere il repository Termoose un canale persistente e revisionabile per coordinare incarichi e risultati. L'obiettivo è assegnare lavoro a Goose su Termux; l'implementazione Git-only comprende intake, policy, claim, workspace, controlli statici, report, publication preflight e publisher draft supervisionato, oltre a una prova end-to-end sintetica. Il publisher è separato e richiede opt-in locale; non è un'azione implicita di `run`. Goose non è invocato: l'adapter è presente ma hard-disabled. Il repository è il protocollo condiviso, non un message broker né un'autorità di sicurezza.
 
 La prima versione non richiede database, broker, server aggiuntivi o un servizio cloud proprietario.
 
@@ -16,7 +16,7 @@ La prima versione non richiede database, broker, server aggiuntivi o un servizio
 |---|---|---|
 | ChatGPT | Preparare task circoscritti, leggere report, rivedere diff/PR e aggiornare la documentazione | Eseguire o autorizzare implicitamente operazioni sul dispositivo |
 | TAB worker | Attuale: intake Git one-shot, validazione, policy, claim, workspace, controlli statici, preflight e publisher draft supervisionato. Futuro: adapter Goose dopo gate | Attuale: non invoca Goose né esegue codice task; pubblica solo con comando esplicito e allow_publication locale; sempre: non modifica policy, non legge segreti non necessari, non fa merge/deployment |
-| Goose CLI | Esecutore one-shot tramite V1-AA nel profilo Android secondario dedicato, dopo attivazione locale e verifica runtime | Nessuna esecuzione per default; non può cambiare policy, ampliare scope o ricevere credenziali personali; conserva i permessi del proprio UID nel profilo 10 |
+| Goose CLI | Esecutore one-shot candidato tramite V1-AD nel profilo Termux principale (Android user 0), dopo gate e autorizzazione separata | Attualmente hard-disabled; non è una sandbox, conserva i permessi dello stesso UID e non può cambiare policy o ampliare scope |
 | Git remote | Conservare task, stati, report e branch/PR | Sostituire i controlli locali o garantire l'esecuzione continua |
 
 Goose e TermSearch mantengono repository e lifecycle indipendenti. TAB è codice/integrazione proprietaria Termoose e non incorpora il sorgente upstream.
@@ -27,7 +27,7 @@ Goose e TermSearch mantengono repository e lifecycle indipendenti. TAB è codice
 2. Il worker effettua intake Git one-shot esplicito, verifica schema, policy, limiti e prerequisiti. Il polling continuo non è attivo.
 3. Il worker acquisisce un claim esclusivo per task; claim duplicati o ambigui producono stop e richiedono recovery supervisionato.
 4. Il worker crea una workspace snapshot non esecutiva a partire dal commit verificato.
-5. **Passo futuro bloccato:** Goose non viene invocato e nessun codice del task viene eseguito finché non è disponibile un confine OS verificato e un'autorizzazione separata.
+5. **Passo attualmente bloccato:** Goose non viene invocato e nessun codice del task viene eseguito finché il gate non è chiuso con evidenze e non è stata concessa un'autorizzazione one-shot separata. Il supervisore ha accettato il rischio same-UID soltanto per un eventuale test sintetico controllato; ciò non apre il gate e non equivale a un confine OS.
 6. Il worker esegue soltanto i controlli statici built-in, verifica integrità/scope/segreti e registra un report.
 7. V1-N produce un publication preflight non mutante; V1-Z collega intake, policy, prepare/claim, check e preflight in un comando one-shot.
 8. V1-Y, con una seconda invocazione esplicita, ricarica la LocalPolicy e rifà i controlli immediatamente prima di creare un singolo commit snapshot, pubblicare un branch solo se assente e aprire/verificare una PR draft. Il default locale è allow_publication=false. Esiti incerti richiedono recovery supervisionato.
@@ -126,7 +126,7 @@ TAB fornisce asincronia via Git, non un canale push verso una sessione ChatGPT g
 4. **V1-O — hardening:** disabilitazione del publisher legacy che poteva bypassare policy e report.
 5. **V1-Y — publisher supervisionato:** seconda invocazione esplicita, allow_publication locale false-by-default, snapshot commit singolo, branch create-only, PR draft verificata e report append-only.
 5. **Executor evaluation:** confronto non mutativo di confini OS Android/Linux/remoti; eventuale executor remoto richiede revisione esplicita di D-022.
-6. **Goose adapter:** solo dopo gate OS verificato, profilo separato, fixture avversariali, timeout hard, process cleanup e autorizzazione distinta.
+6. **Goose adapter V1-AD:** adapter per il profilo Termux principale, attualmente hard-disabled. L'accettazione same-UID del 3 dicembre 2026 vale soltanto per un eventuale test sintetico controllato; prima del test restano necessari review avversariale, dry-run e autorizzazione one-shot separata. Non è una sandbox. L'hardening OS più forte è TODO post-automazione.
 7. **Deployment rehearsal:** piano, backup/rollback e autorizzazione esplicita separata prima di qualsiasi installazione o servizio Termux.
 
 Ogni fase richiede PR, CI, review e aggiornamento della documentazione. Il completamento di una fase non autorizza automaticamente la successiva.
@@ -169,3 +169,15 @@ La precedente impostazione che mantiene Goose automatico bloccato fino alla dimo
 La PR draft #93 collega il comando one-shot `execute` all'executor già presente. L'esecuzione richiede LocalPolicy esterna e opt-in esplicito (`allow_goose_execution: true`, `expected_android_user_id: 0`); la pubblicazione resta separata (`allow_publication: true` e `--publish`). Restano task non attendibili, workspace snapshot, timeout/limiti, controlli post-esecuzione, nessun retry automatico, nessun merge e nessun push a `main`.
 
 Questa decisione non autorizza deployment o modifica runtime Termux. Nessun task remoto o invocazione Goose reale è stata ancora eseguita da TAB.
+
+
+---
+
+## Decisione aggiornata V1-AD — 3 dicembre 2026
+
+Il supervisore ha accettato esplicitamente il rischio same-UID nel profilo Termux principale **soltanto per un eventuale test sintetico controllato**. Non è una sandbox e non autorizza task reali, uso automatico continuativo, invocazione Goose, chiusura del gate o deployment. Prima del test restano necessari i controlli avversariali applicabili, un dry-run senza task code e una distinta autorizzazione one-shot.
+
+L'hardening OS più forte (isolamento effettivo di filesystem, processi e rete) è registrato come TODO post-automazione dello sviluppo in `TAB_GOOSE_SECURITY_GATE.md`. Il rinvio non modifica il kill switch: `GOOSE_EXECUTION_GATE_PASSED = False`.
+
+La prova end-to-end Git-only e il polling one-shot sono verificati in CI nelle PR draft #90 e #91; l'adapter hard-disabled è in #93 e le correzioni/test aggiuntivi in #94. La catena resta stacked e non mergeata. Nessuna invocazione Goose, task remoto o modifica runtime è stata eseguita.
+
