@@ -15,7 +15,7 @@ from .policy_store import PolicyLoadError, load_local_policy
 from .orchestrator import PlanningError, plan_task
 from .publication import PublicationGateError, build_publication_plan
 from .pipeline import PipelineError, run_task_once
-from .polling import PollingError, poll_tasks_once
+from .polling import PollingError, poll_tasks_bounded, poll_tasks_once
 from .publisher import PublicationError, publish_prepared_task
 from .recovery import RecoveryInspectionError, inspect_claim_recovery
 
@@ -53,6 +53,19 @@ def main(argv: list[str] | None = None) -> int:
     poll.add_argument("--git-timeout-seconds", type=int, default=15)
     poll.add_argument("--max-tasks", type=int, default=100)
     poll.add_argument("--stop-file", type=Path, help="absolute external file whose presence stops the operation")
+    bounded = sub.add_parser(
+        "poll-bounded",
+        help="opt-in bounded foreground polling; read-only, no task preparation or background service",
+    )
+    bounded.add_argument("--enable-scheduler", action="store_true", required=True,
+                         help="explicitly enable this bounded foreground loop")
+    bounded.add_argument("--max-cycles", type=int, required=True)
+    bounded.add_argument("--interval-seconds", type=int, required=True)
+    bounded.add_argument("--budget-seconds", type=int, required=True)
+    bounded.add_argument("--git-timeout-seconds", type=int, required=True)
+    bounded.add_argument("--max-tasks", type=int, default=100)
+    bounded.add_argument("--stop-file", type=Path, required=True,
+                         help="absolute stop file outside the checkout; presence stops the loop")
     inspect_recovery = sub.add_parser(
         "inspect-recovery",
         help="read local claim receipt and remote claim ref without changing either",
@@ -88,13 +101,26 @@ def main(argv: list[str] | None = None) -> int:
             return 2
 
     try:
+        if args.command == "poll-bounded":
+            if type(args.max_cycles) is not int or not 1 <= args.max_cycles <= 10:
+                raise PollingError("max-cycles must be an integer in 1..10")
+            if type(args.interval_seconds) is not int or not 1 <= args.interval_seconds <= 300:
+                raise PollingError("interval-seconds must be an integer in 1..300")
+            if type(args.max_tasks) is not int or not 1 <= args.max_tasks <= 100:
+                raise PollingError("max-tasks for poll-bounded must be an integer in 1..100")
+            if type(args.budget_seconds) is not int or not 1 <= args.budget_seconds <= 600:
+                raise PollingError("budget-seconds must be an integer in 1..600")
+            if type(args.git_timeout_seconds) is not int or not 1 <= args.git_timeout_seconds <= 30:
+                raise PollingError("git-timeout-seconds must be an integer in 1..30")
+            if not args.stop_file.is_absolute():
+                raise PollingError("stop-file must use an absolute path")
         if args.command == "inspect-recovery":
             policy = None
         else:
             if args.policy is None:
                 raise PolicyLoadError("a local --policy file is required for this command")
             policy = load_local_policy(args.policy, repository_root=args.repo)
-        if args.command == "poll-once":
+        if args.command in {"poll-once", "poll-bounded"}:
             if type(args.git_timeout_seconds) is not int or not 1 <= args.git_timeout_seconds <= 30:
                 raise PollingError("git-timeout-seconds must be an integer in 1..30")
             control = GitOperationControl(
@@ -110,6 +136,8 @@ def main(argv: list[str] | None = None) -> int:
             )
         else:
             transport = GitTransport(args.repo, args.remote)
+        else:
+            transport = GitTransport(args.repo, args.remote)
         if args.command == "inspect-recovery":
             result = inspect_claim_recovery(transport, task_id=args.task_id)
         elif args.command == "poll-once":
@@ -118,6 +146,15 @@ def main(argv: list[str] | None = None) -> int:
                 policy=policy,
                 task_ref=args.task_ref,
                 prepare_task_id=args.prepare_task_id,
+            )
+        elif args.command == "poll-bounded":
+            result = poll_tasks_bounded(
+                transport,
+                policy=policy,
+                task_ref=args.task_ref,
+                enabled=args.enable_scheduler,
+                max_cycles=args.max_cycles,
+                interval_seconds=args.interval_seconds,
             )
         elif args.command == "execute":
             result = execute_task_once(
@@ -206,6 +243,12 @@ def main(argv: list[str] | None = None) -> int:
                 return 1
             pipeline_status = result.get("pipeline", {}).get("status")
             if pipeline_status in {"blocked", "checks-failed", "checks-blocked"}:
+                return 1
+            return 0
+        if args.command == "poll-bounded":
+            if result.get("stop_reason") in {
+                "budget-exhausted", "budget-insufficient-for-next-cycle", "control-error"
+            }:
                 return 1
             return 0
         if args.command in {"check", "publish-plan", "run"} and result.get("status") not in {"passed", "preflight-passed"}:
