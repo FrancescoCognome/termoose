@@ -1,27 +1,66 @@
-# TAB V1-B — worker core offline
+# TAB worker — V1-B core, V1-C Git adapter, V1-E planning, V1-F/V1-G audit reports, V1-H/V1-I workspace snapshot/diff, V1-J controlli statici trusted, V1-K prepare supervisionato, V1-L check one-shot, V1-M secret-scan redatto, V1-N publication preflight, V1-Z pipeline one-shot e V1-Y publisher supervisionato
 
-**Stato:** implementazione locale/offline per test e revisione; non è un worker operativo e non va installata su Termux.
+**Stato:** V1-B–V1-Z e V1-Y sono componenti revisionabili. Il publisher V1-Y è one-shot, branch/PR draft-only e disabilitato per default dalla LocalPolicy (`allow_publication=false`). Non invoca Goose e non esegue codice task. Nessun deployment Termux.
 
-## Perimetro
+## Componenti
 
-Questa tranche implementa soltanto parsing JSON UTF-8 con rifiuto di chiavi duplicate e limite 64 KiB, validazione fail-closed del contratto task v1 e dei path relativi, state machine esplicita, lock locale esclusivo senza recupero automatico dei lock esistenti, persistenza atomica di stato locale non segreto e CLI di sola validazione.
+- V1-B: parsing JSON UTF-8 bounded, rifiuto chiavi duplicate, validazione task v1, state machine, lock esclusivo e stato atomico.
+- V1-C: trasporto Git esplicito e fetch inbox. I comandi legacy `git_cli claim` e `git_cli publish` sono disabilitati: il primo bypassava la policy locale e il lifecycle `prepare`, il secondo saltava il report e il gate integrato V1-N. Il percorso di acquisizione task è `orchestrator_cli prepare` con policy locale. Non esiste ancora un publisher operativo.
+- V1-E (prima tranche): LocalPolicy immutabile, loader protetto da file esterno al checkout, planning one-shot, claim esplicito legato al digest del task e stato locale sotto .git/tab-state. Vedi ORCHESTRATOR_V1E.md, ../../docs/TAB_ORCHESTRATOR_V1F.md, ../../docs/TAB_ORCHESTRATOR_V1G.md, ../../docs/TAB_WORKSPACE_V1H.md e ../../docs/TAB_WORKSPACE_V1I.md e ../../docs/TAB_STATIC_CHECKS_V1J.md e ../../docs/TAB_PREPARATION_V1K.md e ../../docs/TAB_CHECK_COMMAND_V1L.md e ../../docs/TAB_SECRET_SCAN_V1M.md e ../../docs/TAB_PUBLICATION_PREFLIGHT_V1N.md.
 
-Non contiene Git adapter, polling, rete, invocazione Goose, shell runner, deployment o accesso a Termux. FakeGoose esiste soltanto come test double nelle fixture e non è collegato alla CLI.
+La policy è fornita dal chiamante locale fidato, non dal task né dal repository remoto. Il task può restringere allowlist e scope, mai ampliarli; i required_checks definiti dalla policy locale restano obbligatori anche se il task non li richiede.
 
-## Esecuzione
+## Verifiche
 
 Dalla root del repository:
 
     python -m coordination.worker.cli validate coordination/templates/task-template.json
     python -m unittest discover -s tests/coordination -p 'test_*.py' -v
 
-La CLI dichiara esplicitamente execution=not-performed, network=not-used e goose=not-invoked. La suite viene eseguita anche dal workflow GitHub Actions di validazione. Un lock già presente blocca l'acquisizione; non tentare di cancellarlo automaticamente.
+La CLI V1-B dichiara execution=not-performed, network=not-used e goose=not-invoked. I test Git usano repository bare sintetici. La CI esegue l'intera suite di coordinamento.
 
-La suite CI usa lo stesso comando di test e valida anche la base documentale V1-A prima dei test del worker.
+## Limiti
 
-## Gate successivi
-
-Git adapter (V1-C), Goose adapter (V1-D) e qualsiasi deployment (V1-E) restano fasi separate con review e autorizzazione esplicita.
+V1-E integra intake Git one-shot e claim esplicito dopo policy validation; non integra runner o pubblicazione orchestrata. V1-H aggiunge una snapshot workspace non esecutiva, ancora non collegata al lifecycle. V1-F aggiunge primitive di report JSON bounded e append-only, e la CLI `plan` le persiste automaticamente in `.git/tab-reports` per task ammessi e bloccati. Non esegue comandi, non avvia polling e non invoca Goose. Il claim viene verificato sul task digest per evitare race tra planning e acquisizione. Il gate Goose e l'eventuale deployment Termux restano indipendenti e bloccati.
 
 
-**Gate V1-O/V1-V:** `git_cli publish` è disabilitato e il push adapter rifiuta branch con più commit rispetto alla base. La pubblicazione integrata con LocalPolicy e report verificato resta una tranche separata; non usare direttamente le primitive Python di basso livello.
+V1-H espone `create_workspace`: copia i blob di un commit in una snapshot privata senza checkout, hook, filtri, submodule o metadata Git. Rifiuta symlink, path traversal e limiti superati. È una primitiva non esecutiva, non è una sandbox OS e non è ancora collegata al lifecycle.
+
+V1-I associa alla snapshot un manifest con SHA-256 per file e rileva in sola lettura file aggiunti/modificati/eliminati. Il digest del manifest deve essere conservato dal chiamante fidato; non è un confine contro processi con lo stesso UID.
+
+V1-J aggiunge `run_static_checks`: integrity, path scope, sintassi Python e JSON, senza eseguire sorgenti o script del repository. Check senza implementazione trusted sono bloccati. Non è un sandbox OS e non offre un hard CPU timeout.
+
+I task devono usare check ID (`python-syntax`, `json-syntax`), non comandi (`python scripts/...`). Il validator rifiuta stringhe comando e la registry blocca ID senza implementazione trusted.
+
+V1-K aggiunge la CLI esplicita `prepare TASK_ID`: valida, acquisisce claim digest-bound, recupera una base ref in allowlist locale, crea workspace/manifest e report claimed. Se un passaggio fallisce dopo il claim, recovery manuale; nessun retry/takeover. Non avvia Goose, runner o check.
+
+V1-L aggiunge `check TASK_ID`: verifica stato/digest, controlla il diff e invoca soltanto la registry statica V1-J; aggiorna report e stato locale. Non esegue task o Goose.
+
+V1-M rende `secret-scan` obbligatorio nella policy locale: pattern provider comuni ed euristica entropy sui file changed, findings redatti path/line/rule. È un layer euristico non esaustivo, non una garanzia completa.
+
+V1-N aggiunge `publish-plan TASK_ID`: ripete i check, verifica report/base/scope/required checks e produce un candidato branch con hash del diff e del report. Non crea commit, non fa push e non apre PR; `publication` resta `not-authorized`.
+
+V1-Z aggiunge `orchestrator_cli run TASK_ID`: collega intake, LocalPolicy, prepare/claim, controlli statici e publication preflight in un unico comando esplicito one-shot. Il commit inbox e il digest esatti dell'intake sono vincolati fino al claim; dopo i check vengono rifetchati e confrontati prima di creare il candidato. Se intake o check falliscono, il flusso si arresta fail-closed. Il risultato mantiene `execution=not-performed`, `goose=not-invoked`, `polling=not-started` e `publication=not-authorized`. Non esegue task, non avvia Goose, non fa push e non crea PR.
+
+
+**Gate di pubblicazione:** `publish-plan` è soltanto un preflight non mutante. Il vecchio comando `git_cli publish` fallisce chiuso prima di aprire il checkout o contattare GitHub. Non usare direttamente le primitive Python di push/PR come sostituto del gate: il publisher integrato deve verificare report, plan, policy, base e diff nello stesso flusso.
+
+- Il comando `orchestrator_cli claim` claim-only è disabilitato: lasciava un task claimed senza workspace, non completabile da `prepare`. Usare `orchestrator_cli prepare` per acquisizione e materializzazione atomiche dal punto di vista del lifecycle.
+- `orchestrator_cli run TASK_ID` è il percorso integrato one-shot per intake → prepare → check → publication preflight. È un comando esplicito, non un servizio; il claim remoto è una mutazione supervisionata. Il publisher mutante resta assente.
+
+## V1-Y — publisher one-shot supervisionato
+
+Il comando esplicito `orchestrator_cli publish TASK_ID` è separato da `run` e richiede `allow_publication: true` nella LocalPolicy locale esterna al checkout. Il default del loader è `false`; task, prompt e file remoti non possono modificare questo valore.
+
+Prima di qualsiasi mutazione remota il publisher ricarica la policy, rifà i controlli statici trusted, verifica task commit/digest, report, plan, base SHA, manifest, diff, scope e secret scan. Costruisce un singolo commit snapshot con parent esattamente uguale alla base approvata; non usa commit intermedi. Pubblica il branch soltanto se il ref remoto è assente, tramite empty lease create-if-absent, e verifica il read-back SHA. Quindi crea una sola PR draft e verifica URL, stato open/draft, base e head tramite GitHub CLI.
+
+- Se il branch esiste già, se il push/PR ha esito incerto o se il read-back non coincide, il flusso si ferma: nessun retry/takeover automatico.
+- Il report di pubblicazione è locale, append-only e minimizzato sotto `.git/tab-publications`.
+- Nessun merge, auto-merge, force update, push a `main`, polling, scheduler, task-code execution, Goose o modifica runtime.
+- La scansione segreti resta euristica e non è una garanzia completa.
+
+Esempio (il comando muta il remote solo se la policy locale è stata abilitata consapevolmente):
+
+    python -m coordination.worker.orchestrator_cli --repo /percorso/checkout --policy /percorso/privato/tab-policy.json publish TAB-YYYYMMDD-NNN
+
+`run` continua a fermarsi al publication preflight non mutante. `publish` è una seconda invocazione esplicita e non equivale ad autorizzare Goose.

@@ -9,7 +9,7 @@ from typing import Any
 MAX_TASK_BYTES = 64 * 1024
 MAX_TASK_OUTPUT_BYTES = 1024 * 1024
 TASK_ID_RE = re.compile(r"^TAB-[0-9]{8}-[0-9]{3}$")
-BASE_REF_RE = re.compile(r"^[A-Za-z0-9._/-]{1,120}$")
+BASE_REF_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/-]{0,119}$")
 TRANSITIONS = {
     "pending": {"claimed", "blocked", "failed", "cancelled"},
     "claimed": {"running", "blocked", "failed", "cancelled"},
@@ -68,8 +68,10 @@ def validate_task(task: Any) -> dict[str, Any]:
     except (AttributeError, TypeError, ValueError) as exc: raise TaskValidationError("created_at must be offset-aware ISO-8601") from exc
     _bounded_string(task["title"], "title", 5, 120)
     _bounded_string(task["objective"], "objective", 20, 4000)
-    for key, maximum, item_max in (("context",20,1000),("source_refs",20,500),("constraints",30,500),("requested_checks",30,300),("documentation_targets",20,240)):
+    for key, maximum, item_max in (("context",20,1000),("source_refs",20,500),("constraints",30,500),("requested_checks",30,64),("documentation_targets",20,240)):
         if key in task: _string_list(task[key], key, maximum=maximum, item_max=item_max)
+    if any(not re.fullmatch(r"[a-z][a-z0-9_-]{0,63}", check) for check in task["requested_checks"]):
+        raise TaskValidationError("requested_checks must contain check identifiers, never command strings")
     scope = task["scope"]
     if not isinstance(scope, dict) or set(scope) != {"include","exclude"}: raise TaskValidationError("scope must contain only include and exclude")
     for key, minimum in (("include",1),("exclude",0)):
@@ -77,7 +79,10 @@ def validate_task(task: Any) -> dict[str, Any]:
         if len(set(scope[key])) != len(scope[key]): raise TaskValidationError(f"scope.{key} must be unique")
         for index, path in enumerate(scope[key]): _safe_relative_path(path, f"scope.{key}[{index}]")
     _string_list(task["acceptance_criteria"], "acceptance_criteria", minimum=1, maximum=30, item_max=500)
-    if "base_ref" in task and (not isinstance(task["base_ref"],str) or not BASE_REF_RE.fullmatch(task["base_ref"]) or ".." in task["base_ref"]): raise TaskValidationError("invalid base_ref")
+    if "base_ref" in task and (
+        not isinstance(task["base_ref"], str) or not BASE_REF_RE.fullmatch(task["base_ref"])
+        or any(part in {"", ".", ".."} for part in task["base_ref"].split("/"))
+    ): raise TaskValidationError("invalid base_ref")
     if "publication" in task and task["publication"] != "pull_request": raise TaskValidationError("publication must be pull_request")
     if "runtime_changes" in task and task["runtime_changes"] is not False: raise TaskValidationError("runtime_changes forbidden by local policy")
     if "requires_human_decision" in task and not isinstance(task["requires_human_decision"], bool): raise TaskValidationError("requires_human_decision must be boolean")

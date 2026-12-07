@@ -68,3 +68,14 @@ L'alternativa non confinata comporterebbe l'esecuzione di Goose con i permessi e
 - [ ] Isolamento OS verificato oppure accettazione esplicita del rischio non confinato.
 - [ ] Adapter Goose dry-run, test adversariali e review.
 - [ ] Autorizzazione separata per il deployment su Termux.
+
+
+## Chiarimento — gate per modalità operative (29 novembre 2026)
+
+Il gate di questo documento si applica all'**invocazione automatica di Goose da TAB su task remoti**, non al completamento del percorso TAB Git-only e non trasforma l'uso manuale di Goose da parte dell'utente in un deployment TAB.
+
+- TAB Git-only può proseguire senza runner e senza esecuzione di codice task, mantenendo i controlli locali già previsti.
+- Goose manuale resta un'attività distinta, sotto responsabilità diretta dell'utente; profilo separato e tool allowlist riducono la superficie ma non costituiscono isolamento OS.
+- TAB non può invocare automaticamente Goose finché il confine OS e i test avversariali elencati sopra non sono superati.
+
+Le prove indipendenti del 29 novembre escludono `unshare` come meccanismo disponibile nel contesto Termux testato. Non sostituirlo con PRoot, directory dedicate o approval modes come se fornissero garanzie equivalenti. Per la roadmap e la valutazione delle alternative, vedere [TAB_EXECUTION_TRUST_MODEL.md](TAB_EXECUTION_TRUST_MODEL.md).
