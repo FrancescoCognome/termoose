@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 from coordination.worker.goose_executor import GooseExecutionError
-from coordination.worker.goose_provider_smoke import (
+from coordination.worker.provider_smoke import (
     PROVIDER_SMOKE_MARKER, run_provider_backed_synthetic_smoke, run_smoke_on_application,
 )
 
@@ -31,8 +31,8 @@ class ProviderBackedSmokeTests(unittest.TestCase):
     def test_smoke_passes_credential_to_broker_path_without_task_gate(self):
         calls = []
         with (
-            patch("coordination.worker.goose_provider_smoke.require_goose_invocation_gate"),
-            patch("coordination.worker.goose_provider_smoke.run_provider_backed_synthetic_smoke",
+            patch("coordination.worker.provider_smoke.require_goose_invocation_gate"),
+            patch("coordination.worker.provider_smoke.run_provider_backed_synthetic_smoke",
                   return_value={"status": "passed"}) as smoke,
         ):
             result = run_smoke_on_application(self._app(calls), goose_bin="/pinned",
@@ -70,13 +70,13 @@ class ProviderBackedSmokeTests(unittest.TestCase):
                 kwargs["provider_broker"].completion_requests += 1
                 return 0, 10, len(PROVIDER_SMOKE_MARKER), PROVIDER_SMOKE_MARKER.encode()
             with (
-                patch("coordination.worker.goose_provider_smoke.android_user_id", return_value=0),
-                patch("coordination.worker.goose_provider_smoke.preflight_goose_metadata", return_value=("1.60.2", "--no-session --max-turns")),
-                patch("coordination.worker.goose_provider_smoke._validate_home_and_binary",
+                patch("coordination.worker.provider_smoke.android_user_id", return_value=0),
+                patch("coordination.worker.provider_smoke.preflight_goose_metadata", return_value=("1.60.2", "--no-session --max-turns")),
+                patch("coordination.worker.provider_smoke._validate_home_and_binary",
                       return_value=(home, prefix, home / "goose-official-staging-v1.60.2-retry/payload/goose")),
-                patch("coordination.worker.goose_provider_smoke.ProviderSessionBroker", FakeBroker),
-                patch("coordination.worker.goose_provider_smoke.WorkspaceCapability"),
-                patch("coordination.worker.goose_provider_smoke._run_goose_process", side_effect=fake_run),
+                patch("coordination.worker.provider_smoke.ProviderSessionBroker", FakeBroker),
+                patch("coordination.worker.provider_smoke.WorkspaceCapability"),
+                patch("coordination.worker.provider_smoke._run_goose_process", side_effect=fake_run),
             ):
                 result = run_provider_backed_synthetic_smoke(
                     goose_bin=home / "goose-official-staging-v1.60.2-retry/payload/goose",
