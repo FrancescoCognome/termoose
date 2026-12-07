@@ -473,3 +473,18 @@ La PR [#122](https://github.com/FrancescoCognome/termoose/pull/122) è open/draf
 La nuova copertura CLI del synthetic smoke verifica che i due flag espliciti non superino `GOOSE_INVOCATION_GATE_PASSED = False`: il comando ritorna errore prima di UID/path inspection, metadata probe o runner. Il test è mock-only e non invoca Goose.
 
 `GOOSE_INVOCATION_GATE_PASSED = False` e `GOOSE_EXECUTION_GATE_PASSED = False` restano chiusi. Il blocco upstream #93/#91 (60 ahead / 12 behind, quattro file sovrapposti) impedisce di considerare #122 una PR autonoma verso `main`. Nessuna invocazione, task remoto o modifica runtime è autorizzata o avvenuta in questa tranche.
+
+---
+
+## Stato live aggiornato — 7 dicembre 2026
+
+La catena TAB Goose è stata riallineata con merge commit non-forzati: #91 → #93 → #94 → #95 → #96 → #97–#106 → #111 → #114 → #117 → #122. Le PR della catena restano open/draft/non-merged; nessuna è stata retargettata su `main`.
+
+La PR [#122](https://github.com/FrancescoCognome/termoose/pull/122) usa come base la head #117 `9c9c1f52ab4ad3c3cfee526d4836030233d6c983`. La head aggiornata #122 è `cf3f2bc794d471d50e09bd566fe666662abca14b`; compare base → head 44 ahead / 0 behind. CI sulla head esatta:
+- push [#47785672926](https://github.com/FrancescoCognome/termoose/actions/runs/47785672926): success;
+- pull_request [#47785682648](https://github.com/FrancescoCognome/termoose/actions/runs/47785682648): success.
+- Repository validator: 227 file tracciati, 71 Python, 8 shell; router regression superata; TAB worker **222/222 test superati**.
+
+L'integrazione conserva polling bounded foreground read-only (#91), recovery claim read-only (#106), profilo temporaneo e harness sintetico (#111/#114), gate d'invocazione (#115), diagnostica bounded e correzioni endpoint/CA-TLS (#117 e contenuti consolidati in #122). Il workaround keyring della #118 resta escluso perché inefficace sul dispositivo.
+
+`GOOSE_INVOCATION_GATE_PASSED = False` e `GOOSE_EXECUTION_GATE_PASSED = False` restano distinti e chiusi. I flag CLI e la LocalPolicy non possono aprirli. Nessuna invocazione Goose, metadata preflight, synthetic smoke, task remoto, deployment o modifica runtime Termux/Android è stata eseguita nel riallineamento. La CI verde non equivale a review o autorizzazione.
