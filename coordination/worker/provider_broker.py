@@ -289,7 +289,7 @@ class ProviderSessionBroker:
         if self._closed:
             return
         self._closed = True
-        if self._started:
+        if self._started and self._thread is not None and self._thread.is_alive():
             self._server.shutdown()
         self._server.server_close()
         if self._thread is not None:
