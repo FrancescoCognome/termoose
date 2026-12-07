@@ -7,6 +7,7 @@ from .lifecycle import ClaimReceipt, OrchestrationError, PreparedTaskReceipt, cl
 from .workspace import WorkspaceDiff, WorkspaceError, WorkspaceReceipt, create_workspace, inspect_workspace_changes
 from .static_checks import SecretFinding, StaticCheckError, StaticCheckReceipt, run_static_checks
 from .publication import PublicationGateError, PublicationPlan, build_publication_plan
+from .polling import PollingError, poll_tasks_once
 
 __all__ = [
     "MAX_TASK_BYTES", "StateStore", "WorkerLock", "TaskValidationError",
@@ -17,4 +18,5 @@ __all__ = [
     "WorkspaceDiff", "WorkspaceError", "WorkspaceReceipt", "create_workspace", "inspect_workspace_changes",
     "SecretFinding", "StaticCheckError", "StaticCheckReceipt", "run_static_checks",
     "PublicationGateError", "PublicationPlan", "build_publication_plan",
+    "PollingError", "poll_tasks_once",
 ]

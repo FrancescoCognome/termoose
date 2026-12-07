@@ -31,6 +31,8 @@ def run_task_once(
     policy: LocalPolicy,
     task_id: str,
     task_ref: str = "main",
+    expected_task_sha256: str | None = None,
+    expected_task_commit: str | None = None,
 ) -> dict[str, Any]:
     """Run intake, local-policy planning, claim, checks and publication preflight.
 
@@ -38,6 +40,11 @@ def run_task_once(
     intake are passed into preparation, then checked again before the candidate
     publication plan is built. No task-controlled command is executed.
     """
+    if expected_task_sha256 is not None and not re.fullmatch(r"[0-9a-f]{64}", expected_task_sha256):
+        raise PipelineError("expected poll task digest must be a full lowercase SHA-256")
+    if expected_task_commit is not None and not re.fullmatch(r"[0-9a-f]{40,64}", expected_task_commit):
+        raise PipelineError("expected poll task commit must be a full Git commit SHA")
+
     planned = plan_pending_tasks(
         transport,
         policy=policy,
@@ -48,6 +55,10 @@ def run_task_once(
     if len(planned) != 1:
         raise PipelineError("requested task was not returned exactly once by intake")
     intake = planned[0]
+    if expected_task_sha256 is not None and intake.get("task_sha256") != expected_task_sha256:
+        raise PipelineError("task digest changed after one-shot poll; no claim was attempted")
+    if expected_task_commit is not None and intake.get("task_commit") != expected_task_commit:
+        raise PipelineError("task inbox commit changed after one-shot poll; no claim was attempted")
     if intake.get("status") == "blocked":
         return {
             "task_id": task_id,

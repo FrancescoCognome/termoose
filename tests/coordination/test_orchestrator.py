@@ -103,6 +103,25 @@ class LocalPolicyPlannerTests(unittest.TestCase):
         with self.assertRaises(PlanningError):
             validate_changed_paths(["docs/ordinary.md"], plan=plan, policy=policy(), task=value, task_sha256="a" * 64)
 
+    def test_empty_changed_paths_require_explicit_opt_in(self):
+        value = task()
+        plan = plan_task(value, task_sha256="a" * 64, policy=policy())
+        with self.assertRaises(PlanningError):
+            validate_changed_paths([], plan=plan, policy=policy(), task=value, task_sha256="a" * 64)
+        validate_changed_paths(
+            [], plan=plan, policy=policy(), task=value,
+            task_sha256="a" * 64, allow_empty=True,
+        )
+
+    def test_allow_empty_does_not_bypass_nonempty_path_scope(self):
+        value = task()
+        plan = plan_task(value, task_sha256="a" * 64, policy=policy())
+        with self.assertRaises(PlanningError):
+            validate_changed_paths(
+                ["docs/ordinary.md"], plan=plan, policy=policy(), task=value,
+                task_sha256="a" * 64, allow_empty=True,
+            )
+
     def test_path_must_satisfy_both_include_sets(self):
         value = task()
         plan = plan_task(value, task_sha256="a" * 64, policy=policy())
@@ -160,6 +179,12 @@ class LocalPolicyPlannerTests(unittest.TestCase):
 
     def test_task_validation_remains_separate(self):
         self.assertEqual(validate_task(task())["task_id"], "TAB-20261129-001")
+
+    def test_disjoint_task_include_is_blocked_during_planning(self):
+        value = task()
+        value["scope"]["include"] = ["src/**"]
+        with self.assertRaisesRegex(PlanningError, "no possible overlap"):
+            plan_task(value, task_sha256="a" * 64, policy=policy())
 
 
 if __name__ == "__main__":

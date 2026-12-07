@@ -6,7 +6,10 @@ import hashlib
 import fnmatch
 import os
 import re
+import selectors
+import signal
 import subprocess
+import time
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -63,6 +66,47 @@ class RemoteTask:
     path: str
 
 
+class GitOperationControl:
+    """Bound a one-shot Git-only operation by deadline and an external stop file."""
+
+    def __init__(
+        self,
+        *,
+        budget_seconds: int = 120,
+        max_tasks: int = 100,
+        stop_file: str | Path | None = None,
+    ):
+        if type(budget_seconds) is not int or not 1 <= budget_seconds <= 600:
+            raise GitAdapterError("budget_seconds must be an integer in 1..600")
+        if type(max_tasks) is not int or not 1 <= max_tasks <= 1000:
+            raise GitAdapterError("max_tasks must be an integer in 1..1000")
+        self.deadline = time.monotonic() + budget_seconds
+        self.max_tasks = max_tasks
+        self.stop_file = Path(stop_file).expanduser() if stop_file is not None else None
+        if self.stop_file is not None and not self.stop_file.is_absolute():
+            raise GitAdapterError("stop file must use an absolute path")
+
+    def check(self) -> float:
+        if self.stop_file is not None:
+            try:
+                self.stop_file.lstat()
+            except FileNotFoundError:
+                pass
+            except OSError as exc:
+                raise GitAdapterError("stop-file state is unavailable; operation stopped") from exc
+            else:
+                raise GitAdapterError("one-shot operation stopped by stop file")
+        remaining = self.deadline - time.monotonic()
+        if remaining <= 0:
+            raise GitAdapterError("one-shot operation budget exhausted")
+        return remaining
+
+    def timeout(self, configured: int | float) -> float:
+        if type(configured) not in {int, float} or configured <= 0:
+            raise GitAdapterError("Git command timeout must be positive")
+        return min(float(configured), self.check())
+
+
 class GitTransport:
     """Small Git CLI adapter for a pre-provisioned, dedicated checkout.
 
@@ -70,10 +114,23 @@ class GitTransport:
     credential helper. Credentials must never be embedded in remote URLs.
     """
 
-    def __init__(self, repo: str | Path, remote: str = "origin", timeout: int = 30):
+    def __init__(
+        self,
+        repo: str | Path,
+        remote: str = "origin",
+        timeout: int = 30,
+        control: GitOperationControl | None = None,
+    ):
         self.repo = Path(repo).expanduser().resolve()
         self.remote = remote
         self.timeout = timeout
+        if control is not None and not isinstance(control, GitOperationControl):
+            raise GitAdapterError("invalid Git operation control")
+        self.control = control
+        if control is not None and control.stop_file is not None:
+            stop_path = control.stop_file.resolve(strict=False)
+            if stop_path == self.repo or self.repo in stop_path.parents:
+                raise GitAdapterError("stop file must be outside the repository checkout")
         if not self.repo.is_dir():
             raise GitAdapterError("repository directory does not exist")
         if not re.fullmatch(r"[A-Za-z0-9._-]{1,40}", remote):
@@ -105,19 +162,104 @@ class GitTransport:
 
     def _git_bytes(self, *args: str) -> bytes:
         env = _controlled_env()
+        timeout = self.control.timeout(self.timeout) if self.control is not None else self.timeout
         try:
             result = subprocess.run(
                 ["git", "-c", "core.hooksPath=/dev/null", "-c", "protocol.ext.allow=never", "-C", str(self.repo), *args], stdin=subprocess.DEVNULL,
-                capture_output=True, timeout=self.timeout, env=env, check=False,
+                capture_output=True, timeout=timeout, env=env, check=False,
             )
         except (OSError, subprocess.TimeoutExpired) as exc:
             raise GitAdapterError("git object read unavailable or timed out") from exc
+        if self.control is not None:
+            self.control.check()
         if result.returncode:
             raise GitAdapterError("git object read failed")
         return result.stdout
 
+    def _git_bytes_bounded(self, *args: str, max_output_bytes: int) -> bytes:
+        """Read bounded Git stdout and terminate the whole process session on failure."""
+        if type(max_output_bytes) is not int or max_output_bytes < 1:
+            raise GitAdapterError("Git output limit must be a positive integer")
+        env = _controlled_env()
+        timeout = self.control.timeout(self.timeout) if self.control is not None else self.timeout
+        try:
+            process = subprocess.Popen(
+                ["git", "-c", "core.hooksPath=/dev/null", "-c", "protocol.ext.allow=never",
+                 "-C", str(self.repo), *args],
+                stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                env=env, close_fds=True, shell=False, start_new_session=True,
+            )
+        except OSError as exc:
+            raise GitAdapterError("bounded Git listing could not be started") from exc
+
+        output = bytearray()
+        selector = selectors.DefaultSelector()
+        completed = False
+        try:
+            assert process.stdout is not None
+            selector.register(process.stdout, selectors.EVENT_READ)
+            deadline = time.monotonic() + timeout
+            while selector.get_map():
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    raise GitAdapterError("bounded Git listing timed out")
+                for key, _ in selector.select(min(0.2, remaining)):
+                    chunk = os.read(
+                        key.fileobj.fileno(),
+                        min(65536, max_output_bytes + 1 - len(output)),
+                    )
+                    if not chunk:
+                        selector.unregister(key.fileobj)
+                        continue
+                    output.extend(chunk)
+                    if len(output) > max_output_bytes:
+                        raise GitAdapterError("inbox tree listing exceeds the local output limit")
+                if self.control is not None:
+                    self.control.check()
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise GitAdapterError("bounded Git listing timed out")
+            return_code = process.wait(timeout=remaining)
+            completed = True
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            raise GitAdapterError("bounded Git listing unavailable or timed out") from exc
+        finally:
+            selector.close()
+            # A Git wrapper/helper may exit while a descendant still holds
+            # stdout open. Incomplete reads always terminate the whole session.
+            if not completed:
+                try:
+                    os.killpg(process.pid, signal.SIGKILL)
+                except (ProcessLookupError, PermissionError, OSError):
+                    try:
+                        process.kill()
+                    except OSError:
+                        pass
+                try:
+                    process.wait(timeout=2)
+                except subprocess.TimeoutExpired:
+                    try:
+                        os.killpg(process.pid, signal.SIGKILL)
+                    except (ProcessLookupError, PermissionError, OSError):
+                        try:
+                            process.kill()
+                        except OSError:
+                            pass
+                    try:
+                        process.wait(timeout=2)
+                    except subprocess.TimeoutExpired as exc:
+                        raise GitAdapterError("bounded Git process group could not be reaped") from exc
+            if process.stdout is not None:
+                process.stdout.close()
+        if return_code != 0:
+            raise GitAdapterError("bounded Git listing failed")
+        if self.control is not None:
+            self.control.check()
+        return bytes(output)
+
     def _git(self, *args: str, check: bool = True) -> subprocess.CompletedProcess[str]:
         env = _controlled_env()
+        timeout = self.control.timeout(self.timeout) if self.control is not None else self.timeout
         try:
             result = subprocess.run(
                 ["git", "-c", "core.hooksPath=/dev/null", "-c", "protocol.ext.allow=never", "-C", str(self.repo), *args],
@@ -126,12 +268,14 @@ class GitTransport:
                 text=True,
                 encoding="utf-8",
                 errors="replace",
-                timeout=self.timeout,
+                timeout=timeout,
                 env=env,
                 check=False,
             )
         except (OSError, subprocess.TimeoutExpired) as exc:
             raise GitAdapterError(f"git operation unavailable or timed out: {args[0]}") from exc
+        if self.control is not None:
+            self.control.check()
         if check and result.returncode:
             # Git output can contain remote diagnostics; do not copy it into reports.
             raise GitAdapterError(f"git operation failed: {args[0]} (exit {result.returncode})")
@@ -170,11 +314,28 @@ class GitTransport:
         task_ref = self._validate_ref(task_ref)
         self._git("fetch", "--no-tags", "--no-recurse-submodules", self.remote, task_ref)
         commit = self._git("rev-parse", "FETCH_HEAD").stdout.strip()
-        names = self._git("ls-tree", "-r", "--name-only", "FETCH_HEAD", "coordination/inbox").stdout.splitlines()
+        max_entries = self.control.max_tasks if self.control is not None else 1000
+        listing_limit = min(4 * 1024 * 1024, max(65536, max_entries * 4096))
+        listing = self._git_bytes_bounded(
+            "ls-tree", "-r", "-z", "--name-only", "FETCH_HEAD", "coordination/inbox",
+            max_output_bytes=listing_limit,
+        )
+        if listing and not listing.endswith(b"\0"):
+            raise GitAdapterError("inbox tree listing is incomplete")
+        raw_names = listing.split(b"\0") if listing else []
+        if raw_names and raw_names[-1] == b"":
+            raw_names.pop()
+        if len(raw_names) > max_entries:
+            raise GitAdapterError("inbox exceeds the local one-shot entry limit")
+        task_paths = [
+            path.decode("ascii")
+            for path in raw_names
+            if re.fullmatch(rb"coordination/inbox/TAB-[0-9]{8}-[0-9]{3}\.json", path)
+        ]
         tasks: list[RemoteTask] = []
-        for path in names:
-            if not re.fullmatch(r"coordination/inbox/TAB-[0-9]{8}-[0-9]{3}\.json", path):
-                continue
+        for path in task_paths:
+            if self.control is not None:
+                self.control.check()
             size_text = self._git("cat-file", "-s", f"FETCH_HEAD:{path}").stdout.strip()
             if not size_text.isdigit() or int(size_text) > 65536:
                 raise GitAdapterError(f"task exceeds 64 KiB local policy limit: {Path(path).name}")
@@ -197,6 +358,25 @@ class GitTransport:
                 return self._fetch_tasks_unlocked(task_ref)
         except (RuntimeError, OSError) as exc:
             raise GitAdapterError("another TAB Git operation is in progress; fetch was not attempted") from exc
+
+    def inspect_claim_ref(self, task_id: str) -> str | None:
+        """Read a claim ref without mutating refs or FETCH_HEAD."""
+        if not isinstance(task_id, str) or not TASK_RE.fullmatch(task_id):
+            raise GitAdapterError("invalid task ID")
+        ref = f"refs/heads/tab/claims/{task_id}"
+        result = self._git("ls-remote", "--heads", self.remote, ref, check=False)
+        if result.returncode:
+            raise GitAdapterError("remote claim inspection failed")
+        lines = [line for line in result.stdout.splitlines() if line]
+        if not lines:
+            return None
+        if len(lines) != 1:
+            raise GitAdapterError("remote claim inspection returned an ambiguous result")
+        fields = lines[0].split("\t")
+        if (len(fields) != 2 or fields[1] != ref
+                or not re.fullmatch(r"[0-9a-f]{40,64}", fields[0])):
+            raise GitAdapterError("remote claim inspection returned an invalid ref")
+        return fields[0]
 
     def claim(
         self, task_id: str, task_ref: str = "main", state_dir: str | Path | None = None,

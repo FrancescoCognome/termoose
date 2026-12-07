@@ -50,3 +50,25 @@ I test devono essere considerati superati solo quando la CI termina sulla head e
 ## Confini
 
 Nessuna invocazione Goose, nessun task code execution, nessun polling/scheduler, nessuna credenziale o dato personale, nessuna modifica Termux/Android. Il gate `TAB_GOOSE_SECURITY_GATE.md` resta bloccante per qualsiasi adapter Goose.
+
+
+## Addendum V1-Y / V1-AB — 1 dicembre 2026
+
+Il publisher V1-Y è una seconda invocazione esplicita (\`orchestrator_cli publish TASK_ID\`), distinta dal preflight \`run\`: richiede \`allow_publication: true\` nella LocalPolicy locale esterna al checkout (default false), rifà i controlli e pubblica soltanto un commit snapshot su branch nuovo seguito da una draft PR verificata. Non esegue codice del task e non invoca Goose.
+
+V1-AB aggiunge a \`tests/coordination/test_publisher.py\` un test end-to-end sintetico che collega \`run_task_once\` e \`publish_prepared_task\` su un bare remote locale con provider PR fittizio. Il test modifica la workspace soltanto tramite fixture Python, verifica report e preflight, poi controlla branch, singolo commit parentato alla base, draft PR simulata e invarianza di \`main\`. Il test non esegue task code, Goose, rete reale o credenziali. La CI sulla nuova head deve essere verificata prima di dichiarare superata questa tranche.
+
+
+
+## V1-AC — scansione inbox one-shot (2 dicembre 2026)
+
+La tranche V1-AC aggiunge `orchestrator_cli poll-once`, senza scheduler né processo persistente.
+
+- La modalità predefinita esegue un solo fetch e una classificazione LocalPolicy, senza claim o scritture locali.
+- La preparazione è opt-in tramite `--prepare-task-id TASK_ID`: il comando non sceglie automaticamente tra task eleggibili. Il digest del task e il commit inbox osservati nella scansione iniziale sono confrontati con il secondo intake prima del claim; qualsiasi differenza blocca.
+- La preparazione usa il lifecycle già verificato di V1-Z e termina dopo controlli statici/report/preflight. Nessun task code, shell, test del repository, Goose o publisher viene eseguito.
+- Budget massimo 120 s, timeout Git per comando 15 s e massimo 100 task per scansione; tutti i subprocess Git sono limitati dal budget residuo.
+- Un file stop assoluto esterno al checkout può interrompere l'operazione tra comandi Git. Gli esiti incerti restano da recuperare manualmente.
+- Nessun retry, takeover, polling continuo, scheduler, servizio o deployment.
+
+La CI della PR stacked verifica i test sintetici. Nessun test locale o Termux è dichiarato in questa tranche.

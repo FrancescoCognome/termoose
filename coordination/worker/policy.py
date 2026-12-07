@@ -28,6 +28,23 @@ def _validate_patterns(name: str, patterns: tuple[str, ...], *, required: bool) 
             raise ValueError(f"{name} contains an unsafe repository-relative pattern")
 
 
+def _literal_pattern_prefix(pattern: str) -> tuple[str, ...]:
+    """Return fixed path segments before the first glob metacharacter."""
+    prefix = []
+    for segment in pattern.split("/"):
+        if any(marker in segment for marker in "*?["):
+            break
+        prefix.append(segment)
+    return tuple(prefix)
+
+
+def patterns_may_overlap(left: str, right: str) -> bool:
+    """Conservatively reject only patterns whose fixed prefixes cannot intersect."""
+    left_prefix = _literal_pattern_prefix(left)
+    right_prefix = _literal_pattern_prefix(right)
+    return all(a == b for a, b in zip(left_prefix, right_prefix))
+
+
 @dataclass(frozen=True, slots=True)
 class LocalPolicy:
     """Immutable capabilities and resource ceilings supplied outside the task."""
@@ -42,6 +59,9 @@ class LocalPolicy:
     max_output_bytes: int = 1_048_576
     allowed_base_refs: tuple[str, ...] = ("main",)
     allow_publication: bool = False
+    allow_goose_execution: bool = False
+    expected_android_user_id: int | None = None
+    max_goose_turns: int = 8
 
     def __post_init__(self) -> None:
         if not isinstance(self.policy_id, str) or not _POLICY_ID_RE.fullmatch(self.policy_id):
@@ -78,6 +98,17 @@ class LocalPolicy:
             raise ValueError("allowed_base_refs contains duplicates")
         if type(self.allow_publication) is not bool:
             raise ValueError("allow_publication must be a boolean")
+        if type(self.allow_goose_execution) is not bool:
+            raise ValueError("allow_goose_execution must be a boolean")
+        if self.expected_android_user_id is not None and (
+            type(self.expected_android_user_id) is not int
+            or self.expected_android_user_id != 0
+        ):
+            raise ValueError("expected_android_user_id must be 0 (primary Android user) or null")
+        if self.allow_goose_execution and self.expected_android_user_id != 0:
+            raise ValueError("Goose execution requires expected_android_user_id=0 in local policy")
+        if type(self.max_goose_turns) is not int or not 1 <= self.max_goose_turns <= 50:
+            raise ValueError("max_goose_turns must be an integer in 1..50")
 
 
 def path_is_allowed(path: str, *, policy: LocalPolicy, task_include: tuple[str, ...],
