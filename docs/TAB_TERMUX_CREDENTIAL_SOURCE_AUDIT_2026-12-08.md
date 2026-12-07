@@ -174,3 +174,20 @@ Il risultato esclude, per la forma analizzata, una normale espansione parametric
 La fonte corrente di `KAI_ROUTER_KEY` è quindi un'assegnazione statica nel file `auth.env` risolto dai launcher. La sua semantica e l'autorità che l'ha generata restano sconosciute. Non riutilizzare automaticamente questo valore come credenziale upstream. Prima di procedere, il codice repo-side deve ottenere la credenziale upstream da una sorgente/provider fidato già autorizzato, senza leggere il valore di `auth.env` per dedurne la semantica e senza passarlo a Goose.
 
 **Stato:** smoke sintetico non invocato; autorizzazione one-shot non consumata.
+
+
+## Semantica verificata di KAI_ROUTER_KEY nel codice mantenuto — 8 dicembre 2026
+
+L'ispezione del codice repository-side risolve la distinzione tra chiave router locale e credenziale API cloud:
+
+- `apps/router/serve.py` definisce `AUTH_TOKEN_ENV = "KAI_ROUTER_KEY"` e `CLOUD_API_KEY_ENV = "GROQ_API_KEY"` come variabili distinte.
+- `_required_auth_token(environ)` legge `KAI_ROUTER_KEY` come token di autenticazione del server HTTP locale e ne valida formato/lunghezza.
+- `build_application_from_environment()` richiede sempre `KAI_ROUTER_KEY`; richiede `GROQ_API_KEY` soltanto quando `KAI_CLOUD=1`.
+- `coordination/worker/provider_smoke.py` crea la RouterApplication temporanea con `cloud_enabled=False`, inietta il provider di autenticazione locale e usa il backend chat locale.
+- `coordination/worker/goose_executor.py` costruisce un ambiente Goose isolato da zero; l'ambiente del processo Goose include il token effimero del broker, non eredita `KAI_ROUTER_KEY`.
+
+**Conclusione:** `KAI_ROUTER_KEY` è la chiave locale di autenticazione del Kai Router, non la credenziale upstream Groq. `GROQ_API_KEY` è separata e non è necessaria per il provider-backed smoke con cloud disabilitato. Il valore di `auth.env` non è stato letto o divulgato; la conclusione deriva dai nomi e dai flussi del codice mantenuto, non dal valore segreto. La classificazione RHS letterale è coerente con questa funzione, ma non è stata usata per dedurne il contenuto.
+
+**Conseguenza operativa:** il callback già implementato in PR #130 è il provider corretto per questa prova: legge `KAI_ROUTER_KEY` dall'ambiente fidato del processo launcher, poi il broker la usa esclusivamente per autenticarsi verso la RouterApplication temporanea loopback. Goose riceve solo il token di sessione del broker. Per il dispositivo resta da assicurare che il processo Python venga avviato con l'ambiente preparato dal file `auth.env` tramite il meccanismo shell già usato dai launcher, senza avviare i launcher che producono side effect non necessari.
+
+Lo smoke resta non invocato fino al completamento del controllo CI e al comando one-shot esplicito.
