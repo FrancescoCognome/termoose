@@ -118,6 +118,8 @@ class WorkspaceCapability:
         self._open_root()
 
     def _validate_configuration(self) -> None:
+        if not hasattr(os, "O_NOFOLLOW") or not hasattr(os, "O_DIRECTORY"):
+            raise WorkspaceMCPError("platform lacks required no-follow directory-open flags")
         if not self.root_input.is_absolute():
             raise WorkspaceMCPError("workspace root must be an absolute path")
         if not self.local_include or not self.task_include:
@@ -151,11 +153,18 @@ class WorkspaceCapability:
             raise WorkspaceMCPError("workspace root must be a private directory owned by this user")
 
     def _open_root(self) -> None:
-        flags = os.O_RDONLY | getattr(os, "O_DIRECTORY", 0) | getattr(os, "O_NOFOLLOW", 0)
+        flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+        descriptor: int | None = None
         try:
-            descriptor = os.open(self.root_input, flags)
+            descriptor = os.open(self.root_input.anchor, flags)
+            for part in self.root_input.parts[1:]:
+                next_fd = os.open(part, flags, dir_fd=descriptor)
+                os.close(descriptor)
+                descriptor = next_fd
             info = os.fstat(descriptor)
         except OSError as exc:
+            if descriptor is not None:
+                os.close(descriptor)
             raise WorkspaceMCPError("workspace root could not be opened safely") from exc
         if (not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid()
                 or info.st_mode & 0o077):
@@ -600,7 +609,16 @@ def _load_config(path: str | Path) -> WorkspaceCapability:
                 or info.st_uid != os.getuid() or info.st_nlink != 1
                 or info.st_mode & 0o077 or info.st_size > MAX_CONFIG_BYTES):
             raise WorkspaceMCPError("configuration must be a private, bounded regular file")
-        descriptor = os.open(config_path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
+        directory_flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+        parent_fd = os.open(config_path.anchor, directory_flags)
+        try:
+            for part in config_path.parts[1:-1]:
+                next_fd = os.open(part, directory_flags, dir_fd=parent_fd)
+                os.close(parent_fd)
+                parent_fd = next_fd
+            descriptor = os.open(config_path.name, os.O_RDONLY | os.O_NOFOLLOW, dir_fd=parent_fd)
+        finally:
+            os.close(parent_fd)
         with os.fdopen(descriptor, "rb") as stream:
             before = os.fstat(stream.fileno())
             if (before.st_dev != info.st_dev or before.st_ino != info.st_ino
