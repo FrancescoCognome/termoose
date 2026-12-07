@@ -103,17 +103,23 @@ class ProviderSessionBrokerTests(unittest.TestCase):
         with broker:
             connection = http.client.HTTPConnection("127.0.0.1", broker.port, timeout=5)
             connection.request("GET", "/v1/models")
-            self.assertEqual(connection.getresponse().status, 401)
+            unauthorized = connection.getresponse()
+            self.assertEqual(unauthorized.status, 401)
+            unauthorized.read()
             connection.request(
                 "GET", "/v1/models",
                 headers={"Authorization": "Bearer invalid"},
             )
-            self.assertEqual(connection.getresponse().status, 401)
+            invalid = connection.getresponse()
+            self.assertEqual(invalid.status, 401)
+            invalid.read()
             connection.request(
                 "GET", "/admin",
                 headers={"Authorization": f"Bearer {broker.session_token}"},
             )
-            self.assertEqual(connection.getresponse().status, 404)
+            missing = connection.getresponse()
+            self.assertEqual(missing.status, 404)
+            missing.read()
             connection.close()
         self.assertIsNone(getattr(self.upstream, "received_auth", None))
 
@@ -130,12 +136,16 @@ class ProviderSessionBrokerTests(unittest.TestCase):
                 {"model": self.model, "messages": [], "stream": True},
             ):
                 connection.request("POST", "/v1/chat/completions", body=json.dumps(body), headers=headers)
-                self.assertEqual(connection.getresponse().status, 400)
+                response = connection.getresponse()
+                self.assertEqual(response.status, 400)
+                response.read()
             connection.putrequest("POST", "/v1/chat/completions")
             connection.putheader("Authorization", f"Bearer {broker.session_token}")
             connection.putheader("Content-Length", str(MAX_REQUEST_BYTES + 1))
             connection.endheaders()
-            self.assertEqual(connection.getresponse().status, 413)
+            too_large = connection.getresponse()
+            self.assertEqual(too_large.status, 413)
+            too_large.read()
             connection.close()
         self.assertIsNone(getattr(self.upstream, "received_auth", None))
 
