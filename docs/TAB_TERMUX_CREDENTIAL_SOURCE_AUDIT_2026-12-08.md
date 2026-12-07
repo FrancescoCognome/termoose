@@ -1,0 +1,53 @@
+# TAB — audit sorgente credenziale Kai Router su Termux
+
+**Data:** 8 dicembre 2026  
+**Ambito:** preflight non mutante sul Termux principale, relativo alla preparazione dello smoke provider-backed della PR #130.  
+**Provenienza:** output dei comandi eseguiti dall'utente e riportati in chat; non è una sessione runtime osservata direttamente dal repository.
+
+## Esito sintetico
+
+**[DICHIARATO - DATA]** Il comando `kai` è un alias Zsh che punta a `~/kai-ecosystem/scripts/kai.sh`. Durante il controllo è stato osservato un processo Python il cui argomento script era `router.py`, coerente con il Kai Router storico. La sorgente della credenziale upstream necessaria allo smoke PR #130 non è stata ancora verificata.
+
+Lo smoke provider-backed **non è stato invocato**. Il preflight iniziale ha rilevato `KAI_ROUTER_KEY` assente nella shell che eseguiva il controllo. Un precedente tentativo di leggere l'ambiente di un PID router è stato negato da Android; quel PID era poi scomparso. Non è stato verificato l'ambiente del successivo PID 9656.
+
+## Evidenze riportate
+
+| Controllo | Risultato osservato | Interpretazione limitata |
+|---|---|---|
+| `whence -w kai` | `kai: alias` | `kai` è un alias Zsh, non un eseguibile individuato da `whence -p`. |
+| Espansione del primo comando dell'alias | `/data/data/com.termux/files/home/kai-ecosystem/scripts/kai.sh` | Target dell'alias identificato. |
+| `kai.sh` | Eseguibile, 11 righe; ultima modifica riportata 19 novembre 2026 | Il controllo statico limitato non ha trovato i pattern cercati per `KAI_ROUTER_KEY`, caricamento env/config, background o `router.py`. Questo non dimostra che lo script non richiami indirettamente altri componenti. |
+| Processo PID 20423 | Non presente al controllo successivo | Il PID router precedentemente osservato era terminato; non va riutilizzato come evidenza di processo attivo. |
+| Processo PID 9656 | `python3`, PPID 1, cwd HOME, eseguibile Python 3.14; due argomenti, uno identificato come `router.py`; UID 11243 | Evidenza compatibile con il router storico avviato in background. È uno snapshot temporale, non una garanzia che il processo sia tuttora attivo. |
+| Static scan di `router.py` | Riferimento a `KAI_ROUTER_KEY` alla riga 367; riferimenti ai pattern di ambiente/configurazione alle righe 23, 68, 72, 75, 86, 94 e 367 | La scansione ha stampato solo numeri di riga e categorie, non il codice né valori. Non determina da sola quale file o provider alimenti la variabile. |
+| Shell corrente | `KAI_ROUTER_KEY` assente | Il comando smoke lanciato direttamente da quella shell non riceverebbe la variabile da quell'ambiente. |
+| Ambiente processo router | Un precedente tentativo su PID 20423 è risultato non leggibile per permessi Android | Non equivale a credenziale assente. Non è stata letta la variabile del successivo PID 9656. |
+| Backend locale | L'utente ha successivamente riportato HTTP 200 su 8087 e 8097 e una richiesta LFM2.5 completata via proxy 8087 | Il backend chat è risultato raggiungibile in quel controllo successivo. Questo non prova la disponibilità della credenziale per il processo smoke. |
+
+## Verifica del codice PR #130
+
+Nel branch `feat/tab-provider-backed-smoke-20261207`, `coordination/worker/provider_smoke.py` costruisce il callback trusted in `main()` usando `environ = os.environ`; il callback chiama `_required_auth_token(environ)`. Quindi la credenziale viene cercata nell'ambiente **del processo che avvia il comando smoke**.
+
+Il comando crea una RouterApplication temporanea e non si collega al processo storico `~/kai-ecosystem/scripts/router.py` già in esecuzione. La presenza della credenziale nell'ambiente del router storico non la trasferisce automaticamente alla shell o al processo smoke. La documentazione e la descrizione della PR devono riflettere questo limite.
+
+Il profilo Goose dello smoke #130 disabilita le estensioni e non espone strumenti. Non avvia il server MCP workspace: MCP è parte dell'integrazione task #129, ma non di questa prova provider-only.
+
+## Cosa non è stato fatto
+
+- Nessun valore di credenziale è stato letto, stampato, copiato o richiesto all'utente.
+- Nessun file segreto o configurazione personale è stato aperto o modificato.
+- Nessun processo router o backend è stato avviato, arrestato o riavviato per questi controlli.
+- Nessuna invocazione Goose è avvenuta; l'autorizzazione one-shot provider-backed resta inutilizzata.
+- Nessun task TAB, inbox Git, claim, workspace, pubblicazione, merge o deployment è stato eseguito.
+- Nessuna modifica runtime Termux/Android è stata effettuata.
+
+## Passi successivi
+
+1. Identificare in modo non divulgativo come `router.py` ottiene la credenziale, distinguendo la fonte effettiva da semplici nomi di variabili o percorsi storici.
+2. Progettare un launcher fidato che possa recuperare la credenziale dalla fonte esistente e passarla direttamente in memoria al broker, senza inserirla in argv, file o ambiente Goose. Non chiedere all'utente di esportarla o incollarla.
+3. Aggiornare e testare il codice repository-side prima di qualsiasi invocazione.
+4. Ripetere soltanto controlli non mutanti finché il meccanismo non è verificato. Lo smoke resta un solo tentativo: se Goose viene invocato e il test fallisce, nessun retry senza nuova autorizzazione.
+
+## Rischi e limiti residui
+
+L'esecuzione resta nello stesso UID Termux. Il token di sessione del broker non costituisce una sandbox OS; le stringhe Python non garantiscono zeroizzazione sicura della memoria. L'accettazione del rischio same-UID non autorizza task reali né ulteriori invocazioni Goose.
