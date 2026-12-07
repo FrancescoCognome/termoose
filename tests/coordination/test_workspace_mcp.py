@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from coordination.worker.workspace_mcp import (
     WorkspaceCapability, WorkspaceMCPError, WorkspaceMCPServer, _load_config,
@@ -90,6 +91,16 @@ class WorkspaceCapabilityTests(unittest.TestCase):
                 small.write_file("src/extra.py", "x")
         finally:
             small.close()
+
+    def test_temporary_name_collision_does_not_delete_existing_workspace_file(self) -> None:
+        collision = ".tab-mcp-tmp-" + (b"x" * 8).hex()
+        target = self.root / "src" / collision
+        target.write_text("preserve me", encoding="utf-8")
+        os.chmod(target, 0o600)
+        with patch("coordination.worker.workspace_mcp.os.urandom", return_value=b"x" * 8):
+            with self.assertRaises(WorkspaceMCPError):
+                self.capability.write_file("src/new.py", "new")
+        self.assertEqual(target.read_text(encoding="utf-8"), "preserve me")
 
     def test_create_directory_and_delete_file_stay_in_scope(self) -> None:
         broad = WorkspaceCapability(root=self.root, local_include=("src/**",), task_include=("src/**",))
