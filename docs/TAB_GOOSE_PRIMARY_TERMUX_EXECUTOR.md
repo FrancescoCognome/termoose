@@ -109,3 +109,12 @@ Esito restituito: `passed`, exit code 0, versione Goose `1.60.2`, 595 ms, una ri
 Questa evidenza aggiorna le precedenti note storiche che descrivevano il test come non eseguito. Conferma soltanto il funzionamento della specifica invocazione sintetica e dello scambio loopback. Non dimostra sandbox o isolamento OS e non autorizza ulteriori invocazioni. `GOOSE_EXECUTION_GATE_PASSED = False` resta invariato; task reali, polling esecutivo, recovery mutativo, cleanup, takeover, pubblicazione e deployment restano non autorizzati.
 
 Output completo: [TAB_GOOSE_SYNTHETIC_SMOKE_EVIDENCE_2026-12-07.md](TAB_GOOSE_SYNTHETIC_SMOKE_EVIDENCE_2026-12-07.md).
+
+
+## Integrazione trusted del provider e MCP workspace — PR #129 (7 dicembre 2026)
+
+La PR #129 aggiunge un launcher in-process al RouterApplication. Il launcher verifica prima il gate statico e l'autorizzazione one-shot, quindi legge la credenziale tramite lo stesso provider già usato dal router per autenticare le richieste HTTP. Passa il valore in memoria a execute_task_once; TAB non legge file segreti né variabili d'ambiente per recuperarlo. Il provider upstream è il router stesso su 127.0.0.1, modello fisso kai-router.
+
+L'executor avvia un broker temporaneo che conserva la credenziale upstream e fornisce a Goose soltanto TAB_PROVIDER_SESSION_TOKEN. Nel profilo temporaneo viene scritto un JSON provider senza segreti e viene abilitata soltanto l'estensione MCP STDIO tab_workspace, con i cinque strumenti filesystem e available_tools esplicito. La configurazione MCP è derivata da LocalPolicy e dallo scope task; Developer e le altre estensioni di piattaforma restano disabilitate.
+
+Questa è un'integrazione di codice e test, non una prova live: GOOSE_EXECUTION_GATE_PASSED resta False; il launcher non è invocabile finché il gate e l'autorizzazione one-shot non sono separatamente superati. Non sono stati avviati router/Goose né modificati Termux o Android. Il processo resta same-UID, non è una sandbox OS. Il token sessione è accessibile ai processi locali same-UID; il rilascio dei riferimenti Python non garantisce zeroizzazione sicura della memoria.

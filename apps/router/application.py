@@ -24,6 +24,8 @@ from .providers import (
     OpenAIChatClient,
 )
 
+ROUTER_TAB_PROVIDER_MODEL = "kai-router"
+
 
 @dataclass(frozen=True)
 class RouterRuntimeConfig:
@@ -72,6 +74,9 @@ class RouterApplication:
     dispatcher: RouterDispatcher
     backends: LocalBackendManager
     supervisor: ProcessSupervisor | None
+    _trusted_router_credential_provider: Callable[[], str | None] | None = field(
+        default=None, repr=False
+    )
     _state_lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
     _serving: bool = field(default=False, init=False, repr=False)
     _closed: bool = field(default=False, init=False, repr=False)
@@ -100,6 +105,66 @@ class RouterApplication:
         self.server.server_close()
         if self.supervisor is not None:
             self.supervisor.stop_all()
+
+    def execute_tab_task(
+        self,
+        transport: Any,
+        *,
+        policy: Any,
+        policy_path: str,
+        task_id: str,
+        goose_bin: str,
+        task_ref: str = "main",
+        supervisor_authorized: bool = False,
+        acknowledge_unconfined_risk: bool = False,
+    ) -> dict[str, Any]:
+        """Trusted in-process TAB launcher; never exposed through the router HTTP API."""
+        from coordination.worker.execution import execute_task_once
+        from coordination.worker.goose_executor import (
+            GooseExecutionError, require_goose_execution_gate,
+        )
+
+        require_goose_execution_gate(
+            supervisor_authorized=supervisor_authorized,
+            acknowledge_unconfined_risk=acknowledge_unconfined_risk,
+        )
+        from coordination.worker.policy import LocalPolicy
+        if (not isinstance(policy, LocalPolicy)
+                or policy.allow_goose_execution is not True
+                or policy.expected_android_user_id != 0):
+            raise GooseExecutionError(
+                "trusted TAB launch requires an enabled primary-user LocalPolicy"
+            )
+        with self._state_lock:
+            if self._closed or not self._serving:
+                raise RuntimeError("TAB launch requires an active router application")
+        provider = self._trusted_router_credential_provider
+        if provider is None:
+            raise GooseExecutionError("trusted Kai Router credential provider is unavailable")
+        try:
+            credential = provider()
+        except Exception as exc:
+            raise GooseExecutionError("trusted Kai Router credential lookup failed") from exc
+        if (not isinstance(credential, str) or len(credential) < 32
+                or not credential.isascii()
+                or any(character.isspace() for character in credential)):
+            raise GooseExecutionError("trusted Kai Router credential is invalid")
+        host, port = self.server.server_address[:2]
+        if host != "127.0.0.1":
+            raise GooseExecutionError("trusted TAB provider requires the router on IPv4 loopback")
+        return execute_task_once(
+            transport,
+            policy=policy,
+            policy_path=policy_path,
+            task_id=task_id,
+            goose_bin=goose_bin,
+            task_ref=task_ref,
+            supervisor_authorized=supervisor_authorized,
+            acknowledge_unconfined_risk=acknowledge_unconfined_risk,
+            provider_credential=credential,
+            provider_base_url=f"http://127.0.0.1:{port}",
+            provider_model=ROUTER_TAB_PROVIDER_MODEL,
+        )
 
 
 def build_application(
@@ -171,4 +236,7 @@ def build_application(
         max_response_bytes=config.max_response_bytes,
         auth_token_provider=router_auth_token_provider,
     )
-    return RouterApplication(server, dispatcher, backends, supervisor)
+    return RouterApplication(
+        server, dispatcher, backends, supervisor,
+        _trusted_router_credential_provider=router_auth_token_provider,
+    )

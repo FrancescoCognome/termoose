@@ -35,9 +35,17 @@ Il listener è loopback-only, ma il processo opera nello stesso UID Termux. Il t
 
 Il broker non risolve da solo la provenienza del token upstream. L'executor non deve leggere `KAI_ROUTER_KEY`, `auth.env`, `secrets.yaml` o configurazioni personali. Prima dell'integrazione serve un meccanismo fidato per passare il token in memoria al processo TAB, oppure un provider locale che non richieda credenziali condivise. Senza tale fonte il broker deve restare non avviabile.
 
+## Integrazione trusted del provider e MCP workspace — PR #129
+
+La PR stacked #129 integra il broker nell'executor e nel launcher in-process del `RouterApplication`: il launcher recupera la credenziale tramite il provider già mantenuto dal router e la passa come argomento Python al percorso TAB. TAB non legge `KAI_ROUTER_KEY`, `auth.env` o `secrets.yaml`; il token upstream non viene inserito in argv, environment, prompt, file di configurazione o receipt. Goose riceve soltanto `TAB_PROVIDER_SESSION_TOKEN` e un provider JSON temporaneo privo di segreti.
+
+Il profilo temporaneo registra anche il solo MCP workspace STDIO, con `available_tools` limitati ai cinque strumenti filesystem. Developer, Extension Manager e le altre estensioni di piattaforma restano disabilitate. Le allowlist vengono derivate da LocalPolicy e dallo scope del task.
+
+Il launcher è un'API in-process non esposta via HTTP e controlla il gate prima di leggere la credenziale. L'integrazione non apre `GOOSE_EXECUTION_GATE_PASSED`; non avvia Goose finché il gate e l'autorizzazione one-shot non sono separatamente superati.
+
 ## Stato
 
-Implementazione e test repository-side soltanto. Non è ancora integrato in `goose_executor.py`, non scrive il profilo temporaneo Goose, non viene avviato sul dispositivo e non apre il gate task. Il router upstream non viene avviato o modificato.
+Codice e test repository-side nella PR stacked #129. Non è stato avviato router o Goose sul dispositivo, non sono state eseguite richieste provider live e non è stata modificata la configurazione Termux.
 
 ## Test
 

@@ -64,6 +64,9 @@ def execute_task_once(
     publish: bool = False,
     supervisor_authorized: bool = False,
     acknowledge_unconfined_risk: bool = False,
+    provider_credential: str | None = None,
+    provider_base_url: str | None = None,
+    provider_model: str | None = None,
 ) -> dict[str, Any]:
     """Prepare, execute one Goose task, re-check the diff and optionally publish.
 
@@ -80,6 +83,10 @@ def execute_task_once(
         raise TaskExecutionError(str(exc)) from exc
     if policy.allow_goose_execution is not True:
         raise TaskExecutionError("Goose execution is disabled by the independent local policy")
+    if (not isinstance(provider_credential, str) or not provider_credential
+            or not isinstance(provider_base_url, str) or not provider_base_url
+            or not isinstance(provider_model, str) or not provider_model):
+        raise TaskExecutionError("trusted in-memory Kai Router provider credentials are required")
     if policy.expected_android_user_id != 0:
         raise TaskExecutionError("local policy must explicitly pin the primary Android user ID 0")
     if type(publish) is not bool:
@@ -171,6 +178,14 @@ def execute_task_once(
             max_runtime_seconds=policy.max_runtime_seconds,
             max_output_bytes=policy.max_output_bytes,
             max_turns=policy.max_goose_turns,
+            provider_credential=provider_credential,
+            provider_base_url=provider_base_url,
+            provider_model=provider_model,
+            workspace_local_include=policy.allowed_include,
+            workspace_task_include=tuple(task["scope"]["include"]),
+            workspace_denied_paths=tuple(dict.fromkeys(
+                (*policy.denied_paths, *task["scope"]["exclude"])
+            )),
         )
     except GooseExecutionError as exc:
         _record_execution_state(

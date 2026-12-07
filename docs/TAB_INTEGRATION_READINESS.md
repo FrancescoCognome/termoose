@@ -1767,3 +1767,12 @@ La head `6c8bab2b2d50ed5a4b2ed70187e28b40e1ffb0a1` ha completato la workflow pus
 La PR dedicata sopra #124 abilita `GOOSE_INVOCATION_GATE_PASSED = True` soltanto per i due probe metadata esatti e il synthetic smoke fisso su loopback, con flag one-shot obbligatori. `GOOSE_EXECUTION_GATE_PASSED = False` resta chiuso: l'esecuzione di task remoti continua a essere rifiutata prima dell'accesso Git e del subprocess.
 
 L'apertura limitata non è una sandbox né una chiusura complessiva del gate. Nessun metadata probe, synthetic smoke, task remoto o deployment è stato eseguito; una nuova autorizzazione one-shot sarà richiesta prima della futura prova sul dispositivo.
+
+
+## Stato live — integrazione trusted Kai Router + Workspace MCP (7 dicembre 2026)
+
+La linea #127 → #128 → #129 implementa il server MCP workspace, il broker effimero e l'integrazione con l'executor Goose e il RouterApplication. La head #129 `4db0a3e463e2e62b43f87202d7df06e352425718` ha CI push #1301 e pull_request #1302 success: repository validator, router 113/113, TAB 252/252.
+
+Il launcher è in-process, non esposto via HTTP, e verifica gate, autorizzazione one-shot e LocalPolicy prima di leggere la credenziale router. Il broker conserva la credenziale upstream; Goose riceve solo il token effimero. Il profilo temporaneo contiene provider JSON senza segreti e la sola estensione `tab_workspace` STDIO con cinque strumenti allowlisted. Nessun codice task remoto è eseguito dai test CI.
+
+`GOOSE_INVOCATION_GATE_PASSED = True` resta limitato ai metadata probes e al synthetic smoke fisso; `GOOSE_EXECUTION_GATE_PASSED = False` resta chiuso. Il percorso provider-backed non è stato provato live sul dispositivo e richiede una nuova autorizzazione one-shot sintetica. Nessun task reale, claim, publish, merge, deployment o modifica runtime Termux/Android è avvenuto. PR #123–#129 restano open/draft/non-merged; `main` invariato.
