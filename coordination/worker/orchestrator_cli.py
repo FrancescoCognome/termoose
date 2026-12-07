@@ -125,8 +125,6 @@ def main(argv: list[str] | None = None) -> int:
             )
         else:
             transport = GitTransport(args.repo, args.remote)
-        else:
-            transport = GitTransport(args.repo, args.remote)
         if args.command == "poll-once":
             result = poll_tasks_once(
                 transport,
