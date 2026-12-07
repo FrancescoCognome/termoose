@@ -319,13 +319,14 @@ class WorkspaceCapability:
                     # Do not expose or follow links and special files.
                     continue
                 entries.append({"name": name, "path": relative, "kind": kind, "size": size})
-                if len(entries) >= limit:
+                if len(entries) > limit:
                     break
         except OSError as exc:
             raise WorkspaceMCPError("directory listing failed") from exc
         finally:
             os.close(descriptor)
-        return {"path": normalized, "entries": entries, "truncated": len(entries) == limit}
+        truncated = len(entries) > limit
+        return {"path": normalized, "entries": entries[:limit], "truncated": truncated}
 
     def read_file(self, path: str, *, offset: int = 0, max_bytes: int = MAX_READ_BYTES) -> dict[str, Any]:
         parts = _validate_relative_path(path)
