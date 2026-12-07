@@ -45,3 +45,10 @@ Gli schemi usati erano sperimentali e non dimostrati equivalenti al catalogo del
 ## Regole per nuovi benchmark
 
 Registrare runtime/commit e versione modello, quantizzazione e chat template, prompt esatto, dataset/scoring, hardware/RAM/backend, cold e warm latency, token/chiamate, output grezzo, errori, limiti e decisione finale. Non confrontare condizioni diverse senza annotarle.
+
+### LFM2.5 tramite proxy locale 8087 — 8 dicembre 2026
+
+**[DICHIARATO - DATA]** L'utente ha riportato HTTP 200 sulle porte 8087 (proxy chat) e 8097 e una richiesta LFM2.5 completata tramite 8087: `finish_reason: stop`, 203 token usati su 1024, 44 secondi, velocità riportata 7,25 token/s. Risposta finale riportata: «Lo sposterò tramite Google Calendar.»
+
+Questo risultato conferma soltanto la raggiungibilità del percorso chat nel controllo eseguito dall'utente. Non verifica il classifier locale 8083, la provenienza di `KAI_ROUTER_KEY`, il launcher provider-backed della PR #130 o il collegamento Goose → broker. Non è stato eseguito alcuno smoke Goose.
+
