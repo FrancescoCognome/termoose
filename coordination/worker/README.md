@@ -120,3 +120,14 @@ Questi test usano mock; non avviano il binario Goose e non aprono alcun gate. La
 Il target operativo è il Termux principale, con rischio same-UID accettato consapevolmente ma senza dichiarare sandbox o isolamento OS. Non si perseguono VM, PRoot, Nix-on-Droid, FluxLinux, profili Android alternativi o runner remoti. D-024 resta sospesa per il blocco del bootstrap Termux nel profilo secondario.
 
 Questa decisione non apre `GOOSE_INVOCATION_GATE_PASSED` né `GOOSE_EXECUTION_GATE_PASSED`: entrambi restano False. L'autorizzazione del 3 dicembre era limitata al task sintetico `TAB-20261203-001`; il preflight si fermò prima dell'avvio Goose e il task rimase claimed senza receipt di esecuzione. Prima di ogni nuovo tentativo è necessaria l'ispezione read-only del claim e una nuova autorizzazione one-shot. Nessun task reale, polling esecutivo o pubblicazione è autorizzato da quella prova.
+
+
+## Evidenza live synthetic smoke su Termux — 7 dicembre 2026
+
+Sulla head della PR #125 `f037124555822b59598aed84946e3d575c47e35b`, il supervisore ha eseguito una sola volta il comando `goose_synthetic_smoke` dopo la verifica dell'hash del binario staged Goose v1.60.2 e della leggibilità del bundle CA Termux.
+
+Esito: `passed`, exit code 0, versione `1.60.2`, durata 595 ms, una richiesta al provider `openai-compatible-loopback` e marker `TERMoose synthetic smoke passed.`. Il risultato dichiara `task_fetched_or_executed: false` ed `execution_gate_opened: false`.
+
+Questa evidenza sostituisce le precedenti note storiche che indicavano lo smoke come non ancora eseguito. Dimostra soltanto il funzionamento dell'invocazione sintetica e dello scambio locale; non dimostra sandbox o isolamento OS. `GOOSE_EXECUTION_GATE_PASSED = False` resta invariato e l'esecuzione di task TAB resta hard-disabled. Nessun retry, task reale, polling esecutivo, recovery mutativo, cleanup, takeover, pubblicazione o deployment è autorizzato.
+
+Dettagli e output integrale: [TAB_GOOSE_SYNTHETIC_SMOKE_EVIDENCE_2026-12-07.md](../../docs/TAB_GOOSE_SYNTHETIC_SMOKE_EVIDENCE_2026-12-07.md).
