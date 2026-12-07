@@ -27,7 +27,8 @@ MAX_WORKSPACE_DIRECTORIES = 5000
 MAX_FILE_BYTES_HARD = 10 * 1024 * 1024
 MAX_FILES_HARD = 10_000
 MAX_TOTAL_BYTES_HARD = 512 * 1024 * 1024
-_PROTOCOL_VERSION = "2024-11-05"
+_PROTOCOL_VERSION = "2025-03-26"
+_SUPPORTED_PROTOCOL_VERSIONS = {"2024-11-05", "2025-03-26"}
 
 
 class WorkspaceMCPError(RuntimeError):
@@ -573,7 +574,7 @@ class WorkspaceMCPServer:
             return {"jsonrpc": "2.0", "id": request_id, "error": {"code": -32602, "message": "params must be an object"}}
         if method == "initialize":
             requested = params.get("protocolVersion")
-            version = requested if requested == _PROTOCOL_VERSION else _PROTOCOL_VERSION
+            version = requested if requested in _SUPPORTED_PROTOCOL_VERSIONS else _PROTOCOL_VERSION
             result = {
                 "protocolVersion": version,
                 "capabilities": {"tools": {}},
