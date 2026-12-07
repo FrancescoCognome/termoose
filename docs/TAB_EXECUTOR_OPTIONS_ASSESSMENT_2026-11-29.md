@@ -288,3 +288,14 @@ L'utente conferma che l'utente Android **termoose (ID 10) si avvia correttamente
 Questo aggiorna la precedente nota secondo cui l'avvio non era ancora verificato. È confermata la possibilità di avviare l'utente secondario, ma non è ancora dimostrato che costituisca un sandbox adeguato per l'executor: restano da verificare separazione filesystem/processi, accesso a loopback e LAN, VPN/egress fail-closed, comportamento in background e assenza di canali laterali verso Shevery/rish/ADB.
 
 **Stato:** [VERIFICATO - CONFERMA UTENTE, 29-11-2026] l'utente 10 si avvia; ambiente vuoto. [NON ESEGUITO] installazione/configurazione di Termux, Goose o TAB e test di isolamento. Nessuna modifica alle policy o a Shevery.
+
+
+---
+
+
+
+## Decisione D-025 — early alpha su Termux principale (7 dicembre 2026)
+
+Il target operativo è il Termux principale, con rischio same-UID accettato consapevolmente ma senza dichiarare sandbox o isolamento OS. Non si perseguono VM, PRoot, Nix-on-Droid, FluxLinux, profili Android alternativi o runner remoti. D-024 resta sospesa per il blocco del bootstrap Termux nel profilo secondario.
+
+Questa decisione non apre `GOOSE_INVOCATION_GATE_PASSED` né `GOOSE_EXECUTION_GATE_PASSED`: entrambi restano False. L'autorizzazione del 3 dicembre era limitata al task sintetico `TAB-20261203-001`; il preflight si fermò prima dell'avvio Goose e il task rimase claimed senza receipt di esecuzione. Prima di ogni nuovo tentativo è necessaria l'ispezione read-only del claim e una nuova autorizzazione one-shot. Nessun task reale, polling esecutivo o pubblicazione è autorizzato da quella prova.

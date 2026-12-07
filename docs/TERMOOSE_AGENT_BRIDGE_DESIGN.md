@@ -218,3 +218,13 @@ La PR [#122](https://github.com/FrancescoCognome/termoose/pull/122) usa come bas
 L'integrazione conserva polling bounded foreground read-only (#91), recovery claim read-only (#106), profilo temporaneo e harness sintetico (#111/#114), gate d'invocazione (#115), diagnostica bounded e correzioni endpoint/CA-TLS (#117 e contenuti consolidati in #122). Il workaround keyring della #118 resta escluso perché inefficace sul dispositivo.
 
 `GOOSE_INVOCATION_GATE_PASSED = False` e `GOOSE_EXECUTION_GATE_PASSED = False` restano distinti e chiusi. I flag CLI e la LocalPolicy non possono aprirli. Nessuna invocazione Goose, metadata preflight, synthetic smoke, task remoto, deployment o modifica runtime Termux/Android è stata eseguita nel riallineamento. La CI verde non equivale a review o autorizzazione.
+
+
+## Stato operativo aggiornato — 7 dicembre 2026
+
+La PR draft #124 integra la pipeline Git-only one-shot, il publisher supervisionato, polling bounded read-only e recovery read-only nella catena corrente. Il prototipo Goose resta hard-disabled dai due gate statici. La scelta early-alpha del Termux principale e l'accettazione del rischio same-UID sono registrate in D-025; non equivalgono a sandbox o autorizzazione per task reali.
+
+
+### CI finale della PR #124 — 7 dicembre 2026
+
+La head `6c8bab2b2d50ed5a4b2ed70187e28b40e1ffb0a1` ha completato la workflow push [#1250](https://github.com/FrancescoCognome/termoose/actions/runs/47812314260) con esito success: repository validator 233 file tracciati (74 Python, 8 shell), router regression 110/110 e TAB worker 225/225. La workflow pull_request non ha prodotto una run separata su questa base; la validazione completa sulla head è stata eseguita dall'evento push. La PR resta draft e non merged.

@@ -44,3 +44,11 @@ Il profilo secondario ID 10 resta escluso: il bootstrap ufficiale Termux non è 
 ## Prossimo intervento richiesto all'utente
 
 Dopo review e CI della #124 servirà un solo passaggio sul dispositivo: ispezionare in sola lettura il claim del task sintetico rimasto aperto e condividere l'esito minimizzato. Solo dopo si potrà preparare una nuova prova sintetica one-shot. Nessuna attività sul dispositivo viene eseguita da questa PR.
+
+
+### CI finale della PR #124 — 7 dicembre 2026
+
+La head `6c8bab2b2d50ed5a4b2ed70187e28b40e1ffb0a1` ha completato la workflow push [#1250](https://github.com/FrancescoCognome/termoose/actions/runs/47812314260) con esito success: repository validator 233 file tracciati (74 Python, 8 shell), router regression 110/110 e TAB worker 225/225. La workflow pull_request non ha prodotto una run separata su questa base; la validazione completa sulla head è stata eseguita dall'evento push. La PR resta draft e non merged.
+
+
+**Stato del claim:** prima di riprovare TAB-20261203-001 eseguire inspect-recovery in sola lettura; non reclamare di nuovo e non fare takeover automatico.

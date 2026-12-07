@@ -113,3 +113,9 @@ La catena upstream resta bloccata dalla divergenza #93 rispetto alla head corren
 - l'assenza dei flag richiesti venga rifiutata da argparse prima di chiamare il runner.
 
 Questi test usano mock; non avviano il binario Goose e non aprono alcun gate. La modifica è nella PR [#122](https://github.com/FrancescoCognome/termoose), head `39c62ed1be3e61fd9b09303cab4d96d4d2aba8f1`; CI push #1196 e pull_request #1197 entrambe success.
+
+## Decisione D-025 — early alpha su Termux principale (7 dicembre 2026)
+
+Il target operativo è il Termux principale, con rischio same-UID accettato consapevolmente ma senza dichiarare sandbox o isolamento OS. Non si perseguono VM, PRoot, Nix-on-Droid, FluxLinux, profili Android alternativi o runner remoti. D-024 resta sospesa per il blocco del bootstrap Termux nel profilo secondario.
+
+Questa decisione non apre `GOOSE_INVOCATION_GATE_PASSED` né `GOOSE_EXECUTION_GATE_PASSED`: entrambi restano False. L'autorizzazione del 3 dicembre era limitata al task sintetico `TAB-20261203-001`; il preflight si fermò prima dell'avvio Goose e il task rimase claimed senza receipt di esecuzione. Prima di ogni nuovo tentativo è necessaria l'ispezione read-only del claim e una nuova autorizzazione one-shot. Nessun task reale, polling esecutivo o pubblicazione è autorizzato da quella prova.
