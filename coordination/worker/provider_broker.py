@@ -84,6 +84,10 @@ class _BrokerRequestHandler(BaseHTTPRequestHandler):
     server_version = "TABProviderBroker"
     sys_version = ""
 
+    def setup(self) -> None:
+        self.request.settimeout(10)
+        super().setup()
+
     @property
     def broker(self) -> "ProviderSessionBroker":
         return self.server.broker  # type: ignore[attr-defined]
@@ -140,6 +144,15 @@ class _BrokerRequestHandler(BaseHTTPRequestHandler):
             return
         if self.headers.get("Transfer-Encoding") is not None:
             self._error(400, "transfer_encoding_not_supported")
+            return
+        content_types = self.headers.get_all("Content-Type", [])
+        if (len(content_types) != 1
+                or content_types[0].split(";", 1)[0].strip().lower() != "application/json"):
+            self._error(415, "application_json_required")
+            return
+        content_encodings = self.headers.get_all("Content-Encoding", [])
+        if any(value.lower() != "identity" for value in content_encodings):
+            self._error(415, "content_encoding_not_supported")
             return
         lengths = self.headers.get_all("Content-Length", [])
         if len(lengths) != 1 or not lengths[0].isdigit() or len(lengths[0]) > 10:
