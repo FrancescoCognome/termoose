@@ -1683,3 +1683,57 @@ Le PR #115 e #116 sono chiuse senza merge dopo il consolidamento dei rispettivi 
 `GOOSE_INVOCATION_GATE_PASSED = False` e `GOOSE_EXECUTION_GATE_PASSED = False` restano distinti e chiusi. I flag CLI non li aprono. Nessuna invocazione Goose, metadata probe, synthetic smoke, esecuzione di task remoto, deployment o modifica Termux/Android è stata effettuata in questa verifica. La prova sintetica dispositivo documentata in precedenza riguarda esclusivamente il commit #120 e non dimostra isolamento OS.
 
 Review PR #122: nessuna submission e nessun thread inline al controllo. CI verde non equivale a review, autorizzazione o deployment.
+
+---
+
+## Stato live aggiornato — 7 dicembre 2026, riallineamento della stack TAB Goose
+
+Questa sezione supersede gli snapshot precedenti relativi alla divergenza #91/#93 e allo stato della PR #122. Le sezioni storiche restano conservate come cronologia; non descrivono più lo stato live.
+
+### Catena stacked verificata
+
+Le PR della linea sono tutte open, draft, non merged e mergeable. Le basi corrispondono alle head delle PR precedenti:
+
+| PR | Head | Base |
+|---|---|---|
+| [#91](https://github.com/FrancescoCognome/termoose/pull/91) | `5679bc9ccb2e5e093c8be61a44ec992efab0e5d1` | #90 `5e52836f3855afa4aae45774bd5c921a804a50f0` |
+| [#93](https://github.com/FrancescoCognome/termoose/pull/93) | `4c120bf9f5276e4239ac04ce9999255e7b4cba83` | #91 `5679bc9ccb2e5e093c8be61a44ec992efab0e5d1` |
+| [#94](https://github.com/FrancescoCognome/termoose/pull/94) | `bad583e68f3313bfe66b8b77d56794fbbdbd365d` | #93 `4c120bf9f5276e4239ac04ce9999255e7b4cba83` |
+| [#95](https://github.com/FrancescoCognome/termoose/pull/95) | `070fc460f5c220e4e4759520596dda2da84df287` | #94 `bad583e68f3313bfe66b8b77d56794fbbdbd365d` |
+| [#96](https://github.com/FrancescoCognome/termoose/pull/96) | `bf5b1f6f42a816593e4cefff1fa82f9cf3b04f49` | #95 `070fc460f5c220e4e4759520596dda2da84df287` |
+| [#97](https://github.com/FrancescoCognome/termoose/pull/97) | `771ad38eb558c41ac3a7e825bccb584a01e0226e` | #96 `bf5b1f1f42a816593e4cefff1fa82f9cf3b04f49` |
+| [#98](https://github.com/FrancescoCognome/termoose/pull/98) | `9a52c5f998ad4763112afcff384f45d1aa2cf5b4` | #97 `771ad38eb558c41ac3a7e825bccb584a01e0226e` |
+| [#99](https://github.com/FrancescoCognome/termoose/pull/99) | `cdf0a2aa884849721bba58fbc41423b32c14d147` | #98 `9a52c5f998ad4763112afcff384f45d1aa2cf5b4` |
+| [#100](https://github.com/FrancescoCognome/termoose/pull/100) | `911a545aa445a6056357688a1026694ba0aedd97` | #99 `cdf0a2aa884849721bba58fbc41423b32c14d147` |
+| [#101](https://github.com/FrancescoCognome/termoose/pull/101) | `acee1ee572483813f03827ee3f0ebbae83358cde` | #100 `911a545aa445a6056357688a1026694ba0aedd97` |
+| [#102](https://github.com/FrancescoCognome/termoose/pull/102) | `29c6a769555ff59fd89bed9da1d000ddb78d0cb0` | #101 `acee1ee572483813f03827ee3f0ebbae83358cde` |
+| [#103](https://github.com/FrancescoCognome/termoose/pull/103) | `c029e6eb87694ba3d8b18e6a536839171565f073` | #102 `29c6a769555ff59fd89bed9da1d000ddb78d0cb0` |
+| [#104](https://github.com/FrancescoCognome/termoose/pull/104) | `2d1d6633b1d6694ff4c75cafd46e3e37083d182a` | #103 `c029e6eb87694ba3d8b18e6a536839171565f073` |
+| [#105](https://github.com/FrancescoCognome/termoose/pull/105) | `415353f3ef058fee1cfeef9195b5d8a9ef8f9621` | #104 `2d1d6633b1d6694ff4c75cafd46e3e37083d182a` |
+| [#106](https://github.com/FrancescoCognome/termoose/pull/106) | `c91026aab8c4562b74d9b11adf1713b8424d7a17` | #105 `415353f3ef058fee1cfeef9195b5d8a9ef8f9621` |
+| [#111](https://github.com/FrancescoCognome/termoose/pull/111) | `78683320bf33f4df2f3dc1ec399e501b650e13f8` | #106 `c91026aab8c4562b74d9b11adf1713b8424d7a17` |
+| [#114](https://github.com/FrancescoCognome/termoose/pull/114) | `e2112eb03687bdd49123505404d0933bf2d5c901` | #111 `78683320bf33f4df2f3dc1ec399e501b650e13f8` |
+| [#117](https://github.com/FrancescoCognome/termoose/pull/117) | `9c9c1f52ab4ad3c3cfee526d4836030233d6c983` | #114 `e2112eb03687bdd49123505404d0933bf2d5c901` |
+| [#122](https://github.com/FrancescoCognome/termoose/pull/122) | `d7b1aa3ed53249cacf96adabe5b0aca34c25f430` | #117 `9c9c1f52ab4ad3c3cfee526d4836030233d6c983` |
+
+La #93 ora include entrambe le linee: il polling bounded foreground di #91 e l'executor Goose hard-disabled. Le PR #106, #111, #114 e #117 sono state propagate downstream con merge commit a due parent, senza rebase o force-push. Le divergenze precedenti sono state conservate tramite merge commit; non sono stati eliminati commit di nessuna delle due linee.
+
+### CI GitHub Actions sulle head aggiornate
+
+- #93–#106: push e pull_request success sulle head correnti.
+- #111: push e pull_request success.
+- #114: pull_request success.
+- #117: push e pull_request success.
+- #122: push [#47784733512](https://github.com/FrancescoCognome/termoose/actions/runs/47784733512) e pull_request [#47784742720](https://github.com/FrancescoCognome/termoose/actions/runs/47784742720), entrambi success.
+- #91 non ha ricevuto modifiche in questo riallineamento; non è stata trovata una nuova run CI sulla sua head invariata.
+
+Le PR #90/#91 e #93–#122 restano open/draft/non-merged. Nessuna PR è stata approvata o integrata in `main`. Il fatto che GitHub riporti le PR mergeable e la CI verde non equivale a review o autorizzazione di esecuzione.
+
+### Integrazione funzionale e limiti
+
+- #91/#93: `poll-bounded` è un loop foreground esplicito, massimo 10 cicli e budget massimo 600 secondi; resta read-only, non prepara né reclama task e non crea un servizio persistente.
+- #106: recovery dei claim in sola lettura; nessun retry, cleanup o takeover automatico.
+- #111–#117: profilo temporaneo, harness sintetico loopback, gate comune, diagnostica bounded, endpoint e CA/TLS.
+- #122: conserva entrambe le linee e aggiorna la documentazione della stack.
+
+`GOOSE_INVOCATION_GATE_PASSED = False` e `GOOSE_EXECUTION_GATE_PASSED = False` restano distinti e chiusi. I flag CLI o la LocalPolicy non possono aprirli. Nessuna invocazione Goose, metadata preflight, synthetic smoke, task remoto, deployment o modifica runtime Termux/Android è stata eseguita durante questo riallineamento. Nessun segreto o token è stato letto o modificato.

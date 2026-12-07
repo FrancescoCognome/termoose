@@ -17,7 +17,7 @@ Quando due documenti si sovrappongono, prevale la responsabilità indicata qui: 
 
 ## Architettura e sistemi
 
-- [Termoose Agent Bridge (TAB)](TERMOOSE_AGENT_BRIDGE_DESIGN.md) — orchestrazione Git-only supervisionata; adapter Goose consolidato nella PR draft #122, hard-disabled e stacked su dipendenze ancora da riallineare.
+- [Termoose Agent Bridge (TAB)](TERMOOSE_AGENT_BRIDGE_DESIGN.md) — orchestrazione Git-only supervisionata; adapter Goose consolidato nella PR draft #122, hard-disabled; dipendenze stacked #91 → #93 → #94 → #95 → #96 → #97–#106 → #111 → #114 → #117 → #122 riallineate, PR ancora draft e non mergeate.
 - [TAB coordination protocol](../coordination/README.md) — stati, schema task, claim, report e policy del worker.
 - [TAB worker Git-only e recovery supervisionato](../coordination/worker/README.md) — core, orchestratore, polling one-shot, publisher supervisionato e ispezione read-only dei claim.
 - [TAB V1-C Git adapter](TAB_GIT_ADAPTER_V1-C.md) — fetch inbox e claim esclusivi; publisher legacy disabilitato, nessuna invocazione Goose.

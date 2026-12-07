@@ -62,7 +62,7 @@ The curated baseline is in [docs/](docs/):
 - [External dependency inventory](docs/DEPENDENCIES.md) — roles, status and provenance
 - [scripts/](scripts/README.md) and [archive/recovered-2026-11-22/](archive/recovered-2026-11-22/README.md) — code layout and recovered historical snapshots
 - [Agentic system and Goose](docs/AGENTIC_SYSTEM.md)
-- [Termoose Agent Bridge (TAB)](docs/TERMOOSE_AGENT_BRIDGE_DESIGN.md) — orchestrazione Git-native supervisionata; adapter Goose consolidato nella PR draft #122, ancora hard-disabled e stacked su dipendenze da riallineare.
+- [Termoose Agent Bridge (TAB)](docs/TERMOOSE_AGENT_BRIDGE_DESIGN.md) — orchestrazione Git-native supervisionata; adapter Goose consolidato nella PR draft #122, ancora hard-disabled; la catena stacked #91 → #93 → #94 → #95 → #96 → #97–#106 → #111 → #114 → #117 → #122 è ora riallineata con merge commit non-forzati e CI verde sulle head modificate.
 - [TAB execution trust model](docs/TAB_EXECUTION_TRUST_MODEL.md) — modalità operative, threat model e gate per l'invocazione automatica di Goose.
 - [TAB Goose executor su Termux principale](docs/TAB_GOOSE_PRIMARY_TERMUX_EXECUTOR.md) — design dormiente; nessuna invocazione TAB → Goose autorizzata.
 - [Goose come esecutore locale su Termux](docs/GOOSE_TERMUX_EXECUTOR_ARCHITECTURE.md) — ruolo operativo, audit, accesso per capacità e gate di sicurezza.
