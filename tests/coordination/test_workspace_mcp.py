@@ -127,7 +127,7 @@ class WorkspaceCapabilityTests(unittest.TestCase):
             {"jsonrpc": "2.0", "method": "notifications/initialized"},
             {"jsonrpc": "2.0", "id": 2, "method": "tools/list"},
         ]
-        payload = b"".join(json.dumps(message).encode("utf-8") + b"\\n" for message in messages)
+        payload = b"".join(json.dumps(message).encode("utf-8") + b"\n" for message in messages)
 
         class Input:
             buffer = io.BytesIO(payload)
