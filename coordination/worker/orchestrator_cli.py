@@ -136,8 +136,6 @@ def main(argv: list[str] | None = None) -> int:
             )
         else:
             transport = GitTransport(args.repo, args.remote)
-        else:
-            transport = GitTransport(args.repo, args.remote)
         if args.command == "inspect-recovery":
             result = inspect_claim_recovery(transport, task_id=args.task_id)
         elif args.command == "poll-once":
