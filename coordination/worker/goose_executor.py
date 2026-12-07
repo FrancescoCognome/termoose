@@ -12,12 +12,15 @@ import selectors
 import signal
 import stat
 import subprocess
+import sys
 import tempfile
 from urllib.parse import urlsplit
 import time
 from typing import Any, Iterator
 
 from .policy import LocalPolicy
+from .provider_broker import ProviderBrokerError, ProviderSessionBroker
+from .workspace_mcp import WorkspaceCapability, WorkspaceMCPError
 
 
 # Static kill switch. LocalPolicy, CLI flags, environment and task data cannot
@@ -194,7 +197,9 @@ def _termux_ca_bundle(prefix: Path) -> Path:
     return resolved_bundle
 
 
-def _isolated_extensions_config() -> str:
+def _isolated_extensions_config(
+    workspace_mcp_command: tuple[str, tuple[str, ...]] | None = None,
+) -> str:
     lines = ["extensions:"]
     for name in _DISABLED_PLATFORM_EXTENSIONS:
         lines.extend((
@@ -203,6 +208,19 @@ def _isolated_extensions_config() -> str:
             "    type: platform",
             f"    name: {name}",
         ))
+    if workspace_mcp_command is not None:
+        command, arguments = workspace_mcp_command
+        lines.extend((
+            "  tab_workspace:",
+            "    name: tab_workspace",
+            '    display_name: "TAB workspace"',
+            "    enabled: true",
+            "    type: stdio",
+            f"    cmd: {json.dumps(command)}",
+            f"    args: {json.dumps(list(arguments))}",
+            '    available_tools: ["list_directory", "read_file", "write_file", "create_directory", "delete_file"]',
+            "    timeout: 30",
+        ))
     return "\n".join(lines) + "\n"
 
 
@@ -210,6 +228,9 @@ def _isolated_extensions_config() -> str:
 def _isolated_goose_profile(
     parent_home: Path,
     prefix: Path,
+    *,
+    provider_config: dict[str, Any] | None = None,
+    workspace_mcp_config: dict[str, Any] | None = None,
 ) -> Iterator[tuple[Path, dict[str, str]]]:
     """Create a disposable Goose path root with no personal config or secrets.
 
@@ -262,8 +283,74 @@ def _isolated_goose_profile(
                 directory.mkdir(mode=0o700, parents=True, exist_ok=True)
                 os.chmod(directory, 0o700)
 
+            workspace_mcp_command = None
+            if workspace_mcp_config is not None:
+                if (not isinstance(workspace_mcp_config, dict)
+                        or set(workspace_mcp_config) != {
+                            "workspace_root", "local_include", "task_include", "denied_paths"
+                        }):
+                    raise GooseExecutionError("workspace MCP configuration is invalid")
+                mcp_config_path = root / "workspace-mcp.json"
+                mcp_config_path.write_text(
+                    json.dumps(workspace_mcp_config, ensure_ascii=False, sort_keys=True),
+                    encoding="utf-8",
+                )
+                os.chmod(mcp_config_path, 0o600)
+                mcp_script = Path(__file__).with_name("workspace_mcp.py").resolve(strict=True)
+                python_executable = Path(sys.executable)
+                if (not python_executable.is_absolute() or not mcp_script.is_absolute()
+                        or not mcp_script.is_file()):
+                    raise GooseExecutionError("workspace MCP executable paths are unavailable")
+                workspace_mcp_command = (
+                    str(python_executable),
+                    (str(mcp_script), "--config", str(mcp_config_path)),
+                )
+
+            if provider_config is not None:
+                expected_keys = {
+                    "name", "engine", "base_url", "requires_auth",
+                    "api_key_env", "supports_streaming", "models",
+                }
+                if (not isinstance(provider_config, dict)
+                        or set(provider_config) != expected_keys
+                        or provider_config.get("name") != "tab_session_broker"
+                        or provider_config.get("engine") != "openai"
+                        or provider_config.get("requires_auth") is not True
+                        or provider_config.get("api_key_env") != "TAB_PROVIDER_SESSION_TOKEN"
+                        or provider_config.get("supports_streaming") is not False
+                        or not isinstance(provider_config.get("models"), list)
+                        or len(provider_config["models"]) != 1
+                        or not isinstance(provider_config["models"][0], dict)
+                        or set(provider_config["models"][0]) != {"name"}
+                        or not isinstance(provider_config["models"][0]["name"], str)):
+                    raise GooseExecutionError("temporary provider configuration is invalid")
+                try:
+                    parsed_provider_url = urlsplit(provider_config["base_url"])
+                    provider_port = parsed_provider_url.port
+                except (TypeError, ValueError) as exc:
+                    raise GooseExecutionError("temporary provider endpoint is invalid") from exc
+                if (parsed_provider_url.scheme != "http"
+                        or parsed_provider_url.hostname != "127.0.0.1"
+                        or provider_port is None
+                        or parsed_provider_url.path != "/v1/chat/completions"
+                        or parsed_provider_url.query or parsed_provider_url.fragment
+                        or parsed_provider_url.username is not None
+                        or parsed_provider_url.password is not None):
+                    raise GooseExecutionError("temporary provider endpoint must be loopback-only")
+                custom_provider_dir = root / "config" / "custom_providers"
+                custom_provider_dir.mkdir(mode=0o700)
+                os.chmod(custom_provider_dir, 0o700)
+                provider_file = custom_provider_dir / "tab_session_broker.json"
+                provider_file.write_text(
+                    json.dumps(provider_config, ensure_ascii=False, sort_keys=True),
+                    encoding="utf-8",
+                )
+                os.chmod(provider_file, 0o600)
+
             config_file = root / "config" / "config.yaml"
-            config_file.write_text(_isolated_extensions_config(), encoding="utf-8")
+            config_file.write_text(
+                _isolated_extensions_config(workspace_mcp_command), encoding="utf-8"
+            )
             os.chmod(config_file, 0o600)
 
             environment = {
@@ -531,17 +618,27 @@ def _run_goose_process(
     max_runtime_seconds: int,
     max_output_bytes: int,
     synthetic_openai_host: str | None = None,
+    provider_broker: ProviderSessionBroker | None = None,
+    workspace_mcp_config: dict[str, Any] | None = None,
 ) -> tuple[int, int, int, bytes]:
-    """Run Goose only with a fresh, disposable path root and disabled tools."""
-    with _isolated_goose_profile(home, prefix) as (_profile, environment):
+    """Run Goose with a disposable profile and only explicitly granted capabilities."""
+    provider_config = provider_broker.provider_config() if provider_broker is not None else None
+    with _isolated_goose_profile(
+        home, prefix, provider_config=provider_config,
+        workspace_mcp_config=workspace_mcp_config,
+    ) as (_profile, environment):
         # The staged Goose binary targets Linux musl, not Android. Reqwest
         # 0.13's Rustls verifier uses Linux CA discovery, while Termux stores
         # its bundle under PREFIX rather than /etc/ssl. Metadata-only probes
         # do not need this; every provider-backed process does.
         environment["SSL_CERT_FILE"] = str(_termux_ca_bundle(prefix))
         environment["GOOSE_MAX_TURNS"] = str(max_turns)
+        if synthetic_openai_host is not None and provider_broker is not None:
+            raise GooseExecutionError("synthetic and trusted provider modes cannot be combined")
         if synthetic_openai_host is not None:
             environment = _synthetic_provider_environment(environment, synthetic_openai_host)
+        if provider_broker is not None:
+            environment.update(provider_broker.goose_environment())
         started = time.monotonic()
         try:
             process = subprocess.Popen(
@@ -727,6 +824,12 @@ def execute_goose(
     max_output_bytes: int,
     max_turns: int = 8,
     uid: int | None = None,
+    provider_credential: str | None = None,
+    provider_base_url: str | None = None,
+    provider_model: str | None = None,
+    workspace_local_include: tuple[str, ...] | None = None,
+    workspace_task_include: tuple[str, ...] | None = None,
+    workspace_denied_paths: tuple[str, ...] = (),
 ) -> GooseReceipt:
     """Execute one non-interactive Goose turn with local process/output bounds.
 
@@ -771,7 +874,45 @@ def execute_goose(
         command.extend(["--max-turns", str(max_turns)])
     command.extend(["-i", "-"])
 
-    exit_code, elapsed, total, combined = _run_goose_process(
+    provider_values = (provider_credential, provider_base_url, provider_model)
+    if any(value is not None for value in provider_values) and not all(
+        isinstance(value, str) and value for value in provider_values
+    ):
+        raise GooseExecutionError("trusted router provider configuration is incomplete")
+
+    provider_broker = None
+    workspace_mcp_config = None
+    if provider_credential is not None:
+        if workspace_local_include is None or workspace_task_include is None:
+            raise GooseExecutionError("workspace MCP scopes are required for trusted task execution")
+        denied_paths = tuple(dict.fromkeys(workspace_denied_paths))
+        try:
+            with WorkspaceCapability(
+                root=workspace_path,
+                local_include=workspace_local_include,
+                task_include=workspace_task_include,
+                denied_paths=denied_paths,
+            ):
+                pass
+        except (WorkspaceMCPError, OSError, ValueError) as exc:
+            raise GooseExecutionError("workspace MCP scope validation failed") from exc
+        workspace_mcp_config = {
+            "workspace_root": str(workspace_path),
+            "local_include": list(workspace_local_include),
+            "task_include": list(workspace_task_include),
+            "denied_paths": list(denied_paths),
+        }
+        try:
+            provider_broker = ProviderSessionBroker(
+                upstream_base_url=provider_base_url,
+                upstream_token=provider_credential,
+                model=provider_model,
+                timeout_seconds=min(max_runtime_seconds, 300),
+            )
+        except ProviderBrokerError as exc:
+            raise GooseExecutionError("trusted router provider configuration was rejected") from exc
+
+    run_kwargs = dict(
         binary=binary,
         prefix=prefix,
         home=home,
@@ -781,7 +922,17 @@ def execute_goose(
         max_turns=max_turns,
         max_runtime_seconds=max_runtime_seconds,
         max_output_bytes=max_output_bytes,
+        provider_broker=provider_broker,
+        workspace_mcp_config=workspace_mcp_config,
     )
+    if provider_broker is None:
+        exit_code, elapsed, total, combined = _run_goose_process(**run_kwargs)
+    else:
+        try:
+            with provider_broker:
+                exit_code, elapsed, total, combined = _run_goose_process(**run_kwargs)
+        except ProviderBrokerError as exc:
+            raise GooseExecutionError("trusted router provider broker failed") from exc
     return GooseReceipt(
         version=version,
         exit_code=exit_code,
