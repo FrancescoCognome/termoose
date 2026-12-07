@@ -147,7 +147,8 @@
     "../coordination/worker/recovery.py",
     "../apps/router/serve.py",
     "../apps/router/__main__.py",
-    "../coordination/worker/goose_synthetic_smoke.py"
+    "../coordination/worker/goose_synthetic_smoke.py",
+    "../coordination/worker/workspace_mcp.py"
   ],
   "test_code": [
     "../tests/router/test_termux_specs.py",
@@ -167,7 +168,8 @@
     "../tests/coordination/test_publisher.py",
     "../tests/coordination/test_polling.py",
     "../tests/coordination/test_recovery.py",
-    "../tests/router/test_serve.py"
+    "../tests/router/test_serve.py",
+    "../tests/coordination/test_workspace_mcp.py"
   ],
   "source_references": [
     "Kai + Goose - Parte 1.md",
