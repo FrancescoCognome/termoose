@@ -7,7 +7,6 @@ from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import patch
-from unittest.mock import patch
 
 from coordination.worker.workspace_mcp import (
     WorkspaceCapability, WorkspaceMCPError, WorkspaceMCPServer, _load_config, serve_stdio,
