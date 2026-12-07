@@ -15,7 +15,7 @@
 - **V1-Z:** pipeline one-shot intake → policy → prepare/claim → controlli statici → publication preflight.
 - **V1-Y:** publisher separato che, con `allow_publication: true` nella LocalPolicy locale, crea un singolo commit snapshot, branch dedicato e una draft PR verificata. Non fa merge o push a `main`; esiti incerti richiedono recovery manuale.
 - **V1-AB:** test end-to-end sintetico che collega pipeline e publisher su bare remote locale temporaneo con provider PR fittizio. La modifica workspace è una fixture del test harness, non task code.
-- **V1-AC:** comando `orchestrator_cli poll-once`. Scansiona l'inbox una sola volta; read-only per default. `--prepare-task-id` seleziona esplicitamente un solo task per claim/prepare. Digest e commit inbox sono confrontati prima del claim. Budget default 120 s, timeout Git 15 s, massimo 100 task, stop file assoluto esterno al checkout. Nessun loop, timer, servizio o scheduler.
+- **V1-AC:** comando `orchestrator_cli poll-once`. Scansiona l'inbox una sola volta; read-only per default. `--prepare-task-id` seleziona esplicitamente un solo task per claim/prepare. Digest e commit inbox sono confrontati prima del claim. Budget default 120 s, timeout Git 15 s, massimo 100 task, stop file assoluto esterno al checkout. `poll-bounded` aggiunge un loop foreground separato, opt-in con `--enable-scheduler`, massimo 10 cicli, intervallo 1–300 s, budget 1–600 s, timeout Git 1–30 s e stop file esterno al checkout; resta read-only e non fa claim/prepare.
 - **V1-AD:** adapter Goose one-shot per il profilo Termux principale, presente ma hard-disabled dal kill switch statico. L'accettazione same-UID del 3 dicembre vale esclusivamente per un eventuale test sintetico controllato; non apre il gate. Il preflight rifiuta anche un percorso HOME simbolico prima di risolverlo, con test sintetico dedicato. Un ulteriore test verifica che il task remoto non possa fornire grant di esecuzione/pubblicazione, binario o policy.
 - **PR #94:** persistenza del ref inbox nel prepared state, diagnostica dei mismatch e test sintetici aggiuntivi per workspace, ambiente subprocess, output e timeout.
 
@@ -33,6 +33,7 @@ Comandi principali:
 - `run TASK_ID`: ciclo one-shot fino al publication preflight non mutante.
 - `publish TASK_ID`: mutazione remota separata, consentita soltanto con grant locale.
 - `poll-once`: una scansione; per default non fa claim. La preparazione richiede `--prepare-task-id TASK_ID`.
+- `poll-bounded --enable-scheduler --max-cycles N --interval-seconds N --budget-seconds N --git-timeout-seconds N --stop-file /absolute/path`: polling foreground limitato e read-only; non prepara né reclama task.
 - `execute TASK_ID --goose-bin /absolute/path/to/goose`: hard-disabled finché il gate statico non viene chiuso in una modifica revisionata. Per task su un inbox branch diverso da `main`, passare sempre `--task-ref <branch>` prima del sottocomando; `prepare` registra il ref e il successivo caricamento lo verifica. In futuro richiederà anche autorizzazione one-shot del supervisore, presa d'atto del rischio same-UID e grant LocalPolicy separato. La pubblicazione resta un'azione distinta.
 
 Esempio di verifica locale:
@@ -46,7 +47,7 @@ Esempio di verifica locale:
 - I controlli dinamici sono assenti: il registry accetta soltanto implementazioni trusted già presenti.
 - Il secret scan è euristico e non sostituisce scanner dedicati e review.
 - Il publisher è stato esercitato end-to-end soltanto su un bare remote temporaneo e provider fake; nessuna pubblicazione live è stata verificata in questa tranche.
-- Il polling è one-shot; scheduler e background service sono disabilitati. La lettura dell'albero inbox usa output NUL-delimited e streaming con limite di byte; viene applicato anche un limite al numero totale di entry prima di leggere i blob dei task.
+- `poll-once` è one-shot; `poll-bounded` è un loop foreground opt-in, limitato a 10 cicli e 600 secondi, senza claim/prepare né servizio in background. La lettura dell'albero inbox usa output NUL-delimited e streaming con limite di byte; viene applicato anche un limite al numero totale di entry prima di leggere i blob dei task.
 - Il codice non costituisce isolamento OS da processi con lo stesso UID: Goose potrebbe accedere alle risorse dell'utente Termux principale. Il rischio è stato accettato il 3 dicembre 2026 soltanto per un eventuale test sintetico controllato; non autorizza invocazioni, task reali o uso continuativo. Il kill switch resta chiuso.
 - Il kill switch statico blocca l'esecuzione prima di policy load, accesso Git e subprocess; TAB non legge o inietta il token router condiviso.
 - Nessun task può modificare la policy, scegliere il binario Goose, ampliare lo scope o autorizzare merge/deployment.
