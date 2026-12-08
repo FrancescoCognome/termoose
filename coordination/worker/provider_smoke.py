@@ -12,6 +12,7 @@ import time
 from typing import Any
 
 from apps.router.application import RouterRuntimeConfig, build_application
+from apps.router.providers import DEFAULT_LOCAL_ENDPOINTS
 from apps.router.serve import _required_auth_token
 from .goose_executor import (
     GooseExecutionError, _run_goose_process, _validate_home_and_binary,
@@ -140,6 +141,22 @@ def run_smoke_on_application(
     )
 
 
+def provider_smoke_router_config() -> RouterRuntimeConfig:
+    """Use the already-preflighted chat backend for tool-bearing smoke requests.
+
+    Goose may include a tool declaration even though the fixed smoke prompt
+    forbids tool use. The router's normal planner sends any tool-bearing
+    request to the coding route, so the smoke-only app aliases that route to
+    the chat endpoint rather than silently depending on a second backend.
+    """
+    endpoints = dict(DEFAULT_LOCAL_ENDPOINTS)
+    endpoints["coding"] = endpoints["chat"]
+    return RouterRuntimeConfig(
+        host="127.0.0.1", port=0, local_endpoints=endpoints,
+        cloud_enabled=False, d1_timeout=2.0, local_timeout=180.0,
+    )
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="One fixed Goose completion through the maintained loopback Kai Router.")
     parser.add_argument("--goose-bin", required=True)
@@ -153,7 +170,7 @@ def main(argv: list[str] | None = None) -> int:
             credential_cache.append(_required_auth_token(environ))
         return credential_cache[0]
     app = build_application(
-        RouterRuntimeConfig(host="127.0.0.1", port=0, cloud_enabled=False, d1_timeout=2.0, local_timeout=180.0),
+        provider_smoke_router_config(),
         router_auth_token_provider=trusted_credential_provider,
     )
     server_thread = threading.Thread(target=app.serve_forever, name="termoose-provider-smoke-router", daemon=True)
