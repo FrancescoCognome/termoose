@@ -52,6 +52,10 @@ A failed request displays a finite status such as `request_token_invalid_or_expi
 - `GOOSE_EXECUTION_GATE_PASSED = False`; this probe does not authorize or execute tasks.
 - The current token bootstrap is a deliberate operational compromise. Future hardening should replace it with a narrower OS-enforced IPC contract without changing the user-facing workflow.
 
+## Device diagnostic record
+
+The user-provided Termux/Android environment snapshot and filtered logcat observations collected during the 2026-12-08 RunCommand probe investigation are recorded in [TAB device diagnostics](../../../docs/TAB_DEVICE_DIAGNOSTICS_2026-12-08.md). The snapshot confirms Termux 0.118.3, the documented minimum version, and the reported setup prerequisites; it does not establish that RunCommand executed the script.
+
 ## Previous direct-broadcast probe
 
 The earlier direct `am broadcast` invocation returned `sender_uid_unavailable`. That path remains documented in [TAB Android broadcast sender UID unavailable](https://github.com/FrancescoCognome/termoose/blob/docs/tab-broadcast-sender-uid-unavailable-20261208/docs/TAB_ANDROID_BROADCAST_SENDER_UID_UNAVAILABLE_2026-12-08.md). The new flow asks the companion APK to invoke Termux's supported RunCommand service instead of asking the user to launch `am broadcast` directly.
