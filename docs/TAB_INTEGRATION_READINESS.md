@@ -1824,7 +1824,7 @@ Le review submission correnti sono vuote su #43 e #44. #45 conserva una review `
 - PR [#130](https://github.com/FrancescoCognome/termoose/pull/130): head `63b304f1154b16b155058a9f30251d14e159fef2`, base #129 `2f0b1c232b2d9635d4391be590dd8e4e46037ec4`, draft/open/non-merged/mergeable.
 - PR [#131](https://github.com/FrancescoCognome/termoose/pull/131): head `239eb42e7e7c499aae3f8627b23955e1a984d344`, base #130 `63b304f1154b16b155058a9f30251d14e159fef2`, draft/open/non-merged/mergeable. Non ha review submission né thread inline. CI sulla head esatta: push [#1353](https://github.com/FrancescoCognome/termoose/actions/runs/47955607314) e pull_request [#1354](https://github.com/FrancescoCognome/termoose/actions/runs/47955615258), entrambi success.
 
-Il report del tentativo one-shot provider-backed indica Goose exit code 1 dopo 365 ms e zero richieste HTTP osservate dal broker (`completion_attempts=0`, `completion_requests=0`, nessun altro POST). Questo prova soltanto che il broker non ha ricevuto una completion; non identifica la causa interna dell'uscita. Il tentativo ha consumato l'autorizzazione one-shot. Nessun retry o nuova invocazione è autorizzato da questa tranche.
+Il report del tentativo one-shot provider-backed indica Goose exit code 1 dopo 365 ms e zero POST osservate dal broker (`completion_attempts=0`, `completion_requests=0`, nessun altro POST). La versione usata non contava GET: non si può escludere una richiesta di model discovery `/v1/models`. Questo prova soltanto che non è stata osservata una POST di completion e non identifica la causa interna dell'uscita. Il tentativo ha consumato l'autorizzazione one-shot. Nessun retry o nuova invocazione è autorizzato da questa tranche.
 
 ### Follow-up diagnostico repository-only
 
@@ -1832,6 +1832,7 @@ La branch `fix/tab-provider-smoke-model-discovery-20261208` parte esattamente da
 
 ### Gate e distinzione degli stati
 
+- `GOOSE_INVOCATION_GATE_PASSED = True` soltanto per il percorso ristretto metadata/synthetic smoke, soggetto a nuova autorizzazione one-shot e presa d'atto same-UID; l'autorizzazione precedente è consumata.
 - `GOOSE_EXECUTION_GATE_PASSED = False`: l'esecuzione di task TAB resta disabilitata.
 - L'autorizzazione one-shot del provider smoke è consumata; non si presume alcun consenso a ripetere l'invocazione.
 - CI verde dimostra soltanto test repository-side; non equivale a review, autorizzazione, isolamento OS o deployment.
