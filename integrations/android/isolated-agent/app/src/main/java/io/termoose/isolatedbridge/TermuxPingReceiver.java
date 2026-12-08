@@ -96,6 +96,7 @@ public final class TermuxPingReceiver extends BroadcastReceiver {
     }
 
     private static void performPing(Context context, PendingResult pending, int senderUid) {
+        String stage = "prepare_callbacks";
         HandlerThread callbackThread = new HandlerThread("termoose-isolated-reply");
         callbackThread.start();
         CountDownLatch connected = new CountDownLatch(1);
@@ -144,8 +145,8 @@ public final class TermuxPingReceiver extends BroadcastReceiver {
         };
 
         boolean bound = false;
-        String stage = "bind";
         try {
+            stage = "create_service_intent";
             Intent serviceIntent = new Intent(context, IsolatedProbeService.class);
             stage = "bind_service";
             bound = context.bindService(serviceIntent, connection, Context.BIND_AUTO_CREATE);
