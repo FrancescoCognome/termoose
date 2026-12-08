@@ -1,13 +1,16 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 import subprocess
 import tempfile
 import unittest
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from coordination.worker.core import StateStore
+from coordination.worker.execution import execute_task_once
 from coordination.worker.git_adapter import GitAdapterError, GitTransport
 from coordination.worker.lifecycle import check_prepared_task, prepare_task
 from coordination.worker.policy import LocalPolicy
@@ -43,7 +46,7 @@ def task_value():
     }
 
 
-def policy_value(allow_publication=True):
+def policy_value(allow_publication=True, *, allow_goose_execution=False):
     return {
         "policy_id": "publisher-test-v1",
         "allowed_checks": ["workspace-integrity", "path-scope", "secret-scan"],
@@ -51,6 +54,7 @@ def policy_value(allow_publication=True):
         "required_checks": ["workspace-integrity", "path-scope", "secret-scan"],
         "denied_paths": ["docs/private/**"],
         "allow_publication": allow_publication,
+        **({"allow_goose_execution": True, "expected_android_user_id": 0} if allow_goose_execution else {}),
     }
 
 
@@ -257,9 +261,9 @@ class PipelinePublisherIntegrationTests(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
-    def write_policy(self, allow):
+    def write_policy(self, allow, *, allow_goose_execution=False):
         self.policy_path.write_text(
-            json.dumps(policy_value(allow), sort_keys=True), encoding="utf-8"
+            json.dumps(policy_value(allow, allow_goose_execution=allow_goose_execution), sort_keys=True), encoding="utf-8"
         )
         self.policy_path.chmod(0o600)
 
@@ -340,6 +344,100 @@ class PipelinePublisherIntegrationTests(unittest.TestCase):
         self.assertEqual(final_report["execution"], "not-performed")
         self.assertEqual(final_report["goose"], "not-invoked")
         self.assertTrue(Path(published["publication_report_paths"][-1]).is_file())
+
+
+    def test_synthetic_goose_execution_then_supervised_publication_preserves_provenance(self):
+        self.policy = LocalPolicy(
+            "publisher-test-v1",
+            ("workspace-integrity", "path-scope", "secret-scan"),
+            ("docs/**",),
+            ("workspace-integrity", "path-scope", "secret-scan"),
+            ("docs/private/**",),
+            allow_publication=True,
+            allow_goose_execution=True,
+            expected_android_user_id=0,
+        )
+        self.write_policy(True, allow_goose_execution=True)
+        provider = FakeProvider()
+        real_publish = publish_prepared_task
+
+        def synthetic_goose(**kwargs):
+            workspace = Path(kwargs["workspace"])
+            artifact = workspace / "docs" / "audit-result.md"
+            artifact.write_text(
+                "Synthetic executor fixture; no Goose binary or task code was run.\n",
+                encoding="utf-8",
+            )
+            artifact.chmod(0o600)
+            receipt = {
+                "version": "synthetic-goose-fixture",
+                "exit_code": 0,
+                "elapsed_ms": 1,
+                "output_bytes": 0,
+                "output_sha256": "0" * 64,
+                "status": "completed",
+            }
+            return SimpleNamespace(status="completed", exit_code=0, to_dict=lambda: receipt)
+
+        def publish_with_fake_provider(*args, **kwargs):
+            kwargs.pop("pr_provider", None)
+            return real_publish(*args, pr_provider=provider, **kwargs)
+
+        with (
+            patch.dict(os.environ, {"HOME": str(self.root)}),
+            patch("coordination.worker.goose_executor.GOOSE_EXECUTION_GATE_PASSED", True),
+            patch(
+                "coordination.worker.execution.preflight_goose",
+                return_value=(self.root, self.root, self.root / "fake-goose", "1.60.2", "--no-session"),
+            ) as preflight,
+            patch(
+                "coordination.worker.execution.execute_goose",
+                side_effect=synthetic_goose,
+            ) as goose,
+            patch(
+                "coordination.worker.execution.publish_prepared_task",
+                side_effect=publish_with_fake_provider,
+            ),
+        ):
+            result = execute_task_once(
+                self.transport,
+                policy=self.policy,
+                policy_path=self.policy_path,
+                task_id=TASK_ID,
+                goose_bin=self.root / "fake-goose",
+                task_ref="main",
+                publish=True,
+                supervisor_authorized=True,
+                acknowledge_unconfined_risk=True,
+                provider_credential="synthetic-test-only",
+                provider_base_url="http://127.0.0.1:8087",
+                provider_model="synthetic-fixture",
+            )
+
+        preflight.assert_called_once()
+        goose.assert_called_once()
+        self.assertEqual(result["status"], "published")
+        self.assertEqual(result["execution"], "completed")
+        self.assertEqual(result["goose"], "invoked")
+        self.assertEqual(result["post_execution_checks"]["status"], "passed")
+        publication = result["publication_result"]
+        self.assertEqual(publication["execution"], "completed")
+        self.assertEqual(publication["goose"], "invoked")
+        self.assertEqual(publication["publication"], "draft-pr-created")
+        self.assertEqual(len(provider.created), 1)
+        pr_body = provider.created[0][3]
+        self.assertIn("Goose execution completed successfully", pr_body)
+        self.assertNotIn("No task code was executed", pr_body)
+
+        for report_path in publication["publication_report_paths"]:
+            report = json.loads(Path(report_path).read_text(encoding="utf-8"))
+            self.assertEqual(report["execution"], "completed")
+            self.assertEqual(report["goose"], "invoked")
+
+        main_sha = git(
+            "ls-remote", "--heads", str(self.remote), "refs/heads/main", cwd=self.root
+        ).split()[0]
+        self.assertEqual(main_sha, self.base_commit)
 
 if __name__ == "__main__":
     unittest.main()
