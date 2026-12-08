@@ -365,6 +365,7 @@ class ProviderSessionBroker:
         return {
             "name": "tab_session_broker",
             "engine": "openai",
+            "display_name": "TAB session broker",
             "base_url": self.base_url,
             "requires_auth": True,
             "api_key_env": "TAB_PROVIDER_SESSION_TOKEN",
