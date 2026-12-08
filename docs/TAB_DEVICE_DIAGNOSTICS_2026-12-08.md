@@ -209,3 +209,26 @@ The receiver now places the entire callback/setup/bind sequence inside the guard
 For runtime failures it appends only `exception.getClass().getSimpleName()` to the status. Exception messages and stack traces remain private. Cleanup now tolerates setup failures before the callback thread or service connection exists, and still finishes the ordered broadcast's pending result.
 
 This source change requires a new APK build and a new one-shot device authorization before another device probe. No Goose invocation, task execution, workspace access, or execution-gate change occurred; `GOOSE_EXECUTION_GATE_PASSED = False`.
+
+
+## Refined diagnostic APK and validation — 2026-12-08
+
+The refined Android application source at commit `8efb8ce0cf810900c33bafdedfbde6a7e1a79887` built successfully in Android isolated bridge push run #95 (`48120951988`).
+
+- Artifact: `termoose-isolated-bridge-debug-apk`, ID `16195930813`
+- Artifact ZIP: 819,318 bytes
+- Artifact ZIP SHA-256: `af2fbbe6918cb6c0594d295c77bca1e01011ad945ee7132180a5e7e5fd549c47`
+- Extracted APK: 2,558,962 bytes
+- Extracted APK SHA-256: `b53a4793ef738310c4ce316a99eb916d8f239102d7664d9244b505cb3bc83604`
+- Artifact expires: 2026-12-11T17:41:55Z
+- Build page: https://github.com/FrancescoCognome/termoose/actions/runs/48120951988
+
+The three commits after the application-code commit changed only `README.md`, this diagnostic document and `tests/android/test_isolated_bridge_contract.py`; a GitHub compare confirmed no later Android application source changes. The extracted APK therefore contains the current application code, including guarded setup/cleanup and granular exception stages.
+
+Repository validation passed on the updated branch:
+- Push run #1594 (`48121214358`): success.
+- Pull-request run #1595 (`48121229566`): success.
+
+Both runs completed repository manifest/schema/link/source validation, Android bridge contract tests, router regression tests and TAB worker tests. The PR-triggered Android build #99 (`48121229727`) for the current PR head was still in progress when this note was written.
+
+The APK has not been installed or tested on-device. The prior one-shot device authorization is consumed; obtain a new explicit authorization before another probe. No Goose invocation, task execution, runtime change, merge, or gate change occurred; `GOOSE_EXECUTION_GATE_PASSED = False`.
