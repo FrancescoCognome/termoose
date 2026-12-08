@@ -50,8 +50,20 @@ class IsolatedBridgeContractTests(unittest.TestCase):
         self.assertIn("getSentFromUid()", source)
         self.assertIn('TERMUX_PACKAGE = "com.termux"', source)
         self.assertIn("getPackagesForUid(uid)", source)
-        self.assertIn("packages.length == 1", source)
+        self.assertIn("packages.length != 1", source)
         self.assertIn("UserHandle.getUserHandleForUid(uid)", source)
+        self.assertIn("termuxUidRejection(context, senderUid)", source)
+        for reason in (
+            "sender_uid_unavailable",
+            "sender_privileged_uid",
+            "sender_user_mismatch",
+            "sender_package_lookup_failed",
+            "sender_uid_unmapped",
+            "sender_uid_shared",
+            "sender_package_mismatch",
+        ):
+            self.assertIn(reason, source)
+        self.assertIn("never disclose the raw UID", source)
         self.assertIn("Process.myUserHandle()", source)
         self.assertIn("isOrderedBroadcast()", source)
         self.assertIn("Build.VERSION.SDK_INT < 34", source)
