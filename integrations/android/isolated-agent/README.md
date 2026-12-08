@@ -24,6 +24,11 @@ PATH=/system/bin:$PATH /system/bin/am broadcast --receiver-foreground -a io.term
 
 Expected output is an ordered-broadcast result with `result=0`, `data="isolated_ping_ok"` and extras including `sender_uid`, `host_uid`, `isolated_uid`, `isolated_pid`, `uid_is_distinct=true` and `uid_is_android_isolated_range=true`. These values are expected, not observed. An unauthorized caller, unordered broadcast, unsupported Android version or failed isolated service returns a nonzero result and a fixed error marker.
 
+## Reinstall note
+
+
+The CI debug APK uses the runner's debug signing key. If Android refuses to install it as an update over an earlier CI-built probe APK because the signatures differ, uninstall the previous **Termoose Isolated Bridge** probe app first, then install the new APK. The probe stores no user data.
+
 ## Security boundary
 
 - No `INTERNET`, storage, package-install or privileged permissions are declared.
