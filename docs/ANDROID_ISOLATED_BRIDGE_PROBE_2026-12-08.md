@@ -22,7 +22,7 @@ The companion app now also exposes an explicit ordered-broadcast entry point:
 Proposed one-command device probe, **not yet run**:
 
 ```sh
-/system/bin/am broadcast --receiver-foreground -a io.termoose.isolatedbridge.PING -n io.termoose.isolatedbridge.debug/io.termoose.isolatedbridge.TermuxPingReceiver
+PATH=/system/bin:$PATH /system/bin/am broadcast --receiver-foreground -a io.termoose.isolatedbridge.PING -n io.termoose.isolatedbridge.debug/io.termoose.isolatedbridge.TermuxPingReceiver
 ```
 
 The expected result is `result=0`, `data="isolated_ping_ok"` and extras including sender, host and isolated UID/PID fields. This is a hypothesis pending an explicitly authorized device test; static code and Android build validation cannot establish actual broadcast sender identity or service startup on the device.
