@@ -123,12 +123,20 @@ class _BrokerRequestHandler(BaseHTTPRequestHandler):
         return hmac.compare_digest(values[0], f"Bearer {self.broker.session_token}")
 
     def do_GET(self) -> None:
-        if self.path != "/v1/models":
+        # The broker's own readiness probe is deliberately excluded from client diagnostics.
+        if self.path == "/__tab_provider_ready__":
             self._error(404, "not_found")
             return
+        if self.path != "/v1/models":
+            self.broker._record_other_get_route()
+            self._error(404, "not_found")
+            return
+        self.broker._record_model_list_attempt()
         if not self._authorized():
+            self.broker._record_model_list_rejection("unauthorized")
             self._error(401, "unauthorized")
             return
+        self.broker._record_model_list_accepted()
         payload = {
             "object": "list",
             "data": [{"id": self.broker.model, "object": "model", "owned_by": "termoose-tab"}],
@@ -284,6 +292,10 @@ class ProviderSessionBroker:
         self._completion_requests = 0
         self._completion_rejections: dict[str, int] = {}
         self._other_post_routes = 0
+        self._model_list_attempts = 0
+        self._model_list_requests = 0
+        self._model_list_rejections: dict[str, int] = {}
+        self._other_get_routes = 0
 
     def _record_completion_attempt(self) -> None:
         with self._metrics_lock:
@@ -301,6 +313,22 @@ class ProviderSessionBroker:
         with self._metrics_lock:
             self._other_post_routes += 1
 
+    def _record_model_list_attempt(self) -> None:
+        with self._metrics_lock:
+            self._model_list_attempts += 1
+
+    def _record_model_list_rejection(self, reason: str) -> None:
+        with self._metrics_lock:
+            self._model_list_rejections[reason] = self._model_list_rejections.get(reason, 0) + 1
+
+    def _record_model_list_accepted(self) -> None:
+        with self._metrics_lock:
+            self._model_list_requests += 1
+
+    def _record_other_get_route(self) -> None:
+        with self._metrics_lock:
+            self._other_get_routes += 1
+
     @property
     def completion_requests(self) -> int:
         with self._metrics_lock:
@@ -311,6 +339,10 @@ class ProviderSessionBroker:
         """Return aggregate counters only; never includes request or credential data."""
         with self._metrics_lock:
             return {
+                "model_list_attempts": self._model_list_attempts,
+                "model_list_requests": self._model_list_requests,
+                "model_list_rejections": dict(sorted(self._model_list_rejections.items())),
+                "other_get_routes": self._other_get_routes,
                 "completion_attempts": self._completion_attempts,
                 "completion_requests": self._completion_requests,
                 "completion_rejections": dict(sorted(self._completion_rejections.items())),
