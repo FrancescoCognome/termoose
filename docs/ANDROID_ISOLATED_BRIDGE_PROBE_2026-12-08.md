@@ -151,3 +151,22 @@ A null result from the helper means the sender passed the existing strict Termux
 Implementation commit: `16e6eb62df4ab0163038362c04e70ef997b1b981`. Static contract tests were extended for every finite rejection reason and the no-raw-UID diagnostic contract; test commit: `03c34373e1cdbd2da034c74687fe598f6f73f03f`. GitHub Actions validation/build for this new head must pass before producing or installing another APK. The previous APK cannot return the new reason codes.
 
 This is repository-only work. The previous device authorization is consumed; do not invoke the broadcast again until CI has been reviewed, a new APK is available, and the user explicitly authorizes one new attempt. No Goose/task/workspace or execution-gate activity.
+
+
+## CI passed for sender diagnostics; rebuilt debug APK available
+
+The finite-reason receiver implementation was compiled successfully by Android isolated bridge workflow [run #48088384693](https://github.com/FrancescoCognome/termoose/actions/runs/48088384693), on source commit `16e6eb62df4ab0163038362c04e70ef997b1b981`. All Android SDK/Gradle setup, debug APK build and artifact upload steps completed successfully.
+
+Artifact:
+- Name: `termoose-isolated-bridge-debug-apk`
+- Artifact ID: `16180473341`
+- Size: 809,796 bytes
+- SHA-256: `3da56b809b56ed32f0f42d6e3d6ce9e6c1696e16ac5db9034ff9d31261a1c37f`
+- Expires: 11 December 2026 15:03:38 UTC
+- Download through the workflow run's Artifacts section: https://github.com/FrancescoCognome/termoose/actions/runs/48088384693
+
+The repository validation workflow [run #48088432562](https://github.com/FrancescoCognome/termoose/actions/runs/48088432562) also completed successfully on documentation head `459ee53ba24f695812df0d1bb6c10a80a2555acf`. Manifest/schema/link/source validation, Android isolated bridge capability contract tests (including all finite rejection codes), router regressions and all TAB worker tests passed.
+
+The Android APK was built from the source commit containing the receiver change. Subsequent commits before the validation head changed only tests and documentation; no Android source or manifest changed after the APK build. Therefore the artifact contains the new sender rejection codes and is covered by the passing static contract suite.
+
+**Device-side next step:** install this APK over the previous debug build (if Android refuses an update because of signing mismatch, uninstall the previous probe APK and install this one; it stores no user data). Then stop and obtain a fresh explicit one-shot authorization before running the exact same `--user 0` pipe-backed broadcast command. The new response should distinguish the failed predicate using one of the finite codes. No further device command is authorized by this CI result.
