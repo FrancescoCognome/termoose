@@ -203,9 +203,11 @@ public final class TermuxPingReceiver extends BroadcastReceiver {
     }
 
     private void reject(Context context, String reason) {
-        setResultCode(1);
-        setResultData(reason);
-        setResultExtras(null);
+        if (isOrderedBroadcast()) {
+            setResultCode(1);
+            setResultData(reason);
+            setResultExtras(null);
+        }
         notifyProbeResult(context, reason, -1, -1);
     }
 
