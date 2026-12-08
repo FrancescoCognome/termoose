@@ -7,10 +7,17 @@ from pathlib import Path
 from unittest.mock import patch
 from coordination.worker.goose_executor import GooseExecutionError
 from coordination.worker.provider_smoke import (
-    PROVIDER_SMOKE_MARKER, run_provider_backed_synthetic_smoke, run_smoke_on_application,
+    PROVIDER_SMOKE_MARKER, provider_smoke_router_config, run_provider_backed_synthetic_smoke,
+    run_smoke_on_application,
 )
 
 class ProviderBackedSmokeTests(unittest.TestCase):
+
+    def test_smoke_routes_tool_bearing_requests_to_preflighted_chat_backend(self):
+        config = provider_smoke_router_config()
+        self.assertEqual(config.local_endpoints["coding"], config.local_endpoints["chat"])
+        self.assertEqual(config.local_endpoints["chat"], "http://127.0.0.1:8087/v1/chat/completions")
+        self.assertFalse(config.cloud_enabled)
     def _app(self, calls):
         class App:
             _state_lock = threading.Lock()
