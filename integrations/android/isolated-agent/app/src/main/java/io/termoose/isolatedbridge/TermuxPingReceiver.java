@@ -17,7 +17,6 @@ import android.os.Process;
 import android.os.RemoteException;
 import android.os.UserHandle;
 
-import java.util.Arrays;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
@@ -43,9 +42,10 @@ public final class TermuxPingReceiver extends BroadcastReceiver {
 
         // Must be captured during onReceive, before work moves to another thread.
         final int senderUid = getSentFromUid();
-        if (!isTermuxUid(context, senderUid)) {
+        final String senderRejection = termuxUidRejection(context, senderUid);
+        if (senderRejection != null) {
             setResultCode(1);
-            setResultData("unauthorized_sender");
+            setResultData(senderRejection);
             return;
         }
 
@@ -54,14 +54,37 @@ public final class TermuxPingReceiver extends BroadcastReceiver {
                 "termoose-isolated-ping").start();
     }
 
-    private static boolean isTermuxUid(Context context, int uid) {
-        if (uid <= 0 || uid == Process.SHELL_UID || uid == Process.ROOT_UID
-                || !UserHandle.getUserHandleForUid(uid).equals(Process.myUserHandle())) {
-            return false;
+    /**
+     * Return a finite, non-sensitive rejection code; never disclose the raw UID
+     * or package list through the broadcast result.
+     */
+    private static String termuxUidRejection(Context context, int uid) {
+        if (uid <= 0) {
+            return "sender_uid_unavailable";
         }
-        String[] packages = context.getPackageManager().getPackagesForUid(uid);
-        return packages != null && packages.length == 1
-                && Arrays.asList(packages).contains(TERMUX_PACKAGE);
+        if (uid == Process.SHELL_UID || uid == Process.ROOT_UID) {
+            return "sender_privileged_uid";
+        }
+        if (!UserHandle.getUserHandleForUid(uid).equals(Process.myUserHandle())) {
+            return "sender_user_mismatch";
+        }
+
+        final String[] packages;
+        try {
+            packages = context.getPackageManager().getPackagesForUid(uid);
+        } catch (RuntimeException exception) {
+            return "sender_package_lookup_failed";
+        }
+        if (packages == null || packages.length == 0) {
+            return "sender_uid_unmapped";
+        }
+        if (packages.length != 1) {
+            return "sender_uid_shared";
+        }
+        if (!TERMUX_PACKAGE.equals(packages[0])) {
+            return "sender_package_mismatch";
+        }
+        return null;
     }
 
     private static void performPing(Context context, PendingResult pending, int senderUid) {
