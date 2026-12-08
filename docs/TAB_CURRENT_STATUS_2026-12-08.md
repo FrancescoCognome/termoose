@@ -45,7 +45,7 @@ La diagnostica #132 conta GET `/v1/models` e GET verso altri path in categorie f
 
 Il confronto del provider JSON generato da `ProviderSessionBroker.provider_config()` con il formato custom-provider ufficiale Goose v1.60.2 ha individuato un campo omesso: `display_name`. Il formato upstream lo include; la sua assenza può impedire il caricamento/registrazione di `tab_session_broker`, spiegando un'uscita anticipata con zero richieste al broker. È un'ipotesi causale forte, non una diagnosi runtime confermata: lo stderr del secondo tentativo non è stato raccolto.
 
-La correzione repository-only è nella [PR #134](https://github.com/FrancescoCognome/termoose/pull/134): aggiunge `display_name`, lo valida nella allowlist e aggiorna i test/fixture. La CI sulla head #134 è ancora da verificare. Dettagli: [diagnosi provider](TAB_GOOSE_PROVIDER_CONFIG_DIAGNOSIS_2026-12-08.md) (file nella PR #134).
+La correzione repository-only è nella [PR #134](https://github.com/FrancescoCognome/termoose/pull/134): aggiunge `display_name`, lo valida nella allowlist e aggiorna i test/fixture. La CI sulla head #134 è ancora da verificare. Dettagli: [diagnosi provider](https://github.com/FrancescoCognome/termoose/blob/fix/tab-goose-custom-provider-config-20261208/docs/TAB_GOOSE_PROVIDER_CONFIG_DIAGNOSIS_2026-12-08.md) (file nella PR #134).
 
 ## Prossimo passaggio
 
