@@ -1776,3 +1776,24 @@ La linea #127 → #128 → #129 implementa il server MCP workspace, il broker ef
 Il launcher è in-process, non esposto via HTTP, e verifica gate, autorizzazione one-shot e LocalPolicy prima di leggere la credenziale router. Il broker conserva la credenziale upstream; Goose riceve solo il token effimero. Il profilo temporaneo contiene provider JSON senza segreti e la sola estensione `tab_workspace` STDIO con cinque strumenti allowlisted. Nessun codice task remoto è eseguito dai test CI.
 
 `GOOSE_INVOCATION_GATE_PASSED = True` resta limitato ai metadata probes e al synthetic smoke fisso; `GOOSE_EXECUTION_GATE_PASSED = False` resta chiuso. Il percorso provider-backed non è stato provato live sul dispositivo e richiede una nuova autorizzazione one-shot sintetica. Nessun task reale, claim, publish, merge, deployment o modifica runtime Termux/Android è avvenuto. PR #123–#129 restano open/draft/non-merged; `main` invariato.
+
+
+## Gate smoke provider-backed — 7 dicembre 2026
+
+Un solo smoke provider-backed è stato autorizzato dall'utente. Il comando dedicato è preparato nella PR draft #130; non è ancora stato eseguito sul dispositivo. Prima dell'esecuzione: aggiornare un worktree separato alla head CI-verde #130, controllare che il backend chat locale e il classifier locale già configurati siano disponibili, e poi eseguire il comando esattamente una volta. La prova avvia un RouterApplication temporanea con cloud disabilitato e Goose staged v1.60.2, prompt fisso, workspace temporanea vuota, broker effimero e token di sessione. Non tocca il router service esistente, non legge task/inbox, non modifica workspace di progetto e non apre il gate task. Nessun retry in caso di errore.
+
+
+CI finale PR #130, head `3958bdb2c90748a767e71944b991a63195ad68bc`: push run #1308 e pull_request run #1309 success; repository validator, router 113/113 e TAB worker 255/255. Il dispositivo non è stato toccato. L'unico smoke provider-backed autorizzato resta da eseguire sul Termux principale dopo un preflight locale; non sono autorizzati retry o task reali.
+
+## Refresh preflight Termux — 8 dicembre 2026
+
+Il controllo non mutante e la provenienza della credenziale sono documentati in [TAB_TERMUX_CREDENTIAL_SOURCE_AUDIT_2026-12-08.md](TAB_TERMUX_CREDENTIAL_SOURCE_AUDIT_2026-12-08.md).
+
+Il comando `kai` è un alias Zsh per `~/kai-ecosystem/scripts/kai.sh`. È stato osservato un processo Python con script `router.py` (PID 9656 nello snapshot); il PID precedente 20423 non esisteva più. La shell corrente non aveva `KAI_ROUTER_KEY`; l'ambiente del PID 9656 non è stato letto. La scansione statica limitata trova riferimenti alla variabile e al caricamento di configurazione in `router.py`, ma non identifica ancora la fonte.
+
+**Finding bloccante:** `coordination/worker/provider_smoke.py` costruisce il callback credential con `_required_auth_token(os.environ)`. Lo smoke usa l'ambiente del proprio processo, non quello del router storico in background. Quindi il preflight non autorizza né rende possibile l'invocazione finché un launcher trusted non recupera la credenziale dalla sorgente verificata e la passa in memoria al broker. Non chiedere di esportare o incollare la chiave.
+
+L'utente ha successivamente riportato HTTP 200 sui backend 8087 e 8097 e una richiesta LFM2.5 completata via proxy 8087. La chat backend risulta raggiungibile in quel controllo, ma la sorgente credenziale resta irrisolta.
+
+PR #130 resta draft/open/non-merged, base #129 invariata. Gli aggiornamenti documentali sono stati applicati alla branch della PR; CI push run #47943682096 è success, pull_request run #47943693363 era ancora in corso al momento dell'ultimo controllo. Nessuna invocazione Goose è avvenuta; l'autorizzazione one-shot resta inutilizzata. Nessun task reale, claim, publish, merge, deploy o runtime change. `GOOSE_EXECUTION_GATE_PASSED = False` resta chiuso.
+

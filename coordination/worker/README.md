@@ -140,3 +140,10 @@ Il percorso trusted in-process è preparato nella PR #129: RouterApplication.exe
 L'executor deriva la lettura da LocalPolicy.allowed_include e la scrittura dall'intersezione con task.scope.include, sottraendo i percorsi negati dalla policy e dal task. La configurazione MCP privata è esterna alla workspace. Il launcher non è esposto dall'HTTP router e non legge credenziali da file o env nel worker.
 
 **Stato:** codice e test repository-side, ancora in PR draft. GOOSE_EXECUTION_GATE_PASSED = False; nessuna invocazione Goose, task reale, richiesta provider live, modifica runtime, pubblicazione o deployment è autorizzata o avvenuta. Same-UID non è sandbox OS.
+
+
+## Provider-backed synthetic smoke — PR #130
+
+`python -m coordination.worker.provider_smoke --goose-bin "$HOME/goose-official-staging-v1.60.2-retry/payload/goose" --authorize-provider-backed-smoke --acknowledge-unconfined-risk` avvia una RouterApplication temporanea sul solo loopback e porta effimera, con cloud disabilitato. Il launcher controlla i due grant one-shot prima di leggere `KAI_ROUTER_KEY` dall'ambiente del processo fidato. Esegue un solo prompt fisso con Goose v1.60.2 staged e il broker sessione; Goose riceve soltanto il token effimero. Il profilo temporaneo disabilita tutte le estensioni e non espone strumenti a Goose; la directory di lavoro è temporanea e vuota sotto HOME. Nessun inbox/task Git viene letto, nessuna workspace di progetto viene aperta e nessun task viene eseguito. Il comando termina il router temporaneo e il broker, senza modificare il router mantenuto o la sua configurazione.
+
+La prova raggiunge il backend locale chat configurato nel Router (default `127.0.0.1:8087`; classifier locale `127.0.0.1:8083`), non un responder sintetico. Il cloud routing è forzatamente disabilitato. Un backend locale non disponibile causa fallimento: nessun fallback cloud o retry viene avviato. È un singolo smoke one-shot; non ripetere automaticamente in caso di errore. `GOOSE_EXECUTION_GATE_PASSED = False` resta invariato.

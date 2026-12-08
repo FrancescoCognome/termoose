@@ -279,3 +279,13 @@ Le PR draft #127–#129 completano il wiring repository-side del provider truste
 Stato dei gate: `GOOSE_INVOCATION_GATE_PASSED = True` soltanto per metadata probes e synthetic smoke fisso su loopback, con autorizzazione one-shot; `GOOSE_EXECUTION_GATE_PASSED = False`. Il synthetic smoke storico è documentato separatamente. Le nuove integrazioni broker/MCP sono state validate soltanto con test mock CI: PR #129 head `4db0a3e463e2e62b43f87202d7df06e352425718`, push #1301 e pull_request #1302 success, router 113/113 e TAB 252/252. Nessuna prova provider-backed live, task reale, claim, publish o modifica runtime è stata eseguita.
 
 Una prova provider-backed sintetica sul dispositivo richiede nuova autorizzazione one-shot esplicita; non autorizza né apre l'esecuzione di task reali. Nessuna PR è stata mergeata e `main` resta invariato.
+
+
+## Smoke provider-backed one-shot — 7 dicembre 2026
+
+È stata autorizzata una sola prova sintetica provider-backed. Il comando dedicato costruisce una RouterApplication temporanea su `127.0.0.1` e porta effimera con cloud disabilitato, ottiene la credenziale attraverso il callback trusted dopo il gate d'invocazione, e la passa al broker in memoria. Goose riceve solo `TAB_PROVIDER_SESSION_TOKEN`. Un singolo prompt fisso usa un turno, timeout 180 secondi e output massimo 64 KiB. La directory di lavoro è temporanea e vuota sotto HOME; tutte le estensioni Goose e gli strumenti sono disabilitati. Nessun task remoto o repository workspace viene letto o modificato.
+
+Questa prova non usa il router service esistente né lo modifica: avvia un'istanza applicativa temporanea della stessa implementazione mantenuta, con backend locale chat/classifier preconfigurati e cloud disabilitato. Non è un test del backend se il servizio locale non è disponibile. Nessun retry automatico. Il task execution gate resta False.
+
+
+**Precisazione per lo smoke provider-backed #130:** il profilo Goose temporaneo disabilita tutte le estensioni e non espone strumenti; non avvia il server MCP workspace. Il MCP resta parte dell'integrazione task #129, ma non è coinvolto in questa prova di sola connettività provider. Il workspace di lavoro è una directory temporanea vuota sotto HOME.
