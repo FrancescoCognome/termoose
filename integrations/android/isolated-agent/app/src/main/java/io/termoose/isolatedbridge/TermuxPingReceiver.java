@@ -147,7 +147,9 @@ public final class TermuxPingReceiver extends BroadcastReceiver {
         String stage = "bind";
         try {
             Intent serviceIntent = new Intent(context, IsolatedProbeService.class);
+            stage = "bind_service";
             bound = context.bindService(serviceIntent, connection, Context.BIND_AUTO_CREATE);
+            stage = "await_bind";
             if (!bound) {
                 fail(context, pending, "isolated_service_bind_rejected");
                 return;
@@ -218,7 +220,11 @@ public final class TermuxPingReceiver extends BroadcastReceiver {
         } catch (RemoteException exception) {
             fail(context, pending, "isolated_service_" + stage + "_ipc_error");
         } catch (RuntimeException exception) {
-            fail(context, pending, "isolated_service_" + stage + "_runtime_exception");
+            // Expose only the exception class, never its message or stack trace.
+            // This distinguishes framework failures without leaking device details.
+            String exceptionType = exception.getClass().getSimpleName();
+            fail(context, pending, "isolated_service_" + stage + "_runtime_exception_"
+                    + (exceptionType.isEmpty() ? "unknown" : exceptionType));
         } finally {
             if (bound) {
                 try {
