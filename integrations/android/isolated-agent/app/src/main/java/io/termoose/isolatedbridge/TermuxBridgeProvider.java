@@ -45,7 +45,7 @@ public final class TermuxBridgeProvider extends ContentProvider {
     }
 
     private void enforceTermuxCaller(int callerUid) {
-        if (callerUid <= 0 || UserHandle.getUserId(callerUid) != 0
+        if (callerUid <= 0 || !UserHandle.getUserHandleForUid(callerUid).equals(Process.myUserHandle())
                 || callerUid == Process.SHELL_UID || callerUid == Process.ROOT_UID) {
             throw new SecurityException("caller UID is not an allowed Termux app UID");
         }
@@ -55,7 +55,7 @@ public final class TermuxBridgeProvider extends ContentProvider {
         }
         PackageManager packageManager = context.getPackageManager();
         String[] packages = packageManager.getPackagesForUid(callerUid);
-        if (packages == null || !Arrays.asList(packages).contains(TERMUX_PACKAGE)) {
+        if (packages == null || packages.length != 1 || !Arrays.asList(packages).contains(TERMUX_PACKAGE)) {
             throw new SecurityException("caller UID is not owned by com.termux");
         }
     }
