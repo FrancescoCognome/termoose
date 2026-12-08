@@ -144,22 +144,47 @@ public final class TermuxPingReceiver extends BroadcastReceiver {
         };
 
         boolean bound = false;
+        String stage = "bind";
         try {
             Intent serviceIntent = new Intent(context, IsolatedProbeService.class);
             bound = context.bindService(serviceIntent, connection, Context.BIND_AUTO_CREATE);
-            if (!bound || !connected.await(TIMEOUT_SECONDS, TimeUnit.SECONDS)
-                    || target.get() == null || disconnected.get()) {
-                throw new IllegalStateException("isolated_service_unavailable");
+            if (!bound) {
+                fail(context, pending, "isolated_service_bind_rejected");
+                return;
+            }
+            if (!connected.await(TIMEOUT_SECONDS, TimeUnit.SECONDS)) {
+                fail(context, pending, "isolated_service_bind_timeout");
+                return;
+            }
+            if (disconnected.get()) {
+                fail(context, pending, "isolated_service_disconnected_before_ping");
+                return;
+            }
+            if (target.get() == null) {
+                fail(context, pending, "isolated_service_null_binder");
+                return;
             }
 
+            stage = "send_ping";
             Message request = Message.obtain(null, IsolatedProbeService.MSG_PING);
             request.replyTo = replyTo;
             target.get().send(request);
-            if (!completed.await(TIMEOUT_SECONDS, TimeUnit.SECONDS)
-                    || reply.get() == null || disconnected.get()) {
-                throw new IllegalStateException("isolated_service_timeout");
+
+            stage = "await_ping_reply";
+            if (!completed.await(TIMEOUT_SECONDS, TimeUnit.SECONDS)) {
+                fail(context, pending, "isolated_service_ping_timeout");
+                return;
+            }
+            if (disconnected.get()) {
+                fail(context, pending, "isolated_service_disconnected_during_ping");
+                return;
+            }
+            if (reply.get() == null) {
+                fail(context, pending, "isolated_service_empty_reply");
+                return;
             }
 
+            stage = "validate_identity";
             Bundle isolated = reply.get();
             int isolatedUid = isolated.getInt("isolated_uid", -1);
             int isolatedPid = isolated.getInt("isolated_pid", -1);
@@ -168,7 +193,8 @@ public final class TermuxPingReceiver extends BroadcastReceiver {
             if (isolatedUid < 99000 || isolatedUid > 99999
                     || isolatedUid == senderUid || isolatedUid == hostUid
                     || isolatedPid <= 0 || protocolVersion != 1) {
-                throw new IllegalStateException("isolated_identity_check_failed");
+                fail(context, pending, "isolated_identity_check_failed");
+                return;
             }
 
             Bundle result = new Bundle();
@@ -187,8 +213,12 @@ public final class TermuxPingReceiver extends BroadcastReceiver {
         } catch (InterruptedException exception) {
             Thread.currentThread().interrupt();
             fail(context, pending, "isolated_ping_interrupted");
-        } catch (RemoteException | RuntimeException exception) {
-            fail(context, pending, "isolated_ping_failed");
+        } catch (SecurityException exception) {
+            fail(context, pending, "isolated_service_" + stage + "_security_exception");
+        } catch (RemoteException exception) {
+            fail(context, pending, "isolated_service_" + stage + "_ipc_error");
+        } catch (RuntimeException exception) {
+            fail(context, pending, "isolated_service_" + stage + "_runtime_exception");
         } finally {
             if (bound) {
                 try {
