@@ -90,7 +90,8 @@
     "TAB_AUTOMATION_GAPS_AND_NEXT_STEPS_2026-12-07.md",
     "TAB_WORKSPACE_MCP_EXTENSION_2026-12-07.md",
     "TAB_PROVIDER_SESSION_BROKER_2026-12-07.md",
-    "TAB_TERMUX_CREDENTIAL_SOURCE_AUDIT_2026-12-08.md"
+    "TAB_TERMUX_CREDENTIAL_SOURCE_AUDIT_2026-12-08.md",
+    "TAB_PROVIDER_SMOKE_FAILURE_DIAGNOSTICS_2026-12-08.md"
   ],
   "configuration": [
     "../config/models.yaml",
@@ -175,7 +176,8 @@
     "../tests/coordination/test_recovery.py",
     "../tests/router/test_serve.py",
     "../tests/coordination/test_workspace_mcp.py",
-    "../tests/coordination/test_provider_broker.py"
+    "../tests/coordination/test_provider_broker.py",
+    "../tests/coordination/test_provider_smoke.py"
   ],
   "source_references": [
     "Kai + Goose - Parte 1.md",

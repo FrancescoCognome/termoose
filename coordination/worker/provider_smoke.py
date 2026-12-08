@@ -79,7 +79,11 @@ def run_provider_backed_synthetic_smoke(
     if not broker._closed or broker.session_token or broker.upstream_token:
         raise GooseExecutionError("provider broker did not release its session after the smoke")
     if broker.completion_requests != 1:
-        raise GooseExecutionError("provider-backed smoke did not produce exactly one completion request")
+        diagnostics = json.dumps(broker.diagnostics, sort_keys=True, separators=(",", ":"))
+        raise GooseExecutionError(
+            "provider-backed smoke did not produce exactly one completion request; "
+            f"goose_exit_code={exit_code}; goose_elapsed_ms={elapsed_ms}; broker={diagnostics}"
+        )
     if exit_code != 0:
         raise GooseExecutionError(
             f"provider-backed Goose process returned exit code {exit_code}; "

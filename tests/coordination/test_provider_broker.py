@@ -95,6 +95,12 @@ class ProviderSessionBrokerTests(unittest.TestCase):
             connection.close()
             self.assertEqual(self.upstream.received_auth, f"Bearer {self.upstream_token}")
             self.assertEqual(self.upstream.received_body, body)
+            self.assertEqual(broker.diagnostics, {
+                "completion_attempts": 1,
+                "completion_requests": 1,
+                "completion_rejections": {},
+                "other_post_routes": 0,
+            })
         self.assertEqual(broker.session_token, "")
         self.assertEqual(broker.upstream_token, "")
 
@@ -148,6 +154,16 @@ class ProviderSessionBrokerTests(unittest.TestCase):
             self.assertEqual(too_large.status, 413)
             too_large.read()
             connection.close()
+            self.assertEqual(broker.diagnostics, {
+                "completion_attempts": 3,
+                "completion_requests": 0,
+                "completion_rejections": {
+                    "model_mismatch": 1,
+                    "request_too_large": 1,
+                    "streaming_unsupported": 1,
+                },
+                "other_post_routes": 0,
+            })
         self.assertIsNone(getattr(self.upstream, "received_auth", None))
 
     def test_hides_upstream_errors_and_blocks_redirects(self) -> None:

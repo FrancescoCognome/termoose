@@ -56,6 +56,12 @@ class ProviderBackedSmokeTests(unittest.TestCase):
                     self.session_token = "temporary-session-token"
                     self.upstream_token = kwargs["upstream_token"]
                     self.completion_requests = 0
+                    self.diagnostics = {
+                        "completion_attempts": 0,
+                        "completion_requests": 0,
+                        "completion_rejections": {},
+                        "other_post_routes": 0,
+                    }
                 def __enter__(self): return self
                 def __exit__(self, *_args):
                     self._closed = True
