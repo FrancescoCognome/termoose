@@ -56,3 +56,25 @@ References:
 4. Only after source review, tests, CI and a newly built APK should another device test be considered. Any further device invocation requires a new explicit one-shot authorization.
 
 This document records the observed device result and the source-backed limits of the current explanation. It does not claim that the bridge works or that a viable authentication fallback has been established.
+
+
+## Termux-supported app-to-Termux command bridge candidate
+
+A further source review identified a supported Termux integration that may provide a better caller identity than launching `am broadcast` directly from the interactive Termux shell:
+
+- Termux documents the explicit `com.termux.app.RunCommandService` / `com.termux.RUN_COMMAND` integration for third-party apps.
+- The calling app must request Termux's `com.termux.permission.RUN_COMMAND` permission, which the Termux manifest declares with `dangerous` protection level. The user must grant it.
+- Termux also requires the user-controlled `allow-external-apps=true` setting in `~/.termux/termux.properties`.
+- Termux's manifest protects the exported RunCommandService with that permission. The Termux security note describes the Android permission plus app setting as a dual control and warns that granting this permission to an untrusted app can enable arbitrary command execution in the Termux context.
+
+This suggests a possible *reverse invocation path*: the companion APK, after an explicit user-granted permission, asks Termux's RunCommandService to execute one fixed, app-owned Termux-side bridge script; that script launches the explicit broadcast from a process running under the Termux app UID. The receiver could then validate the framework-supplied UID/package against the installed Termux package before binding the isolated service. This is a hypothesis, not a verified property of the exact runtime path: the subprocess identity, broadcast sender metadata, result-return path, package attribution, and Android-version/OEM behavior all still require source-level confirmation and an authorized device test.
+
+Security trade-off: `RUN_COMMAND` is not a narrow “send one ping” permission. Termux's service accepts command path and argument extras, and a caller granted the permission may have broad command-execution capability in Termux context, subject to Termux's `allow-external-apps` check. A fixed command in our APK reduces accidental exposure but does not change the breadth of the permission granted to that APK. Therefore do not silently adopt this route. Before implementation, compare this broad capability against a Termux-specific, narrowly scoped companion/plugin integration and document the residual risk. Do not ask the user to enable `allow-external-apps` or grant the permission yet.
+
+References:
+- Termux RUN_COMMAND integration and required permission: https://github.com/termux/termux-app/wiki/RUN_COMMAND-Intent
+- Termux app manifest (permission protection level and exported service permission): https://github.com/termux/termux-app/blob/master/app/src/main/AndroidManifest.xml
+- Termux security disclosure explaining the dual permission/property control and arbitrary-command risk: https://termux.dev/en/posts/security/2022/02/15/termux-apps-vulnerability-disclosures.html
+- Termux:Tasker permission requirements: https://github.com/termux/termux-tasker/blob/master/README.md
+
+This candidate does not change the current bridge, does not authorize a device test, and does not open the Goose task-execution gate.
