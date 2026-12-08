@@ -9,22 +9,32 @@ MANIFEST = ANDROID / "app/src/main/AndroidManifest.xml"
 PROVIDER = ANDROID / "app/src/main/java/io/termoose/isolatedbridge/TermuxBridgeProvider.java"
 RECEIVER = ANDROID / "app/src/main/java/io/termoose/isolatedbridge/TermuxPingReceiver.java"
 SERVICE = ANDROID / "app/src/main/java/io/termoose/isolatedbridge/IsolatedProbeService.java"
+ACTIVITY = ANDROID / "app/src/main/java/io/termoose/isolatedbridge/TermuxRunCommandActivity.java"
+REGISTRY = ANDROID / "app/src/main/java/io/termoose/isolatedbridge/BridgeRequestRegistry.java"
 GRADLE = ANDROID / "app/build.gradle.kts"
 ANDROID_NS = "{http://schemas.android.com/apk/res/android}"
 
 
 class IsolatedBridgeContractTests(unittest.TestCase):
-    def test_manifest_declares_no_permissions_and_exported_broadcast_receiver(self):
+    def test_manifest_declares_run_command_permission_and_launcher(self):
         root = ET.parse(MANIFEST).getroot()
-        self.assertEqual([], root.findall("uses-permission"))
+        permissions = [node.get(ANDROID_NS + "name") for node in root.findall("uses-permission")]
+        self.assertIn("com.termux.permission.RUN_COMMAND", permissions)
         app = root.find("application")
         self.assertIsNotNone(app)
+        activity = app.find("activity")
         provider = app.find("provider")
         receiver = app.find("receiver")
         service = app.find("service")
+        self.assertIsNotNone(activity)
         self.assertIsNotNone(provider)
         self.assertIsNotNone(receiver)
         self.assertIsNotNone(service)
+        self.assertEqual(".TermuxRunCommandActivity", activity.get(ANDROID_NS + "name"))
+        self.assertEqual("true", activity.get(ANDROID_NS + "exported"))
+        self.assertEqual(["android.intent.action.MAIN"], [
+            node.get(ANDROID_NS + "name") for node in activity.findall("./intent-filter/action")
+        ])
         self.assertEqual("true", provider.get(ANDROID_NS + "exported"))
         self.assertEqual("false", provider.get(ANDROID_NS + "grantUriPermissions"))
         self.assertEqual("true", receiver.get(ANDROID_NS + "exported"))
@@ -35,7 +45,7 @@ class IsolatedBridgeContractTests(unittest.TestCase):
         self.assertEqual(":isolated", service.get(ANDROID_NS + "process"))
         self.assertEqual("false", app.get(ANDROID_NS + "usesCleartextTraffic"))
 
-    def test_provider_authenticates_the_binder_uid_and_allows_only_termux(self):
+    def test_provider_keeps_its_binder_uid_check(self):
         source = PROVIDER.read_text(encoding="utf-8")
         self.assertIn("Binder.getCallingUid()", source)
         self.assertIn('TERMUX_PACKAGE = "com.termux"', source)
@@ -45,34 +55,47 @@ class IsolatedBridgeContractTests(unittest.TestCase):
         self.assertIn("UserHandle.getUserHandleForUid(callerUid)", source)
         self.assertIn("Process.myUserHandle()", source)
 
-    def test_broadcast_receiver_authenticates_originating_termux_uid(self):
+    def test_launcher_uses_permission_protected_termux_run_command(self):
+        source = ACTIVITY.read_text(encoding="utf-8")
+        self.assertIn('new Intent("com.termux.RUN_COMMAND")', source)
+        self.assertIn('setClassName(TERMUX_PACKAGE, "com.termux.app.RunCommandService")', source)
+        self.assertIn('"$PREFIX/bin/bash"', source)
+        self.assertIn('new String[]{"-s"}', source)
+        self.assertIn('"com.termux.RUN_COMMAND_STDIN"', source)
+        self.assertIn("BridgeRequestRegistry.issue()", source)
+        self.assertIn("requestPermissions(new String[]{RUN_COMMAND_PERMISSION}", source)
+        self.assertIn("allow-external-apps=true", source)
+        self.assertNotIn("Runtime.getRuntime().exec", source)
+        self.assertNotIn("ProcessBuilder", source)
+
+    def test_receiver_requires_one_use_capability_and_checks_visible_sender_uid(self):
         source = RECEIVER.read_text(encoding="utf-8")
         self.assertIn("getSentFromUid()", source)
         self.assertIn('TERMUX_PACKAGE = "com.termux"', source)
         self.assertIn("getPackagesForUid(uid)", source)
-        self.assertIn("packages.length != 1", source)
+        self.assertIn("TERMUX_PACKAGE.equals(packageName)", source)
+        self.assertIn("BridgeRequestRegistry.consume(requestToken)", source)
+        self.assertIn("extras.size() != 1", source)
+        self.assertIn("extras.containsKey(EXTRA_REQUEST_TOKEN)", source)
+        self.assertIn("Process.SHELL_UID", source)
+        self.assertIn("Process.ROOT_UID", source)
         self.assertIn("UserHandle.getUserHandleForUid(uid)", source)
-        self.assertIn("termuxUidRejection(context, senderUid)", source)
-        for reason in (
-            "sender_uid_unavailable",
-            "sender_privileged_uid",
-            "sender_user_mismatch",
-            "sender_package_lookup_failed",
-            "sender_uid_unmapped",
-            "sender_uid_shared",
-            "sender_package_mismatch",
-        ):
-            self.assertIn(reason, source)
-        self.assertIn("never disclose the raw UID", source)
-        self.assertIn("Process.myUserHandle()", source)
+        self.assertIn("Build.VERSION.SDK_INT >= 34", source)
         self.assertIn("isOrderedBroadcast()", source)
-        self.assertIn("Build.VERSION.SDK_INT < 34", source)
         self.assertIn("goAsync()", source)
         self.assertIn("TIMEOUT_SECONDS = 3", source)
         self.assertIn("pending.setResultExtras(result)", source)
+        self.assertNotIn("packages.length != 1", source)
         self.assertNotIn("ProcessBuilder", source)
         self.assertNotIn("Runtime.getRuntime", source)
         self.assertNotIn("java.net.", source)
+
+    def test_request_capability_is_random_short_lived_and_single_use(self):
+        source = REGISTRY.read_text(encoding="utf-8")
+        self.assertIn("new byte[32]", source)
+        self.assertIn("TOKEN_TTL_MILLIS = 30_000L", source)
+        self.assertIn("RANDOM.nextBytes(bytes)", source)
+        self.assertIn("TOKENS.remove(token)", source)
 
     def test_isolated_service_returns_metadata_only(self):
         source = SERVICE.read_text(encoding="utf-8")
@@ -84,16 +107,16 @@ class IsolatedBridgeContractTests(unittest.TestCase):
         self.assertNotIn("java.net.", source)
         self.assertNotIn("android.system.Os.", source)
 
-    def test_documented_termux_probe_captures_all_standard_streams(self):
+    def test_documentation_explains_run_command_setup_and_scope(self):
         readme = (ANDROID / "README.md").read_text(encoding="utf-8")
-        self.assertIn('out="$(PATH=/system/bin:$PATH /system/bin/am broadcast', readme)
-        self.assertIn("2>&1 </dev/null)", readme)
-        self.assertIn('printf', readme)
-        self.assertIn('"$out"', readme)
-        self.assertIn("a separate one-shot authorization is required", readme)
+        self.assertIn("com.termux.app.RunCommandService", readme)
+        self.assertIn("RUN_COMMAND", readme)
+        self.assertIn("allow-external-apps=true", readme)
+        self.assertIn("one-use capability", readme)
+        self.assertIn("GOOSE_EXECUTION_GATE_PASSED = False", readme)
 
-    def test_probe_targets_published_sdk_without_runtime_permissions(self):
-        gradle = (ANDROID / "app/build.gradle.kts").read_text(encoding="utf-8")
+    def test_probe_targets_published_sdk(self):
+        gradle = GRADLE.read_text(encoding="utf-8")
         self.assertIn("compileSdk = 36", gradle)
         self.assertIn("targetSdk = 35", gradle)
 
