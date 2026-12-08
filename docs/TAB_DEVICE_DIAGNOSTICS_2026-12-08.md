@@ -119,3 +119,16 @@ The Termux result-callback implementation was compiled successfully by Android i
 Repository validation push #1551 passed on PR #142 head `569c8b91dd4525c3be5512c9ed800c3e4a1683da`: repository manifest/schema/link/source validation; 9 Android bridge contract tests; 113 router tests; and 258 TAB worker tests. The only change after the APK build commit was the Android test assertion correction and documentation, not application code.
 
 The artifact has not been installed or exercised on the device. Installation and a single new device probe remain user-supervised steps; no new device authorization is inferred from this CI result.
+
+
+## Device probe result — Android broadcast user selection (2026-12-08)
+
+The user installed the APK containing the Termux native result callback and authorized one device probe. Termux returned:
+
+- Termux error code: `-1`
+- Bash exit code: `255`
+- stderr: `java.lang.SecurityException: Permission Denial: broadcast asks to run as user -2 ... requires android.permission.INTERACT_ACROSS_USERS_FULL or android.permission.INTERACT_ACROSS_USERS`
+
+The failure is now localized to the script's `am broadcast` invocation, not the RunCommand service or stdin transport: Termux returned the native PendingIntent result and Bash produced an explicit Android framework exception. The command omitted `--user`, so ActivityManager resolved the target as user `-2` (current user); an app-UID caller cannot request that cross-user selection without the privileged cross-user permission. Termux itself runs as app UID `u0a1243`, i.e. Android user 0 on this device.
+
+The probe script is corrected to pass the explicit same-user target `--user 0`. This avoids requesting the special current-user selector and does not add Android permissions. The one-use token remains unchanged. This is a source-level fix only until a newly built APK is tested on-device. The device-probe authorization for this run is consumed; obtain a new one-shot authorization before testing the rebuilt APK. No Goose invocation, task execution, workspace access, or gate change occurred; `GOOSE_EXECUTION_GATE_PASSED = False`.
