@@ -56,6 +56,7 @@ class IsolatedBridgeContractTests(unittest.TestCase):
         self.assertIn("isOrderedBroadcast()", source)
         self.assertIn("Build.VERSION.SDK_INT < 34", source)
         self.assertIn("goAsync()", source)
+        self.assertIn("TIMEOUT_SECONDS = 3", source)
         self.assertIn("pending.setResultExtras(result)", source)
         self.assertNotIn("ProcessBuilder", source)
         self.assertNotIn("Runtime.getRuntime", source)
