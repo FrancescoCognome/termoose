@@ -42,9 +42,9 @@ Questo dato conferma la risposta positiva dell'endpoint nel momento del controll
 
 ## Esito smoke provider-backed one-shot — 8 dicembre 2026
 
-Dopo il checkout della head aggiornata della PR #134 e il caricamento in-process della sorgente credenziale trusted `~/.config/kai-router/auth.env`, è stato eseguito l'unico smoke sintetico autorizzato. Goose è stato effettivamente invocato, ma il test è fallito perché il broker ha osservato **4 richieste di completion**, mentre il contratto dello smoke richiede esattamente una completion. Sono state inoltre osservate **1 richiesta di model discovery**.
+Dopo il checkout della head aggiornata della PR #134 e il caricamento in-process della sorgente credenziale trusted `~/.config/kai-router/auth.env`, è stato eseguito uno smoke sintetico autorizzato. Goose è stato effettivamente invocato, ma il test è fallito perché il broker ha osservato **4 richieste di completion**, mentre il contratto dello smoke richiede esattamente una completion. Sono state inoltre osservate **1 richiesta di model discovery**.
 
-Contatori riportati dal wrapper:
+Contatori riportati dal primo tentativo con la diagnostica estesa:
 
 - `completion_attempts: 4`
 - `completion_requests: 4`
@@ -57,10 +57,9 @@ Contatori riportati dal wrapper:
 - `goose_exit_code: 1`
 - `goose_elapsed_ms: 6733`
 
-Non sono state osservate richieste rifiutate dal broker né richieste verso altri route GET/POST. I contatori non spiegano da soli perché Goose abbia effettuato quattro completion; non si attribuisce una causa senza ulteriore evidenza. L'esito non soddisfa il criterio di successo «esattamente una completion» e non deve essere considerato uno smoke riuscito.
+Non sono state osservate richieste rifiutate dal broker né richieste verso altri route GET/POST. I contatori non spiegavano da soli perché Goose avesse effettuato quattro completion; non è stata attribuita una causa senza ulteriore evidenza. L'esito non soddisfaceva il criterio di successo «esattamente una completion» e non era uno smoke riuscito.
 
-
-## Diagnostica privacy-safe per il prossimo smoke — 8 dicembre 2026
+## Diagnostica privacy-safe — 8 dicembre 2026
 
 L'esito con quattro completion ha lasciato aperte due famiglie di spiegazioni: richieste ripetute da Goose dopo risposte upstream non riuscite, oppure più chiamate generate dal normale ciclo dell'agente. I contatori precedenti misuravano le richieste accettate dal broker, ma non l'esito della risposta del router né la forma della richiesta; quindi non permettevano di distinguerle.
 
@@ -69,14 +68,35 @@ La PR aggiunge diagnostica aggregata senza conservare contenuti:
 - forma della richiesta in contatori raggruppati: numero messaggi, conteggio per ruolo in un insieme chiuso, presenza/conteggio dei tool, tipo di `tool_choice` e stato streaming;
 - fingerprint SHA-256 e dimensione dell'output complessivo Goose nel messaggio d'errore, senza esporre stdout/stderr.
 
-Non vengono memorizzati o restituiti prompt, contenuti dei messaggi, definizioni dei tool, token, header, URL arbitrari, corpo della risposta upstream o output grezzo. Le metriche servono a capire se le quattro richieste hanno forme uguali o diverse e se il router ha risposto con successo o errore; da sole non provano la causa interna di Goose.
+Non vengono memorizzati o restituiti prompt, contenuti dei messaggi, definizioni dei tool, token, header, URL arbitrari, corpo della risposta upstream o output grezzo. Le metriche servono a capire se le richieste hanno forme uguali o diverse e se il router ha risposto con successo o errore; da sole non provano la causa interna di Goose.
 
 Il criterio di accettazione resta invariato: esattamente una completion, exit code zero e marker atteso. Le nuove metriche non allentano il contratto né aprono il gate task.
 
+## Esito smoke one-shot con diagnostica upstream — 8 dicembre 2026
+
+Dopo il checkout della revisione `defcf0eb88d2541c510b08c51a5e1b3b56d72c5a`, è stato eseguito **l'unico smoke sintetico coperto dall'autorizzazione esplicita**. Goose è stato invocato e ha effettuato model discovery, ma lo smoke è fallito:
+
+- `goose_exit_code: 1`
+- `goose_elapsed_ms: 7316`
+- `goose_output_bytes: 634`
+- `goose_output_sha256: ecfbe8b5fb7475183bd80223358934de07b6969b191187a7e5ae182d796434dc`
+- `model_list_attempts/requests: 1/1`
+- `completion_attempts/requests: 4/4`
+- `completion_rejections: {}`
+- `model_list_rejections: {}`
+- `other_get_routes/other_post_routes: 0/0`
+- `upstream_completion_outcomes: {"http_5xx": 4}`
+
+Le quattro richieste completion avevano la stessa forma anonima, con questi soli attributi aggregati: 2 messaggi (1 system, 1 user), 1 tool dichiarato, 0 tool call dell'assistente, `tool_choice_kind=string`, `stream=absent_or_other`. Non sono stati registrati i contenuti dei messaggi o la definizione del tool.
+
+**Interpretazione limitata:** la model discovery è riuscita; tutte e quattro le completion sono arrivate al broker e hanno avuto un esito upstream classificato HTTP 5xx. Questo è coerente con risposte server-side di errore del backend/router alle richieste di completion. I contatori non identificano la causa specifica dei 5xx, né stabiliscono se le quattro richieste siano retry o chiamate distinte del ciclo agente. Non è stata raccolta né esposta la risposta upstream grezza o lo stderr di Goose.
+
+Il requisito di esattamente una completion non è soddisfatto; exit code e marker di successo non sono soddisfatti. Questo è un **fallimento**, non un pass parziale.
+
 ### Decisioni e limiti dopo l'esito
 
-- L'autorizzazione one-shot è **consumata**: nessun retry o nuovo smoke è autorizzato da questo esito.
+- L'autorizzazione one-shot è **consumata**: nessun retry, nuovo smoke o invocazione Goose è autorizzato da questo esito.
 - Nessun task reale, claim, workspace task, publish o task remoto è stato eseguito.
 - `GOOSE_EXECUTION_GATE_PASSED = False`; il gate task resta chiuso.
-- Nessuna credenziale, intestazione, payload, prompt o output è stato registrato nella documentazione.
-- Il risultato richiede diagnosi repository-side prima di chiedere un'eventuale nuova autorizzazione; qualsiasi futura invocazione dovrà avere una nuova autorizzazione esplicita.
+- Nessuna credenziale, intestazione, payload, prompt, definizione tool o output grezzo è stato registrato nella documentazione.
+- Il passo successivo consentito è analisi repository-side dei percorsi che generano e classificano le risposte HTTP 5xx; non comporta interrogazioni al backend, modifiche runtime o ulteriori smoke.
