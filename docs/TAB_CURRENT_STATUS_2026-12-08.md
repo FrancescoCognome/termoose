@@ -13,7 +13,9 @@ Questo riepilogo integra gli snapshot storici di [TAB integration readiness](TAB
 | [#131](https://github.com/FrancescoCognome/termoose/pull/131) | Contatori diagnostici broker | Open, draft, non merged. Contatori aggregati per richieste POST chat e rifiuti. |
 | [#132](https://github.com/FrancescoCognome/termoose/pull/132) | Diagnostica model discovery | Open, draft, non merged. Base della correzione provider #134. |
 | [#133](https://github.com/FrancescoCognome/termoose/pull/133) | Priorità TAB-first | Open, draft, non merged. Questo documento è aggiornato sul relativo branch. |
-| [#134](https://github.com/FrancescoCognome/termoose/pull/134) | Correzione configurazione custom provider Goose e diagnostica completion | Open, draft, non merged; fix repository-only stacked su #132. |\n| [#135](https://github.com/FrancescoCognome/termoose/pull/135) | Classificazione privacy-safe errori HTTP upstream | Open, draft, non merged; stacked su #134. |\n| [#136](https://github.com/FrancescoCognome/termoose/pull/136) | Allineamento route/preflight dello smoke | Open, draft, non merged; stacked su #135. Smoke device success riportato sotto. |
+| [#134](https://github.com/FrancescoCognome/termoose/pull/134) | Correzione configurazione custom provider Goose e diagnostica completion | Open, draft, non merged; fix repository-only stacked su #132. |
+| [#135](https://github.com/FrancescoCognome/termoose/pull/135) | Classificazione privacy-safe errori HTTP upstream | Open, draft, non merged; stacked su #134. |
+| [#136](https://github.com/FrancescoCognome/termoose/pull/136) | Allineamento route/preflight dello smoke | Open, draft, non merged; stacked su #135. Smoke device success riportato sotto. |
 
 Tutte le PR sopra restano non approvate e non integrate. Le basi sono invariate; `main` non è stata modificata.
 
@@ -38,7 +40,7 @@ L'ultimo risultato dimostra che la model discovery è riuscita e che tutte e qua
 
 6. **Quinto smoke, dopo l'allineamento route/preflight della PR #136:** dopo una nuova autorizzazione esplicita one-shot, il worktree Termux è stato aggiornato alla head di codice `7040a410f53995fad6cea3862321b3d22d63dbb3`; l'utente ha confermato il backend locale acceso. Un solo smoke sintetico provider-backed con Goose v1.60.2 ha superato il contratto di accettazione: `status=passed`, `completion_requests=1`, `exit_code=0`, `elapsed_ms=49222`, `output_bytes=220`, SHA-256 `9fc525fb0056e1e40611ecb137c194f2662baab504234c1f280f2c2a86cd88b9`, marker `TERMoose provider-backed smoke passed.`. Il broker si è chiuso correttamente.
 
-L'output conferma inoltre: cloud disabilitato, execution gate non aperto, nessun task recuperato/eseguito, workspace non modificato e credenziale upstream non passata a Goose. Questo dimostra il successo del solo percorso sintetico provider-backed sul dispositivo, non l'operatività end-to-end di TAB. L'evidenza completa è registrata nella [diagnosi provider](TAB_GOOSE_PROVIDER_CONFIG_DIAGNOSIS_2026-12-08.md) e nella [PR #136](https://github.com/FrancescoCognome/termoose/pull/136).
+L'output conferma inoltre: cloud disabilitato, execution gate non aperto, nessun task recuperato/eseguito, workspace non modificato e credenziale upstream non passata a Goose. Questo dimostra il successo del solo percorso sintetico provider-backed sul dispositivo, non l'operatività end-to-end di TAB. L'evidenza completa è registrata nella [PR #136](https://github.com/FrancescoCognome/termoose/pull/136) e nella [PR #136](https://github.com/FrancescoCognome/termoose/pull/136).
 
 
 La diagnostica #132 conta GET `/v1/models` e GET verso altri path in categorie finite. La diagnostica #134 aggiunge classi finite degli esiti upstream, forme anonime delle richieste e fingerprint/byte count dell'output Goose nei soli messaggi di errore. Lo spegnimento notturno per batteria esaurita resta una spiegazione possibile per il primo tentativo, non verificata; non va estesa come causa accertata degli altri tentativi.
@@ -80,7 +82,7 @@ La PR draft [#135](https://github.com/FrancescoCognome/termoose/pull/135), stack
 
 La motivazione è che il precedente smoke ha prodotto quattro esiti `http_5xx`, mentre il broker non distingueva i codici di errore già emessi dal router, come `BACKEND_UNAVAILABLE`, `UPSTREAM_FAILURE` e `INVALID_UPSTREAM_RESPONSE`. Il nuovo test usa un fake router e non interroga il backend reale.
 
-La CI push [run #48053011133](https://github.com/FrancescoCognome/termoose/actions/runs/48053011133) è in corso sulla head `2746ac6067c090a08798532249c427db8c26e1ac`. La modifica è repository-only: nessun nuovo smoke, invocazione Goose, retry o task. L'autorizzazione one-shot precedente resta consumata e `GOOSE_EXECUTION_GATE_PASSED = False`.
+La CI push [run #48053011133](https://github.com/FrancescoCognome/termoose/actions/runs/48053011133) e pull_request [run #48053020545](https://github.com/FrancescoCognome/termoose/actions/runs/48053020545) sono completate con successo sulla head `2746ac6067c090a08798532249c427db8c26e1ac`. La modifica è repository-only: nessun nuovo smoke, invocazione Goose, retry o task. L'autorizzazione one-shot precedente resta consumata e `GOOSE_EXECUTION_GATE_PASSED = False`.
 
 
 ### Follow-up: route del provider smoke — PR #136
@@ -95,3 +97,12 @@ CI push [run #48053416636](https://github.com/FrancescoCognome/termoose/actions/
 ## Aggiornamento dopo lo smoke riuscito — 8 dicembre 2026
 
 La PR #136 è stata aggiornata con il risultato device e resta open/draft/non merged, con base invariata su PR #135. Il commit documentale `22d2db04eea4411b531c5602cef38574e79ff546` registra i contatori e i limiti dell'evidenza. Le verifiche CI già superate sulla head di codice #136 restano: push #48053416636 e pull_request #48053442269. Il nuovo commit modifica soltanto documentazione; non è stato avviato un ulteriore smoke, né una nuova invocazione Goose.
+
+
+## Verifica repository successiva — 8 dicembre 2026
+
+La verifica della head documentale precedente della PR #133 (`f039a56c381dfd84bebf293d85e20afd28870259`) ha rilevato una CI fallita: run [#48056746912](https://github.com/FrancescoCognome/termoose/actions/runs/48056746912), step "Validate manifests, schemas, links and source syntax". I test router e TAB worker non sono stati eseguiti perché lo step statico è fallito.
+
+L'ispezione del branch ha individuato un collegamento Markdown relativo verso `TAB_GOOSE_PROVIDER_CONFIG_DIAGNOSIS_2026-12-08.md` che non esiste nella base della PR #133 (la diagnosi è introdotta nella successiva PR #136). Il riepilogo è stato corretto per puntare alla PR #136; sono stati inoltre corretti i separatori di riga della tabella PR, che contenevano sequenze letterali `\\n`.
+
+Questa correzione è documentale e non modifica codice runtime o gate. La nuova CI sulla head aggiornata dovrà confermare la risoluzione; fino ad allora il risultato resta da verificare. Nessuna invocazione Goose, task, claim, publish, merge o deployment è stata eseguita.
