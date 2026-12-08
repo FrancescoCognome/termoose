@@ -2,7 +2,7 @@
 
 ## Result
 
-**[BLOCKED — launcher]** The one-shot Termux invocation
+**[BLOCKED — launcher PATH]** The one-shot Termux invocation
 
 ```sh
 /system/bin/content call --uri content://io.termoose.isolatedbridge.bridge --method ping
@@ -14,13 +14,23 @@ returned:
 /system/bin/content[3]: app_process: inaccessible or not found
 ```
 
-This is not evidence of a ContentProvider rejection or an isolated-service failure. The Android `content` command did not successfully launch its `app_process` runtime helper, so the provider's `ping` method and the isolated service were not reached or tested.
+The follow-up non-invasive diagnostic confirmed:
 
-## Next diagnostic
+- `/system/bin/app_process` exists as a symlink to `app_process64`.
+- `/system/bin/app_process64` exists and is executable.
+- Termux's reported `PATH` does **not** include `/system/bin`.
 
-Check whether `/system/bin/app_process` is present and executable from the Termux shell, and whether `/system/bin` is included in the shell's `PATH`. The unqualified `app_process` lookup performed by the `content` wrapper may fail when Android system binaries are not on Termux's `PATH`; this remains a hypothesis until checked.
+This confirms the likely launcher cause: the `content` wrapper invokes `app_process` by its unqualified name, but the Termux shell PATH does not include the directory containing it. The provider's `ping` method and the isolated service were therefore not reached or tested.
 
-Do not infer that the bridge works or fails from this result. Do not retry the ping until the launcher issue is diagnosed and a new one-shot test is explicitly authorized.
+## Next step
+
+A single retry with `/system/bin` prepended to `PATH` is the narrow next test:
+
+```sh
+PATH=/system/bin:$PATH /system/bin/content call --uri content://io.termoose.isolatedbridge.bridge --method ping
+```
+
+The earlier one-shot ping attempt failed before reaching Android IPC. Do not retry until that retry is explicitly authorized.
 
 ## Safety boundary
 
