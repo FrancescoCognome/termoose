@@ -65,6 +65,8 @@ class ProviderSessionBrokerTests(unittest.TestCase):
                 "completion_attempts": 0,
                 "completion_requests": 0,
                 "completion_rejections": {},
+                "completion_request_shapes": {},
+                "upstream_completion_outcomes": {},
                 "other_post_routes": 0,
             })
 
@@ -74,6 +76,7 @@ class ProviderSessionBrokerTests(unittest.TestCase):
             config = broker.provider_config()
             environment = broker.goose_environment()
             self.assertEqual(config["name"], "tab_session_broker")
+            self.assertEqual(config["display_name"], "TAB session broker")
             self.assertEqual(config["api_key_env"], "TAB_PROVIDER_SESSION_TOKEN")
             self.assertEqual(environment["GOOSE_PROVIDER"], "tab_session_broker")
             self.assertEqual(environment["GOOSE_MODEL"], self.model)
@@ -117,6 +120,8 @@ class ProviderSessionBrokerTests(unittest.TestCase):
                 "completion_attempts": 1,
                 "completion_requests": 1,
                 "completion_rejections": {},
+                "completion_request_shapes": {"{\"assistant_tool_calls\":0,\"message_count\":1,\"role_counts\":{\"assistant\":0,\"developer\":0,\"other\":0,\"system\":0,\"tool\":0,\"user\":1},\"stream\":\"false\",\"tool_choice_kind\":\"absent\",\"tool_count\":0}": 1},
+                "upstream_completion_outcomes": {"success": 1},
                 "other_post_routes": 0,
             })
         self.assertEqual(broker.session_token, "")
@@ -153,6 +158,8 @@ class ProviderSessionBrokerTests(unittest.TestCase):
                 "completion_attempts": 0,
                 "completion_requests": 0,
                 "completion_rejections": {},
+                "completion_request_shapes": {},
+                "upstream_completion_outcomes": {},
                 "other_post_routes": 0,
             })
         self.assertIsNone(getattr(self.upstream, "received_auth", None))
@@ -194,6 +201,8 @@ class ProviderSessionBrokerTests(unittest.TestCase):
                     "request_too_large": 1,
                     "streaming_unsupported": 1,
                 },
+                "completion_request_shapes": {},
+                "upstream_completion_outcomes": {},
                 "other_post_routes": 0,
             })
         self.assertIsNone(getattr(self.upstream, "received_auth", None))
@@ -224,6 +233,10 @@ class ProviderSessionBrokerTests(unittest.TestCase):
             self.assertEqual(response.status, 502)
             self.assertIn("upstream_redirect_blocked", response.read().decode("utf-8"))
             connection.close()
+            self.assertEqual(broker.diagnostics["upstream_completion_outcomes"], {
+                "http_5xx": 1, "redirect_blocked": 1,
+            })
+            self.assertEqual(sum(broker.diagnostics["completion_request_shapes"].values()), 2)
         finally:
             broker.close()
 

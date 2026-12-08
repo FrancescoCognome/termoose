@@ -308,13 +308,14 @@ def _isolated_goose_profile(
 
             if provider_config is not None:
                 expected_keys = {
-                    "name", "engine", "base_url", "requires_auth",
+                    "name", "engine", "display_name", "base_url", "requires_auth",
                     "api_key_env", "supports_streaming", "models",
                 }
                 if (not isinstance(provider_config, dict)
                         or set(provider_config) != expected_keys
                         or provider_config.get("name") != "tab_session_broker"
                         or provider_config.get("engine") != "openai"
+                        or provider_config.get("display_name") != "TAB session broker"
                         or provider_config.get("requires_auth") is not True
                         or provider_config.get("api_key_env") != "TAB_PROVIDER_SESSION_TOKEN"
                         or provider_config.get("supports_streaming") is not False

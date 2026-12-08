@@ -205,7 +205,7 @@ class _BrokerRequestHandler(BaseHTTPRequestHandler):
             self.broker._record_completion_rejection("streaming_unsupported")
             self._error(400, "unsupported_chat_request")
             return
-        self.broker._record_completion_accepted()
+        self.broker._record_completion_accepted(body)
         self._forward_chat(raw)
 
     def _forward_chat(self, raw: bytes) -> None:
@@ -225,24 +225,32 @@ class _BrokerRequestHandler(BaseHTTPRequestHandler):
             )
             response = connection.getresponse()
             if 300 <= response.status < 400:
+                self.broker._record_upstream_completion_outcome("redirect_blocked")
                 self._error(502, "upstream_redirect_blocked")
                 return
             content_encoding = response.getheader("Content-Encoding", "identity").lower()
             content_type = response.getheader("Content-Type", "")
             media_type = content_type.split(";", 1)[0].strip().lower()
             if content_encoding not in {"", "identity"} or media_type != "application/json":
+                self.broker._record_upstream_completion_outcome("unsupported_response")
                 self._error(502, "unsupported_upstream_response")
                 return
             payload = response.read(MAX_RESPONSE_BYTES + 1)
             if len(payload) > MAX_RESPONSE_BYTES:
+                self.broker._record_upstream_completion_outcome("response_too_large")
                 self._error(502, "upstream_response_too_large")
                 return
             if not 200 <= response.status < 300:
-                # Do not expose upstream diagnostics or headers to the model.
+                # Keep only a finite status class; never expose upstream diagnostics or headers.
+                outcome = ("http_4xx" if 400 <= response.status < 500 else
+                           "http_5xx" if 500 <= response.status < 600 else "http_other")
+                self.broker._record_upstream_completion_outcome(outcome)
                 self._error(502, "upstream_provider_error")
                 return
+            self.broker._record_upstream_completion_outcome("success")
             self._respond(200, payload)
         except (OSError, http.client.HTTPException, TimeoutError):
+            self.broker._record_upstream_completion_outcome("transport_error")
             self._error(502, "upstream_unavailable")
         finally:
             connection.close()
@@ -292,6 +300,8 @@ class ProviderSessionBroker:
         self._completion_requests = 0
         self._completion_rejections: dict[str, int] = {}
         self._other_post_routes = 0
+        self._completion_request_shapes: dict[str, int] = {}
+        self._upstream_completion_outcomes: dict[str, int] = {}
         self._model_list_attempts = 0
         self._model_list_requests = 0
         self._model_list_rejections: dict[str, int] = {}
@@ -305,9 +315,43 @@ class ProviderSessionBroker:
         with self._metrics_lock:
             self._completion_rejections[reason] = self._completion_rejections.get(reason, 0) + 1
 
-    def _record_completion_accepted(self) -> None:
+    def _record_completion_accepted(self, body: dict[str, Any]) -> None:
+        messages = body["messages"]
+        role_counts = {role: 0 for role in ("system", "developer", "user", "assistant", "tool", "other")}
+        assistant_tool_calls = 0
+        tool_count = len(body["tools"]) if isinstance(body.get("tools"), list) else 0
+        for message in messages:
+            if not isinstance(message, dict):
+                role_counts["other"] += 1
+                continue
+            role = message.get("role")
+            normalized_role = role if isinstance(role, str) and role in role_counts and role != "other" else "other"
+            role_counts[normalized_role] += 1
+            calls = message.get("tool_calls")
+            if role == "assistant" and isinstance(calls, list):
+                assistant_tool_calls += len(calls)
+        choice = body.get("tool_choice")
+        choice_kind = ("absent" if "tool_choice" not in body else
+                       "string" if isinstance(choice, str) else
+                       "object" if isinstance(choice, dict) else "other")
+        shape = json.dumps({
+            "message_count": len(messages),
+            "role_counts": role_counts,
+            "assistant_tool_calls": assistant_tool_calls,
+            "tool_count": tool_count,
+            "tool_choice_kind": choice_kind,
+            "stream": "true" if body.get("stream") is True else
+                      "false" if body.get("stream") is False else "absent_or_other",
+        }, sort_keys=True, separators=(",", ":"))
         with self._metrics_lock:
             self._completion_requests += 1
+            self._completion_request_shapes[shape] = self._completion_request_shapes.get(shape, 0) + 1
+
+    def _record_upstream_completion_outcome(self, outcome: str) -> None:
+        with self._metrics_lock:
+            self._upstream_completion_outcomes[outcome] = (
+                self._upstream_completion_outcomes.get(outcome, 0) + 1
+            )
 
     def _record_other_post_route(self) -> None:
         with self._metrics_lock:
@@ -346,6 +390,8 @@ class ProviderSessionBroker:
                 "completion_attempts": self._completion_attempts,
                 "completion_requests": self._completion_requests,
                 "completion_rejections": dict(sorted(self._completion_rejections.items())),
+                "completion_request_shapes": dict(sorted(self._completion_request_shapes.items())),
+                "upstream_completion_outcomes": dict(sorted(self._upstream_completion_outcomes.items())),
                 "other_post_routes": self._other_post_routes,
             }
 
@@ -365,6 +411,7 @@ class ProviderSessionBroker:
         return {
             "name": "tab_session_broker",
             "engine": "openai",
+            "display_name": "TAB session broker",
             "base_url": self.base_url,
             "requires_auth": True,
             "api_key_env": "TAB_PROVIDER_SESSION_TOKEN",

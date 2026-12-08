@@ -966,6 +966,7 @@ class GooseExecutorTests(unittest.TestCase):
             prefix.mkdir(mode=0o700)
             provider = {
                 "name": "tab_session_broker", "engine": "openai",
+                "display_name": "TAB session broker",
                 "base_url": "http://127.0.0.1:12345/v1/chat/completions",
                 "requires_auth": True, "api_key_env": "TAB_PROVIDER_SESSION_TOKEN",
                 "supports_streaming": False, "models": [{"name": "kai-router"}],
@@ -1003,6 +1004,7 @@ class GooseExecutorTests(unittest.TestCase):
             prefix.mkdir(mode=0o700)
             provider = {
                 "name": "tab_session_broker", "engine": "openai",
+                "display_name": "TAB session broker",
                 "base_url": "http://127.0.0.1:12345/v1/chat/completions",
                 "requires_auth": True, "api_key_env": "TAB_PROVIDER_SESSION_TOKEN",
                 "supports_streaming": False, "models": [{"name": "kai-router"}],
