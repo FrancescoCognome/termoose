@@ -72,6 +72,13 @@ class IsolatedBridgeContractTests(unittest.TestCase):
         self.assertNotIn("java.net.", source)
         self.assertNotIn("android.system.Os.", source)
 
+    def test_documented_termux_probe_captures_all_standard_streams(self):
+        readme = (ANDROID / "README.md").read_text(encoding="utf-8")
+        self.assertIn('out="$(PATH=/system/bin:$PATH /system/bin/am broadcast', readme)
+        self.assertIn("2>&1 </dev/null)", readme)
+        self.assertIn('printf \'%s\\\\n\' "$out"', readme)
+        self.assertIn("requires a new one-shot authorization", readme)
+
     def test_probe_targets_published_sdk_without_runtime_permissions(self):
         gradle = (ANDROID / "app/build.gradle.kts").read_text(encoding="utf-8")
         self.assertIn("compileSdk = 36", gradle)
