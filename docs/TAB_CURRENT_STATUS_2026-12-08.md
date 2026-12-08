@@ -20,8 +20,8 @@ Tutte le PR sopra restano non approvate e non integrate. Le basi sono invariate;
 ## Evidenza CI disponibile
 
 - PR #132: GitHub Actions [run #47974799303](https://github.com/FrancescoCognome/termoose/actions/runs/47974799303), evento `push`, completed/success sulla head `d867b2e3fa5fa5d0abc8d15f01e377f5595a6bed`. Non risulta una run `pull_request` separata su quella head.
-- PR #133: GitHub Actions [run #48047449744](https://github.com/FrancescoCognome/termoose/actions/runs/48047449744), completed/success sulla head `bc89eafea00892089ed2880d038bb96e3461d313`.
-- PR #134: GitHub Actions [run #48042436443](https://github.com/FrancescoCognome/termoose/actions/runs/48042436443), completed/success sulla head precedente `bc740f34667703dc63eff02b1798742f1d796fa7`. La documentazione della PR è stata aggiornata successivamente con l'esito del nuovo smoke; la CI sulla head più recente `53372ed095387654d45b49bc6ac7425223417c6d` non è ancora verificata in questo riepilogo.
+- PR #133: GitHub Actions [run #48047449744](https://github.com/FrancescoCognome/termoose/actions/runs/48047449744), completed/success sulla head `bc89eafea00892089ed2880d038bb96e3461d313`. La run `pull_request` #48049377737 sulla head successiva `3974cff005b68b8c93730d2cfe0e8faf09e9e6a4` era ancora in corso all'ultimo controllo.
+- PR #134: GitHub Actions [run #48049280455](https://github.com/FrancescoCognome/termoose/actions/runs/48049280455), evento `pull_request`, completed/success sulla head più recente `53372ed095387654d45b49bc6ac7425223417c6d`. La run precedente #48042436443 era anch'essa success sulla head `bc740f34667703dc63eff02b1798742f1d796fa7`.
 - Nessuna review submission o thread inline è stata restituita per #132, #133 o #134 all'ultimo controllo.
 
 La CI verifica il repository e i test sintetici eseguiti da GitHub Actions. Non dimostra il runtime Termux, non invoca Goose e non apre gate operativi.
@@ -46,7 +46,7 @@ La diagnostica #132 conta GET `/v1/models` e GET verso altri path in categorie f
 
 Il confronto del provider JSON generato da `ProviderSessionBroker.provider_config()` con il formato custom-provider ufficiale Goose v1.60.2 ha individuato un campo omesso: `display_name`. Il formato upstream lo include; la sua assenza può impedire il caricamento/registrazione di `tab_session_broker`, spiegando un'uscita anticipata con zero richieste al broker. È un'ipotesi causale forte, non una diagnosi runtime confermata: lo stderr del secondo tentativo non è stato raccolto.
 
-La correzione repository-only è nella [PR #134](https://github.com/FrancescoCognome/termoose/pull/134): aggiunge `display_name`, lo valida nella allowlist e aggiorna test/fixture. La CI #134 sulla head precedente `bc740f3...` è superata; la head aggiornata con il risultato dello smoke richiede verifica CI. Dettagli: [diagnosi provider](https://github.com/FrancescoCognome/termoose/blob/fix/tab-goose-custom-provider-config-20261208/docs/TAB_GOOSE_PROVIDER_CONFIG_DIAGNOSIS_2026-12-08.md).
+La correzione repository-only è nella [PR #134](https://github.com/FrancescoCognome/termoose/pull/134): aggiunge `display_name`, lo valida nella allowlist e aggiorna test/fixture. La CI #134 sulla head più recente `53372ed...` è superata (run #48049280455). Dettagli: [diagnosi provider](https://github.com/FrancescoCognome/termoose/blob/fix/tab-goose-custom-provider-config-20261208/docs/TAB_GOOSE_PROVIDER_CONFIG_DIAGNOSIS_2026-12-08.md).
 
 ## Prossimo passaggio
 
