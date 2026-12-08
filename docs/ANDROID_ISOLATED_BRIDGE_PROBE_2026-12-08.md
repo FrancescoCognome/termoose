@@ -27,6 +27,20 @@ PATH=/system/bin:$PATH /system/bin/am broadcast --receiver-foreground -a io.term
 
 The expected result is `result=0`, `data="isolated_ping_ok"` and extras including sender, host and isolated UID/PID fields. This is a hypothesis pending an explicitly authorized device test; static code and Android build validation cannot establish actual broadcast sender identity or service startup on the device.
 
+## Device test result: broadcast Binder transaction failure
+
+After installing the updated debug APK, the user ran the one explicitly authorized ordered-broadcast command exactly once:
+
+```text
+cmd: Failure calling service activity: Failed transaction (2147483646)
+```
+
+The `am` client reported a failed Binder transaction while calling Android's `activity` service. No ordered-broadcast result fields (`result`, `data`, or receiver extras) were returned. This output alone does **not** establish whether ActivityManager dispatched the broadcast, whether the receiver started, or whether the isolated service was bound; it is not evidence of success or of a receiver-side rejection.
+
+The one-shot device authorization is consumed. Do not retry the broadcast, the ContentProvider route, or another device-side probe without a new explicit authorization. No Goose process, task, workspace operation, or execution gate was involved; `GOOSE_EXECUTION_GATE_PASSED` remains false.
+
+The next investigation should stay repository-side first: inspect the receiver/service implementation and Android API/CLI contract, and identify a non-invasive way to distinguish a command-to-system-service Binder failure from a receiver/service failure. Any additional device invocation requires a new one-shot authorization.
+
 ## Validation and remaining work
 
 - Add/maintain static tests for manifest exposure, no permissions, API-gated sender UID authentication, same-user/package checks, ordered result handling and the metadata-only isolated service.
