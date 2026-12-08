@@ -67,6 +67,8 @@ class ProviderSessionBrokerTests(unittest.TestCase):
                 "completion_rejections": {},
                 "completion_request_shapes": {},
                 "upstream_completion_outcomes": {},
+                "upstream_completion_http_statuses": {},
+                "upstream_completion_error_codes": {},
                 "other_post_routes": 0,
             })
 
@@ -122,6 +124,8 @@ class ProviderSessionBrokerTests(unittest.TestCase):
                 "completion_rejections": {},
                 "completion_request_shapes": {"{\"assistant_tool_calls\":0,\"message_count\":1,\"role_counts\":{\"assistant\":0,\"developer\":0,\"other\":0,\"system\":0,\"tool\":0,\"user\":1},\"stream\":\"false\",\"tool_choice_kind\":\"absent\",\"tool_count\":0}": 1},
                 "upstream_completion_outcomes": {"success": 1},
+                "upstream_completion_http_statuses": {},
+                "upstream_completion_error_codes": {},
                 "other_post_routes": 0,
             })
         self.assertEqual(broker.session_token, "")
@@ -160,6 +164,8 @@ class ProviderSessionBrokerTests(unittest.TestCase):
                 "completion_rejections": {},
                 "completion_request_shapes": {},
                 "upstream_completion_outcomes": {},
+                "upstream_completion_http_statuses": {},
+                "upstream_completion_error_codes": {},
                 "other_post_routes": 0,
             })
         self.assertIsNone(getattr(self.upstream, "received_auth", None))
@@ -203,6 +209,8 @@ class ProviderSessionBrokerTests(unittest.TestCase):
                 },
                 "completion_request_shapes": {},
                 "upstream_completion_outcomes": {},
+                "upstream_completion_http_statuses": {},
+                "upstream_completion_error_codes": {},
                 "other_post_routes": 0,
             })
         self.assertIsNone(getattr(self.upstream, "received_auth", None))
@@ -218,8 +226,11 @@ class ProviderSessionBrokerTests(unittest.TestCase):
         }
         try:
             broker.start()
-            self.upstream.response_status = 500
-            self.upstream.response_body = b'{"error":"upstream secret detail"}'
+            self.upstream.response_status = 503
+            self.upstream.response_body = (
+                b'{"error":{"type":"termoose_dispatch_error",'
+                b'"code":"BACKEND_UNAVAILABLE","message":"upstream secret detail"}}'
+            )
             connection = http.client.HTTPConnection("127.0.0.1", broker.port, timeout=5)
             connection.request("POST", "/v1/chat/completions", body=body, headers=headers)
             response = connection.getresponse()
@@ -235,6 +246,10 @@ class ProviderSessionBrokerTests(unittest.TestCase):
             connection.close()
             self.assertEqual(broker.diagnostics["upstream_completion_outcomes"], {
                 "http_5xx": 1, "redirect_blocked": 1,
+            })
+            self.assertEqual(broker.diagnostics["upstream_completion_http_statuses"], {"503": 1})
+            self.assertEqual(broker.diagnostics["upstream_completion_error_codes"], {
+                "BACKEND_UNAVAILABLE": 1,
             })
             self.assertEqual(sum(broker.diagnostics["completion_request_shapes"].values()), 2)
         finally:

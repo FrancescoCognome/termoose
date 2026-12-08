@@ -100,3 +100,22 @@ Il requisito di esattamente una completion non è soddisfatto; exit code e marke
 - `GOOSE_EXECUTION_GATE_PASSED = False`; il gate task resta chiuso.
 - Nessuna credenziale, intestazione, payload, prompt, definizione tool o output grezzo è stato registrato nella documentazione.
 - Il passo successivo consentito è analisi repository-side dei percorsi che generano e classificano le risposte HTTP 5xx; non comporta interrogazioni al backend, modifiche runtime o ulteriori smoke.
+
+
+## Follow-up repository-only: classificazione degli errori HTTP upstream — 8 dicembre 2026
+
+L'ultimo smoke ha classificato tutte le quattro completion come `http_5xx`, ma il broker precedente conservava soltanto la classe di status e scartava il corpo JSON ricevuto dal router. Il router Termoose espone già codici finiti e non sensibili nei propri envelope di errore, tra cui:
+
+- `BACKEND_UNAVAILABLE` e `CLOUD_UNAVAILABLE` dal dispatcher;
+- `UPSTREAM_FAILURE`, `INVALID_UPSTREAM_RESPONSE`, `INVALID_UPSTREAM_STREAM` e `UPSTREAM_RESPONSE_TOO_LARGE` dal confine HTTP;
+- `AUTH_UNAVAILABLE` dal controllo di autenticazione.
+
+La nuova modifica repository-only registra, per le risposte HTTP di errore:
+- status HTTP esatto come chiave numerica serializzata (l'intervallo ammesso è 400–599);
+- `error.code` soltanto se `error.type` è uno dei due tipi router noti (`termoose_router_error`, `termoose_dispatch_error`) **e** il codice appartiene a un'allowlist chiusa.
+
+Il broker continua a restituire a Goose un errore generico e non inoltra il corpo di errore upstream. Messaggi, stack trace, payload, header, token, URL e codici arbitrari non vengono conservati. Risposte non JSON, error envelope non riconosciuti e codici non allowlisted producono soltanto la metrica dello status, senza codice.
+
+Il test sintetico usa un fake router che restituisce HTTP 503 con codice `BACKEND_UNAVAILABLE` e un messaggio sentinella: verifica che il testo non venga restituito, che status/codice aggregati siano conteggiati e che il redirect resti bloccato. Non è stato interrogato il backend locale e non è stato eseguito alcuno smoke o Goose.
+
+**Limite probatorio:** questa diagnostica non ricostruisce retroattivamente i quattro 5xx del tentativo già concluso; per quelli resta disponibile soltanto `http_5xx`. Un'eventuale futura prova sul dispositivo richiederà una nuova autorizzazione esplicita. Il gate `GOOSE_EXECUTION_GATE_PASSED = False` resta chiuso.

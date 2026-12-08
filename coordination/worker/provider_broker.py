@@ -22,6 +22,32 @@ MAX_REQUEST_BYTES = 1 * 1024 * 1024
 MAX_RESPONSE_BYTES = 10 * 1024 * 1024
 _MODEL_ID = re.compile(r"[A-Za-z0-9._-]{1,128}\Z")
 
+_ROUTER_ERROR_TYPES = frozenset({"termoose_router_error", "termoose_dispatch_error"})
+_ROUTER_ERROR_CODES = frozenset({
+    "AUTH_UNAVAILABLE",
+    "BACKEND_UNAVAILABLE",
+    "CLOUD_UNAVAILABLE",
+    "INVALID_UPSTREAM_RESPONSE",
+    "INVALID_UPSTREAM_STREAM",
+    "UPSTREAM_FAILURE",
+    "UPSTREAM_RESPONSE_TOO_LARGE",
+})
+
+
+def _safe_router_error_code(payload: bytes) -> str | None:
+    """Extract only a known router error code; never retain arbitrary error text."""
+    try:
+        document = json.loads(payload.decode("utf-8"))
+    except (UnicodeError, json.JSONDecodeError):
+        return None
+    if not isinstance(document, dict):
+        return None
+    error = document.get("error")
+    if not isinstance(error, dict) or error.get("type") not in _ROUTER_ERROR_TYPES:
+        return None
+    code = error.get("code")
+    return code if isinstance(code, str) and code in _ROUTER_ERROR_CODES else None
+
 
 class ProviderBrokerError(RuntimeError):
     """Provider broker configuration or lifecycle failure."""
@@ -245,6 +271,7 @@ class _BrokerRequestHandler(BaseHTTPRequestHandler):
                 outcome = ("http_4xx" if 400 <= response.status < 500 else
                            "http_5xx" if 500 <= response.status < 600 else "http_other")
                 self.broker._record_upstream_completion_outcome(outcome)
+                self.broker._record_upstream_completion_http_error(response.status, payload)
                 self._error(502, "upstream_provider_error")
                 return
             self.broker._record_upstream_completion_outcome("success")
@@ -302,6 +329,8 @@ class ProviderSessionBroker:
         self._other_post_routes = 0
         self._completion_request_shapes: dict[str, int] = {}
         self._upstream_completion_outcomes: dict[str, int] = {}
+        self._upstream_completion_http_statuses: dict[str, int] = {}
+        self._upstream_completion_error_codes: dict[str, int] = {}
         self._model_list_attempts = 0
         self._model_list_requests = 0
         self._model_list_rejections: dict[str, int] = {}
@@ -353,6 +382,18 @@ class ProviderSessionBroker:
                 self._upstream_completion_outcomes.get(outcome, 0) + 1
             )
 
+    def _record_upstream_completion_http_error(self, status: int, payload: bytes) -> None:
+        status_key = str(status) if 400 <= status <= 599 else "other"
+        error_code = _safe_router_error_code(payload)
+        with self._metrics_lock:
+            self._upstream_completion_http_statuses[status_key] = (
+                self._upstream_completion_http_statuses.get(status_key, 0) + 1
+            )
+            if error_code is not None:
+                self._upstream_completion_error_codes[error_code] = (
+                    self._upstream_completion_error_codes.get(error_code, 0) + 1
+                )
+
     def _record_other_post_route(self) -> None:
         with self._metrics_lock:
             self._other_post_routes += 1
@@ -392,6 +433,8 @@ class ProviderSessionBroker:
                 "completion_rejections": dict(sorted(self._completion_rejections.items())),
                 "completion_request_shapes": dict(sorted(self._completion_request_shapes.items())),
                 "upstream_completion_outcomes": dict(sorted(self._upstream_completion_outcomes.items())),
+                "upstream_completion_http_statuses": dict(sorted(self._upstream_completion_http_statuses.items())),
+                "upstream_completion_error_codes": dict(sorted(self._upstream_completion_error_codes.items())),
                 "other_post_routes": self._other_post_routes,
             }
 
