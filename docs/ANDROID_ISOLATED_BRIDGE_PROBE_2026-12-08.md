@@ -45,8 +45,6 @@ The next investigation should stay repository-side first: inspect the receiver/s
 
 The first repository-side hypothesis was that redirecting stdin from `/dev/null` might avoid the Binder failure. This was incomplete: the second authorized attempt detached stdin but left stdout and stderr attached to Termux's PTY, and returned the same error. That attempt did not validate the proposed PTY workaround.
 
-
-
 ## Second authorized device attempt: stdin detached, same Binder failure
 
 The user authorized exactly one retry with standard input redirected from `/dev/null`, leaving the broadcast action and explicit receiver unchanged. The command returned the same output:
@@ -73,10 +71,28 @@ This is materially different from the prior retry: redirecting stdin alone leave
 Corrected one-shot probe, **not run; requires a new explicit user authorization**:
 
 ```sh
-out="$(PATH=/system/bin:$PATH /system/bin/am broadcast --receiver-foreground -a io.termoose.isolatedbridge.PING -n io.termoose.isolatedbridge.debug/io.termoose.isolatedbridge.TermuxPingReceiver 2>&1 </dev/null)"; printf '%s\n' "$out"
+out="$(PATH=/system/bin:$PATH /system/bin/am broadcast --receiver-foreground -a io.termoose.isolatedbridge.PING -n io.termoose.isolatedbridge.debug/io.termoose.isolatedbridge.TermuxPingReceiver 2>&1 </dev/null)"; printf '%s\\n' "$out"
 ```
 
 The command captures `am` stdout and stderr into a pipe-backed shell variable and prints the captured result only after `am` exits. This keeps the Android command's standard streams off Termux's PTY while preserving the ordered-broadcast result for inspection. Do not execute it until the user separately authorizes one more attempt. No additional device-side test is currently authorized.
+
+## New device result: broadcast denied for implicit current-user selector
+
+The user subsequently ran the explicitly authorized pipe-backed command. The Binder transaction failure did not recur; `am` reached its broadcast command handler and printed the intent, followed by:
+
+```text
+java.lang.SecurityException: Permission Denial: broadcast asks to run as user -2 but is calling from uid u0a1243; this requires android.permission.INTERACT_ACROSS_USERS_FULL or android.permission.INTERACT_ACROSS_USERS
+```
+
+This is a distinct failure from the PTY/Binder transaction issue. The command's default user selector resolves to Android user `-2` (current user), while the Termux app UID is `u0a1243` in user 0. ActivityManager rejects the cross-user request because Termux does not hold either privileged cross-user permission. The output shows that the CLI reached `runSendBroadcast`; it does not show that the receiver was dispatched or started.
+
+The next candidate command must target the same Android user explicitly, using `--user 0`, rather than asking ActivityManager to resolve user `-2`. This is a proposed correction only; **the previous one-shot authorization is consumed, and the command has not been run**:
+
+```sh
+out="$(PATH=/system/bin:$PATH /system/bin/am broadcast --user 0 --receiver-foreground -a io.termoose.isolatedbridge.PING -n io.termoose.isolatedbridge.debug/io.termoose.isolatedbridge.TermuxPingReceiver 2>&1 </dev/null)"; printf '%s\\n' "$out"
+```
+
+Do not retry without a new explicit one-shot authorization. Do not request or grant `INTERACT_ACROSS_USERS` or `INTERACT_ACROSS_USERS_FULL`; the intended fix is to address the broadcast to user 0, not to broaden Termux privileges. No receiver result, isolated UID/PID, Goose process, task, workspace operation, or execution-gate transition has been observed. `GOOSE_EXECUTION_GATE_PASSED` remains false.
 
 ## Validation and remaining work
 
