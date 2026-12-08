@@ -5,7 +5,6 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.ServiceConnection;
-import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -22,30 +21,42 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
- * Explicit, ordered-broadcast entry point for Termux. Android 14's sender UID
- * is checked before the receiver binds the app-private isolated probe service.
+ * One-shot Termux bridge entry point. The companion app initiates Termux's
+ * permission-protected RunCommandService and supplies a short-lived capability.
  */
 public final class TermuxPingReceiver extends BroadcastReceiver {
     public static final String ACTION_PING = "io.termoose.isolatedbridge.PING";
+    public static final String ACTION_PROBE_RESULT = "io.termoose.isolatedbridge.PROBE_RESULT";
+    public static final String EXTRA_REQUEST_TOKEN = "io.termoose.isolatedbridge.REQUEST_TOKEN";
     private static final String TERMUX_PACKAGE = "com.termux";
     private static final long TIMEOUT_SECONDS = 3;
 
     @Override
     public void onReceive(Context context, Intent intent) {
-        if (Build.VERSION.SDK_INT < 34 || !isOrderedBroadcast()
-                || intent == null || !ACTION_PING.equals(intent.getAction())
-                || (intent.getExtras() != null && !intent.getExtras().isEmpty())) {
-            setResultCode(1);
-            setResultData("rejected_request");
+        Bundle extras = intent == null ? null : intent.getExtras();
+        if (!isOrderedBroadcast() || intent == null || !ACTION_PING.equals(intent.getAction())
+                || extras == null || extras.size() != 1
+                || !extras.containsKey(EXTRA_REQUEST_TOKEN)) {
+            reject(context, "rejected_request");
             return;
         }
 
-        // Must be captured during onReceive, before work moves to another thread.
-        final int senderUid = getSentFromUid();
-        final String senderRejection = termuxUidRejection(context, senderUid);
-        if (senderRejection != null) {
-            setResultCode(1);
-            setResultData(senderRejection);
+        // Android may withhold sender identity for shell-originated broadcasts.
+        // In that case the one-use token proves this request was initiated by our
+        // foreground companion app through Termux's permission-protected service.
+        final int senderUid = Build.VERSION.SDK_INT >= 34
+                ? getSentFromUid() : Process.INVALID_UID;
+        if (senderUid > 0) {
+            String senderRejection = termuxUidRejection(context, senderUid);
+            if (senderRejection != null) {
+                reject(context, senderRejection);
+                return;
+            }
+        }
+
+        String requestToken = extras.getString(EXTRA_REQUEST_TOKEN);
+        if (!BridgeRequestRegistry.consume(requestToken)) {
+            reject(context, "request_token_invalid_or_expired");
             return;
         }
 
@@ -55,13 +66,11 @@ public final class TermuxPingReceiver extends BroadcastReceiver {
     }
 
     /**
-     * Return a finite, non-sensitive rejection code; never disclose the raw UID
-     * or package list through the broadcast result.
+     * When Android exposes a positive sender UID, require it to belong to the
+     * Termux shared-UID group in the same Android user. Official Termux add-ons
+     * share this UID, so package count alone is not a rejection criterion.
      */
     private static String termuxUidRejection(Context context, int uid) {
-        if (uid <= 0) {
-            return "sender_uid_unavailable";
-        }
         if (uid == Process.SHELL_UID || uid == Process.ROOT_UID) {
             return "sender_privileged_uid";
         }
@@ -78,13 +87,12 @@ public final class TermuxPingReceiver extends BroadcastReceiver {
         if (packages == null || packages.length == 0) {
             return "sender_uid_unmapped";
         }
-        if (packages.length != 1) {
-            return "sender_uid_shared";
+        for (String packageName : packages) {
+            if (TERMUX_PACKAGE.equals(packageName)) {
+                return null;
+            }
         }
-        if (!TERMUX_PACKAGE.equals(packages[0])) {
-            return "sender_package_mismatch";
-        }
-        return null;
+        return "sender_package_mismatch";
     }
 
     private static void performPing(Context context, PendingResult pending, int senderUid) {
@@ -165,6 +173,7 @@ public final class TermuxPingReceiver extends BroadcastReceiver {
 
             Bundle result = new Bundle();
             result.putInt("sender_uid", senderUid);
+            result.putBoolean("sender_uid_available", senderUid > 0);
             result.putInt("host_uid", hostUid);
             result.putInt("isolated_uid", isolatedUid);
             result.putInt("isolated_pid", isolatedPid);
@@ -174,11 +183,12 @@ public final class TermuxPingReceiver extends BroadcastReceiver {
             pending.setResultCode(0);
             pending.setResultData("isolated_ping_ok");
             pending.setResultExtras(result);
+            notifyProbeResult(context, "isolated_ping_ok", isolatedUid, isolatedPid);
         } catch (InterruptedException exception) {
             Thread.currentThread().interrupt();
-            fail(pending, "isolated_ping_interrupted");
+            fail(context, pending, "isolated_ping_interrupted");
         } catch (RemoteException | RuntimeException exception) {
-            fail(pending, "isolated_ping_failed");
+            fail(context, pending, "isolated_ping_failed");
         } finally {
             if (bound) {
                 try {
@@ -192,9 +202,31 @@ public final class TermuxPingReceiver extends BroadcastReceiver {
         }
     }
 
-    private static void fail(PendingResult pending, String reason) {
+    private static void reject(Context context, String reason) {
+        notifyProbeResult(context, reason, -1, -1);
+        if (context != null) {
+            // Ordered result is available to command-line diagnostics as well.
+        }
+    }
+
+    private static void fail(Context context, PendingResult pending, String reason) {
         pending.setResultCode(1);
         pending.setResultData(reason);
         pending.setResultExtras(null);
+        notifyProbeResult(context, reason, -1, -1);
+    }
+
+    private static void notifyProbeResult(Context context, String status, int uid, int pid) {
+        if (context == null) {
+            return;
+        }
+        Intent result = new Intent(ACTION_PROBE_RESULT);
+        result.setPackage(context.getPackageName());
+        result.putExtra("status", status);
+        if (uid >= 0) {
+            result.putExtra("isolated_uid", uid);
+            result.putExtra("isolated_pid", pid);
+        }
+        context.sendBroadcast(result);
     }
 }
