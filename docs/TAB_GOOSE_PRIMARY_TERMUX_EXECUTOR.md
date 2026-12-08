@@ -1,6 +1,6 @@
 # TAB — executor Goose nel profilo Termux principale
 
-**Stato: design e codice dormiente, non abilitato.** Il percorso one-shot per il profilo Android principale (UID applicativo 0) è consolidato nella PR draft #122, stacked sulla #117. La PR #93 è stata riallineata sulla head corrente #91 tramite merge commit non-forzato. La catena downstream fino a #122 è allineata; tutte le PR restano draft e non mergeate. Il gate d'invocazione e quello d'esecuzione restano chiusi.
+**Stato: adapter presente, task execution non abilitata.** Il percorso per il profilo Android principale (UID applicativo 0) è in revisione su PR stacked. `GOOSE_INVOCATION_GATE_PASSED = True` consente soltanto metadata probe e synthetic smoke fissi con grant one-shot; `GOOSE_EXECUTION_GATE_PASSED = False` mantiene bloccati i task remoti. Le PR restano draft e non mergeate.
 
 ## Ruolo previsto
 
@@ -35,7 +35,7 @@ Workspace dedicata, prompt, branch Git, approval modes, timeout e limiti output 
 
 - Codice executor: presente nella PR draft #93, ma hard-disabled.
 - Test: sintetici; non provano il comportamento live di Goose o Termux.
-- Gate: aperto.
+- Gate d'invocazione: abilitato soltanto per metadata probe e synthetic smoke fissi; gate di task execution: chiuso.
 - Autorizzazione supervisore: non concessa.
 - Policy/estensioni Goose locali: non lette o modificate.
 - Deployment e invocazioni reali: non eseguiti.
@@ -118,3 +118,8 @@ La PR #129 aggiunge un launcher in-process al RouterApplication. Il launcher ver
 L'executor avvia un broker temporaneo che conserva la credenziale upstream e fornisce a Goose soltanto TAB_PROVIDER_SESSION_TOKEN. Nel profilo temporaneo viene scritto un JSON provider senza segreti e viene abilitata soltanto l'estensione MCP STDIO tab_workspace, con i cinque strumenti filesystem e available_tools esplicito. La configurazione MCP è derivata da LocalPolicy e dallo scope task; Developer e le altre estensioni di piattaforma restano disabilitate.
 
 Questa è un'integrazione di codice e test, non una prova live: GOOSE_EXECUTION_GATE_PASSED resta False; il launcher non è invocabile finché il gate e l'autorizzazione one-shot non sono separatamente superati. Non sono stati avviati router/Goose né modificati Termux o Android. Il processo resta same-UID, non è una sandbox OS. Il token sessione è accessibile ai processi locali same-UID; il rilascio dei riferimenti Python non garantisce zeroizzazione sicura della memoria.
+
+
+## Aggiornamento operativo — provider-backed smoke, 8 dicembre 2026
+
+Il successivo smoke provider-backed sulla head PR #136 è passato con una sola completion e exit code 0; il dettaglio e l'hash di output sono registrati in [TAB_GOOSE_SECURITY_GATE.md](TAB_GOOSE_SECURITY_GATE.md) e nella diagnosi [PR #136](https://github.com/FrancescoCognome/termoose/pull/136). L'autorizzazione one-shot è consumata. La prova non ha letto né eseguito task remoti e non ha aperto il gate di task execution. `GOOSE_EXECUTION_GATE_PASSED = False` resta chiuso; l'uso automatico di Goose per task reali non è autorizzato.
