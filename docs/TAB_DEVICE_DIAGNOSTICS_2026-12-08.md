@@ -132,3 +132,18 @@ The user installed the APK containing the Termux native result callback and auth
 The failure is now localized to the script's `am broadcast` invocation, not the RunCommand service or stdin transport: Termux returned the native PendingIntent result and Bash produced an explicit Android framework exception. The command omitted `--user`, so ActivityManager resolved the target as user `-2` (current user); an app-UID caller cannot request that cross-user selection without the privileged cross-user permission. Termux itself runs as app UID `u0a1243`, i.e. Android user 0 on this device.
 
 The probe script is corrected to pass the explicit same-user target `--user 0`. This avoids requesting the special current-user selector and does not add Android permissions. The one-use token remains unchanged. This is a source-level fix only until a newly built APK is tested on-device. The device-probe authorization for this run is consumed; obtain a new one-shot authorization before testing the rebuilt APK. No Goose invocation, task execution, workspace access, or gate change occurred; `GOOSE_EXECUTION_GATE_PASSED = False`.
+
+
+## Corrected APK build — same-user broadcast fix (2026-12-08)
+
+The corrected source at commit `4bba24f1bc31d940fd8ba6d7edc6ae559d308d9c` passed both repository validation and Android bridge builds:
+
+- Repository validation push run #1562: success (`48108324044`).
+- Repository validation PR run #1563: success (`48108337378`).
+- Android bridge push build #76: success (`48108324058`), artifact `16190360563`.
+- Android bridge PR build #77: success (`48108337308`), artifact `16189146954`.
+- PR build artifact: `termoose-isolated-bridge-debug-apk`, 818,065 bytes, expires 2026-12-11T16:40:04Z.
+- Extracted APK SHA-256: `1cdaf137453f83d70b090abeb471f6d8876d9b8685bae16275efca5172924470`.
+- PR build page: https://github.com/FrancescoCognome/termoose/actions/runs/48108337308
+
+The artifact is a build product of the corrected source; CI does not prove device-level broadcast or isolated-process success. The user explicitly authorized a new one-shot device probe on 2026-12-08. The probe must still be initiated by the user after installing this APK; do not infer that installation or execution has occurred. Goose/task execution remains out of scope and `GOOSE_EXECUTION_GATE_PASSED = False`.
