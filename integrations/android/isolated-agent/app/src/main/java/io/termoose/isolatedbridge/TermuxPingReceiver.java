@@ -202,11 +202,11 @@ public final class TermuxPingReceiver extends BroadcastReceiver {
         }
     }
 
-    private static void reject(Context context, String reason) {
+    private void reject(Context context, String reason) {
+        setResultCode(1);
+        setResultData(reason);
+        setResultExtras(null);
         notifyProbeResult(context, reason, -1, -1);
-        if (context != null) {
-            // Ordered result is available to command-line diagnostics as well.
-        }
     }
 
     private static void fail(Context context, PendingResult pending, String reason) {
