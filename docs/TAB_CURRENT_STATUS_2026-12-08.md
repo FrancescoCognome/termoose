@@ -78,3 +78,12 @@ La PR draft [#135](https://github.com/FrancescoCognome/termoose/pull/135), stack
 La motivazione è che il precedente smoke ha prodotto quattro esiti `http_5xx`, mentre il broker non distingueva i codici di errore già emessi dal router, come `BACKEND_UNAVAILABLE`, `UPSTREAM_FAILURE` e `INVALID_UPSTREAM_RESPONSE`. Il nuovo test usa un fake router e non interroga il backend reale.
 
 La CI push [run #48053011133](https://github.com/FrancescoCognome/termoose/actions/runs/48053011133) è in corso sulla head `2746ac6067c090a08798532249c427db8c26e1ac`. La modifica è repository-only: nessun nuovo smoke, invocazione Goose, retry o task. L'autorizzazione one-shot precedente resta consumata e `GOOSE_EXECUTION_GATE_PASSED = False`.
+
+
+### Follow-up: route del provider smoke — PR #136
+
+L'analisi statica ha rilevato che Goose invia una richiesta con un tool dichiarato e `plan_route()` instrada ogni richiesta con `tools` non vuoto verso `coding`. La configurazione predefinita usa 8086 per `coding`, mentre il preflight dello smoke controlla soltanto `chat` su 8087. Il controllo positivo di 8087 quindi non garantiva la readiness del backend selezionato.
+
+La PR draft [#136](https://github.com/FrancescoCognome/termoose/pull/136), stacked su #135, introduce un alias limitato alla configurazione del provider smoke: `coding` usa lo stesso endpoint chat 8087 già verificato dal preflight. Le route e i default di produzione non cambiano. È una spiegazione statica plausibile dei 5xx, non una causa runtime provata; i tentativi precedenti non hanno registrato l'identità del backend né il codice upstream.
+
+CI push [run #48053416636](https://github.com/FrancescoCognome/termoose/actions/runs/48053416636) in corso sulla head `7040a410f53995fad6cea3862321b3d22d63dbb3`. La CI della PR #135 è superata: push [#48053011133](https://github.com/FrancescoCognome/termoose/actions/runs/48053011133) e pull_request [#48053020545](https://github.com/FrancescoCognome/termoose/actions/runs/48053020545), entrambi success. Nessun nuovo smoke o invocazione Goose è stato eseguito.
