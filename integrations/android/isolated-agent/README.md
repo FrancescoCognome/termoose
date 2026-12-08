@@ -19,8 +19,11 @@ GitHub Actions compiles the debug APK and runs static capability-contract tests.
 After a separately authorized install/test, invoke from Termux:
 
 ```bash
-PATH=/system/bin:$PATH /system/bin/am broadcast --receiver-foreground -a io.termoose.isolatedbridge.PING -n io.termoose.isolatedbridge.debug/io.termoose.isolatedbridge.TermuxPingReceiver
+out="$(PATH=/system/bin:$PATH /system/bin/am broadcast --receiver-foreground -a io.termoose.isolatedbridge.PING -n io.termoose.isolatedbridge.debug/io.termoose.isolatedbridge.TermuxPingReceiver 2>&1 </dev/null)"
+printf '%s\\n' "$out"
 ```
+
+The command must capture stdout and stderr in command substitution, not merely redirect stdin: Termux's PTY can cause Android system commands to fail with `Failed transaction (2147483646)`. See [Termux issue #5397](https://github.com/termux/termux-app/issues/5397). The corrected probe has **not** been run on-device; a separate one-shot authorization is required.
 
 Expected output is an ordered-broadcast result with `result=0`, `data="isolated_ping_ok"` and extras including `sender_uid`, `host_uid`, `isolated_uid`, `isolated_pid`, `uid_is_distinct=true` and `uid_is_android_isolated_range=true`. These values are expected, not observed. An unauthorized caller, unordered broadcast, unsupported Android version or failed isolated service returns a nonzero result and a fixed error marker.
 
