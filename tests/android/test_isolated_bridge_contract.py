@@ -66,6 +66,7 @@ class IsolatedBridgeContractTests(unittest.TestCase):
         self.assertIn('"$PREFIX/bin/bash"', source)
         self.assertIn('new String[]{"-s"}', source)
         self.assertIn('"com.termux.RUN_COMMAND_STDIN"', source)
+        self.assertIn("am broadcast --user 0 --receiver-foreground", source)
         self.assertIn('"com.termux.RUN_COMMAND_PENDING_INTENT"', source)
         self.assertIn("PendingIntent.FLAG_ONE_SHOT", source)
         self.assertIn("PendingIntent.FLAG_MUTABLE", source)
