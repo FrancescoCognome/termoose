@@ -57,6 +57,10 @@ class ProviderBackedSmokeTests(unittest.TestCase):
                     self.upstream_token = kwargs["upstream_token"]
                     self.completion_requests = 0
                     self.diagnostics = {
+                        "model_list_attempts": 0,
+                        "model_list_requests": 0,
+                        "model_list_rejections": {},
+                        "other_get_routes": 0,
                         "completion_attempts": 0,
                         "completion_requests": 0,
                         "completion_rejections": {},

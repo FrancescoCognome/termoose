@@ -1797,3 +1797,44 @@ L'utente ha successivamente riportato HTTP 200 sui backend 8087 e 8097 e una ric
 
 PR #130 resta draft/open/non-merged, base #129 invariata. Gli aggiornamenti documentali sono stati applicati alla branch della PR; CI push run #47943682096 è success, pull_request run #47943693363 era ancora in corso al momento dell'ultimo controllo. Nessuna invocazione Goose è avvenuta; l'autorizzazione one-shot resta inutilizzata. Nessun task reale, claim, publish, merge, deploy o runtime change. `GOOSE_EXECUTION_GATE_PASSED = False` resta chiuso.
 
+
+
+---
+
+## Live refresh — 8 dicembre 2026, 03:41 CET
+
+Questa sezione supersede gli snapshot precedenti quando descrivono head, CI o invocazioni Goose non più correnti. I dati GitHub sono stati riletti durante questa esecuzione; non sono una verifica del checkout o del runtime Termux.
+
+### Catena primaria #43 → #46
+
+`main` è a `e4c8ce4d47c96c21d97e1c28a2661d9b9d58588b`. Le PR restano aperte, draft e non mergeate; i confronti esatti con le rispettive basi sono:
+
+| PR | Head | Base | Ahead / behind | CI pull_request sulla head |
+|---|---|---|---:|---|
+| [#43](https://github.com/FrancescoCognome/termoose/pull/43) | `24c509c0e191836d68222278430c38309555f8ae` | `main` | 27 / 0 | [#1018](https://github.com/FrancescoCognome/termoose/actions/runs/47470810015) success |
+| [#44](https://github.com/FrancescoCognome/termoose/pull/44) | `2fd60ce651fb18a9993b04d8aee043c334853cb8` | #43 | 20 / 0 | [#1019](https://github.com/FrancescoCognome/termoose/actions/runs/47470956998) success |
+| [#45](https://github.com/FrancescoCognome/termoose/pull/45) | `3aa559f773855de6b66ba4d8eb99989e1da1bfe2` | #44 | 36 / 0 | [#1020](https://github.com/FrancescoCognome/termoose/actions/runs/47471086598) success |
+| [#46](https://github.com/FrancescoCognome/termoose/pull/46) | `26ef3dea3410fdb2c3397f523b0ae70e65202659` | #45 | 60 / 0 | [#1021](https://github.com/FrancescoCognome/termoose/actions/runs/47471195725) success |
+
+Le review submission correnti sono vuote su #43 e #44. #45 conserva una review `COMMENTED` sul bypass del publisher legacy rispetto a LocalPolicy/report/base/scope. #46 conserva una review `COMMENTED` sul bypass dei parametri CLI e sulla mancata garanzia di un singolo snapshot commit direttamente parentato alla base approvata. Non sono approvazioni e non sono state risolte su queste head; le mitigazioni successive in branch distinti non chiudono retroattivamente i finding. Nessun merge, retarget o force-push è stato eseguito.
+
+### Linea provider-backed più recente
+
+- PR [#129](https://github.com/FrancescoCognome/termoose/pull/129): head `2f0b1c232b2d9635d4391be590dd8e4e46037ec4`, base #128 `b135199bb6902f86608a30ea588929a29fe2c95b`, draft/open/non-merged/mergeable.
+- PR [#130](https://github.com/FrancescoCognome/termoose/pull/130): head `63b304f1154b16b155058a9f30251d14e159fef2`, base #129 `2f0b1c232b2d9635d4391be590dd8e4e46037ec4`, draft/open/non-merged/mergeable.
+- PR [#131](https://github.com/FrancescoCognome/termoose/pull/131): head `239eb42e7e7c499aae3f8627b23955e1a984d344`, base #130 `63b304f1154b16b155058a9f30251d14e159fef2`, draft/open/non-merged/mergeable. Non ha review submission né thread inline. CI sulla head esatta: push [#1353](https://github.com/FrancescoCognome/termoose/actions/runs/47955607314) e pull_request [#1354](https://github.com/FrancescoCognome/termoose/actions/runs/47955615258), entrambi success.
+
+Il report del tentativo one-shot provider-backed indica Goose exit code 1 dopo 365 ms e zero POST osservate dal broker (`completion_attempts=0`, `completion_requests=0`, nessun altro POST). La versione usata non contava GET: non si può escludere una richiesta di model discovery `/v1/models`. Questo prova soltanto che non è stata osservata una POST di completion e non identifica la causa interna dell'uscita. Il tentativo ha consumato l'autorizzazione one-shot. Nessun retry o nuova invocazione è autorizzato da questa tranche.
+
+### Follow-up diagnostico repository-only
+
+La branch `fix/tab-provider-smoke-model-discovery-20261208` parte esattamente dalla head #131 `239eb42e7e7c499aae3f8627b23955e1a984d344`. Aggiunge contatori aggregati per GET `/v1/models` (tentativi, richieste autorizzate, rifiuti e GET su altri path); il probe interno di readiness è escluso. I contatori non registrano path arbitrari, header, token, body, prompt o output. La modifica è repository-only, non avvia Goose e non ripete lo smoke. È stata aperta la PR draft [#132](https://github.com/FrancescoCognome/termoose/pull/132), base #131 SHA `239eb42e7e7c499aae3f8627b23955e1a984d344`; compare 7 ahead / 0 behind. La head corrente verificata al refresh è `578dca1c990878b3d8a3c061952747bf53a2ce3a`. La push CI [#1356](https://github.com/FrancescoCognome/termoose/actions/runs/47974006693) è success su questa head: validator 245 file tracciati (80 Python, 8 shell), router 113/113 e TAB worker 256/256. Non è stata trovata una run `pull_request` separata sulla stessa head.
+
+### Gate e distinzione degli stati
+
+- `GOOSE_INVOCATION_GATE_PASSED = True` soltanto per il percorso ristretto metadata/synthetic smoke, soggetto a nuova autorizzazione one-shot e presa d'atto same-UID; l'autorizzazione precedente è consumata.
+- `GOOSE_EXECUTION_GATE_PASSED = False`: l'esecuzione di task TAB resta disabilitata.
+- L'autorizzazione one-shot del provider smoke è consumata; non si presume alcun consenso a ripetere l'invocazione.
+- CI verde dimostra soltanto test repository-side; non equivale a review, autorizzazione, isolamento OS o deployment.
+- Nessun task TAB è stato eseguito, nessun claim o publish è stato creato da questa tranche e nessuna modifica runtime Termux/Android è stata effettuata.
+- Nessun test locale o `git diff --check` è dichiarato: il checkout locale non è disponibile in questo ambiente.
