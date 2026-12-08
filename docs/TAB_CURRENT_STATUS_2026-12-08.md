@@ -168,3 +168,12 @@ Il documento dettagliato è aggiornato sulla [PR #140](https://github.com/France
 #### Diagnostica privacy-safe del sender — lavoro repository-only
 
 Sulla PR #140 il receiver è stato aggiornato per distinguere le condizioni di rifiuto tramite codici statici finiti (`sender_uid_unavailable`, `sender_privileged_uid`, `sender_user_mismatch`, `sender_package_lookup_failed`, `sender_uid_unmapped`, `sender_uid_shared`, `sender_package_mismatch`). Non vengono restituiti UID grezzi né nomi/lista dei pacchetti; il controllo resta stretto e non accetta shell/root o UID condivisi. Implementazione commit `16e6eb62df4ab0163038362c04e70ef997b1b981`; test statici estesi commit `03c34373e1cdbd2da034c74687fe598f6f73f03f`; documentazione PR #140 commit `459ee53ba24f695812df0d1bb6c10a80a2555acf`. La CI per la nuova head deve essere verificata prima di una nuova build/installazione APK. Nessun altro comando dispositivo è autorizzato; il test precedente resta one-shot consumato.
+
+
+#### CI verde e nuovo APK disponibile — PR #140
+
+La compilazione Android della nuova diagnostica è riuscita: [workflow #48088384693](https://github.com/FrancescoCognome/termoose/actions/runs/48088384693), source commit `16e6eb62df4ab0163038362c04e70ef997b1b981`. Artifact `termoose-isolated-bridge-debug-apk`, ID `16180473341`, 809,796 byte, SHA-256 `3da56b809b56ed32f0f42d6e3d6ce9e6c1696e16ac5db9034ff9d31261a1c37f`, scadenza 11 dicembre 2026 15:03:38 UTC. Download: https://github.com/FrancescoCognome/termoose/actions/runs/48088384693 (sezione Artifacts).
+
+Anche la validazione repository [run #48088432562](https://github.com/FrancescoCognome/termoose/actions/runs/48088432562) è completed/success sulla head documentale `459ee53ba24f695812df0d1bb6c10a80a2555acf`: validazione manifest/schema/link/sintassi, contratto Android con tutti i codici di rifiuto, regressioni router e tutti i TAB worker tests superati. L'APK è stato compilato dal commit con la modifica Java; i commit successivi hanno aggiunto soltanto test e documentazione.
+
+Il prossimo intervento dell'utente è limitato a installare questo APK e autorizzare un singolo nuovo broadcast per leggere il codice diagnostico specifico. L'autorizzazione precedente è consumata. Nessun altro comando dispositivo è autorizzato automaticamente. Il servizio isolated non è ancora stato raggiunto e `GOOSE_EXECUTION_GATE_PASSED = False`.
