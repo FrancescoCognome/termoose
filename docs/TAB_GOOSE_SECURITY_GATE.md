@@ -1,6 +1,6 @@
 # TAB — Goose execution security gate
 
-**Stato complessivo: APERTO per l'esecuzione di task.** La modifica corrente abilita in modo circoscritto `GOOSE_INVOCATION_GATE_PASSED = True`: soltanto i due probe metadata esatti e il synthetic smoke fisso su loopback possono invocare Goose, e richiedono comunque i rispettivi flag one-shot espliciti. `GOOSE_EXECUTION_GATE_PASSED = False` resta chiuso; nessun task remoto può essere eseguito. L'apertura limitata non equivale a chiusura del gate di sicurezza, sandbox o autorizzazione a eseguire il test sul dispositivo.
+**Stato task execution: CHIUSO.** `GOOSE_INVOCATION_GATE_PASSED = True` abilita soltanto i due probe metadata esatti e il synthetic smoke fisso su loopback, sempre con i rispettivi flag one-shot. `GOOSE_EXECUTION_GATE_PASSED = False` resta chiuso: nessun task remoto può essere eseguito. L'apertura limitata del gate d'invocazione non equivale al superamento della review di sicurezza, non crea una sandbox e non autorizza task reali.
 
 ## Ambito
 
@@ -519,3 +519,21 @@ Questa sezione supersede la precedente nota secondo cui il provider-backed smoke
 L'unico tentativo provider-backed autorizzato riportato il giorno 8 dicembre ha invocato Goose una volta; il processo è terminato con exit code 1 dopo 365 ms. La versione del broker usata in quel tentativo ha registrato zero POST sul path chat, zero POST accettate, zero rifiuti e zero POST verso altri path. Quella versione non contava le richieste GET: non è quindi possibile escludere retroattivamente una GET di model discovery o un'altra GET, né identificare la causa interna dell'uscita.
 
 L'autorizzazione one-shot è consumata. Nessun retry o nuova invocazione è autorizzato senza una nuova conferma esplicita. La successiva diagnostica aggregata GET `/v1/models` è repository-only e non ricostruisce retroattivamente il tentativo. Nessun task TAB, claim, publish, merge o deployment è avvenuto in quel tentativo. Il processo resta same-UID e non è una sandbox OS.
+
+
+---
+
+## Esito successivo provider-backed smoke — 8 dicembre 2026
+
+Questa sezione aggiorna la precedente evidenza provider-backed con exit code 1: il tentativo precedente resta nella cronologia, ma è stato successivamente superato da una prova one-shot sulla head PR #136 dopo l'allineamento route/preflight.
+
+Il supervisore ha autorizzato una sola invocazione sintetica di Goose v1.60.2 tramite Kai Router locale e broker di sessione loopback. Esito riportato dal dispositivo:
+
+- status `passed`, exit code `0`, esattamente una completion, durata `49222 ms`;
+- marker `TERMoose provider-backed smoke passed.`;
+- broker chiuso, provider cloud disabilitato;
+- `execution_gate_opened: false`, `task_fetched_or_executed: false`;
+- workspace non modificata; credenziale upstream non passata a Goose;
+- output di 220 byte, SHA-256 `9fc525fb0056e1e40611ecb137c194f2662baab504234c1f280f2c2a86cd88b9`.
+
+La prova conferma soltanto il percorso sintetico Goose → broker loopback → Kai Router locale. Non prova isolamento OS, esecuzione di task, sicurezza contro contenuti remoti ostili, polling o pubblicazione. L'autorizzazione one-shot è consumata e non autorizza retry o ulteriori invocazioni. `GOOSE_EXECUTION_GATE_PASSED = False` resta invariato; nessun task TAB, claim, publish, merge o deployment è avvenuto.
