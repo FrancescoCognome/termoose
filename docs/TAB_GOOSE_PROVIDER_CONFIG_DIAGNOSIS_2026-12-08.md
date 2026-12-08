@@ -119,3 +119,21 @@ Il broker continua a restituire a Goose un errore generico e non inoltra il corp
 Il test sintetico usa un fake router che restituisce HTTP 503 con codice `BACKEND_UNAVAILABLE` e un messaggio sentinella: verifica che il testo non venga restituito, che status/codice aggregati siano conteggiati e che il redirect resti bloccato. Non è stato interrogato il backend locale e non è stato eseguito alcuno smoke o Goose.
 
 **Limite probatorio:** questa diagnostica non ricostruisce retroattivamente i quattro 5xx del tentativo già concluso; per quelli resta disponibile soltanto `http_5xx`. Un'eventuale futura prova sul dispositivo richiederà una nuova autorizzazione esplicita. Il gate `GOOSE_EXECUTION_GATE_PASSED = False` resta chiuso.
+
+
+## Finding successivo: disallineamento tra smoke preflight e route selezionata — 8 dicembre 2026
+
+L'analisi statica di `apps/router/routing.py`, `apps/router/dispatcher.py` e `coordination/worker/provider_smoke.py` ha individuato un disallineamento concreto:
+
+1. Il smoke Goose ha prodotto richieste con `tool_count=1`, come registrato dai contatori anonimi.
+2. `plan_route()` considera agentica una richiesta quando `bool(tools)` è vero, anche se il modello non ha ancora emesso una tool call. In questo caso seleziona la route `coding`.
+3. L'endpoint predefinito della route `coding` è `http://127.0.0.1:8086/v1/chat/completions`; quello della route `chat` è `http://127.0.0.1:8087/v1/chat/completions`.
+4. `run_smoke_on_application()` verifica invece soltanto `app.backends.ensure("chat")`, quindi il preflight HTTP 200 sul backend 8087 non dimostra che la route coding selezionata sia pronta.
+
+Questo rende plausibile che le completion osservate abbiano raggiunto il backend 8086, non il backend chat 8087 riavviato dall'utente. Il codice statico non dimostra che 8086 fosse spento né che abbia prodotto i 5xx: il body e il codice upstream non sono stati conservati dal tentativo già concluso. La classificazione aggiunta nella PR #135 potrà distinguere un envelope router `BACKEND_UNAVAILABLE` da altri errori in una futura prova autorizzata, ma non ricostruirà il passato.
+
+### Correzione repository-only proposta
+
+La PR draft #136 usa una configurazione dedicata al solo provider smoke: la route `coding` viene mappata allo stesso endpoint locale `chat` (8087) che il preflight già verifica. La normale configurazione di produzione e le regole generali di routing non vengono modificate. Il test offline controlla esplicitamente l'allineamento degli endpoint e cloud resta disabilitato.
+
+Questa modifica elimina la dipendenza accidentale dal backend coding per una richiesta sintetica che deve soltanto verificare il percorso provider-backed. Non è stato eseguito alcun backend, Goose, smoke, task o retry. La prova sul dispositivo richiederà una nuova autorizzazione esplicita; `GOOSE_EXECUTION_GATE_PASSED = False` resta invariato.
