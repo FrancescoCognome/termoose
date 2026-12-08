@@ -194,14 +194,18 @@ The user tested the stage-specific diagnostic APK and reported:
 isolated_service_bind_runtime_exception
 ```
 
-This narrows the failure to a Java `RuntimeException` thrown before the isolated-service bind phase completed. The previous status did not include the exception class, so the exact Android framework failure is not yet known. The status alone does not establish whether the exception was thrown by `bindService()` itself or by adjacent setup/connection-wait code.
+This confirms that a Java `RuntimeException` occurred somewhere in the receiver's pre-ping path. The earlier implementation initialized the stage label to the generic value `bind` before setting up the callback thread, latches, Messenger and ServiceConnection. Therefore this status does **not** prove that Android threw from `bindService()`; setup code immediately before the call was also covered by that generic label. The exception class was not included, so the precise cause remains unknown.
 
 ### Diagnostic refinement
 
-The receiver now labels the two binding sub-stages separately:
-- `bind_service`: creation and invocation of the explicit in-app `bindService()` call;
-- `await_bind`: waiting for the service connection callback.
+The receiver now places the entire callback/setup/bind sequence inside the guarded `try/finally` lifecycle and reports separate stages:
+- `prepare_callbacks`: create/start the callback thread and synchronization state;
+- `create_callback_handler` and `create_reply_messenger`;
+- `create_service_connection`;
+- `create_service_intent`;
+- `bind_service`: invoke the explicit in-app `bindService()`;
+- `await_bind`: wait for the service connection callback.
 
-For runtime failures it appends only `exception.getClass().getSimpleName()` to the status. Exception messages and stack traces remain private and are not sent to the UI or broadcast result. This should identify the exception family on the next device probe without exposing device-specific internals.
+For runtime failures it appends only `exception.getClass().getSimpleName()` to the status. Exception messages and stack traces remain private. Cleanup now tolerates setup failures before the callback thread or service connection exists, and still finishes the ordered broadcast's pending result.
 
-This source change requires a new APK build and a new one-shot device authorization before another probe. No Goose invocation, task execution, workspace access, or execution-gate change occurred; `GOOSE_EXECUTION_GATE_PASSED = False`.
+This source change requires a new APK build and a new one-shot device authorization before another device probe. No Goose invocation, task execution, workspace access, or execution-gate change occurred; `GOOSE_EXECUTION_GATE_PASSED = False`.
