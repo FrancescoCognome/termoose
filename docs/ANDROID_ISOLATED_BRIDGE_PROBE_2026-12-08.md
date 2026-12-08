@@ -41,6 +41,12 @@ The one-shot device authorization is consumed. Do not retry the broadcast, the C
 
 The next investigation should stay repository-side first: inspect the receiver/service implementation and Android API/CLI contract, and identify a non-invasive way to distinguish a command-to-system-service Binder failure from a receiver/service failure. Any additional device invocation requires a new one-shot authorization.
 
+## Repository-side diagnosis of the Binder error
+
+A targeted review of the exact error string found an established Termux/Android command-line workaround: detach the Android command from the caller's stdin by redirecting stdin from `/dev/null`. Termux maintainers use this pattern when invoking Android package-manager commands, and an Android command-line integration reference documents redirecting standard streams to avoid the same `Failed transaction (2147483646)` symptom. See [Termux issue #31](https://github.com/termux/termux-exec-package/issues/31) and [SimpleSSHD command-line notes](https://www.galexander.org/software/simplesshd/).
+
+This makes an inherited-stdin interaction a plausible explanation for the `am` failure, but it is not confirmed on this device and does not prove that the broadcast was or was not dispatched. The next controlled device check, if separately authorized, should change only stdin handling (`</dev/null`) while preserving stdout/stderr so the ordered-broadcast result remains visible. Do not combine this with changes to the action, receiver, user, permissions or app installation. The previous one-shot authorization is consumed.
+
 ## Validation and remaining work
 
 - Add/maintain static tests for manifest exposure, no permissions, API-gated sender UID authentication, same-user/package checks, ordered result handling and the metadata-only isolated service.
