@@ -325,7 +325,8 @@ class ProviderSessionBroker:
                 role_counts["other"] += 1
                 continue
             role = message.get("role")
-            role_counts[role if role in role_counts and role != "other" else "other"] += 1
+            normalized_role = role if isinstance(role, str) and role in role_counts and role != "other" else "other"
+            role_counts[normalized_role] += 1
             calls = message.get("tool_calls")
             if role == "assistant" and isinstance(calls, list):
                 assistant_tool_calls += len(calls)
