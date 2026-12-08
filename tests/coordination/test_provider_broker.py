@@ -65,6 +65,8 @@ class ProviderSessionBrokerTests(unittest.TestCase):
                 "completion_attempts": 0,
                 "completion_requests": 0,
                 "completion_rejections": {},
+                "completion_request_shapes": {},
+                "upstream_completion_outcomes": {},
                 "other_post_routes": 0,
             })
 
@@ -118,6 +120,8 @@ class ProviderSessionBrokerTests(unittest.TestCase):
                 "completion_attempts": 1,
                 "completion_requests": 1,
                 "completion_rejections": {},
+                "completion_request_shapes": {},
+                "upstream_completion_outcomes": {},
                 "other_post_routes": 0,
             })
         self.assertEqual(broker.session_token, "")
@@ -154,6 +158,8 @@ class ProviderSessionBrokerTests(unittest.TestCase):
                 "completion_attempts": 0,
                 "completion_requests": 0,
                 "completion_rejections": {},
+                "completion_request_shapes": {},
+                "upstream_completion_outcomes": {},
                 "other_post_routes": 0,
             })
         self.assertIsNone(getattr(self.upstream, "received_auth", None))
@@ -225,6 +231,10 @@ class ProviderSessionBrokerTests(unittest.TestCase):
             self.assertEqual(response.status, 502)
             self.assertIn("upstream_redirect_blocked", response.read().decode("utf-8"))
             connection.close()
+            self.assertEqual(broker.diagnostics["upstream_completion_outcomes"], {
+                "http_5xx": 1, "redirect_blocked": 1,
+            })
+            self.assertEqual(sum(broker.diagnostics["completion_request_shapes"].values()), 2)
         finally:
             broker.close()
 
