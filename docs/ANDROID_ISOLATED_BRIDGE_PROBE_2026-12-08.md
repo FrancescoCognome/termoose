@@ -73,8 +73,7 @@ This is materially different from the prior retry: redirecting stdin alone leave
 Corrected one-shot probe, **not run; requires a new explicit user authorization**:
 
 ```sh
-out="$(PATH=/system/bin:$PATH /system/bin/am broadcast --receiver-foreground -a io.termoose.isolatedbridge.PING -n io.termoose.isolatedbridge.debug/io.termoose.isolatedbridge.TermuxPingReceiver 2>&1 </dev/null)"
-printf '%s\\n' "$out"
+out="$(PATH=/system/bin:$PATH /system/bin/am broadcast --receiver-foreground -a io.termoose.isolatedbridge.PING -n io.termoose.isolatedbridge.debug/io.termoose.isolatedbridge.TermuxPingReceiver 2>&1 </dev/null)"; printf '%s\\n' "$out"
 ```
 
 The command captures `am` stdout and stderr into a pipe-backed shell variable and prints the captured result only after `am` exits. This keeps the Android command's standard streams off Termux's PTY while preserving the ordered-broadcast result for inspection. Do not execute it until the user separately authorizes one more attempt. No additional device-side test is currently authorized.
