@@ -121,7 +121,7 @@ Se si vuole mantenere un confine OS locale senza riusare il binario Goose, il ca
 | `cancel(taskId)` | Termux → isolated | cancellazione cooperativa e terminazione forzata dal supervisore |
 | `report(taskId, status, digests)` | isolated → Termux | output bounded; coordinator ricalcola digest e non si fida dei valori dichiarati |
 
-Il processo isolated non dovrebbe avere un'interfaccia generica per aprire file descriptor, eseguire comandi o chiamare URL arbitrari. Le completion sono richieste applicative al coordinator, non socket consegnati al modello.
+Il processo isolated non dovrebbe avere un'interfaccia generica per aprire file descriptor, eseguire comandi o chiamare URL arbitrari. Le completion sono richieste applicative al coordinator, non socket consegnati al modello. Il ContentProvider sarebbe soltanto il ponte di bootstrap e di stream; ogni metodo deve avere allowlist, schema stretto, limiti byte, nonce one-shot e controllo caller UID.
 
 ### Limite funzionale della prima versione
 
@@ -129,7 +129,7 @@ Questa architettura può produrre modifiche ai file del workspace e report, ma *
 
 ### Questioni da risolvere prima di scrivere il companion
 
-1. **Bootstrap Termux → APK:** dimostrare un canale Android IPC invocabile da Termux senza Shizuku/rish e senza privilegi speciali. Verificare autenticazione UID/package nel processo host e prevenzione di richieste da altre app.
+1. **Bootstrap Termux → APK:** candidato repository-level: il comando Android `/system/bin/content` supporta `call`, `read` e `write` verso un ContentProvider; il provider può quindi esporre un protocollo bounded e stream tramite `openFile`, senza socket di rete. Il sorgente AOSP mostra che `content call` inoltra il metodo e le extras al provider e che `content read/write` usa un `ParcelFileDescriptor`. Per caller non-shell `resolveCallingPackage()` restituisce null: il provider deve autenticare `Binder.getCallingUid()` e verificare il package/UID nel processo host, non fidarsi del parametro package. La documentazione API avverte che `ContentProvider.call()` non applica controlli granulari e che il provider deve implementare i propri controlli. Resta da verificare che Termux possa eseguire `/system/bin/content` sul dispositivo e che il caller UID osservato sia quello Termux. Fonti: https://android.googlesource.com/platform/frameworks/base/+/792926a/cmds/content/src/com/android/commands/content/Content.java e https://developer.android.com/reference/android/content/ContentProvider#call(java.lang.String,java.lang.String,java.lang.String,android.os.Bundle).
 2. **Canale risultati:** definire come Termux invia task e workspace manifest e riceve report/patch senza condividere HOME o usare storage globale non protetto. Non assumere che `am` supporti trasferimento di file descriptor.
 3. **Binder lifecycle:** gestire process death, timeout, transazioni grandi, chunking, cancellation, replay e cleanup.
 4. **Provider relay:** fissare schema, limiti dimensione/turni, timeout, rate limit e diagnostica privacy-safe.
