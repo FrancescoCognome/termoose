@@ -6,6 +6,6 @@ Le credenziali, i dati personali e i dettagli host-specifici non vanno versionat
 
 ## TAB isolated bridge probe
 
-The experimental companion project is in [isolated-agent](isolated-agent/README.md). It contains only an exported, caller-UID-checked ContentProvider and an `android:isolatedProcess=true` ping service. It has no network/storage permissions, no Goose binary, no task execution and no workspace access.
+The experimental companion project is in [isolated-agent](isolated-agent/README.md). It contains a minimal exported ContentProvider, an explicit ordered-broadcast receiver that authenticates Termux's originating UID on Android 14+, and an app-private `android:isolatedProcess=true` ping service.
 
-GitHub Actions compiles the debug APK only. It does not install or upload it. A device probe through `/system/bin/content call` requires separate authorization.
+It has no network/storage permissions, Goose binary, task execution, workspace access, shell or subprocess support. GitHub Actions compiles and statically validates the debug APK; it does not install it or run device tests. The Termux CLI `content call` route is blocked by Android's external-provider permission check; the documented broadcast probe requires separate device-test authorization.
