@@ -78,3 +78,17 @@ References:
 - Termux:Tasker permission requirements: https://github.com/termux/termux-tasker/blob/master/README.md
 
 This candidate does not change the current bridge, does not authorize a device test, and does not open the Goose task-execution gate.
+
+
+### Additional Termux shared-UID constraint
+
+The Termux project documentation states that the main Termux app and its official add-ons use the same Android `sharedUserId` (`com.termux`) and therefore share one UID; they must also be signed with the same signing key. The current bridge implementation deliberately rejects any UID for which `getPackagesForUid()` returns more than one package (`sender_uid_shared`). Consequently, a broadcast originating from a Termux process may still be rejected by the current exact-single-package rule if official add-ons are installed, even when the UID itself is the Termux shared UID.
+
+This is not a reason to weaken the check to “any shared UID”. A future design would need to define the trusted principal as the Termux shared-UID group, require that `getPackagesForUid(uid)` contains the exact `com.termux` package, verify the current Android user, and explicitly account for the fact that package identity within a shared UID is not unique. Android enforces common signing identity for shared-UID packages, but Termux also documents that GitHub-build signing material is public and that a third party could build an APK joining that shared UID; the F-Droid signing key is private. The trust assumptions therefore depend on the Termux distribution source and installed add-ons.
+
+This shared-UID limitation plus the broad `RUN_COMMAND` permission means the candidate is not yet a safe drop-in fix. Before choosing it, the repository must document the accepted Termux principal (single package versus shared-UID group), supported Termux distribution, installed add-on trust assumptions, and the exact fixed-command interface. No such policy change is made in this PR.
+
+Additional reference:
+- Termux README: https://github.com/termux/termux-app/blob/master/README.md
+- Termux API manifest showing `android:sharedUserId`: https://github.com/termux/termux-api/blob/master/app/src/main/AndroidManifest.xml
+- Termux:Tasker manifest showing `android:sharedUserId`: https://github.com/termux/termux-tasker/blob/master/app/src/main/AndroidManifest.xml
