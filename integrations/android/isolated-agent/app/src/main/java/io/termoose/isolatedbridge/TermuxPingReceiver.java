@@ -96,14 +96,18 @@ public final class TermuxPingReceiver extends BroadcastReceiver {
     }
 
     private static void performPing(Context context, PendingResult pending, int senderUid) {
+        HandlerThread callbackThread = null;
+        ServiceConnection connection = null;
+        boolean bound = false;
         String stage = "prepare_callbacks";
-        HandlerThread callbackThread = new HandlerThread("termoose-isolated-reply");
-        callbackThread.start();
-        CountDownLatch connected = new CountDownLatch(1);
-        CountDownLatch completed = new CountDownLatch(1);
-        AtomicReference<Messenger> target = new AtomicReference<>();
-        AtomicReference<Bundle> reply = new AtomicReference<>();
-        AtomicReference<Boolean> disconnected = new AtomicReference<>(false);
+        try {
+            callbackThread = new HandlerThread("termoose-isolated-reply");
+            callbackThread.start();
+            CountDownLatch connected = new CountDownLatch(1);
+            CountDownLatch completed = new CountDownLatch(1);
+            AtomicReference<Messenger> target = new AtomicReference<>();
+            AtomicReference<Bundle> reply = new AtomicReference<>();
+            AtomicReference<Boolean> disconnected = new AtomicReference<>(false);
 
         Handler callbackHandler = new Handler(callbackThread.getLooper()) {
             @Override
@@ -115,7 +119,7 @@ public final class TermuxPingReceiver extends BroadcastReceiver {
             }
         };
         Messenger replyTo = new Messenger(callbackHandler);
-        ServiceConnection connection = new ServiceConnection() {
+        connection = new ServiceConnection() {
             @Override
             public void onServiceConnected(ComponentName name, IBinder binder) {
                 target.set(new Messenger(binder));
@@ -144,8 +148,6 @@ public final class TermuxPingReceiver extends BroadcastReceiver {
             }
         };
 
-        boolean bound = false;
-        try {
             stage = "create_service_intent";
             Intent serviceIntent = new Intent(context, IsolatedProbeService.class);
             stage = "bind_service";
@@ -227,14 +229,16 @@ public final class TermuxPingReceiver extends BroadcastReceiver {
             fail(context, pending, "isolated_service_" + stage + "_runtime_exception_"
                     + (exceptionType.isEmpty() ? "unknown" : exceptionType));
         } finally {
-            if (bound) {
+            if (bound && connection != null) {
                 try {
                     context.unbindService(connection);
                 } catch (IllegalArgumentException ignored) {
                     // The system may already have removed the connection.
                 }
             }
-            callbackThread.quitSafely();
+            if (callbackThread != null) {
+                callbackThread.quitSafely();
+            }
             pending.finish();
         }
     }
