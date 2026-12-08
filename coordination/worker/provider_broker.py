@@ -137,46 +137,67 @@ class _BrokerRequestHandler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         if self.path != "/v1/chat/completions":
+            self.broker._record_other_post_route()
             self._error(404, "not_found")
             return
+        self.broker._record_completion_attempt()
         if not self._authorized():
+            self.broker._record_completion_rejection("unauthorized")
             self._error(401, "unauthorized")
             return
         if self.headers.get("Transfer-Encoding") is not None:
+            self.broker._record_completion_rejection("transfer_encoding_not_supported")
             self._error(400, "transfer_encoding_not_supported")
             return
         content_types = self.headers.get_all("Content-Type", [])
         if (len(content_types) != 1
                 or content_types[0].split(";", 1)[0].strip().lower() != "application/json"):
+            self.broker._record_completion_rejection("application_json_required")
             self._error(415, "application_json_required")
             return
         content_encodings = self.headers.get_all("Content-Encoding", [])
         if any(value.lower() != "identity" for value in content_encodings):
+            self.broker._record_completion_rejection("content_encoding_not_supported")
             self._error(415, "content_encoding_not_supported")
             return
         lengths = self.headers.get_all("Content-Length", [])
         if len(lengths) != 1 or not lengths[0].isdigit() or len(lengths[0]) > 10:
+            self.broker._record_completion_rejection("content_length_required")
             self._error(411, "content_length_required")
             return
         length = int(lengths[0])
         if length < 1 or length > MAX_REQUEST_BYTES:
+            self.broker._record_completion_rejection("request_too_large")
             self._error(413, "request_too_large")
             return
         raw = self.rfile.read(length)
         if len(raw) != length:
+            self.broker._record_completion_rejection("incomplete_request_body")
             self._error(400, "incomplete_request_body")
             return
         try:
             body = json.loads(raw.decode("utf-8", errors="strict"), object_pairs_hook=_no_duplicate_pairs)
         except (UnicodeError, json.JSONDecodeError, ValueError):
+            self.broker._record_completion_rejection("invalid_json")
             self._error(400, "invalid_json")
             return
-        if (not isinstance(body, dict) or body.get("model") != self.broker.model
-                or not isinstance(body.get("messages"), list) or body.get("stream") is True):
+        if not isinstance(body, dict):
+            self.broker._record_completion_rejection("invalid_request_shape")
             self._error(400, "unsupported_chat_request")
             return
-        with self.broker._metrics_lock:
-            self.broker._completion_requests += 1
+        if body.get("model") != self.broker.model:
+            self.broker._record_completion_rejection("model_mismatch")
+            self._error(400, "unsupported_chat_request")
+            return
+        if not isinstance(body.get("messages"), list):
+            self.broker._record_completion_rejection("messages_not_array")
+            self._error(400, "unsupported_chat_request")
+            return
+        if body.get("stream") is True:
+            self.broker._record_completion_rejection("streaming_unsupported")
+            self._error(400, "unsupported_chat_request")
+            return
+        self.broker._record_completion_accepted()
         self._forward_chat(raw)
 
     def _forward_chat(self, raw: bytes) -> None:
@@ -259,12 +280,42 @@ class ProviderSessionBroker:
         self._started = False
         self._closed = False
         self._metrics_lock = threading.Lock()
+        self._completion_attempts = 0
         self._completion_requests = 0
+        self._completion_rejections: dict[str, int] = {}
+        self._other_post_routes = 0
+
+    def _record_completion_attempt(self) -> None:
+        with self._metrics_lock:
+            self._completion_attempts += 1
+
+    def _record_completion_rejection(self, reason: str) -> None:
+        with self._metrics_lock:
+            self._completion_rejections[reason] = self._completion_rejections.get(reason, 0) + 1
+
+    def _record_completion_accepted(self) -> None:
+        with self._metrics_lock:
+            self._completion_requests += 1
+
+    def _record_other_post_route(self) -> None:
+        with self._metrics_lock:
+            self._other_post_routes += 1
 
     @property
     def completion_requests(self) -> int:
         with self._metrics_lock:
             return self._completion_requests
+
+    @property
+    def diagnostics(self) -> dict[str, Any]:
+        """Return aggregate counters only; never includes request or credential data."""
+        with self._metrics_lock:
+            return {
+                "completion_attempts": self._completion_attempts,
+                "completion_requests": self._completion_requests,
+                "completion_rejections": dict(sorted(self._completion_rejections.items())),
+                "other_post_routes": self._other_post_routes,
+            }
 
     @property
     def host(self) -> str:
