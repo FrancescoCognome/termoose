@@ -112,7 +112,7 @@ L'ispezione del branch ha individuato un collegamento Markdown relativo verso `T
 Questa correzione è documentale e non modifica codice runtime o gate. La correzione è stata verificata: GitHub Actions [run #48060785273](https://github.com/FrancescoCognome/termoose/actions/runs/48060785273), sulla head esatta `ac8d2c3ce6205966041ee066445bc961dd803a2e`, è completed/success. Sono passati validazione statica di manifest/schemi/link/sintassi, regressioni router offline e tutti i test TAB worker. La correzione ha quindi risolto il blocco della validazione. Nessuna invocazione Goose, task, claim, publish, merge o deployment è stata eseguita.
 
 
-La head corrente della PR #133 è `ac8d2c3ce6205966041ee066445bc961dd803a2e`; la PR resta open/draft/non merged e mantiene la base PR #132. La run #48060785273 è la verifica conclusiva della correzione documentale descritta sopra.
+La head corrente della PR #133 è `85b39e9c3e8fdda8b57a7eb1df0aca633aab7f7d`; la PR resta open/draft/non merged e mantiene la base PR #132. La run pull_request [#48062976622](https://github.com/FrancescoCognome/termoose/actions/runs/48062976622) sulla head corrente è completed/success, con validazione statica, regressioni router e tutti i test TAB worker superati.
 
 
 ## Follow-up execution → publication — PR #137
@@ -127,3 +127,10 @@ CI push [#48062026392](https://github.com/FrancescoCognome/termoose/actions/runs
 ## Gate Goose — chiarimento documentale PR #138
 
 La PR [#138](https://github.com/FrancescoCognome/termoose/pull/138) corregge un'intestazione contraddittoria nel documento del security gate e allinea il riepilogo dell'executor Termux. Stato effettivo: `GOOSE_INVOCATION_GATE_PASSED = True` soltanto per metadata probe e synthetic smoke fissi con grant one-shot; `GOOSE_EXECUTION_GATE_PASSED = False` per ogni task remoto. Il rischio same-UID è stato accettato soltanto per il test sintetico controllato, non per task reali. Lo smoke provider-backed dell'8 dicembre ha superato una completion, ma non ha letto/eseguito task e la sua autorizzazione è consumata. CI push #48062732979 e pull_request #48062756544 sono entrambe verdi. Nessun gate operativo viene aperto da questa correzione documentale.
+
+
+## Studio di fattibilità Android isolatedProcess — PR #138
+
+La PR draft [#138](https://github.com/FrancescoCognome/termoose/pull/138) aggiunge `docs/TAB_ANDROID_ISOLATED_PROCESS_FEASIBILITY_2026-12-08.md`. La nota valuta un servizio Android locale con `android:isolatedProcess=true` come possibile confine OS, mantenendo Termux come coordinatore e senza introdurre profili Android alternativi, VM, PRoot o runner remoti. La documentazione Android conferma che il servizio isolato non ha permessi propri e comunica tramite Service API; le regole SELinux AOSP Android 14 consentono l'uso di socket e file descriptor già passati via IPC, ma vietano la creazione di nuovi socket e l'apertura diretta dei file privati. Fonti: https://developer.android.com/guide/topics/manifest/service-element e https://android.googlesource.com/platform/system/sepolicy/+/0d8e2fe39e92f22006460b45c7705cf06e3c30b1/private/isolated_app.te.
+
+La fattibilità resta da dimostrare: Goose deve poter essere avviato nel processo isolato e il suo client HTTP deve poter usare una connessione preaperta passata via Binder; nessuna delle due condizioni è stata verificata. Nessun APK è stato creato/installato e nessun test sul dispositivo è stato eseguito. CI PR #138 push [#48063469579](https://github.com/FrancescoCognome/termoose/actions/runs/48063469579) e pull_request [#48063477859](https://github.com/FrancescoCognome/termoose/actions/runs/48063477859) entrambe completed/success. Il gate task resta chiuso.
