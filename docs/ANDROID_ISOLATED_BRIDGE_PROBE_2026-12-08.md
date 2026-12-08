@@ -1,38 +1,39 @@
 # Android isolated bridge probe — 8 December 2026
 
-## Result
+## Result: ContentProvider CLI path blocked
 
-**[BLOCKED — Android external-provider permission]** The first Termux invocation
+The first Termux invocation failed because the shell could not locate `app_process`. A non-invasive diagnostic confirmed that `/system/bin/app_process` exists as a symlink to executable `app_process64`, while Termux's `PATH` does not include `/system/bin`.
+
+The explicitly authorized retry with the corrected PATH launched `/system/bin/content`, but ActivityManager denied `getContentProviderExternal()` for Termux UID 11243 because it lacks `android.permission.ACCESS_CONTENT_PROVIDERS_EXTERNALLY`. The denial occurs before the provider's `call("ping")` handler; the isolated service was not reached. The `content call` route is therefore blocked under the current app-UID permission model. Do not retry it or attempt to grant Termux the privileged platform permission.
+
+## Alternative implemented: explicit ordered broadcast
+
+The companion app now also exposes an explicit ordered-broadcast entry point:
+
+- Action: `io.termoose.isolatedbridge.PING`
+- Receiver: `io.termoose.isolatedbridge.TermuxPingReceiver`
+- Android requirement: API 34+ (Android 14+) for `BroadcastReceiver.getSentFromUid()`
+- The receiver rejects unordered broadcasts, other actions, caller extras and unsupported API levels.
+- It captures the originating UID inside `onReceive`, verifies that the UID maps exclusively to package `com.termux` in the same Android user, and rejects shell/root UIDs.
+- Only after that check does it bind to the app-private `android:isolatedProcess=true` service.
+- It validates that the returned isolated UID is in Android's isolated UID range and distinct from both Termux and the companion host UID.
+- It returns only fixed result markers and UID/PID/protocol metadata through the ordered-broadcast result. No task or arbitrary payload is accepted.
+
+Proposed one-command device probe, **not yet run**:
 
 ```sh
-/system/bin/content call --uri content://io.termoose.isolatedbridge.bridge --method ping
+/system/bin/am broadcast --receiver-foreground -a io.termoose.isolatedbridge.PING -n io.termoose.isolatedbridge.debug/io.termoose.isolatedbridge.TermuxPingReceiver
 ```
 
-failed because the shell could not locate `app_process`. A non-invasive diagnostic confirmed that `/system/bin/app_process` exists as a symlink to executable `app_process64`, while Termux's `PATH` does not include `/system/bin`.
+The expected result is `result=0`, `data="isolated_ping_ok"` and extras including sender, host and isolated UID/PID fields. This is a hypothesis pending an explicitly authorized device test; static code and Android build validation cannot establish actual broadcast sender identity or service startup on the device.
 
-The explicitly authorized single retry with the corrected PATH was:
+## Validation and remaining work
 
-```sh
-PATH=/system/bin:$PATH /system/bin/content call --uri content://io.termoose.isolatedbridge.bridge --method ping
-```
-
-It launched the Android `content` command, but failed with:
-
-```text
-Error while accessing provider:io.termoose.isolatedbridge.bridge
-java.lang.SecurityException: Permission Denial: Do not have permission in call getContentProviderExternal() from pid=21634, uid=11243 requires android.permission.ACCESS_CONTENT_PROVIDERS_EXTERNALLY
-...
-at com.android.commands.content.Content$Command.execute(Content.java:516)
-```
-
-This is a distinct blocker from the PATH issue. The wrapper now starts, but ActivityManager denies the shell caller access to `getContentProviderExternal()` because UID 11243 does not hold `android.permission.ACCESS_CONTENT_PROVIDERS_EXTERNALLY`. The failure occurs while acquiring the external provider; it does **not** show that the provider's `call("ping")` implementation ran, and it does not test whether the isolated service starts or replies.
-
-## Assessment and next step
-
-The `content call` CLI path is not usable from this Termux app UID under the current permission model. Do not retry the same command or attempt to grant a privileged platform permission to Termux. Investigate a supported IPC entry point that does not require `ACCESS_CONTENT_PROVIDERS_EXTERNALLY` (for example, an explicit app-to-provider interaction from an installed companion app), then review its caller-authentication and same-user assumptions before any device test.
-
-No further device invocation is authorized by the consumed one-shot permission. Any new ping or alternative IPC probe requires a separate explicit authorization.
+- Add/maintain static tests for manifest exposure, no permissions, API-gated sender UID authentication, same-user/package checks, ordered result handling and the metadata-only isolated service.
+- Run repository validation and the Android Gradle build in GitHub Actions.
+- Review CI output and code before requesting any device-side test.
+- The ContentProvider path remains present for app-native callers but is not the selected Termux CLI route.
 
 ## Safety boundary
 
-No Goose process, task, workspace operation, network request, or execution gate was involved. The debug APK remains a minimal IPC probe. This result does not open `GOOSE_EXECUTION_GATE_PASSED`.
+No Goose process, task, workspace operation, network request, or execution gate was involved. The debug APK remains a minimal IPC probe. This result does not open `GOOSE_EXECUTION_GATE_PASSED`. A new device invocation requires a separate explicit authorization.
