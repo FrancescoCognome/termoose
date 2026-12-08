@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - spike/tab-android-contentprovider-isolated-ping-20261208
+      - feat/tab-termux-run-command-bridge-20261208
     paths:
       - integrations/android/isolated-agent/**
       - .github/workflows/android-isolated-bridge.yml
