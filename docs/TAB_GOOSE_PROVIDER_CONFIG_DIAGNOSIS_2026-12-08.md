@@ -59,6 +59,20 @@ Contatori riportati dal wrapper:
 
 Non sono state osservate richieste rifiutate dal broker né richieste verso altri route GET/POST. I contatori non spiegano da soli perché Goose abbia effettuato quattro completion; non si attribuisce una causa senza ulteriore evidenza. L'esito non soddisfa il criterio di successo «esattamente una completion» e non deve essere considerato uno smoke riuscito.
 
+
+## Diagnostica privacy-safe per il prossimo smoke — 8 dicembre 2026
+
+L'esito con quattro completion ha lasciato aperte due famiglie di spiegazioni: richieste ripetute da Goose dopo risposte upstream non riuscite, oppure più chiamate generate dal normale ciclo dell'agente. I contatori precedenti misuravano le richieste accettate dal broker, ma non l'esito della risposta del router né la forma della richiesta; quindi non permettevano di distinguerle.
+
+La PR aggiunge diagnostica aggregata senza conservare contenuti:
+- classi finite dell'esito upstream: `success`, `http_4xx`, `http_5xx`, `http_other`, `redirect_blocked`, `unsupported_response`, `response_too_large`, `transport_error`;
+- forma della richiesta in contatori raggruppati: numero messaggi, conteggio per ruolo in un insieme chiuso, presenza/conteggio dei tool, tipo di `tool_choice` e stato streaming;
+- fingerprint SHA-256 e dimensione dell'output complessivo Goose nel messaggio d'errore, senza esporre stdout/stderr.
+
+Non vengono memorizzati o restituiti prompt, contenuti dei messaggi, definizioni dei tool, token, header, URL arbitrari, corpo della risposta upstream o output grezzo. Le metriche servono a capire se le quattro richieste hanno forme uguali o diverse e se il router ha risposto con successo o errore; da sole non provano la causa interna di Goose.
+
+Il criterio di accettazione resta invariato: esattamente una completion, exit code zero e marker atteso. Le nuove metriche non allentano il contratto né aprono il gate task.
+
 ### Decisioni e limiti dopo l'esito
 
 - L'autorizzazione one-shot è **consumata**: nessun retry o nuovo smoke è autorizzato da questo esito.
