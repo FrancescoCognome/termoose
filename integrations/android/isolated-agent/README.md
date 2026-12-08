@@ -40,7 +40,7 @@ A successful device probe displays:
 - a positive isolated UID in Android's isolated UID range
 - a positive isolated PID
 
-A failed request distinguishes Termux internal errors, non-zero command exit, missing Termux result callback and missing isolated bridge response. The displayed stdout/stderr and Termux error text are capped at 2,000 characters each. No raw package list or request token is included in the result.
+A failed request distinguishes Termux internal errors, non-zero command exit, missing Termux result callback and missing isolated bridge response. The displayed stdout/stderr and Termux error text are capped at 2,000 characters each. No raw package list or request token is included in the result. The isolated bridge stage also reports whether binding was rejected or timed out, the service disconnected or returned no binder, Messenger IPC failed or timed out, or isolated UID/PID validation failed. Exception text and stack traces are not exposed.
 
 ## Security and scope
 
