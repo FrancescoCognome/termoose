@@ -147,3 +147,26 @@ The corrected source at commit `4bba24f1bc31d940fd8ba6d7edc6ae559d308d9c` passed
 - PR build page: https://github.com/FrancescoCognome/termoose/actions/runs/48108337308
 
 The artifact is a build product of the corrected source; CI does not prove device-level broadcast or isolated-process success. The user explicitly authorized a new one-shot device probe on 2026-12-08. The probe must still be initiated by the user after installing this APK; do not infer that installation or execution has occurred. Goose/task execution remains out of scope and `GOOSE_EXECUTION_GATE_PASSED = False`.
+
+
+## Device probe result — isolated ping failure (2026-12-08)
+
+The user installed the APK containing the explicit same-user broadcast target and ran the authorized probe. The activity displayed:
+
+```text
+Probe non riuscito: isolated_ping_failed
+```
+
+This confirms the APK received a probe-result callback from its own receiver, but the previous implementation collapsed several distinct service-binding, IPC, timeout and isolated-identity failures into the same generic status. It does not identify which of those conditions occurred. In particular, it does not establish whether Android rejected the bind, whether the isolated service connected, whether the Messenger request/reply completed, or whether the returned UID/PID validation failed.
+
+### Diagnostic refinement committed
+
+The receiver now reports bounded, stage-specific status codes rather than the generic `isolated_ping_failed`:
+
+- `isolated_service_bind_rejected` / `isolated_service_bind_timeout`
+- `isolated_service_disconnected_before_ping` / `isolated_service_null_binder`
+- `isolated_service_send_ping_security_exception` / `isolated_service_send_ping_ipc_error` (and equivalent stage-specific runtime statuses)
+- `isolated_service_ping_timeout` / `isolated_service_empty_reply`
+- `isolated_identity_check_failed`
+
+The exception text and stack trace are not exposed in the UI. This makes the next failure actionable without disclosing internal data. Contract tests assert the distinct outcomes. This is a source change only; a new APK build and a separately authorized device probe are required to learn the exact failure stage. The previous one-shot device authorization is consumed. Goose/task execution remains disabled and `GOOSE_EXECUTION_GATE_PASSED = False`.
