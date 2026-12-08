@@ -29,7 +29,7 @@ import java.util.concurrent.atomic.AtomicReference;
 public final class TermuxPingReceiver extends BroadcastReceiver {
     public static final String ACTION_PING = "io.termoose.isolatedbridge.PING";
     private static final String TERMUX_PACKAGE = "com.termux";
-    private static final long TIMEOUT_SECONDS = 5;
+    private static final long TIMEOUT_SECONDS = 3;
 
     @Override
     public void onReceive(Context context, Intent intent) {
