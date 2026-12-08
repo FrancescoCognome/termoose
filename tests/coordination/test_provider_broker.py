@@ -74,6 +74,7 @@ class ProviderSessionBrokerTests(unittest.TestCase):
             config = broker.provider_config()
             environment = broker.goose_environment()
             self.assertEqual(config["name"], "tab_session_broker")
+            self.assertEqual(config["display_name"], "TAB session broker")
             self.assertEqual(config["api_key_env"], "TAB_PROVIDER_SESSION_TOKEN")
             self.assertEqual(environment["GOOSE_PROVIDER"], "tab_session_broker")
             self.assertEqual(environment["GOOSE_MODEL"], self.model)
