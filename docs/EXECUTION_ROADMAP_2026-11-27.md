@@ -226,3 +226,21 @@ Un'attività è chiusa soltanto quando sono presenti:
 - rollback per ogni eventuale cambiamento runtime.
 
 **Stato complessivo al 27-11-2026:** la convergenza documentale è completata per il corpus disponibile e revisionato. Il repo è una base di sviluppo significativa, non un mirror di tutti i repository esterni né una prova del runtime attivo. I gate prioritari sono hardening del router, privacy pre-egress, migrazione controllata dei sorgenti e lifecycle Termux.
+
+
+## Priorità esecutiva aggiornata — 8 dicembre 2026
+
+**Focus corrente: rendere TAB → Goose operativo.** Per decisione D-026, TAB è il prerequisito organizzativo e tecnico per accelerare lo sviluppo successivo di Termoose. Gli altri workstream elencati nel quadro delle priorità e nelle fasi successive sono sospesi come attività di implementazione parallela fino al superamento dei gate TAB.
+
+Restano ammesse nel focus corrente soltanto attività direttamente necessarie a TAB: integrazione Goose/provider, diagnostica e readiness Termux, lifecycle richiesto dall'executor, sicurezza e policy TAB, test sintetici/end-to-end, report, workflow Git supervisionato e documentazione dei relativi gate. Non si sospendono le correzioni di sicurezza che costituiscono prerequisiti diretti per TAB.
+
+### Sequenza vincolante
+
+1. Risolvere e documentare il problema del provider-backed smoke senza presumere la causa. Lo spegnimento notturno del telefono per batteria esaurita è una possibile spiegazione dell'interruzione, ma non è dimostrato dai dati disponibili.
+2. Ottenere un provider-backed synthetic smoke riuscito e ripetibile su Termux, con contatori diagnostici coerenti e senza task reale.
+3. Verificare il ciclo TAB end-to-end con fixture/task sintetici: intake, claim, workspace, policy, esecuzione autorizzata, report e percorso di pubblicazione supervisionata.
+4. Superare separatamente i gate di sicurezza, esecuzione e pubblicazione. Il successo dello smoke non apre automaticamente il gate dei task reali.
+5. Dichiarare TAB operativo soltanto sulla base di prove ripetibili, documentate e revisionate.
+6. Solo allora riprendere gli altri workstream, ordinandoli per dipendenze e priorità della roadmap.
+
+Questa sequenza non autorizza retry, invocazioni Goose, task reali, polling esecutivo, deployment, merge o modifiche runtime. Ogni azione continua a richiedere il proprio perimetro e consenso esplicito. I gate correnti restano quelli registrati nei documenti TAB e nelle PR attive.
