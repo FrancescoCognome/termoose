@@ -41,11 +41,11 @@ The one-shot device authorization is consumed. Do not retry the broadcast, the C
 
 The next investigation should stay repository-side first: inspect the receiver/service implementation and Android API/CLI contract, and identify a non-invasive way to distinguish a command-to-system-service Binder failure from a receiver/service failure. Any additional device invocation requires a new one-shot authorization.
 
-## Repository-side diagnosis of the Binder error
+## Initial Binder-error hypothesis (superseded)
 
-A targeted review of the exact error string found an established Termux/Android command-line workaround: detach the Android command from the caller's stdin by redirecting stdin from `/dev/null`. Termux maintainers use this pattern when invoking Android package-manager commands, and an Android command-line integration reference documents redirecting standard streams to avoid the same `Failed transaction (2147483646)` symptom. See [Termux issue #31](https://github.com/termux/termux-exec-package/issues/31) and [SimpleSSHD command-line notes](https://www.galexander.org/software/simplesshd/).
+The first repository-side hypothesis was that redirecting stdin from `/dev/null` might avoid the Binder failure. This was incomplete: the second authorized attempt detached stdin but left stdout and stderr attached to Termux's PTY, and returned the same error. That attempt did not validate the proposed PTY workaround.
 
-This makes an inherited-stdin interaction a plausible explanation for the `am` failure, but it is not confirmed on this device and does not prove that the broadcast was or was not dispatched. The next controlled device check, if separately authorized, should change only stdin handling (`</dev/null`) while preserving stdout/stderr so the ordered-broadcast result remains visible. Do not combine this with changes to the action, receiver, user, permissions or app installation. The previous one-shot authorization is consumed.
+
 
 ## Second authorized device attempt: stdin detached, same Binder failure
 
@@ -58,6 +58,26 @@ cmd: Failure calling service activity: Failed transaction (2147483646)
 Detaching stdin did not resolve the failure. No ordered-broadcast result fields were returned, so dispatch, receiver startup and isolated-service binding remain unverified. The inherited-stdin hypothesis is not supported by this device result and should no longer be treated as the leading explanation.
 
 Both one-shot device authorizations are consumed. Do not request another command immediately or perform any further device-side invocation without a new explicit authorization. Stop the Termux test loop and continue with repository/source-level investigation only. The failure appears to occur in the `am` client's Binder transaction with the Android `activity` service, before any receiver result is observable; the precise cause remains unknown. No Goose process, task, workspace operation, or execution gate was involved. `GOOSE_EXECUTION_GATE_PASSED` remains false.
+
+## Updated diagnosis: Termux PTY versus anonymous pipes
+
+A more exact match was found in [termux/termux-app issue #5397](https://github.com/termux/termux-app/issues/5397), opened 24 October 2026. It reports the same `Failed transaction (2147483646)` failure when Android system commands are launched from Termux. A Termux maintainer explains that `pm`, `am` and similar commands cannot read/write the PTY owned by Termux, but work when their standard streams use anonymous pipes. The issue's working form captures both stdout and stderr in command substitution while redirecting stdin from `/dev/null`:
+
+```sh
+out="$(/system/bin/pm list packages --user 0 2>&1 </dev/null)"
+echo "$out"
+```
+
+This is materially different from the prior retry: redirecting stdin alone leaves stdout and stderr connected to the terminal PTY. It provides a strong, source-backed explanation for the repeated error, but does not yet prove the broadcast is dispatched on this device.
+
+Corrected one-shot probe, **not run; requires a new explicit user authorization**:
+
+```sh
+out="$(PATH=/system/bin:$PATH /system/bin/am broadcast --receiver-foreground -a io.termoose.isolatedbridge.PING -n io.termoose.isolatedbridge.debug/io.termoose.isolatedbridge.TermuxPingReceiver 2>&1 </dev/null)"
+printf '%s\\n' "$out"
+```
+
+The command captures `am` stdout and stderr into a pipe-backed shell variable and prints the captured result only after `am` exits. This keeps the Android command's standard streams off Termux's PTY while preserving the ordered-broadcast result for inspection. Do not execute it until the user separately authorizes one more attempt. No additional device-side test is currently authorized.
 
 ## Validation and remaining work
 
