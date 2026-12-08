@@ -279,7 +279,8 @@ def _report_value(
     *, report_id: str, task_id: str, status: str, policy: LocalPolicy,
     task_sha256: str, task_commit: str, plan_sha256: str, base_ref: str,
     base_commit: str, branch: str, commit_sha: str, changed_paths: tuple[str, ...],
-    check_report_id: str, check_report_sha256: str, pr_url: str | None,
+    check_report_id: str, check_report_sha256: str,
+    execution: str, goose: str, pr_url: str | None,
 ) -> dict[str, Any]:
     return {
         "schema": "TAB-publication-report-v1",
@@ -308,8 +309,8 @@ def _report_value(
             None if status == "branch-published-pr-uncertain"
             else status == "draft-pr-created"
         ),
-        "execution": "not-performed",
-        "goose": "not-invoked",
+        "execution": execution,
+        "goose": goose,
         "polling": "not-started",
     }
 
@@ -342,6 +343,8 @@ def publish_prepared_task(
         or state["goose_execution_receipt"].get("exit_code") != 0
     ):
         raise PublicationError("Goose execution or post-execution checks failed; manual recovery is required before publication")
+    execution = "completed" if execution_status == "completed" else "not-performed"
+    goose = "invoked" if execution_status == "completed" else "not-invoked"
     for key in ("task_sha256", "plan_sha256", "workspace_manifest_sha256"):
         if not isinstance(state.get(key), str) or not _SHA256.fullmatch(state[key]):
             raise PublicationError("prepared task state contains an invalid digest")
@@ -432,6 +435,8 @@ def publish_prepared_task(
         "changed_paths": candidate.changed_paths,
         "check_report_id": checked.report.report_id,
         "check_report_sha256": candidate.check_report_sha256,
+        "execution": execution,
+        "goose": goose,
     }
     intent = _report_value(status="publication-intent", pr_url=None, **common)
     intent_path = _write_publication_report(transport.repo, intent, "intent")
@@ -466,7 +471,8 @@ def publish_prepared_task(
             "## Changed paths\n\n" + "\n".join(f"- `{path}`" for path in candidate.changed_paths)
             + "\n\n## Execution and safety\n\n"
             "- Trusted static checks were rerun immediately before publication.\n"
-            "- No task code was executed; Goose was not invoked.\n"
+            (f"- Goose execution completed successfully; post-execution checks passed.\n" if goose == "invoked"
+             else "- No task code was executed; Goose was not invoked.\n")
             "- No Termux/Android runtime, service, process, model, credential or personal data was changed.\n"
             "- This is a draft PR only; no merge or deployment was performed.\n"
         )
@@ -499,8 +505,8 @@ def publish_prepared_task(
         "changed_paths": list(candidate.changed_paths),
         "pull_request_url": pr_url,
         "publication_report_paths": [intent_path, branch_report_path, final_path],
-        "execution": "not-performed",
-        "goose": "not-invoked",
+        "execution": execution,
+        "goose": goose,
         "polling": "not-started",
         "publication": "draft-pr-created",
     }
