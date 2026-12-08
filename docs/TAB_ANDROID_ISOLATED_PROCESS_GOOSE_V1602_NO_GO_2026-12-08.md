@@ -98,3 +98,42 @@ Questa variante sarebbe un agente di modifica file, non un Goose CLI sandboxato 
 - Android Developers, manifest Service e `android:isolatedProcess`: https://developer.android.com/guide/topics/manifest/service-element
 
 **Conclusione:** non proseguire con un APK wrapper che tenti di eseguire l'attuale Goose. La strada isolatedProcess resta possibile soltanto con un agente Android nativo e un nuovo protocollo IPC; il suo sviluppo va trattato come un progetto separato, non come una patch rapida al TAB executor.
+
+
+## Disegno successivo possibile — agente nativo Binder (non approvato)
+
+Se si vuole mantenere un confine OS locale senza riusare il binario Goose, il candidato coerente è un agente nativo nel companion APK. Non è un wrapper Goose e non è ancora una decisione di implementazione.
+
+### Confini dei processi
+
+- **Termux coordinator (trusted):** conserva Kai Router, credenziali, LocalPolicy, Git, workspace reale, controlli statici e publisher. Non passa credenziali o path HOME al modello.
+- **Companion host (trusted bootstrap minimale):** espone un endpoint Android IPC esplicito, autentica il chiamante Termux e avvia/lega il servizio isolated. Non conserva chiavi provider o dati personali.
+- **Isolated agent (untrusted):** contiene soltanto il loop agente e la logica di tool-call; non crea socket TCP/UDP, non apre file Termux, non avvia subprocess, non esegue shell e non riceve credenziali.
+- **Binder capability bridge:** il coordinator risponde alle richieste di completion inoltrandole al Kai Router e serve le operazioni workspace attraverso l'oggetto `WorkspaceCapability` esistente. Il processo isolated riceve solo input/output JSON bounded e risultati delle singole operazioni.
+
+### Contratto IPC minimo proposto
+
+| Metodo | Direzione | Vincolo |
+|---|---|---|
+| `startTask(taskEnvelope, grant)` | Termux → host → isolated | grant one-shot, task ID e digest vincolati; rifiuto replay |
+| `requestCompletion(messages, tools, limits)` | isolated → coordinator | solo schema provider allowlisted; credenziali trattenute dal coordinator |
+| `workspaceList/Read/Write/Create/Delete(path, ...)` | isolated → coordinator | ogni operazione delegata a `WorkspaceCapability`; nessun path assoluto |
+| `cancel(taskId)` | Termux → isolated | cancellazione cooperativa e terminazione forzata dal supervisore |
+| `report(taskId, status, digests)` | isolated → Termux | output bounded; coordinator ricalcola digest e non si fida dei valori dichiarati |
+
+Il processo isolated non dovrebbe avere un'interfaccia generica per aprire file descriptor, eseguire comandi o chiamare URL arbitrari. Le completion sono richieste applicative al coordinator, non socket consegnati al modello.
+
+### Limite funzionale della prima versione
+
+Questa architettura può produrre modifiche ai file del workspace e report, ma **non esegue codice task**. Non può lanciare test, build o script. Il coordinator può eseguire soltanto controlli deterministici fidati che non eseguono il codice modificato; la pubblicazione resta separata e supervisionata. Un executor di test richiederebbe un ulteriore confine OS dimostrato.
+
+### Questioni da risolvere prima di scrivere il companion
+
+1. **Bootstrap Termux → APK:** dimostrare un canale Android IPC invocabile da Termux senza Shizuku/rish e senza privilegi speciali. Verificare autenticazione UID/package nel processo host e prevenzione di richieste da altre app.
+2. **Canale risultati:** definire come Termux invia task e workspace manifest e riceve report/patch senza condividere HOME o usare storage globale non protetto. Non assumere che `am` supporti trasferimento di file descriptor.
+3. **Binder lifecycle:** gestire process death, timeout, transazioni grandi, chunking, cancellation, replay e cleanup.
+4. **Provider relay:** fissare schema, limiti dimensione/turni, timeout, rate limit e diagnostica privacy-safe.
+5. **Workspace bridge:** riusare le regole path/digest del worker senza esporre un file descriptor di directory troppo ampio.
+6. **Device proof:** compilare/installare il companion soltanto dopo autorizzazione distinta; dimostrare UID/SELinux reali, impossibilità di aprire HOME, assenza di socket TCP/UDP, assenza di subprocess e cancellazione completa.
+
+**Gate per la fase successiva:** prima una prova repository-only del bootstrap/IPC contract; poi, solo con autorizzazione separata, build/installazione e test sintetici sul dispositivo. Nessun task reale finché il threat model e i test avversariali non sono superati.
