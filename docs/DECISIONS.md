@@ -132,3 +132,14 @@ L'early alpha resta one-shot e supervisionata: niente daemon che esegua task, ni
 ### Aggiornamento D-025 — 7 dicembre 2026
 
 È autorizzata la modifica repository-side che apre il gate d'invocazione soltanto per metadata preflight e synthetic smoke fisso su loopback, con autorizzazioni CLI one-shot. Il gate di esecuzione task resta `GOOSE_EXECUTION_GATE_PASSED = False`; questa modifica non autorizza task remoti, invocazioni sul dispositivo, pubblicazione o deployment. Il rischio same-UID resta accettato soltanto nel perimetro del test sintetico controllato, senza dichiarare sandbox. Prima di eseguire la prova su Termux servirà una nuova autorizzazione one-shot riferita al comando specifico.
+
+
+## D-026 — TAB come prerequisito prioritario dello sviluppo accelerato (8 dicembre 2026)
+
+L'utente stabilisce che l'automazione TAB → Goose, fino a renderla operativa entro i gate di sicurezza approvati, è la priorità immediata e la condizione necessaria per accelerare il successivo sviluppo di Termoose. Gli altri workstream della roadmap (router hardening non strettamente necessario a TAB, PII/cloud, Agenda/Mindwtr, TermSearch, inventario modelli, Liara, RAG/memoria, Council e specialisti) sono subordinati e non devono essere sviluppati in parallelo prima del raggiungimento del traguardo TAB.
+
+La priorità non annulla i requisiti di sicurezza, privacy, revisione, test, autorizzazioni o rollback; non consente di saltare gate né di abilitare task reali automaticamente. Le attività strettamente necessarie a rendere TAB sicuro e verificabile restano nel percorso prioritario.
+
+Il precedente provider-backed smoke ha terminato con exit code 1; la causa non è determinata. L'eventuale spegnimento notturno del telefono per batteria esaurita è un'ipotesi plausibile, non una causa verificata. Non effettuare retry, invocazioni Goose, task o modifiche runtime senza la relativa autorizzazione esplicita.
+
+**Criterio di uscita del focus TAB:** percorso sintetico provider-backed ripetibile e riuscito su Termux; ciclo TAB end-to-end verificato con task sintetici; gate di sicurezza e autorizzazioni esplicitamente superati; report e pubblicazione supervisionata validati senza merge o deploy impliciti. Solo dopo tale uscita si riprendono gli altri workstream, secondo la roadmap aggiornata.
