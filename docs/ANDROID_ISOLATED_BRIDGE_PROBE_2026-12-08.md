@@ -43,3 +43,7 @@ No Goose process, task, workspace operation, network request, or execution gate 
 - Android Gradle build: [run #48076501904](https://github.com/FrancescoCognome/termoose/actions/runs/48076501904), completed/success on source head `47832351e72b04d9cae5e8fe4d8c8bd6e08429ee`. The build compiled the debug APK and uploaded artifact `termoose-isolated-bridge-debug-apk` (artifact ID `16175063001`, 809,648 bytes, ZIP SHA-256 `b65b4fe621d5e0c559204a1b4540a1f5ae4b4dbacd9191d343c6fdb6ca07c003`, expires 11 December 2026 14:02:56 UTC).
 - Repository validation: [run #48076592604](https://github.com/FrancescoCognome/termoose/actions/runs/48076592604), completed/success on final documentation head `2be11e1b2765400a4a014e679610cf45747bcddf`. Manifest/link/source validation, Android bridge contract tests, router regression tests and TAB worker tests all passed.
 - The Android build head differs from the final PR head only by later documentation/index commits; the Android source and manifest were unchanged after the build.
+
+## APK reinstall note
+
+The CI debug APK is signed with the build runner's debug key. If Android refuses an in-place update over a previously installed CI artifact due to a signing-certificate mismatch, uninstall the previous Termoose Isolated Bridge probe app and install the new APK. The probe stores no user data.
