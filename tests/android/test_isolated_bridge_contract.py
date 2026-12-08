@@ -10,6 +10,7 @@ PROVIDER = ANDROID / "app/src/main/java/io/termoose/isolatedbridge/TermuxBridgeP
 RECEIVER = ANDROID / "app/src/main/java/io/termoose/isolatedbridge/TermuxPingReceiver.java"
 SERVICE = ANDROID / "app/src/main/java/io/termoose/isolatedbridge/IsolatedProbeService.java"
 ACTIVITY = ANDROID / "app/src/main/java/io/termoose/isolatedbridge/TermuxRunCommandActivity.java"
+RESULT_RECEIVER = ANDROID / "app/src/main/java/io/termoose/isolatedbridge/TermuxCommandResultReceiver.java"
 REGISTRY = ANDROID / "app/src/main/java/io/termoose/isolatedbridge/BridgeRequestRegistry.java"
 GRADLE = ANDROID / "app/build.gradle.kts"
 ANDROID_NS = "{http://schemas.android.com/apk/res/android}"
@@ -30,6 +31,9 @@ class IsolatedBridgeContractTests(unittest.TestCase):
         self.assertIsNotNone(provider)
         self.assertIsNotNone(receiver)
         self.assertIsNotNone(service)
+        result_receiver = app.findall("receiver")[1]
+        self.assertEqual(".TermuxCommandResultReceiver", result_receiver.get(ANDROID_NS + "name"))
+        self.assertEqual("false", result_receiver.get(ANDROID_NS + "exported"))
         self.assertEqual(".TermuxRunCommandActivity", activity.get(ANDROID_NS + "name"))
         self.assertEqual("true", activity.get(ANDROID_NS + "exported"))
         self.assertEqual(["android.intent.action.MAIN"], [
@@ -62,6 +66,10 @@ class IsolatedBridgeContractTests(unittest.TestCase):
         self.assertIn('"$PREFIX/bin/bash"', source)
         self.assertIn('new String[]{"-s"}', source)
         self.assertIn('"com.termux.RUN_COMMAND_STDIN"', source)
+        self.assertIn('"com.termux.RUN_COMMAND_PENDING_INTENT"', source)
+        self.assertIn("PendingIntent.FLAG_ONE_SHOT", source)
+        self.assertIn("PendingIntent.FLAG_MUTABLE", source)
+        self.assertIn("TermuxCommandResultReceiver.class", source)
         self.assertIn("BridgeRequestRegistry.issue()", source)
         self.assertIn("requestPermissions(new String[]{RUN_COMMAND_PERMISSION}", source)
         self.assertIn("allow-external-apps=true", source)
@@ -89,6 +97,15 @@ class IsolatedBridgeContractTests(unittest.TestCase):
         self.assertNotIn("ProcessBuilder", source)
         self.assertNotIn("Runtime.getRuntime", source)
         self.assertNotIn("java.net.", source)
+
+    def test_termux_result_receiver_forwards_bounded_native_diagnostics(self):
+        source = RESULT_RECEIVER.read_text(encoding="utf-8")
+        self.assertIn('getBundleExtra("result")', source)
+        self.assertIn('getInt("exitCode"', source)
+        self.assertIn('getInt("err"', source)
+        self.assertIn('getString("errmsg"', source)
+        self.assertIn("MAX_DIAGNOSTIC_CHARS = 2_000", source)
+        self.assertIn("setPackage(context.getPackageName())", source)
 
     def test_request_capability_is_random_short_lived_and_single_use(self):
         source = REGISTRY.read_text(encoding="utf-8")
