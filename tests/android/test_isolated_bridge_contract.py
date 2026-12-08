@@ -100,7 +100,8 @@ class IsolatedBridgeContractTests(unittest.TestCase):
 
     def test_termux_result_receiver_forwards_bounded_native_diagnostics(self):
         source = RESULT_RECEIVER.read_text(encoding="utf-8")
-        self.assertIn('getBundleExtra("result")', source)
+        self.assertIn('RESULT_BUNDLE = "result"', source)
+        self.assertIn("getBundleExtra(RESULT_BUNDLE)", source)
         self.assertIn('getInt("exitCode"', source)
         self.assertIn('getInt("err"', source)
         self.assertIn('getString("errmsg"', source)
