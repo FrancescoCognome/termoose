@@ -184,3 +184,24 @@ The diagnostic refinement at commit `96a6d47156debfd77ba50195276b0da95f5dbbd4` p
 PR build artifact: `termoose-isolated-bridge-debug-apk`, ID `16193402263`, 818,773 bytes (ZIP artifact), expires `2026-12-11T17:25:45Z`. Extracted APK: 2,558,146 bytes; SHA-256 `fd7cee3b342101d2c348ba8e8e35d06d11e352d996631407c7f2ce03f554e126`. Build run: https://github.com/FrancescoCognome/termoose/actions/runs/48117678279
 
 The user gave advance authorization for one probe using this newly built APK. The probe still requires user-side installation and a single button press; it has not yet been executed. Goose/task execution remains disabled and `GOOSE_EXECUTION_GATE_PASSED = False`.
+
+
+## Device probe result — isolated service bind runtime exception (2026-12-08)
+
+The user tested the stage-specific diagnostic APK and reported:
+
+```text
+isolated_service_bind_runtime_exception
+```
+
+This narrows the failure to a Java `RuntimeException` thrown before the isolated-service bind phase completed. The previous status did not include the exception class, so the exact Android framework failure is not yet known. The status alone does not establish whether the exception was thrown by `bindService()` itself or by adjacent setup/connection-wait code.
+
+### Diagnostic refinement
+
+The receiver now labels the two binding sub-stages separately:
+- `bind_service`: creation and invocation of the explicit in-app `bindService()` call;
+- `await_bind`: waiting for the service connection callback.
+
+For runtime failures it appends only `exception.getClass().getSimpleName()` to the status. Exception messages and stack traces remain private and are not sent to the UI or broadcast result. This should identify the exception family on the next device probe without exposing device-specific internals.
+
+This source change requires a new APK build and a new one-shot device authorization before another probe. No Goose invocation, task execution, workspace access, or execution-gate change occurred; `GOOSE_EXECUTION_GATE_PASSED = False`.
