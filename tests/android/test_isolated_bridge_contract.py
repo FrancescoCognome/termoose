@@ -78,7 +78,7 @@ class IsolatedBridgeContractTests(unittest.TestCase):
         self.assertIn("2>&1 </dev/null)", readme)
         self.assertIn('printf', readme)
         self.assertIn('"$out"', readme)
-        self.assertIn("requires a new one-shot authorization", readme)
+        self.assertIn("a separate one-shot authorization is required", readme)
 
     def test_probe_targets_published_sdk_without_runtime_permissions(self):
         gradle = (ANDROID / "app/build.gradle.kts").read_text(encoding="utf-8")
