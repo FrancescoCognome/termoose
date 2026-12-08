@@ -13,6 +13,7 @@ Questo riepilogo integra gli snapshot storici di [TAB integration readiness](TAB
 | [#131](https://github.com/FrancescoCognome/termoose/pull/131) | Contatori diagnostici per le richieste al broker | Open, draft, non merged. Aggiunge contatori aggregati per POST chat, richieste accettate/rifiutate e POST su altri path. |
 | [#132](https://github.com/FrancescoCognome/termoose/pull/132) | Diagnostica model discovery | Open, draft, non merged. Head verificata in precedenza: `d867b2e3fa5fa5d0abc8d15f01e377f5595a6bed`, stacked su #131. |
 | [#133](https://github.com/FrancescoCognome/termoose/pull/133) | Priorità TAB-first | Open, draft, non merged; questo aggiornamento viene aggiunto al relativo branch senza cambiare la base. |
+| [#134](https://github.com/FrancescoCognome/termoose/pull/134) | Correzione configurazione custom provider Goose | Open, draft, non merged; fix repository-only stacked su #132, CI da verificare. |
 
 Nessuna delle quattro PR è stata approvata o integrata. Non sono state cambiate le basi e non è stata modificata `main`.
 
@@ -40,9 +41,15 @@ La diagnostica #132 conta GET `/v1/models` e GET verso altri path in categorie f
 - Il gate di pubblicazione resta separato; nessun merge, push a `main` o deployment è implicito.
 - Nessun polling esecutivo o modifica runtime è autorizzato da questo riepilogo.
 
+## Diagnosi statica e correzione proposta
+
+Il confronto del provider JSON generato da `ProviderSessionBroker.provider_config()` con il formato custom-provider ufficiale Goose v1.60.2 ha individuato un campo omesso: `display_name`. Il formato upstream lo include; la sua assenza può impedire il caricamento/registrazione di `tab_session_broker`, spiegando un'uscita anticipata con zero richieste al broker. È un'ipotesi causale forte, non una diagnosi runtime confermata: lo stderr del secondo tentativo non è stato raccolto.
+
+La correzione repository-only è nella [PR #134](https://github.com/FrancescoCognome/termoose/pull/134): aggiunge `display_name`, lo valida nella allowlist e aggiorna i test/fixture. La CI sulla head #134 è ancora da verificare. Dettagli: [diagnosi provider](TAB_GOOSE_PROVIDER_CONFIG_DIAGNOSIS_2026-12-08.md) (file nella PR #134).
+
 ## Prossimo passaggio
 
-Fermarsi. Analizzare il percorso di avvio e le condizioni di uscita di Goose prima di valutare un'eventuale nuova autorizzazione. Non eseguire altri smoke, non interrogare il backend per conto dell'utente e non avviare processi sul dispositivo. Qualsiasi ulteriore invocazione richiede un nuovo consenso one-shot.
+Attendere CI e review della #134. Non eseguire altri smoke, non interrogare il backend per conto dell'utente e non avviare processi sul dispositivo. Qualsiasi ulteriore invocazione richiede un nuovo consenso one-shot.
 
 Anche uno smoke riuscito e ripetibile consentirebbe soltanto di passare alla verifica end-to-end sintetica TAB; non aprirebbe da solo il gate dei task reali.
 
@@ -51,4 +58,5 @@ Anche uno smoke riuscito e ripetibile consentirebbe soltanto di passare alla ver
 - Allineati README e indice documentale, rimuovendo riferimenti a PR obsolete come se fossero lo stato corrente.
 - Aggiunto questo riepilogo live e registrato nel manifest.
 - Registrato il secondo esito provider-backed con i soli contatori aggregati non sensibili.
-- Nessuna modifica al codice runtime, ai gate, alle PR precedenti, alla base della PR #133 o a `main`.
+- La correzione provider-only è proposta separatamente nella PR #134; nessun codice runtime è stato eseguito sul dispositivo.
+- Nessuna modifica ai gate, alle basi delle PR o a `main`.
