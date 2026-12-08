@@ -54,6 +54,20 @@ class ProviderSessionBrokerTests(unittest.TestCase):
             timeout_seconds=5,
         )
 
+    def test_readiness_probe_is_excluded_from_client_diagnostics(self) -> None:
+        broker = self._broker()
+        with broker:
+            self.assertEqual(broker.diagnostics, {
+                "model_list_attempts": 0,
+                "model_list_requests": 0,
+                "model_list_rejections": {},
+                "other_get_routes": 0,
+                "completion_attempts": 0,
+                "completion_requests": 0,
+                "completion_rejections": {},
+                "other_post_routes": 0,
+            })
+
     def test_forwards_only_fixed_chat_route_and_keeps_shared_token_out_of_goose(self) -> None:
         broker = self._broker()
         with broker:
@@ -96,6 +110,10 @@ class ProviderSessionBrokerTests(unittest.TestCase):
             self.assertEqual(self.upstream.received_auth, f"Bearer {self.upstream_token}")
             self.assertEqual(self.upstream.received_body, body)
             self.assertEqual(broker.diagnostics, {
+                "model_list_attempts": 1,
+                "model_list_requests": 1,
+                "model_list_rejections": {},
+                "other_get_routes": 0,
                 "completion_attempts": 1,
                 "completion_requests": 1,
                 "completion_rejections": {},
@@ -127,6 +145,16 @@ class ProviderSessionBrokerTests(unittest.TestCase):
             self.assertEqual(missing.status, 404)
             missing.read()
             connection.close()
+            self.assertEqual(broker.diagnostics, {
+                "model_list_attempts": 2,
+                "model_list_requests": 0,
+                "model_list_rejections": {"unauthorized": 2},
+                "other_get_routes": 1,
+                "completion_attempts": 0,
+                "completion_requests": 0,
+                "completion_rejections": {},
+                "other_post_routes": 0,
+            })
         self.assertIsNone(getattr(self.upstream, "received_auth", None))
 
     def test_rejects_wrong_model_streaming_and_oversized_requests(self) -> None:
@@ -155,6 +183,10 @@ class ProviderSessionBrokerTests(unittest.TestCase):
             too_large.read()
             connection.close()
             self.assertEqual(broker.diagnostics, {
+                "model_list_attempts": 0,
+                "model_list_requests": 0,
+                "model_list_rejections": {},
+                "other_get_routes": 0,
                 "completion_attempts": 3,
                 "completion_requests": 0,
                 "completion_rejections": {
