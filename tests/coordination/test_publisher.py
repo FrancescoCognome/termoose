@@ -380,6 +380,7 @@ class PipelinePublisherIntegrationTests(unittest.TestCase):
             return SimpleNamespace(status="completed", exit_code=0, to_dict=lambda: receipt)
 
         def publish_with_fake_provider(*args, **kwargs):
+            kwargs.pop("pr_provider", None)
             return real_publish(*args, pr_provider=provider, **kwargs)
 
         with (
