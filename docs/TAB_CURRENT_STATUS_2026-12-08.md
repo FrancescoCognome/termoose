@@ -148,3 +148,18 @@ Permission Denial: broadcast asks to run as user -2 but is calling from uid u0a1
 Questo è un errore distinto: Termux gira nell'utente Android 0 (UID app `u0a1243`), mentre `am broadcast` senza `--user` chiede di indirizzare l'utente speciale `-2` (current user), operazione per cui Termux non ha privilegi cross-user. Il comando ha raggiunto il parser/handler broadcast, ma non risultano dati di dispatch, receiver o isolated service. La prossima correzione candidata è `--user 0` esplicito, mantenendo la cattura stdout/stderr e stdin scollegato. Il comando corretto è documentato nella PR #140 ma **non è stato eseguito**: l'autorizzazione one-shot precedente è consumata e un nuovo tentativo richiede un nuovo consenso esplicito. Non chiedere né concedere `INTERACT_ACROSS_USERS` o `INTERACT_ACROSS_USERS_FULL`.
 
 La CI repository sulla head precedente #140 `8f23ee2c2c37d6f3a07571c48303043b8f3d91e3` è completed/success: [run #48085017154](https://github.com/FrancescoCognome/termoose/actions/runs/48085017154), inclusi manifest/schema/link/syntax validation, Android bridge contract tests, router regressions e tutti i TAB worker tests. La PR #140 è stata aggiornata documentalmente sulla nuova head `6d0edae7966c0867fff88f8de410adecd2aabbba`; la nuova validazione CI deve ancora essere osservata. La PR resta open/draft/non merged, stacked su #139. Nessun Goose, task, workspace operation, merge, deploy o modifica runtime. `GOOSE_EXECUTION_GATE_PASSED = False` resta invariato.
+
+
+### Esito successivo probe broadcast Android — PR #140
+
+Dopo aver indirizzato esplicitamente il broadcast all'utente Android 0 (`--user 0`), il comando pipe-backed è stato completato e ha restituito:
+
+```text
+Broadcast completed: result=1, data="unauthorized_sender"
+```
+
+Questo conferma che ActivityManager ha dispatchato il broadcast ordinato e che il receiver ha risposto. Nel codice corrente il marker viene impostato quando `isTermuxUid(context, getSentFromUid())` fallisce; quindi il controllo del mittente ha respinto la richiesta prima del bind al servizio isolated. Non sono stati restituiti UID/PID del processo isolated e non è dimostrato che il servizio sia stato avviato.
+
+Il controllo corrente richiede: UID positivo, non shell/root, stesso Android user del companion, e mapping `PackageManager.getPackagesForUid(uid)` composto da un solo pacchetto `com.termux`. L'output non espone l'UID visto dal receiver né quale condizione sia fallita; non attribuire ancora la causa a `getSentFromUid()`, a pacchetti con UID condiviso o al confronto user.
+
+Il documento dettagliato è aggiornato sulla [PR #140](https://github.com/FrancescoCognome/termoose/pull/140), commit `05462e64821d221a791fa0f5143dca0882d1d33d`. Il passo successivo è repository-only: aggiungere codici diagnostici finiti e privacy-safe per le singole cause di rifiuto, con test; non indebolire l'autenticazione e non accettare UID shell/root. La nuova autorizzazione one-shot è consumata: nessun altro test sul dispositivo senza un nuovo consenso esplicito. Nessun bind isolated confermato, Goose, task, workspace o gate di esecuzione coinvolto; `GOOSE_EXECUTION_GATE_PASSED = False`.
