@@ -82,7 +82,9 @@ def run_provider_backed_synthetic_smoke(
         diagnostics = json.dumps(broker.diagnostics, sort_keys=True, separators=(",", ":"))
         raise GooseExecutionError(
             "provider-backed smoke did not produce exactly one completion request; "
-            f"goose_exit_code={exit_code}; goose_elapsed_ms={elapsed_ms}; broker={diagnostics}"
+            f"goose_exit_code={exit_code}; goose_elapsed_ms={elapsed_ms}; "
+            f"goose_output_bytes={output_bytes}; "
+            f"goose_output_sha256={hashlib.sha256(output).hexdigest()}; broker={diagnostics}"
         )
     if exit_code != 0:
         raise GooseExecutionError(
