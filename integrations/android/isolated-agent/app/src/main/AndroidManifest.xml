@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <queries>
+        <package android:name="com.termux" />
+    </queries>
+
+    <application
+        android:allowBackup="false"
+        android:label="Termoose Isolated Bridge"
+        android:supportsRtl="true"
+        android:usesCleartextTraffic="false">
+
+        <provider
+            android:name=".TermuxBridgeProvider"
+            android:authorities="io.termoose.isolatedbridge.bridge"
+            android:exported="true"
+            android:grantUriPermissions="false" />
+
+        <receiver
+            android:name=".TermuxPingReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="io.termoose.isolatedbridge.PING" />
+            </intent-filter>
+        </receiver>
+
+        <service
+            android:name=".IsolatedProbeService"
+            android:exported="false"
+            android:isolatedProcess="true"
+            android:process=":isolated" />
+    </application>
+</manifest>
