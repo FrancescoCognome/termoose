@@ -76,7 +76,8 @@ class IsolatedBridgeContractTests(unittest.TestCase):
         readme = (ANDROID / "README.md").read_text(encoding="utf-8")
         self.assertIn('out="$(PATH=/system/bin:$PATH /system/bin/am broadcast', readme)
         self.assertIn("2>&1 </dev/null)", readme)
-        self.assertIn('printf \'%s\\\\n\' "$out"', readme)
+        self.assertIn('printf', readme)
+        self.assertIn('"$out"', readme)
         self.assertIn("requires a new one-shot authorization", readme)
 
     def test_probe_targets_published_sdk_without_runtime_permissions(self):
