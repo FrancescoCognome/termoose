@@ -47,6 +47,18 @@ A targeted review of the exact error string found an established Termux/Android 
 
 This makes an inherited-stdin interaction a plausible explanation for the `am` failure, but it is not confirmed on this device and does not prove that the broadcast was or was not dispatched. The next controlled device check, if separately authorized, should change only stdin handling (`</dev/null`) while preserving stdout/stderr so the ordered-broadcast result remains visible. Do not combine this with changes to the action, receiver, user, permissions or app installation. The previous one-shot authorization is consumed.
 
+## Second authorized device attempt: stdin detached, same Binder failure
+
+The user authorized exactly one retry with standard input redirected from `/dev/null`, leaving the broadcast action and explicit receiver unchanged. The command returned the same output:
+
+```text
+cmd: Failure calling service activity: Failed transaction (2147483646)
+```
+
+Detaching stdin did not resolve the failure. No ordered-broadcast result fields were returned, so dispatch, receiver startup and isolated-service binding remain unverified. The inherited-stdin hypothesis is not supported by this device result and should no longer be treated as the leading explanation.
+
+Both one-shot device authorizations are consumed. Do not request another command immediately or perform any further device-side invocation without a new explicit authorization. Stop the Termux test loop and continue with repository/source-level investigation only. The failure appears to occur in the `am` client's Binder transaction with the Android `activity` service, before any receiver result is observable; the precise cause remains unknown. No Goose process, task, workspace operation, or execution gate was involved. `GOOSE_EXECUTION_GATE_PASSED` remains false.
+
 ## Validation and remaining work
 
 - Add/maintain static tests for manifest exposure, no permissions, API-gated sender UID authentication, same-user/package checks, ordered result handling and the metadata-only isolated service.
