@@ -188,7 +188,7 @@ public final class TermuxRunCommandActivity extends Activity {
         termuxStderr = "";
 
         String component = getPackageName() + "/" + TermuxPingReceiver.class.getName();
-        String shellScript = "/system/bin/am broadcast --receiver-foreground -a "
+        String shellScript = "/system/bin/am broadcast --user 0 --receiver-foreground -a "
                 + TermuxPingReceiver.ACTION_PING + " -n " + component
                 + " --es " + TermuxPingReceiver.EXTRA_REQUEST_TOKEN + " " + pendingToken
                 + " </dev/null\n";
