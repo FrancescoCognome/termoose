@@ -153,7 +153,7 @@ public final class TermuxRunCommandActivity extends Activity {
         String shellScript = "/system/bin/am broadcast --receiver-foreground -a "
                 + TermuxPingReceiver.ACTION_PING + " -n " + component
                 + " --es " + TermuxPingReceiver.EXTRA_REQUEST_TOKEN + " " + pendingToken
-                + " </dev/null\\n";
+                + " </dev/null\n";
 
         Intent runCommand = new Intent("com.termux.RUN_COMMAND");
         runCommand.setClassName(TERMUX_PACKAGE, "com.termux.app.RunCommandService");
