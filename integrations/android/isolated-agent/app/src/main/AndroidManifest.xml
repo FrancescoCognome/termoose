@@ -16,6 +16,14 @@
             android:exported="true"
             android:grantUriPermissions="false" />
 
+        <receiver
+            android:name=".TermuxPingReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="io.termoose.isolatedbridge.PING" />
+            </intent-filter>
+        </receiver>
+
         <service
             android:name=".IsolatedProbeService"
             android:exported="false"
