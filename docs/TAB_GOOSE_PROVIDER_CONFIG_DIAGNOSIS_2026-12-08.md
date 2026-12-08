@@ -31,3 +31,11 @@ La documentazione upstream Goose v1.60.2 mostra `display_name` come campo del fo
 ## Verifica successiva
 
 Dopo review e CI, una nuova prova provider-backed richiederà una nuova autorizzazione esplicita one-shot. Se autorizzata, dovrà essere eseguita una sola volta e senza task reali. In caso di ulteriore errore, la prossima iterazione dovrà raccogliere una classificazione diagnostica locale e redatta dello stderr, non il testo grezzo, prima di qualsiasi nuovo tentativo.
+
+## Controllo read-only successivo del backend chat — 8 dicembre 2026
+
+Dopo il precedente arresto pre-invocazione (local chat backend is not ready; Goose was not invoked), l'utente ha eseguito un controllo HTTP read-only sull'endpoint locale http://127.0.0.1:8087/health. Esito riportato: **HTTP 200**, tempo **57,116 ms**.
+
+Nel codice della PR, run_smoke_on_application() chiama app.backends.ensure(chat); LocalBackendManager.ensure(), in assenza di un callback di lifecycle, verifica la health del client chat, che interroga lo stesso endpoint /health. Il risultato positivo è quindi coerente con il controllo di readiness usato dallo smoke.
+
+Questo dato conferma la risposta positiva dell'endpoint nel momento del controllo, ma non prova che il precedente errore fosse transitorio né che un nuovo preflight o una completion provider-backed avrebbero successo. Non è stato ripetuto lo smoke, Goose non è stato invocato e non sono state inviate richieste di completamento. Una nuova invocazione dello smoke wrapper richiede nuova autorizzazione esplicita; il gate task resta chiuso.
