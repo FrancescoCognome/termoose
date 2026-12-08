@@ -109,7 +109,8 @@ public final class TermuxPingReceiver extends BroadcastReceiver {
             AtomicReference<Bundle> reply = new AtomicReference<>();
             AtomicReference<Boolean> disconnected = new AtomicReference<>(false);
 
-        Handler callbackHandler = new Handler(callbackThread.getLooper()) {
+            stage = "create_callback_handler";
+            Handler callbackHandler = new Handler(callbackThread.getLooper()) {
             @Override
             public void handleMessage(Message message) {
                 if (message.what == IsolatedProbeService.MSG_PING_RESULT) {
@@ -117,9 +118,11 @@ public final class TermuxPingReceiver extends BroadcastReceiver {
                     completed.countDown();
                 }
             }
-        };
-        Messenger replyTo = new Messenger(callbackHandler);
-        connection = new ServiceConnection() {
+            };
+            stage = "create_reply_messenger";
+            Messenger replyTo = new Messenger(callbackHandler);
+            stage = "create_service_connection";
+            connection = new ServiceConnection() {
             @Override
             public void onServiceConnected(ComponentName name, IBinder binder) {
                 target.set(new Messenger(binder));
