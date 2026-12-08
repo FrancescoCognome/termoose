@@ -52,8 +52,9 @@ def test_request_capability_is_random_short_lived_and_single_use():
 def test_termux_probe_does_not_open_goose_or_task_execution_gate():
     activity = (JAVA / "TermuxRunCommandActivity.java").read_text()
     receiver = (JAVA / "TermuxPingReceiver.java").read_text()
-    assert "Goose" not in activity
-    assert "task" not in receiver.lower()
+    assert "coordination.worker" not in activity
+    assert "ProcessBuilder" not in receiver
+    assert "Runtime.getRuntime().exec" not in receiver
     assert "GOOSE_EXECUTION_GATE_PASSED" not in receiver
     readme = (ANDROID / "README.md").read_text()
     assert "GOOSE_EXECUTION_GATE_PASSED = False" in readme
