@@ -8,7 +8,7 @@ L'utente ha riportato:
 PROVIDER-BACKED GOOSE SMOKE ERROR: GooseExecutionError: provider-backed smoke did not produce exactly one completion request; goose_exit_code=1; goose_elapsed_ms=365; broker={"completion_attempts":0,"completion_rejections":{},"completion_requests":0,"other_post_routes":0}
 ```
 
-Goose è stato invocato ed è terminato con exit code 1 dopo 365 ms. Il broker non ha osservato alcun tentativo HTTP: `completion_attempts=0`, `completion_requests=0`, `other_post_routes=0`; non risultano rifiuti (`completion_rejections={}`).
+Goose è stato invocato ed è terminato con exit code 1 dopo 365 ms. Il broker non ha osservato alcuna POST sul path chat: `completion_attempts=0`, `completion_requests=0`, `other_post_routes=0`; non risultano rifiuti (`completion_rejections={}`). La versione usata nel tentativo non contava le richieste GET: non possiamo escludere una GET di model discovery (`/v1/models`) o un'altra GET.
 
 Questa evidenza localizza il fallimento prima della ricezione di una richiesta HTTP da parte del broker. Non identifica la causa interna dell'uscita di Goose. In particolare, non consente di attribuire il problema a credenziali upstream, modello, streaming, backend, configurazione o avvio del processo. Per determinare la causa servirebbero diagnostiche separate e non sensibili del processo Goose; non è autorizzato un nuovo tentativo.
 
@@ -36,7 +36,7 @@ Non vengono registrati né esposti token, header, body, prompt, output del model
 ## Limiti e stato operativo
 
 - Il secondo tentativo autorizzato ha consumato l'autorizzazione one-shot. Nessun retry o nuova invocazione Goose è autorizzato senza una nuova conferma esplicita.
-- Il risultato osservato prova che Goose è uscito con errore prima di inviare una richiesta al broker; non prova perché Goose sia uscito.
+- Il risultato osservato prova soltanto che non è stata osservata alcuna POST nel broker; i GET non erano contati in quella versione, quindi non prova che Goose non abbia contattato il listener. Non prova perché Goose sia uscito.
 - Non è stato eseguito alcun task TAB, claim, publish, merge o deployment.
 - `GOOSE_EXECUTION_GATE_PASSED = False` resta invariato.
 - I test repository-side e la CI non equivalgono a una prova provider-backed live su Termux.
@@ -49,3 +49,8 @@ Non vengono registrati né esposti token, header, body, prompt, output del model
 La tranche successiva aggiunge contatori aggregati per GET `/v1/models`, inclusi tentativi, richieste autorizzate e rifiuti, oltre a GET su altri path. Questo permette di distinguere un client che raggiunge il broker per la discovery del modello ma non invia la completion da un processo che non ha contattato affatto il listener. Il probe interno di readiness è escluso. I contatori restano minimizzati: non memorizzano path arbitrari, header, token, body o contenuti del modello.
 
 Questa modifica è soltanto repository-side. Non autorizza né esegue un nuovo smoke; l'autorizzazione one-shot precedente resta consumata e non sono previsti retry automatici.
+
+
+## Precisazione probatoria — contatori GET aggiunti successivamente
+
+I contatori GET introdotti nella tranche successiva non sono disponibili per il tentativo già concluso e non possono essere usati per inferire se quel processo abbia richiesto `/v1/models`. Servono soltanto a rendere più informativa un'eventuale futura prova, che richiederà una nuova autorizzazione esplicita; non viene effettuato alcun retry automatico.
