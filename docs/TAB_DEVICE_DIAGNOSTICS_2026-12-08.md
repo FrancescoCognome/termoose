@@ -104,3 +104,18 @@ PR #142 now adds a private result receiver and a one-shot mutable PendingIntent.
 - a successful isolated bridge response.
 
 This source-level check confirms API compatibility, not successful runtime execution. The updated APK has not yet been device-tested. No retry was run as part of this source inspection; a new explicit user authorization is required before another device probe. Goose/task execution remains out of scope and `GOOSE_EXECUTION_GATE_PASSED = False`.
+
+
+## APK and repository validation follow-up
+
+The Termux result-callback implementation was compiled successfully by Android isolated bridge workflow #67:
+- Source commit: `f6f91a6553162018433c0c9542ad6b5acf67abf0`
+- Build result: `BUILD SUCCESSFUL`
+- Artifact: `termoose-isolated-bridge-debug-apk`, ID `16184303655`, 818,037 bytes
+- SHA-256: `9e8aa45bd5cdcaf54e8cae4f1c14a6c94f38c72948cc8403bf294bd4f4d4e277`
+- Expires: 2026-12-11 16:02:30 UTC
+- Artifact page: https://github.com/FrancescoCognome/termoose/actions/runs/48100570303
+
+Repository validation push #1551 passed on PR #142 head `569c8b91dd4525c3be5512c9ed800c3e4a1683da`: repository manifest/schema/link/source validation; 9 Android bridge contract tests; 113 router tests; and 258 TAB worker tests. The only change after the APK build commit was the Android test assertion correction and documentation, not application code.
+
+The artifact has not been installed or exercised on the device. Installation and a single new device probe remain user-supervised steps; no new device authorization is inferred from this CI result.
