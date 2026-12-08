@@ -177,3 +177,18 @@ La compilazione Android della nuova diagnostica è riuscita: [workflow #48088384
 Anche la validazione repository [run #48088432562](https://github.com/FrancescoCognome/termoose/actions/runs/48088432562) è completed/success sulla head documentale `459ee53ba24f695812df0d1bb6c10a80a2555acf`: validazione manifest/schema/link/sintassi, contratto Android con tutti i codici di rifiuto, regressioni router e tutti i TAB worker tests superati. L'APK è stato compilato dal commit con la modifica Java; i commit successivi hanno aggiunto soltanto test e documentazione.
 
 Il prossimo intervento dell'utente è limitato a installare questo APK e autorizzare un singolo nuovo broadcast per leggere il codice diagnostico specifico. L'autorizzazione precedente è consumata. Nessun altro comando dispositivo è autorizzato automaticamente. Il servizio isolated non è ancora stato raggiunto e `GOOSE_EXECUTION_GATE_PASSED = False`.
+
+
+### Aggiornamento bridge Termux RunCommand — PR #142 (8 dicembre)
+
+La PR #142 introduce il percorso APK → servizio ufficiale Termux `RunCommandService`, con script fisso `bash -s`, stdin documentato e capability token casuale one-shot di 30 secondi. Il primo test sul dispositivo ha restituito timeout generico pur avendo verificato i prerequisiti documentati; il logcat filtrato non ha stabilito se Termux abbia avviato Bash.
+
+L'analisi del sorgente upstream esatto Termux `v0.118.3` ha confermato il supporto sia a `RUN_COMMAND_STDIN` sia a `RUN_COMMAND_PENDING_INTENT`. PR #142 è stata quindi estesa con un callback PendingIntent mutabile one-shot e un receiver privato/non esportato che inoltra all'activity exit code, errori interni e stdout/stderr limitati. Questo rende osservabili gli stadi Termux senza affidarsi al solo timeout, ma non costituisce ancora una prova sul dispositivo.
+
+Verifiche repository:
+- Repository validation push #1551: success sulla head #142 `569c8b91dd4525c3be5512c9ed800c3e4a1683da`.
+- Android debug APK build push #67: success sul commit applicativo #142 `f6f91a6553162018433c0c9542ad6b5acf67abf0`.
+- Artifact APK #16184303655, 818,037 byte, SHA-256 `9e8aa45bd5cdcaf54e8cae4f1c14a6c94f38c72948cc8403bf294bd4f4d4e277`, scadenza 11 dicembre 2026 16:02:30 UTC. Download dalla sezione Artifacts: https://github.com/FrancescoCognome/termoose/actions/runs/48100570303.
+- Diagnostica dispositivo e compatibilità API sono registrate in [TAB_DEVICE_DIAGNOSTICS_2026-12-08.md](TAB_DEVICE_DIAGNOSTICS_2026-12-08.md).
+
+Il nuovo APK non è ancora installato né testato sul dispositivo. Il prossimo gate è l'intervento dell'utente per installare l'artifact e autorizzare un singolo nuovo probe. Nessuna invocazione Goose, task dispatch o apertura del gate: `GOOSE_EXECUTION_GATE_PASSED = False`. PR #142 resta draft, open e stacked su #140; non modificare base e non fare merge.
