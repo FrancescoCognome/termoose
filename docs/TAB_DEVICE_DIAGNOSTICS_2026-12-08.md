@@ -78,3 +78,29 @@ Do not infer success of any stage from the `startService()` call returning witho
 ## Provenance and privacy
 
 Source: user-provided `termux-info` output and filtered `logcat` excerpt in the 2026-12-08 troubleshooting conversation. No credentials, environment secrets, personal files, or unfiltered logs are included. Recheck all values before relying on them in a later session.
+
+
+## Source-level compatibility check (2026-12-08)
+
+The exact Termux application tag `v0.118.3` was inspected in the upstream `termux/termux-app` repository:
+
+- `RunCommandService.java` reads the documented `com.termux.RUN_COMMAND_STDIN` extra, validates the executable and working directory, checks the `allow-external-apps` policy, and forwards the request to `TermuxService`.
+- `TermuxService.java` transfers stdin to a background `TermuxTask`; the current probe explicitly sets `RUN_COMMAND_BACKGROUND=true`. The installed Termux version therefore supports the probe's `bash -s` plus stdin mechanism.
+- The upstream RUN_COMMAND documentation states that Termux `>=0.109` can return command results to a Java caller through `RUN_COMMAND_PENDING_INTENT`. The callback includes exit code, stdout/stderr and Termux-internal error fields. A mutable one-shot PendingIntent is required by the documented Java example on Android 12 and later.
+- The documentation distinguishes a command that fails inside Termux from a command that exits but whose caller-side bridge response is missing. It also notes that battery/background restrictions can affect service execution on some devices.
+
+Sources:
+- https://github.com/termux/termux-app/blob/v0.118.3/app/src/main/java/com/termux/app/RunCommandService.java
+- https://github.com/termux/termux-app/blob/v0.118.3/app/src/main/java/com/termux/app/TermuxService.java
+- https://github.com/termux/termux-app/wiki/RUN_COMMAND-Intent
+
+### Repository follow-up
+
+PR #142 now adds a private result receiver and a one-shot mutable PendingIntent. The APK forwards bounded Termux diagnostics to its foreground activity, so the next device result can distinguish:
+- no Termux result callback before timeout;
+- a Termux-internal error;
+- a non-zero Bash exit code with stderr/stdout;
+- successful Termux command completion without the isolated bridge response;
+- a successful isolated bridge response.
+
+This source-level check confirms API compatibility, not successful runtime execution. The updated APK has not yet been device-tested. No retry was run as part of this source inspection; a new explicit user authorization is required before another device probe. Goose/task execution remains out of scope and `GOOSE_EXECUTION_GATE_PASSED = False`.
