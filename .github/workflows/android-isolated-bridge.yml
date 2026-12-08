@@ -1,0 +1,45 @@
+name: Android isolated bridge probe
+
+on:
+  push:
+    branches:
+      - spike/tab-android-contentprovider-isolated-ping-20261208
+    paths:
+      - integrations/android/isolated-agent/**
+      - .github/workflows/android-isolated-bridge.yml
+  pull_request:
+    branches:
+      - docs/tab-isolatedprocess-current-goose-no-go-20261208
+    paths:
+      - integrations/android/isolated-agent/**
+      - .github/workflows/android-isolated-bridge.yml
+
+jobs:
+  build-debug-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: ''
+
+      - name: Install Android SDK packages
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.6.0"
+
+      - name: Build debug APK (no install, no upload)
+        working-directory: integrations/android/isolated-agent
+        run: gradle --no-daemon :app:assembleDebug
