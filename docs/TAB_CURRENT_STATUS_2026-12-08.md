@@ -15,7 +15,8 @@ Questo riepilogo integra gli snapshot storici di [TAB integration readiness](TAB
 | [#133](https://github.com/FrancescoCognome/termoose/pull/133) | Priorità TAB-first | Open, draft, non merged. Questo documento è aggiornato sul relativo branch. |
 | [#134](https://github.com/FrancescoCognome/termoose/pull/134) | Correzione configurazione custom provider Goose e diagnostica completion | Open, draft, non merged; fix repository-only stacked su #132. |
 | [#135](https://github.com/FrancescoCognome/termoose/pull/135) | Classificazione privacy-safe errori HTTP upstream | Open, draft, non merged; stacked su #134. |
-| [#136](https://github.com/FrancescoCognome/termoose/pull/136) | Allineamento route/preflight dello smoke | Open, draft, non merged; stacked su #135. Smoke device success riportato sotto. |\n| [#137](https://github.com/FrancescoCognome/termoose/pull/137) | Coerenza provenance Goose/execution nei report di pubblicazione | Open, draft, non merged; stacked su #136. Test end-to-end sintetico con executor stub. |
+| [#136](https://github.com/FrancescoCognome/termoose/pull/136) | Allineamento route/preflight dello smoke | Open, draft, non merged; stacked su #135. Smoke device success riportato sotto. |
+| [#137](https://github.com/FrancescoCognome/termoose/pull/137) | Coerenza provenance Goose/execution nei report di pubblicazione | Open, draft, non merged; stacked su #136. Test end-to-end sintetico con executor stub. |
 
 Tutte le PR sopra restano non approvate e non integrate. Le basi sono invariate; `main` non è stata modificata.
 
