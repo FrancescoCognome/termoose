@@ -15,15 +15,16 @@ Questo riepilogo integra gli snapshot storici di [TAB integration readiness](TAB
 | [#133](https://github.com/FrancescoCognome/termoose/pull/133) | Priorità TAB-first | Open, draft, non merged. Questo documento è aggiornato sul relativo branch. |
 | [#134](https://github.com/FrancescoCognome/termoose/pull/134) | Correzione configurazione custom provider Goose e diagnostica completion | Open, draft, non merged; fix repository-only stacked su #132. |
 | [#135](https://github.com/FrancescoCognome/termoose/pull/135) | Classificazione privacy-safe errori HTTP upstream | Open, draft, non merged; stacked su #134. |
-| [#136](https://github.com/FrancescoCognome/termoose/pull/136) | Allineamento route/preflight dello smoke | Open, draft, non merged; stacked su #135. Smoke device success riportato sotto. |
+| [#136](https://github.com/FrancescoCognome/termoose/pull/136) | Allineamento route/preflight dello smoke | Open, draft, non merged; stacked su #135. Smoke device success riportato sotto. |\n| [#137](https://github.com/FrancescoCognome/termoose/pull/137) | Coerenza provenance Goose/execution nei report di pubblicazione | Open, draft, non merged; stacked su #136. Test end-to-end sintetico con executor stub. |
 
 Tutte le PR sopra restano non approvate e non integrate. Le basi sono invariate; `main` non è stata modificata.
 
 ## Evidenza CI disponibile
 
 - PR #132: GitHub Actions [run #47974799303](https://github.com/FrancescoCognome/termoose/actions/runs/47974799303), evento `push`, completed/success sulla head `d867b2e3fa5fa5d0abc8d15f01e377f5595a6bed`. Non risulta una run `pull_request` separata su quella head.
-- PR #133: GitHub Actions [run #48047449744](https://github.com/FrancescoCognome/termoose/actions/runs/48047449744), completed/success sulla head `bc89eafea00892089ed2880d038bb96e3461d313`. La run `pull_request` #48049377737 sulla head successiva `3974cff005b68b8c93730d2cfe0e8faf09e9e6a4` era ancora in corso all'ultimo controllo; la documentazione è stata successivamente aggiornata.
+- PR #133: GitHub Actions [run #48061010584](https://github.com/FrancescoCognome/termoose/actions/runs/48061010584), completed/success sulla head documentale `e146f84d46747506ed6a2104851e10eacc6bb4c2`. La correzione del link locale non presente nella base della PR e dei separatori tabella è quindi validata.
 - PR #134: GitHub Actions [run #48050487889](https://github.com/FrancescoCognome/termoose/actions/runs/48050487889), evento `pull_request`, completed/success sulla head di codice `defcf0eb88d2541c510b08c51a5e1b3b56d72c5a`. Validazione statica, router regression e tutti i 256 test TAB worker sono passati. La head successiva aggiunge solo la registrazione documentale dell'esito smoke.
+- PR #137: push [run #48062026392](https://github.com/FrancescoCognome/termoose/actions/runs/48062026392) e pull_request [run #48062036112](https://github.com/FrancescoCognome/termoose/actions/runs/48062036112), entrambi completed/success sulla head `9858c9363c1ca98f3dce7047093306e108923d02`. Validazione statica, regressioni router e tutti i 258 test TAB worker superati, incluso il nuovo test sintetico execution → post-check → publication.
 - Nessuna review submission o thread inline è stata restituita per #132, #133 o #134 all'ultimo controllo.
 
 La CI verifica il repository e i test sintetici eseguiti da GitHub Actions. Non dimostra il runtime Termux, non invoca Goose e non apre gate operativi.
@@ -109,3 +110,12 @@ Questa correzione è documentale e non modifica codice runtime o gate. La correz
 
 
 La head corrente della PR #133 è `ac8d2c3ce6205966041ee066445bc961dd803a2e`; la PR resta open/draft/non merged e mantiene la base PR #132. La run #48060785273 è la verifica conclusiva della correzione documentale descritta sopra.
+
+
+## Follow-up execution → publication — PR #137
+
+La PR draft [#137](https://github.com/FrancescoCognome/termoose/pull/137), stacked sulla #136, corregge una discrepanza nei report: quando `execute_task_once(..., publish=True)` terminava con receipt Goose completata e post-check superati, il publisher riportava erroneamente `execution=not-performed` e `goose=not-invoked`, e la draft PR affermava che nessun task code era stato eseguito. Ora i report intent/branch/final, il risultato del publisher e il testo della draft PR distinguono il percorso Git-only da un'esecuzione completata e verificata.
+
+Il test `test_synthetic_goose_execution_then_supervised_publication_preserves_provenance` percorre intake, policy locale, claim, workspace privata, executor sintetico stub, post-check, snapshot branch e fake draft-PR provider su bare remote temporaneo. Verifica che i report e il testo PR registrino `completed` / `invoked` e che `main` resti invariata. Il test non avvia il binario Goose e non esegue task code.
+
+CI push [#48062026392](https://github.com/FrancescoCognome/termoose/actions/runs/48062026392) e pull_request [#48062036112](https://github.com/FrancescoCognome/termoose/actions/runs/48062036112) sono superate sulla head `9858c9363c1ca98f3dce7047093306e108923d02`; 258 test TAB worker passati. Il gate di produzione `GOOSE_EXECUTION_GATE_PASSED = False` resta chiuso; il test patcha il flag soltanto nel proprio processo isolato per verificare il bookkeeping successivo. Nessuna esecuzione reale, modifica Termux, merge o deployment.
