@@ -4,7 +4,7 @@ plugins {
 
 android {
     namespace = "io.termoose.isolatedbridge"
-    compileSdk = 37
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "io.termoose.isolatedbridge"
