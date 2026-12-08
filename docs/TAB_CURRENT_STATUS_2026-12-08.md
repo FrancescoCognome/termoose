@@ -66,3 +66,15 @@ Anche uno smoke riuscito e ripetibile consentirebbe soltanto di passare alla ver
 - Registrato il nuovo esito provider-backed con i soli contatori aggregati non sensibili.
 - La correzione provider-only e la diagnostica sono proposte separatamente nella PR #134; nessun codice runtime è stato eseguito sul dispositivo oltre agli smoke sintetici autorizzati.
 - Nessuna modifica ai gate, alle basi delle PR o a `main`.
+
+
+## Follow-up diagnostica upstream HTTP 5xx — 8 dicembre 2026
+
+La PR draft [#135](https://github.com/FrancescoCognome/termoose/pull/135), stacked sulla PR #134, aggiunge una classificazione diagnostica privacy-safe:
+- status HTTP esatto per le risposte di errore (400–599);
+- codice `error.code` solo per envelope Termoose riconosciuti e codici inclusi in allowlist chiusa;
+- nessun messaggio upstream, corpo grezzo, header, token o codice arbitrario conservato o inoltrato a Goose.
+
+La motivazione è che il precedente smoke ha prodotto quattro esiti `http_5xx`, mentre il broker non distingueva i codici di errore già emessi dal router, come `BACKEND_UNAVAILABLE`, `UPSTREAM_FAILURE` e `INVALID_UPSTREAM_RESPONSE`. Il nuovo test usa un fake router e non interroga il backend reale.
+
+La CI push [run #48053011133](https://github.com/FrancescoCognome/termoose/actions/runs/48053011133) è in corso sulla head `2746ac6067c090a08798532249c427db8c26e1ac`. La modifica è repository-only: nessun nuovo smoke, invocazione Goose, retry o task. L'autorizzazione one-shot precedente resta consumata e `GOOSE_EXECUTION_GATE_PASSED = False`.
