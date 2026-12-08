@@ -34,8 +34,35 @@ Dopo review e CI, una nuova prova provider-backed richiederà una nuova autorizz
 
 ## Controllo read-only successivo del backend chat — 8 dicembre 2026
 
-Dopo il precedente arresto pre-invocazione (local chat backend is not ready; Goose was not invoked), l'utente ha eseguito un controllo HTTP read-only sull'endpoint locale http://127.0.0.1:8087/health. Esito riportato: **HTTP 200**, tempo **57,116 ms**.
+Dopo il precedente arresto pre-invocazione (local chat backend is not ready; Goose was not invoked), l'utente ha eseguito un controllo HTTP read-only sull'endpoint locale `http://127.0.0.1:8087/health`. Esito riportato: **HTTP 200**, tempo **57,116 ms**.
 
-Nel codice della PR, run_smoke_on_application() chiama app.backends.ensure(chat); LocalBackendManager.ensure(), in assenza di un callback di lifecycle, verifica la health del client chat, che interroga lo stesso endpoint /health. Il risultato positivo è quindi coerente con il controllo di readiness usato dallo smoke.
+Nel codice della PR, `run_smoke_on_application()` chiama `app.backends.ensure("chat")`; `LocalBackendManager.ensure()`, in assenza di un callback di lifecycle, verifica la health del client chat, che interroga lo stesso endpoint `/health`. Il risultato positivo è quindi coerente con il controllo di readiness usato dallo smoke.
 
 Questo dato conferma la risposta positiva dell'endpoint nel momento del controllo, ma non prova che il precedente errore fosse transitorio né che un nuovo preflight o una completion provider-backed avrebbero successo. Non è stato ripetuto lo smoke, Goose non è stato invocato e non sono state inviate richieste di completamento. Una nuova invocazione dello smoke wrapper richiede nuova autorizzazione esplicita; il gate task resta chiuso.
+
+## Esito smoke provider-backed one-shot — 8 dicembre 2026
+
+Dopo il checkout della head aggiornata della PR #134 e il caricamento in-process della sorgente credenziale trusted `~/.config/kai-router/auth.env`, è stato eseguito l'unico smoke sintetico autorizzato. Goose è stato effettivamente invocato, ma il test è fallito perché il broker ha osservato **4 richieste di completion**, mentre il contratto dello smoke richiede esattamente una completion. Sono state inoltre osservate **1 richiesta di model discovery**.
+
+Contatori riportati dal wrapper:
+
+- `completion_attempts: 4`
+- `completion_requests: 4`
+- `completion_rejections: {}`
+- `model_list_attempts: 1`
+- `model_list_requests: 1`
+- `model_list_rejections: {}`
+- `other_get_routes: 0`
+- `other_post_routes: 0`
+- `goose_exit_code: 1`
+- `goose_elapsed_ms: 6733`
+
+Non sono state osservate richieste rifiutate dal broker né richieste verso altri route GET/POST. I contatori non spiegano da soli perché Goose abbia effettuato quattro completion; non si attribuisce una causa senza ulteriore evidenza. L'esito non soddisfa il criterio di successo «esattamente una completion» e non deve essere considerato uno smoke riuscito.
+
+### Decisioni e limiti dopo l'esito
+
+- L'autorizzazione one-shot è **consumata**: nessun retry o nuovo smoke è autorizzato da questo esito.
+- Nessun task reale, claim, workspace task, publish o task remoto è stato eseguito.
+- `GOOSE_EXECUTION_GATE_PASSED = False`; il gate task resta chiuso.
+- Nessuna credenziale, intestazione, payload, prompt o output è stato registrato nella documentazione.
+- Il risultato richiede diagnosi repository-side prima di chiedere un'eventuale nuova autorizzazione; qualsiasi futura invocazione dovrà avere una nuova autorizzazione esplicita.
