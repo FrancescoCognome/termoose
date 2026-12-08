@@ -191,3 +191,16 @@ L'ispezione del codice repository-side risolve la distinzione tra chiave router 
 **Conseguenza operativa:** il callback già implementato in PR #130 è il provider corretto per questa prova: legge `KAI_ROUTER_KEY` dall'ambiente fidato del processo launcher, poi il broker la usa esclusivamente per autenticarsi verso la RouterApplication temporanea loopback. Goose riceve solo il token di sessione del broker. Per il dispositivo resta da assicurare che il processo Python venga avviato con l'ambiente preparato dal file `auth.env` tramite il meccanismo shell già usato dai launcher, senza avviare i launcher che producono side effect non necessari.
 
 Lo smoke resta non invocato fino al completamento del controllo CI e al comando one-shot esplicito.
+
+
+## One-shot smoke preflight outcome — 8 dicembre 2026
+
+L'utente ha eseguito il comando autorizzato per il provider-backed synthetic Goose smoke. Il comando ha restituito:
+
+`PROVIDER-BACKED GOOSE SMOKE ERROR: GooseExecutionError: local chat backend is not ready; Goose was not invoked`
+
+Questo è un arresto pre-invocazione: il controllo di readiness del backend chat locale non è passato. Il runner ha dichiarato esplicitamente che il binario Goose non è stato invocato. Di conseguenza non è stata inviata alcuna richiesta di completamento, non è stato consumato alcun turno Goose e non è stata eseguita alcuna operazione task. Non classificarlo come errore provider/auth o come fallimento del modello.
+
+**Stato di autorizzazione:** il tentativo dello smoke wrapper è stato effettuato, ma Goose non è stato invocato. Non effettuare un retry automatico. Prima di considerare un nuovo tentativo, verificare separatamente la readiness del solo endpoint chat locale, senza leggere segreti, invocare Goose, riavviare servizi o modificare runtime. La precedente autorizzazione era one-shot; qualsiasi nuova invocazione dello smoke wrapper richiede conferma esplicita dell'utente, anche se il primo arresto è avvenuto prima dell'avvio di Goose.
+
+**Prossimo passo diagnostico:** un controllo read-only dal medesimo ambiente Termux deve verificare la risposta HTTP di readiness/configurata dal runner su loopback `127.0.0.1:8087`, riportando soltanto raggiungibilità, status code e tempo di risposta. Non eseguire richieste di completamento e non stampare header, body, environment o credenziali.
