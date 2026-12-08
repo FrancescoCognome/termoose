@@ -114,3 +114,21 @@ No Goose process, task, workspace operation, network request, or execution gate 
 ## APK reinstall note
 
 The CI debug APK is signed with the build runner's debug key. If Android refuses an in-place update over a previously installed CI artifact due to a signing-certificate mismatch, uninstall the previous Termoose Isolated Bridge probe app and install the new APK. The probe stores no user data.
+
+
+## Device result: ordered broadcast reaches receiver but sender authentication rejects it
+
+After the previous cross-user error, the user authorized exactly one invocation with `--user 0`, anonymous-pipe stdout/stderr capture, and stdin redirected from `/dev/null`. The command completed and returned:
+
+```text
+Broadcasting: Intent { act=io.termoose.isolatedbridge.PING flg=0x10400000 cmp=io.termoose.isolatedbridge.debug/io.termoose.isolatedbridge.TermuxPingReceiver }
+Broadcast completed: result=1, data="unauthorized_sender"
+```
+
+This is materially different from the earlier command-side failures: ActivityManager dispatched the ordered broadcast and the receiver returned its explicit `unauthorized_sender` result. In the inspected receiver implementation, that result is set when `isTermuxUid(context, getSentFromUid())` returns false. Therefore the request passed the earlier CLI/PTTY and user-selection barriers, but the receiver rejected the sender before binding to `IsolatedProbeService`. No isolated UID/PID or protocol result was produced.
+
+The current authentication predicate rejects non-positive, shell and root UIDs; requires the sender UID's Android user to equal the companion app's user; and requires `PackageManager.getPackagesForUid(uid)` to return exactly one package, `com.termux`. The device output does not reveal the sender UID or which predicate failed. It is not yet justified to conclude whether `getSentFromUid()` returned an unexpected UID, the UID-to-package mapping contains additional packages, or the user comparison failed.
+
+**No retry is authorized.** The one-shot authorization for the `--user 0` broadcast is consumed. Continue repository-side investigation first. The next safe step is to improve privacy-safe rejection diagnostics in the receiver (finite reason codes for invalid UID, shell/root, user mismatch, package lookup empty/multiple/mismatch), and add unit/static tests for those branches. Do not weaken sender authentication or accept shell/root merely to make the probe pass. A further device test, after a reviewed APK build, requires a new explicit one-shot authorization.
+
+No isolated service binding, Goose process, task, workspace operation, credential access, or execution-gate transition has been observed. `GOOSE_EXECUTION_GATE_PASSED` remains false.
