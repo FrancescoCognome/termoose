@@ -204,3 +204,21 @@ Questo è un arresto pre-invocazione: il controllo di readiness del backend chat
 **Stato di autorizzazione:** il tentativo dello smoke wrapper è stato effettuato, ma Goose non è stato invocato. Non effettuare un retry automatico. Prima di considerare un nuovo tentativo, verificare separatamente la readiness del solo endpoint chat locale, senza leggere segreti, invocare Goose, riavviare servizi o modificare runtime. La precedente autorizzazione era one-shot; qualsiasi nuova invocazione dello smoke wrapper richiede conferma esplicita dell'utente, anche se il primo arresto è avvenuto prima dell'avvio di Goose.
 
 **Prossimo passo diagnostico:** un controllo read-only dal medesimo ambiente Termux deve verificare la risposta HTTP di readiness/configurata dal runner su loopback `127.0.0.1:8087`, riportando soltanto raggiungibilità, status code e tempo di risposta. Non eseguire richieste di completamento e non stampare header, body, environment o credenziali.
+
+
+## Termux credential and Goose metadata preflight — 8 dicembre 2026
+
+L'utente ha riportato l'esecuzione di un controllo non-task sul worktree aggiornato alla head della PR #130:
+
+- Il processo ha incluso il file `$HOME/.config/kai-router/auth.env` con la sintassi shell `.`.
+- `_required_auth_token(os.environ)` ha completato la validazione della variabile locale `KAI_ROUTER_KEY`; il comando ha stampato soltanto un esito booleano/descrittivo, senza mostrare il valore.
+- `preflight_goose_metadata()` sul binario staged `~/goose-official-staging-v1.60.2-retry/payload/goose` è terminato con esito positivo.
+- Versione riportata: `1.60.2`.
+- Le sonde metadata hanno confermato il supporto a `--no-session` e `--max-turns`.
+- Il controllo separato di readiness `http://127.0.0.1:8087/health` ha restituito HTTP 200 in 44,9 ms.
+
+Questi risultati confermano la disponibilità del token di autenticazione locale nell'ambiente del processo di preflight, la compatibilità metadata del binario staged e la readiness HTTP del backend chat in quei controlli. Non dimostrano che il provider abbia già completato una richiesta, né che Goose abbia eseguito un turno `run`.
+
+**Nessuna invocazione `goose run` è stata eseguita.** Non è stato eseguito alcun task, né è stato aperto o modificato un workspace task. Nessun segreto è stato stampato o copiato su disco. Le sonde `--version` e `run --help` sono controlli metadata, non una prova end-to-end del provider.
+
+**Stato:** prerequisiti read-only/metadata superati; smoke provider-backed one-shot ancora in attesa di conferma esplicita prima dell'invocazione. Non eseguire retry o task reali senza nuova autorizzazione.
