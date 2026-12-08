@@ -508,3 +508,14 @@ I due percorsi richiedono ancora i rispettivi flag CLI one-shot e l'esplicita pr
 **Il gate di esecuzione task resta `GOOSE_EXECUTION_GATE_PASSED = False`.** Il comando `execute TASK_ID` continua a rifiutare l'operazione prima di fetch/claim/subprocess, anche con flag CLI e LocalPolicy permissivi. Polling, pubblicazione e deployment restano separati.
 
 Questa modifica abilita il codice per una futura prova, ma **non costituisce autorizzazione a invocare Goose ora**. Non è stato eseguito alcun metadata preflight o synthetic smoke, né è stato modificato Termux/Android. Il processo mantiene lo stesso Android UID e accesso di rete non confinato: loopback, profilo temporaneo, estensioni disabilitate, prompt fisso, timeout e limiti output sono mitigazioni applicative, non sandbox OS. Prima della prova sul dispositivo restano necessari review/CI della PR e una nuova autorizzazione one-shot riferita espressamente al comando sintetico.
+
+
+---
+
+## Stato successivo — tentativo provider-backed one-shot, 8 dicembre 2026
+
+Questa sezione supersede la precedente nota secondo cui il provider-backed smoke non era stato invocato. Il percorso di invocazione ristretto per metadata/synthetic smoke è attualmente abilitato nel codice (`GOOSE_INVOCATION_GATE_PASSED = True`), ma richiede comunque autorizzazione one-shot del supervisore e presa d'atto del rischio same-UID. **Il gate di esecuzione dei task resta chiuso: `GOOSE_EXECUTION_GATE_PASSED = False`.**
+
+L'unico tentativo provider-backed autorizzato riportato il giorno 8 dicembre ha invocato Goose una volta; il processo è terminato con exit code 1 dopo 365 ms. La versione del broker usata in quel tentativo ha registrato zero POST sul path chat, zero POST accettate, zero rifiuti e zero POST verso altri path. Quella versione non contava le richieste GET: non è quindi possibile escludere retroattivamente una GET di model discovery o un'altra GET, né identificare la causa interna dell'uscita.
+
+L'autorizzazione one-shot è consumata. Nessun retry o nuova invocazione è autorizzato senza una nuova conferma esplicita. La successiva diagnostica aggregata GET `/v1/models` è repository-only e non ricostruisce retroattivamente il tentativo. Nessun task TAB, claim, publish, merge o deployment è avvenuto in quel tentativo. Il processo resta same-UID e non è una sandbox OS.
