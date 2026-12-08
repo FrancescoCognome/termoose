@@ -232,3 +232,18 @@ Repository validation passed on the updated branch:
 Both runs completed repository manifest/schema/link/source validation, Android bridge contract tests, router regression tests and TAB worker tests. The PR-triggered Android build #99 (`48121229727`) for the current PR head was still in progress when this note was written.
 
 The APK has not been installed or tested on-device. The prior one-shot device authorization is consumed; obtain a new explicit authorization before another probe. No Goose invocation, task execution, runtime change, merge, or gate change occurred; `GOOSE_EXECUTION_GATE_PASSED = False`.
+
+
+### Current PR-head APK artifact
+
+The PR-triggered Android bridge build #99 (`48121229727`) also completed successfully for source head `33123d4f7cb61a1532cb09e451a2325b375159b8`:
+
+- Artifact ID: `16195941913`
+- Artifact ZIP: 819,316 bytes
+- Artifact ZIP SHA-256: `2b6378d25bc5da4a86182f7a664115bf1af558408ac1e0fbdcca0527221b485b`
+- Extracted APK: 2,558,962 bytes
+- Extracted APK SHA-256: `0575361ba6277a3f6ef980b9e5c661890dc380353dee4f894697ed1fa98ec97a`
+- Artifact expires: 2026-12-11T17:43:23Z
+- Build page: https://github.com/FrancescoCognome/termoose/actions/runs/48121229727
+
+The current PR head subsequently advanced only for this diagnostic-document update; no Android application source changed after the build. Repository validation push #1594 and PR #1595 both passed on the preceding code/test/documentation head. The PR remains open and draft. The APK has not been installed or tested on-device; a new explicit one-shot authorization is required before another probe.
