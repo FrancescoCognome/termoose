@@ -4,31 +4,31 @@ This is a minimal, non-production Android companion-app probe. It does **not** c
 
 ## Purpose
 
-Verify two assumptions before designing a Binder-native agent:
+Verify that Termux can invoke an explicit companion-app broadcast while preserving its app UID, and that the companion app can bind to a service declared with `android:isolatedProcess="true"` and observe a distinct Android isolated UID.
 
-1. Termux can invoke an exported ContentProvider using Android's `/system/bin/content call` while retaining its app UID.
-2. The provider can bind to a service declared with `android:isolatedProcess="true"` and observe a distinct Android isolated UID.
+The exported receiver accepts exactly one ordered action, `io.termoose.isolatedbridge.PING`, with no extras. On Android 14/API 34 or later it authenticates the originating broadcast UID using `BroadcastReceiver.getSentFromUid()`, then checks that the UID belongs exclusively to `com.termux` in the same Android user. It does not trust a caller-supplied package or UID. The receiver binds to the app-private isolated service and returns only UID/PID/protocol metadata in the ordered-broadcast result.
 
-The provider accepts exactly one method, `ping`. It authenticates the Binder caller UID by checking that the UID belongs to package `com.termux`; it does not trust a caller-supplied package name. The isolated service returns only its UID, PID and protocol version.
+The original exported ContentProvider remains a separate probe surface, but the `content call` CLI path is blocked on this device because Android requires `ACCESS_CONTENT_PROVIDERS_EXTERNALLY` before it dispatches the provider call. The broadcast path does not use that API.
 
 ## Build
 
-The GitHub Actions workflow builds the debug APK. It does not install or upload the APK and does not run device tests.
+GitHub Actions compiles the debug APK and runs static capability-contract tests. It does not install the APK or run device tests.
 
-## Device probe — not yet authorized or executed
+## Device probe — requires separate authorization
 
-After a separate approval to install and test the companion app, the one-command probe would be:
+After a separately authorized install/test, invoke from Termux:
 
 ```bash
-/system/bin/content call --uri content://io.termoose.isolatedbridge.bridge --method ping
+/system/bin/am broadcast --receiver-foreground -a io.termoose.isolatedbridge.PING -n io.termoose.isolatedbridge.debug/io.termoose.isolatedbridge.TermuxPingReceiver
 ```
 
-Expected fields include `caller_uid`, `host_uid`, `isolated_uid`, `uid_is_distinct=true` and `uid_is_android_isolated_range=true`. These are expected values, not observed results.
+Expected output is an ordered-broadcast result with `result=0`, `data="isolated_ping_ok"` and extras including `sender_uid`, `host_uid`, `isolated_uid`, `isolated_pid`, `uid_is_distinct=true` and `uid_is_android_isolated_range=true`. These values are expected, not observed. An unauthorized caller, unordered broadcast, unsupported Android version or failed isolated service returns a nonzero result and a fixed error marker.
 
 ## Security boundary
 
 - No `INTERNET`, storage, package-install or privileged permissions are declared.
-- The provider is exported because Termux is a separate app; every supported method must perform its own caller UID check.
-- No task payload, file descriptor, provider credential or workspace path is accepted.
-- The isolated service exposes only a ping response.
+- The receiver accepts only the explicit ping action, an ordered broadcast and no caller-supplied extras.
+- The sender UID is obtained from Android's broadcast metadata and checked against the exclusive `com.termux` UID/package mapping and same Android user.
+- The isolated service exposes only a ping response; no task payload, file descriptor, provider credential or workspace path is accepted.
+- No Goose binary, model client, task intake, workspace tools, shell or subprocess support exists.
 - This probe does not establish that the current Goose CLI can run in the isolated process. PR #139 records why that path is NO-GO.
