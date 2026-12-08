@@ -105,4 +105,7 @@ La verifica della head documentale precedente della PR #133 (`f039a56c381dfd84be
 
 L'ispezione del branch ha individuato un collegamento Markdown relativo verso `TAB_GOOSE_PROVIDER_CONFIG_DIAGNOSIS_2026-12-08.md` che non esiste nella base della PR #133 (la diagnosi è introdotta nella successiva PR #136). Il riepilogo è stato corretto per puntare alla PR #136; sono stati inoltre corretti i separatori di riga della tabella PR, che contenevano sequenze letterali `\\n`.
 
-Questa correzione è documentale e non modifica codice runtime o gate. La nuova CI sulla head aggiornata dovrà confermare la risoluzione; fino ad allora il risultato resta da verificare. Nessuna invocazione Goose, task, claim, publish, merge o deployment è stata eseguita.
+Questa correzione è documentale e non modifica codice runtime o gate. La correzione è stata verificata: GitHub Actions [run #48060785273](https://github.com/FrancescoCognome/termoose/actions/runs/48060785273), sulla head esatta `ac8d2c3ce6205966041ee066445bc961dd803a2e`, è completed/success. Sono passati validazione statica di manifest/schemi/link/sintassi, regressioni router offline e tutti i test TAB worker. La correzione ha quindi risolto il blocco della validazione. Nessuna invocazione Goose, task, claim, publish, merge o deployment è stata eseguita.
+
+
+La head corrente della PR #133 è `ac8d2c3ce6205966041ee066445bc961dd803a2e`; la PR resta open/draft/non merged e mantiene la base PR #132. La run #48060785273 è la verifica conclusiva della correzione documentale descritta sopra.
