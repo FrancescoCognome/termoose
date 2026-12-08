@@ -170,3 +170,17 @@ The receiver now reports bounded, stage-specific status codes rather than the ge
 - `isolated_identity_check_failed`
 
 The exception text and stack trace are not exposed in the UI. This makes the next failure actionable without disclosing internal data. Contract tests assert the distinct outcomes. This is a source change only; a new APK build and a separately authorized device probe are required to learn the exact failure stage. The previous one-shot device authorization is consumed. Goose/task execution remains disabled and `GOOSE_EXECUTION_GATE_PASSED = False`.
+
+
+## Stage-specific diagnostic APK build (2026-12-08)
+
+The diagnostic refinement at commit `96a6d47156debfd77ba50195276b0da95f5dbbd4` passed all four workflows:
+
+- Repository validation push #1572: success (`48117662664`).
+- Repository validation PR #1573: success (`48117678418`).
+- Android isolated bridge push #83: success (`48117662831`).
+- Android isolated bridge PR #84: success (`48117678279`).
+
+PR build artifact: `termoose-isolated-bridge-debug-apk`, ID `16193402263`, 818,773 bytes (ZIP artifact), expires `2026-12-11T17:25:45Z`. Extracted APK: 2,558,146 bytes; SHA-256 `fd7cee3b342101d2c348ba8e8e35d06d11e352d996631407c7f2ce03f554e126`. Build run: https://github.com/FrancescoCognome/termoose/actions/runs/48117678279
+
+The user gave advance authorization for one probe using this newly built APK. The probe still requires user-side installation and a single button press; it has not yet been executed. Goose/task execution remains disabled and `GOOSE_EXECUTION_GATE_PASSED = False`.
