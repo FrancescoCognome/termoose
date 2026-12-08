@@ -25,6 +25,7 @@ Quando due documenti si sovrappongono, prevale la responsabilità indicata qui: 
 - [TAB V1-Z orchestratore one-shot](TAB_ORCHESTRATOR_V1Z.md) — pipeline esplicita intake → prepare/claim → controlli statici → publication preflight; nessun runner, Goose, polling o push/PR.
 - [TAB Goose security gate](TAB_GOOSE_SECURITY_GATE.md) — distinzione tra invocazione sintetica limitata e task execution hard-disabled.
 - [Fattibilità Android isolatedProcess](TAB_ANDROID_ISOLATED_PROCESS_FEASIBILITY_2026-12-08.md) — studio preliminare di un confine OS locale, con limiti Binder/FD e nessuna autorizzazione runtime.
+- [Probe Android isolated bridge](ANDROID_ISOLATED_BRIDGE_PROBE_2026-12-08.md) — esito ContentProvider bloccato da permesso di sistema e alternativa broadcast autenticata; test dispositivo ancora da autorizzare.
 - [NO-GO Goose v1.60.2 in isolatedProcess](TAB_ANDROID_ISOLATED_PROCESS_GOOSE_V1602_NO_GO_2026-12-08.md) — incompatibilità attuali di eseguibile, TCP provider e workspace MCP STDIO; nessun APK da costruire per questo design.
 - [TAB Goose executor su Termux principale](TAB_GOOSE_PRIMARY_TERMUX_EXECUTOR.md) — adapter presente nella PR draft #122; nessuna invocazione automatica autorizzata.
 - [Goose come esecutore locale su Termux](GOOSE_TERMUX_EXECUTOR_ARCHITECTURE.md) — decisione D-022, audit e accesso per capacità.
