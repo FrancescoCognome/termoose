@@ -13,7 +13,7 @@ Questo riepilogo integra gli snapshot storici di [TAB integration readiness](TAB
 | [#131](https://github.com/FrancescoCognome/termoose/pull/131) | Contatori diagnostici broker | Open, draft, non merged. Contatori aggregati per richieste POST chat e rifiuti. |
 | [#132](https://github.com/FrancescoCognome/termoose/pull/132) | Diagnostica model discovery | Open, draft, non merged. Base della correzione provider #134. |
 | [#133](https://github.com/FrancescoCognome/termoose/pull/133) | Priorità TAB-first | Open, draft, non merged. Questo documento è aggiornato sul relativo branch. |
-| [#134](https://github.com/FrancescoCognome/termoose/pull/134) | Correzione configurazione custom provider Goose e diagnostica completion | Open, draft, non merged; fix repository-only stacked su #132. |
+| [#134](https://github.com/FrancescoCognome/termoose/pull/134) | Correzione configurazione custom provider Goose e diagnostica completion | Open, draft, non merged; fix repository-only stacked su #132. |\n| [#135](https://github.com/FrancescoCognome/termoose/pull/135) | Classificazione privacy-safe errori HTTP upstream | Open, draft, non merged; stacked su #134. |\n| [#136](https://github.com/FrancescoCognome/termoose/pull/136) | Allineamento route/preflight dello smoke | Open, draft, non merged; stacked su #135. Smoke device success riportato sotto. |
 
 Tutte le PR sopra restano non approvate e non integrate. Le basi sono invariate; `main` non è stata modificata.
 
@@ -32,15 +32,20 @@ La CI verifica il repository e i test sintetici eseguiti da GitHub Actions. Non 
 2. **Secondo tentativo, con diagnostica #132:** Goose exit code 1 dopo 144 ms. Contatori broker: `completion_attempts=0`, `completion_requests=0`, `completion_rejections={}`, `model_list_attempts=0`, `model_list_requests=0`, `model_list_rejections={}`, `other_get_routes=0`, `other_post_routes=0`. Non risulta alcuna richiesta ricevuta dal broker: Goose si è arrestato prima di raggiungerlo. Il risultato non dimostra un problema del backend LFM2.5 e non identifica la causa interna dell'uscita.
 3. Il backend locale era stato verificato dall'utente immediatamente prima del secondo tentativo: porta 8087 HTTP 200 e porta 8097 HTTP 200; la variabile `KAI_ROUTER_KEY` risultava presente nell'ambiente del comando. Questi controlli di preflight non identificano la causa dell'uscita di Goose.
 4. **Terzo tentativo, dopo la correzione `display_name` in #134:** Goose è stato invocato, ma lo smoke è fallito: 4 completion requests invece di esattamente una; 1 model discovery; nessun rifiuto broker; altri GET/POST 0/0. Goose exit code 1, elapsed 6733 ms. Le nuove metriche non erano ancora disponibili.
-5. **Quarto e ultimo smoke autorizzato, con diagnostica upstream:** dopo il checkout della revisione `defcf0eb88d2541c510b08c51a5e1b3b56d72c5a`, Goose ha effettuato 1/1 model discovery e 4/4 completion. Tutte le quattro completion hanno avuto esito upstream `http_5xx`; non vi sono stati rifiuti broker né altri route GET/POST. Goose exit code 1, elapsed 7316 ms; output aggregato 634 byte, SHA-256 `ecfbe8b5fb7475183bd80223358934de07b6969b191187a7e5ae182d796434dc`. Le quattro richieste avevano forma anonima identica: 2 messaggi (1 system, 1 user), 1 tool dichiarato, 0 assistant tool calls, `tool_choice_kind=string`, `stream=absent_or_other`.
+5. **Quarto smoke, con diagnostica upstream (fallito):** dopo il checkout della revisione `defcf0eb88d2541c510b08c51a5e1b3b56d72c5a`, Goose ha effettuato 1/1 model discovery e 4/4 completion. Tutte le quattro completion hanno avuto esito upstream `http_5xx`; non vi sono stati rifiuti broker né altri route GET/POST. Goose exit code 1, elapsed 7316 ms; output aggregato 634 byte, SHA-256 `ecfbe8b5fb7475183bd80223358934de07b6969b191187a7e5ae182d796434dc`. Le quattro richieste avevano forma anonima identica: 2 messaggi (1 system, 1 user), 1 tool dichiarato, 0 assistant tool calls, `tool_choice_kind=string`, `stream=absent_or_other`.
 
 L'ultimo risultato dimostra che la model discovery è riuscita e che tutte e quattro le completion hanno ricevuto una classificazione upstream HTTP 5xx. Non identifica la causa specifica degli errori 5xx, né stabilisce se le richieste siano retry o chiamate distinte del ciclo agente. Non sono stati registrati contenuti dei messaggi, definizioni dei tool, token, header, URL arbitrari, corpi upstream o stdout/stderr grezzi.
+
+6. **Quinto smoke, dopo l'allineamento route/preflight della PR #136:** dopo una nuova autorizzazione esplicita one-shot, il worktree Termux è stato aggiornato alla head di codice `7040a410f53995fad6cea3862321b3d22d63dbb3`; l'utente ha confermato il backend locale acceso. Un solo smoke sintetico provider-backed con Goose v1.60.2 ha superato il contratto di accettazione: `status=passed`, `completion_requests=1`, `exit_code=0`, `elapsed_ms=49222`, `output_bytes=220`, SHA-256 `9fc525fb0056e1e40611ecb137c194f2662baab504234c1f280f2c2a86cd88b9`, marker `TERMoose provider-backed smoke passed.`. Il broker si è chiuso correttamente.
+
+L'output conferma inoltre: cloud disabilitato, execution gate non aperto, nessun task recuperato/eseguito, workspace non modificato e credenziale upstream non passata a Goose. Questo dimostra il successo del solo percorso sintetico provider-backed sul dispositivo, non l'operatività end-to-end di TAB. L'evidenza completa è registrata nella [diagnosi provider](TAB_GOOSE_PROVIDER_CONFIG_DIAGNOSIS_2026-12-08.md) e nella [PR #136](https://github.com/FrancescoCognome/termoose/pull/136).
+
 
 La diagnostica #132 conta GET `/v1/models` e GET verso altri path in categorie finite. La diagnostica #134 aggiunge classi finite degli esiti upstream, forme anonime delle richieste e fingerprint/byte count dell'output Goose nei soli messaggi di errore. Lo spegnimento notturno per batteria esaurita resta una spiegazione possibile per il primo tentativo, non verificata; non va estesa come causa accertata degli altri tentativi.
 
 ## Gate correnti
 
-- L'autorizzazione one-shot per l'ultimo smoke sintetico è stata utilizzata ed è **consumata**. Nessun retry o nuova invocazione Goose è autorizzato senza un nuovo consenso esplicito.
+- L'autorizzazione one-shot per lo smoke sintetico riuscito dopo la PR #136 è stata utilizzata ed è **consumata**. Nessun altro smoke o invocazione Goose è autorizzato senza una nuova autorizzazione esplicita.
 - `GOOSE_EXECUTION_GATE_PASSED = False`: nessun task TAB reale può essere eseguito.
 - Il gate di pubblicazione resta separato; nessun merge, push a `main` o deployment è implicito.
 - Nessun polling esecutivo o modifica runtime è autorizzato da questo riepilogo.
@@ -55,9 +60,7 @@ L'ultimo smoke sposta il punto osservato del problema: model discovery è riusci
 
 ## Prossimo passaggio
 
-Non eseguire altri smoke, non interrogare il backend per conto dell'utente e non avviare processi sul dispositivo. Procedere esclusivamente con analisi repository-side dei percorsi di costruzione, inoltro e classificazione delle risposte HTTP 5xx, usando test e fixture sintetici. Qualsiasi futura invocazione sul dispositivo richiede una nuova autorizzazione esplicita.
-
-Anche uno smoke riuscito e ripetibile consentirebbe soltanto di passare alla verifica end-to-end sintetica TAB; non aprirebbe da solo il gate dei task reali.
+Il prossimo gate è la verifica end-to-end sintetica TAB: intake, claim, workspace, policy, esecuzione autorizzata, report e percorso di pubblicazione supervisionata. Va pianificata e autorizzata separatamente; il successo dello smoke non autorizza task reali, claim, publish, merge o deployment. Non eseguire altri smoke o invocazioni Goose: l'autorizzazione one-shot è consumata.
 
 ## Attività repository-only
 
@@ -87,3 +90,8 @@ L'analisi statica ha rilevato che Goose invia una richiesta con un tool dichiara
 La PR draft [#136](https://github.com/FrancescoCognome/termoose/pull/136), stacked su #135, introduce un alias limitato alla configurazione del provider smoke: `coding` usa lo stesso endpoint chat 8087 già verificato dal preflight. Le route e i default di produzione non cambiano. È una spiegazione statica plausibile dei 5xx, non una causa runtime provata; i tentativi precedenti non hanno registrato l'identità del backend né il codice upstream.
 
 CI push [run #48053416636](https://github.com/FrancescoCognome/termoose/actions/runs/48053416636) e pull_request [run #48053442269](https://github.com/FrancescoCognome/termoose/actions/runs/48053442269) completate con successo sulla head `7040a410f53995fad6cea3862321b3d22d63dbb3`; static validation, router regressions e tutti i 256 TAB worker tests sono passati. La CI della PR #135 è superata: push [#48053011133](https://github.com/FrancescoCognome/termoose/actions/runs/48053011133) e pull_request [#48053020545](https://github.com/FrancescoCognome/termoose/actions/runs/48053020545), entrambi success. Nessun nuovo smoke o invocazione Goose è stato eseguito.
+
+
+## Aggiornamento dopo lo smoke riuscito — 8 dicembre 2026
+
+La PR #136 è stata aggiornata con il risultato device e resta open/draft/non merged, con base invariata su PR #135. Il commit documentale `22d2db04eea4411b531c5602cef38574e79ff546` registra i contatori e i limiti dell'evidenza. Le verifiche CI già superate sulla head di codice #136 restano: push #48053416636 e pull_request #48053442269. Il nuovo commit modifica soltanto documentazione; non è stato avviato un ulteriore smoke, né una nuova invocazione Goose.
