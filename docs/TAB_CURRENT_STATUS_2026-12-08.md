@@ -17,6 +17,7 @@ Questo riepilogo integra gli snapshot storici di [TAB integration readiness](TAB
 | [#135](https://github.com/FrancescoCognome/termoose/pull/135) | Classificazione privacy-safe errori HTTP upstream | Open, draft, non merged; stacked su #134. |
 | [#136](https://github.com/FrancescoCognome/termoose/pull/136) | Allineamento route/preflight dello smoke | Open, draft, non merged; stacked su #135. Smoke device success riportato sotto. |
 | [#137](https://github.com/FrancescoCognome/termoose/pull/137) | Coerenza provenance Goose/execution nei report di pubblicazione | Open, draft, non merged; stacked su #136. Test end-to-end sintetico con executor stub. |
+| [#138](https://github.com/FrancescoCognome/termoose/pull/138) | Correzione documentale dei gate Goose | Open, draft, non merged; stacked su #137. Chiarisce che il gate task resta chiuso.
 
 Tutte le PR sopra restano non approvate e non integrate. Le basi sono invariate; `main` non è stata modificata.
 
@@ -26,6 +27,7 @@ Tutte le PR sopra restano non approvate e non integrate. Le basi sono invariate;
 - PR #133: GitHub Actions [run #48061010584](https://github.com/FrancescoCognome/termoose/actions/runs/48061010584), completed/success sulla head documentale `e146f84d46747506ed6a2104851e10eacc6bb4c2`. La correzione del link locale non presente nella base della PR e dei separatori tabella è quindi validata.
 - PR #134: GitHub Actions [run #48050487889](https://github.com/FrancescoCognome/termoose/actions/runs/48050487889), evento `pull_request`, completed/success sulla head di codice `defcf0eb88d2541c510b08c51a5e1b3b56d72c5a`. Validazione statica, router regression e tutti i 256 test TAB worker sono passati. La head successiva aggiunge solo la registrazione documentale dell'esito smoke.
 - PR #137: push [run #48062026392](https://github.com/FrancescoCognome/termoose/actions/runs/48062026392) e pull_request [run #48062036112](https://github.com/FrancescoCognome/termoose/actions/runs/48062036112), entrambi completed/success sulla head `9858c9363c1ca98f3dce7047093306e108923d02`. Validazione statica, regressioni router e tutti i 258 test TAB worker superati, incluso il nuovo test sintetico execution → post-check → publication.
+- PR #138: push [run #48062732979](https://github.com/FrancescoCognome/termoose/actions/runs/48062732979) e pull_request [run #48062756544](https://github.com/FrancescoCognome/termoose/actions/runs/48062756544), entrambi completed/success sulla head `6668a2603751b6679887d61eea23fc33064f59a4`. Validazione statica, router regressions e tutti i test TAB worker superati.
 - Nessuna review submission o thread inline è stata restituita per #132, #133 o #134 all'ultimo controllo.
 
 La CI verifica il repository e i test sintetici eseguiti da GitHub Actions. Non dimostra il runtime Termux, non invoca Goose e non apre gate operativi.
@@ -120,3 +122,8 @@ La PR draft [#137](https://github.com/FrancescoCognome/termoose/pull/137), stack
 Il test `test_synthetic_goose_execution_then_supervised_publication_preserves_provenance` percorre intake, policy locale, claim, workspace privata, executor sintetico stub, post-check, snapshot branch e fake draft-PR provider su bare remote temporaneo. Verifica che i report e il testo PR registrino `completed` / `invoked` e che `main` resti invariata. Il test non avvia il binario Goose e non esegue task code.
 
 CI push [#48062026392](https://github.com/FrancescoCognome/termoose/actions/runs/48062026392) e pull_request [#48062036112](https://github.com/FrancescoCognome/termoose/actions/runs/48062036112) sono superate sulla head `9858c9363c1ca98f3dce7047093306e108923d02`; 258 test TAB worker passati. Il gate di produzione `GOOSE_EXECUTION_GATE_PASSED = False` resta chiuso; il test patcha il flag soltanto nel proprio processo isolato per verificare il bookkeeping successivo. Nessuna esecuzione reale, modifica Termux, merge o deployment.
+
+
+## Gate Goose — chiarimento documentale PR #138
+
+La PR [#138](https://github.com/FrancescoCognome/termoose/pull/138) corregge un'intestazione contraddittoria nel documento del security gate e allinea il riepilogo dell'executor Termux. Stato effettivo: `GOOSE_INVOCATION_GATE_PASSED = True` soltanto per metadata probe e synthetic smoke fissi con grant one-shot; `GOOSE_EXECUTION_GATE_PASSED = False` per ogni task remoto. Il rischio same-UID è stato accettato soltanto per il test sintetico controllato, non per task reali. Lo smoke provider-backed dell'8 dicembre ha superato una completion, ma non ha letto/eseguito task e la sua autorizzazione è consumata. CI push #48062732979 e pull_request #48062756544 sono entrambe verdi. Nessun gate operativo viene aperto da questa correzione documentale.
