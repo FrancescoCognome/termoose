@@ -150,16 +150,16 @@ public final class TermuxRunCommandActivity extends Activity {
         }
         pendingToken = BridgeRequestRegistry.issue();
         String component = getPackageName() + "/" + TermuxPingReceiver.class.getName();
-        String shellCommand = "/system/bin/am broadcast --receiver-foreground -a "
+        String shellScript = "/system/bin/am broadcast --receiver-foreground -a "
                 + TermuxPingReceiver.ACTION_PING + " -n " + component
                 + " --es " + TermuxPingReceiver.EXTRA_REQUEST_TOKEN + " " + pendingToken
-                + " </dev/null";
+                + " </dev/null\\n";
 
         Intent runCommand = new Intent("com.termux.RUN_COMMAND");
         runCommand.setClassName(TERMUX_PACKAGE, "com.termux.app.RunCommandService");
         runCommand.putExtra("com.termux.RUN_COMMAND_PATH", "$PREFIX/bin/bash");
-        runCommand.putExtra("com.termux.RUN_COMMAND_ARGUMENTS",
-                new String[]{"-lc", shellCommand});
+        runCommand.putExtra("com.termux.RUN_COMMAND_ARGUMENTS", new String[]{"-s"});
+        runCommand.putExtra("com.termux.RUN_COMMAND_STDIN", shellScript);
         runCommand.putExtra("com.termux.RUN_COMMAND_WORKDIR", "~/");
         runCommand.putExtra("com.termux.RUN_COMMAND_BACKGROUND", true);
         runCommand.putExtra("com.termux.RUN_COMMAND_LABEL", "Termoose isolated bridge probe");
