@@ -477,7 +477,7 @@ def publish_prepared_task(
             + "\n\n## Execution and safety\n\n"
             + "- Trusted static checks were rerun immediately before publication.\n"
             + execution_safety_line
-            + "- No Termux/Android runtime, service, process, model, credential or personal data was changed.\n"
+            + "- No Termux/Android runtime, service, model, credential or personal data was changed.\n"
             + "- This is a draft PR only; no merge or deployment was performed.\n"
         )
         pr_url = provider.create_draft_verified(
