@@ -132,3 +132,22 @@ The current authentication predicate rejects non-positive, shell and root UIDs; 
 **No retry is authorized.** The one-shot authorization for the `--user 0` broadcast is consumed. Continue repository-side investigation first. The next safe step is to improve privacy-safe rejection diagnostics in the receiver (finite reason codes for invalid UID, shell/root, user mismatch, package lookup empty/multiple/mismatch), and add unit/static tests for those branches. Do not weaken sender authentication or accept shell/root merely to make the probe pass. A further device test, after a reviewed APK build, requires a new explicit one-shot authorization.
 
 No isolated service binding, Goose process, task, workspace operation, credential access, or execution-gate transition has been observed. `GOOSE_EXECUTION_GATE_PASSED` remains false.
+
+
+## Repository-only follow-up: finite sender rejection diagnostics
+
+To identify the failed authentication predicate without exposing the raw sender UID or package list, the receiver was changed to return one of a closed set of static result strings:
+
+- `sender_uid_unavailable`
+- `sender_privileged_uid`
+- `sender_user_mismatch`
+- `sender_package_lookup_failed`
+- `sender_uid_unmapped`
+- `sender_uid_shared`
+- `sender_package_mismatch`
+
+A null result from the helper means the sender passed the existing strict Termux check. The receiver still rejects shell/root, still requires the same Android user and an exclusive one-package mapping to `com.termux`, and still does not expose UID values or package names. No authentication condition was relaxed.
+
+Implementation commit: `16e6eb62df4ab0163038362c04e70ef997b1b981`. Static contract tests were extended for every finite rejection reason and the no-raw-UID diagnostic contract; test commit: `03c34373e1cdbd2da034c74687fe598f6f73f03f`. GitHub Actions validation/build for this new head must pass before producing or installing another APK. The previous APK cannot return the new reason codes.
+
+This is repository-only work. The previous device authorization is consumed; do not invoke the broadcast again until CI has been reviewed, a new APK is available, and the user explicitly authorizes one new attempt. No Goose/task/workspace or execution-gate activity.
