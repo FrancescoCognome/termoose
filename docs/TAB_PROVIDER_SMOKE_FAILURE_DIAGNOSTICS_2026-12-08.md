@@ -5,40 +5,35 @@
 L'utente ha riportato:
 
 ```text
-PROVIDER-BACKED GOOSE SMOKE ERROR: GooseExecutionError: provider-backed smoke did not produce exactly one completion request
+PROVIDER-BACKED GOOSE SMOKE ERROR: GooseExecutionError: provider-backed smoke did not produce exactly one completion request; goose_exit_code=1; goose_elapsed_ms=365; broker={"completion_attempts":0,"completion_rejections":{},"completion_requests":0,"other_post_routes":0}
 ```
 
-Questo esito è distinto dal precedente arresto pre-invocazione dovuto al backend chat non pronto. Il messaggio viene sollevato dopo il ritorno di `_run_goose_process`: Goose è stato quindi invocato. Il tentativo one-shot autorizzato è consumato; non sono autorizzati retry o nuove invocazioni Goose senza una nuova conferma esplicita.
+Goose è stato invocato ed è terminato con exit code 1 dopo 365 ms. Il broker non ha osservato alcun tentativo HTTP: `completion_attempts=0`, `completion_requests=0`, `other_post_routes=0`; non risultano rifiuti (`completion_rejections={}`).
+
+Questa evidenza localizza il fallimento prima della ricezione di una richiesta HTTP da parte del broker. Non identifica la causa interna dell'uscita di Goose. In particolare, non consente di attribuire il problema a credenziali upstream, modello, streaming, backend, configurazione o avvio del processo. Per determinare la causa servirebbero diagnostiche separate e non sensibili del processo Goose; non è autorizzato un nuovo tentativo.
 
 ## Interpretazione del codice precedente
 
-Il vecchio contatore `completion_requests` veniva incrementato soltanto dopo che una POST aveva superato autenticazione, controlli HTTP, parsing JSON, corrispondenza del modello, validazione di `messages` e rifiuto dello streaming. Il messaggio di errore non riportava il valore del contatore.
-
-Di conseguenza, l'errore non distingueva:
-- nessuna completion accettata (per esempio nessun contatto al broker oppure richiesta respinta);
-- più di una completion accettata.
-
-Non era quindi corretto attribuire l'errore a credenziali upstream, modello, streaming o backend senza ulteriori evidenze.
+Nel primo tentativo il messaggio di errore non esponeva il conteggio effettivo. Il vecchio contatore `completion_requests` veniva incrementato soltanto dopo che una POST aveva superato autenticazione, controlli HTTP, parsing JSON, corrispondenza del modello, validazione di `messages` e rifiuto dello streaming. Non era quindi possibile distinguere nessuna richiesta dal broker, una richiesta respinta o più richieste accettate.
 
 ## Miglioramento diagnostico
 
-Questa modifica aggiunge al broker soltanto contatori aggregati e categorie di rifiuto non sensibili:
+La modifica diagnostica aggiunge al broker soltanto contatori aggregati e categorie di rifiuto non sensibili:
 - tentativi POST sul path chat previsto;
 - richieste accettate;
 - rifiuti per categoria (autenticazione, header, body, JSON, modello, streaming);
 - POST verso altri path.
 
-In caso di conteggio diverso da uno, l'executor include nella sola eccezione:
-- exit code Goose e durata;
-- snapshot dei contatori aggregati.
+In caso di conteggio diverso da uno, l'executor include nella sola eccezione exit code Goose, durata e snapshot dei contatori aggregati.
 
 Non vengono registrati né esposti token, header, body, prompt, output del modello, contenuti upstream o valori di configurazione. Il broker continua a non fare log delle richieste. I contatori non sono una receipt di task e non aprono il gate di esecuzione.
 
-## Limiti
+## Limiti e stato operativo
 
-- La modifica migliora la diagnosi per un'eventuale futura prova; non ricostruisce retroattivamente il conteggio del tentativo già terminato.
-- Non è stato eseguito alcun nuovo smoke sul dispositivo.
+- Il secondo tentativo autorizzato ha consumato l'autorizzazione one-shot. Nessun retry o nuova invocazione Goose è autorizzato senza una nuova conferma esplicita.
+- Il risultato osservato prova che Goose è uscito con errore prima di inviare una richiesta al broker; non prova perché Goose sia uscito.
 - Non è stato eseguito alcun task TAB, claim, publish, merge o deployment.
 - `GOOSE_EXECUTION_GATE_PASSED = False` resta invariato.
-- Una nuova invocazione Goose sul dispositivo richiede una nuova autorizzazione esplicita dell'utente.
-- I test repository-side sono eseguiti tramite CI; il loro esito non equivale a una prova provider-backed live su Termux.
+- I test repository-side e la CI non equivalgono a una prova provider-backed live su Termux.
+- Non sono state eseguite ulteriori modifiche al runtime Termux.
+- Python non garantisce la zeroizzazione sicura delle stringhe in memoria; il limite resta applicabile al launcher/broker.
