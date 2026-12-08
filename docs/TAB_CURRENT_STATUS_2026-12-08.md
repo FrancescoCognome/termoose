@@ -17,7 +17,7 @@ Questo riepilogo integra gli snapshot storici di [TAB integration readiness](TAB
 | [#135](https://github.com/FrancescoCognome/termoose/pull/135) | Classificazione privacy-safe errori HTTP upstream | Open, draft, non merged; stacked su #134. |
 | [#136](https://github.com/FrancescoCognome/termoose/pull/136) | Allineamento route/preflight dello smoke | Open, draft, non merged; stacked su #135. Smoke device success riportato sotto. |
 | [#137](https://github.com/FrancescoCognome/termoose/pull/137) | Coerenza provenance Goose/execution nei report di pubblicazione | Open, draft, non merged; stacked su #136. Test end-to-end sintetico con executor stub. |
-| [#138](https://github.com/FrancescoCognome/termoose/pull/138) | Correzione documentale dei gate Goose | Open, draft, non merged; stacked su #137. Chiarisce che il gate task resta chiuso.
+| [#138](https://github.com/FrancescoCognome/termoose/pull/138) | Correzione documentale dei gate Goose | Open, draft, non merged; stacked su #137. Chiarisce che il gate task resta chiuso. |
 
 Tutte le PR sopra restano non approvate e non integrate. Le basi sono invariate; `main` non è stata modificata.
 
@@ -39,13 +39,9 @@ La CI verifica il repository e i test sintetici eseguiti da GitHub Actions. Non 
 3. Il backend locale era stato verificato dall'utente immediatamente prima del secondo tentativo: porta 8087 HTTP 200 e porta 8097 HTTP 200; la variabile `KAI_ROUTER_KEY` risultava presente nell'ambiente del comando. Questi controlli di preflight non identificano la causa dell'uscita di Goose.
 4. **Terzo tentativo, dopo la correzione `display_name` in #134:** Goose è stato invocato, ma lo smoke è fallito: 4 completion requests invece di esattamente una; 1 model discovery; nessun rifiuto broker; altri GET/POST 0/0. Goose exit code 1, elapsed 6733 ms. Le nuove metriche non erano ancora disponibili.
 5. **Quarto smoke, con diagnostica upstream (fallito):** dopo il checkout della revisione `defcf0eb88d2541c510b08c51a5e1b3b56d72c5a`, Goose ha effettuato 1/1 model discovery e 4/4 completion. Tutte le quattro completion hanno avuto esito upstream `http_5xx`; non vi sono stati rifiuti broker né altri route GET/POST. Goose exit code 1, elapsed 7316 ms; output aggregato 634 byte, SHA-256 `ecfbe8b5fb7475183bd80223358934de07b6969b191187a7e5ae182d796434dc`. Le quattro richieste avevano forma anonima identica: 2 messaggi (1 system, 1 user), 1 tool dichiarato, 0 assistant tool calls, `tool_choice_kind=string`, `stream=absent_or_other`.
+6. **Quinto smoke, dopo l'allineamento route/preflight della PR #136:** dopo una nuova autorizzazione esplicita one-shot, il worktree Termux è stato aggiornato alla head di codice `7040a410f53995fad6cea3862321b3d22d63dbb3`; l'utente ha confermato il backend locale acceso. Un solo smoke sintetico provider-backed con Goose v1.60.2 ha superato il contratto di accettazione: `status=passed`, `completion_requests=1`, `exit_code=0`, `elapsed_ms=49222`, `output_bytes=220`, SHA-256 `9fc525fb0051e1e40611ec137c194f2662baab504234c1f280f2c2a86cd88b9`, marker `TERMoose provider-backed smoke passed.`. Il broker si è chiuso correttamente.
 
-L'ultimo risultato dimostra che la model discovery è riuscita e che tutte e quattro le completion hanno ricevuto una classificazione upstream HTTP 5xx. Non identifica la causa specifica degli errori 5xx, né stabilisce se le richieste siano retry o chiamate distinte del ciclo agente. Non sono stati registrati contenuti dei messaggi, definizioni dei tool, token, header, URL arbitrari, corpi upstream o stdout/stderr grezzi.
-
-6. **Quinto smoke, dopo l'allineamento route/preflight della PR #136:** dopo una nuova autorizzazione esplicita one-shot, il worktree Termux è stato aggiornato alla head di codice `7040a410f53995fad6cea3862321b3d22d63dbb3`; l'utente ha confermato il backend locale acceso. Un solo smoke sintetico provider-backed con Goose v1.60.2 ha superato il contratto di accettazione: `status=passed`, `completion_requests=1`, `exit_code=0`, `elapsed_ms=49222`, `output_bytes=220`, SHA-256 `9fc525fb0056e1e40611ecb137c194f2662baab504234c1f280f2c2a86cd88b9`, marker `TERMoose provider-backed smoke passed.`. Il broker si è chiuso correttamente.
-
-L'output conferma inoltre: cloud disabilitato, execution gate non aperto, nessun task recuperato/eseguito, workspace non modificato e credenziale upstream non passata a Goose. Questo dimostra il successo del solo percorso sintetico provider-backed sul dispositivo, non l'operatività end-to-end di TAB. L'evidenza completa è registrata nella [PR #136](https://github.com/FrancescoCognome/termoose/pull/136) e nella [PR #136](https://github.com/FrancescoCognome/termoose/pull/136).
-
+L'output conferma inoltre: cloud disabilitato, execution gate non aperto, nessun task recuperato/eseguito, workspace non modificato e credenziale upstream non passata a Goose. Questo dimostra il successo del solo percorso sintetico provider-backed sul dispositivo, non l'operatività end-to-end di TAB. L'evidenza completa è registrata nella [PR #136](https://github.com/FrancescoCognome/termoose/pull/136).
 
 La diagnostica #132 conta GET `/v1/models` e GET verso altri path in categorie finite. La diagnostica #134 aggiunge classi finite degli esiti upstream, forme anonime delle richieste e fingerprint/byte count dell'output Goose nei soli messaggi di errore. Lo spegnimento notturno per batteria esaurita resta una spiegazione possibile per il primo tentativo, non verificata; non va estesa come causa accertata degli altri tentativi.
 
@@ -76,7 +72,6 @@ Il prossimo gate è la verifica end-to-end sintetica TAB: intake, claim, workspa
 - La correzione provider-only e la diagnostica sono proposte separatamente nella PR #134; nessun codice runtime è stato eseguito sul dispositivo oltre agli smoke sintetici autorizzati.
 - Nessuna modifica ai gate, alle basi delle PR o a `main`.
 
-
 ## Follow-up diagnostica upstream HTTP 5xx — 8 dicembre 2026
 
 La PR draft [#135](https://github.com/FrancescoCognome/termoose/pull/135), stacked sulla PR #134, aggiunge una classificazione diagnostica privacy-safe:
@@ -88,7 +83,6 @@ La motivazione è che il precedente smoke ha prodotto quattro esiti `http_5xx`, 
 
 La CI push [run #48053011133](https://github.com/FrancescoCognome/termoose/actions/runs/48053011133) e pull_request [run #48053020545](https://github.com/FrancescoCognome/termoose/actions/runs/48053020545) sono completate con successo sulla head `2746ac6067c090a08798532249c427db8c26e1ac`. La modifica è repository-only: nessun nuovo smoke, invocazione Goose, retry o task. L'autorizzazione one-shot precedente resta consumata e `GOOSE_EXECUTION_GATE_PASSED = False`.
 
-
 ### Follow-up: route del provider smoke — PR #136
 
 L'analisi statica ha rilevato che Goose invia una richiesta con un tool dichiarato e `plan_route()` instrada ogni richiesta con `tools` non vuoto verso `coding`. La configurazione predefinita usa 8086 per `coding`, mentre il preflight dello smoke controlla soltanto `chat` su 8087. Il controllo positivo di 8087 quindi non garantiva la readiness del backend selezionato.
@@ -97,11 +91,9 @@ La PR draft [#136](https://github.com/FrancescoCognome/termoose/pull/136), stack
 
 CI push [run #48053416636](https://github.com/FrancescoCognome/termoose/actions/runs/48053416636) e pull_request [run #48053442269](https://github.com/FrancescoCognome/termoose/actions/runs/48053442269) completate con successo sulla head `7040a410f53995fad6cea3862321b3d22d63dbb3`; static validation, router regressions e tutti i 256 TAB worker tests sono passati. La CI della PR #135 è superata: push [#48053011133](https://github.com/FrancescoCognome/termoose/actions/runs/48053011133) e pull_request [#48053020545](https://github.com/FrancescoCognome/termoose/actions/runs/48053020545), entrambi success. Nessun nuovo smoke o invocazione Goose è stato eseguito.
 
-
 ## Aggiornamento dopo lo smoke riuscito — 8 dicembre 2026
 
 La PR #136 è stata aggiornata con il risultato device e resta open/draft/non merged, con base invariata su PR #135. Il commit documentale `22d2db04eea4411b531c5602cef38574e79ff546` registra i contatori e i limiti dell'evidenza. Le verifiche CI già superate sulla head di codice #136 restano: push #48053416636 e pull_request #48053442269. Il nuovo commit modifica soltanto documentazione; non è stato avviato un ulteriore smoke, né una nuova invocazione Goose.
-
 
 ## Verifica repository successiva — 8 dicembre 2026
 
@@ -111,23 +103,19 @@ L'ispezione del branch ha individuato un collegamento Markdown relativo verso `T
 
 Questa correzione è documentale e non modifica codice runtime o gate. La correzione è stata verificata: GitHub Actions [run #48060785273](https://github.com/FrancescoCognome/termoose/actions/runs/48060785273), sulla head esatta `ac8d2c3ce6205966041ee066445bc961dd803a2e`, è completed/success. Sono passati validazione statica di manifest/schemi/link/sintassi, regressioni router offline e tutti i test TAB worker. La correzione ha quindi risolto il blocco della validazione. Nessuna invocazione Goose, task, claim, publish, merge o deployment è stata eseguita.
 
-
 La head corrente della PR #133 è `85b39e9c3e8fdda8b57a7eb1df0aca633aab7f7d`; la PR resta open/draft/non merged e mantiene la base PR #132. La run pull_request [#48062976622](https://github.com/FrancescoCognome/termoose/actions/runs/48062976622) sulla head corrente è completed/success, con validazione statica, regressioni router e tutti i test TAB worker superati.
-
 
 ## Follow-up execution → publication — PR #137
 
-La PR draft [#137](https://github.com/FrancescoCognome/termoose/pull/137), stacked sulla #136, corregge una discrepanza nei report: quando `execute_task_once(..., publish=True)` terminava con receipt Goose completata e post-check superati, il publisher riportava erroneamente `execution=not-performed` e `goose=not-invoked`, e la draft PR affermava che nessun task code era stato eseguito. Ora i report intent/branch/final, il risultato del publisher e il testo della draft PR distinguono il percorso Git-only da un'esecuzione completata e verificata.
+La PR draft [#137](https://github.com/FrancescoCognome/termoose/pull/137), stacked sulla #136, corregge una discrepanza nei report: quando `execute_task_once(..., publish=True)` terminava con receipt Goose completata e post-check superati, il publisher riportava erroneamente `execution=not-performed` e `goose=not-invoked`, e la draft PR affermava che nessun task code era stato eseguito. Ora i report intent/branch/final, il risultato del publisher e il testo PR distinguono il percorso Git-only da un'esecuzione completata e verificata.
 
 Il test `test_synthetic_goose_execution_then_supervised_publication_preserves_provenance` percorre intake, policy locale, claim, workspace privata, executor sintetico stub, post-check, snapshot branch e fake draft-PR provider su bare remote temporaneo. Verifica che i report e il testo PR registrino `completed` / `invoked` e che `main` resti invariata. Il test non avvia il binario Goose e non esegue task code.
 
 CI push [#48062026392](https://github.com/FrancescoCognome/termoose/actions/runs/48062026392) e pull_request [#48062036112](https://github.com/FrancescoCognome/termoose/actions/runs/48062036112) sono superate sulla head `9858c9363c1ca98f3dce7047093306e108923d02`; 258 test TAB worker passati. Il gate di produzione `GOOSE_EXECUTION_GATE_PASSED = False` resta chiuso; il test patcha il flag soltanto nel proprio processo isolato per verificare il bookkeeping successivo. Nessuna esecuzione reale, modifica Termux, merge o deployment.
 
-
 ## Gate Goose — chiarimento documentale PR #138
 
 La PR [#138](https://github.com/FrancescoCognome/termoose/pull/138) corregge un'intestazione contraddittoria nel documento del security gate e allinea il riepilogo dell'executor Termux. Stato effettivo: `GOOSE_INVOCATION_GATE_PASSED = True` soltanto per metadata probe e synthetic smoke fissi con grant one-shot; `GOOSE_EXECUTION_GATE_PASSED = False` per ogni task remoto. Il rischio same-UID è stato accettato soltanto per il test sintetico controllato, non per task reali. Lo smoke provider-backed dell'8 dicembre ha superato una completion, ma non ha letto/eseguito task e la sua autorizzazione è consumata. CI push #48062732979 e pull_request #48062756544 sono entrambe verdi. Nessun gate operativo viene aperto da questa correzione documentale.
-
 
 ## Studio di fattibilità Android isolatedProcess — PR #138
 
@@ -135,27 +123,28 @@ La PR draft [#138](https://github.com/FrancescoCognome/termoose/pull/138) aggiun
 
 La fattibilità resta da dimostrare: Goose deve poter essere avviato nel processo isolato e il suo client HTTP deve poter usare una connessione preaperta passata via Binder; nessuna delle due condizioni è stata verificata. Nessun APK è stato creato/installato e nessun test sul dispositivo è stato eseguito. CI PR #138 push [#48063469579](https://github.com/FrancescoCognome/termoose/actions/runs/48063469579) e pull_request [#48063477859](https://github.com/FrancescoCognome/termoose/actions/runs/48063477859) entrambe completed/success. Il gate task resta chiuso.
 
-
 ## Esito spike Android isolatedProcess — PR #139
 
 La PR draft [#139](https://github.com/FrancescoCognome/termoose/pull/139) conclude la verifica repository-only: **NO-GO per avviare l'attuale Goose v1.60.2 dentro un servizio `android:isolatedProcess=true`**. `goose_executor.py` avvia il binario tramite path sotto `$PREFIX`/staging Termux; la policy AOSP `isolated_app.te` vieta l'apertura diretta di `app_data_file` e non concede `execute` per un ELF passato come FD. Il provider broker corrente usa `ThreadingHTTPServer` su TCP loopback, mentre il processo isolated non può creare nuovi socket TCP/UDP; il client Goose non ha nel repository un trasporto che adotti un socket FD. La workspace MCP è avviata come subprocess STDIO e dovrebbe essere riprogettata come IPC Binder.
 
 La decisione è limitata al riuso dell'attuale CLI/adapter: un agente Android nativo Binder sarebbe un progetto separato e non eseguirebbe codice task nella prima versione. Nessun APK o test runtime sono stati creati/eseguiti. Il gate `GOOSE_EXECUTION_GATE_PASSED = False` resta chiuso. CI PR #139 push [#48065005539](https://github.com/FrancescoCognome/termoose/actions/runs/48065005539) e pull_request [#48065024519](https://github.com/FrancescoCognome/termoose/actions/runs/48065024519) sono entrambe completed/success; l'aggiornamento successivo del protocollo Binder è stato validato da [run #48065381327](https://github.com/FrancescoCognome/termoose/actions/runs/48065381327), anch'essa completed/success. L'ultimo aggiornamento sul bootstrap ContentProvider è stato validato con esito positivo da [run #48065651867](https://github.com/FrancescoCognome/termoose/actions/runs/48065651867). Manifest coverage, link/syntax validation, router regressions e tutti i TAB worker tests superati.
 
-
 La nota PR #139 specifica inoltre un possibile agente Android nativo Binder, distinto da Goose CLI: il coordinatore Termux conserva provider credentials, LocalPolicy, workspace enforcement e publication; il processo isolated riceverebbe soltanto capability per completion relay e operazioni file bounded. La prima versione non eseguirebbe codice task né test. È stato individuato un candidato per il bootstrap IPC: `/system/bin/content` con un ContentProvider esportato, che supporta `call` e streaming `read/write`; il provider deve autenticare `Binder.getCallingUid()` perché il package name del chiamante può essere null. La possibilità di invocarlo da Termux e l'UID effettivo restano da verificare sul dispositivo. Restano da dimostrare il canale risultati, lifecycle Binder e limiti delle transazioni. Nessun APK è stato creato o installato.
-
 
 ## Probe Android ContentProvider / isolatedProcess — PR #140
 
-La PR draft [#140](https://github.com/FrancescoCognome/termoose/pull/140) è ora uno spike di companion APK con receiver broadcast ordinato esplicito, oltre al ContentProvider originario. Il percorso CLI `content call` è stato verificato una volta e ActivityManager ha negato `getContentProviderExternal()` a Termux perché manca `android.permission.ACCESS_CONTENT_PROVIDERS_EXTERNALLY`; il provider e il servizio isolated non sono stati raggiunti. Non ripetere quel percorso e non concedere permessi privilegiati.
+La PR draft [#140](https://github.com/FrancescoCognome/termoose/pull/140) è uno spike di companion APK con receiver broadcast ordinato esplicito, oltre al ContentProvider originario. Il percorso CLI `content call` è stato verificato una volta e ActivityManager ha negato `getContentProviderExternal()` a Termux perché manca `android.permission.ACCESS_CONTENT_PROVIDERS_EXTERNALLY`; il provider e il servizio isolated non sono stati raggiunti. Non ripetere quel percorso e non concedere permessi privilegiati.
 
 Il fallback broadcast usa l'action `io.termoose.isolatedbridge.PING`. Il receiver, su Android 14/API 34+, acquisisce `BroadcastReceiver.getSentFromUid()` durante `onReceive`, verifica che l'UID appartenga esclusivamente a `com.termux` nello stesso Android user, rifiuta extras e broadcast non ordinati, quindi fa bind al servizio `android:isolatedProcess=true`. Il servizio restituisce soltanto UID/PID/versione protocollo; nessun Goose, task, workspace, file, rete, shell o subprocess.
 
-L'utente ha installato il debug APK ed eseguito due tentativi broadcast separatamente autorizzati, entrambi con:
-`cmd: Failure calling service activity: Failed transaction (2147483646)`.
-Il secondo tentativo scollegava stdin ma lasciava stdout/stderr collegati al PTY Termux; non ha quindi provato la soluzione completa. La diagnosi più precisa viene da [termux/termux-app issue #5397](https://github.com/termux/termux-app/issues/5397): un maintainer spiega che `am`/`pm` possono fallire se leggono/scrivono il PTY di Termux e funzionare con pipe anonime. La forma corretta cattura stdout e stderr in command substitution e redirige stdin da `/dev/null`; è documentata nel README dello spike. **Non è stata ancora eseguita sul dispositivo e richiede una nuova autorizzazione one-shot.** Entrambe le autorizzazioni precedenti sono consumate.
+L'utente ha installato il debug APK ed eseguito due tentativi broadcast separatamente autorizzati, entrambi con `cmd: Failure calling service activity: Failed transaction (2147483646)`. Il secondo tentativo scollegava stdin ma lasciava stdout/stderr collegati al PTY Termux; non ha quindi provato la soluzione completa. La diagnosi più precisa viene da [termux/termux-app issue #5397](https://github.com/termux/termux-app/issues/5397): un maintainer spiega che `am`/`pm` possono fallire se leggono/scrivono il PTY di Termux e funzionare con pipe anonime.
 
-La CI repository sulla head corrente `8f23ee2c2c37d6f3a07571c48303043b8f3d91e3` è completed/success: [run #48085017154](https://github.com/FrancescoCognome/termoose/actions/runs/48085017154), inclusi manifest/schema/link/syntax validation, Android bridge contract tests, router regressions e tutti i TAB worker tests. La build Android aggiornata [run #48085016728](https://github.com/FrancescoCognome/termoose/actions/runs/48085016728) è ancora in corso al momento dell'aggiornamento. Il codice Android non è cambiato rispetto alla build APK già completata; le modifiche correnti sono documentazione e test del comando.
+Il successivo comando pipe-backed, autorizzato una sola volta, ha superato il problema Binder/PTY e raggiunto `runSendBroadcast`, ma ActivityManager ha rifiutato il selettore utente predefinito:
 
-La PR #140 resta open/draft/non merged, stacked sulla PR #139; nessun cambio di base, merge, deploy, task o invocazione Goose. `GOOSE_EXECUTION_GATE_PASSED = False` resta invariato.
+```text
+Permission Denial: broadcast asks to run as user -2 but is calling from uid u0a1243; this requires android.permission.INTERACT_ACROSS_USERS_FULL or android.permission.INTERACT_ACROSS_USERS
+```
+
+Questo è un errore distinto: Termux gira nell'utente Android 0 (UID app `u0a1243`), mentre `am broadcast` senza `--user` chiede di indirizzare l'utente speciale `-2` (current user), operazione per cui Termux non ha privilegi cross-user. Il comando ha raggiunto il parser/handler broadcast, ma non risultano dati di dispatch, receiver o isolated service. La prossima correzione candidata è `--user 0` esplicito, mantenendo la cattura stdout/stderr e stdin scollegato. Il comando corretto è documentato nella PR #140 ma **non è stato eseguito**: l'autorizzazione one-shot precedente è consumata e un nuovo tentativo richiede un nuovo consenso esplicito. Non chiedere né concedere `INTERACT_ACROSS_USERS` o `INTERACT_ACROSS_USERS_FULL`.
+
+La CI repository sulla head precedente #140 `8f23ee2c2c37d6f3a07571c48303043b8f3d91e3` è completed/success: [run #48085017154](https://github.com/FrancescoCognome/termoose/actions/runs/48085017154), inclusi manifest/schema/link/syntax validation, Android bridge contract tests, router regressions e tutti i TAB worker tests. La PR #140 è stata aggiornata documentalmente sulla nuova head `6d0edae7966c0867fff88f8de410adecd2aabbba`; la nuova validazione CI deve ancora essere osservata. La PR resta open/draft/non merged, stacked su #139. Nessun Goose, task, workspace operation, merge, deploy o modifica runtime. `GOOSE_EXECUTION_GATE_PASSED = False` resta invariato.
