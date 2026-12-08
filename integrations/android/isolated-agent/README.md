@@ -19,7 +19,7 @@ GitHub Actions compiles the debug APK and runs static capability-contract tests.
 After a separately authorized install/test, invoke from Termux:
 
 ```bash
-/system/bin/am broadcast --receiver-foreground -a io.termoose.isolatedbridge.PING -n io.termoose.isolatedbridge.debug/io.termoose.isolatedbridge.TermuxPingReceiver
+PATH=/system/bin:$PATH /system/bin/am broadcast --receiver-foreground -a io.termoose.isolatedbridge.PING -n io.termoose.isolatedbridge.debug/io.termoose.isolatedbridge.TermuxPingReceiver
 ```
 
 Expected output is an ordered-broadcast result with `result=0`, `data="isolated_ping_ok"` and extras including `sender_uid`, `host_uid`, `isolated_uid`, `isolated_pid`, `uid_is_distinct=true` and `uid_is_android_isolated_range=true`. These values are expected, not observed. An unauthorized caller, unordered broadcast, unsupported Android version or failed isolated service returns a nonzero result and a fixed error marker.
