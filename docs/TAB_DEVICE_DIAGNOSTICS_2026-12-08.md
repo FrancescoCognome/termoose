@@ -317,3 +317,22 @@ The documentation-updated head `fe8294045798776a6ab1f22a02329146f3c637ca` comple
 - Artifact ID `16267335853`, size 819,499 bytes, SHA-256 `15a18102bf918eac9f6df35692638590f332cc48ee0548b26a21c0a079fb6701`, expires `2026-12-12T09:22:24Z`.
 
 This confirms the Android project still builds on the PR head after the documentation updates. No Android application source changed after the already device-tested build #105; build #109 is not a new device test. The successful device result remains the user's report from build #105. No merge, deployment, Goose invocation, task dispatch or execution-gate change occurred.
+
+
+## TAB worker read-only Activity endpoint — build #127 (9 dicembre 2026)
+
+La PR #142 ora espone un endpoint Activity esplicito per le sole richieste TAB read-only. L'Activity accetta esattamente quattro extra: request ID (32 hex), nonce (64 hex), operazione (`status` o `isolated_probe`) e scadenza Unix entro 30 secondi. Il registry rifiuta il riuso della coppia request ID/nonce e limita le richieste esterne a una al secondo. L'Activity esegue il probe fisso tramite RunCommand e pubblica una risposta JSON in modo atomico, attraverso un secondo comando RunCommand, nel percorso privato `$HOME/.cache/termoose/android-bridge/responses/<request-id>.json`.
+
+La risposta contiene solo protocol version, request ID, nonce, status e risultato metadata-only. Il processo isolato continua a restituire soltanto UID/PID/versione; nessun task, Goose, workspace, shell o subprocess è introdotto.
+
+### Build e CI
+
+- Repository validation PR run ID `48273547282`: success; inclusi contract test Android, router regression e TAB worker tests.
+- Android build #127, run ID `48273547246`: success; Gradle build e artifact upload completati.
+- Artifact ID `16268418340`, nome `termoose-isolated-bridge-debug-apk`, dimensione 822,506 bytes.
+- ZIP SHA-256 `d777e1e0b296a09b552fb12c3bf846d31bbc8212e29f2f1c8aea0bbff717d298`.
+- Scadenza artifact: `2026-12-12T09:44:35Z`.
+
+**Stato device:** il nuovo percorso Termux `am start` → Activity → RunCommand → risposta file non è ancora stato testato sul dispositivo. Il risultato positivo UID 99120 / PID 31153 resta riferito esclusivamente al pulsante foreground del build #105. Il build #127 compila il nuovo endpoint ma non costituisce prova runtime. Una nuova prova richiede installazione del nuovo APK e autorizzazione one-shot esplicita dell'utente.
+
+Nessun task è stato dispatchato o eseguito. `GOOSE_INVOCATION_GATE_PASSED = False` e `GOOSE_EXECUTION_GATE_PASSED = False` restano chiusi.
