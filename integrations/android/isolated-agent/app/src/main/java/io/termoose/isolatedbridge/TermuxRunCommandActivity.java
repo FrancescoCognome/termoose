@@ -413,9 +413,10 @@ public final class TermuxRunCommandActivity extends Activity {
             return;
         }
 
+        String responseRequestId = pendingRequestId;
         String payload = Base64.encodeToString(
                 response.toString().getBytes(StandardCharsets.UTF_8), Base64.NO_WRAP);
-        String script = responseWriterScript(pendingRequestId, payload);
+        String script = responseWriterScript(responseRequestId, payload);
         pendingRequestId = null;
         pendingNonce = null;
         pendingOperation = null;
@@ -431,7 +432,6 @@ public final class TermuxRunCommandActivity extends Activity {
         writeResponse.putExtra("com.termux.RUN_COMMAND_DESCRIPTION",
                 "Writes one bounded read-only bridge response to the private Termux cache.");
 
-        String responseRequestId = pendingRequestId;
         Intent writerCallbackIntent = new Intent(this, TermuxCommandResultReceiver.class);
         writerCallbackIntent.setAction(TermuxCommandResultReceiver.ACTION_RECEIVE);
         writerCallbackIntent.setData(Uri.parse(
