@@ -119,3 +119,14 @@ Questi test usano mock; non avviano il binario Goose e non aprono alcun gate. La
 Il target operativo è il Termux principale, con rischio same-UID accettato consapevolmente ma senza dichiarare sandbox o isolamento OS. Non si perseguono VM, PRoot, Nix-on-Droid, FluxLinux, profili Android alternativi o runner remoti. D-024 resta sospesa per il blocco del bootstrap Termux nel profilo secondario.
 
 Questa decisione non apre `GOOSE_INVOCATION_GATE_PASSED` né `GOOSE_EXECUTION_GATE_PASSED`: entrambi restano False. L'autorizzazione del 3 dicembre era limitata al task sintetico `TAB-20261203-001`; il preflight si fermò prima dell'avvio Goose e il task rimase claimed senza receipt di esecuzione. Prima di ogni nuovo tentativo è necessaria l'ispezione read-only del claim e una nuova autorizzazione one-shot. Nessun task reale, polling esecutivo o pubblicazione è autorizzato da quella prova.
+
+
+## Android bridge protocol scaffold — 9 dicembre 2026
+
+`android_bridge.py` definisce un client opzionale e strettamente read-only per due sole operazioni: `status` e `isolated_probe`. Il trasporto è iniettato tramite l'interfaccia `AndroidBridgeTransport.exchange()`; in questa tranche non esiste ancora un trasporto Android reale e il modulo non è collegato alla CLI/orchestrator.
+
+Il client genera un request ID e un nonce casuale per ogni richiesta, applica una scadenza massima di 30 secondi, passa al trasporto un timeout limitato a 10 secondi, limita request/response e rifiuta chiavi JSON duplicate, campi mancanti o sconosciuti, versioni incompatibili, replay/mismatch di request ID o nonce e UID non distinti. Non accetta task ID, prompt, path, comandi o payload arbitrari.
+
+I test `tests/coordination/test_android_bridge.py` usano esclusivamente un trasporto mock. Verificano protocollo, limiti, errori, timeout, scadenza e correlazione; non avviano Android, shell, Goose o task. Il protocollo è un contratto di sviluppo, non prova che l'APK attuale lo implementi: il probe #142 usa ancora il proprio protocollo locale metadata-only e deve essere adattato separatamente.
+
+Issue di tracciamento: [#145](https://github.com/FrancescoCognome/termoose/issues/145). Gate Goose e task execution restano chiusi.
