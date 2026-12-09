@@ -1781,6 +1781,8 @@ Questa sezione supersede gli snapshot precedenti relativi alle head, alle dipend
 | [#45](https://github.com/FrancescoCognome/termoose/pull/45) | `2fd60ce651fb18a9993b04d8aee043c334853cb8` | `3aa559f773855de6b66ba4d8eb99989e1da1bfe2` | `COMMENTED`; finding sul publisher low-level non legato a LocalPolicy/report/base/diff | open / draft / mergeable |
 | [#46](https://github.com/FrancescoCognome/termoose/pull/46) | `3aa559f773855de6b66ba4d8aee043c334853cb8` | `26ef3dea3410fdb2c3397f523b0ae70e65202659` | `COMMENTED`; finding su scope caller-supplied e storia multi-commit | open / draft / mergeable |
 
+CI GitHub Actions sulla head esatta di ciascuna PR: #43 pull_request run [#1018](https://github.com/FrancescoCognome/termoose/actions/runs/47470810015) success; #44 [#1019](https://github.com/FrancescoCognome/termoose/actions/runs/47470956998) success; #45 [#1020](https://github.com/FrancescoCognome/termoose/actions/runs/47471086598) success; #46 [#1021](https://github.com/FrancescoCognome/termoose/actions/runs/47471195725) success. Gli esiti si riferiscono agli SHA della tabella, non a head successive o a test locali.
+
 I thread inline risultano assenti su tutte e quattro le PR. Le review `COMMENTED` di #45 e #46 non sono approvazioni e non chiudono i finding. Non è stato eseguito alcun merge o aggiornamento delle basi.
 
 ### Mitigazioni e integrazione Git-only
