@@ -73,3 +73,18 @@ The first failed TermuxAm probe exposed no usable launcher output. The transport
 - Repository validation run #1695: success; the run's associated PR head was `61047554d8d71ab0f38c8eba19f618e77d873c27`.
 
 No device retry was performed. The TermuxAm Activity launch remains blocked and unverified; any further device probe requires a fresh explicit one-shot authorization.
+
+
+## TermuxAm wrapper comparison and environment correction — 9 December 2026
+
+The user inspected the installed `$PREFIX/bin/am` wrapper. Its contents match the upstream TermuxAm 0.8.1 launch contract relevant here:
+
+- `CLASSPATH` is set to `$PREFIX/libexec/termux-am/am.apk`;
+- `LD_LIBRARY_PATH` and `LD_PRELOAD` are explicitly unset;
+- `app_process` is launched as `com.termux.termuxam.Am`.
+
+The device also reports `am.apk` mode `0400` and `$PREFIX/bin/am --version` reports `0.8.1`. Therefore the known writable-DEX failure is not supported by the observed device state.
+
+A source comparison found a concrete mismatch in the Python transport: its environment whitelist forwarded the Termux process's `LD_LIBRARY_PATH` to `$PREFIX/bin/am`, contrary to the installed wrapper's explicit `unset LD_LIBRARY_PATH LD_PRELOAD`. The transport now omits `LD_LIBRARY_PATH` from the child environment; `LD_PRELOAD` was already omitted. The mock transport test asserts that neither variable reaches the launcher.
+
+This is a justified compatibility correction, **not a confirmed root cause** of the observed SIGABRT. No device launch/probe was performed as part of this change. Repository CI and a separately authorized read-only device probe are still required to validate it. No task payload, Goose invocation, execution, or deployment occurred; both Goose gates remain false.
