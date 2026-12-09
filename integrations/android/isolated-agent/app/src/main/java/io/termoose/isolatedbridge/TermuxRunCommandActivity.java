@@ -424,12 +424,15 @@ public final class TermuxRunCommandActivity extends Activity {
                 + "    if index >= 2 and info.st_mode & 0o077:\n"
                 + "        raise SystemExit(5)\n"
                 + "target = directories[-1] / (request_id + \".json\")\n"
+                + "temporary = directories[-1] / (request_id + \".tmp\")\n"
                 + "flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, \"O_NOFOLLOW\", 0)\n"
-                + "descriptor = os.open(target, flags, 0o600)\n"
+                + "descriptor = os.open(temporary, flags, 0o600)\n"
                 + "with os.fdopen(descriptor, \"wb\") as stream:\n"
                 + "    stream.write(payload)\n"
                 + "    stream.flush()\n"
                 + "    os.fsync(stream.fileno())\n"
+                + "os.link(temporary, target, follow_symlinks=False)\n"
+                + "temporary.unlink()\n"
                 + "PY\n";
     }
 
