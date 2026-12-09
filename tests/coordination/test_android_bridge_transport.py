@@ -58,6 +58,7 @@ class TermuxActivityTransportTests(unittest.TestCase):
         self.assertIn("-W", command)
         self.assertIn("-n", command)
         self.assertIn(_ACTIVITY_COMPONENT, command)
+        self.assertTrue(_ACTIVITY_COMPONENT.startswith("io.termoose.isolatedbridge.debug/"))
         self.assertIn("-a", command)
         self.assertIn(_ACTIVITY_ACTION, command)
         self.assertFalse(kwargs["shell"])
