@@ -7,13 +7,14 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 
 /**
- * Short-lived, one-use capability tokens for a probe explicitly initiated by
- * the companion app through Termux's permission-protected RunCommandService.
+ * Short-lived, one-use capabilities for companion-app initiated probes and
+ * external, read-only TAB protocol requests.
  */
 final class BridgeRequestRegistry {
     private static final long TOKEN_TTL_MILLIS = 30_000L;
     private static final SecureRandom RANDOM = new SecureRandom();
     private static final ConcurrentMap<String, Long> TOKENS = new ConcurrentHashMap<>();
+    private static final ConcurrentMap<String, Long> EXTERNAL_REQUESTS = new ConcurrentHashMap<>();
 
     private BridgeRequestRegistry() {
     }
@@ -45,6 +46,41 @@ final class BridgeRequestRegistry {
         }
         Long expiresAt = TOKENS.remove(token);
         return expiresAt != null && expiresAt >= SystemClock.elapsedRealtime();
+    }
+
+    /**
+     * Accept one externally initiated read-only request ID/nonce pair.
+     * Expiry is supplied as Unix seconds; replay state uses monotonic time.
+     */
+    static boolean consumeExternalRequest(String requestId, String nonce, long expiresAtEpochSeconds) {
+        if (!isLowerHex(requestId, 32) || !isLowerHex(nonce, 64)) {
+            return false;
+        }
+        long nowEpochSeconds = System.currentTimeMillis() / 1000L;
+        if (expiresAtEpochSeconds <= nowEpochSeconds
+                || expiresAtEpochSeconds > nowEpochSeconds + 30L) {
+            return false;
+        }
+
+        long nowElapsed = SystemClock.elapsedRealtime();
+        EXTERNAL_REQUESTS.entrySet().removeIf(entry -> entry.getValue() < nowElapsed);
+        String key = requestId + ":" + nonce;
+        long remainingMillis = (expiresAtEpochSeconds - nowEpochSeconds) * 1000L;
+        return EXTERNAL_REQUESTS.putIfAbsent(key, nowElapsed + remainingMillis) == null;
+    }
+
+    private static boolean isLowerHex(String value, int expectedLength) {
+        if (value == null || value.length() != expectedLength) {
+            return false;
+        }
+        for (int i = 0; i < value.length(); i++) {
+            char character = value.charAt(i);
+            if (!((character >= '0' && character <= '9')
+                    || (character >= 'a' && character <= 'f'))) {
+                return false;
+            }
+        }
+        return true;
     }
 
     static void revoke(String token) {
