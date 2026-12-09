@@ -81,3 +81,12 @@ The launcher Activity also accepts one explicit, exported, fixed-purpose request
 The Activity performs the same fixed Termux RunCommand probe and waits for both the isolated-service reply and Termux's command-completion callback before publishing the response (8-second Activity timeout). It then asks Termux RunCommand to write one JSON response under `$HOME/.cache/termoose/android-bridge/responses/<request-id>.json`. The response writer validates the private directory chain, writes a mode-0600 temporary file and atomically publishes it without overwriting an existing response; symlinks are refused. The Termux-side adapter reads and removes only a bounded, user-owned regular file. The debug APK package component is `io.termoose.isolatedbridge.debug/.TermuxRunCommandActivity`.
 
 The Termux client must run while Termux is foreground, because Android may block background Activity launches. This endpoint remains metadata-only: it does not dispatch TAB tasks, access the workspace, invoke Goose or change either Goose gate. A device-level test of this new Activity/file-return path is still required; the earlier successful build #105 test covered only the original foreground button probe.
+
+
+## Response-writer completion diagnostics — 10 December 2026
+
+The repeated 25-second TAB response timeout showed that increasing the Python deadline alone was insufficient. The companion Activity previously launched the second Termux `RUN_COMMAND` that writes the correlated JSON response without requesting or observing its completion callback.
+
+The companion now attaches a one-shot `RUN_COMMAND_PENDING_INTENT` to that response-writer command. The existing private result receiver forwards a fixed phase label and request ID to the foreground Activity. The Activity validates the request ID, reports the writer's Termux exit/error diagnostics, and bounds callback waiting to 10 seconds. This distinguishes (on the Activity UI) a successful writer completion from a Termux-reported writer failure or a missing callback. It does not by itself prove that the Python client can see the published file.
+
+Static contract tests now require the response-writer callback, phase/request correlation, and callback routing. These source changes are awaiting CI and have not been built into or deployed as a new APK. No device probe, task payload, Goose invocation, deployment, or runtime mutation was performed. Both Goose gates remain false.
