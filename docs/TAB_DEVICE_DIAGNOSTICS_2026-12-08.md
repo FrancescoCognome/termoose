@@ -345,3 +345,18 @@ The user-installed companion APK build #146 produced an isolated-service success
 The Activity response-writer script now creates a request-specific private `.writer-started` marker after validating all response directories and before attempting the atomic JSON publication. The paired TAB transport checks for this marker on timeout, allowing the next authorized read-only probe to distinguish whether the writer script was entered from whether it successfully published the response. Contract tests assert the marker is emitted only after directory validation.
 
 This is diagnostic instrumentation only. It has not been built or tested on-device. The prior one-shot authorization is consumed; no new device probe is authorized. No task payload, Goose invocation, task execution, deployment, or runtime mutation occurred. Both Goose gates remain false.
+
+
+## Response-writer marker build #152 — 10 December 2026
+
+The companion APK containing the request-correlated response-writer entry marker has now passed Android CI:
+
+- Source head: `b91d66348c3419e9f540783ba50d33d3ca3c7a2a`.
+- Android build run #152, ID `48432223976`: success; Gradle debug APK build and artifact upload completed.
+- Artifact ID `16346848707`, name `termoose-isolated-bridge-debug-apk`, ZIP size 823,940 bytes.
+- Artifact ZIP SHA-256: `2e5cb4d003b9c26c611a569d1125c4ad9f84286fd8f0cf41272f51861593ee83`.
+- Extracted APK size: 2,569,182 bytes.
+- Extracted APK SHA-256: `6d86359c7f7e15b0a9139d5ce8d06af0434743addbb30aa71be5adae38b9f5c4`.
+- Artifact expires: `2026-12-12T23:39:48Z`.
+
+The ZIP and extracted APK hashes were independently verified after download. This build includes the marker instrumentation; it has not yet been installed or tested on-device. The previous one-shot device authorization is consumed, so another device probe requires a new explicit authorization. The companion remains metadata-only; no task payload, Goose invocation, task execution, deployment, or runtime mutation occurred. Both Goose gates remain false.
