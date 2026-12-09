@@ -147,10 +147,18 @@ class TermuxActivityTransportTests(unittest.TestCase):
                 )
         run.assert_not_called()
 
-    def test_nonzero_activity_launch_is_rejected(self):
-        completed = subprocess.CompletedProcess([], 1, stdout=b"denied")
+    def test_nonzero_activity_launch_reports_exit_code_and_diagnostic(self):
+        completed = subprocess.CompletedProcess([], 7, stdout=b"denied")
         with patch("coordination.worker.android_bridge_transport.subprocess.run", return_value=completed):
-            with self.assertRaises(AndroidBridgeTransportError):
+            with self.assertRaisesRegex(AndroidBridgeTransportError, r"exit code 7.*denied"):
+                TermuxActivityTransport(home=self.home).exchange(
+                    json.dumps(make_request()).encode(), timeout_seconds=3.0
+                )
+
+    def test_nonzero_activity_launch_reports_exit_code_without_output(self):
+        completed = subprocess.CompletedProcess([], 7, stdout=b"")
+        with patch("coordination.worker.android_bridge_transport.subprocess.run", return_value=completed):
+            with self.assertRaisesRegex(AndroidBridgeTransportError, r"exit code 7"):
                 TermuxActivityTransport(home=self.home).exchange(
                     json.dumps(make_request()).encode(), timeout_seconds=3.0
                 )
