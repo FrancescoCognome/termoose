@@ -66,7 +66,7 @@ class TermuxActivityTransportTests(unittest.TestCase):
         self.assertIn(_ACTIVITY_ACTION, command)
         self.assertFalse(kwargs["shell"])
         self.assertEqual(subprocess.DEVNULL, kwargs["stdin"])
-        self.assertEqual("/system/bin", kwargs["env"]["PATH"])
+        self.assertEqual("/data/data/com.termux/files/usr/bin:/system/bin", kwargs["env"]["PATH"])
 
         def extra(name):
             index = command.index(name)
