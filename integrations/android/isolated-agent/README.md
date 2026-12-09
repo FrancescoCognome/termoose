@@ -78,7 +78,7 @@ This remains a **probe-only** milestone. The isolated service returns metadata o
 
 The launcher Activity also accepts one explicit, exported, fixed-purpose request action for the Termux TAB client. The only operations are `status` and `isolated_probe`; the intent contains exactly a 32-character request ID, a 64-character nonce, the operation name and an expiry no more than 30 seconds in the future. Duplicate request-ID/nonce pairs are rejected during the process lifetime, and external probes are rate-limited to one per second. The Activity never accepts a shell command, task ID, prompt, file path or arbitrary payload.
 
-The Activity performs the same fixed Termux RunCommand probe and waits for both the isolated-service reply and Termux's command-completion callback before publishing the response (8-second Activity timeout). It then asks Termux RunCommand to write one JSON response under `$HOME/.cache/termoose/android-bridge/responses/<request-id>.json`. The response writer validates the private directory chain, writes a mode-0600 temporary file and atomically publishes it without overwriting an existing response; symlinks are refused. The Termux-side adapter reads and removes only a bounded, user-owned regular file. The debug APK package component is `io.termoose.isolatedbridge.debug/.TermuxRunCommandActivity`.
+The Activity performs the same fixed Termux RunCommand probe and waits for both the isolated-service reply and Termux's command-completion callback before publishing the response (8-second Activity timeout). It then asks Termux RunCommand to write one JSON response under `$HOME/.cache/termoose/android-bridge/responses/<request-id>.json`. The response writer validates the private directory chain, writes a mode-0600 temporary file and atomically publishes it without overwriting an existing response; symlinks are refused. The Termux-side adapter reads and removes only a bounded, user-owned regular file. The debug APK package component is `io.termoose.isolatedbridge.debug/io.termoose.isolatedbridge.TermuxRunCommandActivity`.
 
 The Termux client must run while Termux is foreground, because Android may block background Activity launches. This endpoint remains metadata-only: it does not dispatch TAB tasks, access the workspace, invoke Goose or change either Goose gate. A device-level test of this new Activity/file-return path is still required; the earlier successful build #105 test covered only the original foreground button probe.
 
@@ -90,3 +90,16 @@ The repeated 25-second TAB response timeout showed that increasing the Python de
 The companion now attaches a one-shot `RUN_COMMAND_PENDING_INTENT` to that response-writer command. The existing private result receiver forwards a fixed phase label and request ID to the foreground Activity. The Activity validates the request ID, reports the writer's Termux exit/error diagnostics, and bounds callback waiting to 10 seconds. This distinguishes (on the Activity UI) a successful writer completion from a Termux-reported writer failure or a missing callback. It does not by itself prove that the Python client can see the published file.
 
 Static contract tests now require the response-writer callback, phase/request correlation, and callback routing. These source changes are awaiting CI and have not been built into or deployed as a new APK. No device probe, task payload, Goose invocation, deployment, or runtime mutation was performed. Both Goose gates remain false.
+
+
+## Android build #146 — response-writer callback instrumentation — 10 December 2026
+
+The companion source including the response-writer completion callback was built successfully by GitHub Actions:
+
+- Workflow run #146, ID `48429527240`, conclusion `success`, head `74ac8f40b7192565bed74018b616f1afbd5dafac`.
+- Build job `148752070735`: Gradle debug APK build and artifact upload both succeeded.
+- Artifact ID `16346128129`, name `termoose-isolated-bridge-debug-apk`, ZIP size 823,872 bytes; ZIP SHA-256 `48914ddf570fcffe2d32830df252900718eb10ffc453872b58466d301cd0ddfb`.
+- Extracted `app-debug.apk`: 2,568,914 bytes; SHA-256 `765ce0bd9af618881b15e1e65997942dc91a7d640d26f1f874f49b86532a3333`.
+- Artifact expiration: `2026-12-12T23:22:24Z`.
+
+The build proves that the instrumented source compiles and the artifact was uploaded. It does not prove that the APK is installed or that the new TAB Activity/file-return round-trip works on a device. A separate read-only device probe remains required after user installation. No Goose invocation, task execution, deployment or runtime mutation is part of this build.
