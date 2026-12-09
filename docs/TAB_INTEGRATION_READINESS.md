@@ -1835,3 +1835,27 @@ Risposta UTF-8 JSON (massimo 4.096 byte), con gli stessi `protocol_version`, `re
 - Per `isolated_probe`, `result` contiene esattamente `host_uid`, `isolated_uid`, `isolated_pid` e `service_protocol_version=1`; UID host e isolato devono essere distinti e UID/PID positivi dove richiesto.
 
 Il client rifiuta chiavi duplicate, campi aggiuntivi, risposte non correlate alla richiesta corrente, versioni incompatibili e risposte arrivate dopo la scadenza. Il trasporto concreto dovrà rispettare il timeout ricevuto e non potrà accodare richieste oltre i limiti. L'esempio usa un timestamp illustrativo, non una scadenza operativa.
+
+
+### Aggiornamento protocollo: trasporto Termux e peer Android (9 dicembre 2026)
+
+La tranche è avanzata oltre il solo scaffold mock:
+
+- `coordination/worker/android_bridge_transport.py` implementa un trasporto Termux che avvia esclusivamente l'Activity esplicita del debug APK tramite `/system/bin/am start`, con azione e quattro extra fissi. Non usa shell e non accetta command/path payload.
+- Il trasporto attende una risposta JSON in `$HOME/.cache/termoose/android-bridge/responses/<request-id>.json`; valida directory e file privati, symlink, UID proprietario, dimensione e timeout, serializza richieste e rimuove il file dopo la lettura.
+- Il client ricava l'UID host localmente con `os.getuid()`. La risposta `isolated_probe` contiene soltanto `isolated_uid`, `isolated_pid` e `service_protocol_version`; il confronto con l'UID Termux avviene localmente.
+- La PR #142 implementa sul peer Android l'azione Activity, la validazione di request ID/nonce/operazione/scadenza, replay rejection in memoria e scrittura esclusiva della risposta attraverso un secondo comando fisso RunCommand. Il componente predefinito del transport punta al package debug `io.termoose.isolatedbridge.debug`.
+- `tests/coordination/test_android_bridge_transport.py` copre il trasporto con launcher mock; i test Android contract verificano l'endpoint e il response writer a livello sorgente.
+
+**Stato di verifica:** CI è la verifica corrente del codice; il nuovo percorso Termux `am start` → Activity → RunCommand → risposta file non è ancora stato provato sul dispositivo. Il test #105 precedente verificava soltanto il pulsante foreground originale. La nuova prova richiederà che Termux sia in foreground e un'autorizzazione one-shot dell'utente.
+
+### Wire contract v1 aggiornato
+
+La richiesta mantiene i campi esatti `protocol_version`, `request_id`, `nonce`, `operation`, `expires_at`. La risposta mantiene `protocol_version`, `request_id`, `nonce`, `status`, `result`.
+
+- `status`: `result={"bridge_state":"ready"}`.
+- `isolated_probe`: `result={"isolated_uid":<int>,"isolated_pid":<int>,"service_protocol_version":1}`.
+
+L'UID host non viene trasmesso: il client usa il proprio UID Termux locale e rifiuta un UID isolato uguale. Il peer Android consuma request ID/nonce una sola volta entro 30 secondi. Il trasporto usa timeout predefinito 8 secondi, massimo 10; il TTL della richiesta resta massimo 30 secondi.
+
+Questa integrazione resta esclusivamente diagnostica: nessun task, Goose, workspace, polling o pubblicazione. Entrambi i gate Goose restano False.
