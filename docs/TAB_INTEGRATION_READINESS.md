@@ -1856,7 +1856,7 @@ La richiesta mantiene i campi esatti `protocol_version`, `request_id`, `nonce`, 
 - `status`: `result={"bridge_state":"ready"}`.
 - `isolated_probe`: `result={"isolated_uid":<int>,"isolated_pid":<int>,"service_protocol_version":1}`.
 
-L'UID host non viene trasmesso: il client usa il proprio UID Termux locale e rifiuta un UID isolato uguale. Il peer Android consuma request ID/nonce una sola volta entro 30 secondi. Il trasporto usa timeout predefinito 8 secondi, massimo 10; il TTL della richiesta resta massimo 30 secondi.
+L'UID host non viene trasmesso: il client usa il proprio UID Termux locale e rifiuta un UID isolato uguale. Il peer Android consuma request ID/nonce una sola volta entro 30 secondi. Il trasporto usa timeout predefinito 10 secondi, massimo 10; il TTL della richiesta resta massimo 30 secondi.
 
 Questa integrazione resta esclusivamente diagnostica: nessun task, Goose, workspace, polling o pubblicazione. Entrambi i gate Goose restano False.
 
