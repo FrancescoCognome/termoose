@@ -68,6 +68,13 @@ public final class TermuxRunCommandActivity extends Activity {
     private String pendingOperation;
     private boolean bridgeResponseWritten;
     private String pendingResponseWriterRequestId;
+    private final Runnable responseWriterTimeoutRunnable = () -> {
+        if (pendingResponseWriterRequestId != null) {
+            statusView.setText("Timeout in attesa del callback del response writer. Request ID: "
+                    + pendingResponseWriterRequestId);
+            pendingResponseWriterRequestId = null;
+        }
+    };
 
     private final BroadcastReceiver resultReceiver = new BroadcastReceiver() {
         @Override
@@ -449,7 +456,11 @@ public final class TermuxRunCommandActivity extends Activity {
         pendingResponseWriterRequestId = responseRequestId;
         try {
             startService(writeResponse);
+            handler.removeCallbacks(responseWriterTimeoutRunnable);
+            handler.postDelayed(responseWriterTimeoutRunnable, 10_000L);
         } catch (RuntimeException exception) {
+            handler.removeCallbacks(responseWriterTimeoutRunnable);
+            pendingResponseWriterRequestId = null;
             statusView.setText("Impossibile restituire la risposta al worker TAB: "
                     + exception.getClass().getSimpleName());
         }
@@ -462,6 +473,7 @@ public final class TermuxRunCommandActivity extends Activity {
             return;
         }
         pendingResponseWriterRequestId = null;
+        handler.removeCallbacks(responseWriterTimeoutRunnable);
         if (intent.getBooleanExtra("result_bundle_missing", false)) {
             statusView.setText("Termux non ha restituito il bundle di completamento del response writer.");
             return;
@@ -543,6 +555,7 @@ public final class TermuxRunCommandActivity extends Activity {
     @Override
     protected void onDestroy() {
         handler.removeCallbacks(timeoutRunnable);
+        handler.removeCallbacks(responseWriterTimeoutRunnable);
         if (pendingToken != null) {
             BridgeRequestRegistry.revoke(pendingToken);
             pendingToken = null;
