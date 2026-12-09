@@ -1760,3 +1760,38 @@ Per l'early alpha la destinazione è il Termux principale, con rischio same-UID 
 ### CI finale della PR #124 — 7 dicembre 2026
 
 La head `6c8bab2b2d50ed5a4b2ed70187e28b40e1ffb0a1` ha completato la workflow push [#1250](https://github.com/FrancescoCognome/termoose/actions/runs/47812314260) con esito success: repository validator 233 file tracciati (74 Python, 8 shell), router regression 110/110 e TAB worker 225/225. La workflow pull_request non ha prodotto una run separata su questa base; la validazione completa sulla head è stata eseguita dall'evento push. La PR resta draft e non merged.
+
+
+---
+
+## Addendum — Android isolated bridge device verification (9 dicembre 2026)
+
+La PR draft [#142](https://github.com/FrancescoCognome/termoose/pull/142) ha superato la prima verifica end-to-end del proprio probe su dispositivo. L'utente ha installato il build Android #105 ed eseguito il pulsante di verifica; l'APK ha restituito:
+
+```text
+Bridge operativo
+UID: 99120
+PID: 31153
+```
+
+La prova conferma, per il dispositivo testato (Android 16, Termux 0.118.3), il percorso Termux RunCommand → stdin → broadcast same-user → receiver con capability one-shot → bind con application Context → Messenger ping/reply → restituzione di UID/PID del processo dichiarato `android:isolatedProcess=true`. La causa `ReceiverCallNotAllowedException` è quindi risolta nel build testato.
+
+### Interpretazione corretta del risultato
+
+Questa è una verifica del confine di processo Android e del trasporto di un probe metadata-only. **Non** dimostra che il worker TAB sia collegato all'APK, che Goose venga eseguito nel processo isolato, né che il processo Goose nel Termux principale sia confinato da quel processo. L'isolated service attuale restituisce esclusivamente UID, PID e protocol version; non riceve task, non accede al workspace, non ha shell/subprocess e non fornisce rete.
+
+La PR #124 contiene il worker Git-only e l'adapter Goose separato, ma non contiene ancora un client/protocollo che colleghi il worker al companion APK. Il test su dispositivo non modifica lo stato dei gate: `GOOSE_INVOCATION_GATE_PASSED = False` e `GOOSE_EXECUTION_GATE_PASSED = False`. Nessun task è stato dispatchato o eseguito.
+
+### Prossimo lavoro repository-side
+
+Prima di qualunque invocazione Goose, la tranche di integrazione TAB/Android dovrà definire e testare un protocollo ristretto che:
+
+1. esponga soltanto operazioni nominate e allowlisted (inizialmente status/diagnostica read-only), mai comandi shell o payload arbitrari;
+2. autentichi ogni richiesta e leghi risposta, nonce e versione del protocollo alla singola richiesta;
+3. applichi limiti espliciti a dimensione, timeout, output e numero di richieste;
+4. mantenga il worker Git-only eseguibile senza Android e senza APK, con adapter opzionale e test mock;
+5. non avvii polling, task code, Goose o pubblicazione in background;
+6. registri gli esiti in report bounded senza token, segreti o output grezzo;
+7. mantenga distinti probe Android, invocazione Goose e task execution gate.
+
+La verifica device #105 costituisce una precondizione tecnica superata per progettare questa integrazione, non un'autorizzazione ad abilitarla sul dispositivo. Qualunque installazione/aggiornamento runtime, nuovo probe device, invocazione Goose o task reale resta soggetto al rispettivo consenso esplicito.
