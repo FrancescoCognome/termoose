@@ -1760,3 +1760,65 @@ Per l'early alpha la destinazione è il Termux principale, con rischio same-UID 
 ### CI finale della PR #124 — 7 dicembre 2026
 
 La head `6c8bab2b2d50ed5a4b2ed70187e28b40e1ffb0a1` ha completato la workflow push [#1250](https://github.com/FrancescoCognome/termoose/actions/runs/47812314260) con esito success: repository validator 233 file tracciati (74 Python, 8 shell), router regression 110/110 e TAB worker 225/225. La workflow pull_request non ha prodotto una run separata su questa base; la validazione completa sulla head è stata eseguita dall'evento push. La PR resta draft e non merged.
+
+---
+
+## Refresh live verificato — 9 dicembre 2026
+
+Questa sezione supersede gli snapshot precedenti relativi alle head, alle dipendenze, alle review e alla CI delle PR #43–#46 e delle integrazioni TAB #123–#124. Le sezioni storiche restano conservate come cronologia. I dati seguenti provengono da metadati GitHub, review e workflow runs verificati il 9 dicembre 2026.
+
+### Baseline e catena primaria
+
+- `main` è ancora a `e4c8ce4d47c96c21d97e1c28a2661d9b9d58588b`; non è stato modificato.
+- Le PR #43–#46 sono tutte aperte, draft, non merged e riportate da GitHub come mergeable.
+- Le dipendenze sono SHA-esatte e lineari: #44 parte dalla head #43; #45 dalla head #44; #46 dalla head #45.
+- Compare `main...feature/termose-agent-bridge-v1`: 27 ahead / 0 behind.
+
+| PR | Base SHA | Head SHA | Review live | Stato |
+|---|---|---|---|---|
+| [#43](https://github.com/FrancescoCognome/termoose/pull/43) | `e4c8ce4d47c96c21d97e1c28a2661d9b9d58588b` | `24c509c0e191836d68222278430c38309555f8ae` | nessuna submission, nessun thread inline | open / draft / mergeable |
+| [#44](https://github.com/FrancescoCognome/termoose/pull/44) | `24c509c0e191836d68222278430c38309555f8ae` | `2fd60ce651fb18a9993b04d8aee043c334853cb8` | nessuna submission, nessun thread inline | open / draft / mergeable |
+| [#45](https://github.com/FrancescoCognome/termoose/pull/45) | `2fd60ce651fb18a9993b04d8aee043c334853cb8` | `3aa559f773855de6b66ba4d8eb99989e1da1bfe2` | `COMMENTED`; finding sul publisher low-level non legato a LocalPolicy/report/base/diff | open / draft / mergeable |
+| [#46](https://github.com/FrancescoCognome/termoose/pull/46) | `3aa559f773855de6b66ba4d8aee043c334853cb8` | `26ef3dea3410fdb2c3397f523b0ae70e65202659` | `COMMENTED`; finding su scope caller-supplied e storia multi-commit | open / draft / mergeable |
+
+I thread inline risultano assenti su tutte e quattro le PR. Le review `COMMENTED` di #45 e #46 non sono approvazioni e non chiudono i finding. Non è stato eseguito alcun merge o aggiornamento delle basi.
+
+### Mitigazioni e integrazione Git-only
+
+La PR [#123](https://github.com/FrancescoCognome/termoose/pull/123) porta nella linea #43–#46 due mitigazioni circoscritte:
+
+- `git_cli publish` fallisce chiuso prima di aprire il checkout o contattare GitHub;
+- `push_task_branch` richiede un singolo commit snapshot con unico parent esattamente uguale alla base approvata, rifiutando storie multi-commit prima del push.
+
+Stato live #123: base #46 head `26ef3dea3410fdb2c3397f523b0ae70e65202659`; head `eb75c9d234194b26fd9c09af8911bc8e8c5b705e`; open, draft, non merged, mergeable; nessuna review submission. GitHub Actions push run [#1248](https://github.com/FrancescoCognome/termoose/actions/runs/47802718288) sullo SHA esatto: success. La ricerca di workflow run `pull_request` per questo SHA non ha restituito run.
+
+La PR [#124](https://github.com/FrancescoCognome/termoose/pull/124) è stacked su #123 e integra selettivamente il percorso Git-only senza importare la storia divergente delle linee successive:
+
+- intake Git bounded e LocalPolicy locale indipendente;
+- lifecycle prepare/claim, workspace privata, manifest e controlli statici trusted;
+- report bounded/append-only e orchestrazione one-shot fino al publication preflight;
+- publisher separato con ricontrolli, singolo snapshot commit e draft PR verificata;
+- poll-once e polling foreground bounded;
+- recovery esclusivamente read-only;
+- adapter Goose presente ma hard-disabled.
+
+Stato live #124: base #123 head `eb75c9d234194b26fd9c09af8911bc8e8c5b705e`; head `1596b929bff19d8b0b77d5df0826775801cafa6c`; open, draft, non merged, mergeable; nessuna review submission. CI sulla head esatta: push run [#1253](https://github.com/FrancescoCognome/termoose/actions/runs/47812721194) e pull_request run [#1254](https://github.com/FrancescoCognome/termoose/actions/runs/47812731282), entrambi success.
+
+### Limiti operativi ancora vincolanti
+
+- `poll-once` è read-only salvo selezione esplicita di un singolo task con `--prepare-task-id`.
+- `poll-bounded` è foreground, opt-in, limitato a massimo 10 cicli e 600 secondi, con intervallo, budget, timeout Git e stop file esterno espliciti; non prepara né reclama task e non crea servizi persistenti.
+- `inspect-recovery` è read-only: non riprende, pulisce, ritenta o prende possesso di claim orfani.
+- Il publisher è separato da `run` e richiede `allow_publication: true` nella LocalPolicy locale esterna al checkout; il default è false. I test end-to-end usano remote bare temporaneo e provider PR fake, non dimostrano una pubblicazione live.
+- `GOOSE_INVOCATION_GATE_PASSED = False` e `GOOSE_EXECUTION_GATE_PASSED = False` restano distinti e chiusi. Il gate di sicurezza Goose è aperto; l'accettazione del rischio same-UID del 3 dicembre vale soltanto per un eventuale test sintetico controllato e non autorizza nuove invocazioni.
+- L'isolated bridge Android della PR [#142](https://github.com/FrancescoCognome/termoose/pull/142) è una linea sperimentale separata, non un prerequisito della pipeline Git-only. Head verificata `e8af1886a64cf34fa6f0a3e1770859fa5375e5ed`, base #140 head `16d2df5b5ed8791de8c38bcc85972a1744e94898`, open/draft/non-merged. Sulla head esatta risultano repository validation pull_request run [#1604](https://github.com/FrancescoCognome/termoose/actions/runs/48196386735) success e Android isolated bridge probe run [#105](https://github.com/FrancescoCognome/termoose/actions/runs/48196386839) success; repository validation push run #1603 è cancelled. La CI costruisce/verifica il probe, non dimostra installazione o funzionamento sul dispositivo. La PR documenta il trade-off della permission Termux `RUN_COMMAND`; nessuna installazione o invocazione è autorizzata da questo aggiornamento.
+
+### Stato delle verifiche, autorizzazioni e deployment
+
+- **Codice:** le modifiche sopra sono presenti nelle head delle rispettive PR draft.
+- **CI:** soltanto gli esiti e gli SHA esplicitamente riportati sopra sono verificati; non sono test locali.
+- **Review:** #43/#44 senza submission; #45/#46 con finding `COMMENTED`; #123/#124 senza submission. CI verde e mergeability non equivalgono a review o approvazione.
+- **Autorizzazione:** nessuna autorizzazione runtime Goose/task è derivata da queste PR o dalla CI.
+- **Deployment:** nessun merge, push a `main`, installazione APK, modifica Termux/Android o avvio di processi/servizi è stato eseguito.
+
+Prossimo passaggio repository: completare la review tecnica dei finding #45/#46 verificando le mitigazioni #123 e l'integrazione #124 sulla loro head esatta; mantenere tutte le PR draft finché review, CI e autorizzazioni restano distinte.
