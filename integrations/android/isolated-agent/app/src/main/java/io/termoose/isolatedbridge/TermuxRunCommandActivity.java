@@ -45,7 +45,7 @@ public final class TermuxRunCommandActivity extends Activity {
     private static final String TERMUX_PACKAGE = "com.termux";
     private static final String RUN_COMMAND_PERMISSION = "com.termux.permission.RUN_COMMAND";
     private static final int REQUEST_RUN_COMMAND_PERMISSION = 41;
-    private static final long RESULT_TIMEOUT_MILLIS = 15_000L;
+    private static final long RESULT_TIMEOUT_MILLIS = 8_000L;
     private static final int BRIDGE_PROTOCOL_VERSION = 1;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -54,6 +54,9 @@ public final class TermuxRunCommandActivity extends Activity {
     private boolean receiverRegistered;
     private boolean termuxResultReceived;
     private boolean bridgeResultReceived;
+    private boolean bridgeProbeSucceeded;
+    private int bridgeProbeUid = -1;
+    private int bridgeProbePid = -1;
     private int termuxExitCode = Integer.MIN_VALUE;
     private int termuxErrorCode = Integer.MIN_VALUE;
     private String termuxErrorMessage = "";
@@ -80,18 +83,23 @@ public final class TermuxRunCommandActivity extends Activity {
             }
 
             bridgeResultReceived = true;
-            handler.removeCallbacks(timeoutRunnable);
             pendingToken = null;
             String status = intent.getStringExtra("status");
             if ("isolated_ping_ok".equals(status)) {
-                int uid = intent.getIntExtra("isolated_uid", -1);
-                int pid = intent.getIntExtra("isolated_pid", -1);
+                bridgeProbeSucceeded = true;
+                bridgeProbeUid = intent.getIntExtra("isolated_uid", -1);
+                bridgeProbePid = intent.getIntExtra("isolated_pid", -1);
                 statusView.setText("Bridge operativo. Processo Android isolato verificato.\nUID: "
-                        + uid + "\nPID: " + pid);
-                publishBridgeResponse(true, uid, pid);
+                        + bridgeProbeUid + "\nPID: " + bridgeProbePid);
             } else {
+                bridgeProbeSucceeded = false;
                 statusView.setText("Probe non riuscito: " + (status == null ? "unknown_error" : status));
-                publishBridgeResponse(false, -1, -1);
+            }
+            if (pendingRequestId == null) {
+                handler.removeCallbacks(timeoutRunnable);
+            } else if (termuxResultReceived) {
+                handler.removeCallbacks(timeoutRunnable);
+                publishBridgeResponse(bridgeProbeSucceeded, bridgeProbeUid, bridgeProbePid);
             }
         }
     };
@@ -99,7 +107,7 @@ public final class TermuxRunCommandActivity extends Activity {
     private final Runnable timeoutRunnable = () -> {
         BridgeRequestRegistry.revoke(pendingToken);
         pendingToken = null;
-        if (bridgeResultReceived) {
+        if (bridgeResultReceived && termuxResultReceived) {
             return;
         }
         if (termuxResultReceived) {
@@ -283,6 +291,9 @@ public final class TermuxRunCommandActivity extends Activity {
         pendingToken = BridgeRequestRegistry.issue();
         termuxResultReceived = false;
         bridgeResultReceived = false;
+        bridgeProbeSucceeded = false;
+        bridgeProbeUid = -1;
+        bridgeProbePid = -1;
         termuxExitCode = Integer.MIN_VALUE;
         termuxErrorCode = Integer.MIN_VALUE;
         termuxErrorMessage = "";
@@ -349,16 +360,18 @@ public final class TermuxRunCommandActivity extends Activity {
             termuxStderr = intent.getStringExtra("stderr");
         }
 
-        if (bridgeResultReceived) {
-            return;
-        }
         if (termuxErrorCode != Integer.MIN_VALUE && termuxErrorCode != Activity.RESULT_OK) {
+            handler.removeCallbacks(timeoutRunnable);
             statusView.setText("Termux ha segnalato un errore interno.\n" + termuxDiagnostics());
             publishBridgeResponse(false, -1, -1);
         } else if (termuxExitCode != 0) {
+            handler.removeCallbacks(timeoutRunnable);
             statusView.setText("Il comando Termux non è terminato correttamente.\n"
                     + termuxDiagnostics());
             publishBridgeResponse(false, -1, -1);
+        } else if (bridgeResultReceived) {
+            handler.removeCallbacks(timeoutRunnable);
+            publishBridgeResponse(bridgeProbeSucceeded, bridgeProbeUid, bridgeProbePid);
         } else {
             statusView.setText("Comando Termux completato (exit 0); attendo la risposta "
                     + "del bridge Android…");
