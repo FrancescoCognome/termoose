@@ -51,6 +51,7 @@ class TermuxActivityTransportTests(unittest.TestCase):
         self.temporary.cleanup()
 
     def _fake_success(self, command, **kwargs):
+        self.assertEqual("/data/data/com.termux/files/usr/bin/am", _AM_PATH)
         self.assertEqual(_AM_PATH, command[0])
         self.assertEqual("start", command[1])
         self.assertIn("--user", command)
