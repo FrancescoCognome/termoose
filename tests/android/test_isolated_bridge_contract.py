@@ -87,6 +87,8 @@ class IsolatedBridgeContractTests(unittest.TestCase):
         self.assertIn("EXTERNAL_REQUESTS.putIfAbsent", source)
         self.assertIn("EXTERNAL_REQUESTS.entrySet().removeIf", source)
         self.assertIn("expiresAtEpochSeconds > nowEpochSeconds + 30L", source)
+        self.assertIn("MIN_EXTERNAL_INTERVAL_MILLIS = 1_000L", source)
+        self.assertIn("LAST_EXTERNAL_ACCEPTED.compareAndSet", source)
 
     def test_launcher_uses_permission_protected_termux_run_command(self):
         source = ACTIVITY.read_text(encoding="utf-8")
