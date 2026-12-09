@@ -79,6 +79,8 @@ class IsolatedBridgeContractTests(unittest.TestCase):
         self.assertIn("else if (termuxResultReceived)", source)
         self.assertIn("else if (bridgeResultReceived)", source)
         self.assertIn("responseWriterScript", source)
+        self.assertIn("writer-started", source)
+        self.assertIn("writer_started", source)
         self.assertIn('"response_writer".equals(intent.getStringExtra("phase"))', source)
         self.assertIn("pendingResponseWriterRequestId", source)
         self.assertIn('writeResponse.putExtra("com.termux.RUN_COMMAND_PENDING_INTENT"', source)
