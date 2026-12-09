@@ -193,10 +193,28 @@ public final class TermuxRunCommandActivity extends Activity {
             return;
         }
 
-        String requestId = extras.getString(EXTRA_REQUEST_ID);
-        String nonce = extras.getString(EXTRA_NONCE);
-        String operation = extras.getString(EXTRA_OPERATION);
-        int expiresAt = extras.getInt(EXTRA_EXPIRES_AT, -1);
+        Object requestIdValue;
+        Object nonceValue;
+        Object operationValue;
+        Object expiresAtValue;
+        try {
+            requestIdValue = extras.get(EXTRA_REQUEST_ID);
+            nonceValue = extras.get(EXTRA_NONCE);
+            operationValue = extras.get(EXTRA_OPERATION);
+            expiresAtValue = extras.get(EXTRA_EXPIRES_AT);
+        } catch (RuntimeException exception) {
+            return;
+        }
+        if (!(requestIdValue instanceof String)
+                || !(nonceValue instanceof String)
+                || !(operationValue instanceof String)
+                || !(expiresAtValue instanceof Integer)) {
+            return;
+        }
+        String requestId = (String) requestIdValue;
+        String nonce = (String) nonceValue;
+        String operation = (String) operationValue;
+        int expiresAt = (Integer) expiresAtValue;
         if (!isLowerHex(requestId, 32) || !isLowerHex(nonce, 64)
                 || !("status".equals(operation) || "isolated_probe".equals(operation))
                 || expiresAt <= 0
