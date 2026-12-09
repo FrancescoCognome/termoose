@@ -1951,3 +1951,10 @@ TAB BRIDGE ERROR: Android bridge response timed out
 The 25-second budget did not resolve the missing correlated JSON response. This output proves that the Python client did not receive the response file before its deadline; unlike the previous probe, it contains no Activity success status or UID/PID, so it does not independently confirm whether the isolated ping ran. The earlier timing-budget hypothesis is insufficient by itself. The unresolved stages include Activity launch/intent delivery, Termux RunCommand completion callback, response-writer invocation/publication, and response-file visibility/polling. No stage is identified as root cause yet.
 
 Do not repeat this device probe path. Next: instrument/contract-test the Activity-to-RunCommand-to-response-file hand-off with deterministic mocks and stage-specific diagnostics before requesting another one-shot device authorization. This authorization is consumed. No task payload/dispatch/execution, Goose invocation, deployment, or runtime mutation occurred. Both Goose gates remain false.
+
+
+### Companion response-writer instrumentation — 10 December 2026
+
+Following the repeated client timeout at the 25-second deadline, PR #142's companion implementation was updated on its existing draft branch to attach a one-shot Termux completion PendingIntent to the second `RUN_COMMAND` that publishes the correlated JSON response. The Activity now correlates that callback by request ID, reports Termux exit/error diagnostics, and bounds callback waiting to 10 seconds. Static Android contract tests cover callback wiring and phase/request correlation.
+
+This is diagnostic instrumentation, not yet a demonstrated fix for the TAB round-trip. CI/build validation is pending; no updated APK has been installed and no further device probe has been run. A writer callback reporting exit 0 would still need to be correlated with actual response-file visibility by the Python client. No task/Goose/deployment/runtime mutation occurred; both Goose gates remain false.
