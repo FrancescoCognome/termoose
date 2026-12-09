@@ -123,7 +123,7 @@ class TermuxActivityTransport:
         allowed = (
             "ANDROID_ROOT", "ANDROID_DATA", "ANDROID_STORAGE", "ANDROID_ART_ROOT",
             "ANDROID_I18N_ROOT", "ANDROID_TZDATA_ROOT", "ANDROID_RUNTIME_ROOT",
-            "LD_LIBRARY_PATH", "TMPDIR", "LANG", "LC_ALL", "TERM",
+            "TMPDIR", "LANG", "LC_ALL", "TERM",
         )
         environment = {key: os.environ[key] for key in allowed if key in os.environ}
         environment.update({
