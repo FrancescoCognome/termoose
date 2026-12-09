@@ -16,9 +16,22 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("list", help="fetch and validate pending inbox tasks")
     claim = sub.add_parser("claim", help="atomically claim one task through a unique remote ref")
     claim.add_argument("task_id")
-    sub.add_parser("publish", help="disabled: publication must use the integrated V1-N preflight path")
+    sub.add_parser(
+        "publish",
+        help="disabled: publication must use the integrated V1-N preflight path",
+    )
     args = parser.parse_args(argv)
-    # Fail closed before opening the checkout or contacting GitHub.
+
+    # Legacy V1-C mutations bypass the local-policy lifecycle. Keep their
+    # command names only to fail closed for existing scripts; do this before
+    # opening the checkout or contacting GitHub.
+    if args.command == "claim":
+        print(
+            "TAB ERROR: direct claim is disabled; use the policy-bound "
+            "orchestrator prepare command",
+            file=sys.stderr,
+        )
+        return 2
     if args.command == "publish":
         print(
             "TAB ERROR: direct publish is disabled; run the V1-N publication "
@@ -26,6 +39,7 @@ def main(argv: list[str] | None = None) -> int:
             file=sys.stderr,
         )
         return 2
+
     try:
         transport = GitTransport(args.repo, args.remote)
         if args.command == "list":

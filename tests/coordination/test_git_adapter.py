@@ -1,11 +1,14 @@
 from __future__ import annotations
 import json
 import subprocess
+import sys
 import tempfile
+import time
 import unittest
 from unittest.mock import patch
 from pathlib import Path
-from coordination.worker.git_adapter import GitAdapterError, GitTransport, _controlled_env
+from coordination.worker.git_adapter import (ClaimNotCreatedError, ClaimResultUncertainError,
+                                             GitAdapterError, GitTransport, _controlled_env)
 
 
 def run(*args, cwd):
@@ -96,14 +99,16 @@ class GitAdapterTests(unittest.TestCase):
         run("git", "config", "user.email", "tab-tests@localhost", cwd=self.worker)
         target = self.worker / "docs" / "example.md"
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text("-----BEGIN PRIVATE KEY-----\\nintermediate secret\\n", encoding="utf-8")
+        target.write_text("-----BEGIN PRIVATE KEY-----\nintermediate secret\n", encoding="utf-8")
         run("git", "add", "docs/example.md", cwd=self.worker)
         run("git", "commit", "-m", "temporary secret", cwd=self.worker)
-        target.write_text("safe final content\\n", encoding="utf-8")
+        target.write_text("safe final content\n", encoding="utf-8")
         run("git", "add", "docs/example.md", cwd=self.worker)
         run("git", "commit", "-m", "remove temporary secret", cwd=self.worker)
+
         with self.assertRaisesRegex(GitAdapterError, "single snapshot commit"):
             GitTransport(self.worker).push_task_branch(branch, base, ["docs/**"], [])
+
         refs = run("git", "ls-remote", "--heads", str(self.remote), branch, cwd=self.worker)
         self.assertEqual(refs, "")
 
@@ -134,20 +139,170 @@ class GitAdapterTests(unittest.TestCase):
         with self.assertRaises(GitAdapterError):
             GitTransport(self.worker).push_task_branch(branch, base, ["docs/**"], [])
 
+    def test_fetch_commit_resolves_locally_selected_base_ref(self):
+        commit = GitTransport(self.worker).fetch_commit("main")
+        self.assertEqual(commit, run("git", "rev-parse", "main", cwd=self.worker))
+
+    def test_fetch_commit_rejects_invalid_ref(self):
+        with self.assertRaises(GitAdapterError):
+            GitTransport(self.worker).fetch_commit("../outside")
+
+    def test_bounded_git_listing_stops_on_output_overflow(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            fake_bin = root / "bin"
+            fake_bin.mkdir()
+            fake_git = fake_bin / "git"
+            fake_git.write_text(
+                f"#!{sys.executable}\n"
+                "import sys\n"
+                "sys.stdout.buffer.write(b'x' * (2 * 1024 * 1024))\n",
+                encoding="utf-8",
+            )
+            fake_git.chmod(0o700)
+            transport = object.__new__(GitTransport)
+            transport.repo = root
+            transport.timeout = 10
+            transport.control = None
+            with patch(
+                "coordination.worker.git_adapter._controlled_env",
+                return_value={"PATH": str(fake_bin)},
+            ):
+                with self.assertRaisesRegex(GitAdapterError, "listing exceeds"):
+                    transport._git_bytes_bounded("unused", max_output_bytes=1024)
+
+    def test_bounded_git_listing_kills_descendant_when_parent_exits(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            fake_bin = root / "bin"
+            fake_bin.mkdir()
+            marker = root / "git-descendant-survived"
+            child_code = (
+                "import pathlib,sys,time; time.sleep(0.5); "
+                "pathlib.Path(sys.argv[1]).write_text('survived')"
+            )
+            fake_git = fake_bin / "git"
+            fake_git.write_text(
+                f"#!{sys.executable}\n"
+                "import subprocess,sys\n"
+                f"subprocess.Popen([sys.executable, '-c', {child_code!r}, {str(marker)!r}])\n"
+                "sys.stdout.buffer.write(b'x' * 2048)\n"
+                "sys.stdout.flush()\n",
+                encoding="utf-8",
+            )
+            fake_git.chmod(0o700)
+            transport = object.__new__(GitTransport)
+            transport.repo = root
+            transport.timeout = 5
+            transport.control = None
+            with patch(
+                "coordination.worker.git_adapter._controlled_env",
+                return_value={"PATH": str(fake_bin)},
+            ):
+                with self.assertRaisesRegex(GitAdapterError, "listing exceeds"):
+                    transport._git_bytes_bounded("ls-tree", max_output_bytes=1024)
+            time.sleep(0.8)
+            self.assertFalse(marker.exists(), "Git descendant survived bounded listing termination")
+
     def test_fetch_and_validate_inbox(self):
         items = GitTransport(self.worker).fetch_tasks("main")
         self.assertEqual([x.task["task_id"] for x in items],["TAB-20261128-007"])
         self.assertEqual(len(items[0].sha256),64)
+
+    def test_fetch_tasks_and_base_fetch_share_one_lock(self):
+        lock = self.worker / ".git" / "tab-worker.lock"
+        lock.write_text("held by another TAB operation", encoding="utf-8")
+        with self.assertRaisesRegex(GitAdapterError, "another TAB Git operation"):
+            GitTransport(self.worker).fetch_tasks("main")
+        with self.assertRaisesRegex(GitAdapterError, "another TAB Git operation"):
+            GitTransport(self.worker).fetch_commit("main")
+
 
     def test_claim_creates_unique_remote_ref(self):
         commit = GitTransport(self.worker).claim("TAB-20261128-007","main",self.worker/".tab-state")
         refs = run("git","ls-remote","--heads",str(self.remote),"refs/heads/tab/claims/TAB-20261128-007",cwd=self.worker)
         self.assertTrue(refs.startswith(commit))
 
+    def test_claim_lock_contention_is_a_definite_pre_mutation_rejection(self):
+        lock = self.worker / ".git" / "tab-worker.lock"
+        lock.write_text("held by another TAB operation", encoding="utf-8")
+        with self.assertRaises(ClaimNotCreatedError):
+            GitTransport(self.worker).claim(
+                "TAB-20261128-007", "main", self.worker/".tab-state"
+            )
+        refs = run("git", "ls-remote", "--heads", str(self.remote),
+                   "refs/heads/tab/claims/TAB-20261128-007", cwd=self.worker)
+        self.assertEqual(refs, "")
+
+
+    def test_claim_rejects_same_content_recommit_after_planning(self):
+        transport = GitTransport(self.worker)
+        planned = transport.fetch_tasks("main")[0]
+        run("git", "commit", "--allow-empty", "-m", "same task content recommit", cwd=self.seed)
+        run("git", "push", "origin", "main", cwd=self.seed)
+
+        with self.assertRaises(ClaimNotCreatedError):
+            transport.claim(
+                "TAB-20261128-007", "main", self.worker / ".tab-state",
+                expected_task_sha256=planned.sha256,
+                expected_task_commit=planned.commit,
+            )
+
+        refs = run("git", "ls-remote", "--heads", str(self.remote),
+                   "refs/heads/tab/claims/TAB-20261128-007", cwd=self.worker)
+        self.assertEqual(refs, "")
+
+    def test_claim_rejects_task_changed_after_planning(self):
+        transport = GitTransport(self.worker)
+        planned = transport.fetch_tasks("main")[0]
+        changed = self.seed/"coordination/inbox/TAB-20261128-007.json"
+        value = task()
+        value["title"] = "Changed after policy planning"
+        changed.write_text(json.dumps(value), encoding="utf-8")
+        run("git", "add", ".", cwd=self.seed)
+        run("git", "commit", "-m", "change task after plan", cwd=self.seed)
+        run("git", "push", "origin", "main", cwd=self.seed)
+        with self.assertRaises(ClaimNotCreatedError):
+            transport.claim(
+                "TAB-20261128-007", "main", self.worker/".tab-state",
+                expected_task_sha256=planned.sha256,
+            )
+        refs = run("git", "ls-remote", "--heads", str(self.remote),
+                   "refs/heads/tab/claims/TAB-20261128-007", cwd=self.worker)
+        self.assertEqual(refs, "")
+
     def test_second_worker_cannot_take_existing_claim(self):
         GitTransport(self.worker).claim("TAB-20261128-007","main",self.worker/".tab-state")
-        with self.assertRaises(GitAdapterError):
+        with self.assertRaises(ClaimNotCreatedError):
             GitTransport(self.worker2).claim("TAB-20261128-007","main",self.worker2/".tab-state")
+
+    def test_claim_transport_failure_after_push_attempt_is_uncertain(self):
+        transport = GitTransport(self.worker)
+        original = transport._git
+
+        def fail_push(*args, **kwargs):
+            if args and args[0] == "push":
+                raise GitAdapterError("simulated push timeout")
+            return original(*args, **kwargs)
+
+        with patch.object(transport, "_git", side_effect=fail_push):
+            with self.assertRaises(ClaimResultUncertainError):
+                transport.claim("TAB-20261128-007", "main", self.worker/".tab-state")
+
+
+    def test_claim_successful_push_with_empty_readback_is_uncertain(self):
+        transport = GitTransport(self.worker)
+        original = transport._git
+
+        def empty_readback(*args, **kwargs):
+            if args and args[0] in {"push", "ls-remote"}:
+                return subprocess.CompletedProcess(args, 0, "", "")
+            return original(*args, **kwargs)
+
+        with patch.object(transport, "_git", side_effect=empty_readback):
+            with self.assertRaises(ClaimResultUncertainError):
+                transport.claim("TAB-20261128-007", "main", self.worker/".tab-state")
+
 
     def test_unsupported_remote_protocol_rejected(self):
         run("git", "remote", "set-url", "origin", "ext::sh -c 'echo unsafe'", cwd=self.worker)
@@ -156,6 +311,18 @@ class GitAdapterTests(unittest.TestCase):
 
     def test_embedded_https_credentials_rejected(self):
         run("git","remote","set-url","origin","https://user:secret@example.invalid/repo.git",cwd=self.worker)
+        with self.assertRaises(GitAdapterError):
+            GitTransport(self.worker)
+
+    def test_remote_push_url_must_match_fetch_url(self):
+        run("git", "remote", "set-url", "--push", "origin",
+            "https://attacker.example/repository.git", cwd=self.worker)
+        with self.assertRaises(GitAdapterError):
+            GitTransport(self.worker)
+
+    def test_multiple_fetch_urls_are_rejected(self):
+        run("git", "remote", "set-url", "--add", "origin",
+            str(self.remote) + "-unexpected", cwd=self.worker)
         with self.assertRaises(GitAdapterError):
             GitTransport(self.worker)
 
