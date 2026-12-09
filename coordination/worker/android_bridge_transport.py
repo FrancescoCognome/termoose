@@ -186,6 +186,7 @@ class TermuxActivityTransport:
         except OSError as exc:
             raise AndroidBridgeTransportError("bridge transport lock is unavailable") from exc
         response_path = responses / f"{request_id}.json"
+        writer_marker_path = responses / f"{request_id}.writer-started"
         try:
             lock_info = os.fstat(lock_fd)
             if (not stat.S_ISREG(lock_info.st_mode) or lock_info.st_uid != uid
@@ -201,6 +202,12 @@ class TermuxActivityTransport:
                 pass
             else:
                 raise AndroidBridgeTransportError("a response for this request ID already exists")
+            try:
+                writer_marker_path.lstat()
+            except FileNotFoundError:
+                pass
+            else:
+                raise AndroidBridgeTransportError("a response-writer marker for this request ID already exists")
 
             command = [
                 _AM_PATH, "start", "--user", "0", "-W",
@@ -246,7 +253,15 @@ class TermuxActivityTransport:
                     pass
                 remaining = deadline - time.monotonic()
                 if remaining <= 0:
-                    raise AndroidBridgeTimeoutError("Android bridge response timed out")
+                    try:
+                        marker = _read_response(writer_marker_path, uid=uid)
+                    except FileNotFoundError:
+                        stage = "no response-writer marker was published"
+                    else:
+                        if marker != b"writer_started":
+                            raise AndroidBridgeProtocolError("response-writer marker is invalid")
+                        stage = "response writer started but response file was not published"
+                    raise AndroidBridgeTimeoutError(f"Android bridge response timed out: {stage}")
                 time.sleep(min(0.05, remaining))
         finally:
             os.close(lock_fd)
