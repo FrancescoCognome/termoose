@@ -1938,3 +1938,16 @@ La prima prova ha confermato il ping del servizio isolato ma il client Python è
 PR #146 porta il timeout bounded del client/transport a 25 secondi, mantenendo TTL/capability a 30 secondi e quindi la deadline client strettamente entro la scadenza della richiesta. Il transport continua a usare un'unica deadline monotonic per launcher e polling; allowlist, request ID/nonce, limiti dimensione, controlli file privati e pubblicazione atomica non cambiano. I test coprono il nuovo default e il limite massimo.
 
 È una correzione motivata dal sorgente e dal timeout osservato, non ancora una root cause dimostrata: restano da verificare il timeout interno Activity e il completamento asincrono del writer. Nessun nuovo probe device o deployment APK è stato eseguito. Serve CI e, successivamente, un'autorizzazione one-shot separata per un'altra prova. Gate Goose invariati e chiusi.
+
+
+### Second probe after 25-second response budget — 10 December 2026
+
+The user authorized one fresh read-only `isolated_probe` on PR #146 head `561b326febed0bb4bb1abc9e2c3f094428a651c1`, after the client/transport deadline had been increased to 25 seconds. The command returned only:
+
+```text
+TAB BRIDGE ERROR: Android bridge response timed out
+```
+
+The 25-second budget did not resolve the missing correlated JSON response. This output proves that the Python client did not receive the response file before its deadline; unlike the previous probe, it contains no Activity success status or UID/PID, so it does not independently confirm whether the isolated ping ran. The earlier timing-budget hypothesis is insufficient by itself. The unresolved stages include Activity launch/intent delivery, Termux RunCommand completion callback, response-writer invocation/publication, and response-file visibility/polling. No stage is identified as root cause yet.
+
+Do not repeat this device probe path. Next: instrument/contract-test the Activity-to-RunCommand-to-response-file hand-off with deterministic mocks and stage-specific diagnostics before requesting another one-shot device authorization. This authorization is consumed. No task payload/dispatch/execution, Goose invocation, deployment, or runtime mutation occurred. Both Goose gates remain false.
