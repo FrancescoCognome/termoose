@@ -5,13 +5,13 @@ from io import StringIO
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from coordination.worker.android_bridge import AndroidBridgeTransportError
+from coordination.worker.android_bridge import AndroidBridgeResult, AndroidBridgeTransportError
 from coordination.worker.android_bridge_cli import main
 
 
 class AndroidBridgeCliTests(unittest.TestCase):
     def test_default_operation_runs_read_only_isolated_probe(self):
-        result = SimpleNamespace(
+        result = AndroidBridgeResult(
             operation="isolated_probe",
             bridge_state=None,
             host_uid=10243,
@@ -41,14 +41,7 @@ class AndroidBridgeCliTests(unittest.TestCase):
         self.assertEqual("not-used", payload["network"])
 
     def test_status_operation_is_explicit_and_read_only(self):
-        result = SimpleNamespace(
-            operation="status",
-            bridge_state="ready",
-            host_uid=None,
-            isolated_uid=None,
-            isolated_pid=None,
-            service_protocol_version=None,
-        )
+        result = AndroidBridgeResult(operation="status", bridge_state="ready")
         output = StringIO()
         with (
             patch("coordination.worker.android_bridge_cli.TermuxActivityTransport"),
