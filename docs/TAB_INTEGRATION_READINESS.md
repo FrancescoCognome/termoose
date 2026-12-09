@@ -1929,3 +1929,12 @@ Interpretazione distinta per livello:
 Il sorgente attuale presenta una finestra temporale da verificare: timeout interno Activity di 8 secondi; deadline massima del client Python di 10 secondi, che comprende anche l'avvio del launcher e il polling; il response writer viene avviato tramite RunCommand in modo asincrono e la Activity non ne attende il completamento. Un problema di budget/hand-off temporale è plausibile, ma l'output non identifica ancora lo stadio esatto responsabile.
 
 Prossimo lavoro repository-side: testare il budget end-to-end e il response-writer hand-off con callback Termux ritardati e creazione ritardata del file, usando mock/contract test prima di qualsiasi nuovo probe device. Mantenere invariati allowlist, nonce/request correlation, scrittura atomica privata e gate Goose. Nessun task payload, dispatch, Goose, deployment o modifica runtime. Entrambi i gate Goose restano False. L'autorizzazione one-shot è consumata.
+
+
+### Correzione del budget timeout TAB — 10 dicembre 2026
+
+La prima prova ha confermato il ping del servizio isolato ma il client Python è andato in timeout sul file JSON. L'ispezione del sorgente ha rilevato che il timeout client/transport era massimo 10 secondi, mentre l'Activity può attendere fino a 8 secondi il callback del comando Termux e poi avviare un secondo RunCommand asincrono per scrivere il file di risposta. I 10 secondi includevano anche l'avvio di TermuxAm.
+
+PR #146 porta il timeout bounded del client/transport a 25 secondi, mantenendo TTL/capability a 30 secondi e quindi la deadline client strettamente entro la scadenza della richiesta. Il transport continua a usare un'unica deadline monotonic per launcher e polling; allowlist, request ID/nonce, limiti dimensione, controlli file privati e pubblicazione atomica non cambiano. I test coprono il nuovo default e il limite massimo.
+
+È una correzione motivata dal sorgente e dal timeout osservato, non ancora una root cause dimostrata: restano da verificare il timeout interno Activity e il completamento asincrono del writer. Nessun nuovo probe device o deployment APK è stato eseguito. Serve CI e, successivamente, un'autorizzazione one-shot separata per un'altra prova. Gate Goose invariati e chiusi.
