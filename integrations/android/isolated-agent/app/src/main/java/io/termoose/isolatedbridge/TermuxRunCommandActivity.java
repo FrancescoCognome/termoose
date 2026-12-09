@@ -67,6 +67,7 @@ public final class TermuxRunCommandActivity extends Activity {
     private String pendingNonce;
     private String pendingOperation;
     private boolean bridgeResponseWritten;
+    private String pendingResponseWriterRequestId;
 
     private final BroadcastReceiver resultReceiver = new BroadcastReceiver() {
         @Override
@@ -349,6 +350,10 @@ public final class TermuxRunCommandActivity extends Activity {
     }
 
     private void handleTermuxCommandResult(Intent intent) {
+        if ("response_writer".equals(intent.getStringExtra("phase"))) {
+            handleResponseWriterResult(intent);
+            return;
+        }
         termuxResultReceived = true;
         if (intent.getBooleanExtra("result_bundle_missing", false)) {
             termuxErrorMessage = "Termux ha inviato un risultato senza il bundle previsto.";
@@ -425,12 +430,60 @@ public final class TermuxRunCommandActivity extends Activity {
         writeResponse.putExtra("com.termux.RUN_COMMAND_LABEL", "Termoose bridge response");
         writeResponse.putExtra("com.termux.RUN_COMMAND_DESCRIPTION",
                 "Writes one bounded read-only bridge response to the private Termux cache.");
+
+        String responseRequestId = pendingRequestId;
+        Intent writerCallbackIntent = new Intent(this, TermuxCommandResultReceiver.class);
+        writerCallbackIntent.setAction(TermuxCommandResultReceiver.ACTION_RECEIVE);
+        writerCallbackIntent.setData(Uri.parse(
+                "termoose://termux-response-writer/" + UUID.randomUUID()));
+        writerCallbackIntent.putExtra("phase", "response_writer");
+        writerCallbackIntent.putExtra("request_id", responseRequestId);
+        int writerCallbackFlags = PendingIntent.FLAG_ONE_SHOT;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            writerCallbackFlags |= PendingIntent.FLAG_MUTABLE;
+        }
+        PendingIntent writerResultPendingIntent = PendingIntent.getBroadcast(
+                this, 0, writerCallbackIntent, writerCallbackFlags);
+        writeResponse.putExtra("com.termux.RUN_COMMAND_PENDING_INTENT",
+                writerResultPendingIntent);
+        pendingResponseWriterRequestId = responseRequestId;
         try {
             startService(writeResponse);
         } catch (RuntimeException exception) {
             statusView.setText("Impossibile restituire la risposta al worker TAB: "
                     + exception.getClass().getSimpleName());
         }
+    }
+
+    private void handleResponseWriterResult(Intent intent) {
+        String requestId = intent.getStringExtra("request_id");
+        if (pendingResponseWriterRequestId == null
+                || !pendingResponseWriterRequestId.equals(requestId)) {
+            return;
+        }
+        pendingResponseWriterRequestId = null;
+        if (intent.getBooleanExtra("result_bundle_missing", false)) {
+            statusView.setText("Termux non ha restituito il bundle di completamento del response writer.");
+            return;
+        }
+        int exitCode = intent.getIntExtra("exit_code", Integer.MIN_VALUE);
+        int errorCode = intent.getIntExtra("termux_error_code", Integer.MIN_VALUE);
+        String errorMessage = intent.getStringExtra("termux_error_message");
+        String stderr = intent.getStringExtra("stderr");
+        String stdout = intent.getStringExtra("stdout");
+        boolean success = exitCode == 0
+                && (errorCode == Integer.MIN_VALUE || errorCode == Activity.RESULT_OK);
+        if (success) {
+            statusView.setText("Response writer completato (exit 0). Request ID: " + requestId);
+            return;
+        }
+        StringBuilder details = new StringBuilder("Response writer fallito.");
+        if (exitCode != Integer.MIN_VALUE) details.append("\nExit code: ").append(exitCode);
+        if (errorCode != Integer.MIN_VALUE) details.append("\nCodice errore Termux: ").append(errorCode);
+        appendDiagnostic(details, "Errore", errorMessage);
+        appendDiagnostic(details, "stderr", stderr);
+        appendDiagnostic(details, "stdout", stdout);
+        statusView.setText(details.toString());
     }
 
     private static String responseWriterScript(String requestId, String payload) {
