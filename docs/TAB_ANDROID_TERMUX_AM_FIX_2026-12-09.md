@@ -170,3 +170,20 @@ The first device probe after the ART correction showed a successful isolated-ser
 PR #146 now raises the bounded client/transport timeout from 10 to 25 seconds. The request capability lifetime remains 30 seconds, so the client deadline remains strictly inside the request expiry window. The transport still uses a single monotonic deadline for launcher execution and response-file polling; the operation allowlist, request/nonce correlation, response size limit, private-file checks and atomic peer-side publication are unchanged. Tests now assert the 25-second default and that the transport accepts the extended bounded deadline while rejecting values above the cap.
 
 This is a timing-budget correction motivated by source inspection and the observed timeout; it is not yet a proven root-cause fix. The Activity's internal 8-second timeout and asynchronous response-writer completion remain separate potential contributors. Repository CI and a later separately authorized device probe are required. No device retry or APK deployment was performed. Both Goose gates remain false.
+
+
+## Second device probe after 25-second response budget — 10 December 2026
+
+After the response/transport timeout was raised from 10 to 25 seconds, the user explicitly authorized one additional read-only `isolated_probe` on PR #146 head `561b326febed0bb4bb1abc9e2c3f094428a651c1`. The checkout was updated to that head before the command ran.
+
+Observed CLI output:
+
+```text
+TAB BRIDGE ERROR: Android bridge response timed out
+```
+
+The longer 25-second client deadline did not resolve the missing response-file round-trip. This output confirms only that the Python worker did not receive the correlated JSON response before its deadline. Unlike the previous probe, no companion Activity success message or UID/PID was included in the reported output, so this attempt does not independently confirm whether the isolated-service ping ran or succeeded.
+
+The timeout-budget hypothesis is therefore insufficient on its own. The remaining fault domain includes (without yet identifying a root cause): Activity launch/intent delivery, the Termux RunCommand completion callback, response-writer invocation/publication, and response-file visibility/polling. Do not repeat the same device probe or infer which stage failed from this single timeout. Next work must inspect the Activity/RunCommand response hand-off and add deterministic mock/contract diagnostics for each stage before requesting any further device authorization.
+
+The one-shot authorization for this probe is consumed. No task payload, dispatch, Goose invocation, task execution, deployment, or runtime mutation occurred. `GOOSE_INVOCATION_GATE_PASSED = False` and `GOOSE_EXECUTION_GATE_PASSED = False` remain unchanged.
