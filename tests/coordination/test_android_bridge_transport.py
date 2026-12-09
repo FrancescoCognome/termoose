@@ -68,6 +68,9 @@ class TermuxActivityTransportTests(unittest.TestCase):
         self.assertFalse(kwargs["shell"])
         self.assertEqual(subprocess.DEVNULL, kwargs["stdin"])
         self.assertEqual("/data/data/com.termux/files/usr/bin:/system/bin", kwargs["env"]["PATH"])
+        # Match TermuxAm wrapper: do not inherit linker overrides into app_process.
+        self.assertNotIn("LD_LIBRARY_PATH", kwargs["env"])
+        self.assertNotIn("LD_PRELOAD", kwargs["env"])
 
         def extra(name):
             index = command.index(name)
