@@ -202,19 +202,39 @@ class TermuxActivityTransportTests(unittest.TestCase):
 
         def fake(command, **kwargs):
             directory = self.home / ".cache/termoose/android-bridge/responses"
-            write_private(directory / f"{request['request_id']}.writer-started", b"writer_started")
+            write_private(directory / f"{request['request_id']}.writer-started", b"payload_fsynced")
             return subprocess.CompletedProcess(command, 0, stdout=b"Status: ok")
 
         with patch("coordination.worker.android_bridge_transport.subprocess.run", side_effect=fake):
             with self.assertRaisesRegex(
                 AndroidBridgeTimeoutError,
-                "response writer started but response file was not published",
+                "payload was written, but atomic publication did not complete",
             ):
                 TermuxActivityTransport(home=self.home).exchange(
                     json.dumps(request).encode(), timeout_seconds=0.05
                 )
         marker = self.home / ".cache/termoose/android-bridge/responses" / f"{request['request_id']}.writer-started"
         self.assertFalse(marker.exists())
+
+    def test_response_writer_error_marker_reports_bounded_stage_and_errno(self):
+        request = make_request()
+
+        def fake(command, **kwargs):
+            directory = self.home / ".cache/termoose/android-bridge/responses"
+            write_private(
+                directory / f"{request['request_id']}.writer-started",
+                b"error:publish_link:FileExistsError:17",
+            )
+            return subprocess.CompletedProcess(command, 0, stdout=b"Status: ok")
+
+        with patch("coordination.worker.android_bridge_transport.subprocess.run", side_effect=fake):
+            with self.assertRaisesRegex(
+                AndroidBridgeTimeoutError,
+                r"failed at publish_link \(FileExistsError, errno 17\)",
+            ):
+                TermuxActivityTransport(home=self.home).exchange(
+                    json.dumps(request).encode(), timeout_seconds=0.05
+                )
 
     def test_symlink_response_is_rejected(self):
         request = make_request()
