@@ -1859,3 +1859,14 @@ La richiesta mantiene i campi esatti `protocol_version`, `request_id`, `nonce`, 
 L'UID host non viene trasmesso: il client usa il proprio UID Termux locale e rifiuta un UID isolato uguale. Il peer Android consuma request ID/nonce una sola volta entro 30 secondi. Il trasporto usa timeout predefinito 8 secondi, massimo 10; il TTL della richiesta resta massimo 30 secondi.
 
 Questa integrazione resta esclusivamente diagnostica: nessun task, Goose, workspace, polling o pubblicazione. Entrambi i gate Goose restano False.
+
+
+### CLI read-only del bridge
+
+È stato aggiunto `coordination/worker/android_bridge_cli.py` come entrypoint autonomo, separato dall'orchestrator task. Dalla root del checkout, con Termux in foreground e il debug APK companion installato, il comando previsto è:
+
+```bash
+python -m coordination.worker.android_bridge_cli isolated_probe
+```
+
+Il comando esegue soltanto il probe metadata-only, senza `--repo`, policy, inbox, task o Goose. L'operazione `status` è disponibile come alternativa. Il codice e i test mock sono nel branch PR #146; il test dispositivo del nuovo percorso Activity/file resta pendente e richiederà autorizzazione one-shot.
