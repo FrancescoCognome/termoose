@@ -75,6 +75,8 @@ class IsolatedBridgeContractTests(unittest.TestCase):
         self.assertIn("Base64.NO_WRAP", source)
         self.assertIn("O_EXCL", source)
         self.assertIn("O_NOFOLLOW", source)
+        self.assertIn("os.link(temporary, target, follow_symlinks=False)", source)
+        self.assertIn("temporary.unlink()", source)
         self.assertIn("RUN_COMMAND_STDIN", source)
         self.assertNotIn("ProcessBuilder", source)
         self.assertNotIn("Runtime.getRuntime", source)
