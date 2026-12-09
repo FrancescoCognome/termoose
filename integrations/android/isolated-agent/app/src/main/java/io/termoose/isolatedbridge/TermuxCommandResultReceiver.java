@@ -27,6 +27,8 @@ public final class TermuxCommandResultReceiver extends BroadcastReceiver {
         Bundle result = intent.getBundleExtra(RESULT_BUNDLE);
         Intent response = new Intent(ACTION_ACTIVITY_RESULT);
         response.setPackage(context.getPackageName());
+        response.putExtra("phase", intent.getStringExtra("phase"));
+        response.putExtra("request_id", intent.getStringExtra("request_id"));
         if (result == null) {
             response.putExtra("result_bundle_missing", true);
         } else {
