@@ -1795,3 +1795,19 @@ Prima di qualunque invocazione Goose, la tranche di integrazione TAB/Android dov
 7. mantenga distinti probe Android, invocazione Goose e task execution gate.
 
 La verifica device #105 costituisce una precondizione tecnica superata per progettare questa integrazione, non un'autorizzazione ad abilitarla sul dispositivo. Qualunque installazione/aggiornamento runtime, nuovo probe device, invocazione Goose o task reale resta soggetto al rispettivo consenso esplicito.
+
+
+### Protocol scaffold implemented — issue #145 (9 dicembre 2026)
+
+Su branch `feat/tab-android-readonly-protocol-20261209`, basato sulla head PR #124, è stato aggiunto `coordination/worker/android_bridge.py` con test mock dedicati. È un primo contratto Python, non ancora un collegamento runtime con l'APK.
+
+Il contratto v1 ammette soltanto:
+
+- `status`: risposta `bridge_state=ready`;
+- `isolated_probe`: `host_uid`, `isolated_uid`, `isolated_pid` e versione del servizio.
+
+Ogni richiesta contiene solo versione protocollo, request ID casuale, nonce casuale one-shot, operazione allowlisted e scadenza. La risposta deve riecheggiare versione, request ID e nonce. Il client applica request ≤1 KiB, response ≤4 KiB, TTL ≤30 secondi e timeout ≤10 secondi; rifiuta JSON con chiavi duplicate, campi sconosciuti/mancanti, versione errata, mismatch/replay e UID non distinti. Non esistono campi per task, prompt, path, comandi o output arbitrario.
+
+**Limite importante:** l'implementazione Android #142 non parla ancora questo contratto (ha un proprio ping fixed-purpose e restituisce UID/PID al foreground Activity). In questa tranche non è stato aggiunto un transport Android reale, né un comando CLI o una chiamata al worker. Il client usa un'interfaccia trasporto iniettata e i test usano soltanto mock. La prossima fase dovrà implementare il peer Android e un trasporto concreto, mantenendo le stesse allowlist e i limiti.
+
+Il test device positivo #105 resta una verifica del probe Android, non una verifica di questo nuovo contratto. Nessun task, Goose, polling o pubblicazione è stato avviato; entrambi i gate Goose restano False. Issue di tracciamento: [#145](https://github.com/FrancescoCognome/termoose/issues/145).
