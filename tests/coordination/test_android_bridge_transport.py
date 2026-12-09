@@ -46,8 +46,14 @@ class TermuxActivityTransportTests(unittest.TestCase):
         self.temporary = tempfile.TemporaryDirectory()
         self.home = Path(self.temporary.name)
         os.chmod(self.home, 0o700)
+        self.boot_classpath_environment = patch.dict(os.environ, {
+            "BOOTCLASSPATH": "/system/framework/core-oj.jar",
+            "DEX2OATBOOTCLASSPATH": "/system/framework/core-oj.jar",
+        })
+        self.boot_classpath_environment.start()
 
     def tearDown(self):
+        self.boot_classpath_environment.stop()
         self.temporary.cleanup()
 
     def _fake_success(self, command, **kwargs):
@@ -68,6 +74,9 @@ class TermuxActivityTransportTests(unittest.TestCase):
         self.assertFalse(kwargs["shell"])
         self.assertEqual(subprocess.DEVNULL, kwargs["stdin"])
         self.assertEqual("/data/data/com.termux/files/usr/bin:/system/bin", kwargs["env"]["PATH"])
+        # Preserve the Android boot classpaths required by ART/app_process.
+        self.assertEqual(os.environ["BOOTCLASSPATH"], kwargs["env"]["BOOTCLASSPATH"])
+        self.assertEqual(os.environ["DEX2OATBOOTCLASSPATH"], kwargs["env"]["DEX2OATBOOTCLASSPATH"])
         # Match TermuxAm wrapper: do not inherit linker overrides into app_process.
         self.assertNotIn("LD_LIBRARY_PATH", kwargs["env"])
         self.assertNotIn("LD_PRELOAD", kwargs["env"])
@@ -119,6 +128,18 @@ class TermuxActivityTransportTests(unittest.TestCase):
         self.assertEqual(10243, result.host_uid)
         self.assertEqual(99120, result.isolated_uid)
         self.assertEqual(31153, result.isolated_pid)
+
+    def test_missing_android_boot_classpath_is_rejected_before_launch(self):
+        request = make_request()
+        for variable in ("BOOTCLASSPATH", "DEX2OATBOOTCLASSPATH"):
+            with self.subTest(variable=variable):
+                with patch.dict(os.environ, {variable: ""}):
+                    with patch("coordination.worker.android_bridge_transport.subprocess.run") as run:
+                        with self.assertRaisesRegex(AndroidBridgeTransportError, variable):
+                            TermuxActivityTransport(home=self.home).exchange(
+                                json.dumps(request).encode(), timeout_seconds=3.0
+                            )
+                    run.assert_not_called()
 
     def test_invalid_operation_is_rejected_before_android_launch(self):
         request = make_request()
