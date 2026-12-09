@@ -45,3 +45,20 @@ TERMUX_AM_OK
 ```
 
 This verifies the executable prerequisite only. It does not test Activity launch or bridge protocol; a fresh explicitly authorized one-shot device probe is still required.
+
+
+## Second device probe — 9 December 2026
+
+After the transport was updated to use the fixed Termux executable `/data/data/com.termux/files/usr/bin/am`, the user authorized one fresh read-only `isolated_probe`. The checkout was updated from `fe9d862` to PR #146 head `d7a294e` before execution.
+
+Observed CLI output:
+
+```text
+TAB BRIDGE ERROR: Android Activity launch failed
+```
+
+The transport raises this message only when the Activity-manager subprocess exits with a non-zero status. No usable stdout/stderr detail was present in the captured output, so this result does **not** establish whether the remaining cause is TermuxAm argument handling, Android launch policy, package/component resolution at invocation time, or another launcher failure. The prior `/system/bin/am` SecurityException cannot be assumed to be the cause of this new result.
+
+The fixed Termux `am` executable exists and is executable (`TERMUX_AM_OK`), but its Activity launch has now failed once on-device. Treat the TermuxAm transport path as device-unverified and blocked. Do not repeat this launch path. Next work must inspect supported app-to-app IPC and the TermuxAm invocation contract, then implement a different or corrected trigger with mock coverage before requesting another one-shot device probe.
+
+No response file was received, no request reached a confirmed bridge response, no task payload was sent, and Goose was not invoked. `GOOSE_INVOCATION_GATE_PASSED = False` and `GOOSE_EXECUTION_GATE_PASSED = False` remain unchanged.
