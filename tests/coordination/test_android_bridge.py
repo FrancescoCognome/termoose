@@ -1,4 +1,5 @@
 import json
+import os
 import unittest
 from unittest.mock import patch
 
@@ -66,7 +67,6 @@ class AndroidBridgeProtocolTests(unittest.TestCase):
             lambda request: response_for(
                 request,
                 result={
-                    "host_uid": 10243,
                     "isolated_uid": 99120,
                     "isolated_pid": 31153,
                     "service_protocol_version": PROTOCOL_VERSION,
@@ -74,7 +74,7 @@ class AndroidBridgeProtocolTests(unittest.TestCase):
             )
         )
         result = AndroidBridgeClient(transport).request("isolated_probe")
-        self.assertEqual(10243, result.host_uid)
+        self.assertEqual(os.getuid(), result.host_uid)
         self.assertEqual(99120, result.isolated_uid)
         self.assertEqual(31153, result.isolated_pid)
 
@@ -128,7 +128,6 @@ class AndroidBridgeProtocolTests(unittest.TestCase):
             lambda request: response_for(
                 request,
                 result={
-                    "host_uid": 99120,
                     "isolated_uid": 99120,
                     "isolated_pid": 31153,
                     "service_protocol_version": 1,
@@ -136,14 +135,13 @@ class AndroidBridgeProtocolTests(unittest.TestCase):
             )
         )
         with self.assertRaises(AndroidBridgeProtocolError):
-            AndroidBridgeClient(same_uid).request("isolated_probe")
+            AndroidBridgeClient(same_uid, host_uid=99120).request("isolated_probe")
 
         boolean_uid = FakeTransport(
             lambda request: response_for(
                 request,
                 result={
-                    "host_uid": True,
-                    "isolated_uid": 99120,
+                    "isolated_uid": True,
                     "isolated_pid": 31153,
                     "service_protocol_version": 1,
                 },
