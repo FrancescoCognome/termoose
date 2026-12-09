@@ -292,3 +292,16 @@ Build evidence:
 Confirmed: Termux RunCommand invocation, stdin script transport, same-user ordered broadcast, receiver/token path, application-Context service binding, Messenger ping/reply, and reporting of the isolated UID/PID all completed successfully in this probe.
 
 Not yet implemented or verified: TAB worker integration, task intake, workspace/tool access, Goose invocation, real task execution, cancellation, or end-to-end task result delivery. The isolated service remains metadata-only. `GOOSE_EXECUTION_GATE_PASSED = False` and no task was dispatched or executed. This probe does not authorize changing that gate or running a future task. The next development milestone is the repository-side TAB bridge/worker integration, beginning with a narrow protocol and mock/contract tests; device deployment and any Goose/task invocation remain separately gated.
+
+
+## Current PR-head CI refresh — 2026-12-09
+
+After recording the successful device probe, the current PR head `db7ee49b2ee046cfaa0d2f50e39bd50feba45b6c` was validated again:
+
+- Repository validation workflow run ID `48267981213`: completed successfully. The manifest/schema/link/source checks, Android isolated bridge contract tests, router regression tests and offline TAB worker tests all passed.
+- Android debug APK workflow run ID `48267981159`: completed successfully, including APK build and artifact upload.
+- Artifact: `termoose-isolated-bridge-debug-apk`, ID `16266530671`, ZIP size 819,507 bytes.
+- Artifact ZIP SHA-256: `7159927baa73c7aa672dd771294ac4d69fded292f18628f68d5281a90ae714ec`.
+- Artifact expires: `2026-12-12T09:11:57Z`.
+
+The application source was not changed after the device-tested build #105; the subsequent changes on this PR head are documentation and validation metadata. Build #107 therefore confirms that the current PR head still compiles, but it is not a new device test. The successful device evidence remains specifically tied to build #105 and the reported UID/PID above. PR #142 remains open and draft, with its original base unchanged. No merge, deployment, Goose invocation, task dispatch or execution-gate change occurred.
