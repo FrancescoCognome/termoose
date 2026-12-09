@@ -27,7 +27,7 @@ from .android_bridge import (
 
 
 _AM_PATH = "/system/bin/am"
-_ACTIVITY_COMPONENT = "io.termoose.isolatedbridge/.TermuxRunCommandActivity"
+_ACTIVITY_COMPONENT = "io.termoose.isolatedbridge.debug/.TermuxRunCommandActivity"
 _ACTIVITY_ACTION = "io.termoose.isolatedbridge.BRIDGE_REQUEST"
 _EXTRA_REQUEST_ID = "io.termoose.isolatedbridge.REQUEST_ID"
 _EXTRA_NONCE = "io.termoose.isolatedbridge.NONCE"
