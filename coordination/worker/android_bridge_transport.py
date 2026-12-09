@@ -226,7 +226,7 @@ class TermuxActivityTransport:
                 raise AndroidBridgeTransportError("Android Activity launcher output exceeds the limit")
             if completed.returncode != 0:
                 detail = output.decode("utf-8", errors="replace").replace(chr(0), "")[:1000].strip()
-                message = "Android Activity launch failed"
+                message = f"Android Activity launch failed (exit code {completed.returncode})"
                 if detail:
                     message = f"{message}: {detail}"
                 raise AndroidBridgeTransportError(message)
