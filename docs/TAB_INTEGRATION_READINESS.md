@@ -1893,3 +1893,17 @@ La documentazione e il sorgente ufficiale consultati confermano:
 Queste fonti confermano la forma generale del meccanismo, ma non spiegano l'uscita non-zero senza output osservata sul dispositivo. Il prossimo passo deve distinguere un errore del wrapper/app_process da un rifiuto del servizio Activity Manager e verificare un percorso app-to-app IPC che non richieda l'avvio diretto di Activity.
 
 Nessuna risposta bridge è stata ricevuta; nessun task payload è stato inviato e Goose non è stato invocato. Entrambi i gate Goose restano False. Ogni nuovo probe device richiederà autorizzazione one-shot esplicita.
+
+
+
+### Esito aggiornato probe TermuxAm — 9 dicembre 2026
+
+Dopo la correzione dell'ambiente (rimozione di LD_LIBRARY_PATH dal child environment), la CI repository validation #1701 sulla head 71ad87b14fd73a008052243c81012936583d8135 è terminata con successo. L'utente ha autorizzato un singolo nuovo probe read-only sulla stessa head. Output esatto:
+
+    TAB BRIDGE ERROR: Android Activity launch failed (exit code -6)
+
+Il return code -6 di subprocess su POSIX indica che il child è terminato per SIGABRT. Non è quindi un normale codice di rifiuto restituito da ActivityManager/TermuxAm. Non è stato catturato output diagnostico; la causa precisa resta sconosciuta. La correzione LD_LIBRARY_PATH non ha risolto il problema. I controlli già eseguiti su dispositivo (TermuxAm 0.8.1, am.apk mode 0400, wrapper coerente con upstream) non identificano la causa.
+
+Il sorgente upstream TermuxAm indica che am start passa dal parsing degli argomenti alla chiamata ActivityManager Binder/reflection; il flag -W non attiva l'attesa startActivityAndWait nel sorgente corrente. Questo delimita il codice coinvolto, ma non dimostra l'origine del SIGABRT.
+
+Il percorso TermuxAm attuale è bloccato: non ripetere lo stesso launch path. Proseguire con analisi source-level della compatibilità Android 16/app_process/TermuxAm e progettazione di un trigger app-to-app alternativo, con test mock prima di qualsiasi ulteriore probe device. Nessun response file o bridge response confermata; nessun task payload, dispatch, Goose o deployment. Entrambi i gate Goose restano False.
