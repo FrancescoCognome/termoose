@@ -13,22 +13,40 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.Base64;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 
 /**
- * User-facing entry point for the Termux RunCommand bridge probe.
- * It sends only a fixed bash command and a short-lived one-use capability.
+ * User-facing probe and fixed read-only TAB bridge endpoint.
+ * External requests accept only a versioned operation, request ID, nonce and
+ * short expiry; no task payload, command or filesystem path is accepted.
  */
 public final class TermuxRunCommandActivity extends Activity {
+    public static final String ACTION_BRIDGE_REQUEST =
+            "io.termoose.isolatedbridge.BRIDGE_REQUEST";
+    public static final String EXTRA_REQUEST_ID =
+            "io.termoose.isolatedbridge.REQUEST_ID";
+    public static final String EXTRA_NONCE =
+            "io.termoose.isolatedbridge.NONCE";
+    public static final String EXTRA_OPERATION =
+            "io.termoose.isolatedbridge.OPERATION";
+    public static final String EXTRA_EXPIRES_AT =
+            "io.termoose.isolatedbridge.EXPIRES_AT";
+
     private static final String TERMUX_PACKAGE = "com.termux";
     private static final String RUN_COMMAND_PERMISSION = "com.termux.permission.RUN_COMMAND";
     private static final int REQUEST_RUN_COMMAND_PERMISSION = 41;
     private static final long RESULT_TIMEOUT_MILLIS = 15_000L;
+    private static final int BRIDGE_PROTOCOL_VERSION = 1;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private TextView statusView;
@@ -41,6 +59,11 @@ public final class TermuxRunCommandActivity extends Activity {
     private String termuxErrorMessage = "";
     private String termuxStdout = "";
     private String termuxStderr = "";
+
+    private String pendingRequestId;
+    private String pendingNonce;
+    private String pendingOperation;
+    private boolean bridgeResponseWritten;
 
     private final BroadcastReceiver resultReceiver = new BroadcastReceiver() {
         @Override
@@ -65,8 +88,10 @@ public final class TermuxRunCommandActivity extends Activity {
                 int pid = intent.getIntExtra("isolated_pid", -1);
                 statusView.setText("Bridge operativo. Processo Android isolato verificato.\nUID: "
                         + uid + "\nPID: " + pid);
+                publishBridgeResponse(true, uid, pid);
             } else {
                 statusView.setText("Probe non riuscito: " + (status == null ? "unknown_error" : status));
+                publishBridgeResponse(false, -1, -1);
             }
         }
     };
@@ -85,6 +110,7 @@ public final class TermuxRunCommandActivity extends Activity {
                     + "potrebbe non aver completato il comando. Verifica anche le restrizioni "
                     + "batteria/background di Termux.");
         }
+        publishBridgeResponse(false, -1, -1);
     };
 
     @Override
@@ -141,6 +167,62 @@ public final class TermuxRunCommandActivity extends Activity {
         receiverRegistered = true;
 
         startButton.setOnClickListener(view -> requestPermissionOrStart());
+        handleBridgeRequest(getIntent());
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleBridgeRequest(intent);
+    }
+
+    private void handleBridgeRequest(Intent intent) {
+        if (intent == null || !ACTION_BRIDGE_REQUEST.equals(intent.getAction())) {
+            return;
+        }
+        if (pendingRequestId != null && !bridgeResponseWritten) {
+            return;
+        }
+        Bundle extras = intent.getExtras();
+        if (extras == null || extras.size() != 4
+                || !extras.containsKey(EXTRA_REQUEST_ID)
+                || !extras.containsKey(EXTRA_NONCE)
+                || !extras.containsKey(EXTRA_OPERATION)
+                || !extras.containsKey(EXTRA_EXPIRES_AT)) {
+            return;
+        }
+
+        String requestId = extras.getString(EXTRA_REQUEST_ID);
+        String nonce = extras.getString(EXTRA_NONCE);
+        String operation = extras.getString(EXTRA_OPERATION);
+        int expiresAt = extras.getInt(EXTRA_EXPIRES_AT, -1);
+        if (!isLowerHex(requestId, 32) || !isLowerHex(nonce, 64)
+                || !("status".equals(operation) || "isolated_probe".equals(operation))
+                || expiresAt <= 0
+                || !BridgeRequestRegistry.consumeExternalRequest(requestId, nonce, expiresAt)) {
+            return;
+        }
+
+        pendingRequestId = requestId;
+        pendingNonce = nonce;
+        pendingOperation = operation;
+        bridgeResponseWritten = false;
+        requestPermissionOrStart();
+    }
+
+    private static boolean isLowerHex(String value, int expectedLength) {
+        if (value == null || value.length() != expectedLength) {
+            return false;
+        }
+        for (int i = 0; i < value.length(); i++) {
+            char character = value.charAt(i);
+            if (!((character >= '0' && character <= '9')
+                    || (character >= 'a' && character <= 'f'))) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private void requestPermissionOrStart() {
@@ -148,6 +230,7 @@ public final class TermuxRunCommandActivity extends Activity {
             getPackageManager().getPackageInfo(TERMUX_PACKAGE, 0);
         } catch (PackageManager.NameNotFoundException exception) {
             statusView.setText("Termux non risulta installato nel profilo Android corrente.");
+            publishBridgeResponse(false, -1, -1);
             return;
         }
 
@@ -171,6 +254,7 @@ public final class TermuxRunCommandActivity extends Activity {
         } else {
             statusView.setText("Permesso non concesso. Apri Impostazioni Android → App → "
                     + "Termoose → Autorizzazioni aggiuntive e abilita RUN_COMMAND.");
+            publishBridgeResponse(false, -1, -1);
         }
     }
 
@@ -226,10 +310,12 @@ public final class TermuxRunCommandActivity extends Activity {
             pendingToken = null;
             statusView.setText("Termux ha rifiutato RUN_COMMAND. Verifica il permesso aggiuntivo "
                     + "RUN_COMMAND e allow-external-apps=true.");
+            publishBridgeResponse(false, -1, -1);
         } catch (RuntimeException exception) {
             BridgeRequestRegistry.revoke(pendingToken);
             pendingToken = null;
             statusView.setText("Impossibile avviare RUN_COMMAND: " + exception.getClass().getSimpleName());
+            publishBridgeResponse(false, -1, -1);
         }
     }
 
@@ -250,13 +336,101 @@ public final class TermuxRunCommandActivity extends Activity {
         }
         if (termuxErrorCode != Integer.MIN_VALUE && termuxErrorCode != Activity.RESULT_OK) {
             statusView.setText("Termux ha segnalato un errore interno.\n" + termuxDiagnostics());
+            publishBridgeResponse(false, -1, -1);
         } else if (termuxExitCode != 0) {
             statusView.setText("Il comando Termux non è terminato correttamente.\n"
                     + termuxDiagnostics());
+            publishBridgeResponse(false, -1, -1);
         } else {
             statusView.setText("Comando Termux completato (exit 0); attendo la risposta "
                     + "del bridge Android…");
         }
+    }
+
+    private void publishBridgeResponse(boolean success, int isolatedUid, int isolatedPid) {
+        if (pendingRequestId == null || pendingNonce == null || bridgeResponseWritten) {
+            return;
+        }
+        bridgeResponseWritten = true;
+
+        JSONObject result = new JSONObject();
+        JSONObject response = new JSONObject();
+        try {
+            if (success) {
+                if ("status".equals(pendingOperation)) {
+                    result.put("bridge_state", "ready");
+                } else {
+                    result.put("isolated_uid", isolatedUid);
+                    result.put("isolated_pid", isolatedPid);
+                    result.put("service_protocol_version", BRIDGE_PROTOCOL_VERSION);
+                }
+            }
+            response.put("protocol_version", BRIDGE_PROTOCOL_VERSION);
+            response.put("request_id", pendingRequestId);
+            response.put("nonce", pendingNonce);
+            response.put("status", success ? "ok" : "error");
+            response.put("result", result);
+        } catch (JSONException exception) {
+            pendingRequestId = null;
+            pendingNonce = null;
+            pendingOperation = null;
+            return;
+        }
+
+        String payload = Base64.encodeToString(
+                response.toString().getBytes(StandardCharsets.UTF_8), Base64.NO_WRAP);
+        String script = responseWriterScript(pendingRequestId, payload);
+        pendingRequestId = null;
+        pendingNonce = null;
+        pendingOperation = null;
+
+        Intent writeResponse = new Intent("com.termux.RUN_COMMAND");
+        writeResponse.setClassName(TERMUX_PACKAGE, "com.termux.app.RunCommandService");
+        writeResponse.putExtra("com.termux.RUN_COMMAND_PATH", "$PREFIX/bin/bash");
+        writeResponse.putExtra("com.termux.RUN_COMMAND_ARGUMENTS", new String[]{"-s"});
+        writeResponse.putExtra("com.termux.RUN_COMMAND_STDIN", script);
+        writeResponse.putExtra("com.termux.RUN_COMMAND_WORKDIR", "~/");
+        writeResponse.putExtra("com.termux.RUN_COMMAND_BACKGROUND", true);
+        writeResponse.putExtra("com.termux.RUN_COMMAND_LABEL", "Termoose bridge response");
+        writeResponse.putExtra("com.termux.RUN_COMMAND_DESCRIPTION",
+                "Writes one bounded read-only bridge response to the private Termux cache.");
+        try {
+            startService(writeResponse);
+        } catch (RuntimeException exception) {
+            statusView.setText("Impossibile restituire la risposta al worker TAB: "
+                    + exception.getClass().getSimpleName());
+        }
+    }
+
+    private static String responseWriterScript(String requestId, String payload) {
+        return "python - <<'PY'\n"
+                + "import base64, os, stat\n"
+                + "from pathlib import Path\n"
+                + "request_id = \"" + requestId + "\"\n"
+                + "payload = base64.b64decode(\"" + payload + "\", validate=True)\n"
+                + "home = Path.home()\n"
+                + "directories = [home / \".cache\", home / \".cache\" / \"termoose\", "
+                + "home / \".cache\" / \"termoose\" / \"android-bridge\", "
+                + "home / \".cache\" / \"termoose\" / \"android-bridge\" / \"responses\"]\n"
+                + "for index, directory in enumerate(directories):\n"
+                + "    try:\n"
+                + "        directory.mkdir(mode=0o700)\n"
+                + "    except FileExistsError:\n"
+                + "        pass\n"
+                + "    info = directory.lstat()\n"
+                + "    if not stat.S_ISDIR(info.st_mode) or stat.S_ISLNK(info.st_mode) "
+                + "or info.st_uid != os.getuid() or info.st_mode & 0o022:\n"
+                + "        raise SystemExit(4)\n"
+                + "    if index >= 2 and info.st_mode & 0o077:\n"
+                + "        raise SystemExit(5)\n"
+                + "target = directories[-1] / (request_id + \".json\")\n"
+                + "flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, \"O_NOFOLLOW\", 0)\n"
+                + "descriptor = os.open(target, flags, 0o600)\n"
+                + "with os.fdopen(descriptor, \"wb\") as stream:\n"
+                + "    stream.write(payload)\n"
+                + "    stream.flush()\n"
+                + "    os.fsync(stream.fileno())\n"
+                + "PY\n";
     }
 
     private String termuxDiagnostics() {
