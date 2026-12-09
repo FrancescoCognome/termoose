@@ -2,7 +2,6 @@ import json
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO
-from types import SimpleNamespace
 from unittest.mock import patch
 
 from coordination.worker.android_bridge import AndroidBridgeResult, AndroidBridgeTransportError
