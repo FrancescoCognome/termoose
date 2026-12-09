@@ -65,3 +65,10 @@ The earlier direct `am broadcast` invocation returned `sender_uid_unavailable`. 
 ### Receiver binding lifecycle
 
 The isolated-service binding is performed with the application Context, not the BroadcastReceiver Context. A receiver Context is restricted from binding services; using `getApplicationContext()` is required even when the asynchronous work runs on a worker thread after `goAsync()`. The same application Context is used for the matching unbind.
+
+
+## Verified device result — 2026-12-09
+
+The user-tested APK from Android bridge build #105 completed the probe successfully and displayed `Bridge operativo`, isolated UID `99120`, PID `31153`. This confirms the current Termux RunCommand → receiver → application-Context isolated-service ping path on the tested Android 16 / Termux 0.118.3 device. Detailed build hashes and provenance are recorded in [TAB device diagnostics](../../../docs/TAB_DEVICE_DIAGNOSTICS_2026-12-08.md).
+
+This remains a **probe-only** milestone. The isolated service returns metadata only; TAB worker integration, task intake, workspace access, Goose invocation, task execution and result delivery are not implemented or verified by this test. `GOOSE_EXECUTION_GATE_PASSED = False`; no task was run. The next implementation step is the repository-side TAB bridge/worker protocol and its mock/contract tests. Device deployment and Goose/task execution remain separate authorization gates.
