@@ -120,9 +120,17 @@ class TermuxActivityTransport:
         self._home = resolved_home
 
     def _environment(self) -> dict[str, str]:
+        required_boot_classpaths = ("BOOTCLASSPATH", "DEX2OATBOOTCLASSPATH")
+        missing = [key for key in required_boot_classpaths if not os.environ.get(key)]
+        if missing:
+            names = ", ".join(missing)
+            raise AndroidBridgeTransportError(
+                f"Termux app_process environment is missing required Android variables: {names}"
+            )
         allowed = (
             "ANDROID_ROOT", "ANDROID_DATA", "ANDROID_STORAGE", "ANDROID_ART_ROOT",
             "ANDROID_I18N_ROOT", "ANDROID_TZDATA_ROOT", "ANDROID_RUNTIME_ROOT",
+            "BOOTCLASSPATH", "DEX2OATBOOTCLASSPATH",
             "TMPDIR", "LANG", "LC_ALL", "TERM",
         )
         environment = {key: os.environ[key] for key in allowed if key in os.environ}
