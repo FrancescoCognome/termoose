@@ -336,3 +336,12 @@ La risposta contiene solo protocol version, request ID, nonce, status e risultat
 **Stato device:** il nuovo percorso Termux `am start` → Activity → RunCommand → risposta file non è ancora stato testato sul dispositivo. Il risultato positivo UID 99120 / PID 31153 resta riferito esclusivamente al pulsante foreground del build #105. Il build #127 compila il nuovo endpoint ma non costituisce prova runtime. Una nuova prova richiede installazione del nuovo APK e autorizzazione one-shot esplicita dell'utente.
 
 Nessun task è stato dispatchato o eseguito. `GOOSE_INVOCATION_GATE_PASSED = False` e `GOOSE_EXECUTION_GATE_PASSED = False` restano chiusi.
+
+
+## Response-writer entry marker — 10 December 2026
+
+The user-installed companion APK build #146 produced an isolated-service success message (UID 99162, PID 18462), while the Python TAB client still reported `Android bridge response timed out` after its 25-second deadline. This confirms the metadata-only isolated ping but does not confirm response-file publication or client receipt.
+
+The Activity response-writer script now creates a request-specific private `.writer-started` marker after validating all response directories and before attempting the atomic JSON publication. The paired TAB transport checks for this marker on timeout, allowing the next authorized read-only probe to distinguish whether the writer script was entered from whether it successfully published the response. Contract tests assert the marker is emitted only after directory validation.
+
+This is diagnostic instrumentation only. It has not been built or tested on-device. The prior one-shot authorization is consumed; no new device probe is authorized. No task payload, Goose invocation, task execution, deployment, or runtime mutation occurred. Both Goose gates remain false.
