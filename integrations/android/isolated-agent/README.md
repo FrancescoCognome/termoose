@@ -60,3 +60,8 @@ The user-provided Termux/Android environment snapshot and filtered logcat observ
 ## Previous direct-broadcast probe
 
 The earlier direct `am broadcast` invocation returned `sender_uid_unavailable`. The first RunCommand-backed device probe then exposed a separate `am broadcast` user-selection failure (`SecurityException`, user `-2`); the script now pins the same-user target explicitly with `--user 0`. That path remains documented in [TAB Android broadcast sender UID unavailable](https://github.com/FrancescoCognome/termoose/blob/docs/tab-broadcast-sender-uid-unavailable-20261208/docs/TAB_ANDROID_BROADCAST_SENDER_UID_UNAVAILABLE_2026-12-08.md). The new flow asks the companion APK to invoke Termux's supported RunCommand service instead of asking the user to launch `am broadcast` directly.
+
+
+### Receiver binding lifecycle
+
+The isolated-service binding is performed with the application Context, not the BroadcastReceiver Context. A receiver Context is restricted from binding services; using `getApplicationContext()` is required even when the asynchronous work runs on a worker thread after `goAsync()`. The same application Context is used for the matching unbind.
