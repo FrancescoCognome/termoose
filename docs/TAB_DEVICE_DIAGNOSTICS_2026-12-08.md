@@ -305,3 +305,15 @@ After recording the successful device probe, the current PR head `db7ee49b2ee046
 - Artifact expires: `2026-12-12T09:11:57Z`.
 
 The application source was not changed after the device-tested build #105; the subsequent changes on this PR head are documentation and validation metadata. Build #107 therefore confirms that the current PR head still compiles, but it is not a new device test. The successful device evidence remains specifically tied to build #105 and the reported UID/PID above. PR #142 remains open and draft, with its original base unchanged. No merge, deployment, Goose invocation, task dispatch or execution-gate change occurred.
+
+
+## PR #142 follow-up CI — 2026-12-09
+
+The documentation-updated head `fe8294045798776a6ab1f22a02329146f3c637ca` completed another validation/build cycle:
+
+- Repository validation push run #1622, ID `48269728457`: success.
+- Repository validation pull_request run #1623, ID `48269740492`: success.
+- Android isolated bridge build #109, run ID `48269740372`: success; Gradle build and artifact upload completed.
+- Artifact ID `16267335853`, size 819,499 bytes, SHA-256 `15a18102bf918eac9f6df35692638590f332cc48ee0548b26a21c0a079fb6701`, expires `2026-12-12T09:22:24Z`.
+
+This confirms the Android project still builds on the PR head after the documentation updates. No Android application source changed after the already device-tested build #105; build #109 is not a new device test. The successful device result remains the user's report from build #105. No merge, deployment, Goose invocation, task dispatch or execution-gate change occurred.
