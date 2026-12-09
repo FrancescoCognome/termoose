@@ -72,3 +72,12 @@ The isolated-service binding is performed with the application Context, not the 
 The user-tested APK from Android bridge build #105 completed the probe successfully and displayed `Bridge operativo`, isolated UID `99120`, PID `31153`. This confirms the current Termux RunCommand → receiver → application-Context isolated-service ping path on the tested Android 16 / Termux 0.118.3 device. Detailed build hashes and provenance are recorded in [TAB device diagnostics](../../../docs/TAB_DEVICE_DIAGNOSTICS_2026-12-08.md).
 
 This remains a **probe-only** milestone. The isolated service returns metadata only; TAB worker integration, task intake, workspace access, Goose invocation, task execution and result delivery are not implemented or verified by this test. `GOOSE_EXECUTION_GATE_PASSED = False`; no task was run. The next implementation step is the repository-side TAB bridge/worker protocol and its mock/contract tests. Device deployment and Goose/task execution remain separate authorization gates.
+
+
+## TAB read-only Activity endpoint — 2026-12-09
+
+The launcher Activity also accepts one explicit, exported, fixed-purpose request action for the Termux TAB client. The only operations are `status` and `isolated_probe`; the intent contains exactly a 32-character request ID, a 64-character nonce, the operation name and an expiry no more than 30 seconds in the future. Duplicate request-ID/nonce pairs are rejected during the process lifetime. The Activity never accepts a shell command, task ID, prompt, file path or arbitrary payload.
+
+The Activity performs the same fixed Termux RunCommand probe. It then asks Termux RunCommand to write one JSON response under `$HOME/.cache/termoose/android-bridge/responses/<request-id>.json`. The response writer validates the private directory chain, creates the response file exclusively with mode 0600 and refuses symlinks. The Termux-side adapter reads and removes only a bounded, user-owned regular file. The debug APK package component is `io.termoose.isolatedbridge.debug/.TermuxRunCommandActivity`.
+
+The Termux client must run while Termux is foreground, because Android may block background Activity launches. This endpoint remains metadata-only: it does not dispatch TAB tasks, access the workspace, invoke Goose or change either Goose gate. A device-level test of this new Activity/file-return path is still required; the earlier successful build #105 test covered only the original foreground button probe.
