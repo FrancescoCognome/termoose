@@ -5,6 +5,7 @@ import android.os.SystemClock;
 import java.security.SecureRandom;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * Short-lived, one-use capabilities for companion-app initiated probes and
@@ -15,6 +16,8 @@ final class BridgeRequestRegistry {
     private static final SecureRandom RANDOM = new SecureRandom();
     private static final ConcurrentMap<String, Long> TOKENS = new ConcurrentHashMap<>();
     private static final ConcurrentMap<String, Long> EXTERNAL_REQUESTS = new ConcurrentHashMap<>();
+    private static final long MIN_EXTERNAL_INTERVAL_MILLIS = 1_000L;
+    private static final AtomicLong LAST_EXTERNAL_ACCEPTED = new AtomicLong(0L);
 
     private BridgeRequestRegistry() {
     }
@@ -65,6 +68,18 @@ final class BridgeRequestRegistry {
         long nowElapsed = SystemClock.elapsedRealtime();
         EXTERNAL_REQUESTS.entrySet().removeIf(entry -> entry.getValue() < nowElapsed);
         String key = requestId + ":" + nonce;
+        if (EXTERNAL_REQUESTS.containsKey(key)) {
+            return false;
+        }
+        while (true) {
+            long previous = LAST_EXTERNAL_ACCEPTED.get();
+            if (previous != 0L && nowElapsed - previous < MIN_EXTERNAL_INTERVAL_MILLIS) {
+                return false;
+            }
+            if (LAST_EXTERNAL_ACCEPTED.compareAndSet(previous, nowElapsed)) {
+                break;
+            }
+        }
         long remainingMillis = (expiresAtEpochSeconds - nowEpochSeconds) * 1000L;
         return EXTERNAL_REQUESTS.putIfAbsent(key, nowElapsed + remainingMillis) == null;
     }
