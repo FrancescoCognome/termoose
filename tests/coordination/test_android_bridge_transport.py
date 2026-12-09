@@ -123,11 +123,13 @@ class TermuxActivityTransportTests(unittest.TestCase):
 
     def test_client_and_termux_activity_transport_complete_read_only_probe(self):
         transport = TermuxActivityTransport(home=self.home)
-        with patch("coordination.worker.android_bridge_transport.subprocess.run", side_effect=self._fake_success):
+        with patch("coordination.worker.android_bridge_transport.subprocess.run", side_effect=self._fake_success) as run:
             result = AndroidBridgeClient(transport, host_uid=10243).request("isolated_probe")
         self.assertEqual(10243, result.host_uid)
         self.assertEqual(99120, result.isolated_uid)
         self.assertEqual(31153, result.isolated_pid)
+        self.assertGreater(run.call_args.kwargs["timeout"], 10.0)
+        self.assertLessEqual(run.call_args.kwargs["timeout"], 25.0)
 
     def test_missing_android_boot_classpath_is_rejected_before_launch(self):
         request = make_request()
