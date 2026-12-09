@@ -264,3 +264,31 @@ The bridge now obtains `context.getApplicationContext()` and uses that applicati
 The Android contract test now asserts application-context binding and cleanup. This is a repository change only until CI builds a new APK. The one-shot device authorization used for the reported probe is consumed; a new explicit authorization is required before testing the rebuilt APK.
 
 No Goose invocation, task dispatch/execution, workspace access, runtime change, merge, or execution-gate change occurred. `GOOSE_EXECUTION_GATE_PASSED = False`.
+
+
+## Device probe success — application-context binding (2026-12-09)
+
+The user installed the APK built by Android isolated bridge PR workflow #105 (run `48196386839`, artifact ID `16232698359`) and ran the probe after explicitly authorizing this one-shot device test. The activity displayed:
+
+```text
+Bridge operativo
+UID: 99120
+PID: 31153
+```
+
+This is a successful device-level verification that the Termux RunCommand path reached the companion APK receiver and that the receiver bound to the app-private `android:isolatedProcess="true"` service, received its reply, and reported the isolated process identity. It validates the application-Context fix for the previously observed `ReceiverCallNotAllowedException` on this device and this build.
+
+Build evidence:
+- Source head: `e8af1886a64cf34fa6f0a3e1770859fa5375e5ed`
+- Android PR build run: `48196386839` (success)
+- Artifact: `termoose-isolated-bridge-debug-apk`, ID `16232698359`, ZIP size 819,504 bytes
+- Artifact ZIP SHA-256: `9f10f652e1d7be43cf42eb38e98e77403b6d3e0f26cdfc5f0a315ed8938a8af4`
+- Extracted APK size: 2,559,410 bytes
+- Extracted APK SHA-256: `3c952a3780b6e62ba72bf072d0f087e81dd1cfe7b1991d531a9eb7549c2a9838`
+- Artifact expires: `2026-12-12T00:30:37Z`
+
+### What this result does and does not prove
+
+Confirmed: Termux RunCommand invocation, stdin script transport, same-user ordered broadcast, receiver/token path, application-Context service binding, Messenger ping/reply, and reporting of the isolated UID/PID all completed successfully in this probe.
+
+Not yet implemented or verified: TAB worker integration, task intake, workspace/tool access, Goose invocation, real task execution, cancellation, or end-to-end task result delivery. The isolated service remains metadata-only. `GOOSE_EXECUTION_GATE_PASSED = False` and no task was dispatched or executed. This probe does not authorize changing that gate or running a future task. The next development milestone is the repository-side TAB bridge/worker integration, beginning with a narrow protocol and mock/contract tests; device deployment and any Goose/task invocation remain separately gated.
