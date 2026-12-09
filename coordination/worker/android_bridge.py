@@ -15,8 +15,8 @@ from typing import Any, Protocol
 
 
 PROTOCOL_VERSION = 1
-DEFAULT_TIMEOUT_SECONDS = 10.0
-MAX_TIMEOUT_SECONDS = 10.0
+DEFAULT_TIMEOUT_SECONDS = 25.0
+MAX_TIMEOUT_SECONDS = 25.0
 DEFAULT_TTL_SECONDS = 30
 MAX_REQUEST_BYTES = 1024
 MAX_RESPONSE_BYTES = 4096
@@ -113,7 +113,7 @@ class AndroidBridgeClient:
     ) -> None:
         if (isinstance(timeout_seconds, bool) or not isinstance(timeout_seconds, (int, float))
                 or not 0 < timeout_seconds <= MAX_TIMEOUT_SECONDS):
-            raise ValueError("timeout_seconds must be in the range (0, 10]")
+            raise ValueError("timeout_seconds must be in the range (0, 25]")
         if type(ttl_seconds) is not int or not 1 <= ttl_seconds <= DEFAULT_TTL_SECONDS:
             raise ValueError("ttl_seconds must be an integer in the range 1..30")
         if not callable(getattr(transport, "exchange", None)):
