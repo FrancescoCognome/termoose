@@ -79,6 +79,10 @@ class IsolatedBridgeContractTests(unittest.TestCase):
         self.assertIn("else if (termuxResultReceived)", source)
         self.assertIn("else if (bridgeResultReceived)", source)
         self.assertIn("responseWriterScript", source)
+        self.assertIn('"response_writer".equals(intent.getStringExtra("phase"))', source)
+        self.assertIn("pendingResponseWriterRequestId", source)
+        self.assertIn('writeResponse.putExtra("com.termux.RUN_COMMAND_PENDING_INTENT"', source)
+        self.assertIn("handleResponseWriterResult(intent)", source)
         self.assertIn("Base64.NO_WRAP", source)
         self.assertIn("O_EXCL", source)
         self.assertIn("O_NOFOLLOW", source)
@@ -166,6 +170,8 @@ class IsolatedBridgeContractTests(unittest.TestCase):
         self.assertIn('getString("errmsg"', source)
         self.assertIn("MAX_DIAGNOSTIC_CHARS = 2_000", source)
         self.assertIn("setPackage(context.getPackageName())", source)
+        self.assertIn('response.putExtra("phase", intent.getStringExtra("phase"))', source)
+        self.assertIn('response.putExtra("request_id", intent.getStringExtra("request_id"))', source)
 
     def test_request_capability_is_random_short_lived_and_single_use(self):
         source = REGISTRY.read_text(encoding="utf-8")
