@@ -1841,7 +1841,7 @@ Il client rifiuta chiavi duplicate, campi aggiuntivi, risposte non correlate all
 
 La tranche è avanzata oltre il solo scaffold mock:
 
-- `coordination/worker/android_bridge_transport.py` implementa un trasporto Termux che avvia esclusivamente l'Activity esplicita del debug APK tramite `/system/bin/am start`, con azione e quattro extra fissi. Non usa shell e non accetta command/path payload.
+- `coordination/worker/android_bridge_transport.py` implementa un trasporto Termux che avvia esclusivamente l'Activity esplicita del debug APK tramite il launcher app-context `$PREFIX/bin/am` (path fisso `/data/data/com.termux/files/usr/bin/am`), con azione e quattro extra fissi. Non usa shell e non accetta command/path payload.
 - Il trasporto attende una risposta JSON in `$HOME/.cache/termoose/android-bridge/responses/<request-id>.json`; valida directory e file privati, symlink, UID proprietario, dimensione e timeout, serializza richieste e rimuove il file dopo la lettura.
 - Il client ricava l'UID host localmente con `os.getuid()`. La risposta `isolated_probe` contiene soltanto `isolated_uid`, `isolated_pid` e `service_protocol_version`; il confronto con l'UID Termux avviene localmente.
 - La PR #142 implementa sul peer Android l'azione Activity, la validazione di request ID/nonce/operazione/scadenza, replay rejection in memoria e scrittura esclusiva della risposta attraverso un secondo comando fisso RunCommand. Il componente predefinito del transport punta al package debug `io.termoose.isolatedbridge.debug`.
