@@ -247,3 +247,20 @@ The PR-triggered Android bridge build #99 (`48121229727`) also completed success
 - Build page: https://github.com/FrancescoCognome/termoose/actions/runs/48121229727
 
 The current PR head subsequently advanced only for this diagnostic-document update; no Android application source changed after the build. Repository validation push #1594 and PR #1595 both passed on the preceding code/test/documentation head. The PR remains open and draft. The APK has not been installed or tested on-device; a new explicit one-shot authorization is required before another probe.
+
+
+## Device probe result — BroadcastReceiver service-binding restriction (2026-12-09)
+
+The user tested the current diagnostic APK and reported the exact status:
+
+`isolated_service_bind_service_runtime_exception_ReceiverCallNotAllowedException`
+
+This localizes the failure to the call made while binding the isolated service. Android throws `ReceiverCallNotAllowedException` when a `BroadcastReceiver`-scoped Context attempts to bind a service. Moving the work to a background thread after `goAsync()` does not change the Context's receiver restrictions.
+
+### Repository fix
+
+The bridge now obtains `context.getApplicationContext()` and uses that application-scoped Context for both `bindService()` and the matching `unbindService()`. The receiver still validates the ordered broadcast and one-use token, then performs the asynchronous probe; no new permission or broader component export is introduced.
+
+The Android contract test now asserts application-context binding and cleanup. This is a repository change only until CI builds a new APK. The one-shot device authorization used for the reported probe is consumed; a new explicit authorization is required before testing the rebuilt APK.
+
+No Goose invocation, task dispatch/execution, workspace access, runtime change, merge, or execution-gate change occurred. `GOOSE_EXECUTION_GATE_PASSED = False`.
