@@ -2041,3 +2041,25 @@ This is more specific than the earlier timeout: the writer script created its ma
 Repository-only diagnostics now record a bounded writer stage and, for caught errors, only the stage, exception class, and errno. The transport validates those marker values and reports the last completed stage. This is not a proven fix; repository CI, companion APK rebuild, installation, and a separately authorized device probe are still required. The just-used one-shot authorization is consumed.
 
 No task payload or dispatch occurred, Goose was not invoked, and no deployment/runtime mutation occurred. `GOOSE_INVOCATION_GATE_PASSED = False` and `GOOSE_EXECUTION_GATE_PASSED = False` remain unchanged.
+
+
+## Staged response-writer diagnostics — 10 December 2026
+
+The latest device result observed the writer-entry marker but no published JSON response:
+
+```text
+TAB BRIDGE ERROR: Android bridge response timed out: response writer started but response file was not published
+```
+
+The companion now records bounded progress stages (`writer_started`, `temporary_created`, `payload_fsynced`, `response_published`) and, on caught errors, the failing stage, exception class, and numeric errno. The Python transport validates the finite marker grammar and decodes its ASCII fields before reporting the last completed stage. This is diagnostic instrumentation, not a root-cause fix.
+
+Validation evidence:
+
+- PR #146 repository validation run #1753, ID `48435102381`: success, including source validation, router regressions, and offline TAB worker tests.
+- PR #142 repository validation run #1752, ID `48435054482`: success.
+- PR #142 Android build #159, run ID `48435054461`: success; artifact upload completed.
+- Companion source commit: `6a6b43237d352bc63389799034ff4c348fcc03ca`.
+- Artifact ID `16349626528`, ZIP SHA-256 `bf4d3c8f2366b1d622f9f11bd9ea0220c33331064a268b97b033f1908523f8e4`.
+- Extracted APK SHA-256 `3db022c13ef9761537a3be4fcb4b5da5287c22ae9e86343ebfa483b3e2edea63` (2,569,686 bytes).
+
+The APK is built and its archive/binary hashes are verified, but it has not been installed or tested on-device. A new explicit one-shot authorization is required for a further device probe. No task payload or dispatch occurred, Goose was not invoked, and no deployment/runtime mutation occurred. `GOOSE_INVOCATION_GATE_PASSED = False` and `GOOSE_EXECUTION_GATE_PASSED = False` remain unchanged.
