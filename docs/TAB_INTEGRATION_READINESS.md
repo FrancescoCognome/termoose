@@ -2013,3 +2013,16 @@ Repository-only diagnostics have now been added:
 - Mock tests cover both timeout classifications and marker cleanup.
 
 This is stage instrumentation, not a fix or device verification. CI must pass before any further device test. The prior one-shot authorization is consumed; no retry is authorized by this change. The marker contains no task data or secrets. Both Goose gates remain false; no task, Goose invocation, deployment, or runtime mutation occurred.
+
+
+### CI and companion APK build #152 — 10 December 2026
+
+The repository-side marker instrumentation has passed the latest CI runs:
+
+- PR #146 repository validation run #1737, ID `48432250796`: completed successfully, including manifest/schema/link/source validation, router regression tests, and offline TAB worker tests.
+- PR #142 Android build #152, ID `48432223976`: completed successfully, including Gradle debug APK build and artifact upload.
+- Companion source head: `b91d66348c3419e9f540783ba50d33d3ca3c7a2a`.
+- Artifact ID `16346848707`; ZIP SHA-256 `2e5cb4d003b9c26c611a569d1125c4ad9f84286fd8f0cf41272f51861593ee83`.
+- Extracted APK SHA-256 `6d86359c7f7e15b0a9139d5ce8d06af0434743addbb30aa71be5adae38b9f5c4` (2,569,182 bytes).
+
+The APK archive and extracted binary hashes were verified. This is a validated build artifact, not a deployment or device test. The previous one-shot read-only probe authorization has already been consumed; another probe requires fresh explicit authorization after installation. No Goose invocation, task dispatch/execution, deployment, or runtime mutation occurred. Both Goose gates remain false. PR #142 and PR #146 remain draft/open/non-merged, and their existing base branches are unchanged.
