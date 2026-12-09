@@ -123,7 +123,7 @@ Questa decisione non apre `GOOSE_INVOCATION_GATE_PASSED` né `GOOSE_EXECUTION_GA
 
 ## Android bridge read-only protocol and Termux transport — 9 dicembre 2026
 
-`android_bridge.py` definisce un client opzionale per le sole operazioni `status` e `isolated_probe`. `android_bridge_transport.py` aggiunge il trasporto Termux foreground-Activity: invoca esclusivamente `/system/bin/am start` verso il componente debug noto, con azione ed extra fissi, senza shell e senza command/path payload. Attende la risposta in `$HOME/.cache/termoose/android-bridge/responses/<request-id>.json`.
+`android_bridge.py` definisce un client opzionale per le sole operazioni `status` e `isolated_probe`. `android_bridge_transport.py` aggiunge il trasporto Termux foreground-Activity: invoca esclusivamente l'Activity manager fornito da Termux (`$PREFIX/bin/am`) verso il componente debug noto. Non usa `/system/bin/am`: da Android 14 il binario di sistema richiede il package privilegiato `com.android.shell`, mentre il wrapper Termux opera nel contesto app Termux., con azione ed extra fissi, senza shell e senza command/path payload. Attende la risposta in `$HOME/.cache/termoose/android-bridge/responses/<request-id>.json`.
 
 Il client genera request ID e nonce casuali per richiesta, applica TTL massimo 30 s, timeout predefinito 10 s (massimo 10 s), request ≤1 KiB e response ≤4 KiB. Il trasporto serializza le richieste con lock, valida la catena directory, rifiuta symlink e file non privati, legge solo file regolari dell'UID Termux e rimuove la risposta dopo la lettura. Il peer Android consuma una sola volta la coppia request ID/nonce. L'UID host è ricavato localmente da `os.getuid()`; la risposta remota contiene soltanto UID isolato, PID e versione del servizio.
 
