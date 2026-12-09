@@ -60,7 +60,7 @@ class AndroidBridgeProtocolTests(unittest.TestCase):
         self.assertEqual(32, len(request["request_id"]))
         self.assertEqual(64, len(request["nonce"]))
         self.assertTrue(all(c in "0123456789abcdef" for c in request["nonce"]))
-        self.assertEqual(10.0, transport.timeout_seconds)
+        self.assertEqual(25.0, transport.timeout_seconds)
 
     def test_isolated_probe_returns_only_validated_process_metadata(self):
         transport = FakeTransport(
@@ -182,7 +182,7 @@ class AndroidBridgeProtocolTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             AndroidBridgeClient(transport, timeout_seconds=0)
         with self.assertRaises(ValueError):
-            AndroidBridgeClient(transport, timeout_seconds=11)
+            AndroidBridgeClient(transport, timeout_seconds=26)
         with self.assertRaises(ValueError):
             AndroidBridgeClient(transport, ttl_seconds=31)
 
