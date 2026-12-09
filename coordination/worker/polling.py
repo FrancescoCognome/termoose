@@ -96,6 +96,32 @@ def poll_tasks_once(
     return result
 
 
+def _control_stop_reason(exc: GitAdapterError) -> str:
+    message = str(exc).lower()
+    if "stop file" in message:
+        return "stop-file"
+    if "budget" in message:
+        return "budget-exhausted"
+    return "control-error"
+
+
+def _wait_for_next_cycle(control: Any, interval_seconds: int) -> str | None:
+    """Wait in short slices so an external stop or budget expiry is noticed promptly."""
+    deadline = time.monotonic() + interval_seconds
+    while True:
+        try:
+            remaining_budget = control.check()
+        except GitAdapterError as exc:
+            return _control_stop_reason(exc)
+        remaining_wait = deadline - time.monotonic()
+        if remaining_wait <= 0:
+            return None
+        try:
+            time.sleep(min(1.0, remaining_wait, remaining_budget))
+        except KeyboardInterrupt:
+            return "keyboard-interrupt"
+
+
 def poll_tasks_bounded(
     transport: GitTransport,
     *,
@@ -127,12 +153,7 @@ def poll_tasks_bounded(
         try:
             control.check()
         except GitAdapterError as exc:
-            message = str(exc).lower()
-            stop_reason = (
-                "stop-file" if "stop file" in message
-                else "budget-exhausted" if "budget" in message
-                else "control-error"
-            )
+            stop_reason = _control_stop_reason(exc)
             break
 
         scanned = poll_tasks_once(transport, policy=policy, task_ref=task_ref)
@@ -149,20 +170,14 @@ def poll_tasks_bounded(
         try:
             remaining = control.check()
         except GitAdapterError as exc:
-            message = str(exc).lower()
-            stop_reason = (
-                "stop-file" if "stop file" in message
-                else "budget-exhausted" if "budget" in message
-                else "control-error"
-            )
+            stop_reason = _control_stop_reason(exc)
             break
         if remaining <= interval_seconds:
             stop_reason = "budget-insufficient-for-next-cycle"
             break
-        try:
-            time.sleep(interval_seconds)
-        except KeyboardInterrupt:
-            stop_reason = "keyboard-interrupt"
+        wait_stop_reason = _wait_for_next_cycle(control, interval_seconds)
+        if wait_stop_reason is not None:
+            stop_reason = wait_stop_reason
             break
 
     return {
