@@ -88,3 +88,18 @@ The device also reports `am.apk` mode `0400` and `$PREFIX/bin/am --version` repo
 A source comparison found a concrete mismatch in the Python transport: its environment whitelist forwarded the Termux process's `LD_LIBRARY_PATH` to `$PREFIX/bin/am`, contrary to the installed wrapper's explicit `unset LD_LIBRARY_PATH LD_PRELOAD`. The transport now omits `LD_LIBRARY_PATH` from the child environment; `LD_PRELOAD` was already omitted. The mock transport test asserts that neither variable reaches the launcher.
 
 This is a justified compatibility correction, **not a confirmed root cause** of the observed SIGABRT. No device launch/probe was performed as part of this change. Repository CI and a separately authorized read-only device probe are still required to validate it. No task payload, Goose invocation, execution, or deployment occurred; both Goose gates remain false.
+
+
+## Third device probe after environment correction — 9 December 2026
+
+After repository validation run #1701 completed successfully for commit 71ad87b14fd73a008052243c81012936583d8135, the user explicitly authorized one fresh read-only isolated_probe. The checkout was updated to that exact PR head before execution.
+
+Observed CLI output:
+
+    TAB BRIDGE ERROR: Android Activity launch failed (exit code -6)
+
+On POSIX, Python subprocess reports a negative return code when the child is terminated by a signal; -6 identifies SIGABRT. This is materially different from an ordinary non-zero exit returned by TermuxAm after an Activity Manager result. It indicates that the launcher process aborted, but the CLI captured no diagnostic output and this observation alone does not identify whether ART, app_process, TermuxAm reflection/runtime compatibility, or another native/runtime path triggered the abort. The previously confirmed am.apk mode 0400, TermuxAm version 0.8.1, and wrapper contract remain unchanged; the LD_LIBRARY_PATH correction did not resolve the failure.
+
+The upstream TermuxAm source shows that am start proceeds beyond --help into ActivityManager Binder/reflection code; its current -W branch does not call startActivityAndWait(). This is useful to scope further source-level investigation, not proof of the crash cause.
+
+Do not repeat the same TermuxAm launch path. Next work should inspect the Android 16/TermuxAm runtime compatibility and design a separately testable app-to-app trigger/diagnostic path before requesting another one-shot device probe. No response file was received, no bridge response was confirmed, no task payload was sent, and Goose was not invoked. Both Goose gates remain false. No deployment or runtime mutation occurred.
