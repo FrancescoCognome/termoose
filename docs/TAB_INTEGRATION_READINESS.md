@@ -1992,3 +1992,24 @@ Interpretation:
 - The one-shot device authorization is consumed. Do not repeat the same probe path without new explicit authorization and a repository-side diagnostic change that identifies the failing stage.
 
 No task payload was submitted or executed; Goose was not invoked. No deployment or runtime mutation occurred. `GOOSE_INVOCATION_GATE_PASSED = False` and `GOOSE_EXECUTION_GATE_PASSED = False`. PR #146 remains draft/open/non-merged and its base branch is unchanged.
+
+
+### Response-writer entry marker — 10 December 2026
+
+The next read-only device probe on companion APK build #146 produced:
+
+```text
+Bridge operativo. Processo Android isolato verificato. UID: 99162
+PID: 18462
+TAB BRIDGE ERROR: Android bridge response timed out
+```
+
+This confirms the Activity/isolated-service metadata ping, but not the complete TAB request/response round-trip. The client did not receive the correlated JSON response within 25 seconds. The previous timeout increase was therefore insufficient; no root cause is assigned.
+
+Repository-only diagnostics have now been added:
+
+- The fixed response-writer script creates a private, request-correlated `.writer-started` marker only after validating the response directory.
+- The Termux transport checks that marker when the response deadline expires. It can now distinguish (a) no response-writer marker was published from (b) the response writer started but did not publish the final JSON response.
+- Mock tests cover both timeout classifications and marker cleanup.
+
+This is stage instrumentation, not a fix or device verification. CI must pass before any further device test. The prior one-shot authorization is consumed; no retry is authorized by this change. The marker contains no task data or secrets. Both Goose gates remain false; no task, Goose invocation, deployment, or runtime mutation occurred.
