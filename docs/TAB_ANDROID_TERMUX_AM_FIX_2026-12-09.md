@@ -33,3 +33,15 @@ The official Termux execution-environment documentation notes that system `am` i
 - A fresh explicit one-shot authorization is required before the next device probe.
 
 No task payload has been sent, no task dispatched, and no Goose invocation or execution occurred. Both Goose gates remain false.
+
+
+## Device prerequisite check
+
+On 9 December 2026 the user confirmed that the fixed Termux executable exists and is executable:
+
+```text
+test -x "$PREFIX/bin/am" && echo TERMUX_AM_OK || echo TERMUX_AM_MISSING
+TERMUX_AM_OK
+```
+
+This verifies the executable prerequisite only. It does not test Activity launch or bridge protocol; a fresh explicitly authorized one-shot device probe is still required.
