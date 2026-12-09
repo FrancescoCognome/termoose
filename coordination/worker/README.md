@@ -130,3 +130,14 @@ Il client genera request ID e nonce casuali per richiesta, applica TTL massimo 3
 I test `tests/coordination/test_android_bridge.py` e `test_android_bridge_transport.py` usano trasporti e launcher mock. Non eseguono Android né richiedono un dispositivo. Il test device della nuova azione Activity e del ritorno tramite file è ancora da eseguire; il precedente probe #105 copriva solo il pulsante foreground originale.
 
 Il trasporto richiede Termux in foreground perché Android può bloccare l'avvio di Activity da background. Non è integrato nella CLI/orchestrator e non abilita task, workspace, Goose, polling o pubblicazione. Issue di tracciamento: [#145](https://github.com/FrancescoCognome/termoose/issues/145). I gate Goose e task execution restano chiusi.
+
+
+### Comando read-only
+
+Dalla root del checkout Termoose, con Termux in foreground e il debug companion APK installato:
+
+```bash
+python -m coordination.worker.android_bridge_cli isolated_probe
+```
+
+Il comando avvia soltanto il probe Android e stampa UID host/isolato, PID e versione protocollo. Non richiede `--repo` o policy, non legge l'inbox e non esegue task. `status` è disponibile come alternativa diagnostica. Il comando non è ancora stato eseguito sul dispositivo con il nuovo protocollo; serve la successiva prova one-shot dell'utente dopo l'installazione dell'APK aggiornato.
