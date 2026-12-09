@@ -220,7 +220,11 @@ class TermuxActivityTransport:
             if len(output) > _MAX_AM_OUTPUT_BYTES:
                 raise AndroidBridgeTransportError("Android Activity launcher output exceeds the limit")
             if completed.returncode != 0:
-                detail = output.decode("utf-8", errors="replace").replace("\\x00", "")[:1000].strip()\n                message = "Android Activity launch failed"\n                if detail:\n                    message = f"{message}: {detail}"\n                raise AndroidBridgeTransportError(message)
+                detail = output.decode("utf-8", errors="replace").replace(chr(0), "")[:1000].strip()
+                message = "Android Activity launch failed"
+                if detail:
+                    message = f"{message}: {detail}"
+                raise AndroidBridgeTransportError(message)
 
             while True:
                 try:
