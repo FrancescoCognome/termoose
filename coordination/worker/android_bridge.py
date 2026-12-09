@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import json
+import os
 import secrets
 import time
 import uuid
@@ -108,6 +109,7 @@ class AndroidBridgeClient:
         *,
         timeout_seconds: float = DEFAULT_TIMEOUT_SECONDS,
         ttl_seconds: int = DEFAULT_TTL_SECONDS,
+        host_uid: int | None = None,
     ) -> None:
         if (isinstance(timeout_seconds, bool) or not isinstance(timeout_seconds, (int, float))
                 or not 0 < timeout_seconds <= MAX_TIMEOUT_SECONDS):
@@ -116,9 +118,16 @@ class AndroidBridgeClient:
             raise ValueError("ttl_seconds must be an integer in the range 1..30")
         if not callable(getattr(transport, "exchange", None)):
             raise TypeError("transport must implement exchange(request, timeout_seconds=...)")
+        if host_uid is None:
+            if not hasattr(os, "getuid"):
+                raise ValueError("current host UID is unavailable")
+            host_uid = os.getuid()
+        if type(host_uid) is not int or host_uid < 0:
+            raise ValueError("host_uid must be a non-negative integer")
         self._transport = transport
         self._timeout_seconds = float(timeout_seconds)
         self._ttl_seconds = ttl_seconds
+        self._host_uid = host_uid
 
     def request(self, operation: str) -> AndroidBridgeResult:
         """Perform one allowlisted read-only request; never accepts task data."""
@@ -180,23 +189,21 @@ class AndroidBridgeClient:
 
         _exact_keys(
             result,
-            {"host_uid", "isolated_uid", "isolated_pid", "service_protocol_version"},
+            {"isolated_uid", "isolated_pid", "service_protocol_version"},
             "isolated probe result",
         )
-        host_uid = result["host_uid"]
         isolated_uid = result["isolated_uid"]
         isolated_pid = result["isolated_pid"]
         service_version = result["service_protocol_version"]
-        if (type(host_uid) is not int or host_uid < 0
-                or type(isolated_uid) is not int or isolated_uid <= 0
+        if (type(isolated_uid) is not int or isolated_uid <= 0
                 or type(isolated_pid) is not int or isolated_pid <= 0
                 or type(service_version) is not int or service_version != PROTOCOL_VERSION):
             raise AndroidBridgeProtocolError("isolated process identity is invalid")
-        if host_uid == isolated_uid:
+        if self._host_uid == isolated_uid:
             raise AndroidBridgeProtocolError("isolated process UID is not distinct")
         return AndroidBridgeResult(
             operation=operation,
-            host_uid=host_uid,
+            host_uid=self._host_uid,
             isolated_uid=isolated_uid,
             isolated_pid=isolated_pid,
             service_protocol_version=service_version,
