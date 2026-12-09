@@ -1832,7 +1832,7 @@ La sola alternativa a `status` è `isolated_probe`. Non sono ammessi altri campi
 Risposta UTF-8 JSON (massimo 4.096 byte), con gli stessi `protocol_version`, `request_id` e `nonce`, più `status` e `result`. `status` può essere `ok` o `error`; i campi di risposta sono esatti e non estendibili implicitamente.
 
 - Per `status`, `result` è esattamente `{"bridge_state":"ready"}`.
-- Per `isolated_probe`, `result` contiene esattamente `host_uid`, `isolated_uid`, `isolated_pid` e `service_protocol_version=1`; UID host e isolato devono essere distinti e UID/PID positivi dove richiesto.
+- Per `isolated_probe`, `result` contiene esattamente `isolated_uid`, `isolated_pid` e `service_protocol_version=1`. Il client confronta l'UID isolato con il proprio UID Termux locale; UID/PID devono essere positivi.
 
 Il client rifiuta chiavi duplicate, campi aggiuntivi, risposte non correlate alla richiesta corrente, versioni incompatibili e risposte arrivate dopo la scadenza. Il trasporto concreto dovrà rispettare il timeout ricevuto e non potrà accodare richieste oltre i limiti. L'esempio usa un timestamp illustrativo, non una scadenza operativa.
 
