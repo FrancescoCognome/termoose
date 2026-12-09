@@ -103,3 +103,41 @@ On POSIX, Python subprocess reports a negative return code when the child is ter
 The upstream TermuxAm source shows that am start proceeds beyond --help into ActivityManager Binder/reflection code; its current -W branch does not call startActivityAndWait(). This is useful to scope further source-level investigation, not proof of the crash cause.
 
 Do not repeat the same TermuxAm launch path. Next work should inspect the Android 16/TermuxAm runtime compatibility and design a separately testable app-to-app trigger/diagnostic path before requesting another one-shot device probe. No response file was received, no bridge response was confirmed, no task payload was sent, and Goose was not invoked. Both Goose gates remain false. No deployment or runtime mutation occurred.
+
+
+## ART SIGABRT root cause identified from device crash log — 10 December 2026
+
+The user supplied the Android crash buffer for the launcher failure observed on 9 December. The decisive native abort message is:
+
+```text
+signal 6 (SIGABRT)
+Abort message: 'Check failed: !location.empty() BOOTCLASSPATH and DEX2OATBOOTCLASSPATH must not be empty'
+#04 art::GetDefaultBootImageLocation(...)
+#09 JNI_CreateJavaVM
+#13 /system/bin/app_process64
+```
+
+This identifies the failure as ART initialization inside `app_process64`, before TermuxAm can reach its ActivityManager launch path. The earlier exit code `-6` is therefore explained by SIGABRT from ART; it was not an ActivityManager permission denial.
+
+### Repository cause
+
+The Python transport constructs a restricted child environment for `$PREFIX/bin/am`. Its whitelist previously omitted both `BOOTCLASSPATH` and `DEX2OATBOOTCLASSPATH`. As a result, even if those Android-provided variables exist in the Termux parent process, they were not forwarded to the TermuxAm `app_process` child. ART explicitly requires them when determining the default boot image.
+
+Termux's own `AndroidShellEnvironment` implementation explicitly copies both variables from the system environment into command environments:
+- https://github.com/termux/termux-app/blob/master/termux-shared/src/main/java/com/termux/shared/shell/command/environment/AndroidShellEnvironment.java
+
+AOSP ART's `GetFirstMainlineFrameworkLibraryFilename` reads both variables and returns the exact diagnostic above when either is absent:
+- https://android.googlesource.com/platform/art/+/master/libartbase/base/file_utils.cc
+
+### Correction committed to PR #146
+
+The transport now:
+1. forwards `BOOTCLASSPATH` and `DEX2OATBOOTCLASSPATH` unchanged from the Termux parent environment to the fixed TermuxAm subprocess;
+2. refuses to launch `app_process` if either variable is absent or empty, returning a bounded actionable transport error instead of triggering another ART abort;
+3. continues to exclude `LD_LIBRARY_PATH` and `LD_PRELOAD`, matching the installed TermuxAm wrapper.
+
+Mock tests now assert both classpaths are forwarded unchanged and that either missing/empty variable prevents subprocess launch. The test fixture supplies synthetic non-empty values; no Android runtime or device state is modified by tests.
+
+**Verification still pending:** this is a source-level root-cause correction supported by the exact device crash message and the Termux/AOSP source contracts. It has not yet been validated on the user's device. First confirm that the Termux Python parent process actually has both variables; if either is absent there, the new guard will stop safely and the environment source must be addressed before another probe. After repository CI and that read-only environment check, a fresh explicit one-shot authorization is required for a single bridge probe.
+
+No device command, bridge retry, APK deployment, task payload, Goose invocation, or task execution was performed as part of this correction. Both Goose gates remain false.
