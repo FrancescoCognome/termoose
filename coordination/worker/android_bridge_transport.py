@@ -143,8 +143,8 @@ class TermuxActivityTransport:
 
     def exchange(self, request: bytes, *, timeout_seconds: float) -> bytes:
         if (isinstance(timeout_seconds, bool) or not isinstance(timeout_seconds, (int, float))
-                or not 0 < timeout_seconds <= 10):
-            raise ValueError("timeout_seconds must be in the range (0, 10]")
+                or not 0 < timeout_seconds <= 25):
+            raise ValueError("timeout_seconds must be in the range (0, 25]")
         message = _decode_object(request, maximum=MAX_REQUEST_BYTES)
         _exact_keys(
             message,
