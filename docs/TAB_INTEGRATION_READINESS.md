@@ -1907,3 +1907,25 @@ Il return code -6 di subprocess su POSIX indica che il child è terminato per SI
 Il sorgente upstream TermuxAm indica che am start passa dal parsing degli argomenti alla chiamata ActivityManager Binder/reflection; il flag -W non attiva l'attesa startActivityAndWait nel sorgente corrente. Questo delimita il codice coinvolto, ma non dimostra l'origine del SIGABRT.
 
 Il percorso TermuxAm attuale è bloccato: non ripetere lo stesso launch path. Proseguire con analisi source-level della compatibilità Android 16/app_process/TermuxAm e progettazione di un trigger app-to-app alternativo, con test mock prima di qualsiasi ulteriore probe device. Nessun response file o bridge response confermata; nessun task payload, dispatch, Goose o deployment. Entrambi i gate Goose restano False.
+
+
+### Aggiornamento probe Android bridge — 10 dicembre 2026
+
+Dopo il fix delle variabili ART, la CI #1705 sulla head `3c98c6e8fc2b55bd8933d378f1ede3c1c228b2b1` è passata e l'utente ha autorizzato un singolo `isolated_probe` read-only. Esito osservato:
+
+```text
+TAB BRIDGE ERROR: Android bridge response timed out
+
+Bridge operativo. Processo Android isolato verificato. UID: 99155
+PID: 29022
+```
+
+Interpretazione distinta per livello:
+
+- Il client Python TAB è andato in timeout: non ha letto il file JSON correlato entro la propria deadline.
+- Il messaggio successivo coincide con lo stato UI dell'Activity companion e conferma che il ping al servizio Android isolato è riuscito, con UID 99155 e PID 29022.
+- Non è dimostrato che sia arrivato anche il callback di completamento RunCommand né che il comando writer abbia pubblicato il file di risposta prima della deadline. Quindi il ping Android è riuscito, ma il round-trip del protocollo TAB non è ancora riuscito.
+
+Il sorgente attuale presenta una finestra temporale da verificare: timeout interno Activity di 8 secondi; deadline massima del client Python di 10 secondi, che comprende anche l'avvio del launcher e il polling; il response writer viene avviato tramite RunCommand in modo asincrono e la Activity non ne attende il completamento. Un problema di budget/hand-off temporale è plausibile, ma l'output non identifica ancora lo stadio esatto responsabile.
+
+Prossimo lavoro repository-side: testare il budget end-to-end e il response-writer hand-off con callback Termux ritardati e creazione ritardata del file, usando mock/contract test prima di qualsiasi nuovo probe device. Mantenere invariati allowlist, nonce/request correlation, scrittura atomica privata e gate Goose. Nessun task payload, dispatch, Goose, deployment o modifica runtime. Entrambi i gate Goose restano False. L'autorizzazione one-shot è consumata.
