@@ -2026,3 +2026,18 @@ The repository-side marker instrumentation has passed the latest CI runs:
 - Extracted APK SHA-256 `6d86359c7f7e15b0a9139d5ce8d06af0434743addbb30aa71be5adae38b9f5c4` (2,569,182 bytes).
 
 The APK archive and extracted binary hashes were verified. This is a validated build artifact, not a deployment or device test. The previous one-shot read-only probe authorization has already been consumed; another probe requires fresh explicit authorization after installation. No Goose invocation, task dispatch/execution, deployment, or runtime mutation occurred. Both Goose gates remain false. PR #142 and PR #146 remain draft/open/non-merged, and their existing base branches are unchanged.
+
+
+## Latest device result — response-writer marker observed (10 December 2026)
+
+The latest separately authorized read-only `isolated_probe` returned:
+
+```text
+TAB BRIDGE ERROR: Android bridge response timed out: response writer started but response file was not published
+```
+
+This is more specific than the earlier timeout: the writer script created its marker after response-directory validation. It does not identify whether temporary-file creation, payload fsync, atomic publication, or Termux command completion failed. The JSON response remained unavailable to the Python client.
+
+Repository-only diagnostics now record a bounded writer stage and, for caught errors, only the stage, exception class, and errno. The transport validates those marker values and reports the last completed stage. This is not a proven fix; repository CI, companion APK rebuild, installation, and a separately authorized device probe are still required. The just-used one-shot authorization is consumed.
+
+No task payload or dispatch occurred, Goose was not invoked, and no deployment/runtime mutation occurred. `GOOSE_INVOCATION_GATE_PASSED = False` and `GOOSE_EXECUTION_GATE_PASSED = False` remain unchanged.
