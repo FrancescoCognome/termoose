@@ -1870,3 +1870,26 @@ python -m coordination.worker.android_bridge_cli isolated_probe
 ```
 
 Il comando esegue soltanto il probe metadata-only, senza `--repo`, policy, inbox, task o Goose. L'operazione `status` è disponibile come alternativa. Il codice e i test mock sono nel branch PR #146; il test dispositivo del nuovo percorso Activity/file resta pendente e richiederà autorizzazione one-shot.
+
+
+### Esito probe TermuxAm — 9 dicembre 2026
+
+Il probe read-only autorizzato sulla head PR #146 `d7a294e`, dopo il passaggio da `/system/bin/am` al launcher Termux app-context, ha restituito:
+
+```text
+TAB BRIDGE ERROR: Android Activity launch failed
+```
+
+Nel transport questo messaggio significa che il subprocess del launcher ha restituito un codice diverso da zero. In questa esecuzione non è stato catturato output stdout/stderr utilizzabile; la causa precisa resta quindi indeterminata. Non è corretto attribuire questo secondo errore alla precedente `SecurityException` del package `com.android.shell`, perché il binario invocato è diverso. Il percorso TermuxAm non è verificato sul dispositivo e non deve essere riprovato senza una revisione del meccanismo.
+
+#### Verifica del contratto upstream TermuxAm
+
+La documentazione e il sorgente ufficiale consultati confermano:
+- TermuxAm è una reimplementazione di `am` destinata a consentire alle app di avviare Activity/trasmettere broadcast senza l'identità adb shell: https://github.com/termux/TermuxAm
+- Il wrapper `am-libexec-packaged` imposta `CLASSPATH` sul file `am.apk`, rimuove `LD_LIBRARY_PATH` e `LD_PRELOAD`, quindi esegue `/system/bin/app_process`: https://github.com/termux/TermuxAm/blob/master/am-libexec-packaged
+- La classe `Am` riconosce `start`, `--user`, `-W` e gli argomenti Intent; `runStart()` chiama `startActivityAsUser()` e mappa gli esiti Android non riusciti in codici non-zero e messaggi diagnostici: https://github.com/termux/TermuxAm/blob/master/app/src/main/java/com/termux/termuxam/Am.java
+- Nel sorgente upstream corrente, il ramo `startActivityAndWait()` è commentato: `-W` non deve essere considerato una prova che il launcher attenda il completamento dell'avvio come il binario di sistema.
+
+Queste fonti confermano la forma generale del meccanismo, ma non spiegano l'uscita non-zero senza output osservata sul dispositivo. Il prossimo passo deve distinguere un errore del wrapper/app_process da un rifiuto del servizio Activity Manager e verificare un percorso app-to-app IPC che non richieda l'avvio diretto di Activity.
+
+Nessuna risposta bridge è stata ricevuta; nessun task payload è stato inviato e Goose non è stato invocato. Entrambi i gate Goose restano False. Ogni nuovo probe device richiederà autorizzazione one-shot esplicita.
