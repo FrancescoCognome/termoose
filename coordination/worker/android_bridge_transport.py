@@ -27,7 +27,7 @@ from .android_bridge import (
 
 
 _AM_PATH = "/system/bin/am"
-_ACTIVITY_COMPONENT = "io.termoose.isolatedbridge.debug/.TermuxRunCommandActivity"
+_ACTIVITY_COMPONENT = "io.termoose.isolatedbridge.debug/io.termoose.isolatedbridge.TermuxRunCommandActivity"
 _ACTIVITY_ACTION = "io.termoose.isolatedbridge.BRIDGE_REQUEST"
 _EXTRA_REQUEST_ID = "io.termoose.isolatedbridge.REQUEST_ID"
 _EXTRA_NONCE = "io.termoose.isolatedbridge.NONCE"
@@ -220,7 +220,7 @@ class TermuxActivityTransport:
             if len(output) > _MAX_AM_OUTPUT_BYTES:
                 raise AndroidBridgeTransportError("Android Activity launcher output exceeds the limit")
             if completed.returncode != 0:
-                raise AndroidBridgeTransportError("Android Activity launch failed")
+                detail = output.decode("utf-8", errors="replace").replace("\\x00", "")[:1000].strip()\n                message = "Android Activity launch failed"\n                if detail:\n                    message = f"{message}: {detail}"\n                raise AndroidBridgeTransportError(message)
 
             while True:
                 try:
