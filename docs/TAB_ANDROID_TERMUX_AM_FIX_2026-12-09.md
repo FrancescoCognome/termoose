@@ -141,3 +141,23 @@ Mock tests now assert both classpaths are forwarded unchanged and that either mi
 **Verification still pending:** this is a source-level root-cause correction supported by the exact device crash message and the Termux/AOSP source contracts. It has not yet been validated on the user's device. First confirm that the Termux Python parent process actually has both variables; if either is absent there, the new guard will stop safely and the environment source must be addressed before another probe. After repository CI and that read-only environment check, a fresh explicit one-shot authorization is required for a single bridge probe.
 
 No device command, bridge retry, APK deployment, task payload, Goose invocation, or task execution was performed as part of this correction. Both Goose gates remain false.
+
+
+## Device probe after ART boot-classpath correction — 10 December 2026
+
+After the user confirmed that both `BOOTCLASSPATH` and `DEX2OATBOOTCLASSPATH` are present in the Termux Python parent environment, repository validation #1705 passed for commit `3c98c6e8fc2b55bd8933d378f1ede3c1c228b2b1`. The user then authorized one read-only `isolated_probe` on that PR head.
+
+Observed Termux CLI output, in order:
+
+```text
+TAB BRIDGE ERROR: Android bridge response timed out
+
+Bridge operativo. Processo Android isolato verificato. UID: 99155
+PID: 29022
+```
+
+The first line is the Python worker's actual result: it did not receive the expected response file before its transport deadline. The subsequent Italian success text matches the companion Activity's foreground status message, which is set when the isolated-service ping reply arrives. It confirms that the Activity received a successful isolated-process reply (UID 99155, PID 29022), but it does not prove that the Activity also received Termux's RunCommand completion callback or that the response-writer command successfully created the correlated JSON file before the worker deadline.
+
+The current source has a timing boundary worth investigating: the Activity's internal result timeout is 8 seconds, while the Python transport deadline is at most 10 seconds and includes launcher startup plus polling for the response file. The Activity starts the response-writer RunCommand asynchronously and does not await its completion. This makes a response-file timing/hand-off problem plausible, but the observed output does not yet prove which stage is late or failing. Do not label the isolated service or ART fix as failed: the isolated ping succeeded. Do not label the TAB protocol round-trip as successful: the Python client timed out.
+
+Next repository work: inspect and test the end-to-end timeout budget and response-writer hand-off, including delayed Termux callbacks and response-file creation, using mock/contract tests before any new device probe. Preserve the fixed operation allowlist, nonce/request correlation, private atomic response-file publication, and separate Goose gates. No task payload was sent, no task was dispatched or executed, Goose was not invoked, and no deployment or runtime mutation occurred. Both Goose gates remain false. The one-shot device authorization is consumed.
