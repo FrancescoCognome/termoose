@@ -1,6 +1,6 @@
 # TAB worker — V1-B–V1-AD
 
-**Stato:** componenti Git-only V1-B–V1-AC e adapter Goose V1-AD sviluppati in branch stacked e ancora in revisione. La linea Goose corrente è consolidata nella PR draft #122, basata su #117; il percorso d'invocazione resta hard-disabled da `GOOSE_INVOCATION_GATE_PASSED = False`, e l'esecuzione task da `GOOSE_EXECUTION_GATE_PASSED = False`. LocalPolicy e flag CLI non possono aprire i gate.
+**Stato live — 9 dicembre 2026:** i componenti Git-only V1-B–V1-AC, la pipeline one-shot e il publisher supervisionato sono integrati selettivamente nella PR draft #124, stacked su #123 dopo la catena #43→#46 (head #124 `1596b929bff19d8b0b77d5df0826775801cafa6c`). La hardening del polling foreground è proposta nella PR draft #144, stacked sulla #124. L'adapter Goose V1-AD resta presente ma hard-disabled: `GOOSE_INVOCATION_GATE_PASSED = False` e `GOOSE_EXECUTION_GATE_PASSED = False`; LocalPolicy e flag CLI non possono aprire i gate. Codice integrato in branch/PR non equivale a review, autorizzazione runtime o deployment.
 
 ## Componenti
 
