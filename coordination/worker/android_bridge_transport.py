@@ -273,8 +273,8 @@ class TermuxActivityTransport:
                                 raise AndroidBridgeProtocolError("response-writer marker is invalid")
                             failed_stage, error_type, error_number = error_match.groups()
                             stage = (
-                                f"response writer failed at {failed_stage} "
-                                f"({error_type}, errno {error_number.decode('ascii')})"
+                                f"response writer failed at {failed_stage.decode('ascii')} "
+                                f"({error_type.decode('ascii')}, errno {error_number.decode('ascii')})"
                             )
                     raise AndroidBridgeTimeoutError(f"Android bridge response timed out: {stage}")
                 time.sleep(min(0.05, remaining))
