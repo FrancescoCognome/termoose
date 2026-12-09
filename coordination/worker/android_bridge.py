@@ -7,7 +7,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import json
-import re
 import secrets
 import time
 import uuid
@@ -21,8 +20,6 @@ DEFAULT_TTL_SECONDS = 30
 MAX_REQUEST_BYTES = 1024
 MAX_RESPONSE_BYTES = 4096
 _ALLOWED_OPERATIONS = frozenset({"status", "isolated_probe"})
-_HEX_32 = re.compile(r"^[0-9a-f]{32}$")
-_HEX_64 = re.compile(r"^[0-9a-f]{64}$")
 
 
 class AndroidBridgeError(RuntimeError):
