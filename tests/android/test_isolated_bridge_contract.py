@@ -84,7 +84,7 @@ class IsolatedBridgeContractTests(unittest.TestCase):
         self.assertIn("temporary_created", source)
         self.assertIn("payload_fsynced", source)
         self.assertIn("response_published", source)
-        self.assertIn('"error:" + stage + ":" + type(error).__name__', source)
+        self.assertIn('mark(\\\"error:\\\" + stage +', source)
         self.assertIn('"response_writer".equals(intent.getStringExtra("phase"))', source)
         self.assertIn("pendingResponseWriterRequestId", source)
         self.assertIn('writeResponse.putExtra("com.termux.RUN_COMMAND_PENDING_INTENT"', source)
