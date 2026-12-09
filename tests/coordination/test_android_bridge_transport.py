@@ -189,13 +189,32 @@ class TermuxActivityTransportTests(unittest.TestCase):
                     json.dumps(make_request()).encode(), timeout_seconds=3.0
                 )
 
-    def test_missing_activity_response_times_out(self):
+    def test_missing_activity_response_times_out_without_writer_marker(self):
         completed = subprocess.CompletedProcess([], 0, stdout=b"Status: ok")
         with patch("coordination.worker.android_bridge_transport.subprocess.run", return_value=completed):
-            with self.assertRaises(AndroidBridgeTimeoutError):
+            with self.assertRaisesRegex(AndroidBridgeTimeoutError, "no response-writer marker"):
                 TermuxActivityTransport(home=self.home).exchange(
                     json.dumps(make_request()).encode(), timeout_seconds=0.05
                 )
+
+    def test_response_writer_marker_identifies_unpublished_response(self):
+        request = make_request()
+
+        def fake(command, **kwargs):
+            directory = self.home / ".cache/termoose/android-bridge/responses"
+            write_private(directory / f"{request['request_id']}.writer-started", b"writer_started")
+            return subprocess.CompletedProcess(command, 0, stdout=b"Status: ok")
+
+        with patch("coordination.worker.android_bridge_transport.subprocess.run", side_effect=fake):
+            with self.assertRaisesRegex(
+                AndroidBridgeTimeoutError,
+                "response writer started but response file was not published",
+            ):
+                TermuxActivityTransport(home=self.home).exchange(
+                    json.dumps(request).encode(), timeout_seconds=0.05
+                )
+        marker = self.home / ".cache/termoose/android-bridge/responses" / f"{request['request_id']}.writer-started"
+        self.assertFalse(marker.exists())
 
     def test_symlink_response_is_rejected(self):
         request = make_request()
