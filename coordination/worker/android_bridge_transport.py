@@ -8,14 +8,12 @@ Termux sessions only.
 from __future__ import annotations
 
 import fcntl
-import json
 import os
 from pathlib import Path
 import re
+import stat
 import subprocess
 import time
-from typing import Any
-
 from .android_bridge import (
     AndroidBridgeProtocolError,
     AndroidBridgeTimeoutError,
@@ -61,6 +59,8 @@ def _private_directory(path: Path, *, uid: int, private: bool) -> None:
 def _read_response(path: Path, *, uid: int) -> bytes:
     try:
         before = path.lstat()
+    except FileNotFoundError:
+        raise
     except OSError as exc:
         raise AndroidBridgeTransportError("bridge response cannot be inspected") from exc
     if (path.is_symlink() or not path.is_file() or before.st_uid != uid
@@ -74,7 +74,7 @@ def _read_response(path: Path, *, uid: int) -> bytes:
         raise AndroidBridgeTransportError("bridge response could not be opened safely") from exc
     try:
         opened = os.fstat(descriptor)
-        if (not os.path.isfile(path) or opened.st_dev != before.st_dev
+        if (not stat.S_ISREG(opened.st_mode) or opened.st_dev != before.st_dev
                 or opened.st_ino != before.st_ino or opened.st_uid != uid
                 or opened.st_size > MAX_RESPONSE_BYTES):
             raise AndroidBridgeTransportError("bridge response changed while opening")
@@ -175,7 +175,7 @@ class TermuxActivityTransport:
         response_path = responses / f"{request_id}.json"
         try:
             lock_info = os.fstat(lock_fd)
-            if (not os.path.isfile(lock_path) or lock_info.st_uid != uid
+            if (not stat.S_ISREG(lock_info.st_mode) or lock_info.st_uid != uid
                     or lock_info.st_mode & 0o077):
                 raise AndroidBridgeTransportError("bridge transport lock is not private")
             try:
