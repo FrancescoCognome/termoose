@@ -360,3 +360,18 @@ The companion APK containing the request-correlated response-writer entry marker
 - Artifact expires: `2026-12-12T23:39:48Z`.
 
 The ZIP and extracted APK hashes were independently verified after download. This build includes the marker instrumentation; it has not yet been installed or tested on-device. The previous one-shot device authorization is consumed, so another device probe requires a new explicit authorization. The companion remains metadata-only; no task payload, Goose invocation, task execution, deployment, or runtime mutation occurred. Both Goose gates remain false.
+
+
+## Response-writer publication stage diagnostics — 10 December 2026
+
+A read-only device probe using the companion APK with callback instrumentation returned:
+
+```text
+TAB BRIDGE ERROR: Android bridge response timed out: response writer started but response file was not published
+```
+
+The Python transport successfully observed the private `.writer-started` marker. This proves that the response-writer script reached its marker creation after validating the response directory; it does **not** prove that the temporary payload was created, fsynced, atomically linked, or that Termux delivered its completion callback. No response JSON was visible to the client before its deadline.
+
+Repository-side follow-up now advances the private marker through bounded stages (`writer_started`, `temporary_created`, `payload_fsynced`, `response_published`) and records only the failing stage, exception class, and numeric errno on a caught writer error. The transport validates and reports these finite marker values rather than collapsing every post-start failure into one generic timeout. This is diagnostic instrumentation, not a root-cause fix. CI and a new APK build/device test remain pending.
+
+The one-shot read-only probe authorization is consumed. No task payload, Goose invocation, task execution, deployment, or runtime mutation occurred. Both Goose gates remain false.
