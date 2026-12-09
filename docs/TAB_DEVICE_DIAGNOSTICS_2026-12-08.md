@@ -375,3 +375,25 @@ The Python transport successfully observed the private `.writer-started` marker.
 Repository-side follow-up now advances the private marker through bounded stages (`writer_started`, `temporary_created`, `payload_fsynced`, `response_published`) and records only the failing stage, exception class, and numeric errno on a caught writer error. The transport validates and reports these finite marker values rather than collapsing every post-start failure into one generic timeout. This is diagnostic instrumentation, not a root-cause fix. CI and a new APK build/device test remain pending.
 
 The one-shot read-only probe authorization is consumed. No task payload, Goose invocation, task execution, deployment, or runtime mutation occurred. Both Goose gates remain false.
+
+
+## Staged response-writer diagnostics — companion build #159 (10 December 2026)
+
+The follow-up read-only device probe returned:
+
+```text
+TAB BRIDGE ERROR: Android bridge response timed out: response writer started but response file was not published
+```
+
+This confirms that the writer script created its marker after response-directory validation, but it does not identify the failing operation. The companion now advances the marker through `writer_started`, `temporary_created`, `payload_fsynced`, and `response_published`; caught errors record a bounded stage, exception class, and numeric errno. The TAB client validates and decodes these marker values to report the last completed stage. This instrumentation is diagnostic, not a proven fix.
+
+CI/build evidence:
+
+- Android build #159, run ID `48435054461`: completed successfully; Gradle debug APK build and artifact upload succeeded.
+- Source commit: `6a6b43237d352bc63389799034ff4c348fcc03ca`.
+- Repository validation PR run #1752, ID `48435054482`: success.
+- Artifact ID `16349626528`, ZIP size 824,115 bytes, ZIP SHA-256 `bf4d3c8f2366b1d622f9f11bd9ea0220c33331064a268b97b033f1908523f8e4`.
+- Extracted APK size 2,569,686 bytes; SHA-256 `3db022c13ef9761537a3be4fcb4b5da5287c22ae9e86343ebfa483b3e2edea63`.
+- Artifact expires `2026-12-12T23:58:00Z`.
+
+The ZIP and APK hashes were verified after download. Build success does not prove device behavior. The user has not yet authorized installation/device testing of this new build. The prior one-shot authorization is consumed. No task payload, Goose invocation, task execution, deployment, or runtime mutation occurred; both Goose gates remain false.
