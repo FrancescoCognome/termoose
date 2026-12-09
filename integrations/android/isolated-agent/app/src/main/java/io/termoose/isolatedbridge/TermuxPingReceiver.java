@@ -98,6 +98,7 @@ public final class TermuxPingReceiver extends BroadcastReceiver {
     private static void performPing(Context context, PendingResult pending, int senderUid) {
         HandlerThread callbackThread = null;
         ServiceConnection connection = null;
+        Context appContext = context.getApplicationContext();
         boolean bound = false;
         String stage = "prepare_callbacks";
         try {
@@ -152,9 +153,11 @@ public final class TermuxPingReceiver extends BroadcastReceiver {
         };
 
             stage = "create_service_intent";
-            Intent serviceIntent = new Intent(context, IsolatedProbeService.class);
+            Intent serviceIntent = new Intent(appContext, IsolatedProbeService.class);
             stage = "bind_service";
-            bound = context.bindService(serviceIntent, connection, Context.BIND_AUTO_CREATE);
+            // BroadcastReceiver contexts prohibit service binding. Use the process-wide
+            // application context even though this work continues after goAsync().
+            bound = appContext.bindService(serviceIntent, connection, Context.BIND_AUTO_CREATE);
             stage = "await_bind";
             if (!bound) {
                 fail(context, pending, "isolated_service_bind_rejected");
@@ -234,7 +237,7 @@ public final class TermuxPingReceiver extends BroadcastReceiver {
         } finally {
             if (bound && connection != null) {
                 try {
-                    context.unbindService(connection);
+                    appContext.unbindService(connection);
                 } catch (IllegalArgumentException ignored) {
                     // The system may already have removed the connection.
                 }
