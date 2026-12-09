@@ -62,3 +62,14 @@ The transport raises this message only when the Activity-manager subprocess exit
 The fixed Termux `am` executable exists and is executable (`TERMUX_AM_OK`), but its Activity launch has now failed once on-device. Treat the TermuxAm transport path as device-unverified and blocked. Do not repeat this launch path. Next work must inspect supported app-to-app IPC and the TermuxAm invocation contract, then implement a different or corrected trigger with mock coverage before requesting another one-shot device probe.
 
 No response file was received, no request reached a confirmed bridge response, no task payload was sent, and Goose was not invoked. `GOOSE_INVOCATION_GATE_PASSED = False` and `GOOSE_EXECUTION_GATE_PASSED = False` remain unchanged.
+
+
+## Exit-code diagnostics — 9 December 2026
+
+The first failed TermuxAm probe exposed no usable launcher output. The transport now includes the subprocess exit code in every non-zero Activity-launch error, even when stdout/stderr is empty. The mock tests cover both diagnostic text and an empty-output non-zero exit. This improves the next diagnosis without retrying the device launch.
+
+- Transport change: `91faeec`.
+- Test change: `6104755`.
+- Repository validation run #1695: success; the run's associated PR head was `61047554d8d71ab0f38c8eba19f618e77d873c27`.
+
+No device retry was performed. The TermuxAm Activity launch remains blocked and unverified; any further device probe requires a fresh explicit one-shot authorization.
