@@ -26,7 +26,8 @@ from .android_bridge import (
 )
 
 
-_AM_PATH = "/system/bin/am"
+_TERMUX_PREFIX = "/data/data/com.termux/files/usr"
+_AM_PATH = f"{_TERMUX_PREFIX}/bin/am"
 _ACTIVITY_COMPONENT = "io.termoose.isolatedbridge.debug/io.termoose.isolatedbridge.TermuxRunCommandActivity"
 _ACTIVITY_ACTION = "io.termoose.isolatedbridge.BRIDGE_REQUEST"
 _EXTRA_REQUEST_ID = "io.termoose.isolatedbridge.REQUEST_ID"
@@ -125,7 +126,11 @@ class TermuxActivityTransport:
             "LD_LIBRARY_PATH", "TMPDIR", "LANG", "LC_ALL", "TERM",
         )
         environment = {key: os.environ[key] for key in allowed if key in os.environ}
-        environment.update({"HOME": str(self._home), "PATH": "/system/bin"})
+        environment.update({
+            "HOME": str(self._home),
+            "PREFIX": _TERMUX_PREFIX,
+            "PATH": f"{_TERMUX_PREFIX}/bin:/system/bin",
+        })
         return environment
 
     def exchange(self, request: bytes, *, timeout_seconds: float) -> bytes:
