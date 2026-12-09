@@ -38,6 +38,7 @@ _ALLOWED_OPERATIONS = frozenset({"status", "isolated_probe"})
 _REQUEST_ID = re.compile(r"^[0-9a-f]{32}$")
 _NONCE = re.compile(r"^[0-9a-f]{64}$")
 _MAX_AM_OUTPUT_BYTES = 8192
+_WRITER_ERROR = re.compile(rb"^error:(temporary_create|payload_write|publish_link|temporary_cleanup):([A-Za-z][A-Za-z0-9_]{0,40}):([0-9]{1,6})$")
 
 
 def _private_directory(path: Path, *, uid: int, private: bool) -> None:
@@ -258,9 +259,23 @@ class TermuxActivityTransport:
                     except FileNotFoundError:
                         stage = "no response-writer marker was published"
                     else:
-                        if marker != b"writer_started":
-                            raise AndroidBridgeProtocolError("response-writer marker is invalid")
-                        stage = "response writer started but response file was not published"
+                        if marker == b"writer_started":
+                            stage = "response writer started but did not reach temporary-file creation"
+                        elif marker == b"temporary_created":
+                            stage = "response writer created its temporary file but did not finish writing it"
+                        elif marker == b"payload_fsynced":
+                            stage = "response payload was written, but atomic publication did not complete"
+                        elif marker == b"response_published":
+                            stage = "response was published but was not visible to the transport"
+                        else:
+                            error_match = _WRITER_ERROR.fullmatch(marker)
+                            if error_match is None:
+                                raise AndroidBridgeProtocolError("response-writer marker is invalid")
+                            failed_stage, error_type, error_number = error_match.groups()
+                            stage = (
+                                f"response writer failed at {failed_stage} "
+                                f"({error_type}, errno {error_number.decode('ascii')})"
+                            )
                     raise AndroidBridgeTimeoutError(f"Android bridge response timed out: {stage}")
                 time.sleep(min(0.05, remaining))
         finally:
