@@ -1811,3 +1811,27 @@ Ogni richiesta contiene solo versione protocollo, request ID casuale, nonce casu
 **Limite importante:** l'implementazione Android #142 non parla ancora questo contratto (ha un proprio ping fixed-purpose e restituisce UID/PID al foreground Activity). In questa tranche non è stato aggiunto un transport Android reale, né un comando CLI o una chiamata al worker. Il client usa un'interfaccia trasporto iniettata e i test usano soltanto mock. La prossima fase dovrà implementare il peer Android e un trasporto concreto, mantenendo le stesse allowlist e i limiti.
 
 Il test device positivo #105 resta una verifica del probe Android, non una verifica di questo nuovo contratto. Nessun task, Goose, polling o pubblicazione è stato avviato; entrambi i gate Goose restano False. Issue di tracciamento: [#145](https://github.com/FrancescoCognome/termoose/issues/145).
+
+
+### Wire contract v1 — campi esatti
+
+Richiesta UTF-8 JSON (massimo 1.024 byte):
+
+```json
+{
+  "protocol_version": 1,
+  "request_id": "<32 caratteri esadecimali minuscoli>",
+  "nonce": "<64 caratteri esadecimali minuscoli>",
+  "operation": "status",
+  "expires_at": 1796810000
+}
+```
+
+La sola alternativa a `status` è `isolated_probe`. Non sono ammessi altri campi. Il peer Android dovrà verificare la scadenza, consumare atomicamente il nonce una sola volta e non eseguire operazioni non allowlisted.
+
+Risposta UTF-8 JSON (massimo 4.096 byte), con gli stessi `protocol_version`, `request_id` e `nonce`, più `status` e `result`. `status` può essere `ok` o `error`; i campi di risposta sono esatti e non estendibili implicitamente.
+
+- Per `status`, `result` è esattamente `{"bridge_state":"ready"}`.
+- Per `isolated_probe`, `result` contiene esattamente `host_uid`, `isolated_uid`, `isolated_pid` e `service_protocol_version=1`; UID host e isolato devono essere distinti e UID/PID positivi dove richiesto.
+
+Il client rifiuta chiavi duplicate, campi aggiuntivi, risposte non correlate alla richiesta corrente, versioni incompatibili e risposte arrivate dopo la scadenza. Il trasporto concreto dovrà rispettare il timeout ricevuto e non potrà accodare richieste oltre i limiti. L'esempio usa un timestamp illustrativo, non una scadenza operativa.
