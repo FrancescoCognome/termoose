@@ -1958,3 +1958,16 @@ Do not repeat this device probe path. Next: instrument/contract-test the Activit
 Following the repeated client timeout at the 25-second deadline, PR #142's companion implementation was updated on its existing draft branch to attach a one-shot Termux completion PendingIntent to the second `RUN_COMMAND` that publishes the correlated JSON response. The Activity now correlates that callback by request ID, reports Termux exit/error diagnostics, and bounds callback waiting to 10 seconds. Static Android contract tests cover callback wiring and phase/request correlation.
 
 This is diagnostic instrumentation, not yet a demonstrated fix for the TAB round-trip. CI/build validation is pending; no updated APK has been installed and no further device probe has been run. A writer callback reporting exit 0 would still need to be correlated with actual response-file visibility by the Python client. No task/Goose/deployment/runtime mutation occurred; both Goose gates remain false.
+
+
+## Companion APK build #146 completed — 10 December 2026
+
+The Android companion build that includes response-writer completion callback instrumentation has completed successfully:
+
+- GitHub Actions run #146, ID `48429527240`, conclusion `success`, built from source head `74ac8f40b7192565bed74018b616f1afbd5dafac`.
+- Build job `148752070735`: Gradle debug APK and artifact upload succeeded.
+- Artifact ID `16346128129`, ZIP SHA-256 `48914ddf570fcffe2d32830df252900718eb10ffc453872b58466d301cd0ddfb`.
+- Extracted APK size 2,568,914 bytes; SHA-256 `765ce0bd9af618881b15e1e65997942dc91a7d640d26f1f874f49b86532a3333`.
+- Artifact expiration: `2026-12-12T23:22:24Z`.
+
+The artifact has been downloaded and its ZIP/APK hashes verified. This is a build artifact, not a deployment. The user has granted advance authorization for one read-only `isolated_probe` after installing this APK; no device probe has yet been run. The next step is user-side APK installation, then the single authorized probe. No Goose invocation, task dispatch/execution, deployment, or runtime mutation has occurred. Both Goose gates remain false.
