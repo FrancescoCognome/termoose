@@ -1,0 +1,239 @@
+import json
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+import time
+import unittest
+from unittest.mock import patch
+
+from coordination.worker.android_bridge import (
+    AndroidBridgeClient,
+    AndroidBridgeProtocolError,
+    AndroidBridgeTimeoutError,
+    AndroidBridgeTransportError,
+    PROTOCOL_VERSION,
+)
+from coordination.worker.android_bridge_transport import (
+    TermuxActivityTransport,
+    _ACTIVITY_ACTION,
+    _ACTIVITY_COMPONENT,
+    _AM_PATH,
+)
+
+
+def make_request(operation="isolated_probe"):
+    return {
+        "protocol_version": PROTOCOL_VERSION,
+        "request_id": "a" * 32,
+        "nonce": "b" * 64,
+        "operation": operation,
+        "expires_at": int(time.time()) + 30,
+    }
+
+
+def write_private(path: Path, payload: bytes):
+    descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    try:
+        os.write(descriptor, payload)
+        os.fsync(descriptor)
+    finally:
+        os.close(descriptor)
+
+
+class TermuxActivityTransportTests(unittest.TestCase):
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory()
+        self.home = Path(self.temporary.name)
+        os.chmod(self.home, 0o700)
+
+    def tearDown(self):
+        self.temporary.cleanup()
+
+    def _fake_success(self, command, **kwargs):
+        self.assertEqual(_AM_PATH, command[0])
+        self.assertEqual("start", command[1])
+        self.assertIn("--user", command)
+        self.assertIn("0", command)
+        self.assertIn("-W", command)
+        self.assertIn("-n", command)
+        self.assertIn(_ACTIVITY_COMPONENT, command)
+        self.assertIn("-a", command)
+        self.assertIn(_ACTIVITY_ACTION, command)
+        self.assertFalse(kwargs["shell"])
+        self.assertEqual(subprocess.DEVNULL, kwargs["stdin"])
+        self.assertEqual("/system/bin", kwargs["env"]["PATH"])
+
+        def extra(name):
+            index = command.index(name)
+            return command[index + 1]
+
+        request_id = extra("io.termoose.isolatedbridge.REQUEST_ID")
+        nonce = extra("io.termoose.isolatedbridge.NONCE")
+        operation = extra("io.termoose.isolatedbridge.OPERATION")
+        result = (
+            {"bridge_state": "ready"} if operation == "status"
+            else {
+                "isolated_uid": 99120,
+                "isolated_pid": 31153,
+                "service_protocol_version": PROTOCOL_VERSION,
+            }
+        )
+        response = {
+            "protocol_version": PROTOCOL_VERSION,
+            "request_id": request_id,
+            "nonce": nonce,
+            "status": "ok",
+            "result": result,
+        }
+        directory = self.home / ".cache/termoose/android-bridge/responses"
+        write_private(directory / f"{request_id}.json", json.dumps(response).encode())
+        return subprocess.CompletedProcess(command, 0, stdout=b"Status: ok\n")
+
+    def test_exchange_launches_only_the_fixed_activity_and_reads_private_response(self):
+        request = make_request()
+        transport = TermuxActivityTransport(home=self.home)
+        with patch("coordination.worker.android_bridge_transport.subprocess.run", side_effect=self._fake_success) as run:
+            response = transport.exchange(
+                json.dumps(request).encode(), timeout_seconds=3.0
+            )
+        decoded = json.loads(response)
+        self.assertEqual(request["request_id"], decoded["request_id"])
+        self.assertEqual(request["nonce"], decoded["nonce"])
+        self.assertEqual(1, run.call_count)
+        response_path = self.home / ".cache/termoose/android-bridge/responses" / f"{request['request_id']}.json"
+        self.assertFalse(response_path.exists())
+
+    def test_client_and_termux_activity_transport_complete_read_only_probe(self):
+        transport = TermuxActivityTransport(home=self.home)
+        with patch("coordination.worker.android_bridge_transport.subprocess.run", side_effect=self._fake_success):
+            result = AndroidBridgeClient(transport, host_uid=10243).request("isolated_probe")
+        self.assertEqual(10243, result.host_uid)
+        self.assertEqual(99120, result.isolated_uid)
+        self.assertEqual(31153, result.isolated_pid)
+
+    def test_invalid_operation_is_rejected_before_android_launch(self):
+        request = make_request()
+        request["operation"] = "execute"
+        with patch("coordination.worker.android_bridge_transport.subprocess.run") as run:
+            with self.assertRaises(AndroidBridgeProtocolError):
+                TermuxActivityTransport(home=self.home).exchange(
+                    json.dumps(request).encode(), timeout_seconds=3.0
+                )
+        run.assert_not_called()
+
+    def test_invalid_request_fields_are_rejected(self):
+        request = make_request()
+        request["shell_command"] = "id"
+        with patch("coordination.worker.android_bridge_transport.subprocess.run") as run:
+            with self.assertRaises(AndroidBridgeProtocolError):
+                TermuxActivityTransport(home=self.home).exchange(
+                    json.dumps(request).encode(), timeout_seconds=3.0
+                )
+        run.assert_not_called()
+
+    def test_expired_request_is_rejected_before_android_launch(self):
+        request = make_request()
+        request["expires_at"] = int(time.time()) - 1
+        with patch("coordination.worker.android_bridge_transport.subprocess.run") as run:
+            with self.assertRaises(AndroidBridgeTimeoutError):
+                TermuxActivityTransport(home=self.home).exchange(
+                    json.dumps(request).encode(), timeout_seconds=3.0
+                )
+        run.assert_not_called()
+
+    def test_nonzero_activity_launch_is_rejected(self):
+        completed = subprocess.CompletedProcess([], 1, stdout=b"denied")
+        with patch("coordination.worker.android_bridge_transport.subprocess.run", return_value=completed):
+            with self.assertRaises(AndroidBridgeTransportError):
+                TermuxActivityTransport(home=self.home).exchange(
+                    json.dumps(make_request()).encode(), timeout_seconds=3.0
+                )
+
+    def test_missing_activity_response_times_out(self):
+        completed = subprocess.CompletedProcess([], 0, stdout=b"Status: ok")
+        with patch("coordination.worker.android_bridge_transport.subprocess.run", return_value=completed):
+            with self.assertRaises(AndroidBridgeTimeoutError):
+                TermuxActivityTransport(home=self.home).exchange(
+                    json.dumps(make_request()).encode(), timeout_seconds=0.05
+                )
+
+    def test_symlink_response_is_rejected(self):
+        request = make_request()
+        outside = self.home / "outside.json"
+        outside.write_text("{}", encoding="utf-8")
+        os.chmod(outside, 0o600)
+
+        def fake(command, **kwargs):
+            directory = self.home / ".cache/termoose/android-bridge/responses"
+            (directory / f"{request['request_id']}.json").symlink_to(outside)
+            return subprocess.CompletedProcess(command, 0, stdout=b"Status: ok")
+
+        with patch("coordination.worker.android_bridge_transport.subprocess.run", side_effect=fake):
+            with self.assertRaises(AndroidBridgeTransportError):
+                TermuxActivityTransport(home=self.home).exchange(
+                    json.dumps(request).encode(), timeout_seconds=3.0
+                )
+
+    def test_oversized_response_file_is_rejected(self):
+        request = make_request()
+
+        def fake(command, **kwargs):
+            directory = self.home / ".cache/termoose/android-bridge/responses"
+            write_private(
+                directory / f"{request['request_id']}.json",
+                b"x" * 4097,
+            )
+            return subprocess.CompletedProcess(command, 0, stdout=b"Status: ok")
+
+        with patch("coordination.worker.android_bridge_transport.subprocess.run", side_effect=fake):
+            with self.assertRaises(AndroidBridgeTransportError):
+                TermuxActivityTransport(home=self.home).exchange(
+                    json.dumps(request).encode(), timeout_seconds=3.0
+                )
+
+    def test_non_private_response_file_is_rejected(self):
+        request = make_request()
+
+        def fake(command, **kwargs):
+            directory = self.home / ".cache/termoose/android-bridge/responses"
+            path = directory / f"{request['request_id']}.json"
+            path.write_text("{}", encoding="utf-8")
+            os.chmod(path, 0o644)
+            return subprocess.CompletedProcess(command, 0, stdout=b"Status: ok")
+
+        with patch("coordination.worker.android_bridge_transport.subprocess.run", side_effect=fake):
+            with self.assertRaises(AndroidBridgeTransportError):
+                TermuxActivityTransport(home=self.home).exchange(
+                    json.dumps(request).encode(), timeout_seconds=3.0
+                )
+
+    def test_transport_lock_rejects_concurrent_request(self):
+        bridge = self.home / ".cache/termoose/android-bridge"
+        bridge.mkdir(mode=0o700, parents=True)
+        lock_path = bridge / ".transport.lock"
+        fd = os.open(lock_path, os.O_RDWR | os.O_CREAT, 0o600)
+        try:
+            import fcntl
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            with patch("coordination.worker.android_bridge_transport.subprocess.run") as run:
+                with self.assertRaises(AndroidBridgeTransportError):
+                    TermuxActivityTransport(home=self.home).exchange(
+                        json.dumps(make_request()).encode(), timeout_seconds=3.0
+                    )
+            run.assert_not_called()
+        finally:
+            os.close(fd)
+
+    def test_symlink_home_is_rejected(self):
+        link = self.home.parent / (self.home.name + "-link")
+        link.symlink_to(self.home, target_is_directory=True)
+        try:
+            with self.assertRaises(ValueError):
+                TermuxActivityTransport(home=link)
+        finally:
+            link.unlink()
+
+
+if __name__ == "__main__":
+    unittest.main()
