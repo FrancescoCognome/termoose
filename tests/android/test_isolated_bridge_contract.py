@@ -35,6 +35,7 @@ class IsolatedBridgeContractTests(unittest.TestCase):
         self.assertEqual(".TermuxCommandResultReceiver", result_receiver.get(ANDROID_NS + "name"))
         self.assertEqual("false", result_receiver.get(ANDROID_NS + "exported"))
         self.assertEqual(".TermuxRunCommandActivity", activity.get(ANDROID_NS + "name"))
+        self.assertEqual("singleTop", activity.get(ANDROID_NS + "launchMode"))
         self.assertEqual("true", activity.get(ANDROID_NS + "exported"))
         self.assertEqual(["android.intent.action.MAIN"], [
             node.get(ANDROID_NS + "name") for node in activity.findall("./intent-filter/action")
@@ -58,6 +59,32 @@ class IsolatedBridgeContractTests(unittest.TestCase):
         self.assertIn('if (!"ping".equals(method))', source)
         self.assertIn("UserHandle.getUserHandleForUid(callerUid)", source)
         self.assertIn("Process.myUserHandle()", source)
+
+    def test_activity_exposes_only_fixed_read_only_bridge_requests(self):
+        source = ACTIVITY.read_text(encoding="utf-8")
+        self.assertIn("ACTION_BRIDGE_REQUEST", source)
+        self.assertIn("EXTRA_REQUEST_ID", source)
+        self.assertIn("EXTRA_NONCE", source)
+        self.assertIn("EXTRA_OPERATION", source)
+        self.assertIn("EXTRA_EXPIRES_AT", source)
+        self.assertIn("extras.size() != 4", source)
+        self.assertIn("BridgeRequestRegistry.consumeExternalRequest", source)
+        self.assertIn('"status".equals(operation) || "isolated_probe".equals(operation)', source)
+        self.assertIn("publishBridgeResponse", source)
+        self.assertIn("responseWriterScript", source)
+        self.assertIn("Base64.NO_WRAP", source)
+        self.assertIn("O_EXCL", source)
+        self.assertIn("O_NOFOLLOW", source)
+        self.assertIn("RUN_COMMAND_STDIN", source)
+        self.assertNotIn("ProcessBuilder", source)
+        self.assertNotIn("Runtime.getRuntime", source)
+
+    def test_external_request_registry_enforces_one_use_nonce_and_expiry(self):
+        source = REGISTRY.read_text(encoding="utf-8")
+        self.assertIn("consumeExternalRequest", source)
+        self.assertIn("EXTERNAL_REQUESTS.putIfAbsent", source)
+        self.assertIn("EXTERNAL_REQUESTS.entrySet().removeIf", source)
+        self.assertIn("expiresAtEpochSeconds > nowEpochSeconds + 30L", source)
 
     def test_launcher_uses_permission_protected_termux_run_command(self):
         source = ACTIVITY.read_text(encoding="utf-8")
