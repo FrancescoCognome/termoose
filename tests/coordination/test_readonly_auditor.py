@@ -214,7 +214,7 @@ class ReadOnlyAuditorTests(unittest.TestCase):
 
     def test_bounded_gzip_text_payload_is_secret_scanned_in_memory(self):
         secret = "ghp_" + "A" * 30
-        payload = f'API_TOKEN = "{secret}"\\n'.encode("ascii")
+        payload = f'API_TOKEN = "{secret}"\n'.encode("ascii")
         (self.root / "archived-source.py.gz").write_bytes(gzip.compress(payload))
         report = audit_repository(self.root)
         secret_check = next(item for item in report["checks"] if item["check_id"] == "secret-scan")
@@ -233,7 +233,7 @@ class ReadOnlyAuditorTests(unittest.TestCase):
         from coordination.worker.readonly_auditor import MAX_FILE_BYTES, _bounded_gzip_payload
         oversized = gzip.compress(b"x" * (MAX_FILE_BYTES + 1))
         self.assertIsNone(_bounded_gzip_payload(oversized))
-        self.assertIsNone(_bounded_gzip_payload(b"\\x1f\\x8bnot-a-valid-gzip-stream"))
+        self.assertIsNone(_bounded_gzip_payload(b"\x1f\x8bnot-a-valid-gzip-stream"))
 
     def test_file_replacement_or_same_size_mutation_is_detected(self):
         from coordination.worker import readonly_auditor
