@@ -241,3 +241,17 @@ Una verifica read-only aggiuntiva sul checkout Termux ha approfondito la riga 18
 Le due stringhe candidate dell'array `documentation` alla riga 79 non presentano indicatori di contesto credenziale. I candidati delle righe 5 e 7 del workflow sono valori degli elenchi YAML `branches`.
 
 Il triage aggiornato è documentato in `docs/TAB_SECRET_TRIAGE_2026-12-10.md`. **R4 resta incompleta e l'audit resta blocked**: candidati high-entropy non tutti chiusi e file gzip non scansionato dal percorso ordinario. La decompressione in memoria già effettuata non ha prodotto finding, ma non cambia lo stato del controllo ordinario. Nessuna allowlist, modifica al checkout Termux, invocazione Goose o task.
+
+
+### Secret scan — bounded gzip text support
+
+Il branch aggiunge la scansione in memoria dei payload gzip UTF-8:
+- solo file con suffisso `.gz` e magic header valido;
+- massimo 1 MiB decompresso per archivio e 10 MiB aggregati, senza superare il budget del secret scanner;
+- decompressione limitata a `MAX_FILE_BYTES + 1`/budget residuo, senza estrazione su disco;
+- payload gzip malformati, troppo grandi, con NUL o non UTF-8 restano skipped e mantengono il gate bloccato;
+- i finding riportano il path dell'archivio e la linea del payload decompresso; il report conta `compressed_files_scanned`.
+
+Test di regressione includono token sintetico in gzip, gzip malformato, superamento del limite per-file e limite aggregato anti-decompression-bomb. Push CI run #1959 (`48668547223`) SUCCESS: validator repository, router regression e 317 test TAB.
+
+La versione installata su Termux resta `2026.12.10-r3.2` e non contiene questa modifica. Il nuovo codice non è stato installato o attivato sul dispositivo. Un bundle successivo e una nuova autorizzazione R4 saranno necessari prima della verifica device. Anche dopo il refresh, i candidati high-entropy testuali dovranno essere risolti senza allowlist generalizzate; l'audit non è ancora clean.
