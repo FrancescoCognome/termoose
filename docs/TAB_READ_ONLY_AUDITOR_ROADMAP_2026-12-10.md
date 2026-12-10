@@ -131,7 +131,7 @@ Limiti ancora aperti: il processo Python/parser non ha hard CPU timeout; la scan
 
 ### Bundle R3 attualmente pin-nato
 
-Il manifest `deployment/TAB_READ_ONLY_AUDITOR_BUNDLE_2026-12-10.json` pinna il source commit `c152929f5b321c6762c8ef242b40011bd216397c`, il tree Git `2b7d2520eb9a06f73e5a49b9877626f170dec97b` e 27 moduli Python runtime con Git blob SHA-1 (357.593 byte complessivi). Il verificatore `scripts/tab_auditor_deploy.py` accetta solo dry-run, controlla il set completo dei file Python, i blob e la destinazione versionata esterna al checkout. Non esiste ancora un comando di copia/installazione/attivazione/rollback: il rollback è soltanto un runbook.
+Il manifest `deployment/TAB_READ_ONLY_AUDITOR_BUNDLE_2026-12-10.json` è aggiornato alla versione `2026.12.10-r3.2`: pinna il source commit `9c3f64ab18844d2f645a200c20a463f541471d43`, il tree Git `21c5d0012d7c38883c00379f2221c8af3619628a` e 27 moduli Python runtime con Git blob SHA-1 (358.257 byte complessivi). Il verificatore `scripts/tab_auditor_deploy.py` resta dry-run-only. Per R4 è stato aggiunto `scripts/tab_auditor_install.py`: installazione esplicita in nuova directory sotto HOME, verifica dei blob, directory 0700 e file 0600; non attiva la versione né modifica configurazioni o checkout.
 
 ## Strategia di test e pre-validazione
 
@@ -172,13 +172,13 @@ Autorizzazione utente ricevuta per installazione e verifica del solo auditor, in
 - `--doctor`: passed su Python, Git e primitive filesystem richieste.
 - `--self-test`: passed; fixture Git temporanea rimossa, HEAD/index/source invariati.
 - Primo audit di `~/termoose`: status `blocked`; HEAD e stato Git rilevati; quattro file untracked sopra indicati; Python syntax 74 file e JSON syntax 17 file passed; `git diff --check` passed. Sono emersi candidati secret-scan (valori redatti) e un file binario non sottoposto a secret scan. Nessun file del checkout è stato modificato.
-- I quattro finding `private-key` in due test erano fixture sintetiche intenzionali. I test ora costruiscono il marker PEM a runtime, senza incorporare l'intestazione completa nel sorgente.
+- I quattro finding `private-key` in due test erano fixture sintetiche intenzionali ma incomplete (solo intestazione). Il pattern è stato ristretto a blocchi PEM completi con body e footer; i test costruiscono ora blocchi sintetici completi a runtime, senza incorporare l'intestazione completa nel sorgente. Un test dedicato verifica che una sola intestazione incompleta non sia classificata come chiave.
 - Corretto il report: i file binari restano inventariati, ma bloccano esplicitamente `secret-scan`; `inventory.skipped` conta soltanto i file saltati dall'inventario. Aggiunto riepilogo `secret_scan.scanned_files/skipped_binary_files`.
 - I candidati `high-entropy-token` non sono stati soppressi indiscriminatamente: richiedono ancora triage basato su path/line/rule, senza mostrare o copiare i valori.
 
 ### Chiarimento sul pin e sugli strumenti di deployment
 
-Il manifest e gli strumenti `scripts/tab_auditor_deploy.py` / `scripts/tab_auditor_install.py` appartengono al branch di lavoro che contiene il deployment workflow. Il commit `c152929...` è invece il commit sorgente pin-nato dei 27 moduli runtime. Effettuando checkout diretto di `c152929...` nel clone di controllo, i file di deployment aggiunti successivamente al branch non sono presenti: per dry-run e installazione il clone deve tornare al branch di lavoro, mantenendo comunque disponibile l'oggetto Git pin-nato.
+Il manifest e gli strumenti `scripts/tab_auditor_deploy.py` / `scripts/tab_auditor_install.py` appartengono al branch di lavoro che contiene il deployment workflow. Il primo clone Termux è stato portato sul commit runtime `c152929...`, perciò non conteneva i successivi strumenti di deployment. Il manifest aggiornato r3.2 pinna il runtime commit `9c3f64...`: per dry-run e installazione il clone di controllo deve tornare al branch di lavoro più recente, che contiene sia gli strumenti sia l'oggetto Git pin-nato.
 
 ### Stato R4 al momento della revisione
 
