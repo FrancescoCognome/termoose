@@ -15,13 +15,22 @@ import stat
 import tempfile
 from typing import Any
 
-from scripts.tab_auditor_deploy import (
-    DeploymentPlanError,
-    _git,
-    _read_manifest,
-    _validate_manifest,
-    build_dry_run,
-)
+if __package__:
+    from .tab_auditor_deploy import (
+        DeploymentPlanError,
+        _git,
+        _read_manifest,
+        _validate_manifest,
+        build_dry_run,
+    )
+else:
+    from tab_auditor_deploy import (
+        DeploymentPlanError,
+        _git,
+        _read_manifest,
+        _validate_manifest,
+        build_dry_run,
+    )
 
 INSTALL_SCHEMA = "TAB-auditor-install-v1"
 
