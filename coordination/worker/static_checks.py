@@ -26,7 +26,11 @@ _MAX_SOURCE_FILE = 1 * 1024 * 1024
 _MAX_SYNTAX_BYTES = 10 * 1024 * 1024
 _SUPPORTED_CHECKS = {"workspace-integrity", "path-scope", "secret-scan", "python-syntax", "json-syntax"}
 _SECRET_RULES = (
-    ("private-key", re.compile(rb"-----BEGIN (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----")),
+    ("private-key", re.compile(
+        rb"-----BEGIN (?:RSA |EC |OPENSSH |DSA |ENCRYPTED )?PRIVATE KEY-----"
+        rb"[\\r\\n]+[A-Za-z0-9+/=\\r\\n]{32,}?"
+        rb"[\\r\\n]+-----END (?:RSA |EC |OPENSSH |DSA |ENCRYPTED )?PRIVATE KEY-----"
+    )),
     ("aws-access-key", re.compile(rb"AKIA[0-9A-Z]{16}")),
     ("aws-secret-key", re.compile(rb"(?i)aws_secret_access_key\s*[:=]\s*['\"]?([A-Za-z0-9/+=]{40})")),
     ("github-pat", re.compile(rb"(?i)github_pat_[A-Za-z0-9_]{20,}")),
