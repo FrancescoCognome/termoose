@@ -433,7 +433,7 @@ def self_test_report() -> dict[str, Any]:
         _run_local_git(git, root, ("config", "user.name", "TAB synthetic self-test"))
         _run_local_git(git, root, ("config", "user.email", "tab-self-test@example.invalid"))
         source = root / "fixture.py"
-        source.write_text("answer = 42\\n", encoding="utf-8")
+        source.write_text("answer = 42\n", encoding="utf-8")
         (root / "fixture.json").write_text('{"answer": 42}\\n', encoding="utf-8")
         _run_local_git(git, root, ("add", "fixture.py", "fixture.json"))
         _run_local_git(git, root, ("commit", "-q", "-m", "synthetic auditor fixture"))
