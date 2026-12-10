@@ -2174,3 +2174,45 @@ The source review also found two implementation gaps that must be resolved befor
 These are functional/security blockers, not reasons to weaken the profile or turn on the static gates. The next design step is a minimal, explicit provider adapter plus a workspace-scoped tool boundary (or a decision that this execution model cannot safely meet the requirement). Any such adapter must be tested with synthetic fixtures and must not expose arbitrary shell, HOME, Termux app data, secrets, or unrestricted network access. The current same-UID process model cannot enforce those restrictions as an OS boundary.
 
 No implementation of either adapter is claimed by this audit. Both Goose gates remain false; no Goose invocation or task execution was performed.
+
+
+## Provider adapter and workspace-scoped MCP tools — 10 December 2026
+
+This repository-side implementation addresses the two design gaps identified in the preceding readiness audit. It remains dormant behind both static Goose gates; no Goose process or task was run.
+
+### Provider contract
+
+- The execution profile now builds a disposable custom-provider descriptor for the maintained Termoose Kai Router: provider ID `kai_router`, model ID `kai-router`, and the fixed loopback Chat Completions endpoint `http://127.0.0.1:8080/v1/chat/completions`.
+- The descriptor sets `requires_auth: true` and `api_key_env: KAI_ROUTER_KEY`. It stores only the environment-variable name, never the token.
+- The task-execution path validates `KAI_ROUTER_KEY` before reading the task inbox or creating a remote claim: at least 32 ASCII characters and no whitespace. The value is passed only to the short-lived Goose process environment; it is not written to the profile, provider JSON, prompt, receipt, or logs.
+- The workspace MCP process removes `KAI_ROUTER_KEY` from its environment immediately on startup. It does not need provider credentials.
+- The provider choice follows the existing repository contract in `docs/GOOSE_ROUTER_INTEGRATION.md` and `config/providers/kai_router.example.json`. It does not connect Goose directly to Groq or another upstream provider; upstream selection remains the router's responsibility.
+
+**Live-device compatibility is not yet established.** The last captured Termux configuration describes the historical router with `requires_auth: false`; the maintained router entrypoint in this repository requires a runtime `KAI_ROUTER_KEY` of at least 32 ASCII characters and is explicitly not a drop-in replacement for the historical process. This implementation therefore fails closed until the maintained router is deployed and the same runtime token is securely supplied to both router and Goose. No router deployment, token provisioning, Termux config edit, or device-side check was performed.
+
+### Workspace tool contract
+
+Goose's standard Developer extension remains disabled. The disposable profile adds exactly one stdio MCP extension, `tab_workspace`, launched with fixed arguments pointing at the prepared workspace and the intersection of local-policy and task include scopes.
+
+The server in `coordination/worker/workspace_mcp.py` exposes only five tools:
+
+- `list_files`: one directory level, at most 200 visible entries;
+- `read_file`: UTF-8 regular files, at most 64 KiB;
+- `write_file`: create/replace a scoped UTF-8 file, at most 256 KiB;
+- `create_directory`: one scoped directory level;
+- `delete_file`: one scoped regular file.
+
+It exposes no shell, process execution, arbitrary command, Git, network, or credential tools. Paths are workspace-relative; traversal, absolute paths, `.git`, sensitive-looking filenames, symlink traversal, and paths outside either include scope are rejected. File operations use directory file descriptors and no-follow opens where supported; writes use a same-directory temporary file and atomic replacement. The MCP child removes the router credential before processing requests.
+
+These are application-level tool capabilities only. Goose, the MCP child, and Termux still run under the same Android app UID. The implementation does not claim an OS sandbox, process isolation, or network egress control; a same-UID process can still access resources permitted to that UID. The fixed loopback provider endpoint is a configuration target, not a kernel-enforced network allowlist.
+
+The execution profile uses `GOOSE_MODE=auto` only for this headless invocation, with the custom workspace MCP as the sole enabled tool extension; all listed Goose platform extensions, including Developer and Extension Manager, remain disabled. The temporary profile and provider descriptor are private and disposable.
+
+### Verification and remaining gates
+
+- New tests cover path-scope intersection, traversal, symlink rejection, sensitive-looking paths, bounded read/write, delete/create behavior, MCP JSON-RPC initialization and tool listing, credential scrubbing, router key validation, provider descriptor generation, and credential preflight before task intake.
+- Repository validation is running on the current PR head; its final result must be checked before this implementation is treated as CI-verified.
+- No live Goose invocation, metadata preflight, synthetic smoke, remote task intake/claim, task execution, publication, deployment, or device runtime mutation was performed.
+- `GOOSE_INVOCATION_GATE_PASSED = False` and `GOOSE_EXECUTION_GATE_PASSED = False` remain unchanged.
+
+References: [Goose custom providers](https://goose-docs.ai/docs/getting-started/providers/), [Goose MCP extensions](https://goose-docs.ai/docs/getting-started/using-extensions/), and the repository's `docs/GOOSE_ROUTER_INTEGRATION.md`.
