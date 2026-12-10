@@ -412,3 +412,15 @@ The staged marker proves that the writer reached `publish_link` after creating a
 The companion response writer now checks that the destination does not already exist in its private response directory and publishes the completed temporary file with `os.rename`, which provides atomic same-filesystem rename without depending on `os.link`. The Android contract test asserts this implementation and prevents reintroduction of the unavailable hard-link call. The private directory, random request ID, one-shot request, and transport serialization remain in place. The destination existence check and rename are separate operations; the guarantee assumes the private Termux directory is not concurrently modified by another process running under the same Android UID.
 
 This is a repository-side fix only. It has not yet been built into an APK or verified on the device. The previous one-shot probe authorization is consumed; a new device probe requires fresh explicit authorization. No Goose invocation or task execution occurred, and both Goose gates remain false.
+
+
+## Android build #163 — atomic response publication fallback (10 December 2026)
+
+- Android isolated bridge workflow run: #163, ID `48437044038`, completed successfully.
+- Repository validation: run #1760 (push, ID `48437033726`) and run #1761 (pull request, ID `48437044049`), completed successfully.
+- Artifact ID: `16349428075`, name `termoose-isolated-bridge-debug-apk`, ZIP size 824,153 bytes.
+- Artifact ZIP SHA-256: `585e4822b41c4daa3a1e14d3468f5e1224e22f2cef45a07d97d2ec93de6193c3`.
+- Extracted APK size: 2,569,758 bytes.
+- Extracted APK SHA-256: `65fd8d171fa9afda75b6adb89a62c06a1f91c3149378fcd509fb8eaec19e5237`.
+- The APK contains the response-writer publication fallback documented above. Build success does not establish device-side end-to-end success.
+- User pre-authorized one read-only `isolated_probe` after installing this updated APK. That authorization does not cover Goose invocation, task execution, or runtime mutation.
