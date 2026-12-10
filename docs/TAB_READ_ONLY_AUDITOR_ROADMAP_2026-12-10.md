@@ -214,4 +214,4 @@ Esempio:
 python -m coordination.worker.readonly_auditor --triage-secrets "$HOME/termoose"
 ```
 
-Nessuna allowlist automatica viene generata. I casi documentali/test possono essere proposti per un'eventuale allowlist puntuale solo dopo revisione; i casi con contesto credenziale richiedono verifica e rotazione se si accerta che il valore sia reale. La nuova modalità deve superare la CI sulla head esatta prima di essere usata sul dispositivo.
+Nessuna allowlist automatica viene generata. I casi documentali/test possono essere proposti per un'eventuale allowlist puntuale solo dopo revisione; i casi con contesto credenziale richiedono verifica e rotazione se si accerta che il valore sia reale. La nuova modalità ha superato la CI sulla head `d8e8b1b0e77e737c43a0151ac52c460065f2e523`: run #1945 SUCCESS, repository validation passed, router regression 110 test e TAB worker suite 314 test. L'uso sul dispositivo resta subordinato al refresh controllato del clone installato e alla verifica del report redatto.
