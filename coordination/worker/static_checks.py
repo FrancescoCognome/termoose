@@ -79,6 +79,84 @@ def _reject_json_constant(_: str) -> None:
     raise ValueError("non-standard JSON constant")
 
 
+def check_python_syntax_payloads(files: list[tuple[str, bytes]]) -> CheckResult:
+    """Apply the V1-J Python parser to already safely-read repository bytes."""
+    sources = [(path, payload) for path, payload in files if path.endswith(".py")]
+    total = 0
+    try:
+        for path, payload in sources:
+            if not isinstance(payload, bytes) or len(payload) > _MAX_SOURCE_FILE:
+                raise StaticCheckError("Python source exceeds the per-file bound")
+            total += len(payload)
+            if total > _MAX_SYNTAX_BYTES:
+                raise StaticCheckError("Python sources exceed the aggregate parser bound")
+            encoding, _ = tokenize.detect_encoding(io.BytesIO(payload).readline)
+            compile(payload.decode(encoding, errors="strict"), path, "exec", dont_inherit=True, optimize=0)
+    except (StaticCheckError, SyntaxError, UnicodeError, LookupError, ValueError, RecursionError):
+        return CheckResult("python-syntax", "failed", "Python syntax validation failed or exceeded its bounded input")
+    return CheckResult("python-syntax", "passed", f"Python syntax checked for {len(sources)} file(s)")
+
+
+def check_json_syntax_payloads(files: list[tuple[str, bytes]]) -> CheckResult:
+    """Apply the V1-J strict JSON parser to already safely-read repository bytes."""
+    sources = [(path, payload) for path, payload in files if path.endswith(".json")]
+    total = 0
+    try:
+        for path, payload in sources:
+            if not isinstance(payload, bytes) or len(payload) > _MAX_SOURCE_FILE:
+                raise StaticCheckError("JSON source exceeds the per-file bound")
+            total += len(payload)
+            if total > _MAX_SYNTAX_BYTES:
+                raise StaticCheckError("JSON sources exceed the aggregate parser bound")
+            json.loads(
+                payload.decode("utf-8", errors="strict"),
+                object_pairs_hook=_duplicate_json_pairs,
+                parse_constant=_reject_json_constant,
+            )
+    except (StaticCheckError, UnicodeError, json.JSONDecodeError, ValueError, RecursionError):
+        return CheckResult("json-syntax", "failed", "JSON syntax validation failed or exceeded its bounded input")
+    return CheckResult("json-syntax", "passed", f"JSON syntax checked for {len(sources)} file(s)")
+
+
+def scan_secret_payloads(files: list[tuple[str, bytes]]) -> tuple[SecretFinding, ...]:
+    """Apply the V1-M redacted pattern and entropy scanner to safely-read bytes."""
+    findings: set[SecretFinding] = set()
+    total = 0
+    for path, payload in files:
+        if not isinstance(path, str) or not isinstance(payload, bytes):
+            raise StaticCheckError("secret scan input is malformed")
+        if len(payload) > _MAX_SOURCE_FILE:
+            raise StaticCheckError("secret scan file exceeds the per-file bound")
+        total += len(payload)
+        if total > _MAX_SYNTAX_BYTES:
+            raise StaticCheckError("secret scan input exceeds the aggregate bound")
+        if b"\\x00" in payload:
+            continue
+        for rule_id, pattern in _SECRET_RULES:
+            for match in pattern.finditer(payload):
+                candidate = match.group(1) if rule_id in {"aws-secret-key", "credential-assignment"} else match.group(0)
+                if _PLACEHOLDER.search(candidate):
+                    continue
+                line = payload.count(b"\\n", 0, match.start()) + 1
+                findings.add(SecretFinding(path, line, rule_id))
+                if len(findings) >= 100:
+                    return tuple(sorted(findings, key=lambda item: (item.path, item.line, item.rule_id)))
+        for match in _HIGH_ENTROPY_TOKEN.finditer(payload):
+            candidate = match.group(0)
+            if _PLACEHOLDER.search(candidate):
+                continue
+            if b"tab-workspaces/" in candidate or b"/tmp/" in candidate:
+                continue
+            if len(candidate) in {40, 64, 128} and re.fullmatch(rb"[0-9a-fA-F]+", candidate):
+                continue
+            if _shannon_entropy(candidate) >= 4.3:
+                line = payload.count(b"\\n", 0, match.start()) + 1
+                findings.add(SecretFinding(path, line, "high-entropy-token"))
+                if len(findings) >= 100:
+                    return tuple(sorted(findings, key=lambda item: (item.path, item.line, item.rule_id)))
+    return tuple(sorted(findings, key=lambda item: (item.path, item.line, item.rule_id)))
+
+
 def _read_changed_file(root: Path, relative: str, expected_sha256: str,
                        *, remaining_bytes: int) -> bytes:
     parts = PurePosixPath(relative).parts
@@ -114,33 +192,29 @@ def _read_changed_file(root: Path, relative: str, expected_sha256: str,
 def _run_python_syntax(root: Path, diff: WorkspaceDiff) -> CheckResult:
     sources = [(path, digest) for path, digest in diff.changed_file_sha256 if path.endswith(".py")]
     total = 0
+    payloads: list[tuple[str, bytes]] = []
     try:
         for path, digest in sources:
             payload = _read_changed_file(root, path, digest, remaining_bytes=_MAX_SYNTAX_BYTES - total)
             total += len(payload)
-            encoding, _ = tokenize.detect_encoding(io.BytesIO(payload).readline)
-            source = payload.decode(encoding, errors="strict")
-            compile(source, path, "exec", dont_inherit=True, optimize=0)
-    except (StaticCheckError, SyntaxError, UnicodeError, LookupError, ValueError, RecursionError):
+            payloads.append((path, payload))
+    except StaticCheckError:
         return CheckResult("python-syntax", "failed", "Python syntax validation failed or exceeded its bounded input")
-    return CheckResult("python-syntax", "passed", f"Python syntax checked for {len(sources)} changed file(s)")
+    return check_python_syntax_payloads(payloads)
 
 
 def _run_json_syntax(root: Path, diff: WorkspaceDiff) -> CheckResult:
     sources = [(path, digest) for path, digest in diff.changed_file_sha256 if path.endswith(".json")]
     total = 0
+    payloads: list[tuple[str, bytes]] = []
     try:
         for path, digest in sources:
             payload = _read_changed_file(root, path, digest, remaining_bytes=_MAX_SYNTAX_BYTES - total)
             total += len(payload)
-            json.loads(
-                payload.decode("utf-8", errors="strict"),
-                object_pairs_hook=_duplicate_json_pairs,
-                parse_constant=_reject_json_constant,
-            )
-    except (StaticCheckError, UnicodeError, json.JSONDecodeError, ValueError, RecursionError):
+            payloads.append((path, payload))
+    except StaticCheckError:
         return CheckResult("json-syntax", "failed", "JSON syntax validation failed or exceeded its bounded input")
-    return CheckResult("json-syntax", "passed", f"JSON syntax checked for {len(sources)} changed file(s)")
+    return check_json_syntax_payloads(payloads)
 
 
 
@@ -155,42 +229,14 @@ def _shannon_entropy(value: bytes) -> float:
 
 
 def scan_workspace_secrets(root: Path, diff: WorkspaceDiff) -> tuple[SecretFinding, ...]:
-    """Scan changed text files for curated credential patterns and entropy candidates.
-
-    Findings contain only path, line and rule ID; matched values are never retained.
-    This is a conservative heuristic, not a complete secret-scanning guarantee.
-    """
-    findings: set[SecretFinding] = set()
+    """Scan changed workspace files using the same pure V1-M scanner as repository audit."""
+    payloads: list[tuple[str, bytes]] = []
     total = 0
     for path, digest in diff.changed_file_sha256:
         payload = _read_changed_file(root, path, digest, remaining_bytes=_MAX_SYNTAX_BYTES - total)
         total += len(payload)
-        if b"\x00" in payload:
-            continue
-        for rule_id, pattern in _SECRET_RULES:
-            for match in pattern.finditer(payload):
-                candidate = match.group(1) if rule_id in {"aws-secret-key", "credential-assignment"} else match.group(0)
-                if _PLACEHOLDER.search(candidate):
-                    continue
-                line = payload.count(b"\n", 0, match.start()) + 1
-                findings.add(SecretFinding(path, line, rule_id))
-                if len(findings) >= 100:
-                    return tuple(sorted(findings, key=lambda item: (item.path, item.line, item.rule_id)))
-        for match in _HIGH_ENTROPY_TOKEN.finditer(payload):
-            candidate = match.group(0)
-            if _PLACEHOLDER.search(candidate):
-                continue
-            # Local workspace paths are identifiers, not credentials.
-            if b"tab-workspaces/" in candidate or b"/tmp/" in candidate:
-                continue
-            if len(candidate) in {40, 64, 128} and re.fullmatch(rb"[0-9a-fA-F]+", candidate):
-                continue
-            if _shannon_entropy(candidate) >= 4.3:
-                line = payload.count(b"\n", 0, match.start()) + 1
-                findings.add(SecretFinding(path, line, "high-entropy-token"))
-                if len(findings) >= 100:
-                    return tuple(sorted(findings, key=lambda item: (item.path, item.line, item.rule_id)))
-    return tuple(sorted(findings, key=lambda item: (item.path, item.line, item.rule_id)))
+        payloads.append((path, payload))
+    return scan_secret_payloads(payloads)
 
 
 def _run_secret_scan(root: Path, diff: WorkspaceDiff) -> tuple[CheckResult, tuple[SecretFinding, ...]]:
