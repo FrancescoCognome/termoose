@@ -267,3 +267,16 @@ La versione installata su Termux resta `2026.12.10-r3.2` e non contiene questa m
 - il manifest r3.2 resta conservato come evidenza della versione installata il 10 dicembre; il nuovo r3.3 è stato aggiunto a `docs/manifest.json`.
 
 Il bundle è stato generato dai blob e dal tree Git del commit pin-nato; deve ancora superare il dry-run/install-preflight su Termux. Nessuna installazione o attivazione è stata eseguita. La versione presente sul dispositivo resta r3.2 finché l'utente non autorizza un nuovo R4.
+
+
+### CI finale del branch e del PR
+
+Sulla head `0d161668ab492fb11f413c7d286bfd1e72460dd8`:
+- push run #1970, ID `48669107954`: SUCCESS;
+- pull_request run #1971, ID `48669113292`: SUCCESS;
+- repository validation: passed;
+- router regression: 110 test OK;
+- TAB worker suite: 317 test OK;
+- `test_checked_in_bundle_manifests_match_their_pinned_source_trees` verifica sia il bundle r3.2 sia il nuovo r3.3, inclusi commit/tree/blob pin e dimensioni.
+
+La base della PR #148 resta `feat/tab-android-readonly-protocol-20261209`; PR aperta, draft e non merged. Nessuna modifica a `main`.
