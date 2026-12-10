@@ -60,6 +60,17 @@ class ReadOnlyAuditorTests(unittest.TestCase):
         self.assertNotIn(secret, rendered)
         self.assertTrue(any(item.get("rule_id") == "github-token" for item in report["findings"]))
 
+
+    def test_v1m_entropy_finding_is_redacted(self):
+        candidate = "Ab3xQ9mL2pR7vT5nK8cW4yF6hJ1sD0gB"
+        (self.root / "opaque-token.txt").write_text(candidate + "\\n", encoding="ascii")
+        report = audit_repository(self.root)
+        self.assertEqual(report["status"], "findings")
+        rendered = json.dumps(report)
+        self.assertNotIn(candidate, rendered)
+        self.assertTrue(any(item.get("rule_id") == "high-entropy-token"
+                            for item in report["findings"]))
+
     def test_invalid_python_is_reported_without_execution(self):
         (self.root / "broken.py").write_text("if True print('no')\n", encoding="utf-8")
         report = audit_repository(self.root)
