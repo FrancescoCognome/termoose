@@ -2080,3 +2080,12 @@ PR #142 replaces the hard-link publication call with an existence check in the p
 Android contract tests now require the rename path and reject reintroduction of the old hard-link call. PR #142 Android build run #163 (ID `48437044038`) and repository validation runs #1760 (push, ID `48437033726`) / #1761 (pull_request, ID `48437044049`) were in progress when this note was written. Build success and device behavior are not yet confirmed.
 
 The just-completed device probe authorization is consumed. A new APK installation and read-only device probe require a fresh explicit authorization. No task payload, Goose invocation, or task execution occurred; both Goose gates remain false.
+
+
+## Android build #163 — response publication fallback (10 December 2026)
+
+The `os.rename` publication fallback is included in Android isolated bridge build #163 (workflow run `48437044038`), which completed successfully. Repository validation runs #1760 and #1761 also completed successfully.
+
+Artifact ID `16349428075`; ZIP SHA-256 `585e4822b41c4daa3a1e14d3468f5e1224e22f2cef45a07d97d2ec93de6193c3`. Extracted APK SHA-256 `65fd8d171fa9afda75b6adb89a62c06a1f91c3149378fcd509fb8eaec19e5237` (2,569,758 bytes).
+
+The user has pre-authorized one read-only `isolated_probe` after installing this APK. Device end-to-end behavior remains unverified. No task payload, Goose invocation, or task execution is authorized by this probe permission; both Goose gates remain false.
