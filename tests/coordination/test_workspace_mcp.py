@@ -95,6 +95,24 @@ class WorkspaceMcpTests(unittest.TestCase):
         finally:
             workspace.close()
 
+
+
+    def test_exact_denied_directory_blocks_descendant_file_operations(self):
+        private_dir = self.root / "docs" / "private"
+        private_dir.mkdir(mode=0o700)
+        (private_dir / "notes.md").write_text("private", encoding="utf-8")
+        workspace = Workspace(
+            str(self.root), ("docs/**",), ("docs/**",), ("docs/private",)
+        )
+        try:
+            self.assertEqual(workspace.list_files("docs"), "readme.md")
+            with self.assertRaises(WorkspaceToolError):
+                workspace.read_file("docs/private/notes.md")
+            with self.assertRaises(WorkspaceToolError):
+                workspace.write_file("docs/private/new.md", "blocked")
+        finally:
+            workspace.close()
+
     def test_mcp_surface_contains_only_workspace_file_tools(self):
         names = {tool["name"] for tool in TOOLS}
         self.assertEqual(
