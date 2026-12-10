@@ -165,6 +165,19 @@ class ReadOnlyAuditorTests(unittest.TestCase):
         self.assertTrue(any(item.get("rule_id") == "binary-file-not-secret-scanned"
                             for item in report["findings"]))
 
+
+    def test_file_replacement_or_same_size_mutation_is_detected(self):
+        from coordination.worker import readonly_auditor
+        target = self.root / "valid.py"
+        before = target.stat()
+        target.write_text("value = 2\\n", encoding="utf-8")
+        directory_fd = os.open(self.root, os.O_RDONLY | getattr(os, "O_DIRECTORY", 0))
+        try:
+            with self.assertRaises(AuditError):
+                readonly_auditor._read_file_at(directory_fd, "valid.py", before)
+        finally:
+            os.close(directory_fd)
+
     def test_relative_root_is_blocked(self):
         with self.assertRaises(AuditError):
             audit_repository("relative/path")
