@@ -41,6 +41,7 @@ def _environment(git: str) -> dict[str, str]:
     return {
         "PATH": str(Path(git).parent) + os.pathsep + os.defpath,
         "GIT_CONFIG_NOSYSTEM": "1",
+        "GIT_NO_REPLACE_OBJECTS": "1",
         "GIT_CONFIG_GLOBAL": os.devnull,
         "GIT_TERMINAL_PROMPT": "0",
         "GIT_OPTIONAL_LOCKS": "0",
@@ -68,9 +69,24 @@ def _git(git: str, root: Path, args: tuple[str, ...]) -> bytes:
     return result.stdout
 
 
-def _read_manifest(path: Path) -> dict[str, Any]:
+def _reject_symlink_components(path: Path) -> None:
     if not path.is_absolute():
-        raise DeploymentPlanError("manifest path must be absolute")
+        raise DeploymentPlanError("path must be absolute")
+    for component in (Path(path.anchor), *path.parents[::-1], path):
+        if component == Path(path.anchor):
+            continue
+        try:
+            info = component.lstat()
+        except FileNotFoundError:
+            continue
+        except OSError as exc:
+            raise DeploymentPlanError("path component could not be inspected") from exc
+        if stat.S_ISLNK(info.st_mode):
+            raise DeploymentPlanError("path contains a symbolic link")
+
+
+def _read_manifest(path: Path) -> dict[str, Any]:
+    _reject_symlink_components(path)
     try:
         info = path.lstat()
         if (not stat.S_ISREG(info.st_mode) or stat.S_ISLNK(info.st_mode)
@@ -166,8 +182,7 @@ def _validate_destination(destination: Path, repository: Path, version: str) -> 
 def build_dry_run(repository: str | os.PathLike[str], manifest_path: str | os.PathLike[str],
                   destination: str | os.PathLike[str]) -> dict[str, Any]:
     supplied = Path(repository).expanduser()
-    if not supplied.is_absolute():
-        raise DeploymentPlanError("repository path must be absolute")
+    _reject_symlink_components(supplied)
     try:
         root = supplied.resolve(strict=True)
         info = root.stat()
