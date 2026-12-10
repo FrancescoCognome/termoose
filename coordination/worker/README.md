@@ -49,7 +49,7 @@ Il nuovo modulo `coordination.worker.readonly_auditor` è separato dal lifecycle
 
     python -m coordination.worker.readonly_auditor --repo /percorso/assoluto/checkout
 
-Emette un singolo report JSON su stdout: exit code 0 = passed, 1 = findings, 2 = blocked. Non scrive nel checkout, non persiste report e non usa inbox, claim, polling, task workspace, MCP write o rete applicativa. I controlli iniziali includono Git status/diff/log read-only, inventory bounded, sintassi Python/JSON e secret patterns redatti. I file binari o oltre il limite vengono marcati skipped/blocked, non clean. La scansione secret è euristica; il parser non ha hard CPU timeout e non costituisce isolamento OS. La CI e la review del codice sono ancora necessarie prima di considerare R1 superata; nessun deployment Termux è stato eseguito.
+Emette un singolo report JSON su stdout: exit code 0 = passed, 1 = findings, 2 = blocked. Non scrive nel checkout, non persiste report e non usa inbox, claim, polling, task workspace, MCP write o rete applicativa. I controlli iniziali includono Git status/diff/log read-only, inventory bounded, sintassi Python/JSON e secret scan V1-M redatto. Il modulo riusa le funzioni pure V1-J/V1-M esposte da `static_checks.py`, senza costruire task, receipt o policy. I file binari o oltre il limite vengono marcati skipped/blocked, non clean. La scansione secret è euristica; il parser non ha hard CPU timeout e non costituisce isolamento OS. La CI e la review del codice sono ancora necessarie prima di considerare R1 superata; nessun deployment Termux è stato eseguito.
 
 ## Limiti
 
