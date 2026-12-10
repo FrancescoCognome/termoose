@@ -294,7 +294,7 @@ class LifecycleTests(unittest.TestCase):
         self.assertTrue(any(item.rule_id == "private-key" for item in checked.secret_findings))
         report_text = Path(checked.report_path).read_text(encoding="utf-8")
         self.assertNotIn(token, report_text)
-        self.assertNotIn("-----BEGIN PRIVATE KEY-----", report_text)
+        self.assertNotIn(pem_header, report_text)
         state = json.loads(Path(prepared.claim.state_path).read_text(encoding="utf-8"))
         self.assertEqual(state["secret_findings_count"], len(checked.secret_findings))
         self.assertEqual(state["status"], "checks-failed")
