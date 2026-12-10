@@ -213,6 +213,8 @@ class GooseExecutorTests(unittest.TestCase):
                     acknowledge_unconfined_risk=True,
                     max_runtime_seconds=5,
                     max_output_bytes=1024,
+                        router_provider_key="k" * 32,
+                        task_include=("docs/**",),
                     uid=10123,
                     router_provider_key="k" * 32,
                     task_include=("docs/**",),
@@ -704,7 +706,8 @@ class GooseExecutorTests(unittest.TestCase):
             home = root / "home"
             home.mkdir()
             workspace = home / "workspace"
-            workspace.mkdir()
+            workspace.mkdir(mode=0o700)
+            os.chmod(workspace, 0o700)
             link = home / "workspace-link"
             link.symlink_to(workspace, target_is_directory=True)
             prefix = root / "prefix"
@@ -723,6 +726,8 @@ class GooseExecutorTests(unittest.TestCase):
                         expected_android_user_id=0, policy=self._policy(),
                         supervisor_authorized=True, acknowledge_unconfined_risk=True,
                         max_runtime_seconds=5, max_output_bytes=1024,
+                        router_provider_key="k" * 32,
+                        task_include=("docs/**",),
                     )
             popen.assert_not_called()
 
@@ -732,7 +737,8 @@ class GooseExecutorTests(unittest.TestCase):
             home = root / "home"
             home.mkdir()
             workspace = root / "outside-workspace"
-            workspace.mkdir()
+            workspace.mkdir(mode=0o700)
+            os.chmod(workspace, 0o700)
             prefix = root / "prefix"
             binary = prefix / "bin" / "goose"
             with (
@@ -749,6 +755,8 @@ class GooseExecutorTests(unittest.TestCase):
                         expected_android_user_id=0, policy=self._policy(),
                         supervisor_authorized=True, acknowledge_unconfined_risk=True,
                         max_runtime_seconds=5, max_output_bytes=1024,
+                        router_provider_key="k" * 32,
+                        task_include=("docs/**",),
                     )
             popen.assert_not_called()
 
@@ -798,6 +806,8 @@ class GooseExecutorTests(unittest.TestCase):
                         expected_android_user_id=0, policy=self._policy(),
                         supervisor_authorized=True, acknowledge_unconfined_risk=True,
                         max_runtime_seconds=5, max_output_bytes=1024,
+                        router_provider_key="k" * 32,
+                        task_include=("docs/**",),
                     )
             popen.assert_called_once()
             kwargs = popen.call_args.kwargs
@@ -942,7 +952,8 @@ class GooseExecutorTests(unittest.TestCase):
             home = root / "home"
             home.mkdir()
             workspace = home / "workspace"
-            workspace.mkdir()
+            workspace.mkdir(mode=0o700)
+            os.chmod(workspace, 0o700)
             prefix = root / "prefix"
             ca_bundle = prefix / "etc" / "tls" / "cert.pem"
             ca_bundle.parent.mkdir(parents=True)
@@ -993,7 +1004,9 @@ class GooseExecutorTests(unittest.TestCase):
                             goose_bin=binary, workspace=workspace, prompt="synthetic",
                             expected_android_user_id=0, policy=self._policy(),
                             supervisor_authorized=True, acknowledge_unconfined_risk=True,
-                            max_runtime_seconds=5, max_output_bytes=1024, max_turns=1,
+                            max_runtime_seconds=5, max_output_bytes=1024,
+                        router_provider_key="k" * 32,
+                        task_include=("docs/**",), max_turns=1,
                         )
             finally:
                 if read_patch_started:
@@ -1007,7 +1020,8 @@ class GooseExecutorTests(unittest.TestCase):
             home = root / "home"
             home.mkdir()
             workspace = home / "workspace"
-            workspace.mkdir()
+            workspace.mkdir(mode=0o700)
+            os.chmod(workspace, 0o700)
             prefix = root / "prefix"
             ca_bundle = prefix / "etc" / "tls" / "cert.pem"
             ca_bundle.parent.mkdir(parents=True)
@@ -1029,6 +1043,8 @@ class GooseExecutorTests(unittest.TestCase):
                         expected_android_user_id=0, policy=self._policy(),
                         supervisor_authorized=True, acknowledge_unconfined_risk=True,
                         max_runtime_seconds=5, max_output_bytes=1024,
+                        router_provider_key="k" * 32,
+                        task_include=("docs/**",),
                     )
 
     def test_execute_goose_enforces_runtime_limit_with_synthetic_process(self):
@@ -1037,7 +1053,8 @@ class GooseExecutorTests(unittest.TestCase):
             home = root / "home"
             home.mkdir()
             workspace = home / "workspace"
-            workspace.mkdir()
+            workspace.mkdir(mode=0o700)
+            os.chmod(workspace, 0o700)
             prefix = root / "prefix"
             ca_bundle = prefix / "etc" / "tls" / "cert.pem"
             ca_bundle.parent.mkdir(parents=True)
@@ -1059,6 +1076,8 @@ class GooseExecutorTests(unittest.TestCase):
                         expected_android_user_id=0, policy=self._policy(),
                         supervisor_authorized=True, acknowledge_unconfined_risk=True,
                         max_runtime_seconds=1, max_output_bytes=1024,
+                        router_provider_key="k" * 32,
+                        task_include=("docs/**",),
                     )
 
 
