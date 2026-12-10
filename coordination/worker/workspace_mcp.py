@@ -42,13 +42,27 @@ def _safe_patterns(value: Any, name: str, *, allow_empty: bool = False) -> tuple
     return tuple(result)
 
 
-def _pattern_prefix(pattern: str) -> tuple[str, ...]:
-    parts: list[str] = []
-    for part in pattern.split("/"):
-        if any(char in part for char in "*?["):
-            break
-        parts.append(part)
-    return tuple(parts)
+def _pattern_allows_directory(pattern: str, parts: tuple[str, ...]) -> bool:
+    """Return whether a directory can contain a file matched by this glob."""
+    segments = pattern.split("/")
+    states = {0}
+    for part in parts:
+        next_states: set[int] = set()
+        for index in states:
+            if index >= len(segments):
+                continue
+            segment = segments[index]
+            if segment == "**":
+                next_states.add(index)
+                next_states.add(index + 1)
+            elif fnmatch.fnmatchcase(part, segment):
+                next_states.add(index + 1)
+        states = next_states
+        if not states:
+            return False
+    # A directory is useful only when at least one pattern segment remains
+    # for a descendant file; an exact directory-name match is not enough.
+    return any(index < len(segments) for index in states)
 
 
 def _sensitive(parts: tuple[str, ...]) -> bool:
@@ -129,14 +143,7 @@ class Workspace:
                 or _matches(path + "/__tab_scope_probe__", self.denied)):
             return False
         for patterns in (self.policy_include, self.task_include):
-            possible = False
-            for pattern in patterns:
-                prefix = _pattern_prefix(pattern)
-                if (not prefix or parts[:len(prefix)] == prefix
-                        or prefix[:len(parts)] == parts):
-                    possible = True
-                    break
-            if not possible:
+            if not any(_pattern_allows_directory(pattern, parts) for pattern in patterns):
                 return False
         return True
 
