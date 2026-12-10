@@ -380,7 +380,7 @@ def _configure_workspace_execution_profile(
     workspace_tool: dict[str, Any],
 ) -> tuple[str, dict[str, str]]:
     """Add one fixed stdio MCP server and one credential-free custom provider descriptor."""
-    required = {"root", "policy_include", "task_include", "denied"}
+    required = {"root", "policy_include", "task_include", "denied", "max_changed_files"}
     if not isinstance(workspace_tool, dict) or set(workspace_tool) != required:
         raise GooseExecutionError("workspace MCP configuration is invalid")
     workspace_root = Path(workspace_tool["root"])
@@ -406,11 +406,16 @@ def _configure_workspace_execution_profile(
             raise GooseExecutionError("TAB workspace MCP path constraints are invalid")
         patterns[key] = list(value)
 
+    max_changed_files = workspace_tool["max_changed_files"]
+    if type(max_changed_files) is not int or not 1 <= max_changed_files <= 500:
+        raise GooseExecutionError("TAB workspace MCP changed-file limit is invalid")
     args = [
         str(script), "--root", str(workspace_root),
         "--policy-include-json", json.dumps(patterns["policy_include"], separators=(",", ":")),
         "--task-include-json", json.dumps(patterns["task_include"], separators=(",", ":")),
         "--denied-json", json.dumps(patterns["denied"], separators=(",", ":")),
+        "--max-changed-files", str(max_changed_files),
+        "--max-created-directories", "100",
     ]
     yaml_lines = [
         "  tab_workspace:",
@@ -959,6 +964,7 @@ def execute_goose(
             "policy_include": policy.allowed_include,
             "task_include": task_include,
             "denied": tuple(dict.fromkeys((*policy.denied_paths, *task_exclude))),
+            "max_changed_files": policy.max_changed_files,
         },
         router_provider_key=router_key,
     )
