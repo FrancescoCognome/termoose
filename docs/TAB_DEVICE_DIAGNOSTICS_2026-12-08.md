@@ -444,3 +444,31 @@ The writer now stops after the successful same-filesystem `os.rename`; it no lon
 - The build includes the fix that stops response-writer cleanup after successful `os.rename`, avoiding the prior `FileNotFoundError` on the moved temporary path.
 
 The user pre-authorized one read-only `isolated_probe` after installing this APK. That single authorization is reserved for the next post-install probe and does not authorize Goose invocation, task execution, deployment, or runtime mutation. The preceding device result proved the isolated service response (`status: ok`) but the writer callback failed during redundant cleanup; end-to-end response delivery is not yet verified. Both Goose gates remain false.
+
+
+
+## Successful device round trip — Android build #167 (10 December 2026)
+
+After installing companion APK build #167, the user ran the one pre-authorized read-only CLI probe on PR #146 head. The client received the correlated JSON response and printed:
+
+```json
+{
+  "execution": "not-performed",
+  "goose": "not-invoked",
+  "network": "not-used",
+  "operation": "isolated_probe",
+  "result": {
+    "bridge_state": null,
+    "host_uid": 11243,
+    "isolated_pid": 16504,
+    "isolated_uid": 99174,
+    "operation": "isolated_probe",
+    "service_protocol_version": 1
+  },
+  "status": "ok"
+}
+```
+
+The companion also displayed `Bridge operativo`. This verifies the complete read-only request/response round trip: Python CLI → Android Activity → Termux RunCommand → isolated service → response writer/file → Python CLI. It supersedes the prior statement that end-to-end response delivery was still unverified.
+
+No task payload was dispatched or executed; Goose was not invoked and network access was not used. The one-shot device probe authorization is consumed. This result validates the metadata-only bridge path, not task execution, Goose isolation, or permission to open either Goose gate. `GOOSE_INVOCATION_GATE_PASSED = False` and `GOOSE_EXECUTION_GATE_PASSED = False` remain unchanged.
