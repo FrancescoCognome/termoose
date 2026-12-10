@@ -69,6 +69,18 @@ class AuditorDeploymentDryRunTests(unittest.TestCase):
         self.assertFalse(result["write_performed"])
         self.assertFalse(destination.exists())
 
+
+    def test_checked_in_bundle_manifest_matches_pinned_source_tree(self):
+        repository = Path(__file__).resolve().parents[2]
+        manifest = repository / "deployment" / "TAB_READ_ONLY_AUDITOR_BUNDLE_2026-12-10.json"
+        value = json.loads(manifest.read_text(encoding="utf-8"))
+        destination = self.base / "checked-in-bundle" / value["version"]
+        result = build_dry_run(repository, manifest, destination)
+        self.assertEqual(result["status"], "passed")
+        self.assertEqual(result["source_commit"], value["source_commit"])
+        self.assertEqual(len(result["files"]), 27)
+        self.assertFalse(destination.exists())
+
     def test_destination_inside_checkout_is_rejected(self):
         with self.assertRaises(DeploymentPlanError):
             build_dry_run(self.repo, self.manifest, self.repo / "versions" / "test-r3-1")
