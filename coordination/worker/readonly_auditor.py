@@ -22,6 +22,9 @@ import time
 import uuid
 from typing import Any
 
+from .static_checks import (StaticCheckError, check_json_syntax_payloads,
+                            check_python_syntax_payloads, scan_secret_payloads)
+
 SCHEMA = "TAB-repository-audit-v1"
 MAX_FILES = 5000
 MAX_DIRECTORIES = 10000
@@ -32,17 +35,6 @@ MAX_GIT_OUTPUT = 1024 * 1024
 MAX_SOURCE_BYTES = 10 * 1024 * 1024
 MAX_FINDINGS = 100
 EXCLUDED_DIRS = {".git", ".venv", "venv", "__pycache__", "node_modules", ".pytest_cache", ".mypy_cache", ".ruff_cache", "dist", "build", ".tox"}
-SECRET_PATTERNS = (
-    ("private-key", re.compile(rb"-----BEGIN (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----")),
-    ("aws-access-key", re.compile(rb"AKIA[0-9A-Z]{16}")),
-    ("github-token", re.compile(rb"(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})")),
-    ("openai-key", re.compile(rb"sk-(?:proj-)?[A-Za-z0-9_-]{20,}")),
-    ("anthropic-key", re.compile(rb"sk-ant-[A-Za-z0-9_-]{20,}")),
-    ("slack-token", re.compile(rb"xox[baprs]-[A-Za-z0-9-]{10,}")),
-    ("google-api-key", re.compile(rb"AIza[0-9A-Za-z_-]{35}")),
-)
-PLACEHOLDER = re.compile(rb"(?i)(example|placeholder|changeme|your[_-]|dummy|fake[_-]|test[_-]|xxx)")
-
 
 class AuditError(RuntimeError):
     """Audit stopped because a safety invariant could not be established."""
@@ -215,43 +207,14 @@ def _inventory(root: Path) -> tuple[list[tuple[str, bytes]], dict[str, int], lis
 
 
 def _check_sources(files: list[tuple[str, bytes]]) -> tuple[list[dict[str, str]], list[dict[str, str]]]:
-    results: list[dict[str, str]] = []
-    findings: list[dict[str, str]] = []
-    source_total = 0
-    py_files = [(p, b) for p, b in files if p.endswith(".py")]
-    json_files = [(p, b) for p, b in files if p.endswith(".json")]
-    for check_id, selected in (("python-syntax", py_files), ("json-syntax", json_files)):
-        state = "passed"
-        for path, data in selected:
-            source_total += len(data)
-            if source_total > MAX_SOURCE_BYTES:
-                state = "blocked"
-                findings.append({"check_id": check_id, "status": "blocked",
-                                 "rule_id": "aggregate-parser-limit", "path": path})
-                break
-            try:
-                if check_id == "python-syntax":
-                    import io
-                    import tokenize
-                    encoding, _ = tokenize.detect_encoding(io.BytesIO(data).readline)
-                    compile(data.decode(encoding, errors="strict"), path, "exec", dont_inherit=True)
-                else:
-                    def pairs(items: list[tuple[str, Any]]) -> dict[str, Any]:
-                        result: dict[str, Any] = {}
-                        for key, value in items:
-                            if key in result:
-                                raise ValueError("duplicate key")
-                            result[key] = value
-                        return result
-                    json.loads(data.decode("utf-8", errors="strict"), object_pairs_hook=pairs,
-                               parse_constant=lambda _value: (_ for _ in ()).throw(ValueError("constant")))
-            except (SyntaxError, UnicodeError, LookupError, ValueError, RecursionError, json.JSONDecodeError):
-                state = "failed"
-                findings.append({"check_id": check_id, "status": "failed",
-                                 "rule_id": "invalid-source", "path": path})
-        results.append({"check_id": check_id, "status": state,
-                        "detail": f"{len(selected)} file(s) considered"})
-    return results, findings
+    """Reuse the trusted V1-J parsers on the bytes already read without following paths."""
+    results = [check_python_syntax_payloads(files), check_json_syntax_payloads(files)]
+    checks = [{"check_id": item.check_id, "status": item.status, "detail": item.detail}
+              for item in results]
+    findings = [{"check_id": item.check_id, "status": "failed",
+                 "rule_id": "invalid-source", "detail": item.detail}
+                for item in results if item.status == "failed"]
+    return checks, findings
 
 
 def audit_repository(repository: str | os.PathLike[str]) -> dict[str, Any]:
@@ -300,28 +263,21 @@ def audit_repository(repository: str | os.PathLike[str]) -> dict[str, Any]:
          "detail": "git diff --check"},
         *source_results,
         {"check_id": "secret-scan", "status": "passed",
-         "detail": "curated patterns only; heuristic and not exhaustive"},
+         "detail": "reused V1-M curated patterns and entropy heuristic; not exhaustive"},
     ]
     findings_truncated = False
-    for path, data in files:
-        if b"\x00" in data:
-            findings.append({"check_id": "inventory", "status": "skipped",
-                             "rule_id": "binary-file-not-secret-scanned", "path": path})
-            continue
-        for rule_id, pattern in SECRET_PATTERNS:
-            for match in pattern.finditer(data):
-                if PLACEHOLDER.search(match.group(0)):
-                    continue
-                findings.append({"check_id": "secret-scan", "status": "failed",
-                                 "rule_id": rule_id, "path": path,
-                                 "line": data.count(b"\n", 0, match.start()) + 1})
-                if len(findings) >= MAX_FINDINGS:
-                    findings_truncated = True
-                    break
-            if findings_truncated:
-                break
-        if findings_truncated:
-            break
+    try:
+        secret_findings = scan_secret_payloads(files)
+    except StaticCheckError:
+        secret_findings = ()
+        next(item for item in checks if item["check_id"] == "secret-scan")["status"] = "blocked"
+        findings.append({"check_id": "secret-scan", "status": "blocked",
+                         "rule_id": "scan-input-bound", "detail": "secret scan exceeded trusted input bounds"})
+    for item in secret_findings:
+        findings.append({"check_id": "secret-scan", "status": "failed",
+                         "rule_id": item.rule_id, "path": item.path, "line": item.line})
+    if len(secret_findings) >= 100:
+        findings_truncated = True
     if any(item["check_id"] == "secret-scan" for item in findings):
         next(item for item in checks if item["check_id"] == "secret-scan")["status"] = "failed"
     if any(item.get("check_id") == "inventory" and item.get("status") == "skipped" for item in findings):
