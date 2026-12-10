@@ -130,14 +130,14 @@ def scan_secret_payloads(files: list[tuple[str, bytes]]) -> tuple[SecretFinding,
         total += len(payload)
         if total > _MAX_SYNTAX_BYTES:
             raise StaticCheckError("secret scan input exceeds the aggregate bound")
-        if b"\\x00" in payload:
+        if b"\x00" in payload:
             continue
         for rule_id, pattern in _SECRET_RULES:
             for match in pattern.finditer(payload):
                 candidate = match.group(1) if rule_id in {"aws-secret-key", "credential-assignment"} else match.group(0)
                 if _PLACEHOLDER.search(candidate):
                     continue
-                line = payload.count(b"\\n", 0, match.start()) + 1
+                line = payload.count(b"\n", 0, match.start()) + 1
                 findings.add(SecretFinding(path, line, rule_id))
                 if len(findings) >= 100:
                     return tuple(sorted(findings, key=lambda item: (item.path, item.line, item.rule_id)))
@@ -150,7 +150,7 @@ def scan_secret_payloads(files: list[tuple[str, bytes]]) -> tuple[SecretFinding,
             if len(candidate) in {40, 64, 128} and re.fullmatch(rb"[0-9a-fA-F]+", candidate):
                 continue
             if _shannon_entropy(candidate) >= 4.3:
-                line = payload.count(b"\\n", 0, match.start()) + 1
+                line = payload.count(b"\n", 0, match.start()) + 1
                 findings.add(SecretFinding(path, line, "high-entropy-token"))
                 if len(findings) >= 100:
                     return tuple(sorted(findings, key=lambda item: (item.path, item.line, item.rule_id)))
