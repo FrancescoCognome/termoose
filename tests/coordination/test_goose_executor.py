@@ -28,6 +28,9 @@ from coordination.worker.goose_executor import (
     OFFICIAL_GOOSE_V1602_BINARY_SHA256,
     OFFICIAL_GOOSE_V1602_STAGING_RELATIVE,
     _validate_home_and_binary,
+    validate_router_provider_key,
+    _configure_workspace_execution_profile,
+    _isolated_extensions_config,
 )
 from coordination.worker.policy import LocalPolicy
 
@@ -211,6 +214,8 @@ class GooseExecutorTests(unittest.TestCase):
                     max_runtime_seconds=5,
                     max_output_bytes=1024,
                     uid=10123,
+                    router_provider_key="k" * 32,
+                    task_include=("docs/**",),
                 )
             run.assert_not_called()
             popen.assert_not_called()
@@ -753,7 +758,8 @@ class GooseExecutorTests(unittest.TestCase):
             home = root / "home"
             home.mkdir()
             workspace = home / "workspace"
-            workspace.mkdir()
+            workspace.mkdir(mode=0o700)
+            os.chmod(workspace, 0o700)
             prefix = root / "prefix"
             ca_bundle = prefix / "etc" / "tls" / "cert.pem"
             ca_bundle.parent.mkdir(parents=True)
@@ -1055,6 +1061,48 @@ class GooseExecutorTests(unittest.TestCase):
                         max_runtime_seconds=1, max_output_bytes=1024,
                     )
 
+
+
+
+class GooseWorkspaceProfileTests(unittest.TestCase):
+    def test_router_provider_key_requires_minimum_ascii_token(self):
+        self.assertEqual(validate_router_provider_key("x" * 32), "x" * 32)
+        for value in (None, "", "x" * 31, "x" * 32 + " ", "é" * 32):
+            with self.subTest(value=repr(value)):
+                with self.assertRaises(GooseExecutionError):
+                    validate_router_provider_key(value)
+
+    def test_execution_profile_adds_only_scoped_mcp_and_router_descriptor(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "config").mkdir(mode=0o700)
+            workspace = root / "workspace"
+            workspace.mkdir(mode=0o700)
+            config, environment = _configure_workspace_execution_profile(
+                root,
+                _isolated_extensions_config(),
+                {
+                    "root": str(workspace),
+                    "policy_include": ("docs/**",),
+                    "task_include": ("docs/**",),
+                    "denied": (),
+                },
+            )
+            provider_path = root / "config" / "custom_providers" / "kai_router.json"
+            provider_text = provider_path.read_text(encoding="utf-8")
+            provider = json.loads(provider_text)
+            self.assertEqual(provider["base_url"], "http://127.0.0.1:8080/v1/chat/completions")
+            self.assertEqual(provider["api_key_env"], "KAI_ROUTER_KEY")
+            self.assertIs(provider["requires_auth"], True)
+            self.assertNotIn("KAI_ROUTER_KEY", provider_text)
+            self.assertIn("tab_workspace:", config)
+            self.assertIn("type: stdio", config)
+            self.assertIn(str(workspace), config)
+            self.assertIn("developer:", config)
+            self.assertEqual(environment["GOOSE_PROVIDER"], "kai_router")
+            self.assertEqual(environment["GOOSE_MODEL"], "kai-router")
+            self.assertEqual(environment["GOOSE_MODE"], "auto")
+            self.assertNotIn("KAI_ROUTER_KEY", environment)
 
 if __name__ == "__main__":
     unittest.main()
