@@ -2107,3 +2107,13 @@ PR #142 Android isolated bridge workflow run #167 (ID `48439384047`) completed s
 This APK includes the response-writer correction that removes the invalid unlink after successful `os.rename`. The previous on-device probe reached protocol `status: ok` from the isolated service but failed in the response-writer cleanup; therefore the isolated service is proven reachable, while the complete client response round-trip remains unverified.
 
 The user pre-authorized exactly one read-only `isolated_probe` after installing build #167. This authorization does not cover Goose invocation, task execution, deployment, or runtime mutation. `GOOSE_INVOCATION_GATE_PASSED = False` and `GOOSE_EXECUTION_GATE_PASSED = False` remain unchanged.
+
+
+
+## Successful device round trip — Android build #167 (10 December 2026)
+
+After installing companion APK build #167, the user ran the one pre-authorized read-only `isolated_probe`. The TAB Python CLI received the correlated response and returned `status: ok` for protocol version 1, with host UID 11243 and isolated UID 99174 / PID 16504. The companion displayed `Bridge operativo`.
+
+This confirms the complete metadata-only round trip: Python CLI → explicit Android Activity → Termux RunCommand → isolated service → response writer and private response file → Python CLI. It supersedes the preceding build #167 section's statement that end-to-end delivery remained unverified.
+
+The probe explicitly reported `execution: not-performed`, `goose: not-invoked`, and `network: not-used`. No task was dispatched or executed. The one-shot authorization is consumed. The result does not establish that Goose runs isolated or that task execution is safe/authorized. `GOOSE_INVOCATION_GATE_PASSED = False` and `GOOSE_EXECUTION_GATE_PASSED = False` remain unchanged.
