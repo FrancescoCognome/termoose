@@ -1,0 +1,35 @@
+# TAB secret triage — R3.3 follow-up (11 December 2026)
+
+## Scope and invariants
+
+One read-only `--triage-secrets` run using the installed TAB auditor bundle `2026.12.10-r3.3` against the Termux checkout `~/termoose`.
+
+- Report ID: `1803d33030ab40a289a4398d8312f494`.
+- Checkout HEAD: `f037124555822b59598aed84946e3d575c47e35b`.
+- Working tree: dirty only because of the four previously observed untracked files `--policy`, `--repo`, `--task-ref`, and `plan`; all were preserved.
+- `execution=not-performed`, `goose=not-invoked`, `network=not-used`, `repository_mutations=none`.
+- No candidate values, hashes, fingerprints, or content fragments are recorded here.
+
+## Results
+
+- 237 files and 54 directories inventoried; 1,832,660 bytes.
+- 237 files scanned by the secret scanner; one gzip payload was decompressed and scanned in memory; no binary files were skipped.
+- 134 high-entropy candidates across 96 distinct lines; candidate limit 500 not reached; `values_included=false`.
+- The candidate classifications include `ambiguous-context`, `documentation-or-fixture-context`, and `credential-context`.
+- One candidate is classified by the heuristic as `credential-context` at `docs/manifest.json:79`. An earlier structural inspection associated that line with the top-level `documentation` array, suggesting a documentation false positive, but the heuristic classification is retained and no allowlist is created.
+- The large `notes` field at `docs/manifest.json:189` contains multiple candidates (24 reported on that line). The previously noted path-like candidate remains semantically unconfirmed; the other candidates have not all received individual semantic review.
+- Workflow candidates at `.github/workflows/validate.yml:5` and `:7` are within branch/ref lists and are consistent with structural false positives.
+
+## Check status
+
+Passed: Git read-only queries, filesystem inventory, inventory bounds, `git diff --check`, Python syntax (74 files), JSON syntax (17 files), and policy-path checks.
+
+Failed: `secret-scan`, due to heuristic `high-entropy-token` findings. Overall report status: `findings`, not `passed`.
+
+The findings do not establish that real credentials are present, but neither do they justify declaring every candidate harmless. No allowlist or suppression was added. The gzip skip from the earlier r3.2 audit is no longer present in this r3.3 run.
+
+## Decision
+
+Keep the secret-scan gate unresolved until the remaining ambiguous candidates—especially those in `docs/manifest.json:189`—receive an authorized, value-redacted semantic review. Do not weaken the entropy rule globally. If a real credential is confirmed, handle revocation/rotation separately without recording its value in audit output.
+
+This report documents evidence only. It does not declare the checkout secret-free and does not open either Goose gate.
