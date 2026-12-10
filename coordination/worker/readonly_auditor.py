@@ -275,6 +275,7 @@ def audit_repository(repository: str | os.PathLike[str]) -> dict[str, Any]:
         {"check_id": "secret-scan", "status": "passed",
          "detail": "curated patterns only; heuristic and not exhaustive"},
     ]
+    findings_truncated = False
     for path, data in files:
         if b"\x00" in data:
             continue
@@ -285,6 +286,13 @@ def audit_repository(repository: str | os.PathLike[str]) -> dict[str, Any]:
                 findings.append({"check_id": "secret-scan", "status": "failed",
                                  "rule_id": rule_id, "path": path,
                                  "line": data.count(b"\n", 0, match.start()) + 1})
+                if len(findings) >= MAX_FINDINGS:
+                    findings_truncated = True
+                    break
+            if findings_truncated:
+                break
+        if findings_truncated:
+            break
     if any(item["check_id"] == "secret-scan" for item in findings):
         next(item for item in checks if item["check_id"] == "secret-scan")["status"] = "failed"
     if any(item["status"] in {"blocked", "skipped"} for item in checks) or any(item.get("status") == "skipped" for item in findings):
