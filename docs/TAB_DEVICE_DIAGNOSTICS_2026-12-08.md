@@ -397,3 +397,18 @@ CI/build evidence:
 - Artifact expires `2026-12-12T23:58:00Z`.
 
 The ZIP and APK hashes were verified after download. Build success does not prove device behavior. The user has not yet authorized installation/device testing of this new build. The prior one-shot authorization is consumed. No task payload, Goose invocation, task execution, deployment, or runtime mutation occurred; both Goose gates remain false.
+
+
+## Response-writer publication fix — Termux Python compatibility (10 December 2026)
+
+The latest authorized read-only device probe returned:
+
+```text
+TAB BRIDGE ERROR: Android bridge response timed out: response writer failed at publish_link (AttributeError, errno 0)
+```
+
+The staged marker proves that the writer reached `publish_link` after creating and fsyncing the temporary response payload. The reported `AttributeError` is consistent with the Termux Python runtime lacking the `os.link` attribute used by the previous publication implementation; the device result does not expose a Python traceback, so this is a strong code-level diagnosis rather than a traceback-confirmed cause.
+
+The companion response writer now checks that the destination does not already exist in its private response directory and publishes the completed temporary file with `os.rename`, which provides atomic same-filesystem rename without depending on `os.link`. The Android contract test asserts this implementation and prevents reintroduction of the unavailable hard-link call. The private directory, random request ID, one-shot request, and transport serialization remain in place. The destination existence check and rename are separate operations; the guarantee assumes the private Termux directory is not concurrently modified by another process running under the same Android UID.
+
+This is a repository-side fix only. It has not yet been built into an APK or verified on the device. The previous one-shot probe authorization is consumed; a new device probe requires fresh explicit authorization. No Goose invocation or task execution occurred, and both Goose gates remain false.
