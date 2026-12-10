@@ -1825,3 +1825,80 @@ Stato live #124: base #123 head `eb75c9d234194b26fd9c09af8911bc8e8c5b705e`; head
 - **Deployment:** nessun merge, push a `main`, installazione APK, modifica Termux/Android o avvio di processi/servizi è stato eseguito.
 
 Prossimo passaggio repository: completare la review tecnica dei finding #45/#46 verificando le mitigazioni #123 e l'integrazione #124 sulla loro head esatta; mantenere tutte le PR draft finché review, CI e autorizzazioni restano distinte.
+
+
+
+---
+
+## Addendum — Android isolated bridge device verification (9 dicembre 2026)
+
+La PR draft [#142](https://github.com/FrancescoCognome/termoose/pull/142) ha superato la prima verifica end-to-end del proprio probe su dispositivo. L'utente ha installato il build Android #105 ed eseguito il pulsante di verifica; l'APK ha restituito:
+
+```text
+Bridge operativo
+UID: 99120
+PID: 31153
+```
+
+La prova conferma, per il dispositivo testato (Android 16, Termux 0.118.3), il percorso Termux RunCommand → stdin → broadcast same-user → receiver con capability one-shot → bind con application Context → Messenger ping/reply → restituzione di UID/PID del processo dichiarato `android:isolatedProcess=true`. La causa `ReceiverCallNotAllowedException` è quindi risolta nel build testato.
+
+### Interpretazione corretta del risultato
+
+Questa è una verifica del confine di processo Android e del trasporto di un probe metadata-only. **Non** dimostra che il worker TAB sia collegato all'APK, che Goose venga eseguito nel processo isolato, né che il processo Goose nel Termux principale sia confinato da quel processo. L'isolated service attuale restituisce esclusivamente UID, PID e protocol version; non riceve task, non accede al workspace, non ha shell/subprocess e non fornisce rete.
+
+La PR #124 contiene il worker Git-only e l'adapter Goose separato, ma non contiene ancora un client/protocollo che colleghi il worker al companion APK. Il test su dispositivo non modifica lo stato dei gate: `GOOSE_INVOCATION_GATE_PASSED = False` e `GOOSE_EXECUTION_GATE_PASSED = False`. Nessun task è stato dispatchato o eseguito.
+
+### Prossimo lavoro repository-side
+
+Prima di qualunque invocazione Goose, la tranche di integrazione TAB/Android dovrà definire e testare un protocollo ristretto che:
+
+1. esponga soltanto operazioni nominate e allowlisted (inizialmente status/diagnostica read-only), mai comandi shell o payload arbitrari;
+2. autentichi ogni richiesta e leghi risposta, nonce e versione del protocollo alla singola richiesta;
+3. applichi limiti espliciti a dimensione, timeout, output e numero di richieste;
+4. mantenga il worker Git-only eseguibile senza Android e senza APK, con adapter opzionale e test mock;
+5. non avvii polling, task code, Goose o pubblicazione in background;
+6. registri gli esiti in report bounded senza token, segreti o output grezzo;
+7. mantenga distinti probe Android, invocazione Goose e task execution gate.
+
+La verifica device #105 costituisce una precondizione tecnica superata per progettare questa integrazione, non un'autorizzazione ad abilitarla sul dispositivo. Qualunque installazione/aggiornamento runtime, nuovo probe device, invocazione Goose o task reale resta soggetto al rispettivo consenso esplicito.
+
+
+---
+
+## Refresh live verificato — 10 dicembre 2026
+
+Questa sezione supersede il refresh del 9 dicembre per head, dipendenze, CI e stato operativo. Gli snapshot precedenti restano conservati come cronologia; nessuna conclusione storica viene riutilizzata senza nuova verifica.
+
+### Baseline e catena primaria #43 → #46
+
+- `main` è a `e4c8ce4d47c96c21d97e1c28a2661d9b9d58588b` e non è stato modificato.
+- Le quattro PR sono open/draft/non-merged e GitHub le riporta mergeable. Le basi sono SHA-esatte e lineari.
+
+| PR | Base SHA | Head SHA | CI head esatta | Review |
+|---|---|---|---|---|
+| [#43](https://github.com/FrancescoCognome/termoose/pull/43) | `e4c8ce4d47c96c21d97e1c28a2661d9b9d58588b` | `24c509c0e191836d68222278430c38309555f8ae` | #1018 success | nessuna submission |
+| [#44](https://github.com/FrancescoCognome/termoose/pull/44) | `24c509c0e191836d68222278430c38309555f8ae` | `2fd60ce651fb18a9993b04d8aee043c334853cb8` | #1019 success | nessuna submission |
+| [#45](https://github.com/FrancescoCognome/termoose/pull/45) | `2fd60ce651fb18a9993b04d8aee043c334853cb8` | `3aa559f773855de6b66ba4d8eb99989e1da1bfe2` | #1020 success | finding `COMMENTED` |
+| [#46](https://github.com/FrancescoCognome/termoose/pull/46) | `3aa559f773855de6b66ba4d8eb99989e1da1bfe2` | `26ef3dea3410fdb2c3397f523b0ae70e65202659` | #1021 success | finding `COMMENTED` |
+
+I finding #45/#46 restano aperti: le mitigazioni successive non sono approvazioni retroattive. #45 riguarda il vecchio publisher non legato a LocalPolicy/report; #46 riguarda scope caller-supplied e storia multi-commit. Non risultano review submission formali o thread inline su #43–#46.
+
+### Mitigazioni e orchestratore Git-only
+
+- [PR #123](https://github.com/FrancescoCognome/termoose/pull/123): base #46 head `26ef3dea3410fdb2c3397f523b0ae70e65202659`, head `eb75c9d234194b26fd9c09af8911bc8e8c5b705e`; open/draft/non-merged/mergeable; push CI #1248 success. Disabilita il legacy `git_cli publish` prima di checkout/rete e vincola il push low-level a un singolo snapshot commit direttamente parentato alla base approvata.
+- [PR #124](https://github.com/FrancescoCognome/termoose/pull/124): base #123 head `eb75c9d234194b26fd9c09af8911bc8e8c5b705e`, head `1c40921eb5cb8f9bccf690bfeda4851c92e31a38`; open/draft/non-merged/mergeable; push CI [#1624](https://github.com/FrancescoCognome/termoose/actions/runs/48269883358) success sulla SHA esatta. Validator 233 file (74 Python, 8 shell), router 110/110 e TAB worker 225/225.
+- #124 integra intake Git bounded, LocalPolicy locale indipendente, prepare/claim esplicito, workspace privata, static checks trusted, report bounded, pipeline one-shot fino al publication preflight, publisher separato, polling opt-in e recovery read-only. `run` non esegue task code; `publish` è separato e richiede `allow_publication=true` nella policy locale (default false).
+- [PR #147](https://github.com/FrancescoCognome/termoose/pull/147), sibling draft stacked su #124: head `a4ff83dd930efb4cc71e1adb45e5d5944f696c11`, base `1c40921eb5cb8f9bccf690bfeda4851c92e31a38`; push CI [#1823](https://github.com/FrancescoCognome/termoose/actions/runs/48454508781) success sulla SHA esatta. Validator 233 file, router 110/110, TAB worker 229/229. Aggiunge test sintetici per base-ref drift, revoca LocalPolicy dopo branch push, read-back push incerto e risposta PR incerta; gli esiti ambigui sono registrati e non ritentati automaticamente. Usa bare remote temporaneo e provider fake.
+
+### Polling, recovery e bridge Android
+
+- [PR #144](https://github.com/FrancescoCognome/termoose/pull/144) aggiunge stop reattivo durante l'attesa: file STOP e budget sono ricontrollati a intervalli massimi di un secondo. `poll-bounded` resta foreground, opt-in, massimo 10 cicli/600 secondi, senza claim/prepare e senza servizio persistente.
+- `inspect-recovery` resta read-only: non riprende, pulisce, ritenta o prende possesso di claim orfani.
+- [PR #146](https://github.com/FrancescoCognome/termoose/pull/146), head `b5e7f7474819a1dcfb87c334fd219cd4aaf6cd24`, base #124 head `1c40921eb5cb8f9bccf690bfeda4851c92e31a38`, open/draft/non-merged/mergeable; pull_request CI [#1822](https://github.com/FrancescoCognome/termoose/actions/runs/48445824736) success. Il bridge Android espone operazioni read-only nominate e limiti di protocollo; il transport è foreground e fixed-purpose. La stessa PR contiene anche ulteriore codice di adapter Goose/MCP, ma resta non autorizzato e hard-disabled: la CI non lo ha eseguito e non è stato installato o avviato su Termux/Android.
+
+### Gate, review, autorizzazione e deployment
+
+- `docs/TAB_GOOSE_SECURITY_GATE.md` resta **non superato**. `GOOSE_INVOCATION_GATE_PASSED = False` e `GOOSE_EXECUTION_GATE_PASSED = False` restano distinti e chiusi.
+- La CI verde prova soltanto i test della head indicata; non costituisce review, autorizzazione runtime, isolamento OS o deployment.
+- Nessuna invocazione Goose, nessuna esecuzione di task remoti, nessun takeover automatico, nessun merge/auto-merge, nessun push a `main`, nessuna installazione o modifica runtime Termux/Android è stata eseguita in questo aggiornamento.
+- Il rischio same-UID resta: prompt, directory, branch e PRoot non sono sandbox. Il protocollo MCP è un limite applicativo di strumenti, non isolamento kernel.
