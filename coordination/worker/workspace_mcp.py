@@ -223,7 +223,10 @@ class Workspace:
                 payload = content.encode("utf-8")
                 offset = 0
                 while offset < len(payload):
-                    offset += os.write(fd, payload[offset:])
+                    written = os.write(fd, payload[offset:])
+                    if written <= 0:
+                        raise WorkspaceToolError("short write while updating workspace file")
+                    offset += written
                 os.fsync(fd)
             finally:
                 os.close(fd)
@@ -401,6 +404,8 @@ def serve(workspace: Workspace) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
+    # Goose needs this variable for the provider; the filesystem extension does not.
+    os.environ.pop("KAI_ROUTER_KEY", None)
     parser = argparse.ArgumentParser(description="TAB workspace-only MCP stdio server")
     parser.add_argument("--root", required=True)
     parser.add_argument("--policy-include-json", required=True)
