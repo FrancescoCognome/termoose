@@ -79,16 +79,16 @@ class ReadOnlyAuditorTests(unittest.TestCase):
     def test_git_configured_external_helpers_are_not_executed(self):
         marker = Path(self.temp.name) / "helper-ran"
         helper = Path(self.temp.name) / "hostile-helper.sh"
-        helper.write_text("#!/bin/sh\\nprintf ran > " + str(marker) + "\\n", encoding="utf-8")
+        helper.write_text("#!/bin/sh\nprintf ran > " + str(marker) + "\n", encoding="utf-8")
         helper.chmod(0o700)
         self.git("config", "core.fsmonitor", str(helper))
         self.git("config", "diff.external", str(helper))
-        (self.root / "valid.py").write_text("value = 2\\n", encoding="utf-8")
+        (self.root / "valid.py").write_text("value = 2\n", encoding="utf-8")
         audit_repository(self.root)
         self.assertFalse(marker.exists())
 
     def test_diff_check_reports_whitespace_finding(self):
-        (self.root / "valid.py").write_text("value = 2  \\n", encoding="utf-8")
+        (self.root / "valid.py").write_text("value = 2  \n", encoding="utf-8")
         report = audit_repository(self.root)
         self.assertEqual(report["status"], "findings")
         self.assertTrue(any(item["check_id"] == "git-diff-check" and item["status"] == "failed"
@@ -98,7 +98,7 @@ class ReadOnlyAuditorTests(unittest.TestCase):
         from unittest.mock import patch
         from coordination.worker import readonly_auditor
         fake_git = Path(self.temp.name) / "fake-git"
-        fake_git.write_text("#!/bin/sh\\nprintf 012345678901234567890123456789\\n\\n", encoding="utf-8")
+        fake_git.write_text("#!/bin/sh\nprintf 012345678901234567890123456789\n\n", encoding="utf-8")
         fake_git.chmod(0o700)
         with patch.object(readonly_auditor, "MAX_GIT_OUTPUT", 16):
             with self.assertRaises(AuditError):
@@ -107,7 +107,7 @@ class ReadOnlyAuditorTests(unittest.TestCase):
     def test_git_timeout_is_enforced_and_process_group_is_stopped(self):
         from coordination.worker import readonly_auditor
         fake_git = Path(self.temp.name) / "slow-git"
-        fake_git.write_text("#!/bin/sh\\nsleep 5\\n", encoding="utf-8")
+        fake_git.write_text("#!/bin/sh\nsleep 5\n", encoding="utf-8")
         fake_git.chmod(0o700)
         started = __import__("time").monotonic()
         with self.assertRaises(AuditError):
@@ -120,6 +120,14 @@ class ReadOnlyAuditorTests(unittest.TestCase):
         with patch.object(readonly_auditor.shutil, "which", return_value=None):
             with self.assertRaises(AuditError):
                 audit_repository(self.root)
+
+
+    def test_binary_file_is_not_reported_as_secret_scan_clean(self):
+        (self.root / "binary.dat").write_bytes(b"\\x00\\xffbinary")
+        report = audit_repository(self.root)
+        self.assertEqual(report["status"], "blocked")
+        self.assertTrue(any(item.get("rule_id") == "binary-file-not-secret-scanned"
+                            for item in report["findings"]))
 
     def test_relative_root_is_blocked(self):
         with self.assertRaises(AuditError):
