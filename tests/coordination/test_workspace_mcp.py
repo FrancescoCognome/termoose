@@ -1,15 +1,20 @@
 from __future__ import annotations
 
+import io
+import json
 import os
 from pathlib import Path
 import tempfile
 import unittest
+from types import SimpleNamespace
+from unittest.mock import patch
 
 from coordination.worker.workspace_mcp import (
     TOOLS,
     Workspace,
     WorkspaceToolError,
     _tool_call,
+    main,
 )
 
 
@@ -99,6 +104,43 @@ class WorkspaceMcpTests(unittest.TestCase):
         self.assertNotIn("execute", names)
         self.assertNotIn("shell", names)
         self.assertNotIn("network", names)
+
+
+
+    def test_stdio_mcp_handshake_and_tool_call_are_json_rpc_only(self):
+        requests = [
+            {"jsonrpc": "2.0", "id": 1, "method": "initialize",
+             "params": {"protocolVersion": "2024-11-05"}},
+            {"jsonrpc": "2.0", "method": "notifications/initialized"},
+            {"jsonrpc": "2.0", "id": 2, "method": "tools/list"},
+            {"jsonrpc": "2.0", "id": 3, "method": "tools/call",
+             "params": {"name": "read_file", "arguments": {"path": "docs/readme.md"}}},
+        ]
+        input_stream = io.BytesIO(
+            b"".join(json.dumps(item).encode("utf-8") + b"\n" for item in requests)
+        )
+        output_stream = io.StringIO()
+        with patch.dict(os.environ, {"KAI_ROUTER_KEY": "x" * 40}, clear=False):
+            with (
+                patch("sys.stdin", SimpleNamespace(buffer=input_stream)),
+                patch("sys.stdout", output_stream),
+            ):
+                result = main([
+                    "--root", str(self.root),
+                    "--policy-include-json", '["docs/**"]',
+                    "--task-include-json", '["docs/**"]',
+                    "--denied-json", "[]",
+                ])
+            self.assertEqual(result, 0)
+            self.assertNotIn("KAI_ROUTER_KEY", os.environ)
+        messages = [json.loads(line) for line in output_stream.getvalue().splitlines()]
+        self.assertEqual([item["id"] for item in messages], [1, 2, 3])
+        self.assertEqual(messages[0]["result"]["protocolVersion"], "2024-11-05")
+        self.assertEqual(
+            {tool["name"] for tool in messages[1]["result"]["tools"]},
+            {"list_files", "read_file", "write_file", "create_directory", "delete_file"},
+        )
+        self.assertEqual(messages[2]["result"]["content"][0]["text"], "original")
 
     def test_tool_dispatch_uses_fixed_workspace_instance(self):
         self.assertEqual(
