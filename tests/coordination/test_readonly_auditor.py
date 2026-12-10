@@ -235,6 +235,19 @@ class ReadOnlyAuditorTests(unittest.TestCase):
         self.assertIsNone(_bounded_gzip_payload(oversized))
         self.assertIsNone(_bounded_gzip_payload(b"\x1f\x8bnot-a-valid-gzip-stream"))
 
+    def test_gzip_aggregate_decompression_respects_scanner_input_cap(self):
+        from coordination.worker.readonly_auditor import (
+            MAX_FILE_BYTES, MAX_SOURCE_BYTES, _secret_scan_inputs,
+        )
+        payload = gzip.compress(b"x" * MAX_FILE_BYTES)
+        count = MAX_SOURCE_BYTES // MAX_FILE_BYTES + 1
+        files = [(f"archive-{index}.txt.gz", payload) for index in range(count)]
+        scanned, skipped, compressed = _secret_scan_inputs(files)
+        self.assertEqual(len(scanned), count - 1)
+        self.assertEqual(len(skipped), 1)
+        self.assertEqual(len(compressed), count - 1)
+        self.assertEqual(sum(len(data) for _, data in scanned), MAX_SOURCE_BYTES)
+
     def test_file_replacement_or_same_size_mutation_is_detected(self):
         from coordination.worker import readonly_auditor
         target = self.root / "valid.py"
