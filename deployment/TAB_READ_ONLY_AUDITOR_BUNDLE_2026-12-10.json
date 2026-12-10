@@ -1,9 +1,9 @@
 {
   "schema": "TAB-auditor-deployment-manifest-v1",
-  "version": "2026.12.10-r3.1",
+  "version": "2026.12.10-r3.2",
   "source_repository": "FrancescoCognome/termoose",
-  "source_commit": "c152929f5b321c6762c8ef242b40011bd216397c",
-  "package_tree_git_sha1": "2b7d2520eb9a06f73e5a49b9877626f170dec97b",
+  "source_commit": "9c3f64ab18844d2f645a200c20a463f541471d43",
+  "package_tree_git_sha1": "21c5d0012d7c38883c00379f2221c8af3619628a",
   "hash_algorithm": "git-object-sha1",
   "python_minimum": "3.10",
   "entrypoint": "python -m coordination.worker.readonly_auditor",
@@ -117,8 +117,8 @@
     },
     {
       "path": "coordination/worker/readonly_auditor.py",
-      "git_blob_sha1": "ad0efa70228c69c2a7d90a3392a21592e597b2b5",
-      "size_bytes": 25997
+      "git_blob_sha1": "13efc978b191b3e7630ca893ac28f559679c9bd8",
+      "size_bytes": 26509
     },
     {
       "path": "coordination/worker/recovery.py",
@@ -132,8 +132,8 @@
     },
     {
       "path": "coordination/worker/static_checks.py",
-      "git_blob_sha1": "0ed990b2cd8592d54c9041fa6f4d8de464d155df",
-      "size_bytes": 17949
+      "git_blob_sha1": "9bbd09c2f68465419fe60b25e96a73cfddd6de17",
+      "size_bytes": 18101
     },
     {
       "path": "coordination/worker/workspace.py",
@@ -146,7 +146,7 @@
       "size_bytes": 21101
     }
   ],
-  "files_total_bytes": 357593,
+  "files_total_bytes": 358257,
   "excluded": [
     "tests/",
     "models/",
