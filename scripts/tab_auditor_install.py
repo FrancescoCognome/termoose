@@ -54,8 +54,9 @@ def _ensure_private_parent(parent: Path, home: Path) -> None:
             info = current.lstat()
         except OSError as exc:
             raise DeploymentPlanError("installation parent could not be inspected") from exc
-        if stat.S_ISLNK(info.st_mode) or not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid():
-            raise DeploymentPlanError("installation parent must contain only user-owned real directories")
+        if (stat.S_ISLNK(info.st_mode) or not stat.S_ISDIR(info.st_mode)
+                or info.st_uid != os.getuid() or info.st_mode & 0o022):
+            raise DeploymentPlanError("installation parent must contain user-owned real directories not writable by others")
 
 
 def _git_blob(git: str, repository: Path, item: dict[str, Any]) -> bytes:
