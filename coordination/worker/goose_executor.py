@@ -12,6 +12,9 @@ import selectors
 import signal
 import stat
 import subprocess
+import sys
+import urllib.error
+import urllib.request
 import tempfile
 from urllib.parse import urlsplit
 import time
@@ -209,6 +212,9 @@ def _isolated_extensions_config() -> str:
 def _isolated_goose_profile(
     parent_home: Path,
     prefix: Path,
+    *,
+    workspace_tool: dict[str, Any] | None = None,
+    router_provider_key: str | None = None,
 ) -> Iterator[tuple[Path, dict[str, str]]]:
     """Create a disposable Goose path root with no personal config or secrets.
 
@@ -262,7 +268,19 @@ def _isolated_goose_profile(
                 os.chmod(directory, 0o700)
 
             config_file = root / "config" / "config.yaml"
-            config_file.write_text(_isolated_extensions_config(), encoding="utf-8")
+            config_text = _isolated_extensions_config()
+            provider_environment: dict[str, str] = {}
+            if workspace_tool is not None:
+                if not isinstance(router_provider_key, str):
+                    raise GooseExecutionError("TAB execution requires the explicit Kai Router credential")
+                key = validate_router_provider_key(router_provider_key)
+                config_text, provider_environment = _configure_workspace_execution_profile(
+                    root, config_text, workspace_tool
+                )
+                provider_environment["KAI_ROUTER_KEY"] = key
+            elif router_provider_key is not None:
+                raise GooseExecutionError("router credentials cannot be supplied without workspace tools")
+            config_file.write_text(config_text, encoding="utf-8")
             os.chmod(config_file, 0o600)
 
             environment = {
@@ -283,6 +301,7 @@ def _isolated_goose_profile(
                 "LC_ALL": os.environ.get("LC_ALL", "C.UTF-8"),
                 "TERM": "dumb",
             }
+            environment.update(provider_environment)
             yield root, environment
     except GooseExecutionError:
         raise
@@ -290,6 +309,175 @@ def _isolated_goose_profile(
         raise GooseExecutionError(
             "could not create or clean up the isolated Goose profile"
         ) from exc
+
+
+
+ROUTER_PROVIDER_ID = "kai_router"
+ROUTER_MODEL_ID = "kai-router"
+ROUTER_CHAT_COMPLETIONS_URL = "http://127.0.0.1:8080/v1/chat/completions"
+ROUTER_KEY_MIN_LENGTH = 32
+
+
+def validate_router_provider_key(value: str | None) -> str:
+    """Validate the maintained loopback router token without logging or persisting it."""
+    if (not isinstance(value, str) or len(value) < ROUTER_KEY_MIN_LENGTH
+            or not value.isascii() or any(char.isspace() for char in value)):
+        raise GooseExecutionError(
+            "KAI_ROUTER_KEY must be supplied at runtime as at least 32 ASCII characters without whitespace"
+        )
+    return value
+
+
+
+def preflight_kai_router(
+    value: str | None,
+    *,
+    opener: Any | None = None,
+) -> None:
+    """Verify Bearer enforcement and the expected model on the fixed loopback router."""
+    key = validate_router_provider_key(value)
+    direct_opener = opener or urllib.request.build_opener(urllib.request.ProxyHandler({})).open
+
+    def request_models(token: str) -> tuple[int, bytes]:
+        request = urllib.request.Request(
+            "http://127.0.0.1:8080/v1/models",
+            headers={"Authorization": "Bearer " + token, "Accept": "application/json"},
+            method="GET",
+        )
+        response = None
+        try:
+            try:
+                response = direct_opener(request, timeout=3)
+            except urllib.error.HTTPError as exc:
+                try:
+                    return exc.code, exc.read(64 * 1024 + 1)
+                finally:
+                    try:
+                        exc.close()
+                    except OSError:
+                        pass
+            status = response.getcode()
+            body = response.read(64 * 1024 + 1)
+            return status, body
+        except GooseExecutionError:
+            raise
+        except Exception as exc:
+            raise GooseExecutionError(
+                "Kai Router loopback authentication preflight failed before Goose invocation"
+            ) from exc
+        finally:
+            if response is not None:
+                close = getattr(response, "close", None)
+                if callable(close):
+                    try:
+                        close()
+                    except OSError:
+                        pass
+
+    # Probe with a fixed dummy token first. An unauthenticated legacy router
+    # must be rejected before the real shared token is sent to this endpoint.
+    invalid_status, invalid_body = request_models("termoose-invalid-auth-probe")
+    if invalid_status != 401 or len(invalid_body) > 64 * 1024:
+        raise GooseExecutionError("Kai Router does not enforce the required Bearer authentication")
+
+    status, body = request_models(key)
+    if status != 200 or not isinstance(body, bytes) or len(body) > 64 * 1024:
+        raise GooseExecutionError(
+            "Kai Router loopback authentication preflight returned an invalid response"
+        )
+    try:
+        payload = json.loads(body.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise GooseExecutionError("Kai Router model preflight returned invalid JSON") from exc
+    models = payload.get("data") if isinstance(payload, dict) else None
+    if (not isinstance(models, list)
+            or not any(isinstance(item, dict) and item.get("id") == ROUTER_MODEL_ID for item in models)):
+        raise GooseExecutionError(
+            "Kai Router preflight did not advertise the required kai-router model"
+        )
+
+def _configure_workspace_execution_profile(
+    root: Path,
+    config_text: str,
+    workspace_tool: dict[str, Any],
+) -> tuple[str, dict[str, str]]:
+    """Add one fixed stdio MCP server and one credential-free custom provider descriptor."""
+    required = {"root", "policy_include", "task_include", "denied", "max_changed_files"}
+    if not isinstance(workspace_tool, dict) or set(workspace_tool) != required:
+        raise GooseExecutionError("workspace MCP configuration is invalid")
+    workspace_root = Path(workspace_tool["root"])
+    try:
+        info = workspace_root.lstat()
+        if (not stat.S_ISDIR(info.st_mode) or stat.S_ISLNK(info.st_mode)
+                or info.st_uid != os.getuid() or info.st_mode & 0o077):
+            raise GooseExecutionError("TAB workspace must be a private user-owned directory")
+        workspace_root = workspace_root.resolve(strict=True)
+        script = Path(__file__).with_name("workspace_mcp.py").resolve(strict=True)
+        interpreter = Path(sys.executable).resolve(strict=True)
+        if not script.is_file() or not interpreter.is_file() or not os.access(interpreter, os.X_OK):
+            raise GooseExecutionError("TAB workspace MCP server or Python interpreter is unavailable")
+    except OSError as exc:
+        raise GooseExecutionError("TAB workspace MCP runtime is unavailable") from exc
+
+    patterns: dict[str, list[str]] = {}
+    for key in ("policy_include", "task_include", "denied"):
+        value = workspace_tool[key]
+        if (not isinstance(value, (tuple, list)) or len(value) > 100
+                or (key != "denied" and not value)
+                or any(not isinstance(item, str) or not item or len(item) > 240 for item in value)):
+            raise GooseExecutionError("TAB workspace MCP path constraints are invalid")
+        patterns[key] = list(value)
+
+    max_changed_files = workspace_tool["max_changed_files"]
+    if type(max_changed_files) is not int or not 1 <= max_changed_files <= 500:
+        raise GooseExecutionError("TAB workspace MCP changed-file limit is invalid")
+    args = [
+        str(script), "--root", str(workspace_root),
+        "--policy-include-json", json.dumps(patterns["policy_include"], separators=(",", ":")),
+        "--task-include-json", json.dumps(patterns["task_include"], separators=(",", ":")),
+        "--denied-json", json.dumps(patterns["denied"], separators=(",", ":")),
+        "--max-changed-files", str(max_changed_files),
+        "--max-created-directories", "100",
+    ]
+    yaml_lines = [
+        "  tab_workspace:",
+        "    name: tab_workspace",
+        '    display_name: "TAB Workspace"',
+        "    enabled: true",
+        "    type: stdio",
+        f"    cmd: {json.dumps(str(interpreter))}",
+        f"    args: {json.dumps(args, ensure_ascii=False)}",
+        "    timeout: 30",
+    ]
+    config_text = config_text.rstrip() + "\n" + "\n".join(yaml_lines) + "\n"
+
+    provider_dir = root / "config" / "custom_providers"
+    provider_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
+    os.chmod(provider_dir, 0o700)
+    provider_file = provider_dir / f"{ROUTER_PROVIDER_ID}.json"
+    provider = {
+        "name": ROUTER_PROVIDER_ID,
+        "engine": "openai",
+        "display_name": "Kai Router (locale)",
+        "api_key_env": "KAI_ROUTER_KEY",
+        "base_url": ROUTER_CHAT_COMPLETIONS_URL,
+        "requires_auth": True,
+        "models": [{"name": ROUTER_MODEL_ID, "context_limit": 16384}],
+    }
+    descriptor = json.dumps(provider, ensure_ascii=False, sort_keys=True, indent=2) + "\n"
+    descriptor_fd = os.open(
+        provider_file, os.O_WRONLY | os.O_CREAT | os.O_EXCL
+        | getattr(os, "O_NOFOLLOW", 0), 0o600,
+    )
+    with os.fdopen(descriptor_fd, "w", encoding="utf-8") as stream:
+        stream.write(descriptor)
+        stream.flush()
+        os.fsync(stream.fileno())
+    return config_text, {
+        "GOOSE_PROVIDER": ROUTER_PROVIDER_ID,
+        "GOOSE_MODEL": ROUTER_MODEL_ID,
+        "GOOSE_MODE": "auto",
+    }
 
 
 def _validate_home_and_binary(goose_bin: str | Path) -> tuple[Path, Path, Path]:
@@ -530,9 +718,14 @@ def _run_goose_process(
     max_runtime_seconds: int,
     max_output_bytes: int,
     synthetic_openai_host: str | None = None,
+    workspace_tool: dict[str, Any] | None = None,
+    router_provider_key: str | None = None,
 ) -> tuple[int, int, int, bytes]:
     """Run Goose only with a fresh, disposable path root and disabled tools."""
-    with _isolated_goose_profile(home, prefix) as (_profile, environment):
+    with _isolated_goose_profile(
+        home, prefix, workspace_tool=workspace_tool,
+        router_provider_key=router_provider_key,
+    ) as (_profile, environment):
         # The staged Goose binary targets Linux musl, not Android. Reqwest
         # 0.13's Rustls verifier uses Linux CA discovery, while Termux stores
         # its bundle under PREFIX rather than /etc/ssl. Metadata-only probes
@@ -726,6 +919,9 @@ def execute_goose(
     max_output_bytes: int,
     max_turns: int = 8,
     uid: int | None = None,
+    router_provider_key: str | None = None,
+    task_include: tuple[str, ...] | None = None,
+    task_exclude: tuple[str, ...] = (),
 ) -> GooseReceipt:
     """Execute one non-interactive Goose turn with local process/output bounds.
 
@@ -740,6 +936,8 @@ def execute_goose(
     if (not isinstance(policy, LocalPolicy) or policy.allow_goose_execution is not True
             or policy.expected_android_user_id != 0):
         raise GooseExecutionError("Goose execution is disabled by the independent local policy")
+    router_key = validate_router_provider_key(router_provider_key)
+    preflight_kai_router(router_key)
     home, prefix, binary, version, help_output = preflight_goose(
         goose_bin=goose_bin, expected_android_user_id=expected_android_user_id, uid=uid,
         supervisor_authorized=supervisor_authorized,
@@ -753,6 +951,9 @@ def execute_goose(
         raise GooseExecutionError("Goose turn limit is invalid")
     if not isinstance(prompt, str) or not prompt or len(prompt.encode("utf-8")) > 20 * 1024:
         raise GooseExecutionError("Goose prompt is empty or exceeds 20 KiB")
+    if (not isinstance(task_include, tuple) or not task_include
+            or not isinstance(task_exclude, tuple)):
+        raise GooseExecutionError("task workspace path scope is unavailable")
 
     workspace_input = Path(workspace)
     if workspace_input.is_symlink():
@@ -780,6 +981,14 @@ def execute_goose(
         max_turns=max_turns,
         max_runtime_seconds=max_runtime_seconds,
         max_output_bytes=max_output_bytes,
+        workspace_tool={
+            "root": str(workspace_path),
+            "policy_include": policy.allowed_include,
+            "task_include": task_include,
+            "denied": tuple(dict.fromkeys((*policy.denied_paths, *task_exclude))),
+            "max_changed_files": policy.max_changed_files,
+        },
+        router_provider_key=router_key,
     )
     return GooseReceipt(
         version=version,

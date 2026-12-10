@@ -10,10 +10,13 @@ from .core import StateStore
 from .git_adapter import GitHubCliPullRequestProvider, GitTransport
 from .goose_executor import (
     GooseExecutionError,
+    android_user_id,
     build_task_prompt,
     execute_goose,
     preflight_goose,
+    preflight_kai_router,
     require_goose_execution_gate,
+    validate_router_provider_key,
 )
 from .lifecycle import (OrchestrationError, check_prepared_task,
                         load_prepared_task, plan_pending_tasks, prepare_task)
@@ -86,13 +89,14 @@ def execute_task_once(
         raise TaskExecutionError("publish must be a boolean")
     if publish and policy.allow_publication is not True:
         raise TaskExecutionError("publication was requested but is disabled by local policy")
-
-    # Fail before creating a permanent remote claim if the caller is not in
-    # the primary Android user, Goose is unavailable, or the checkout is outside HOME.
     try:
+        router_provider_key = validate_router_provider_key(os.environ.get("KAI_ROUTER_KEY"))
         home = Path(os.environ["HOME"]).resolve(strict=True)
         repository_root = Path(transport.repo).resolve(strict=True)
         repository_root.relative_to(home)
+        if android_user_id() != policy.expected_android_user_id:
+            raise GooseExecutionError("current Android user is not the primary user")
+        preflight_kai_router(router_provider_key)
         preflight_goose(
             goose_bin=goose_bin,
             expected_android_user_id=policy.expected_android_user_id,
@@ -100,7 +104,7 @@ def execute_task_once(
             acknowledge_unconfined_risk=acknowledge_unconfined_risk,
         )
     except (KeyError, OSError, ValueError, GooseExecutionError) as exc:
-        raise TaskExecutionError("Goose/profile preflight failed before task claim") from exc
+        raise TaskExecutionError("Goose/router/profile preflight failed before task claim") from exc
 
     try:
         planned = plan_pending_tasks(
@@ -171,6 +175,9 @@ def execute_task_once(
             max_runtime_seconds=policy.max_runtime_seconds,
             max_output_bytes=policy.max_output_bytes,
             max_turns=policy.max_goose_turns,
+            router_provider_key=router_provider_key,
+            task_include=tuple(task["scope"]["include"]),
+            task_exclude=tuple(task["scope"]["exclude"]),
         )
     except GooseExecutionError as exc:
         _record_execution_state(

@@ -28,6 +28,10 @@ from coordination.worker.goose_executor import (
     OFFICIAL_GOOSE_V1602_BINARY_SHA256,
     OFFICIAL_GOOSE_V1602_STAGING_RELATIVE,
     _validate_home_and_binary,
+    validate_router_provider_key,
+    preflight_kai_router,
+    _configure_workspace_execution_profile,
+    _isolated_extensions_config,
 )
 from coordination.worker.policy import LocalPolicy
 
@@ -211,6 +215,8 @@ class GooseExecutorTests(unittest.TestCase):
                     max_runtime_seconds=5,
                     max_output_bytes=1024,
                     uid=10123,
+                    router_provider_key="k" * 32,
+                    task_include=("docs/**",),
                 )
             run.assert_not_called()
             popen.assert_not_called()
@@ -637,7 +643,11 @@ class GooseExecutorTests(unittest.TestCase):
             repo = home / "repo"
             repo.mkdir()
             task_id = "TAB-20261203-001"
-            task = {"task_id": task_id, "objective": "Synthetic executor smoke test"}
+            task = {
+                "task_id": task_id,
+                "objective": "Synthetic executor smoke test",
+                "scope": {"include": ["docs/**"], "exclude": []},
+            }
             task_item = SimpleNamespace(task=task, sha256="a" * 64, commit="b" * 40)
             claim = SimpleNamespace(task_sha256=task_item.sha256, task_commit=task_item.commit)
             workspace = SimpleNamespace(path=str(home / "private-workspace"))
@@ -665,7 +675,8 @@ class GooseExecutorTests(unittest.TestCase):
             with (
                 patch("coordination.worker.goose_executor.GOOSE_INVOCATION_GATE_PASSED", True),
                 patch("coordination.worker.goose_executor.GOOSE_EXECUTION_GATE_PASSED", True),
-                patch.dict(os.environ, {"HOME": str(home)}),
+                patch.dict(os.environ, {"HOME": str(home), "KAI_ROUTER_KEY": "k" * 40}),
+                patch("coordination.worker.execution.preflight_kai_router"),
                 patch("coordination.worker.execution.preflight_goose"),
                 patch("coordination.worker.execution.plan_pending_tasks", return_value=intake),
                 patch("coordination.worker.execution.load_prepared_task", return_value=prepared) as load_prepared,
@@ -687,11 +698,70 @@ class GooseExecutorTests(unittest.TestCase):
             load_prepared.assert_called_once()
             prepare.assert_not_called()
             run_goose.assert_called_once()
+            self.assertEqual(run_goose.call_args.kwargs["router_provider_key"], "k" * 40)
+            self.assertEqual(run_goose.call_args.kwargs["task_include"], ("docs/**",))
+            self.assertEqual(run_goose.call_args.kwargs["task_exclude"], ())
             run_checks.assert_called_once()
             self.assertEqual(result["status"], "execution-checked")
             self.assertEqual(result["goose"], "invoked")
             self.assertEqual(result["post_execution_checks"]["status"], "passed")
 
+
+
+
+    def test_execution_requires_router_credential_before_any_task_intake_or_claim(self):
+        transport = Mock()
+        with tempfile.TemporaryDirectory() as temporary:
+            home = Path(temporary)
+            with (
+                patch("coordination.worker.goose_executor.GOOSE_INVOCATION_GATE_PASSED", True),
+                patch("coordination.worker.goose_executor.GOOSE_EXECUTION_GATE_PASSED", True),
+                patch.dict(os.environ, {"HOME": str(home)}, clear=True),
+                patch("coordination.worker.execution.preflight_goose") as preflight,
+            ):
+                with self.assertRaisesRegex(TaskExecutionError, "preflight failed before task claim"):
+                    execute_task_once(
+                        transport,
+                        policy=self._policy(),
+                        policy_path=home / "policy.json",
+                        task_id="TAB-20261203-001",
+                        goose_bin="/unused/goose",
+                        supervisor_authorized=True,
+                        acknowledge_unconfined_risk=True,
+                    )
+        preflight.assert_not_called()
+        transport.fetch_tasks.assert_not_called()
+
+
+
+    def test_execution_requires_authenticated_router_before_task_intake_or_claim(self):
+        transport = Mock()
+        with tempfile.TemporaryDirectory() as temporary:
+            home = Path(temporary)
+            repo = home / "repo"
+            repo.mkdir()
+            transport.repo = repo
+            with (
+                patch("coordination.worker.goose_executor.GOOSE_INVOCATION_GATE_PASSED", True),
+                patch("coordination.worker.goose_executor.GOOSE_EXECUTION_GATE_PASSED", True),
+                patch.dict(os.environ, {"HOME": str(home), "KAI_ROUTER_KEY": "k" * 40}, clear=True),
+                patch("coordination.worker.execution.preflight_kai_router",
+                      side_effect=GooseExecutionError("router unavailable")) as router_preflight,
+                patch("coordination.worker.execution.preflight_goose") as goose_preflight,
+            ):
+                with self.assertRaisesRegex(TaskExecutionError, "preflight failed before task claim"):
+                    execute_task_once(
+                        transport,
+                        policy=self._policy(),
+                        policy_path=home / "policy.json",
+                        task_id="TAB-20261203-001",
+                        goose_bin="/unused/goose",
+                        supervisor_authorized=True,
+                        acknowledge_unconfined_risk=True,
+                    )
+        router_preflight.assert_called_once()
+        goose_preflight.assert_not_called()
+        transport.fetch_tasks.assert_not_called()
 
     def test_execute_goose_rejects_symlink_workspace_before_spawning(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -699,7 +769,8 @@ class GooseExecutorTests(unittest.TestCase):
             home = root / "home"
             home.mkdir()
             workspace = home / "workspace"
-            workspace.mkdir()
+            workspace.mkdir(mode=0o700)
+            os.chmod(workspace, 0o700)
             link = home / "workspace-link"
             link.symlink_to(workspace, target_is_directory=True)
             prefix = root / "prefix"
@@ -708,6 +779,7 @@ class GooseExecutorTests(unittest.TestCase):
                 patch("coordination.worker.goose_executor.GOOSE_INVOCATION_GATE_PASSED", True),
                 patch("coordination.worker.goose_executor.GOOSE_EXECUTION_GATE_PASSED", True),
                 patch.dict(os.environ, {"HOME": str(home)}),
+                patch("coordination.worker.goose_executor.preflight_kai_router"),
                 patch("coordination.worker.goose_executor.preflight_goose",
                       return_value=(home, prefix, binary, "goose 1.6.0", "--no-session --max-turns")),
                 patch("coordination.worker.goose_executor.subprocess.Popen") as popen,
@@ -718,6 +790,8 @@ class GooseExecutorTests(unittest.TestCase):
                         expected_android_user_id=0, policy=self._policy(),
                         supervisor_authorized=True, acknowledge_unconfined_risk=True,
                         max_runtime_seconds=5, max_output_bytes=1024,
+                        router_provider_key="k" * 32,
+                        task_include=("docs/**",),
                     )
             popen.assert_not_called()
 
@@ -727,13 +801,15 @@ class GooseExecutorTests(unittest.TestCase):
             home = root / "home"
             home.mkdir()
             workspace = root / "outside-workspace"
-            workspace.mkdir()
+            workspace.mkdir(mode=0o700)
+            os.chmod(workspace, 0o700)
             prefix = root / "prefix"
             binary = prefix / "bin" / "goose"
             with (
                 patch("coordination.worker.goose_executor.GOOSE_INVOCATION_GATE_PASSED", True),
                 patch("coordination.worker.goose_executor.GOOSE_EXECUTION_GATE_PASSED", True),
                 patch.dict(os.environ, {"HOME": str(home)}),
+                patch("coordination.worker.goose_executor.preflight_kai_router"),
                 patch("coordination.worker.goose_executor.preflight_goose",
                       return_value=(home, prefix, binary, "goose 1.6.0", "--no-session --max-turns")),
                 patch("coordination.worker.goose_executor.subprocess.Popen") as popen,
@@ -744,6 +820,8 @@ class GooseExecutorTests(unittest.TestCase):
                         expected_android_user_id=0, policy=self._policy(),
                         supervisor_authorized=True, acknowledge_unconfined_risk=True,
                         max_runtime_seconds=5, max_output_bytes=1024,
+                        router_provider_key="k" * 32,
+                        task_include=("docs/**",),
                     )
             popen.assert_not_called()
 
@@ -753,7 +831,8 @@ class GooseExecutorTests(unittest.TestCase):
             home = root / "home"
             home.mkdir()
             workspace = home / "workspace"
-            workspace.mkdir()
+            workspace.mkdir(mode=0o700)
+            os.chmod(workspace, 0o700)
             prefix = root / "prefix"
             ca_bundle = prefix / "etc" / "tls" / "cert.pem"
             ca_bundle.parent.mkdir(parents=True)
@@ -781,6 +860,7 @@ class GooseExecutorTests(unittest.TestCase):
                     "TAB_TEST_INJECTED_SECRET": "must-not-be-inherited",
                     "GOOSE_ADDITIONAL_CONFIG_FILES": str(root / "untrusted.yaml"),
                 }),
+                patch("coordination.worker.goose_executor.preflight_kai_router"),
                 patch("coordination.worker.goose_executor.preflight_goose",
                       return_value=(home, prefix, binary, "goose 1.60.2", "--no-session --max-turns")),
                 patch("coordination.worker.goose_executor.subprocess.Popen",
@@ -792,6 +872,8 @@ class GooseExecutorTests(unittest.TestCase):
                         expected_android_user_id=0, policy=self._policy(),
                         supervisor_authorized=True, acknowledge_unconfined_risk=True,
                         max_runtime_seconds=5, max_output_bytes=1024,
+                        router_provider_key="k" * 32,
+                        task_include=("docs/**",),
                     )
             popen.assert_called_once()
             kwargs = popen.call_args.kwargs
@@ -936,7 +1018,8 @@ class GooseExecutorTests(unittest.TestCase):
             home = root / "home"
             home.mkdir()
             workspace = home / "workspace"
-            workspace.mkdir()
+            workspace.mkdir(mode=0o700)
+            os.chmod(workspace, 0o700)
             prefix = root / "prefix"
             ca_bundle = prefix / "etc" / "tls" / "cert.pem"
             ca_bundle.parent.mkdir(parents=True)
@@ -977,7 +1060,8 @@ class GooseExecutorTests(unittest.TestCase):
                     patch("coordination.worker.goose_executor.GOOSE_INVOCATION_GATE_PASSED", True),
                     patch("coordination.worker.goose_executor.GOOSE_EXECUTION_GATE_PASSED", True),
                     patch.dict(os.environ, {"HOME": str(home)}),
-                    patch("coordination.worker.goose_executor.preflight_goose",
+                    patch("coordination.worker.goose_executor.preflight_kai_router"),
+                patch("coordination.worker.goose_executor.preflight_goose",
                           return_value=(home, prefix, binary, "goose 1.6.0", "--no-session --max-turns")),
                     patch("coordination.worker.goose_executor.subprocess.Popen",
                           side_effect=spawn_then_inject_read_error),
@@ -987,7 +1071,9 @@ class GooseExecutorTests(unittest.TestCase):
                             goose_bin=binary, workspace=workspace, prompt="synthetic",
                             expected_android_user_id=0, policy=self._policy(),
                             supervisor_authorized=True, acknowledge_unconfined_risk=True,
-                            max_runtime_seconds=5, max_output_bytes=1024, max_turns=1,
+                            max_runtime_seconds=5, max_output_bytes=1024,
+                        router_provider_key="k" * 32,
+                        task_include=("docs/**",), max_turns=1,
                         )
             finally:
                 if read_patch_started:
@@ -1001,7 +1087,8 @@ class GooseExecutorTests(unittest.TestCase):
             home = root / "home"
             home.mkdir()
             workspace = home / "workspace"
-            workspace.mkdir()
+            workspace.mkdir(mode=0o700)
+            os.chmod(workspace, 0o700)
             prefix = root / "prefix"
             ca_bundle = prefix / "etc" / "tls" / "cert.pem"
             ca_bundle.parent.mkdir(parents=True)
@@ -1014,6 +1101,7 @@ class GooseExecutorTests(unittest.TestCase):
                 patch("coordination.worker.goose_executor.GOOSE_INVOCATION_GATE_PASSED", True),
                 patch("coordination.worker.goose_executor.GOOSE_EXECUTION_GATE_PASSED", True),
                 patch.dict(os.environ, {"HOME": str(home)}),
+                patch("coordination.worker.goose_executor.preflight_kai_router"),
                 patch("coordination.worker.goose_executor.preflight_goose",
                       return_value=(home, prefix, binary, "goose 1.6.0", "--no-session --max-turns")),
             ):
@@ -1023,6 +1111,8 @@ class GooseExecutorTests(unittest.TestCase):
                         expected_android_user_id=0, policy=self._policy(),
                         supervisor_authorized=True, acknowledge_unconfined_risk=True,
                         max_runtime_seconds=5, max_output_bytes=1024,
+                        router_provider_key="k" * 32,
+                        task_include=("docs/**",),
                     )
 
     def test_execute_goose_enforces_runtime_limit_with_synthetic_process(self):
@@ -1031,7 +1121,8 @@ class GooseExecutorTests(unittest.TestCase):
             home = root / "home"
             home.mkdir()
             workspace = home / "workspace"
-            workspace.mkdir()
+            workspace.mkdir(mode=0o700)
+            os.chmod(workspace, 0o700)
             prefix = root / "prefix"
             ca_bundle = prefix / "etc" / "tls" / "cert.pem"
             ca_bundle.parent.mkdir(parents=True)
@@ -1044,6 +1135,7 @@ class GooseExecutorTests(unittest.TestCase):
                 patch("coordination.worker.goose_executor.GOOSE_INVOCATION_GATE_PASSED", True),
                 patch("coordination.worker.goose_executor.GOOSE_EXECUTION_GATE_PASSED", True),
                 patch.dict(os.environ, {"HOME": str(home)}),
+                patch("coordination.worker.goose_executor.preflight_kai_router"),
                 patch("coordination.worker.goose_executor.preflight_goose",
                       return_value=(home, prefix, binary, "goose 1.6.0", "--no-session --max-turns")),
             ):
@@ -1053,8 +1145,140 @@ class GooseExecutorTests(unittest.TestCase):
                         expected_android_user_id=0, policy=self._policy(),
                         supervisor_authorized=True, acknowledge_unconfined_risk=True,
                         max_runtime_seconds=1, max_output_bytes=1024,
+                        router_provider_key="k" * 32,
+                        task_include=("docs/**",),
                     )
 
+
+
+
+
+
+class KaiRouterPreflightTests(unittest.TestCase):
+    class Response:
+        def __init__(self, body, status=200):
+            self.body = body
+            self.status = status
+            self.closed = False
+
+        def getcode(self):
+            return self.status
+
+        def read(self, _limit):
+            return self.body
+
+        def close(self):
+            self.closed = True
+
+    def test_authenticates_fixed_loopback_models_endpoint_and_requires_kai_router(self):
+        invalid = self.Response(b'{"error":{"code":"UNAUTHORIZED"}}', status=401)
+        valid = self.Response(b'{"object":"list","data":[{"id":"kai-router","object":"model"}]}')
+        responses = [invalid, valid]
+        captured = []
+
+        def opener(request, *, timeout):
+            captured.append((request, timeout))
+            return responses.pop(0)
+
+        preflight_kai_router("s" * 40, opener=opener)
+        self.assertEqual(len(captured), 2)
+        invalid_request, invalid_timeout = captured[0]
+        valid_request, valid_timeout = captured[1]
+        self.assertEqual(invalid_request.full_url, "http://127.0.0.1:8080/v1/models")
+        self.assertEqual(invalid_request.get_method(), "GET")
+        self.assertEqual(
+            invalid_request.get_header("Authorization"),
+            "Bearer termoose-invalid-auth-probe",
+        )
+        self.assertEqual(valid_request.get_header("Authorization"), "Bearer " + "s" * 40)
+        self.assertEqual((invalid_timeout, valid_timeout), (3, 3))
+        self.assertTrue(invalid.closed)
+        self.assertTrue(valid.closed)
+
+    def test_rejects_unauthenticated_legacy_router_before_sending_real_token(self):
+        captured = []
+        response = self.Response(b'{"data":[{"id":"kai-router"}]}', status=200)
+
+        def opener(request, *, timeout):
+            captured.append(request.get_header("Authorization"))
+            return response
+
+        with self.assertRaisesRegex(GooseExecutionError, "does not enforce"):
+            preflight_kai_router("s" * 40, opener=opener)
+        self.assertEqual(captured, ["Bearer termoose-invalid-auth-probe"])
+        self.assertTrue(response.closed)
+
+    def test_rejects_wrong_status_invalid_json_and_missing_model(self):
+        failures = (
+            [self.Response(b"ok", status=403)],
+            [self.Response(b'{"error":{}}', status=401), self.Response(b"not-json")],
+            [self.Response(b'{"error":{}}', status=401),
+             self.Response(b'{"data":[{"id":"other-model"}]}')],
+            [self.Response(b'{"error":{}}', status=401),
+             self.Response(b"x" * (64 * 1024 + 1))],
+            [self.Response(b'{"error":{}}', status=401),
+             self.Response(b'{"error":{}}', status=401)],
+        )
+        for sequence in failures:
+            responses = list(sequence)
+
+            def opener(*_args, **_kwargs):
+                return responses.pop(0)
+
+            with self.subTest(statuses=[item.status for item in sequence]):
+                with self.assertRaises(GooseExecutionError):
+                    preflight_kai_router("s" * 40, opener=opener)
+                self.assertTrue(all(item.closed for item in sequence))
+
+    def test_rejects_unavailable_router_without_disclosing_token(self):
+        secret = "s" * 40
+        with self.assertRaisesRegex(GooseExecutionError, "loopback authentication preflight failed"):
+            preflight_kai_router(
+                secret,
+                opener=lambda *_args, **_kwargs: (_ for _ in ()).throw(OSError("offline")),
+            )
+
+
+class GooseWorkspaceProfileTests(unittest.TestCase):
+    def test_router_provider_key_requires_minimum_ascii_token(self):
+        self.assertEqual(validate_router_provider_key("x" * 32), "x" * 32)
+        for value in (None, "", "x" * 31, "x" * 32 + " ", "é" * 32):
+            with self.subTest(value=repr(value)):
+                with self.assertRaises(GooseExecutionError):
+                    validate_router_provider_key(value)
+
+    def test_execution_profile_adds_only_scoped_mcp_and_router_descriptor(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "config").mkdir(mode=0o700)
+            workspace = root / "workspace"
+            workspace.mkdir(mode=0o700)
+            config, environment = _configure_workspace_execution_profile(
+                root,
+                _isolated_extensions_config(),
+                {
+                    "root": str(workspace),
+                    "policy_include": ("docs/**",),
+                    "task_include": ("docs/**",),
+                    "denied": (),
+                    "max_changed_files": 50,
+                },
+            )
+            provider_path = root / "config" / "custom_providers" / "kai_router.json"
+            provider_text = provider_path.read_text(encoding="utf-8")
+            provider = json.loads(provider_text)
+            self.assertEqual(provider["base_url"], "http://127.0.0.1:8080/v1/chat/completions")
+            self.assertEqual(provider["api_key_env"], "KAI_ROUTER_KEY")
+            self.assertIs(provider["requires_auth"], True)
+            self.assertNotIn("x" * 40, provider_text)
+            self.assertIn("tab_workspace:", config)
+            self.assertIn("type: stdio", config)
+            self.assertIn(str(workspace), config)
+            self.assertIn("developer:", config)
+            self.assertEqual(environment["GOOSE_PROVIDER"], "kai_router")
+            self.assertEqual(environment["GOOSE_MODEL"], "kai-router")
+            self.assertEqual(environment["GOOSE_MODE"], "auto")
+            self.assertNotIn("KAI_ROUTER_KEY", environment)
 
 if __name__ == "__main__":
     unittest.main()

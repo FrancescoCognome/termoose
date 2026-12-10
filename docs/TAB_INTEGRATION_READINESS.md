@@ -1795,3 +1795,432 @@ Prima di qualunque invocazione Goose, la tranche di integrazione TAB/Android dov
 7. mantenga distinti probe Android, invocazione Goose e task execution gate.
 
 La verifica device #105 costituisce una precondizione tecnica superata per progettare questa integrazione, non un'autorizzazione ad abilitarla sul dispositivo. Qualunque installazione/aggiornamento runtime, nuovo probe device, invocazione Goose o task reale resta soggetto al rispettivo consenso esplicito.
+
+
+### Protocol scaffold implemented — issue #145 (9 dicembre 2026)
+
+Su branch `feat/tab-android-readonly-protocol-20261209`, basato sulla head PR #124, è stato aggiunto `coordination/worker/android_bridge.py` con test mock dedicati. È un primo contratto Python, non ancora un collegamento runtime con l'APK.
+
+Il contratto v1 ammette soltanto:
+
+- `status`: risposta `bridge_state=ready`;
+- `isolated_probe`: `host_uid`, `isolated_uid`, `isolated_pid` e versione del servizio.
+
+Ogni richiesta contiene solo versione protocollo, request ID casuale, nonce casuale one-shot, operazione allowlisted e scadenza. La risposta deve riecheggiare versione, request ID e nonce. Il client applica request ≤1 KiB, response ≤4 KiB, TTL ≤30 secondi e timeout ≤10 secondi; rifiuta JSON con chiavi duplicate, campi sconosciuti/mancanti, versione errata, mismatch/replay e UID non distinti. Non esistono campi per task, prompt, path, comandi o output arbitrario.
+
+**Limite importante:** l'implementazione Android #142 non parla ancora questo contratto (ha un proprio ping fixed-purpose e restituisce UID/PID al foreground Activity). In questa tranche non è stato aggiunto un transport Android reale, né un comando CLI o una chiamata al worker. Il client usa un'interfaccia trasporto iniettata e i test usano soltanto mock. La prossima fase dovrà implementare il peer Android e un trasporto concreto, mantenendo le stesse allowlist e i limiti.
+
+Il test device positivo #105 resta una verifica del probe Android, non una verifica di questo nuovo contratto. Nessun task, Goose, polling o pubblicazione è stato avviato; entrambi i gate Goose restano False. Issue di tracciamento: [#145](https://github.com/FrancescoCognome/termoose/issues/145).
+
+
+### Wire contract v1 — campi esatti
+
+Richiesta UTF-8 JSON (massimo 1.024 byte):
+
+```json
+{
+  "protocol_version": 1,
+  "request_id": "<32 caratteri esadecimali minuscoli>",
+  "nonce": "<64 caratteri esadecimali minuscoli>",
+  "operation": "status",
+  "expires_at": 1796810000
+}
+```
+
+La sola alternativa a `status` è `isolated_probe`. Non sono ammessi altri campi. Il peer Android dovrà verificare la scadenza, consumare atomicamente il nonce una sola volta e non eseguire operazioni non allowlisted.
+
+Risposta UTF-8 JSON (massimo 4.096 byte), con gli stessi `protocol_version`, `request_id` e `nonce`, più `status` e `result`. `status` può essere `ok` o `error`; i campi di risposta sono esatti e non estendibili implicitamente.
+
+- Per `status`, `result` è esattamente `{"bridge_state":"ready"}`.
+- Per `isolated_probe`, `result` contiene esattamente `isolated_uid`, `isolated_pid` e `service_protocol_version=1`. Il client confronta l'UID isolato con il proprio UID Termux locale; UID/PID devono essere positivi.
+
+Il client rifiuta chiavi duplicate, campi aggiuntivi, risposte non correlate alla richiesta corrente, versioni incompatibili e risposte arrivate dopo la scadenza. Il trasporto concreto dovrà rispettare il timeout ricevuto e non potrà accodare richieste oltre i limiti. L'esempio usa un timestamp illustrativo, non una scadenza operativa.
+
+
+### Aggiornamento protocollo: trasporto Termux e peer Android (9 dicembre 2026)
+
+La tranche è avanzata oltre il solo scaffold mock:
+
+- `coordination/worker/android_bridge_transport.py` implementa un trasporto Termux che avvia esclusivamente l'Activity esplicita del debug APK tramite il launcher app-context `$PREFIX/bin/am` (path fisso `/data/data/com.termux/files/usr/bin/am`), con azione e quattro extra fissi. Non usa shell e non accetta command/path payload.
+- Il trasporto attende una risposta JSON in `$HOME/.cache/termoose/android-bridge/responses/<request-id>.json`; valida directory e file privati, symlink, UID proprietario, dimensione e timeout, serializza richieste e rimuove il file dopo la lettura.
+- Il client ricava l'UID host localmente con `os.getuid()`. La risposta `isolated_probe` contiene soltanto `isolated_uid`, `isolated_pid` e `service_protocol_version`; il confronto con l'UID Termux avviene localmente.
+- La PR #142 implementa sul peer Android l'azione Activity, la validazione di request ID/nonce/operazione/scadenza, replay rejection in memoria e scrittura esclusiva della risposta attraverso un secondo comando fisso RunCommand. Il componente predefinito del transport punta al package debug `io.termoose.isolatedbridge.debug`.
+- `tests/coordination/test_android_bridge_transport.py` copre il trasporto con launcher mock; i test Android contract verificano l'endpoint e il response writer a livello sorgente.
+
+**Stato di verifica:** CI è la verifica corrente del codice; il nuovo percorso Termux `am start` → Activity → RunCommand → risposta file non è ancora stato provato sul dispositivo. Il test #105 precedente verificava soltanto il pulsante foreground originale. La nuova prova richiederà che Termux sia in foreground e un'autorizzazione one-shot dell'utente.
+
+### Wire contract v1 aggiornato
+
+La richiesta mantiene i campi esatti `protocol_version`, `request_id`, `nonce`, `operation`, `expires_at`. La risposta mantiene `protocol_version`, `request_id`, `nonce`, `status`, `result`.
+
+- `status`: `result={"bridge_state":"ready"}`.
+- `isolated_probe`: `result={"isolated_uid":<int>,"isolated_pid":<int>,"service_protocol_version":1}`.
+
+L'UID host non viene trasmesso: il client usa il proprio UID Termux locale e rifiuta un UID isolato uguale. Il peer Android consuma request ID/nonce una sola volta entro 30 secondi. Il trasporto usa timeout predefinito 10 secondi, massimo 10; il TTL della richiesta resta massimo 30 secondi.
+
+Questa integrazione resta esclusivamente diagnostica: nessun task, Goose, workspace, polling o pubblicazione. Entrambi i gate Goose restano False.
+
+
+### CLI read-only del bridge
+
+È stato aggiunto `coordination/worker/android_bridge_cli.py` come entrypoint autonomo, separato dall'orchestrator task. Dalla root del checkout, con Termux in foreground e il debug APK companion installato, il comando previsto è:
+
+```bash
+python -m coordination.worker.android_bridge_cli isolated_probe
+```
+
+Il comando esegue soltanto il probe metadata-only, senza `--repo`, policy, inbox, task o Goose. L'operazione `status` è disponibile come alternativa. Il codice e i test mock sono nel branch PR #146; il test dispositivo del nuovo percorso Activity/file resta pendente e richiederà autorizzazione one-shot.
+
+
+### Esito probe TermuxAm — 9 dicembre 2026
+
+Il probe read-only autorizzato sulla head PR #146 `d7a294e`, dopo il passaggio da `/system/bin/am` al launcher Termux app-context, ha restituito:
+
+```text
+TAB BRIDGE ERROR: Android Activity launch failed
+```
+
+Nel transport questo messaggio significa che il subprocess del launcher ha restituito un codice diverso da zero. In questa esecuzione non è stato catturato output stdout/stderr utilizzabile; la causa precisa resta quindi indeterminata. Non è corretto attribuire questo secondo errore alla precedente `SecurityException` del package `com.android.shell`, perché il binario invocato è diverso. Il percorso TermuxAm non è verificato sul dispositivo e non deve essere riprovato senza una revisione del meccanismo.
+
+#### Verifica del contratto upstream TermuxAm
+
+La documentazione e il sorgente ufficiale consultati confermano:
+- TermuxAm è una reimplementazione di `am` destinata a consentire alle app di avviare Activity/trasmettere broadcast senza l'identità adb shell: https://github.com/termux/TermuxAm
+- Il wrapper `am-libexec-packaged` imposta `CLASSPATH` sul file `am.apk`, rimuove `LD_LIBRARY_PATH` e `LD_PRELOAD`, quindi esegue `/system/bin/app_process`: https://github.com/termux/TermuxAm/blob/master/am-libexec-packaged
+- La classe `Am` riconosce `start`, `--user`, `-W` e gli argomenti Intent; `runStart()` chiama `startActivityAsUser()` e mappa gli esiti Android non riusciti in codici non-zero e messaggi diagnostici: https://github.com/termux/TermuxAm/blob/master/app/src/main/java/com/termux/termuxam/Am.java
+- Nel sorgente upstream corrente, il ramo `startActivityAndWait()` è commentato: `-W` non deve essere considerato una prova che il launcher attenda il completamento dell'avvio come il binario di sistema.
+
+Queste fonti confermano la forma generale del meccanismo, ma non spiegano l'uscita non-zero senza output osservata sul dispositivo. Il prossimo passo deve distinguere un errore del wrapper/app_process da un rifiuto del servizio Activity Manager e verificare un percorso app-to-app IPC che non richieda l'avvio diretto di Activity.
+
+Nessuna risposta bridge è stata ricevuta; nessun task payload è stato inviato e Goose non è stato invocato. Entrambi i gate Goose restano False. Ogni nuovo probe device richiederà autorizzazione one-shot esplicita.
+
+
+
+### Esito aggiornato probe TermuxAm — 9 dicembre 2026
+
+Dopo la correzione dell'ambiente (rimozione di LD_LIBRARY_PATH dal child environment), la CI repository validation #1701 sulla head 71ad87b14fd73a008052243c81012936583d8135 è terminata con successo. L'utente ha autorizzato un singolo nuovo probe read-only sulla stessa head. Output esatto:
+
+    TAB BRIDGE ERROR: Android Activity launch failed (exit code -6)
+
+Il return code -6 di subprocess su POSIX indica che il child è terminato per SIGABRT. Non è quindi un normale codice di rifiuto restituito da ActivityManager/TermuxAm. Non è stato catturato output diagnostico; la causa precisa resta sconosciuta. La correzione LD_LIBRARY_PATH non ha risolto il problema. I controlli già eseguiti su dispositivo (TermuxAm 0.8.1, am.apk mode 0400, wrapper coerente con upstream) non identificano la causa.
+
+Il sorgente upstream TermuxAm indica che am start passa dal parsing degli argomenti alla chiamata ActivityManager Binder/reflection; il flag -W non attiva l'attesa startActivityAndWait nel sorgente corrente. Questo delimita il codice coinvolto, ma non dimostra l'origine del SIGABRT.
+
+Il percorso TermuxAm attuale è bloccato: non ripetere lo stesso launch path. Proseguire con analisi source-level della compatibilità Android 16/app_process/TermuxAm e progettazione di un trigger app-to-app alternativo, con test mock prima di qualsiasi ulteriore probe device. Nessun response file o bridge response confermata; nessun task payload, dispatch, Goose o deployment. Entrambi i gate Goose restano False.
+
+
+### Aggiornamento probe Android bridge — 10 dicembre 2026
+
+Dopo il fix delle variabili ART, la CI #1705 sulla head `3c98c6e8fc2b55bd8933d378f1ede3c1c228b2b1` è passata e l'utente ha autorizzato un singolo `isolated_probe` read-only. Esito osservato:
+
+```text
+TAB BRIDGE ERROR: Android bridge response timed out
+
+Bridge operativo. Processo Android isolato verificato. UID: 99155
+PID: 29022
+```
+
+Interpretazione distinta per livello:
+
+- Il client Python TAB è andato in timeout: non ha letto il file JSON correlato entro la propria deadline.
+- Il messaggio successivo coincide con lo stato UI dell'Activity companion e conferma che il ping al servizio Android isolato è riuscito, con UID 99155 e PID 29022.
+- Non è dimostrato che sia arrivato anche il callback di completamento RunCommand né che il comando writer abbia pubblicato il file di risposta prima della deadline. Quindi il ping Android è riuscito, ma il round-trip del protocollo TAB non è ancora riuscito.
+
+Il sorgente attuale presenta una finestra temporale da verificare: timeout interno Activity di 8 secondi; deadline massima del client Python di 10 secondi, che comprende anche l'avvio del launcher e il polling; il response writer viene avviato tramite RunCommand in modo asincrono e la Activity non ne attende il completamento. Un problema di budget/hand-off temporale è plausibile, ma l'output non identifica ancora lo stadio esatto responsabile.
+
+Prossimo lavoro repository-side: testare il budget end-to-end e il response-writer hand-off con callback Termux ritardati e creazione ritardata del file, usando mock/contract test prima di qualsiasi nuovo probe device. Mantenere invariati allowlist, nonce/request correlation, scrittura atomica privata e gate Goose. Nessun task payload, dispatch, Goose, deployment o modifica runtime. Entrambi i gate Goose restano False. L'autorizzazione one-shot è consumata.
+
+
+### Correzione del budget timeout TAB — 10 dicembre 2026
+
+La prima prova ha confermato il ping del servizio isolato ma il client Python è andato in timeout sul file JSON. L'ispezione del sorgente ha rilevato che il timeout client/transport era massimo 10 secondi, mentre l'Activity può attendere fino a 8 secondi il callback del comando Termux e poi avviare un secondo RunCommand asincrono per scrivere il file di risposta. I 10 secondi includevano anche l'avvio di TermuxAm.
+
+PR #146 porta il timeout bounded del client/transport a 25 secondi, mantenendo TTL/capability a 30 secondi e quindi la deadline client strettamente entro la scadenza della richiesta. Il transport continua a usare un'unica deadline monotonic per launcher e polling; allowlist, request ID/nonce, limiti dimensione, controlli file privati e pubblicazione atomica non cambiano. I test coprono il nuovo default e il limite massimo.
+
+È una correzione motivata dal sorgente e dal timeout osservato, non ancora una root cause dimostrata: restano da verificare il timeout interno Activity e il completamento asincrono del writer. Nessun nuovo probe device o deployment APK è stato eseguito. Serve CI e, successivamente, un'autorizzazione one-shot separata per un'altra prova. Gate Goose invariati e chiusi.
+
+
+### Second probe after 25-second response budget — 10 December 2026
+
+The user authorized one fresh read-only `isolated_probe` on PR #146 head `561b326febed0bb4bb1abc9e2c3f094428a651c1`, after the client/transport deadline had been increased to 25 seconds. The command returned only:
+
+```text
+TAB BRIDGE ERROR: Android bridge response timed out
+```
+
+The 25-second budget did not resolve the missing correlated JSON response. This output proves that the Python client did not receive the response file before its deadline; unlike the previous probe, it contains no Activity success status or UID/PID, so it does not independently confirm whether the isolated ping ran. The earlier timing-budget hypothesis is insufficient by itself. The unresolved stages include Activity launch/intent delivery, Termux RunCommand completion callback, response-writer invocation/publication, and response-file visibility/polling. No stage is identified as root cause yet.
+
+Do not repeat this device probe path. Next: instrument/contract-test the Activity-to-RunCommand-to-response-file hand-off with deterministic mocks and stage-specific diagnostics before requesting another one-shot device authorization. This authorization is consumed. No task payload/dispatch/execution, Goose invocation, deployment, or runtime mutation occurred. Both Goose gates remain false.
+
+
+### Companion response-writer instrumentation — 10 December 2026
+
+Following the repeated client timeout at the 25-second deadline, PR #142's companion implementation was updated on its existing draft branch to attach a one-shot Termux completion PendingIntent to the second `RUN_COMMAND` that publishes the correlated JSON response. The Activity now correlates that callback by request ID, reports Termux exit/error diagnostics, and bounds callback waiting to 10 seconds. Static Android contract tests cover callback wiring and phase/request correlation.
+
+This is diagnostic instrumentation, not yet a demonstrated fix for the TAB round-trip. CI/build validation is pending; no updated APK has been installed and no further device probe has been run. A writer callback reporting exit 0 would still need to be correlated with actual response-file visibility by the Python client. No task/Goose/deployment/runtime mutation occurred; both Goose gates remain false.
+
+
+## Companion APK build #146 completed — 10 December 2026
+
+The Android companion build that includes response-writer completion callback instrumentation has completed successfully:
+
+- GitHub Actions run #146, ID `48429527240`, conclusion `success`, built from source head `74ac8f40b7192565bed74018b616f1afbd5dafac`.
+- Build job `148752070735`: Gradle debug APK and artifact upload succeeded.
+- Artifact ID `16346128129`, ZIP SHA-256 `48914ddf570fcffe2d32830df252900718eb10ffc453872b58466d301cd0ddfb`.
+- Extracted APK size 2,568,914 bytes; SHA-256 `765ce0bd9af618881b15e1e65997942dc91a7d640d26f1f874f49b86532a3333`.
+- Artifact expiration: `2026-12-12T23:22:24Z`.
+
+The artifact has been downloaded and its ZIP/APK hashes verified. This is a build artifact, not a deployment. The user has granted advance authorization for one read-only `isolated_probe` after installing this APK; no device probe has yet been run. The next step is user-side APK installation, then the single authorized probe. No Goose invocation, task dispatch/execution, deployment, or runtime mutation has occurred. Both Goose gates remain false.
+
+
+## Companion bridge probe — 10 December 2026 (response timeout)
+
+The user installed the companion APK build #146 and ran the previously authorized single read-only `isolated_probe`. Exact output, with shell fetch/checkout messages omitted:
+
+```text
+Bridge operativo. Processo Android isolato verificato. UID: 99162
+PID: 18462
+
+TAB BRIDGE ERROR: Android bridge response timed out
+```
+
+Interpretation:
+
+- The Android companion Activity and isolated service successfully completed the metadata-only ping; UID 99162 and PID 18462 were reported.
+- The Python TAB client still did not receive the correlated JSON response before its 25-second deadline. End-to-end request/response delivery therefore remains unverified.
+- This confirms that increasing the client timeout alone did not solve the round-trip. The remaining fault is downstream of, or independent from, the successful isolated ping: response-writer RunCommand dispatch/completion, atomic response-file publication, or client visibility/polling. The current output does not distinguish these stages and does not establish a root cause.
+- The one-shot device authorization is consumed. Do not repeat the same probe path without new explicit authorization and a repository-side diagnostic change that identifies the failing stage.
+
+No task payload was submitted or executed; Goose was not invoked. No deployment or runtime mutation occurred. `GOOSE_INVOCATION_GATE_PASSED = False` and `GOOSE_EXECUTION_GATE_PASSED = False`. PR #146 remains draft/open/non-merged and its base branch is unchanged.
+
+
+### Response-writer entry marker — 10 December 2026
+
+The next read-only device probe on companion APK build #146 produced:
+
+```text
+Bridge operativo. Processo Android isolato verificato. UID: 99162
+PID: 18462
+TAB BRIDGE ERROR: Android bridge response timed out
+```
+
+This confirms the Activity/isolated-service metadata ping, but not the complete TAB request/response round-trip. The client did not receive the correlated JSON response within 25 seconds. The previous timeout increase was therefore insufficient; no root cause is assigned.
+
+Repository-only diagnostics have now been added:
+
+- The fixed response-writer script creates a private, request-correlated `.writer-started` marker only after validating the response directory.
+- The Termux transport checks that marker when the response deadline expires. It can now distinguish (a) no response-writer marker was published from (b) the response writer started but did not publish the final JSON response.
+- Mock tests cover both timeout classifications and marker cleanup.
+
+This is stage instrumentation, not a fix or device verification. CI must pass before any further device test. The prior one-shot authorization is consumed; no retry is authorized by this change. The marker contains no task data or secrets. Both Goose gates remain false; no task, Goose invocation, deployment, or runtime mutation occurred.
+
+
+### CI and companion APK build #152 — 10 December 2026
+
+The repository-side marker instrumentation has passed the latest CI runs:
+
+- PR #146 repository validation run #1737, ID `48432250796`: completed successfully, including manifest/schema/link/source validation, router regression tests, and offline TAB worker tests.
+- PR #142 Android build #152, ID `48432223976`: completed successfully, including Gradle debug APK build and artifact upload.
+- Companion source head: `b91d66348c3419e9f540783ba50d33d3ca3c7a2a`.
+- Artifact ID `16346848707`; ZIP SHA-256 `2e5cb4d003b9c26c611a569d1125c4ad9f84286fd8f0cf41272f51861593ee83`.
+- Extracted APK SHA-256 `6d86359c7f7e15b0a9139d5ce8d06af0434743addbb30aa71be5adae38b9f5c4` (2,569,182 bytes).
+
+The APK archive and extracted binary hashes were verified. This is a validated build artifact, not a deployment or device test. The previous one-shot read-only probe authorization has already been consumed; another probe requires fresh explicit authorization after installation. No Goose invocation, task dispatch/execution, deployment, or runtime mutation occurred. Both Goose gates remain false. PR #142 and PR #146 remain draft/open/non-merged, and their existing base branches are unchanged.
+
+
+## Latest device result — response-writer marker observed (10 December 2026)
+
+The latest separately authorized read-only `isolated_probe` returned:
+
+```text
+TAB BRIDGE ERROR: Android bridge response timed out: response writer started but response file was not published
+```
+
+This is more specific than the earlier timeout: the writer script created its marker after response-directory validation. It does not identify whether temporary-file creation, payload fsync, atomic publication, or Termux command completion failed. The JSON response remained unavailable to the Python client.
+
+Repository-only diagnostics now record a bounded writer stage and, for caught errors, only the stage, exception class, and errno. The transport validates those marker values and reports the last completed stage. This is not a proven fix; repository CI, companion APK rebuild, installation, and a separately authorized device probe are still required. The just-used one-shot authorization is consumed.
+
+No task payload or dispatch occurred, Goose was not invoked, and no deployment/runtime mutation occurred. `GOOSE_INVOCATION_GATE_PASSED = False` and `GOOSE_EXECUTION_GATE_PASSED = False` remain unchanged.
+
+
+## Staged response-writer diagnostics — 10 December 2026
+
+The latest device result observed the writer-entry marker but no published JSON response:
+
+```text
+TAB BRIDGE ERROR: Android bridge response timed out: response writer started but response file was not published
+```
+
+The companion now records bounded progress stages (`writer_started`, `temporary_created`, `payload_fsynced`, `response_published`) and, on caught errors, the failing stage, exception class, and numeric errno. The Python transport validates the finite marker grammar and decodes its ASCII fields before reporting the last completed stage. This is diagnostic instrumentation, not a root-cause fix.
+
+Validation evidence:
+
+- PR #146 repository validation run #1753, ID `48435102381`: success, including source validation, router regressions, and offline TAB worker tests.
+- PR #142 repository validation run #1752, ID `48435054482`: success.
+- PR #142 Android build #159, run ID `48435054461`: success; artifact upload completed.
+- Companion source commit: `6a6b43237d352bc63389799034ff4c348fcc03ca`.
+- Artifact ID `16349626528`, ZIP SHA-256 `bf4d3c8f2366b1d622f9f11bd9ea0220c33331064a268b97b033f1908523f8e4`.
+- Extracted APK SHA-256 `3db022c13ef9761537a3be4fcb4b5da5287c22ae9e86343ebfa483b3e2edea63` (2,569,686 bytes).
+
+The APK is built and its archive/binary hashes are verified, but it has not been installed or tested on-device. A new explicit one-shot authorization is required for a further device probe. No task payload or dispatch occurred, Goose was not invoked, and no deployment/runtime mutation occurred. `GOOSE_INVOCATION_GATE_PASSED = False` and `GOOSE_EXECUTION_GATE_PASSED = False` remain unchanged.
+
+
+## Response-writer publication compatibility fix — 10 December 2026
+
+The latest one-shot read-only device probe returned:
+
+```text
+TAB BRIDGE ERROR: Android bridge response timed out: response writer failed at publish_link (AttributeError, errno 0)
+```
+
+The staged writer marker establishes that the temporary response payload had already been written and fsynced, and that failure occurred at the publication operation. The observed `AttributeError` is consistent with the Termux Python runtime not exposing `os.link`; no traceback was returned, so this is a code-level diagnosis rather than a traceback-confirmed finding.
+
+PR #142 replaces the hard-link publication call with an existence check in the private response directory followed by same-filesystem `os.rename`. This avoids the unavailable `os.link` attribute and retains atomic visibility of the completed response. The check and rename are separate operations; the no-preexisting-target assumption relies on the private directory, random one-shot request IDs, and serialized TAB transport, and does not claim protection against a concurrent process under the same Android UID.
+
+Android contract tests now require the rename path and reject reintroduction of the old hard-link call. PR #142 Android build run #163 (ID `48437044038`) and repository validation runs #1760 (push, ID `48437033726`) / #1761 (pull_request, ID `48437044049`) were in progress when this note was written. Build success and device behavior are not yet confirmed.
+
+The just-completed device probe authorization is consumed. A new APK installation and read-only device probe require a fresh explicit authorization. No task payload, Goose invocation, or task execution occurred; both Goose gates remain false.
+
+
+## Android build #163 — response publication fallback (10 December 2026)
+
+The `os.rename` publication fallback is included in Android isolated bridge build #163 (workflow run `48437044038`), which completed successfully. Repository validation runs #1760 and #1761 also completed successfully.
+
+Artifact ID `16349428075`; ZIP SHA-256 `585e4822b41c4daa3a1e14d3468f5e1224e22f2cef45a07d97d2ec93de6193c3`. Extracted APK SHA-256 `65fd8d171fa9afda75b6adb89a62c06a1f91c3149378fcd509fb8eaec19e5237` (2,569,758 bytes).
+
+The user has pre-authorized one read-only `isolated_probe` after installing this APK. Device end-to-end behavior remains unverified. No task payload, Goose invocation, or task execution is authorized by this probe permission; both Goose gates remain false.
+
+
+## Latest device result — response-writer cleanup bug (10 December 2026)
+
+The latest read-only probe returned protocol `status: ok` from the isolated service (protocol version 1; host UID 11243; isolated UID 99171, PID 2791), and the companion displayed its isolated-process success state (UID 99173, PID 4150). Goose was not invoked, network access was not used, and no execution occurred.
+
+Termux then reported response-writer exit code 1 with a traceback ending in `FileNotFoundError` at `Path.unlink()` for the temporary response path. The writer had already called `os.rename(temporary, target)`; a successful rename removes the source path, making the following unlink invalid. This pinpoints a deterministic cleanup bug after publication, rather than a failure in the isolated process.
+
+PR #142 removes the redundant unlink, and its Android contract test now asserts that the temporary path is not unlinked after rename. The change is repository-side only until CI and a fresh APK build pass. The one-shot device probe authorization is consumed. Goose invocation and task execution remain disabled; both gates remain false.
+
+
+## Android build #167 — response-writer cleanup correction (10 December 2026)
+
+PR #142 Android isolated bridge workflow run #167 (ID `48439384047`) completed successfully on source commit `927da3b5a4329784398b773500c077ca76e4dda6`. Artifact ID `16351960423`; ZIP SHA-256 `580a3ade6d006bc512d5179889d172b728704ca239c3564fe31547fac2e2c813`; extracted APK SHA-256 `0e85b85b7338a9c52a7d1856578d122a3a3674939f9dd1ec9992ead0757d549b` (2,569,706 bytes). Repository validation runs #1769, #1770 and #1771 completed successfully.
+
+This APK includes the response-writer correction that removes the invalid unlink after successful `os.rename`. The previous on-device probe reached protocol `status: ok` from the isolated service but failed in the response-writer cleanup; therefore the isolated service is proven reachable, while the complete client response round-trip remains unverified.
+
+The user pre-authorized exactly one read-only `isolated_probe` after installing build #167. This authorization does not cover Goose invocation, task execution, deployment, or runtime mutation. `GOOSE_INVOCATION_GATE_PASSED = False` and `GOOSE_EXECUTION_GATE_PASSED = False` remain unchanged.
+
+
+
+## Successful device round trip — Android build #167 (10 December 2026)
+
+After installing companion APK build #167, the user ran the one pre-authorized read-only `isolated_probe`. The TAB Python CLI received the correlated response and returned `status: ok` for protocol version 1, with host UID 11243 and isolated UID 99174 / PID 16504. The companion displayed `Bridge operativo`.
+
+This confirms the complete metadata-only round trip: Python CLI → explicit Android Activity → Termux RunCommand → isolated service → response writer and private response file → Python CLI. It supersedes the preceding build #167 section's statement that end-to-end delivery remained unverified.
+
+The probe explicitly reported `execution: not-performed`, `goose: not-invoked`, and `network: not-used`. No task was dispatched or executed. The one-shot authorization is consumed. The result does not establish that Goose runs isolated or that task execution is safe/authorized. `GOOSE_INVOCATION_GATE_PASSED = False` and `GOOSE_EXECUTION_GATE_PASSED = False` remain unchanged.
+
+
+## Readiness audit after successful Android bridge round trip — 10 December 2026
+
+This audit separates the verified metadata bridge from Goose invocation and task execution. It is a source review only; it does not open either static gate and does not authorize or perform a device-side command.
+
+### Verified boundary
+
+- The Android bridge CLI exposes only `status` and `isolated_probe`. Its successful device round trip reports `execution: not-performed`, `goose: not-invoked`, and `network: not-used`.
+- The Android isolated service returns metadata (protocol version, isolated UID and PID). It does not host, launch, or sandbox the Termux Goose process.
+- The bridge transport is not wired into `orchestrator_cli execute` or `execute_task_once`; the latter invokes the Goose adapter directly in the Termux process context.
+- Therefore the bridge is operational as a read-only Android companion protocol, not as an execution boundary for TAB.
+
+### Goose gates — source-verified closed
+
+- `coordination/worker/goose_executor.py` defines both `GOOSE_INVOCATION_GATE_PASSED = False` and `GOOSE_EXECUTION_GATE_PASSED = False`.
+- `orchestrator_cli execute` calls `require_goose_execution_gate()` before loading LocalPolicy or constructing GitTransport. The CLI flags `--authorize-goose-execution` and `--acknowledge-unconfined-risk` are necessary acknowledgements but cannot override the static gate.
+- `execute_task_once()` independently checks the execution gate, the separate local-policy grant `allow_goose_execution`, and `expected_android_user_id == 0` before preflight, inbox access or claim.
+- `preflight_goose()` and `execute_goose()` repeat the execution-gate check. Metadata preflight and synthetic smoke are also behind the shared invocation gate; neither can be started by CLI flags while it remains false.
+- The tests include a regression proving that the CLI rejects `execute` with both acknowledgement flags before policy loading or repository access.
+
+### Security properties and remaining limitation
+
+The adapter pins the staged Goose v1.60.2 binary by SHA-256, constrains its executable path, creates a disposable Goose profile, disables the listed platform extensions, rejects a system-wide Goose config that could reintroduce unreviewed extensions, uses a private prepared workspace, and bounds runtime/output while terminating the process group on timeout or overflow.
+
+These are application-level controls, not an OS sandbox. The source explicitly states that Goose retains the Termux Android app UID and that network access is not isolated. The Android isolated service does not change this property. The same-UID risk must not be described as containment or isolation.
+
+### Remaining gates before any Goose invocation
+
+1. Complete a separate security review of the exact staged Goose binary, profile/configuration behavior, workspace boundary, inherited environment, network/tool access, and failure/recovery semantics on the target Termux device.
+2. Decide and document whether same-UID execution is acceptable for the narrowly scoped next test; the existing acknowledgement is not itself an authorization.
+3. Keep the invocation static gate closed until that review is complete and its evidence is recorded in a separately reviewed code change.
+4. Only after a separately authorized invocation-gate transition may a one-shot metadata preflight or fixed loopback synthetic smoke be considered. Those operations start the Goose binary and are therefore invocations, even though they do not fetch or execute a TAB task.
+5. Keep the task-execution gate independently closed. A later synthetic smoke pass must not open it. Any task execution requires its own review, separate static-gate change, local-policy grant, and one-shot supervisor authorization. Publication remains a separate capability.
+
+### Current decision
+
+No gate is opened by this audit. No Goose process, metadata preflight, synthetic smoke, task intake/claim, task execution, publication, deployment, or device runtime mutation was performed. Current constants remain:
+
+```python
+GOOSE_INVOCATION_GATE_PASSED = False
+GOOSE_EXECUTION_GATE_PASSED = False
+```
+
+The next work item is the source/device security review of the dormant Goose adapter and its exact staged runtime assumptions—not a task run and not a retry of the already successful Android bridge probe.
+
+
+### Functional blockers found in the dormant execution profile
+
+The source review also found two implementation gaps that must be resolved before treating the dormant executor as ready for even a controlled task:
+
+- **Provider contract is not wired for normal task execution.** The disposable profile starts with a minimal environment and a configuration containing only disabled platform-extension entries. The loopback synthetic smoke explicitly injects its fake OpenAI-compatible endpoint and key, but the normal `execute_goose()` path calls the process runner without that synthetic override and does not define a separate reviewed provider/credential hand-off. Do not copy the user's general Termux environment or Goose credentials wholesale into the child process. A narrowly scoped provider contract must be designed and tested first.
+- **No reviewed workspace-editing tool boundary is present.** The profile disables the Goose `developer` platform extension along with other platform extensions. The reviewed source does not replace it with a dedicated workspace-only tool implementation. Therefore the current executor has no demonstrated mechanism by which Goose can perform the intended repository edits while being restricted to the prepared workspace. Re-enabling the stock Developer extension would not establish a workspace-only boundary and would be unsafe to infer from the prompt.
+
+These are functional/security blockers, not reasons to weaken the profile or turn on the static gates. The next design step is a minimal, explicit provider adapter plus a workspace-scoped tool boundary (or a decision that this execution model cannot safely meet the requirement). Any such adapter must be tested with synthetic fixtures and must not expose arbitrary shell, HOME, Termux app data, secrets, or unrestricted network access. The current same-UID process model cannot enforce those restrictions as an OS boundary.
+
+No implementation of either adapter is claimed by this audit. Both Goose gates remain false; no Goose invocation or task execution was performed.
+
+
+## Provider adapter and workspace-scoped MCP tools — 10 December 2026
+
+This repository-side implementation addresses the two design gaps identified in the preceding readiness audit. It remains dormant behind both static Goose gates; no Goose process or task was run.
+
+### Provider contract
+
+- The execution profile now builds a disposable custom-provider descriptor for the maintained Termoose Kai Router: provider ID `kai_router`, model ID `kai-router`, and the fixed loopback Chat Completions endpoint `http://127.0.0.1:8080/v1/chat/completions`.
+- The descriptor sets `requires_auth: true` and `api_key_env: KAI_ROUTER_KEY`. It stores only the environment-variable name, never the token.
+- The task-execution path validates `KAI_ROUTER_KEY` before reading the task inbox or creating a remote claim: at least 32 ASCII characters and no whitespace. It then probes the fixed loopback `/v1/models` endpoint directly (bypassing proxies): first a fixed dummy Bearer token must receive HTTP 401, proving the legacy unauthenticated router is not active; only then is the real token sent and the `kai-router` model required before any remote task intake or claim. The value is passed only to the short-lived Goose process environment; it is not written to the profile, provider JSON, prompt, receipt, or logs.
+- The workspace MCP process removes `KAI_ROUTER_KEY` from its environment immediately on startup. It does not need provider credentials.
+- The provider choice follows the existing repository contract in `docs/GOOSE_ROUTER_INTEGRATION.md` and `config/providers/kai_router.example.json`. It does not connect Goose directly to Groq or another upstream provider; upstream selection remains the router's responsibility. The maintained router defaults `KAI_CLOUD` to disabled, but this preflight does not inspect the live router environment and therefore does not prove that a deployed instance has cloud routing disabled.
+
+**Live-device compatibility is not yet established.** The last captured Termux configuration describes the historical router with `requires_auth: false`; the maintained router entrypoint in this repository requires a runtime `KAI_ROUTER_KEY` of at least 32 ASCII characters and is explicitly not a drop-in replacement for the historical process. This implementation therefore fails closed until the maintained router is deployed and the same runtime token is securely supplied to both router and Goose. No router deployment, token provisioning, Termux config edit, or device-side check was performed.
+
+### Workspace tool contract
+
+Goose's standard Developer extension remains disabled. The disposable profile adds exactly one stdio MCP extension, `tab_workspace`, launched with fixed arguments pointing at the prepared workspace and the intersection of local-policy and task include scopes.
+
+The server in `coordination/worker/workspace_mcp.py` exposes only five tools:
+
+- `list_files`: one directory level, at most 200 visible entries;
+- `read_file`: UTF-8 regular files, at most 64 KiB;
+- `write_file`: create/replace a scoped UTF-8 file, at most 256 KiB;
+- `create_directory`: one scoped directory level, at most 100 new directories per run;
+- `delete_file`: one scoped regular file.
+
+The server also enforces the LocalPolicy `max_changed_files` ceiling (1–500 distinct changed paths) before writes/deletes; repeated writes to the same path count once.
+
+It exposes no shell, process execution, arbitrary command, Git, network, or credential tools. Paths are workspace-relative; traversal, absolute paths, `.git`, sensitive-looking filenames, symlink traversal, and paths outside either include scope are rejected. File operations use directory file descriptors and no-follow opens where supported; writes use a same-directory temporary file and atomic replacement. The MCP child removes the router credential before processing requests.
+
+These are application-level tool capabilities only. Goose, the MCP child, and Termux still run under the same Android app UID. The implementation does not claim an OS sandbox, process isolation, or network egress control; a same-UID process can still access resources permitted to that UID. The fixed loopback provider endpoint is a configuration target, not a kernel-enforced network allowlist.
+
+The execution profile uses `GOOSE_MODE=auto` only for this headless invocation, with the custom workspace MCP as the sole enabled tool extension; all listed Goose platform extensions, including Developer and Extension Manager, remain disabled. The temporary profile and provider descriptor are private and disposable.
+
+### Verification and remaining gates
+
+- New tests cover path-scope intersection, traversal, symlink rejection, sensitive-looking paths, bounded read/write, delete/create behavior, MCP JSON-RPC initialization and tool listing, credential scrubbing, router key validation, provider descriptor generation, and credential preflight before task intake.
+- Repository validation is running on the current PR head; its final result must be checked before this implementation is treated as CI-verified.
+- No live Goose invocation, metadata preflight, synthetic smoke, remote task intake/claim, task execution, publication, deployment, or device runtime mutation was performed.
+- `GOOSE_INVOCATION_GATE_PASSED = False` and `GOOSE_EXECUTION_GATE_PASSED = False` remain unchanged.
+
+References: [Goose custom providers](https://goose-docs.ai/docs/getting-started/providers/), [Goose MCP extensions](https://goose-docs.ai/docs/getting-started/using-extensions/), and the repository's `docs/GOOSE_ROUTER_INTEGRATION.md`.
+
+### CI finale della tranche provider/MCP — 10 dicembre 2026
+
+Repository validation [run #1820](https://github.com/FrancescoCognome/termoose/actions/runs/48445640230), head esatta `fa95c18e1bfeeb8f8357ef1d47d3e6620ffbe06d`: **completed / success**. Static validation e router baseline regression superati; TAB worker **281/281 test superati**, inclusi MCP stdio, scope filesystem, mutation ceilings, provider descriptor, autenticazione anti-legacy e preflight prima del claim.
+
+La CI non avvia Goose, non interroga il router live, non verifica il dispositivo e non apre i gate. La head PR #146 resta draft/open/non-merged sulla base invariata `automation/tab-git-only-orchestrator-20261207`.
