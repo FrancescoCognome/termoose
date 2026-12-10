@@ -250,13 +250,21 @@ def audit_repository(repository: str | os.PathLike[str]) -> dict[str, Any]:
     files, inventory, findings = _inventory(root)
     source_results, source_findings = _check_sources(files)
     findings.extend(source_findings)
+    for path, payload in files:
+        if b"\\x00" in payload:
+            findings.append({"check_id": "inventory", "status": "skipped",
+                             "rule_id": "binary-file-not-secret-scanned", "path": path})
+    inventory_skipped = inventory["skipped"] or any(
+        item.get("check_id") == "inventory" and item.get("status") == "skipped"
+        for item in findings
+    )
     checks = [
         {"check_id": "git-readonly", "status": "passed",
          "detail": "fixed read-only Git queries completed; working tree status captured"},
         {"check_id": "filesystem", "status": "failed" if any(x["check_id"] == "filesystem" for x in findings) else "passed",
          "detail": "bounded no-follow inventory; .git and known generated/cache directories excluded"},
-        {"check_id": "inventory", "status": "blocked" if inventory["skipped"] else "passed",
-         "detail": "all non-excluded regular files inspected within configured bounds" if not inventory["skipped"] else "one or more oversized files were skipped"},
+        {"check_id": "inventory", "status": "blocked" if inventory_skipped else "passed",
+         "detail": "all non-excluded regular files inspected within configured bounds" if not inventory_skipped else "one or more files were skipped or not scanned"},
         {"check_id": "git-diff-check", "status": "failed" if diff_check_failed else "passed",
          "detail": "git diff --check"},
         *source_results,
