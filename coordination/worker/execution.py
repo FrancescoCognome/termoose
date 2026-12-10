@@ -14,6 +14,7 @@ from .goose_executor import (
     execute_goose,
     preflight_goose,
     require_goose_execution_gate,
+    validate_router_provider_key,
 )
 from .lifecycle import (OrchestrationError, check_prepared_task,
                         load_prepared_task, plan_pending_tasks, prepare_task)
@@ -86,6 +87,10 @@ def execute_task_once(
         raise TaskExecutionError("publish must be a boolean")
     if publish and policy.allow_publication is not True:
         raise TaskExecutionError("publication was requested but is disabled by local policy")
+    try:
+        router_provider_key = validate_router_provider_key(os.environ.get("KAI_ROUTER_KEY"))
+    except GooseExecutionError as exc:
+        raise TaskExecutionError("Kai Router credential preflight failed before task claim") from exc
 
     # Fail before creating a permanent remote claim if the caller is not in
     # the primary Android user, Goose is unavailable, or the checkout is outside HOME.
@@ -171,6 +176,9 @@ def execute_task_once(
             max_runtime_seconds=policy.max_runtime_seconds,
             max_output_bytes=policy.max_output_bytes,
             max_turns=policy.max_goose_turns,
+            router_provider_key=router_provider_key,
+            task_include=tuple(task["scope"]["include"]),
+            task_exclude=tuple(task["scope"]["exclude"]),
         )
     except GooseExecutionError as exc:
         _record_execution_state(
