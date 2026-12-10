@@ -98,7 +98,7 @@ Gate R2 repository/CI superato sulla head `f6d24c67b325ec50e61646259c358e45b59bc
 
 Runbook rollback previsto per R4: installazione in directory versionata nuova; attivazione separata e solo dopo self-test; rollback ripristinando il puntatore alla versione precedente. Se la nuova versione non è stata attivata, si rimuove esclusivamente la nuova directory versionata verificata. Non si eliminano configurazioni, report, workspace, cache o dati utente.
 
-Gate R3 codice/CI superato sulla head `a8e9ed5cad89c04c6f06d3ea9edee45df63edfc6`: run #1898 SUCCESS, 305 test TAB worker. La CI verifica anche il manifest reale contro il commit/tree/blob pin-nato con history completa. Sono validati doctor/self-test, pin Git commit/tree/blob e dry-run sintetico. La matrice Termux e la review finale restano aperte. Nessuna prova su telefono implicita.
+Gate R3 codice/CI superato sulla head `6e85c880907989b14450497f5d3b123f5f8a002f`: run #1901 SUCCESS, 306 test TAB worker. La CI verifica anche il manifest reale contro il commit/tree/blob pin-nato con history completa e il limite hard dell'output Git del dry-run. Sono validati doctor/self-test, pin Git commit/tree/blob e dry-run sintetico. La matrice Termux e la review finale restano aperte. Nessuna prova su telefono implicita.
 
 ### R4 — Prova controllata su Termux
 
