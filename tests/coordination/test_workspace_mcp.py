@@ -115,6 +115,25 @@ class WorkspaceMcpTests(unittest.TestCase):
 
 
 
+
+
+    def test_directory_listing_does_not_reveal_out_of_pattern_subtrees(self):
+        nested = self.root / "docs" / "sub"
+        nested.mkdir(mode=0o700)
+        (nested / "nested.md").write_text("not in one-level glob", encoding="utf-8")
+        workspace = Workspace(
+            str(self.root), ("docs/*.md",), ("docs/*.md",), ()
+        )
+        try:
+            self.assertEqual(workspace.list_files(""), "docs/")
+            self.assertEqual(workspace.list_files("docs"), "readme.md")
+            with self.assertRaises(WorkspaceToolError):
+                workspace.list_files("docs/sub")
+            with self.assertRaises(WorkspaceToolError):
+                workspace.read_file("docs/sub/nested.md")
+        finally:
+            workspace.close()
+
     def test_changed_file_and_created_directory_limits_are_enforced(self):
         workspace = Workspace(
             str(self.root), ("docs/**",), ("docs/**",), (),
