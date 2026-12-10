@@ -43,6 +43,14 @@ Esempio di verifica locale:
     python -m coordination.worker.cli validate coordination/templates/task-template.json
     python -m unittest discover -s tests/coordination -p 'test_*.py' -v
 
+### Auditor locale indipendente
+
+Il nuovo modulo `coordination.worker.readonly_auditor` è separato dal lifecycle task e non invoca Goose:
+
+    python -m coordination.worker.readonly_auditor --repo /percorso/assoluto/checkout
+
+Emette un singolo report JSON su stdout: exit code 0 = passed, 1 = findings, 2 = blocked. Non scrive nel checkout, non persiste report e non usa inbox, claim, polling, task workspace, MCP write o rete applicativa. I controlli iniziali includono Git status/diff/log read-only, inventory bounded, sintassi Python/JSON e secret patterns redatti. I file binari o oltre il limite vengono marcati skipped/blocked, non clean. La scansione secret è euristica; il parser non ha hard CPU timeout e non costituisce isolamento OS. La CI e la review del codice sono ancora necessarie prima di considerare R1 superata; nessun deployment Termux è stato eseguito.
+
 ## Limiti
 
 - Nessun task code, shell generica, test arbitrario del repository o Goose viene eseguito.
