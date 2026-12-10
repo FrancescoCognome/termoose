@@ -247,16 +247,20 @@ def _inventory(root: Path) -> tuple[list[tuple[str, bytes]], dict[str, int], lis
     return files, counts, findings
 
 
-def _bounded_gzip_payload(payload: bytes) -> bytes | None:
+def _bounded_gzip_payload(
+    payload: bytes, *, max_output_bytes: int = MAX_FILE_BYTES,
+) -> bytes | None:
     """Return bounded UTF-8 gzip text, or None when it is invalid/unsafe to scan."""
-    if not isinstance(payload, bytes) or not payload.startswith(b"\x1f\x8b"):
+    if (not isinstance(payload, bytes) or type(max_output_bytes) is not int
+            or not 1 <= max_output_bytes <= MAX_FILE_BYTES
+            or not payload.startswith(b"\x1f\x8b")):
         return None
     try:
         with gzip.GzipFile(fileobj=io.BytesIO(payload), mode="rb") as stream:
-            decompressed = stream.read(MAX_FILE_BYTES + 1)
+            decompressed = stream.read(max_output_bytes + 1)
     except (OSError, EOFError, zlib.error):
         return None
-    if len(decompressed) > MAX_FILE_BYTES or b"\x00" in decompressed:
+    if len(decompressed) > max_output_bytes or b"\x00" in decompressed:
         return None
     try:
         decompressed.decode("utf-8", "strict")
@@ -269,21 +273,33 @@ def _secret_scan_inputs(
     files: list[tuple[str, bytes]],
 ) -> tuple[list[tuple[str, bytes]], list[str], list[str]]:
     """Prepare text and bounded gzip payloads without executing or persisting them."""
-    scan_files: list[tuple[str, bytes]] = []
+    text_files: list[tuple[str, bytes]] = []
+    gzip_files: list[tuple[str, bytes]] = []
     binary_paths: list[str] = []
-    compressed_paths: list[str] = []
     for path, payload in files:
         if path.casefold().endswith(".gz"):
-            decompressed = _bounded_gzip_payload(payload)
-            if decompressed is None:
-                binary_paths.append(path)
-            else:
-                scan_files.append((path, decompressed))
-                compressed_paths.append(path)
+            gzip_files.append((path, payload))
         elif b"\x00" in payload:
             binary_paths.append(path)
         else:
-            scan_files.append((path, payload))
+            text_files.append((path, payload))
+
+    scan_files = list(text_files)
+    compressed_paths: list[str] = []
+    # Match the scanner's aggregate 10 MiB input cap before decompressing archives.
+    remaining_gzip_bytes = max(0, MAX_SOURCE_BYTES - sum(len(payload) for _, payload in text_files))
+    for path, payload in gzip_files:
+        if remaining_gzip_bytes <= 0:
+            binary_paths.append(path)
+            continue
+        limit = min(MAX_FILE_BYTES, remaining_gzip_bytes)
+        decompressed = _bounded_gzip_payload(payload, max_output_bytes=limit)
+        if decompressed is None:
+            binary_paths.append(path)
+        else:
+            scan_files.append((path, decompressed))
+            compressed_paths.append(path)
+            remaining_gzip_bytes -= len(decompressed)
     return scan_files, binary_paths, compressed_paths
 
 
