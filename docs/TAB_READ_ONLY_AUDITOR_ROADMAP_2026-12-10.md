@@ -1,0 +1,145 @@
+# TAB Read-Only Auditor — roadmap e criteri di rilascio
+
+**Data:** 10 dicembre 2026  
+**Stato:** decisione di priorità; implementazione non ancora iniziata.  
+**Dipendenza:** PR #146, feat/tab-android-readonly-protocol-20261209.  
+**Ambito:** repository. Questo documento non autorizza deployment, invocazione Goose, task remoti o modifiche al telefono.
+
+## Obiettivo
+
+Rendere TAB utile prima di aprire l'esecuzione agentica: un auditor locale, esplicito e one-shot, capace di ispezionare un checkout Termux, individuare problemi riproducibili e produrre un rapporto senza eseguire codice del repository o modificare i file analizzati.
+
+L'auditor è la prima modalità operativa della futura architettura TAB, non un secondo orchestratore e non una scorciatoia per aprire i gate Goose.
+
+## Stato di partenza verificato nel repository
+
+- coordination/worker/static_checks.py contiene una registry trusted V1-J per workspace TAB già preparate: integrità workspace, scope, secret scan euristico, sintassi Python e JSON. Richiede WorkspaceReceipt, ExecutionPlan, LocalPolicy e task; non è un auditor autonomo di checkout.
+- orchestrator_cli.py espone check TASK_ID, legato al lifecycle prepare/claim e alla workspace privata.
+- V1-L persiste report e stato del task; non è un comando generale di audit e non è strettamente read-only sul disco.
+- I controlli Python/JSON sono bounded per byte, ma in-process: non hanno hard CPU timeout né isolamento OS.
+- Il secret scan è euristico e non garantisce l'assenza di segreti.
+- Il bridge Android verificato è metadata-only. Non confina Goose né esegue task.
+- I gate Goose invocation ed execution restano chiusi.
+
+V1-J/V1-L sono riutilizzabili come base concettuale e parte del codice, ma non vanno esposti direttamente come auditor indipendente.
+
+## Architettura target V1
+
+Entry point distinto: python -m coordination.worker.readonly_auditor --repo /percorso/checkout
+
+Il comando:
+1. valida e canonizza il percorso del checkout;
+2. acquisisce una fotografia bounded dello stato Git e dell'albero di lavoro;
+3. applica esclusivamente controlli inclusi in una registry trusted e versionata;
+4. restituisce un rapporto JSON su stdout e un riepilogo umano selezionabile;
+5. termina con exit code stabile: 0=passed, 1=findings, 2=blocked/error.
+
+Nessun task inbox, claim, polling, workspace prepare, Goose, MCP write, shell arbitraria, script repository, test dinamico, build, installazione, rete applicativa o pubblicazione.
+
+### Comandi Git ammessi
+
+Solo argv fissi definiti nel codice: status --porcelain=v1 -z --untracked-files=all, diff --no-ext-diff --no-textconv --check, diff --stat e un log breve con formato fisso. Non accettare subcommand, opzioni o pathspec dal chiamante.
+
+Il subprocess Git usa shell=False, stdin chiuso, timeout, limite stdout/stderr, process group terminabile e ambiente allowlist. Disabilitare pager, prompt, hook, external diff/textconv, system/global config e optional index locks. Non caricare credenziali né abilitare fetch, push, remote helper o protocolli di rete. Se Git non è disponibile o il checkout è ambiguo, l'audit si blocca.
+
+### Ispezione filesystem e parser
+
+- Non seguire symlink; non attraversare .git, cache, virtualenv, node_modules e directory generated esplicitamente escluse.
+- Limiti hard iniziali: 5.000 file, 50 MiB complessivi, 1 MiB per file, profondità e numero directory bounded.
+- Rifiutare file speciali, traversal, path assoluti fuori root e cambi di inode/dimensione durante la lettura.
+- Python: compilazione sintattica in memoria, mai import o esecuzione.
+- JSON: parser strict, UTF-8, chiavi duplicate e costanti non standard rifiutate.
+- Secret scan: regole euristiche redatte, output limitato a path/line/rule ID; mai conservare o stampare il valore trovato.
+- Binari, file troppo grandi, encoding non supportati e file non ispezionati devono comparire come skipped/blocked, non essere dichiarati puliti.
+
+### Rapporto
+
+Schema versionato TAB-repository-audit-v1 con report ID e timestamp UTC, root canonica senza dati sensibili superflui, commit HEAD e stato dirty/clean quando disponibili, registry/versione check, conteggi file/byte e limiti, esiti passed/failed/blocked/skipped, findings redatti e invarianti execution=not-performed, goose=not-invoked, network=not-used, repository_mutations=none.
+
+V1 stampa il report su stdout e non crea file nel checkout. La persistenza in una directory privata esterna al repository sarà una tranche separata, con permessi, retention, collision handling e test dedicati.
+
+## Tranche e gate
+
+### R0 — Contratto e baseline documentale
+- [x] Definire obiettivo, confini, dipendenze, limiti e sequenza.
+- [ ] Approvare il contratto CLI/report e la registry iniziale tramite review del codice.
+- [ ] Collegare la roadmap all'indice e al manifest.
+
+Gate R0: documenti indicizzati e CI repository verde sulla head esatta.
+
+### R1 — Core auditor e CLI
+- [ ] Aggiungere modulo indipendente dal task lifecycle.
+- [ ] Validare root, owner, symlink, file speciali, limiti e race di lettura.
+- [ ] Aggiungere Git adapter read-only con argv allowlist, ambiente minimo, timeout e output bounded.
+- [ ] Implementare JSON report stabile e exit code.
+- [ ] Nessuna scrittura nel checkout; nessuna persistenza report.
+
+Gate R1: test unitari su checkout temporanei; test per path traversal, symlink, file mutati, output overflow, timeout, Git config ostile, pager/hook/external diff e assenza Git. Test dimostrano che file sentinella e Git refs/index restano invariati.
+
+### R2 — Registry di controlli
+- [ ] Integrare controlli V1-J riusabili senza richiedere task/receipt.
+- [ ] Sintassi Python/JSON strict e bounded.
+- [ ] Secret scan redatto, con fixture positive/negative e limiti documentati.
+- [ ] Inventory e policy checks non eseguibili.
+- [ ] Distinguere findings, skipped e blocked; nessun esito passed se una parte richiesta non è stata ispezionata.
+
+Gate R2: test di regressione e adversarial fixtures; misurazione dei limiti; nessun segreto di fixture nei log/report; CI verde sulla head esatta.
+
+### R3 — Pre-validazione deployment
+- [ ] --doctor read-only per Python, Git, versione protocollo e capacità filesystem.
+- [ ] --self-test su fixture sintetiche incluse nel package, senza accedere a task o credenziali.
+- [ ] Bundle/version pin, hash dei file, manifest deployment e istruzioni di rollback.
+- [ ] Dry-run che mostra esattamente i file/percorsi che sarebbero installati, senza scriverli.
+- [ ] Matrice Termux: versioni Python/Git, path, permessi, symlink, filesystem, timeout e output.
+
+Gate R3: CI verde; package riproducibile; hash verificati; doctor/self-test su ambiente simulato; review statica indipendente; runbook install/rollback approvato. Nessuna prova su telefono implicita.
+
+### R4 — Prova controllata su Termux
+
+Richiede autorizzazione esplicita separata dell'utente.
+1. Inventario read-only del dispositivo e verifica spazio/checkout.
+2. Backup dei soli file eventualmente interessati.
+3. Dry-run e confronto hash.
+4. Installazione in directory versionata separata, senza sovrascrivere checkout o configurazioni.
+5. Self-test sintetico.
+6. Un audit read-only su repository scelto esplicitamente.
+7. Raccolta esito e rollback immediato se un invariant fallisce.
+
+Gate R4: output device osservato, hash/versione registrati, nessuna modifica inattesa e rollback provato.
+
+### R5 — Uso quotidiano e report privati
+
+Solo dopo R4: persistenza atomica in area privata TAB fuori dal checkout, retention configurabile, consultazione e cleanup espliciti. Nessun upload remoto automatico.
+
+### R6 — Estensione allo sviluppo controllato
+
+Solo dopo auditor stabile: tool devtools con profili di test/build fissi, cwd fissa, ambiente allowlist, timeout/output bounded e process-group cleanup. Non esporre shell libera. La scrittura workspace rimane separata dall'audit.
+
+Goose resta disabilitato finché i gate di invocazione/esecuzione e il trust model non siano rivalutati con review e autorizzazione separate.
+
+## Strategia di test e pre-validazione
+
+Ogni tranche richiede unit test isolati e fixture sintetiche, test adversarial sui confini filesystem/processi, test di non-mutazione (hash snapshot, Git status/HEAD e file sentinel prima/dopo), validator repository e suite TAB complete, CI associata alla head esatta, review del diff e dei limiti residui, runbook e rollback aggiornati.
+
+Un test CI non prova compatibilità Termux; un self-test non prova il comportamento su un checkout reale; un audit riuscito non prova assenza assoluta di segreti o vulnerabilità.
+
+## Rischi e mitigazioni
+
+| Rischio | Mitigazione V1 |
+|---|---|
+| Git config o helper ostili | env allowlist, config disabilitata, argv fissi, no remote/network |
+| Symlink/path race | lstat, no-follow, inode e metadata recheck, root canonica |
+| Output/process runaway | timeout, output cap, process group |
+| Repository enorme | limiti file/byte/profondità e stato skipped |
+| Falsi positivi/negativi secret scan | euristiche dichiarate, redazione, nessuna garanzia assoluta |
+| Parser pathological input | limiti input; test adversarial; niente import/exec |
+| Report con dati sensibili | stdout locale, findings redatti, nessuna persistenza/upload V1 |
+| Falsa percezione di sandbox | dichiarazione esplicita: stesso UID, nessun isolamento OS |
+
+## Non-obiettivi
+
+Non è un task executor, coding agent o CI runner. Non invoca Goose o modelli. Non legge credenziali, calendari, Mindwtr, database personali o dati applicativi. Non installa pacchetti, modifica shell profile, processi, porte o configurazioni. Non effettua fetch/push, commit, PR, merge o deploy. Non sostituisce review umana, SAST/DAST completi o secret scanning professionale.
+
+## Criterio di completamento del workstream
+
+TAB Read-Only Auditor è operativo solo quando R1–R4 sono superate. R0 e CI verde da sole significano soltanto roadmap documentata e codice pre-validato nel repository; non significano installato o operativo sul telefono.
