@@ -255,3 +255,15 @@ Il branch aggiunge la scansione in memoria dei payload gzip UTF-8:
 Test di regressione includono token sintetico in gzip, gzip malformato, superamento del limite per-file e limite aggregato anti-decompression-bomb. Push CI run #1959 (`48668547223`) SUCCESS: validator repository, router regression e 317 test TAB.
 
 La versione installata su Termux resta `2026.12.10-r3.2` e non contiene questa modifica. Il nuovo codice non è stato installato o attivato sul dispositivo. Un bundle successivo e una nuova autorizzazione R4 saranno necessari prima della verifica device. Anche dopo il refresh, i candidati high-entropy testuali dovranno essere risolti senza allowlist generalizzate; l'audit non è ancora clean.
+
+
+### Bundle R3.3 pronto per preflight, non installato
+
+È stato preparato il manifest versionato `deployment/TAB_READ_ONLY_AUDITOR_BUNDLE_2026-12-10-r3.3.json` per includere il codice gzip scanner:
+- versione: `2026.12.10-r3.3`;
+- source commit pin: `4dde62861ea56aeed26d73404f9ac6c8bf5c85e7`;
+- package tree Git SHA-1: `2cc61e8dc97e13f1f0be712cdb9b4b4741da7ce5`;
+- 27 moduli Python, 365.823 byte complessivi, con Git blob SHA-1 per file;
+- il manifest r3.2 resta conservato come evidenza della versione installata il 10 dicembre; il nuovo r3.3 è stato aggiunto a `docs/manifest.json`.
+
+Il bundle è stato generato dai blob e dal tree Git del commit pin-nato; deve ancora superare il dry-run/install-preflight su Termux. Nessuna installazione o attivazione è stata eseguita. La versione presente sul dispositivo resta r3.2 finché l'utente non autorizza un nuovo R4.
