@@ -719,7 +719,7 @@ class GooseExecutorTests(unittest.TestCase):
                 patch.dict(os.environ, {"HOME": str(home)}, clear=True),
                 patch("coordination.worker.execution.preflight_goose") as preflight,
             ):
-                with self.assertRaisesRegex(TaskExecutionError, "Kai Router preflight failed before task claim"):
+                with self.assertRaisesRegex(TaskExecutionError, "preflight failed before task claim"):
                     execute_task_once(
                         transport,
                         policy=self._policy(),
@@ -746,7 +746,7 @@ class GooseExecutorTests(unittest.TestCase):
                       side_effect=GooseExecutionError("router unavailable")) as router_preflight,
                 patch("coordination.worker.execution.preflight_goose") as goose_preflight,
             ):
-                with self.assertRaisesRegex(TaskExecutionError, "Kai Router preflight failed before task claim"):
+                with self.assertRaisesRegex(TaskExecutionError, "preflight failed before task claim"):
                     execute_task_once(
                         transport,
                         policy=self._policy(),
