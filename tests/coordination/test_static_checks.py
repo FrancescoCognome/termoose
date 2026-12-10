@@ -166,10 +166,12 @@ class StaticCheckTests(unittest.TestCase):
             f'TOKEN = "{token}"\n',
             encoding="utf-8",
         )
-        (self.root_path / "src" / "key.pem").write_text(
+        pem_file = self.root_path / "src" / "key.txt"
+        pem_file.write_text(
             pem_header + "\n" + "A" * 40 + "\n" + pem_footer + "\n",
             encoding="ascii",
         )
+        pem_file.chmod(0o600)
         result = run_static_checks(
             self.repo, self.workspace, plan=self.plan, policy=self.policy,
             task=self.task, task_commit=self.base,
