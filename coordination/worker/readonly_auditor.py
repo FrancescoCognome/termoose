@@ -277,8 +277,9 @@ def audit_repository(repository: str | os.PathLike[str]) -> dict[str, Any]:
     source_results, source_findings = _check_sources(files)
     findings.extend(source_findings)
     path_findings = [item for item in findings if item.get("check_id") == "policy-paths"]
-    path_findings.extend(_check_path_policy(files))
-    findings.extend(path_findings)
+    file_path_findings = _check_path_policy(files)
+    path_findings.extend(file_path_findings)
+    findings.extend(file_path_findings)
     for path, payload in files:
         if b"\x00" in payload:
             findings.append({"check_id": "inventory", "status": "skipped",
