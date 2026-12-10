@@ -185,8 +185,14 @@ class PollingTests(unittest.TestCase):
                 return 600.0
 
         transport = SimpleNamespace(control=Control(), fetch_tasks=Mock(return_value=[]))
+        clock = [0.0]
+
+        def advance(seconds):
+            clock[0] += seconds
+
         with (
-            patch("coordination.worker.polling.time.sleep") as sleep,
+            patch("coordination.worker.polling.time.monotonic", side_effect=lambda: clock[0]),
+            patch("coordination.worker.polling.time.sleep", side_effect=advance) as sleep,
             patch("coordination.worker.polling.run_task_once") as execute,
         ):
             result = poll_tasks_bounded(
@@ -203,6 +209,78 @@ class PollingTests(unittest.TestCase):
         self.assertEqual(transport.fetch_tasks.call_count, 2)
         sleep.assert_called_once_with(1)
         execute.assert_not_called()
+
+    def test_bounded_poll_notices_stop_file_created_during_wait(self):
+        class Control:
+            stop_file = Path("/tmp/TAB-STOP")
+            max_tasks = 100
+
+            def __init__(self):
+                self.stop_requested = False
+
+            def check(self):
+                if self.stop_requested:
+                    raise GitAdapterError("one-shot operation stopped by stop file")
+                return 600.0
+
+        clock = [0.0]
+        control = Control()
+
+        def create_stop_file(seconds):
+            clock[0] += seconds
+            control.stop_requested = True
+
+        transport = SimpleNamespace(control=control, fetch_tasks=Mock(return_value=[]))
+        with (
+            patch("coordination.worker.polling.time.monotonic", side_effect=lambda: clock[0]),
+            patch("coordination.worker.polling.time.sleep", side_effect=create_stop_file) as sleep,
+        ):
+            result = poll_tasks_bounded(
+                transport, policy=policy(), enabled=True,
+                max_cycles=3, interval_seconds=10,
+            )
+
+        self.assertEqual(result["status"], "stopped")
+        self.assertEqual(result["cycle_count"], 1)
+        self.assertEqual(result["stop_reason"], "stop-file")
+        self.assertEqual(transport.fetch_tasks.call_count, 1)
+        sleep.assert_called_once_with(1.0)
+
+    def test_bounded_poll_notices_budget_expiry_during_wait(self):
+        class Control:
+            stop_file = Path("/tmp/TAB-STOP")
+            max_tasks = 100
+
+            def __init__(self):
+                self.calls = 0
+
+            def check(self):
+                self.calls += 1
+                if self.calls >= 4:
+                    raise GitAdapterError("one-shot operation budget exhausted")
+                return 0.5 if self.calls == 3 else 600.0
+
+        clock = [0.0]
+
+        def advance(seconds):
+            clock[0] += seconds
+
+        control = Control()
+        transport = SimpleNamespace(control=control, fetch_tasks=Mock(return_value=[]))
+        with (
+            patch("coordination.worker.polling.time.monotonic", side_effect=lambda: clock[0]),
+            patch("coordination.worker.polling.time.sleep", side_effect=advance) as sleep,
+        ):
+            result = poll_tasks_bounded(
+                transport, policy=policy(), enabled=True,
+                max_cycles=3, interval_seconds=10,
+            )
+
+        self.assertEqual(result["status"], "stopped")
+        self.assertEqual(result["cycle_count"], 1)
+        self.assertEqual(result["stop_reason"], "budget-exhausted")
+        self.assertEqual(transport.fetch_tasks.call_count, 1)
+        sleep.assert_called_once_with(0.5)
 
     def test_bounded_poll_honors_stop_file_before_first_fetch(self):
         class Control:
