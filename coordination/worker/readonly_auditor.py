@@ -117,13 +117,16 @@ def _read_file_at(directory_fd: int, name: str, before: os.stat_result) -> bytes
             opened = os.fstat(stream.fileno())
             if (not stat.S_ISREG(opened.st_mode) or opened.st_ino != before.st_ino
                     or opened.st_dev != before.st_dev or opened.st_uid != os.getuid()
-                    or opened.st_nlink != 1 or opened.st_size != before.st_size):
+                    or opened.st_nlink != 1 or opened.st_size != before.st_size
+                    or opened.st_mtime_ns != before.st_mtime_ns
+                    or opened.st_ctime_ns != before.st_ctime_ns):
                 raise AuditError("file changed or has unsafe ownership/type")
             data = stream.read(MAX_FILE_BYTES + 1)
             after = os.fstat(stream.fileno())
         if (len(data) != before.st_size or len(data) > MAX_FILE_BYTES
                 or after.st_ino != opened.st_ino or after.st_dev != opened.st_dev
-                or after.st_size != opened.st_size or after.st_mtime_ns != opened.st_mtime_ns):
+                or after.st_size != opened.st_size or after.st_mtime_ns != opened.st_mtime_ns
+                or after.st_ctime_ns != opened.st_ctime_ns):
             raise AuditError("file changed during bounded read")
         return data
     except OSError as exc:
@@ -149,6 +152,7 @@ def _inventory(root: Path) -> tuple[list[tuple[str, bytes]], dict[str, int], lis
         while stack:
             directory_fd, prefix, depth = stack.pop()
             try:
+                directory_info = os.fstat(directory_fd)
                 with os.scandir(directory_fd) as scan:
                     entries = sorted(scan, key=lambda entry: entry.name)
                 for entry in entries:
@@ -200,6 +204,12 @@ def _inventory(root: Path) -> tuple[list[tuple[str, bytes]], dict[str, int], lis
                     files.append((relative, data))
                     counts["files"] += 1
                     counts["bytes"] += len(data)
+                directory_after = os.fstat(directory_fd)
+                if (directory_after.st_ino != directory_info.st_ino
+                        or directory_after.st_dev != directory_info.st_dev
+                        or directory_after.st_mtime_ns != directory_info.st_mtime_ns
+                        or directory_after.st_ctime_ns != directory_info.st_ctime_ns):
+                    raise AuditError("directory entries changed during inventory")
             finally:
                 os.close(directory_fd)
     finally:
