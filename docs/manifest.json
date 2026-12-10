@@ -141,6 +141,7 @@
     "../coordination/worker/report.py",
     "../coordination/worker/workspace.py",
     "../coordination/worker/static_checks.py",
+    "../coordination/worker/readonly_auditor.py",
     "../coordination/worker/publication.py",
     "../coordination/worker/pipeline.py",
     "../coordination/worker/goose_executor.py",
@@ -168,7 +169,8 @@
     "../tests/coordination/test_publisher.py",
     "../tests/coordination/test_polling.py",
     "../tests/coordination/test_recovery.py",
-    "../tests/router/test_serve.py"
+    "../tests/router/test_serve.py",
+    "../tests/coordination/test_readonly_auditor.py"
   ],
   "source_references": [
     "Kai + Goose - Parte 1.md",
