@@ -280,9 +280,10 @@ class LifecycleTests(unittest.TestCase):
         )
         token = "ghp_" + "A" * 36
         pem_header = "-" * 5 + "BEGIN PRIVATE KEY" + "-" * 5
+        pem_footer = "-" * 5 + "END PRIVATE KEY" + "-" * 5
         changed = Path(prepared.workspace.path) / "docs" / "base.md"
         changed.write_text(
-            f'TOKEN = "{token}"\nPRIVATE = "{pem_header}"\n',
+            f'TOKEN = "{token}"\n' + pem_header + "\n" + "A" * 40 + "\n" + pem_footer + "\n",
             encoding="utf-8",
         )
         os.chmod(changed, 0o600)
