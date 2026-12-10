@@ -732,6 +732,34 @@ class GooseExecutorTests(unittest.TestCase):
         preflight.assert_not_called()
         transport.fetch_tasks.assert_not_called()
 
+
+
+    def test_execution_requires_authenticated_router_before_task_intake_or_claim(self):
+        transport = Mock()
+        with tempfile.TemporaryDirectory() as temporary:
+            home = Path(temporary)
+            with (
+                patch("coordination.worker.goose_executor.GOOSE_INVOCATION_GATE_PASSED", True),
+                patch("coordination.worker.goose_executor.GOOSE_EXECUTION_GATE_PASSED", True),
+                patch.dict(os.environ, {"HOME": str(home), "KAI_ROUTER_KEY": "k" * 40}, clear=True),
+                patch("coordination.worker.execution.preflight_kai_router",
+                      side_effect=GooseExecutionError("router unavailable")) as router_preflight,
+                patch("coordination.worker.execution.preflight_goose") as goose_preflight,
+            ):
+                with self.assertRaisesRegex(TaskExecutionError, "Kai Router preflight failed before task claim"):
+                    execute_task_once(
+                        transport,
+                        policy=self._policy(),
+                        policy_path=home / "policy.json",
+                        task_id="TAB-20261203-001",
+                        goose_bin="/unused/goose",
+                        supervisor_authorized=True,
+                        acknowledge_unconfined_risk=True,
+                    )
+        router_preflight.assert_called_once()
+        goose_preflight.assert_not_called()
+        transport.fetch_tasks.assert_not_called()
+
     def test_execute_goose_rejects_symlink_workspace_before_spawning(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
