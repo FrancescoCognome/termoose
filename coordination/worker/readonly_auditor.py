@@ -133,6 +133,17 @@ def _read_file_at(directory_fd: int, name: str, before: os.stat_result) -> bytes
         raise AuditError("file could not be read safely") from exc
 
 
+def _is_sensitive_path(path: str) -> bool:
+    parts = tuple(part.casefold() for part in Path(path).parts)
+    name = parts[-1] if parts else ""
+    return (
+        any(part in SENSITIVE_DIRS for part in parts)
+        or name in SENSITIVE_NAMES
+        or (name.startswith(".env") and name not in SAFE_ENV_TEMPLATES)
+        or Path(name).suffix.casefold() in SENSITIVE_SUFFIXES
+    )
+
+
 def _inventory(root: Path) -> tuple[list[tuple[str, bytes]], dict[str, int], list[dict[str, str]]]:
     """Walk with directory descriptors so a replaced parent symlink cannot escape root."""
     files: list[tuple[str, bytes]] = []
@@ -193,6 +204,13 @@ def _inventory(root: Path) -> tuple[list[tuple[str, bytes]], dict[str, int], lis
                         findings.append({"check_id": "filesystem", "status": "failed",
                                          "rule_id": "ownership-or-hardlink", "path": relative})
                         continue
+                    if _is_sensitive_path(relative):
+                        counts["skipped"] += 1
+                        findings.append({"check_id": "policy-paths", "status": "failed",
+                                         "rule_id": "credential-shaped-path", "path": relative})
+                        findings.append({"check_id": "inventory", "status": "skipped",
+                                         "rule_id": "sensitive-file-not-read", "path": relative})
+                        continue
                     if info.st_size > MAX_FILE_BYTES:
                         counts["skipped"] += 1
                         findings.append({"check_id": "inventory", "status": "skipped",
@@ -234,18 +252,10 @@ def _check_sources(files: list[tuple[str, bytes]]) -> tuple[list[dict[str, str]]
 
 
 def _check_path_policy(files: list[tuple[str, bytes]]) -> list[dict[str, str]]:
-    """Flag credential-shaped paths without opening or exposing their contents."""
+    """Check only the names of files whose contents were safe to read."""
     findings: list[dict[str, str]] = []
     for path, _payload in files:
-        parts = tuple(part.casefold() for part in Path(path).parts)
-        name = parts[-1] if parts else ""
-        sensitive = (
-            any(part in SENSITIVE_DIRS for part in parts)
-            or name in SENSITIVE_NAMES
-            or (name.startswith(".env") and name not in SAFE_ENV_TEMPLATES)
-            or Path(name).suffix.casefold() in SENSITIVE_SUFFIXES
-        )
-        if sensitive:
+        if _is_sensitive_path(path):
             findings.append({"check_id": "policy-paths", "status": "failed",
                              "rule_id": "credential-shaped-path", "path": path})
     return findings
