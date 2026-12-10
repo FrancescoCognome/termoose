@@ -67,7 +67,7 @@ class ReadOnlyAuditorTests(unittest.TestCase):
     def test_cli_secret_triage_emits_only_redacted_metadata(self):
         candidate = "aB3dE5fG7hJ9kL2mN4pQ6rS8tU0vW1xY3zA5bC7dE9fG"
         (self.root / "settings.py").write_text(
-            f'API_TOKEN = "{candidate}"\\n', encoding="ascii"
+            f'API_TOKEN = "{candidate}"\n', encoding="ascii"
         )
         output = io.StringIO()
         with redirect_stdout(output):
@@ -93,8 +93,8 @@ class ReadOnlyAuditorTests(unittest.TestCase):
 
     def test_sensitive_paths_are_reported_without_reading_values(self):
         secret_value = "do-not-print-this"
-        (self.root / ".env").write_text("API_KEY=" + secret_value + "\\n", encoding="utf-8")
-        (self.root / ".env.example").write_text("API_KEY=placeholder\\n", encoding="utf-8")
+        (self.root / ".env").write_text("API_KEY=" + secret_value + "\n", encoding="utf-8")
+        (self.root / ".env.example").write_text("API_KEY=placeholder\n", encoding="utf-8")
         from unittest.mock import patch
         from coordination.worker import readonly_auditor
         original_read = readonly_auditor._read_file_at
@@ -125,7 +125,7 @@ class ReadOnlyAuditorTests(unittest.TestCase):
 
     def test_v1m_entropy_finding_is_redacted(self):
         candidate = "Ab3xQ9mL2pR7vT5nK8cW4yF6hJ1sD0gB"
-        (self.root / "opaque-token.txt").write_text(candidate + "\\n", encoding="ascii")
+        (self.root / "opaque-token.txt").write_text(candidate + "\n", encoding="ascii")
         report = audit_repository(self.root)
         self.assertEqual(report["status"], "findings")
         rendered = json.dumps(report)
