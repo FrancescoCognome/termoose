@@ -32,6 +32,10 @@ MAX_FILE_BYTES = 1024 * 1024
 MAX_GIT_OUTPUT = 1024 * 1024
 MAX_SOURCE_BYTES = 10 * 1024 * 1024
 MAX_FINDINGS = 100
+SENSITIVE_NAMES = {".env", ".netrc", ".npmrc", ".pypirc", "id_rsa", "id_ed25519", "credentials.json"}
+SENSITIVE_DIRS = {".ssh", ".aws", ".gnupg"}
+SENSITIVE_SUFFIXES = {".pem", ".key", ".p12", ".pfx"}
+SAFE_ENV_TEMPLATES = {".env.example", ".env.sample", ".env.template"}
 EXCLUDED_DIRS = {".git", ".venv", "venv", "__pycache__", "node_modules", ".pytest_cache", ".mypy_cache", ".ruff_cache", "dist", "build", ".tox"}
 
 class AuditError(RuntimeError):
@@ -215,6 +219,24 @@ def _check_sources(files: list[tuple[str, bytes]]) -> tuple[list[dict[str, str]]
     return checks, findings
 
 
+def _check_path_policy(files: list[tuple[str, bytes]]) -> list[dict[str, str]]:
+    """Flag credential-shaped paths without opening or exposing their contents."""
+    findings: list[dict[str, str]] = []
+    for path, _payload in files:
+        parts = tuple(part.casefold() for part in Path(path).parts)
+        name = parts[-1] if parts else ""
+        sensitive = (
+            any(part in SENSITIVE_DIRS for part in parts)
+            or name in SENSITIVE_NAMES
+            or (name.startswith(".env") and name not in SAFE_ENV_TEMPLATES)
+            or Path(name).suffix.casefold() in SENSITIVE_SUFFIXES
+        )
+        if sensitive:
+            findings.append({"check_id": "policy-paths", "status": "failed",
+                             "rule_id": "credential-shaped-path", "path": path})
+    return findings
+
+
 def audit_repository(repository: str | os.PathLike[str]) -> dict[str, Any]:
     supplied = Path(repository).expanduser()
     if not supplied.is_absolute():
@@ -250,6 +272,8 @@ def audit_repository(repository: str | os.PathLike[str]) -> dict[str, Any]:
     files, inventory, findings = _inventory(root)
     source_results, source_findings = _check_sources(files)
     findings.extend(source_findings)
+    path_findings = _check_path_policy(files)
+    findings.extend(path_findings)
     for path, payload in files:
         if b"\x00" in payload:
             findings.append({"check_id": "inventory", "status": "skipped",
@@ -268,6 +292,8 @@ def audit_repository(repository: str | os.PathLike[str]) -> dict[str, Any]:
         {"check_id": "git-diff-check", "status": "failed" if diff_check_failed else "passed",
          "detail": "git diff --check"},
         *source_results,
+        {"check_id": "policy-paths", "status": "failed" if path_findings else "passed",
+         "detail": "credential-shaped filenames and directories checked"},
         {"check_id": "secret-scan", "status": "passed",
          "detail": "reused V1-M curated patterns and entropy heuristic; not exhaustive"},
     ]
