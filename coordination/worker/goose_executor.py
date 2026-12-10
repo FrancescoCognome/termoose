@@ -353,7 +353,10 @@ def preflight_kai_router(
         if response is not None:
             close = getattr(response, "close", None)
             if callable(close):
-                close()
+                try:
+                    close()
+                except OSError:
+                    pass
     if status != 200 or not isinstance(body, bytes) or len(body) > 64 * 1024:
         raise GooseExecutionError(
             "Kai Router loopback authentication preflight returned an invalid response"
