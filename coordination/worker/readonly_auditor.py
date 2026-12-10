@@ -324,7 +324,9 @@ def audit_repository(repository: str | os.PathLike[str]) -> dict[str, Any]:
             break
     if any(item["check_id"] == "secret-scan" for item in findings):
         next(item for item in checks if item["check_id"] == "secret-scan")["status"] = "failed"
-    if any(item["status"] in {"blocked", "skipped"} for item in checks) or any(item.get("status") == "skipped" for item in findings):
+    if any(item.get("check_id") == "inventory" and item.get("status") == "skipped" for item in findings):
+        next(item for item in checks if item["check_id"] == "inventory")["status"] = "blocked"
+    if findings_truncated or any(item["status"] in {"blocked", "skipped"} for item in checks) or any(item.get("status") == "skipped" for item in findings):
         overall = "blocked"
     elif findings or any(item["status"] == "failed" for item in checks):
         overall = "findings"
