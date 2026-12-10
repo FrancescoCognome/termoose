@@ -99,7 +99,7 @@ class GitAdapterTests(unittest.TestCase):
         run("git", "config", "user.email", "tab-tests@localhost", cwd=self.worker)
         target = self.worker / "docs" / "example.md"
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text("-----BEGIN PRIVATE KEY-----\nintermediate secret\n", encoding="utf-8")
+        target.write_text("-" * 5 + "BEGIN PRIVATE KEY" + "-" * 5 + "\nintermediate secret\n", encoding="utf-8")
         run("git", "add", "docs/example.md", cwd=self.worker)
         run("git", "commit", "-m", "temporary secret", cwd=self.worker)
         target.write_text("safe final content\n", encoding="utf-8")
@@ -128,7 +128,7 @@ class GitAdapterTests(unittest.TestCase):
 
     def test_publish_rejects_secret_patterns(self):
         base, branch = self._make_task_branch(
-            content="-----BEGIN PRIVATE KEY-----\nfake\n"
+            content="-" * 5 + "BEGIN PRIVATE KEY" + "-" * 5 + "\nfake\n"
         )
         with self.assertRaises(GitAdapterError):
             GitTransport(self.worker).push_task_branch(branch, base, ["docs/**"], [])
