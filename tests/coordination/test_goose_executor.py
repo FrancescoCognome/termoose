@@ -213,8 +213,6 @@ class GooseExecutorTests(unittest.TestCase):
                     acknowledge_unconfined_risk=True,
                     max_runtime_seconds=5,
                     max_output_bytes=1024,
-                        router_provider_key="k" * 32,
-                        task_include=("docs/**",),
                     uid=10123,
                     router_provider_key="k" * 32,
                     task_include=("docs/**",),
