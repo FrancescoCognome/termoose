@@ -1168,34 +1168,64 @@ class KaiRouterPreflightTests(unittest.TestCase):
             self.closed = True
 
     def test_authenticates_fixed_loopback_models_endpoint_and_requires_kai_router(self):
-        response = self.Response(b'{"object":"list","data":[{"id":"kai-router","object":"model"}]}')
-        captured = {}
+        invalid = self.Response(b'{"error":{"code":"UNAUTHORIZED"}}', status=401)
+        valid = self.Response(b'{"object":"list","data":[{"id":"kai-router","object":"model"}]}')
+        responses = [invalid, valid]
+        captured = []
 
         def opener(request, *, timeout):
-            captured["request"] = request
-            captured["timeout"] = timeout
-            return response
+            captured.append((request, timeout))
+            return responses.pop(0)
 
         preflight_kai_router("s" * 40, opener=opener)
-        request = captured["request"]
-        self.assertEqual(request.full_url, "http://127.0.0.1:8080/v1/models")
-        self.assertEqual(request.get_method(), "GET")
-        self.assertEqual(request.get_header("Authorization"), "Bearer " + "s" * 40)
-        self.assertEqual(captured["timeout"], 3)
+        self.assertEqual(len(captured), 2)
+        invalid_request, invalid_timeout = captured[0]
+        valid_request, valid_timeout = captured[1]
+        self.assertEqual(invalid_request.full_url, "http://127.0.0.1:8080/v1/models")
+        self.assertEqual(invalid_request.get_method(), "GET")
+        self.assertEqual(
+            invalid_request.get_header("Authorization"),
+            "Bearer termoose-invalid-auth-probe",
+        )
+        self.assertEqual(valid_request.get_header("Authorization"), "Bearer " + "s" * 40)
+        self.assertEqual((invalid_timeout, valid_timeout), (3, 3))
+        self.assertTrue(invalid.closed)
+        self.assertTrue(valid.closed)
+
+    def test_rejects_unauthenticated_legacy_router_before_sending_real_token(self):
+        captured = []
+        response = self.Response(b'{"data":[{"id":"kai-router"}]}', status=200)
+
+        def opener(request, *, timeout):
+            captured.append(request.get_header("Authorization"))
+            return response
+
+        with self.assertRaisesRegex(GooseExecutionError, "does not enforce"):
+            preflight_kai_router("s" * 40, opener=opener)
+        self.assertEqual(captured, ["Bearer termoose-invalid-auth-probe"])
         self.assertTrue(response.closed)
 
     def test_rejects_wrong_status_invalid_json_and_missing_model(self):
         failures = (
-            self.Response(b'{"data":[{"id":"kai-router"}]}', status=401),
-            self.Response(b"not-json"),
-            self.Response(b'{"data":[{"id":"other-model"}]}'),
-            self.Response(b"x" * (64 * 1024 + 1)),
+            [self.Response(b"ok", status=403)],
+            [self.Response(b'{"error":{}}', status=401), self.Response(b"not-json")],
+            [self.Response(b'{"error":{}}', status=401),
+             self.Response(b'{"data":[{"id":"other-model"}]}')],
+            [self.Response(b'{"error":{}}', status=401),
+             self.Response(b"x" * (64 * 1024 + 1))],
+            [self.Response(b'{"error":{}}', status=401),
+             self.Response(b'{"error":{}}', status=401)],
         )
-        for response in failures:
-            with self.subTest(status=response.status, body_size=len(response.body)):
+        for sequence in failures:
+            responses = list(sequence)
+
+            def opener(*_args, **_kwargs):
+                return responses.pop(0)
+
+            with self.subTest(statuses=[item.status for item in sequence]):
                 with self.assertRaises(GooseExecutionError):
-                    preflight_kai_router("s" * 40, opener=lambda *_args, **_kwargs: response)
-                self.assertTrue(response.closed)
+                    preflight_kai_router("s" * 40, opener=opener)
+                self.assertTrue(all(item.closed for item in sequence))
 
     def test_rejects_unavailable_router_without_disclosing_token(self):
         secret = "s" * 40
