@@ -198,7 +198,7 @@ def triage_high_entropy_payloads(
         total += len(payload)
         if total > _MAX_SYNTAX_BYTES:
             raise StaticCheckError("secret triage input exceeds the aggregate bound")
-        if b"\\x00" in payload:
+        if b"\x00" in payload:
             continue
         lines = payload.splitlines()
         for match in _HIGH_ENTROPY_TOKEN.finditer(payload):
@@ -212,11 +212,10 @@ def triage_high_entropy_payloads(
             entropy = _shannon_entropy(candidate)
             if entropy < 4.3:
                 continue
-            line_number = payload.count(b"\\n", 0, match.start()) + 1
+            line_number = payload.count(b"\n", 0, match.start()) + 1
             first = max(0, line_number - 3)
             last = min(len(lines), line_number + 2)
-            context = b"\\n".join(lines[first:last]).decode("utf-8", "replace")
-            same_line = lines[line_number - 1].decode("utf-8", "replace") if line_number <= len(lines) else ""
+            context = b"\n".join(lines[first:last]).decode("utf-8", "replace")
             has_credential = bool(credential_context.search(context))
             has_documentation = bool(documentation_context.search(context))
             if has_credential and not has_documentation:
@@ -225,7 +224,7 @@ def triage_high_entropy_payloads(
                 classification = "documentation-or-fixture-context"
             else:
                 classification = "ambiguous-context"
-            classes = []
+            classes: list[str] = []
             if re.search(rb"[A-Za-z]", candidate):
                 classes.append("letters")
             if re.search(rb"[0-9]", candidate):
