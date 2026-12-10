@@ -10,9 +10,12 @@ import json
 import os
 from pathlib import Path, PurePosixPath
 import re
+import selectors
+import signal
 import shutil
 import stat
 import subprocess
+import time
 from typing import Any
 
 SCHEMA = "TAB-auditor-deployment-manifest-v1"
@@ -57,16 +60,55 @@ def _git(git: str, root: Path, args: tuple[str, ...]) -> bytes:
             "-c", "core.fsmonitor=false", "-c", "core.untrackedCache=false",
             "-C", str(root), *args]
     try:
-        result = subprocess.run(
+        proc = subprocess.Popen(
             argv, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-            stderr=subprocess.DEVNULL, timeout=5, env=_environment(git),
-            check=False, shell=False,
+            stderr=subprocess.DEVNULL, env=_environment(git), shell=False,
+            close_fds=True, start_new_session=True,
         )
+    except OSError as exc:
+        raise DeploymentPlanError("local Git verification could not start") from exc
+    output = bytearray()
+    selector = selectors.DefaultSelector()
+    completed = False
+    try:
+        assert proc.stdout is not None
+        selector.register(proc.stdout, selectors.EVENT_READ)
+        deadline = time.monotonic() + 5.0
+        while selector.get_map():
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise DeploymentPlanError("local Git verification timed out")
+            for key, _ in selector.select(min(0.1, remaining)):
+                chunk = os.read(key.fileobj.fileno(), min(65536, MAX_GIT_OUTPUT + 1 - len(output)))
+                if not chunk:
+                    selector.unregister(key.fileobj)
+                    continue
+                output.extend(chunk)
+                if len(output) > MAX_GIT_OUTPUT:
+                    raise DeploymentPlanError("local Git output exceeded its hard bound")
+        remaining = deadline - time.monotonic()
+        if remaining <= 0 or proc.wait(timeout=remaining) != 0:
+            raise DeploymentPlanError("local Git verification returned a non-zero status")
+        completed = True
     except (OSError, subprocess.TimeoutExpired) as exc:
         raise DeploymentPlanError("bounded local Git verification failed or timed out") from exc
-    if result.returncode != 0 or len(result.stdout) > MAX_GIT_OUTPUT:
-        raise DeploymentPlanError("local Git verification failed or exceeded its output bound")
-    return result.stdout
+    finally:
+        selector.close()
+        if not completed:
+            try:
+                os.killpg(proc.pid, signal.SIGKILL)
+            except OSError:
+                try:
+                    proc.kill()
+                except OSError:
+                    pass
+            try:
+                proc.wait(timeout=1)
+            except subprocess.TimeoutExpired:
+                pass
+        if proc.stdout is not None:
+            proc.stdout.close()
+    return bytes(output)
 
 
 def _reject_symlink_components(path: Path) -> None:
