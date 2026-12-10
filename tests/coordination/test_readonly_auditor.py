@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import gzip
 import hashlib
 import io
 import json
@@ -210,6 +211,29 @@ class ReadOnlyAuditorTests(unittest.TestCase):
                             and item.get("rule_id") == "binary-file-not-secret-scanned"
                             for item in report["findings"]))
 
+
+    def test_bounded_gzip_text_payload_is_secret_scanned_in_memory(self):
+        secret = "ghp_" + "A" * 30
+        payload = f'API_TOKEN = "{secret}"\\n'.encode("ascii")
+        (self.root / "archived-source.py.gz").write_bytes(gzip.compress(payload))
+        report = audit_repository(self.root)
+        secret_check = next(item for item in report["checks"] if item["check_id"] == "secret-scan")
+        self.assertEqual(secret_check["status"], "failed")
+        self.assertEqual(report["secret_scan"]["scanned_files"], 3)
+        self.assertEqual(report["secret_scan"]["skipped_binary_files"], 0)
+        self.assertEqual(report["secret_scan"]["compressed_files_scanned"], 1)
+        self.assertTrue(any(item.get("rule_id") == "github-token"
+                            and item.get("path") == "archived-source.py.gz"
+                            for item in report["findings"]))
+        self.assertNotIn(secret, json.dumps(report))
+        self.assertEqual(report["execution"], "not-performed")
+        self.assertEqual(report["goose"], "not-invoked")
+
+    def test_gzip_decompression_rejects_oversize_and_invalid_payloads(self):
+        from coordination.worker.readonly_auditor import MAX_FILE_BYTES, _bounded_gzip_payload
+        oversized = gzip.compress(b"x" * (MAX_FILE_BYTES + 1))
+        self.assertIsNone(_bounded_gzip_payload(oversized))
+        self.assertIsNone(_bounded_gzip_payload(b"\\x1f\\x8bnot-a-valid-gzip-stream"))
 
     def test_file_replacement_or_same_size_mutation_is_detected(self):
         from coordination.worker import readonly_auditor
