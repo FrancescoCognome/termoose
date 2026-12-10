@@ -146,6 +146,9 @@ class Workspace:
                 os.close(current)
                 current = next_fd
             return current
+        except WorkspaceToolError:
+            os.close(current)
+            raise
         except OSError as exc:
             os.close(current)
             raise WorkspaceToolError("parent directory is missing or is not a real directory") from exc
