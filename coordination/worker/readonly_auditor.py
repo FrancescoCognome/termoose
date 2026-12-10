@@ -7,7 +7,6 @@ bounded output and a timeout. Reports are emitted to stdout only.
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import os
 from pathlib import Path
@@ -17,7 +16,6 @@ import shutil
 import signal
 import stat
 import subprocess
-import sys
 import time
 import uuid
 from typing import Any
@@ -278,7 +276,7 @@ def audit_repository(repository: str | os.PathLike[str]) -> dict[str, Any]:
                          "rule_id": item.rule_id, "path": item.path, "line": item.line})
     if len(secret_findings) >= 100:
         findings_truncated = True
-    if any(item["check_id"] == "secret-scan" for item in findings):
+    if any(item["check_id"] == "secret-scan" and item.get("status") == "failed" for item in findings):
         next(item for item in checks if item["check_id"] == "secret-scan")["status"] = "failed"
     if any(item.get("check_id") == "inventory" and item.get("status") == "skipped" for item in findings):
         next(item for item in checks if item["check_id"] == "inventory")["status"] = "blocked"
