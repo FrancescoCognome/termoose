@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -79,6 +80,16 @@ class AuditorBundleInstallTests(unittest.TestCase):
             path = self.destination / item["path"]
             self.assertEqual(stat_mode(path), 0o600)
             self.assertEqual(path.read_bytes(), (self.repo / item["path"]).read_bytes())
+
+    def test_direct_cli_help_imports_from_repository_root(self):
+        repository = Path(__file__).resolve().parents[2]
+        result = subprocess.run(
+            [sys.executable, str(repository / "scripts" / "tab_auditor_install.py"), "--help"],
+            cwd=repository, stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("--install", result.stdout)
 
     def test_existing_destination_is_never_overwritten(self):
         self.destination.mkdir(parents=True)
