@@ -424,3 +424,12 @@ This is a repository-side fix only. It has not yet been built into an APK or ver
 - Extracted APK SHA-256: `65fd8d171fa9afda75b6adb89a62c06a1f91c3149378fcd509fb8eaec19e5237`.
 - The APK contains the response-writer publication fallback documented above. Build success does not establish device-side end-to-end success.
 - User pre-authorized one read-only `isolated_probe` after installing this updated APK. That authorization does not cover Goose invocation, task execution, or runtime mutation.
+
+
+## Device result — response-writer cleanup failure (10 December 2026)
+
+The latest read-only `isolated_probe` returned a successful protocol response from the isolated service (protocol version 1; host UID 11243; isolated UID 99171, PID 2791). Goose was not invoked, network access was not used, and execution was not performed. The companion Activity also displayed the isolated-process success message (UID 99173, PID 4150).
+
+The response writer then failed with Termux exit code 1. Its traceback identifies an unconditional `Path.unlink()` on the temporary response path immediately after `os.rename(temporary, target)`. A successful rename moves the file to the target name, so the temporary path no longer exists; the subsequent unlink raises `FileNotFoundError`. This is a confirmed ordering bug in the writer, not a failure of the isolated service or response publication itself.
+
+The writer now stops after the successful same-filesystem `os.rename`; it no longer tries to unlink the old temporary path. The Android contract test explicitly rejects that invalid cleanup. The successful rename remains the atomic publication step. CI and a rebuilt companion APK are required before another device test. The just-completed read-only probe authorization is consumed; a new device probe requires fresh explicit authorization. Both Goose gates remain false.
