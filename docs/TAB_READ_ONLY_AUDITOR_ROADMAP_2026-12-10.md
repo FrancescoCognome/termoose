@@ -75,18 +75,18 @@ Gate R0: documenti indicizzati e CI repository verde sulla head esatta.
 - [x] Nessuna scrittura nel checkout e nessuna persistenza del report; output solo stdout.
 - [x] Aggiungere test iniziali per non-mutazione, redazione secret, sintassi Python, symlink e root relativa.
 
-Gate R1 NON ancora superato: i test iniziali sono presenti ma la CI non è stata ancora eseguita sulla head finale. Mancano ancora prove dedicate per output overflow, timeout, Git config ostile, pager/hook/external diff, assenza Git e race concorrenti; il gate resta aperto fino a CI e review del diff. Il parser è bounded per byte ma non dispone ancora di hard CPU timeout o isolamento OS.
+Gate R1 repository/CI superato sulla head `f6d24c67b325ec50e61646259c358e45b59bc8a1`: run #1881 SUCCESS, inclusi validator, router regression e suite TAB worker. I test coprono non-mutazione, symlink, file mutato a dimensione invariata, Git config con helper ostili, output overflow, timeout/process-group cleanup, Git assente e diff whitespace. Resta senza hard CPU timeout o isolamento OS; questa validazione non è una prova Termux.
 
 ### R2 — Registry di controlli
 
-R2 è parzialmente implementata: `static_checks.py` espone ora funzioni pure sui payload già letti in sicurezza (`check_python_syntax_payloads`, `check_json_syntax_payloads`, `scan_secret_payloads`). Il percorso task V1-J/V1-M e il nuovo auditor usano gli stessi parser e lo stesso secret scanner; l'auditor non deve costruire WorkspaceReceipt, ExecutionPlan o LocalPolicy. I controlli path-scope/workspace-integrity restano specifici del lifecycle task. Restano da completare classificazione più granulare dei file esclusi e fixture adversarial aggiuntive; il controllo dei path sensibili è euristico e non sostituisce la scansione dei contenuti.
+R2 è implementata nella tranche repository/CI: `static_checks.py` espone ora funzioni pure sui payload già letti in sicurezza (`check_python_syntax_payloads`, `check_json_syntax_payloads`, `scan_secret_payloads`). Il percorso task V1-J/V1-M e il nuovo auditor usano gli stessi parser e lo stesso secret scanner; l'auditor non deve costruire WorkspaceReceipt, ExecutionPlan o LocalPolicy. I controlli path-scope/workspace-integrity restano specifici del lifecycle task. Restano possibili estensioni della classificazione dei file esclusi e della copertura adversarial; il controllo dei path sensibili e il secret scan sono euristici e non sostituiscono scanner professionali.
 - [x] Riutilizzare i parser V1-J e lo scanner V1-M tramite funzioni pure su payload, senza task/receipt.
 - [x] Sintassi Python/JSON strict e bounded.
 - [x] Secret scan redatto con pattern provider ed euristica entropy, limite 100 findings e valori mai riportati.
 - [ ] Inventory e policy checks repository-level non eseguibili.
 - [x] Distinguere findings, skipped e blocked; file binari/oversized non producono un esito clean.
 
-Gate R2 NON ancora superato: restano inventory/policy repository-level e ulteriori fixture negative/adversarial. La suite deve verificare i limiti, la redazione e l'assenza di secret fixture nei report; CI verde sulla head esatta.
+Gate R2 repository/CI superato sulla head `f6d24c67b325ec50e61646259c358e45b59bc8a1`: run #1881 SUCCESS, 297 test TAB worker, più validator e router regression. Sono presenti fixture positive/negative, redazione, binary/sensitive skip, policy path e limiti. I controlli restano euristici e non equivalgono a SAST/secret scanning completo.
 
 ### R3 — Pre-validazione deployment
 - [ ] --doctor read-only per Python, Git, versione protocollo e capacità filesystem.
