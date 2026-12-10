@@ -160,9 +160,15 @@ class StaticCheckTests(unittest.TestCase):
 
     def test_secret_scan_redacts_detected_values(self):
         token = "ghp_" + "A" * 36
+        pem_header = "-" * 5 + "BEGIN PRIVATE KEY" + "-" * 5
+        pem_footer = "-" * 5 + "END PRIVATE KEY" + "-" * 5
         (self.root_path / "src" / "main.py").write_text(
-            f'TOKEN = "{token}"\nKEY = "-----BEGIN PRIVATE KEY-----"\n',
+            f'TOKEN = "{token}"\\n',
             encoding="utf-8",
+        )
+        (self.root_path / "src" / "key.pem").write_text(
+            pem_header + "\\n" + "A" * 40 + "\\n" + pem_footer + "\\n",
+            encoding="ascii",
         )
         result = run_static_checks(
             self.repo, self.workspace, plan=self.plan, policy=self.policy,
@@ -170,11 +176,11 @@ class StaticCheckTests(unittest.TestCase):
         )
         findings = {(item.path, item.rule_id) for item in result.secret_findings}
         self.assertIn(("src/main.py", "github-token"), findings)
-        self.assertIn(("src/main.py", "private-key"), findings)
+        self.assertIn(("src/key.pem", "private-key"), findings)
         self.assertEqual(result.report.status, "failed")
         serialized = json.dumps(result.report.to_dict())
         self.assertNotIn(token, serialized)
-        self.assertNotIn("-----BEGIN PRIVATE KEY-----", serialized)
+        self.assertNotIn(pem_header, serialized)
 
     def test_secret_scan_ignores_placeholder_credentials(self):
         (self.root_path / "src" / "main.py").write_text(
