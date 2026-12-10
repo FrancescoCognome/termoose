@@ -170,7 +170,7 @@ class ReadOnlyAuditorTests(unittest.TestCase):
         from coordination.worker import readonly_auditor
         target = self.root / "valid.py"
         before = target.stat()
-        target.write_text("value = 2\\n", encoding="utf-8")
+        target.write_text("value = 2\n", encoding="utf-8")
         directory_fd = os.open(self.root, os.O_RDONLY | getattr(os, "O_DIRECTORY", 0))
         try:
             with self.assertRaises(AuditError):
