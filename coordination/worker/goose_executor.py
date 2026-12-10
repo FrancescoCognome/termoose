@@ -933,11 +933,11 @@ def execute_goose(
         supervisor_authorized=supervisor_authorized,
         acknowledge_unconfined_risk=acknowledge_unconfined_risk,
     )
-    router_key = validate_router_provider_key(router_provider_key)
-    preflight_kai_router(router_key)
     if (not isinstance(policy, LocalPolicy) or policy.allow_goose_execution is not True
             or policy.expected_android_user_id != 0):
         raise GooseExecutionError("Goose execution is disabled by the independent local policy")
+    router_key = validate_router_provider_key(router_provider_key)
+    preflight_kai_router(router_key)
     home, prefix, binary, version, help_output = preflight_goose(
         goose_bin=goose_bin, expected_android_user_id=expected_android_user_id, uid=uid,
         supervisor_authorized=supervisor_authorized,
