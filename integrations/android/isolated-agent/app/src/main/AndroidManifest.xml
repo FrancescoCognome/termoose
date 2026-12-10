@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="com.termux.permission.RUN_COMMAND" />
+
     <queries>
         <package android:name="com.termux" />
     </queries>
@@ -9,6 +11,16 @@
         android:label="Termoose Isolated Bridge"
         android:supportsRtl="true"
         android:usesCleartextTraffic="false">
+
+        <activity
+            android:name=".TermuxRunCommandActivity"
+            android:exported="true"
+            android:launchMode="singleTop">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
 
         <provider
             android:name=".TermuxBridgeProvider"
@@ -23,6 +35,10 @@
                 <action android:name="io.termoose.isolatedbridge.PING" />
             </intent-filter>
         </receiver>
+
+        <receiver
+            android:name=".TermuxCommandResultReceiver"
+            android:exported="false" />
 
         <service
             android:name=".IsolatedProbeService"
