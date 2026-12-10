@@ -24,6 +24,8 @@ from typing import Any
 
 SCHEMA = "TAB-repository-audit-v1"
 MAX_FILES = 5000
+MAX_DIRECTORIES = 10000
+MAX_DEPTH = 64
 MAX_TOTAL_BYTES = 50 * 1024 * 1024
 MAX_FILE_BYTES = 1024 * 1024
 MAX_GIT_OUTPUT = 1024 * 1024
@@ -43,6 +45,10 @@ PLACEHOLDER = re.compile(rb"(?i)(example|placeholder|changeme|your[_-]|dummy|fak
 
 class AuditError(RuntimeError):
     """Audit stopped because a safety invariant could not be established."""
+
+
+class GitCommandFailed(AuditError):
+    """A fixed Git command returned a non-zero status."""
 
 
 def _git_env(git: str) -> dict[str, str]:
@@ -84,7 +90,7 @@ def _run_git(git: str, root: Path, args: tuple[str, ...], timeout: float = 5.0) 
                     raise AuditError("git output exceeded the hard limit")
         remaining = deadline - time.monotonic()
         if remaining <= 0 or proc.wait(timeout=remaining) != 0:
-            raise AuditError("git command failed")
+            raise GitCommandFailed("git command failed")
         completed = True
     except (OSError, subprocess.TimeoutExpired) as exc:
         raise AuditError("git command failed or timed out") from exc
@@ -130,11 +136,11 @@ def _read_file(path: Path, before: os.stat_result) -> bytes:
 
 def _inventory(root: Path) -> tuple[list[tuple[str, bytes]], dict[str, int], list[dict[str, str]]]:
     files: list[tuple[str, bytes]] = []
-    counts = {"files": 0, "bytes": 0, "skipped": 0}
+    counts = {"files": 0, "bytes": 0, "skipped": 0, "directories": 0}
     findings: list[dict[str, str]] = []
-    stack = [(root, "")]
+    stack = [(root, "", 0)]
     while stack:
-        directory, prefix = stack.pop()
+        directory, prefix, depth = stack.pop()
         try:
             entries = sorted(os.scandir(directory), key=lambda entry: entry.name)
         except OSError as exc:
@@ -151,11 +157,13 @@ def _inventory(root: Path) -> tuple[list[tuple[str, bytes]], dict[str, int], lis
                 continue
             if stat.S_ISDIR(info.st_mode):
                 if entry.name in EXCLUDED_DIRS:
-                    counts["skipped"] += 1
                     continue
-                if len(stack) + counts["files"] > MAX_FILES:
-                    raise AuditError("directory traversal exceeded its bound")
-                stack.append((Path(entry.path), relative))
+                if depth >= MAX_DEPTH or counts["directories"] >= MAX_DIRECTORIES:
+                    raise AuditError("directory traversal exceeded its depth/count bound")
+                if info.st_uid != os.getuid():
+                    raise AuditError("directory ownership is not the current user")
+                counts["directories"] += 1
+                stack.append((Path(entry.path), relative, depth + 1))
                 continue
             if not stat.S_ISREG(info.st_mode):
                 findings.append({"check_id": "filesystem", "status": "failed",
@@ -245,9 +253,9 @@ def audit_repository(repository: str | os.PathLike[str]) -> dict[str, Any]:
     if not re.fullmatch(r"[0-9a-f]{40,64}", head):
         raise AuditError("Git HEAD identifier is malformed")
     status = _run_git(git, root, ("status", "--porcelain=v1", "-z", "--untracked-files=all"))
-    diff_check = _run_git(git, root, ("diff", "--no-ext-diff", "--no-textconv", "--check"))
+    try:\n        _run_git(git, root, ("diff", "--no-ext-diff", "--no-textconv", "--check"))\n        diff_check_failed = False\n    except GitCommandFailed:\n        diff_check_failed = True
     diff_stat = _run_git(git, root, ("diff", "--no-ext-diff", "--no-textconv", "--stat"))
-    log = _run_git(git, root, ("log", "-5", "--format=%h%x09%s"))
+    log = _run_git(git, root, ("log", "--no-notes", "--no-decorate", "-5", "--format=%h%x09%s"))
     files, inventory, findings = _inventory(root)
     source_results, source_findings = _check_sources(files)
     findings.extend(source_findings)
@@ -256,7 +264,7 @@ def audit_repository(repository: str | os.PathLike[str]) -> dict[str, Any]:
          "detail": "fixed read-only Git queries completed; working tree status captured"},
         {"check_id": "filesystem", "status": "failed" if any(x["check_id"] == "filesystem" for x in findings) else "passed",
          "detail": "bounded no-follow inventory; .git and known generated/cache directories excluded"},
-        {"check_id": "git-diff-check", "status": "failed" if diff_check else "passed",
+        {"check_id": "inventory", "status": "blocked" if inventory["skipped"] else "passed",\n         "detail": "all non-excluded regular files inspected within configured bounds" if not inventory["skipped"] else "one or more oversized files were skipped"},\n        {"check_id": "git-diff-check", "status": "failed" if diff_check_failed else "passed",
          "detail": "git diff --check"},
         *source_results,
         {"check_id": "secret-scan", "status": "passed",
@@ -274,7 +282,7 @@ def audit_repository(repository: str | os.PathLike[str]) -> dict[str, Any]:
                                  "line": data.count(b"\n", 0, match.start()) + 1})
     if any(item["check_id"] == "secret-scan" for item in findings):
         next(item for item in checks if item["check_id"] == "secret-scan")["status"] = "failed"
-    if any(item["status"] == "blocked" for item in checks):
+    if any(item["status"] in {"blocked", "skipped"} for item in checks) or any(item.get("status") == "skipped" for item in findings):
         overall = "blocked"
     elif findings or any(item["status"] == "failed" for item in checks):
         overall = "findings"
@@ -287,7 +295,7 @@ def audit_repository(repository: str | os.PathLike[str]) -> dict[str, Any]:
         "git": {"status_porcelain_v1_z": status.decode("utf-8", "replace"),
                 "diff_stat": diff_stat.decode("utf-8", "replace"),
                 "recent_commits": log.decode("utf-8", "replace")},
-        "inventory": inventory, "limits": {"max_files": MAX_FILES,
+        "inventory": inventory, "limits": {"max_files": MAX_FILES, "max_directories": MAX_DIRECTORIES, "max_depth": MAX_DEPTH,
         "max_total_bytes": MAX_TOTAL_BYTES, "max_file_bytes": MAX_FILE_BYTES,
         "max_git_output_bytes": MAX_GIT_OUTPUT, "max_parser_bytes": MAX_SOURCE_BYTES},
         "checks": checks, "findings": findings, "status": overall,
