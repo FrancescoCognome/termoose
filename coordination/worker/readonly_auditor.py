@@ -114,10 +114,11 @@ def _run_git(git: str, root: Path, args: tuple[str, ...], timeout: float = 5.0) 
     return bytes(output)
 
 
-def _read_file(path: Path, before: os.stat_result) -> bytes:
+def _read_file_at(directory_fd: int, name: str, before: os.stat_result) -> bytes:
+    """Open a leaf relative to an already-open directory; never follow the leaf symlink."""
     flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_CLOEXEC", 0)
     try:
-        fd = os.open(path, flags)
+        fd = os.open(name, flags, dir_fd=directory_fd)
         with os.fdopen(fd, "rb") as stream:
             opened = os.fstat(stream.fileno())
             if (not stat.S_ISREG(opened.st_mode) or opened.st_ino != before.st_ino
@@ -136,55 +137,79 @@ def _read_file(path: Path, before: os.stat_result) -> bytes:
 
 
 def _inventory(root: Path) -> tuple[list[tuple[str, bytes]], dict[str, int], list[dict[str, str]]]:
+    """Walk with directory descriptors so a replaced parent symlink cannot escape root."""
     files: list[tuple[str, bytes]] = []
     counts = {"files": 0, "bytes": 0, "skipped": 0, "directories": 0}
     findings: list[dict[str, str]] = []
-    stack = [(root, "", 0)]
-    while stack:
-        directory, prefix, depth = stack.pop()
-        try:
-            entries = sorted(os.scandir(directory), key=lambda entry: entry.name)
-        except OSError as exc:
-            raise AuditError("directory could not be inspected") from exc
-        for entry in entries:
-            relative = f"{prefix}/{entry.name}" if prefix else entry.name
+    root_flags = os.O_RDONLY | getattr(os, "O_DIRECTORY", 0) | getattr(os, "O_NOFOLLOW", 0)
+    try:
+        root_fd = os.open(root, root_flags)
+        root_info = os.fstat(root_fd)
+        if not stat.S_ISDIR(root_info.st_mode) or root_info.st_uid != os.getuid():
+            os.close(root_fd)
+            raise AuditError("repository root changed or has unsafe ownership")
+    except OSError as exc:
+        raise AuditError("repository root could not be opened safely") from exc
+    stack: list[tuple[int, str, int]] = [(root_fd, "", 0)]
+    try:
+        while stack:
+            directory_fd, prefix, depth = stack.pop()
             try:
-                info = entry.stat(follow_symlinks=False)
-            except OSError as exc:
-                raise AuditError("filesystem entry changed during inventory") from exc
-            if stat.S_ISLNK(info.st_mode):
-                findings.append({"check_id": "filesystem", "status": "failed",
-                                 "rule_id": "symlink", "path": relative})
-                continue
-            if stat.S_ISDIR(info.st_mode):
-                if entry.name in EXCLUDED_DIRS:
-                    continue
-                if depth >= MAX_DEPTH or counts["directories"] >= MAX_DIRECTORIES:
-                    raise AuditError("directory traversal exceeded its depth/count bound")
-                if info.st_uid != os.getuid():
-                    raise AuditError("directory ownership is not the current user")
-                counts["directories"] += 1
-                stack.append((Path(entry.path), relative, depth + 1))
-                continue
-            if not stat.S_ISREG(info.st_mode):
-                findings.append({"check_id": "filesystem", "status": "failed",
-                                 "rule_id": "special-file", "path": relative})
-                continue
-            if info.st_uid != os.getuid() or info.st_nlink != 1:
-                findings.append({"check_id": "filesystem", "status": "failed",
-                                 "rule_id": "ownership-or-hardlink", "path": relative})
-                continue
-            if info.st_size > MAX_FILE_BYTES:
-                counts["skipped"] += 1
-                findings.append({"check_id": "inventory", "status": "skipped",
-                                 "rule_id": "file-over-1MiB", "path": relative})
-                continue
-            if counts["files"] >= MAX_FILES or counts["bytes"] + info.st_size > MAX_TOTAL_BYTES:
-                raise AuditError("repository inventory exceeded hard file/byte limits")
-            data = _read_file(Path(entry.path), info)
-            files.append((relative, data))
-            counts["files"] += 1
-            counts["bytes"] += len(data)
+                with os.scandir(directory_fd) as scan:
+                    entries = sorted(scan, key=lambda entry: entry.name)
+                for entry in entries:
+                    relative = f"{prefix}/{entry.name}" if prefix else entry.name
+                    try:
+                        info = entry.stat(follow_symlinks=False)
+                    except OSError as exc:
+                        raise AuditError("filesystem entry changed during inventory") from exc
+                    if stat.S_ISLNK(info.st_mode):
+                        findings.append({"check_id": "filesystem", "status": "failed",
+                                         "rule_id": "symlink", "path": relative})
+                        continue
+                    if stat.S_ISDIR(info.st_mode):
+                        if entry.name in EXCLUDED_DIRS:
+                            continue
+                        if depth >= MAX_DEPTH or counts["directories"] >= MAX_DIRECTORIES:
+                            raise AuditError("directory traversal exceeded its depth/count bound")
+                        if info.st_uid != os.getuid():
+                            raise AuditError("directory ownership is not the current user")
+                        child_fd = os.open(entry.name, root_flags, dir_fd=directory_fd)
+                        child_info = os.fstat(child_fd)
+                        if (not stat.S_ISDIR(child_info.st_mode) or child_info.st_ino != info.st_ino
+                                or child_info.st_dev != info.st_dev or child_info.st_uid != os.getuid()):
+                            os.close(child_fd)
+                            raise AuditError("directory changed during no-follow traversal")
+                        counts["directories"] += 1
+                        stack.append((child_fd, relative, depth + 1))
+                        continue
+                    if not stat.S_ISREG(info.st_mode):
+                        findings.append({"check_id": "filesystem", "status": "failed",
+                                         "rule_id": "special-file", "path": relative})
+                        continue
+                    if info.st_uid != os.getuid() or info.st_nlink != 1:
+                        findings.append({"check_id": "filesystem", "status": "failed",
+                                         "rule_id": "ownership-or-hardlink", "path": relative})
+                        continue
+                    if info.st_size > MAX_FILE_BYTES:
+                        counts["skipped"] += 1
+                        findings.append({"check_id": "inventory", "status": "skipped",
+                                         "rule_id": "file-over-1MiB", "path": relative})
+                        continue
+                    if counts["files"] >= MAX_FILES or counts["bytes"] + info.st_size > MAX_TOTAL_BYTES:
+                        raise AuditError("repository inventory exceeded hard file/byte limits")
+                    data = _read_file_at(directory_fd, entry.name, info)
+                    files.append((relative, data))
+                    counts["files"] += 1
+                    counts["bytes"] += len(data)
+            finally:
+                os.close(directory_fd)
+    finally:
+        for directory_fd, _, _ in stack:
+            try:
+                os.close(directory_fd)
+            except OSError:
+                pass
     files.sort(key=lambda item: item[0])
     return files, counts, findings
 
@@ -260,7 +285,7 @@ def audit_repository(repository: str | os.PathLike[str]) -> dict[str, Any]:
     except GitCommandFailed:
         diff_check_failed = True
     diff_stat = _run_git(git, root, ("diff", "--no-ext-diff", "--no-textconv", "--stat"))
-    log = _run_git(git, root, ("log", "--no-notes", "--no-decorate", "-5", "--format=%h%x09%s"))
+    log = _run_git(git, root, ("log", "--no-notes", "--no-decorate", "-5", "--format=%H"))
     files, inventory, findings = _inventory(root)
     source_results, source_findings = _check_sources(files)
     findings.extend(source_findings)
