@@ -279,9 +279,10 @@ class LifecycleTests(unittest.TestCase):
             transport, policy=static_policy(), task_id="TAB-20261129-001"
         )
         token = "ghp_" + "A" * 36
+        pem_header = "-" * 5 + "BEGIN PRIVATE KEY" + "-" * 5
         changed = Path(prepared.workspace.path) / "docs" / "base.md"
         changed.write_text(
-            f'TOKEN = "{token}"\nPRIVATE = "-----BEGIN PRIVATE KEY-----"\n',
+            f'TOKEN = "{token}"\nPRIVATE = "{pem_header}"\n',
             encoding="utf-8",
         )
         os.chmod(changed, 0o600)
