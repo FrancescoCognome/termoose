@@ -2063,3 +2063,20 @@ Validation evidence:
 - Extracted APK SHA-256 `3db022c13ef9761537a3be4fcb4b5da5287c22ae9e86343ebfa483b3e2edea63` (2,569,686 bytes).
 
 The APK is built and its archive/binary hashes are verified, but it has not been installed or tested on-device. A new explicit one-shot authorization is required for a further device probe. No task payload or dispatch occurred, Goose was not invoked, and no deployment/runtime mutation occurred. `GOOSE_INVOCATION_GATE_PASSED = False` and `GOOSE_EXECUTION_GATE_PASSED = False` remain unchanged.
+
+
+## Response-writer publication compatibility fix — 10 December 2026
+
+The latest one-shot read-only device probe returned:
+
+```text
+TAB BRIDGE ERROR: Android bridge response timed out: response writer failed at publish_link (AttributeError, errno 0)
+```
+
+The staged writer marker establishes that the temporary response payload had already been written and fsynced, and that failure occurred at the publication operation. The observed `AttributeError` is consistent with the Termux Python runtime not exposing `os.link`; no traceback was returned, so this is a code-level diagnosis rather than a traceback-confirmed finding.
+
+PR #142 replaces the hard-link publication call with an existence check in the private response directory followed by same-filesystem `os.rename`. This avoids the unavailable `os.link` attribute and retains atomic visibility of the completed response. The check and rename are separate operations; the no-preexisting-target assumption relies on the private directory, random one-shot request IDs, and serialized TAB transport, and does not claim protection against a concurrent process under the same Android UID.
+
+Android contract tests now require the rename path and reject reintroduction of the old hard-link call. PR #142 Android build run #163 (ID `48437044038`) and repository validation runs #1760 (push, ID `48437033726`) / #1761 (pull_request, ID `48437044049`) were in progress when this note was written. Build success and device behavior are not yet confirmed.
+
+The just-completed device probe authorization is consumed. A new APK installation and read-only device probe require a fresh explicit authorization. No task payload, Goose invocation, or task execution occurred; both Goose gates remain false.
