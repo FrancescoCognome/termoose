@@ -9,7 +9,9 @@ import unittest
 
 from coordination.worker.orchestrator import plan_task
 from coordination.worker.policy import LocalPolicy
-from coordination.worker.static_checks import StaticCheckError, run_static_checks
+from coordination.worker.static_checks import (
+    StaticCheckError, run_static_checks, triage_high_entropy_payloads,
+)
 from coordination.worker.workspace import create_workspace
 
 
@@ -195,6 +197,25 @@ class StaticCheckTests(unittest.TestCase):
         )
         self.assertEqual(result.report.status, "passed")
         self.assertEqual(result.secret_findings, ())
+
+    def test_secret_triage_reports_only_redacted_context_metadata(self):
+        credential = "aB3dE5fG7hJ9kL2mN4pQ6rS8tU0vW1xY3zA5bC7dE9fG"
+        documentation = "Z8yX6wV4uT2sR0qP9nM7kJ5hG3fD1cB8aE6iL4oQ2pW"
+        payload = (
+            f'API_TOKEN = "{credential}"\\n'
+            f'sample_digest = "{documentation}"\\n'
+        ).encode("ascii")
+        candidates = triage_high_entropy_payloads([("config.py", payload)])
+        self.assertEqual(len(candidates), 2)
+        self.assertEqual(candidates[0].classification, "credential-context")
+        self.assertTrue(candidates[0].credential_context)
+        self.assertEqual(candidates[1].classification, "documentation-or-fixture-context")
+        self.assertTrue(candidates[1].documentation_context)
+        serialized = repr(candidates)
+        self.assertNotIn(credential, serialized)
+        self.assertNotIn(documentation, serialized)
+        self.assertEqual(candidates[0].length, len(credential))
+        self.assertGreaterEqual(candidates[0].entropy_bits, 4.3)
 
     def test_policy_must_require_mandatory_workspace_checks(self):
         policy = LocalPolicy(
