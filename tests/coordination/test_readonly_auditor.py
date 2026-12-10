@@ -75,6 +75,17 @@ class ReadOnlyAuditorTests(unittest.TestCase):
         self.assertFalse(any(item.get("rule_id") == "credential-shaped-path"
                              and item.get("path") == ".env.example" for item in report["findings"]))
 
+
+    def test_credential_directories_are_reported_without_traversal(self):
+        credential_dir = self.root / ".ssh"
+        credential_dir.mkdir()
+        (credential_dir / "id_ed25519").write_text("private material", encoding="utf-8")
+        report = audit_repository(self.root)
+        self.assertEqual(report["status"], "findings")
+        self.assertTrue(any(item.get("rule_id") == "credential-shaped-directory"
+                            and item.get("path") == ".ssh" for item in report["findings"]))
+        self.assertFalse(any(item.get("path") == ".ssh/id_ed25519" for item in report["findings"]))
+
     def test_v1m_entropy_finding_is_redacted(self):
         candidate = "Ab3xQ9mL2pR7vT5nK8cW4yF6hJ1sD0gB"
         (self.root / "opaque-token.txt").write_text(candidate + "\\n", encoding="ascii")
