@@ -147,7 +147,7 @@ Un test CI non prova compatibilità Termux; un self-test non prova il comportame
 
 ## Non-obiettivi
 
-Non è un task executor, coding agent o CI runner. Non invoca Goose o modelli. Non legge credenziali, calendari, Mindwtr, database personali o dati applicativi. Non installa pacchetti, modifica shell profile, processi, porte o configurazioni. Non effettua fetch/push, commit, PR, merge o deploy. Non sostituisce review umana, SAST/DAST completi o secret scanning professionale.
+Non è un task executor, coding agent o CI runner. Non invoca Goose o modelli. Non acquisisce né usa credenziali, calendari, Mindwtr, database personali o dati applicativi; i file con nomi credential-shaped sono segnalati e non aperti. Gli altri file regolari vengono letti solo in memoria per i controlli statici e non sono copiati nel report. Non installa pacchetti, modifica shell profile, processi, porte o configurazioni. Non effettua fetch/push, commit, PR, merge o deploy. Non sostituisce review umana, SAST/DAST completi o secret scanning professionale.
 
 ## Criterio di completamento del workstream
 
