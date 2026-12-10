@@ -1,7 +1,7 @@
 # TAB Read-Only Auditor — roadmap e criteri di rilascio
 
 **Data:** 10 dicembre 2026  
-**Stato:** R0–R3 implementate e prevalidate in CI; installazione R4 completata su Termux. L'audit del checkout resta bloccato dai candidati euristici high-entropy non ancora triagiati.  
+**Stato:** R0–R3 implementate e prevalidate in CI; installazione R4 completata su Termux. Il triage read-only ha identificato alcuni probabili falsi positivi, ma l'audit del checkout resta `blocked` per candidati high-entropy non tutti risolti e un file binario non sottoposto alla scansione testuale.  
 **Dipendenza:** PR #146, feat/tab-android-readonly-protocol-20261209.  
 **Ambito:** repository. Questo documento non autorizza deployment, invocazione Goose, task remoti o modifiche al telefono.
 
@@ -192,9 +192,9 @@ Il manifest e gli strumenti `scripts/tab_auditor_deploy.py` / `scripts/tab_audit
 - [x] Installazione nella directory versionata.
 - [x] Doctor/self-test e audit dalla directory installata.
 - [x] Verifica hash, modalità e registrazione dell'esito.
-- [ ] Triage dei candidati high-entropy e nuovo audit clean/findings.
+- [x] Triage redatto dei candidati high-entropy eseguito; alcuni casi sono probabili falsi positivi ma non sono stati allowlistati.\n- [ ] Risoluzione dei candidati ambigui/credential-context e nuovo audit; il risultato attuale resta `blocked`.
 
-Nessuna installazione o attivazione è stata eseguita finora. Nessuna modifica al checkout originale, alle configurazioni o ai dati utente. I gate Goose invocation/execution restano chiusi.
+L'installazione della versione `2026.12.10-r3.2` è stata completata nella directory privata versionata; la versione non è stata attivata come comando predefinito e non sono state modificate configurazioni. Nessuna modifica al checkout originale o ai dati utente. I gate Goose invocation/execution restano chiusi.
 
 
 ### Triage redatto dei candidati high-entropy
@@ -215,3 +215,15 @@ python -m coordination.worker.readonly_auditor --triage-secrets "$HOME/termoose"
 ```
 
 Nessuna allowlist automatica viene generata. I casi documentali/test possono essere proposti per un'eventuale allowlist puntuale solo dopo revisione; i casi con contesto credenziale richiedono verifica e rotazione se si accerta che il valore sia reale. La nuova modalità ha superato la CI sulla head `d8e8b1b0e77e737c43a0151ac52c460065f2e523`: run #1945 SUCCESS, repository validation passed, router regression 110 test e TAB worker suite 314 test. L'uso sul dispositivo resta subordinato al refresh controllato del clone installato e alla verifica del report redatto.
+
+
+### Esito successivo del triage strutturale
+
+Dopo il report iniziale (134 candidati, nessun valore incluso), sono state effettuate verifiche read-only aggiuntive:
+
+- I candidati nelle righe 5 e 7 di `.github/workflows/validate.yml` corrispondono ai valori degli elenchi YAML `branches` per `push` e `pull_request`; la verifica del contesto non ha trovato riferimenti espliciti a `secrets.*`, `vars.*`, `github.*` o `env.*` nelle righe esaminate. Sono falsi positivi probabili.
+- Il candidato `credential-context` in `docs/manifest.json` ricade strutturalmente nell'array top-level `documentation`, composto da stringhe descrittive. Non sono state rilevate chiavi JSON con nomi indicativi di credenziali. È un falso positivo probabile dovuto al contesto testuale, non un caso certificato.
+- Non è stata creata alcuna allowlist e nessuna regola high-entropy è stata soppressa.
+- Il report del triage resta quello redatto `546b7225f2e74dfb88341cdac070ea75`; i 134 candidati non sono tutti chiusi dal solo controllo strutturale.
+
+**Esito:** audit ancora `blocked`; restano candidati ambigui da risolvere e il file binario non sottoposto alla scansione testuale. Nessun valore è stato stampato o persistito. Checkout, index, configurazioni e dati utente sono rimasti invariati; Goose e task non sono stati invocati. Dettagli in [TAB_SECRET_TRIAGE_2026-12-10.md](TAB_SECRET_TRIAGE_2026-12-10.md).
