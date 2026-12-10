@@ -89,13 +89,16 @@ R2 è implementata nella tranche repository/CI: `static_checks.py` espone ora fu
 Gate R2 repository/CI superato sulla head `f6d24c67b325ec50e61646259c358e45b59bc8a1`: run #1881 SUCCESS, 297 test TAB worker, più validator e router regression. Sono presenti fixture positive/negative, redazione, binary/sensitive skip, policy path e limiti. I controlli restano euristici e non equivalgono a SAST/secret scanning completo.
 
 ### R3 — Pre-validazione deployment
-- [ ] --doctor read-only per Python, Git, versione protocollo e capacità filesystem.
-- [ ] --self-test su fixture sintetiche incluse nel package, senza accedere a task o credenziali.
-- [ ] Bundle/version pin, hash dei file, manifest deployment e istruzioni di rollback.
-- [ ] Dry-run che mostra esattamente i file/percorsi che sarebbero installati, senza scriverli.
-- [ ] Matrice Termux: versioni Python/Git, path, permessi, symlink, filesystem, timeout e output.
+- [x] `--doctor` read-only per Python, Git e primitive filesystem richieste.
+- [x] `--self-test` su repository sintetico temporaneo; nessun task, credenziale o checkout utente coinvolto.
+- [x] Bundle/version pin con source commit, package tree SHA-1 Git e blob SHA-1 per ogni modulo Python runtime.
+- [x] Manifest deployment e piano di rollback conservativo (mai sovrascrivere una versione esistente; preservare config e dati utente).
+- [x] Dry-run che verifica commit/tree/blob e mostra i 27 file/percorsi esatti, senza scrivere o installare.
+- [ ] Matrice Termux: versioni Python/Git, path, permessi, symlink, filesystem, timeout e output; richiede una prova autorizzata sul dispositivo.
 
-Gate R3: CI verde; package riproducibile; hash verificati; doctor/self-test su ambiente simulato; review statica indipendente; runbook install/rollback approvato. Nessuna prova su telefono implicita.
+Runbook rollback previsto per R4: installazione in directory versionata nuova; attivazione separata e solo dopo self-test; rollback ripristinando il puntatore alla versione precedente. Se la nuova versione non è stata attivata, si rimuove esclusivamente la nuova directory versionata verificata. Non si eliminano configurazioni, report, workspace, cache o dati utente.
+
+Gate R3 codice/documentazione implementato; CI e test dry-run sulla head finale ancora da verificare. La matrice Termux e la review finale restano aperte. Nessuna prova su telefono implicita.
 
 ### R4 — Prova controllata su Termux
 
