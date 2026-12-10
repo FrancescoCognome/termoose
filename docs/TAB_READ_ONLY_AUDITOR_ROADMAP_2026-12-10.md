@@ -1,7 +1,7 @@
 # TAB Read-Only Auditor — roadmap e criteri di rilascio
 
 **Data:** 10 dicembre 2026  
-**Stato:** decisione di priorità; implementazione non ancora iniziata.  
+**Stato:** R0 documentale completata; core R1 implementato in branch e in attesa di validazione CI/review. Non installato su Termux.  
 **Dipendenza:** PR #146, feat/tab-android-readonly-protocol-20261209.  
 **Ambito:** repository. Questo documento non autorizza deployment, invocazione Goose, task remoti o modifiche al telefono.
 
@@ -63,7 +63,7 @@ V1 stampa il report su stdout e non crea file nel checkout. La persistenza in un
 ### R0 — Contratto e baseline documentale
 - [x] Definire obiettivo, confini, dipendenze, limiti e sequenza.
 - [ ] Approvare il contratto CLI/report e la registry iniziale tramite review del codice.
-- [ ] Collegare la roadmap all'indice e al manifest.
+- [x] Collegare la roadmap all'indice e al manifest.
 
 Gate R0: documenti indicizzati e CI repository verde sulla head esatta.
 
@@ -74,7 +74,7 @@ Gate R0: documenti indicizzati e CI repository verde sulla head esatta.
 - [ ] Implementare JSON report stabile e exit code.
 - [ ] Nessuna scrittura nel checkout; nessuna persistenza report.
 
-Gate R1: test unitari su checkout temporanei; test per path traversal, symlink, file mutati, output overflow, timeout, Git config ostile, pager/hook/external diff e assenza Git. Test dimostrano che file sentinella e Git refs/index restano invariati.
+Gate R1 NON ancora superato: i test iniziali sono presenti ma la CI non è stata ancora eseguita sulla head finale. Mancano ancora prove dedicate per output overflow, timeout, Git config ostile, pager/hook/external diff, assenza Git e race concorrenti; il gate resta aperto fino a CI e review del diff. Il parser è bounded per byte ma non dispone ancora di hard CPU timeout o isolamento OS.
 
 ### R2 — Registry di controlli
 - [ ] Integrare controlli V1-J riusabili senza richiedere task/receipt.
@@ -117,7 +117,7 @@ Solo dopo auditor stabile: tool devtools con profili di test/build fissi, cwd fi
 
 Goose resta disabilitato finché i gate di invocazione/esecuzione e il trust model non siano rivalutati con review e autorizzazione separate.
 
-## Strategia di test e pre-validazione
+## Implementazione R1 presente nel branch\n\n`coordination/worker/readonly_auditor.py` espone un audit one-shot e non importa moduli del lifecycle TAB. Usa Git per `rev-parse`, status porcelain NUL-delimited, `diff --check`, `diff --stat` e log breve; non effettua fetch/push o operazioni remote. La scansione filesystem esclude `.git` e directory cache/build note, rifiuta symlink e file speciali, applica limiti di 5.000 file, 10.000 directory, profondità 64, 50 MiB complessivi, 1 MiB/file e 10 MiB aggregati per parser. La scansione segreti è euristica e limitata a 100 findings redatti. Il report include commit, stato Git, inventory, limiti, checks e invarianti di non-esecuzione/non-mutazione.\n\nLimiti ancora aperti: il processo Python/parser non ha hard CPU timeout; la scansione non è un SAST completo; i controlli V1-J non sono ancora riutilizzati direttamente; la directory `.git` e le directory generate esplicitamente escluse non vengono ispezionate; `diff --check` con exit nonzero produce finding senza distinguere tutte le cause. Nessuna prova Termux è stata eseguita.\n\n## Strategia di test e pre-validazione
 
 Ogni tranche richiede unit test isolati e fixture sintetiche, test adversarial sui confini filesystem/processi, test di non-mutazione (hash snapshot, Git status/HEAD e file sentinel prima/dopo), validator repository e suite TAB complete, CI associata alla head esatta, review del diff e dei limiti residui, runbook e rollback aggiornati.
 
