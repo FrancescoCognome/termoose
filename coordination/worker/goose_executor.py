@@ -13,6 +13,7 @@ import signal
 import stat
 import subprocess
 import sys
+import urllib.request
 import tempfile
 from urllib.parse import urlsplit
 import time
@@ -324,6 +325,49 @@ def validate_router_provider_key(value: str | None) -> str:
             "KAI_ROUTER_KEY must be supplied at runtime as at least 32 ASCII characters without whitespace"
         )
     return value
+
+
+
+def preflight_kai_router(
+    value: str | None,
+    *,
+    opener: Any | None = None,
+) -> None:
+    """Authenticate to the fixed loopback router and verify its advertised model."""
+    key = validate_router_provider_key(value)
+    request = urllib.request.Request(
+        "http://127.0.0.1:8080/v1/models",
+        headers={"Authorization": "Bearer " + key, "Accept": "application/json"},
+        method="GET",
+    )
+    response = None
+    try:
+        response = (opener or urllib.request.urlopen)(request, timeout=3)
+        status = response.getcode()
+        body = response.read(64 * 1024 + 1)
+    except Exception as exc:
+        raise GooseExecutionError(
+            "Kai Router loopback authentication preflight failed before Goose invocation"
+        ) from exc
+    finally:
+        if response is not None:
+            close = getattr(response, "close", None)
+            if callable(close):
+                close()
+    if status != 200 or not isinstance(body, bytes) or len(body) > 64 * 1024:
+        raise GooseExecutionError(
+            "Kai Router loopback authentication preflight returned an invalid response"
+        )
+    try:
+        payload = json.loads(body.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise GooseExecutionError("Kai Router model preflight returned invalid JSON") from exc
+    models = payload.get("data") if isinstance(payload, dict) else None
+    if (not isinstance(models, list)
+            or not any(isinstance(item, dict) and item.get("id") == ROUTER_MODEL_ID for item in models)):
+        raise GooseExecutionError(
+            "Kai Router preflight did not advertise the required kai-router model"
+        )
 
 
 def _configure_workspace_execution_profile(
@@ -858,6 +902,8 @@ def execute_goose(
         supervisor_authorized=supervisor_authorized,
         acknowledge_unconfined_risk=acknowledge_unconfined_risk,
     )
+    router_key = validate_router_provider_key(router_provider_key)
+    preflight_kai_router(router_key)
     if (not isinstance(policy, LocalPolicy) or policy.allow_goose_execution is not True
             or policy.expected_android_user_id != 0):
         raise GooseExecutionError("Goose execution is disabled by the independent local policy")
@@ -874,7 +920,6 @@ def execute_goose(
         raise GooseExecutionError("Goose turn limit is invalid")
     if not isinstance(prompt, str) or not prompt or len(prompt.encode("utf-8")) > 20 * 1024:
         raise GooseExecutionError("Goose prompt is empty or exceeds 20 KiB")
-    router_key = validate_router_provider_key(router_provider_key)
     if (not isinstance(task_include, tuple) or not task_include
             or not isinstance(task_exclude, tuple)):
         raise GooseExecutionError("task workspace path scope is unavailable")
