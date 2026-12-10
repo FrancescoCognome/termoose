@@ -433,3 +433,14 @@ The latest read-only `isolated_probe` returned a successful protocol response fr
 The response writer then failed with Termux exit code 1. Its traceback identifies an unconditional `Path.unlink()` on the temporary response path immediately after `os.rename(temporary, target)`. A successful rename moves the file to the target name, so the temporary path no longer exists; the subsequent unlink raises `FileNotFoundError`. This is a confirmed ordering bug in the writer, not a failure of the isolated service or response publication itself.
 
 The writer now stops after the successful same-filesystem `os.rename`; it no longer tries to unlink the old temporary path. The Android contract test explicitly rejects that invalid cleanup. The successful rename remains the atomic publication step. CI and a rebuilt companion APK are required before another device test. The just-completed read-only probe authorization is consumed; a new device probe requires fresh explicit authorization. Both Goose gates remain false.
+
+
+## Android build #167 — response-writer cleanup correction (10 December 2026)
+
+- Android isolated bridge workflow run #167, ID `48439384047`, completed successfully on source commit `927da3b5a4329784398b773500c077ca76e4dda6`.
+- Repository validation runs #1769 (ID `48439376914`) and #1770 (ID `48439384064`) / #1771 (ID `48439440816`) completed successfully on the related PR heads.
+- Artifact ID `16351960423`; ZIP size 824,111 bytes; ZIP SHA-256 `580a3ade6d006bc512d5179889d172b728704ca239c3564fe31547fac2e2c813`.
+- Extracted APK size 2,569,706 bytes; APK SHA-256 `0e85b85b7338a9c52a7d1856578d122a3a3674939f9dd1ec9992ead0757d549b`.
+- The build includes the fix that stops response-writer cleanup after successful `os.rename`, avoiding the prior `FileNotFoundError` on the moved temporary path.
+
+The user pre-authorized one read-only `isolated_probe` after installing this APK. That single authorization is reserved for the next post-install probe and does not authorize Goose invocation, task execution, deployment, or runtime mutation. The preceding device result proved the isolated service response (`status: ok`) but the writer callback failed during redundant cleanup; end-to-end response delivery is not yet verified. Both Goose gates remain false.
