@@ -79,14 +79,14 @@ Gate R1 NON ancora superato: i test iniziali sono presenti ma la CI non è stata
 
 ### R2 — Registry di controlli
 
-Il core R1 contiene già controlli minimi per sintassi Python/JSON e secret pattern scan redatto, per rendere verificabile il report end-to-end. Questo non completa R2: resta da riusare/disaccoppiare la registry V1-J, aggiungere policy/inventory checks completi e ampliare le fixture adversarial.
-- [ ] Integrare controlli V1-J riusabili senza richiedere task/receipt.
-- [ ] Sintassi Python/JSON strict e bounded.
-- [ ] Secret scan redatto, con fixture positive/negative e limiti documentati.
-- [ ] Inventory e policy checks non eseguibili.
-- [ ] Distinguere findings, skipped e blocked; nessun esito passed se una parte richiesta non è stata ispezionata.
+R2 è parzialmente implementata: `static_checks.py` espone ora funzioni pure sui payload già letti in sicurezza (`check_python_syntax_payloads`, `check_json_syntax_payloads`, `scan_secret_payloads`). Il percorso task V1-J/V1-M e il nuovo auditor usano gli stessi parser e lo stesso secret scanner; l'auditor non deve costruire WorkspaceReceipt, ExecutionPlan o LocalPolicy. I controlli path-scope/workspace-integrity restano specifici del lifecycle task. Restano da completare inventory/policy checks repository-level, classificazione più granulare dei file esclusi e fixture adversarial aggiuntive.
+- [x] Riutilizzare i parser V1-J e lo scanner V1-M tramite funzioni pure su payload, senza task/receipt.
+- [x] Sintassi Python/JSON strict e bounded.
+- [x] Secret scan redatto con pattern provider ed euristica entropy, limite 100 findings e valori mai riportati.
+- [ ] Inventory e policy checks repository-level non eseguibili.
+- [x] Distinguere findings, skipped e blocked; file binari/oversized non producono un esito clean.
 
-Gate R2: test di regressione e adversarial fixtures; misurazione dei limiti; nessun segreto di fixture nei log/report; CI verde sulla head esatta.
+Gate R2 NON ancora superato: restano inventory/policy repository-level e ulteriori fixture negative/adversarial. La suite deve verificare i limiti, la redazione e l'assenza di secret fixture nei report; CI verde sulla head esatta.
 
 ### R3 — Pre-validazione deployment
 - [ ] --doctor read-only per Python, Git, versione protocollo e capacità filesystem.
