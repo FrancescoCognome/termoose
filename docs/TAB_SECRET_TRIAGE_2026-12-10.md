@@ -68,7 +68,6 @@ Il checkout aveva HEAD `f037124555822b59598aed84946e3d575c47e35b` e quattro file
 
 Questo documento registra le evidenze del triage; non dichiara il repository privo di segreti e non apre i gate Goose o task.
 
-
 ## Evoluzione dell'auditor sul branch PR
 
 Dopo le verifiche Termux è stato aggiornato il codice repository per riconoscere archivi `.gz` e sottoporre a secret scan il payload decompresso esclusivamente in memoria:
@@ -83,3 +82,30 @@ Test aggiunti: rilevamento di un token sintetico in gzip senza esporne il valore
 Questa modifica è nel branch PR, non nel bundle installato su Termux (`2026.12.10-r3.2`). Non è stata installata né attivata sul dispositivo. Il report Termux storico resta quindi invariato: il file gzip era stato controllato manualmente in memoria senza finding, ma l'auditor installato continua a segnalarlo come binario non scansionato. Per usare il nuovo percorso occorrono un bundle versionato successivo, una nuova autorizzazione R4 e una verifica sul dispositivo.
 
 Il supporto gzip rimuove un limite del controllo, ma **non risolve i candidati high-entropy testuali**. Il candidato path-like nella frase di `notes` resta non confermato; le altre sequenze non sono state tutte riviste individualmente. Nessuna allowlist è stata aggiunta e l'audit non è dichiarato superato.
+
+## Verifica R4 — bundle r3.3 (11 dicembre 2026)
+
+Installazione del bundle `2026.12.10-r3.3` completata nella directory versionata `~/.local/opt/termoose-auditor/2026.12.10-r3.3`:
+- source commit `4dde62861ea56aeed26d73404f9ac6c8bf5c85e7`;
+- package tree Git SHA-1 `2cc61e8dc97e13f1f0be712cdb9b4b4741da7ce5`;
+- 27 moduli, 365.823 byte;
+- directory mode `0700`, file mode `0600`;
+- installer ha ripetuto il dry-run e restituito `status=installed`;
+- activation `not-performed`; nessuna modifica al checkout, configurazione, rete, Goose o task.
+
+Dalla directory installata:
+- `--doctor`: `passed`, inclusi Python 3.14, Git 2.56.1, primitive filesystem no-follow/directory descriptor e process groups;
+- `--self-test`: `passed`, tutti i cinque controlli; fixture Git sintetica temporanea rimossa.
+
+Audit read-only del checkout `~/termoose`:
+- report ID `f0cedc8061d243c9a41d582b1d32af4e`, timestamp `2026-12-10T23:41:32Z`;
+- HEAD `f037124555822b59598aed84946e3d575c47e35b`; working tree dirty esclusivamente per i quattro file untracked già noti, preservati;
+- 237 file, 54 directory, 1.832.660 byte inventariati; nessun file saltato dall'inventario;
+- Git read-only, filesystem, inventory, `git diff --check`, Python syntax (74 file), JSON syntax (17 file) e policy paths: `passed`;
+- secret scan: `failed` per candidati euristici `high-entropy-token`; 237 file scansionati, un gzip analizzato, nessun file binario saltato;
+- nessun valore candidato è stato incluso in questo resoconto.
+
+Il risultato complessivo è `findings`, non `passed`. La scansione gzip r3.3 elimina il precedente skip binario, ma i candidati high-entropy testuali restano da classificare. I finding non dimostrano da soli la presenza di credenziali reali e non possono essere dichiarati falsi positivi senza triage semantico mirato. Non è stata creata alcuna allowlist.
+
+Invarianti R4: `execution=not-performed`, `goose=not-invoked`, `network=not-used`, `repository_mutations=none`. Nessuna attivazione del bundle, nessuna invocazione bridge, nessun claim o task. I gate Goose invocation ed execution restano chiusi.
+
