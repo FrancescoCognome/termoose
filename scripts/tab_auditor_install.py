@@ -115,30 +115,36 @@ def install_bundle(
                 stream.flush()
                 os.fsync(stream.fileno())
 
-        if target.exists() or target.is_symlink():
-            raise DeploymentPlanError("versioned destination appeared before publication; overwrite is forbidden")
-        os.rename(staging, target)
-        staging = None
-
-        # Verify the installed tree again before reporting success.
+        # Verify the staging tree before publishing the versioned directory.
         installed_files = 0
         installed_bytes = 0
         for item in files:
-            path = target.joinpath(*PurePosixPath(item["path"]).parts)
+            path = staging.joinpath(*PurePosixPath(item["path"]).parts)
             info = path.lstat()
             if (not stat.S_ISREG(info.st_mode) or stat.S_ISLNK(info.st_mode)
                     or info.st_uid != os.getuid() or info.st_nlink != 1
                     or info.st_mode & 0o077):
-                raise DeploymentPlanError("installed runtime file has unsafe type, owner or permissions")
-            data = path.read_bytes()
-            digest = hashlib.sha1(b"blob " + str(len(data)).encode("ascii") + b"\0" + data).hexdigest()
-            if len(data) != item["size_bytes"] or digest != item["git_blob_sha1"]:
-                raise DeploymentPlanError("installed runtime file failed post-install verification")
+                raise DeploymentPlanError("staged runtime file has unsafe type, owner or permissions")
+            fd = os.open(path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
+            with os.fdopen(fd, "rb") as stream:
+                before = os.fstat(stream.fileno())
+                data = stream.read(item["size_bytes"] + 1)
+                after = os.fstat(stream.fileno())
+            digest = hashlib.sha1(b"blob " + str(len(data)).encode("ascii") + b"\\0" + data).hexdigest()
+            if (before.st_ino != info.st_ino or before.st_dev != info.st_dev
+                    or after.st_ino != before.st_ino or after.st_dev != before.st_dev
+                    or after.st_size != before.st_size or after.st_mtime_ns != before.st_mtime_ns
+                    or len(data) != item["size_bytes"] or digest != item["git_blob_sha1"]):
+                raise DeploymentPlanError("staged runtime file failed post-write verification")
             installed_files += 1
             installed_bytes += len(data)
 
         if installed_files != len(files) or installed_bytes != total:
-            raise DeploymentPlanError("installed runtime file inventory does not match the manifest")
+            raise DeploymentPlanError("staged runtime file inventory does not match the manifest")
+        if target.exists() or target.is_symlink():
+            raise DeploymentPlanError("versioned destination appeared before publication; overwrite is forbidden")
+        os.rename(staging, target)
+        staging = None
         return {
             "schema": INSTALL_SCHEMA,
             "status": "installed",
