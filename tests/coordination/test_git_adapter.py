@@ -101,7 +101,7 @@ class GitAdapterTests(unittest.TestCase):
         target.parent.mkdir(parents=True, exist_ok=True)
         pem_header = "-" * 5 + "BEGIN PRIVATE KEY" + "-" * 5
         pem_footer = "-" * 5 + "END PRIVATE KEY" + "-" * 5
-        target.write_text(pem_header + "\\n" + "A" * 40 + "\\n" + pem_footer + "\\n", encoding="utf-8")
+        target.write_text(pem_header + "\n" + "A" * 40 + "\n" + pem_footer + "\n", encoding="utf-8")
         run("git", "add", "docs/example.md", cwd=self.worker)
         run("git", "commit", "-m", "temporary secret", cwd=self.worker)
         target.write_text("safe final content\n", encoding="utf-8")
@@ -131,9 +131,9 @@ class GitAdapterTests(unittest.TestCase):
     def test_publish_rejects_secret_patterns(self):
         base, branch = self._make_task_branch(
             content=(
-                "-" * 5 + "BEGIN PRIVATE KEY" + "-" * 5 + "\\n"
-                + "A" * 40 + "\\n"
-                + "-" * 5 + "END PRIVATE KEY" + "-" * 5 + "\\n"
+                "-" * 5 + "BEGIN PRIVATE KEY" + "-" * 5 + "\n"
+                + "A" * 40 + "\n"
+                + "-" * 5 + "END PRIVATE KEY" + "-" * 5 + "\n"
             )
         )
         with self.assertRaises(GitAdapterError):
