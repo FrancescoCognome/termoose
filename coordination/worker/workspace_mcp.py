@@ -81,7 +81,8 @@ def _matches(path: str, patterns: tuple[str, ...]) -> bool:
 
 class Workspace:
     def __init__(self, root: str, policy_include: tuple[str, ...],
-                 task_include: tuple[str, ...], denied: tuple[str, ...]):
+                 task_include: tuple[str, ...], denied: tuple[str, ...],
+                 max_changed_files: int = 50, max_created_directories: int = 100):
         candidate = Path(root)
         try:
             info = candidate.lstat()
@@ -96,9 +97,17 @@ class Workspace:
             )
         except OSError as exc:
             raise WorkspaceToolError("workspace root is unavailable") from exc
+        if type(max_changed_files) is not int or not 1 <= max_changed_files <= 500:
+            raise WorkspaceToolError("max_changed_files must be an integer in 1..500")
+        if type(max_created_directories) is not int or not 1 <= max_created_directories <= 500:
+            raise WorkspaceToolError("max_created_directories must be an integer in 1..500")
         self.policy_include = policy_include
         self.task_include = task_include
         self.denied = denied
+        self.max_changed_files = max_changed_files
+        self.max_created_directories = max_created_directories
+        self.changed_paths: set[str] = set()
+        self.created_directories: set[str] = set()
 
     def close(self) -> None:
         try:
@@ -211,6 +220,10 @@ class Workspace:
         parts = _relative_parts(path)
         if not self._file_allowed(parts):
             raise WorkspaceToolError("file is outside the task workspace scope")
+        relative = "/".join(parts)
+        if (relative not in self.changed_paths
+                and len(self.changed_paths) >= self.max_changed_files):
+            raise WorkspaceToolError("maximum changed-file count reached")
         if not isinstance(content, str) or len(content.encode("utf-8")) > MAX_WRITE_BYTES:
             raise WorkspaceToolError("file content exceeds the 256 KiB write limit")
         parent = self._parent_fd(parts[:-1])
@@ -238,6 +251,7 @@ class Workspace:
             finally:
                 os.close(fd)
             os.replace(temporary, parts[-1], src_dir_fd=parent, dst_dir_fd=parent)
+            self.changed_paths.add(relative)
             return "written"
         except OSError as exc:
             raise WorkspaceToolError("file could not be written safely") from exc
@@ -252,9 +266,14 @@ class Workspace:
         parts = _relative_parts(path)
         if not parts or not self._directory_allowed(parts):
             raise WorkspaceToolError("directory is outside the task workspace scope")
+        relative = "/".join(parts)
+        if (relative not in self.created_directories
+                and len(self.created_directories) >= self.max_created_directories):
+            raise WorkspaceToolError("maximum created-directory count reached")
         parent = self._parent_fd(parts[:-1])
         try:
             os.mkdir(parts[-1], 0o700, dir_fd=parent)
+            self.created_directories.add(relative)
             return "created"
         except FileExistsError:
             info = os.stat(parts[-1], dir_fd=parent, follow_symlinks=False)
@@ -270,12 +289,17 @@ class Workspace:
         parts = _relative_parts(path)
         if not self._file_allowed(parts):
             raise WorkspaceToolError("file is outside the task workspace scope")
+        relative = "/".join(parts)
+        if (relative not in self.changed_paths
+                and len(self.changed_paths) >= self.max_changed_files):
+            raise WorkspaceToolError("maximum changed-file count reached")
         parent = self._parent_fd(parts[:-1])
         try:
             info = os.stat(parts[-1], dir_fd=parent, follow_symlinks=False)
             if not stat.S_ISREG(info.st_mode):
                 raise WorkspaceToolError("only regular files can be deleted")
             os.unlink(parts[-1], dir_fd=parent)
+            self.changed_paths.add(relative)
             return "deleted"
         except OSError as exc:
             raise WorkspaceToolError("file could not be deleted safely") from exc
@@ -418,12 +442,18 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--policy-include-json", required=True)
     parser.add_argument("--task-include-json", required=True)
     parser.add_argument("--denied-json", required=True)
+    parser.add_argument("--max-changed-files", type=int, default=50)
+    parser.add_argument("--max-created-directories", type=int, default=100)
     args = parser.parse_args(argv)
     try:
         policy_include = _safe_patterns(json.loads(args.policy_include_json), "policy include")
         task_include = _safe_patterns(json.loads(args.task_include_json), "task include")
         denied = _safe_patterns(json.loads(args.denied_json), "denied paths", allow_empty=True)
-        workspace = Workspace(args.root, policy_include, task_include, denied)
+        workspace = Workspace(
+            args.root, policy_include, task_include, denied,
+            max_changed_files=args.max_changed_files,
+            max_created_directories=args.max_created_directories,
+        )
     except (OSError, ValueError, json.JSONDecodeError) as exc:
         sys.stderr.write(f"TAB workspace MCP refused to start: {type(exc).__name__}\n")
         return 2
