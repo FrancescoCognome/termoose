@@ -166,11 +166,19 @@ class ReadOnlyAuditorTests(unittest.TestCase):
                 audit_repository(self.root)
 
 
-    def test_binary_file_is_not_reported_as_secret_scan_clean(self):
+    def test_binary_file_blocks_secret_scan_without_corrupting_inventory_count(self):
         (self.root / "binary.dat").write_bytes(bytes([0, 255]) + b"binary")
         report = audit_repository(self.root)
         self.assertEqual(report["status"], "blocked")
-        self.assertTrue(any(item.get("rule_id") == "binary-file-not-secret-scanned"
+        inventory_check = next(item for item in report["checks"] if item["check_id"] == "inventory")
+        secret_check = next(item for item in report["checks"] if item["check_id"] == "secret-scan")
+        self.assertEqual(inventory_check["status"], "passed")
+        self.assertEqual(report["inventory"]["skipped"], 0)
+        self.assertEqual(secret_check["status"], "blocked")
+        self.assertEqual(report["secret_scan"]["scanned_files"], 2)
+        self.assertEqual(report["secret_scan"]["skipped_binary_files"], 1)
+        self.assertTrue(any(item.get("check_id") == "secret-scan"
+                            and item.get("rule_id") == "binary-file-not-secret-scanned"
                             for item in report["findings"]))
 
 
