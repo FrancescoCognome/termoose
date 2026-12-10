@@ -342,7 +342,8 @@ def preflight_kai_router(
     )
     response = None
     try:
-        response = (opener or urllib.request.urlopen)(request, timeout=3)
+        direct_opener = opener or urllib.request.build_opener(urllib.request.ProxyHandler({})).open
+        response = direct_opener(request, timeout=3)
         status = response.getcode()
         body = response.read(64 * 1024 + 1)
     except Exception as exc:
