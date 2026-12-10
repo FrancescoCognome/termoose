@@ -251,7 +251,7 @@ def audit_repository(repository: str | os.PathLike[str]) -> dict[str, Any]:
     source_results, source_findings = _check_sources(files)
     findings.extend(source_findings)
     for path, payload in files:
-        if b"\\x00" in payload:
+        if b"\x00" in payload:
             findings.append({"check_id": "inventory", "status": "skipped",
                              "rule_id": "binary-file-not-secret-scanned", "path": path})
     inventory_skipped = inventory["skipped"] or any(
