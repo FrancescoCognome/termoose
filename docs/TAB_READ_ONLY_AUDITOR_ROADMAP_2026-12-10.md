@@ -98,7 +98,7 @@ Gate R2 repository/CI superato sulla head `f6d24c67b325ec50e61646259c358e45b59bc
 
 Runbook rollback previsto per R4: installazione in directory versionata nuova; attivazione separata e solo dopo self-test; rollback ripristinando il puntatore alla versione precedente. Se la nuova versione non è stata attivata, si rimuove esclusivamente la nuova directory versionata verificata. Non si eliminano configurazioni, report, workspace, cache o dati utente.
 
-Gate R3 codice/documentazione implementato; CI e test dry-run sulla head finale ancora da verificare. La matrice Termux e la review finale restano aperte. Nessuna prova su telefono implicita.
+Gate R3 codice/CI superato sulla head `3497c5b9cc54a2e2659989a45da7447f7fd7fbb9`: run #1894 SUCCESS, 304 test TAB worker. Sono validati doctor/self-test, pin Git commit/tree/blob e dry-run sintetico. La matrice Termux e la review finale restano aperte. Nessuna prova su telefono implicita.
 
 ### R4 — Prova controllata su Termux
 
@@ -128,6 +128,10 @@ Goose resta disabilitato finché i gate di invocazione/esecuzione e il trust mod
 `coordination/worker/readonly_auditor.py` espone un audit one-shot e non importa moduli del lifecycle TAB. Usa Git per `rev-parse`, status porcelain NUL-delimited, `diff --check`, `diff --stat` e log breve; non effettua fetch/push o operazioni remote. La scansione filesystem esclude `.git` e directory cache/build note, rifiuta symlink e file speciali, applica limiti di 5.000 file, 10.000 directory, profondità 64, 50 MiB complessivi, 1 MiB/file e 10 MiB aggregati per parser. La scansione segreti è euristica e limitata a 100 findings redatti. Il report include commit, stato Git, inventory, limiti, checks e invarianti di non-esecuzione/non-mutazione.
 
 Limiti ancora aperti: il processo Python/parser non ha hard CPU timeout; la scansione non è un SAST completo; i controlli V1-J non sono ancora riutilizzati direttamente; la directory `.git` e le directory generate esplicitamente escluse non vengono ispezionate; `diff --check` con exit nonzero produce finding senza distinguere tutte le cause. Nessuna prova Termux è stata eseguita.
+
+### Bundle R3 attualmente pin-nato
+
+Il manifest `deployment/TAB_READ_ONLY_AUDITOR_BUNDLE_2026-12-10.json` pinna il source commit `c152929f5b321c6762c8ef242b40011bd216397c`, il tree Git `2b7d2520eb9a06f73e5a49b9877626f170dec97b` e 27 moduli Python runtime con Git blob SHA-1 (357.593 byte complessivi). Il verificatore `scripts/tab_auditor_deploy.py` accetta solo dry-run, controlla il set completo dei file Python, i blob e la destinazione versionata esterna al checkout. Non esiste ancora un comando di copia/installazione/attivazione/rollback: il rollback è soltanto un runbook.
 
 ## Strategia di test e pre-validazione
 
