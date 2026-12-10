@@ -2117,3 +2117,48 @@ After installing companion APK build #167, the user ran the one pre-authorized r
 This confirms the complete metadata-only round trip: Python CLI → explicit Android Activity → Termux RunCommand → isolated service → response writer and private response file → Python CLI. It supersedes the preceding build #167 section's statement that end-to-end delivery remained unverified.
 
 The probe explicitly reported `execution: not-performed`, `goose: not-invoked`, and `network: not-used`. No task was dispatched or executed. The one-shot authorization is consumed. The result does not establish that Goose runs isolated or that task execution is safe/authorized. `GOOSE_INVOCATION_GATE_PASSED = False` and `GOOSE_EXECUTION_GATE_PASSED = False` remain unchanged.
+
+
+## Readiness audit after successful Android bridge round trip — 10 December 2026
+
+This audit separates the verified metadata bridge from Goose invocation and task execution. It is a source review only; it does not open either static gate and does not authorize or perform a device-side command.
+
+### Verified boundary
+
+- The Android bridge CLI exposes only `status` and `isolated_probe`. Its successful device round trip reports `execution: not-performed`, `goose: not-invoked`, and `network: not-used`.
+- The Android isolated service returns metadata (protocol version, isolated UID and PID). It does not host, launch, or sandbox the Termux Goose process.
+- The bridge transport is not wired into `orchestrator_cli execute` or `execute_task_once`; the latter invokes the Goose adapter directly in the Termux process context.
+- Therefore the bridge is operational as a read-only Android companion protocol, not as an execution boundary for TAB.
+
+### Goose gates — source-verified closed
+
+- `coordination/worker/goose_executor.py` defines both `GOOSE_INVOCATION_GATE_PASSED = False` and `GOOSE_EXECUTION_GATE_PASSED = False`.
+- `orchestrator_cli execute` calls `require_goose_execution_gate()` before loading LocalPolicy or constructing GitTransport. The CLI flags `--authorize-goose-execution` and `--acknowledge-unconfined-risk` are necessary acknowledgements but cannot override the static gate.
+- `execute_task_once()` independently checks the execution gate, the separate local-policy grant `allow_goose_execution`, and `expected_android_user_id == 0` before preflight, inbox access or claim.
+- `preflight_goose()` and `execute_goose()` repeat the execution-gate check. Metadata preflight and synthetic smoke are also behind the shared invocation gate; neither can be started by CLI flags while it remains false.
+- The tests include a regression proving that the CLI rejects `execute` with both acknowledgement flags before policy loading or repository access.
+
+### Security properties and remaining limitation
+
+The adapter pins the staged Goose v1.60.2 binary by SHA-256, constrains its executable path, creates a disposable Goose profile, disables the listed platform extensions, rejects a system-wide Goose config that could reintroduce unreviewed extensions, uses a private prepared workspace, and bounds runtime/output while terminating the process group on timeout or overflow.
+
+These are application-level controls, not an OS sandbox. The source explicitly states that Goose retains the Termux Android app UID and that network access is not isolated. The Android isolated service does not change this property. The same-UID risk must not be described as containment or isolation.
+
+### Remaining gates before any Goose invocation
+
+1. Complete a separate security review of the exact staged Goose binary, profile/configuration behavior, workspace boundary, inherited environment, network/tool access, and failure/recovery semantics on the target Termux device.
+2. Decide and document whether same-UID execution is acceptable for the narrowly scoped next test; the existing acknowledgement is not itself an authorization.
+3. Keep the invocation static gate closed until that review is complete and its evidence is recorded in a separately reviewed code change.
+4. Only after a separately authorized invocation-gate transition may a one-shot metadata preflight or fixed loopback synthetic smoke be considered. Those operations start the Goose binary and are therefore invocations, even though they do not fetch or execute a TAB task.
+5. Keep the task-execution gate independently closed. A later synthetic smoke pass must not open it. Any task execution requires its own review, separate static-gate change, local-policy grant, and one-shot supervisor authorization. Publication remains a separate capability.
+
+### Current decision
+
+No gate is opened by this audit. No Goose process, metadata preflight, synthetic smoke, task intake/claim, task execution, publication, deployment, or device runtime mutation was performed. Current constants remain:
+
+```python
+GOOSE_INVOCATION_GATE_PASSED = False
+GOOSE_EXECUTION_GATE_PASSED = False
+```
+
+The next work item is the source/device security review of the dormant Goose adapter and its exact staged runtime assumptions—not a task run and not a retry of the already successful Android bridge probe.
