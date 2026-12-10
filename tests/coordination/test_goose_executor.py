@@ -1228,6 +1228,7 @@ class GooseWorkspaceProfileTests(unittest.TestCase):
                     "policy_include": ("docs/**",),
                     "task_include": ("docs/**",),
                     "denied": (),
+                    "max_changed_files": 50,
                 },
             )
             provider_path = root / "config" / "custom_providers" / "kai_router.json"
