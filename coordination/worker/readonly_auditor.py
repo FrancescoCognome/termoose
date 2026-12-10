@@ -303,6 +303,8 @@ def audit_repository(repository: str | os.PathLike[str]) -> dict[str, Any]:
     findings_truncated = False
     for path, data in files:
         if b"\x00" in data:
+            findings.append({"check_id": "inventory", "status": "skipped",
+                             "rule_id": "binary-file-not-secret-scanned", "path": path})
             continue
         for rule_id, pattern in SECRET_PATTERNS:
             for match in pattern.finditer(data):
@@ -356,7 +358,7 @@ def main(argv: list[str] | None = None) -> int:
                           "goose": "not-invoked", "network": "not-used",
                           "repository_mutations": "none"}, sort_keys=True))
         return 2
-    print(json.dumps(report, ensure_ascii=False, sort_keys=True))
+    print(json.dumps(report, ensure_ascii=True, sort_keys=True))
     return {"passed": 0, "findings": 1, "blocked": 2}[report["status"]]
 
 
