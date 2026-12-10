@@ -183,7 +183,7 @@ def triage_high_entropy_payloads(
     candidates: list[SecretCandidate] = []
     total = 0
     credential_context = re.compile(
-        r"(?i)(?:api[_-]?key|access[_-]?token|client[_-]?secret|password|"
+        r"(?i)(?:api[_-]?(?:key|token)|access[_-]?token|client[_-]?secret|password|"
         r"credential|authorization|bearer|private[_ -]?key|secret)"
     )
     documentation_context = re.compile(
