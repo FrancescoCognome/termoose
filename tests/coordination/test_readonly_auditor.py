@@ -1,12 +1,14 @@
 from __future__ import annotations
 
 import hashlib
+import io
 import json
 import os
 from pathlib import Path
 import subprocess
 import tempfile
 import unittest
+from contextlib import redirect_stdout
 
 from coordination.worker.readonly_auditor import AuditError, audit_repository, main
 
@@ -61,6 +63,26 @@ class ReadOnlyAuditorTests(unittest.TestCase):
         self.assertTrue(any(item.get("rule_id") == "github-token" for item in report["findings"]))
 
 
+
+    def test_cli_secret_triage_emits_only_redacted_metadata(self):
+        candidate = "aB3dE5fG7hJ9kL2mN4pQ6rS8tU0vW1xY3zA5bC7dE9fG"
+        (self.root / "settings.py").write_text(
+            f'API_TOKEN = "{candidate}"\\n', encoding="ascii"
+        )
+        output = io.StringIO()
+        with redirect_stdout(output):
+            exit_code = main(["--triage-secrets", str(self.root)])
+        report = json.loads(output.getvalue())
+        self.assertEqual(exit_code, 1)
+        self.assertEqual(report["secret_triage"]["candidate_count"], 1)
+        self.assertFalse(report["secret_triage"]["values_included"])
+        self.assertEqual(report["secret_triage"]["candidates"][0]["classification"],
+                         "credential-context")
+        self.assertNotIn(candidate, output.getvalue())
+        self.assertEqual(report["execution"], "not-performed")
+        self.assertEqual(report["goose"], "not-invoked")
+        self.assertEqual(report["network"], "not-used")
+        self.assertEqual(report["repository_mutations"], "none")
 
     def test_incomplete_pem_header_is_not_classified_as_a_private_key(self):
         pem_header = "-" * 5 + "BEGIN PRIVATE KEY" + "-" * 5
