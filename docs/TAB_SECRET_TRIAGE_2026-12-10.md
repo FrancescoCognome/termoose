@@ -67,3 +67,19 @@ Il checkout aveva HEAD `f037124555822b59598aed84946e3d575c47e35b` e quattro file
 5. Mantenere separati i finding per file binari non scansionati dai finding testuali.
 
 Questo documento registra le evidenze del triage; non dichiara il repository privo di segreti e non apre i gate Goose o task.
+
+
+## Evoluzione dell'auditor sul branch PR
+
+Dopo le verifiche Termux è stato aggiornato il codice repository per riconoscere archivi `.gz` e sottoporre a secret scan il payload decompresso esclusivamente in memoria:
+- decompressione solo per file con estensione `.gz` e magic header gzip valido;
+- limite massimo di 1 MiB per payload decompresso e 10 MiB aggregati, coerente con il budget dello scanner;
+- rifiuto/skip bloccante di gzip malformati, payload oltre limite, contenuto con NUL o testo non UTF-8;
+- nessuna esecuzione, scrittura o persistenza del payload;
+- il report espone il conteggio `compressed_files_scanned`; i finding mantengono il path dell'archivio e la linea del testo decompresso.
+
+Test aggiunti: rilevamento di un token sintetico in gzip senza esporne il valore, rifiuto di archivi malformati/sovradimensionati e limite aggregato contro decompression-bomb. CI push run #1959 (run ID `48668547223`) SUCCESS: repository validation, router regression e **317 test TAB**.
+
+Questa modifica è nel branch PR, non nel bundle installato su Termux (`2026.12.10-r3.2`). Non è stata installata né attivata sul dispositivo. Il report Termux storico resta quindi invariato: il file gzip era stato controllato manualmente in memoria senza finding, ma l'auditor installato continua a segnalarlo come binario non scansionato. Per usare il nuovo percorso occorrono un bundle versionato successivo, una nuova autorizzazione R4 e una verifica sul dispositivo.
+
+Il supporto gzip rimuove un limite del controllo, ma **non risolve i candidati high-entropy testuali**. Il candidato path-like nella frase di `notes` resta non confermato; le altre sequenze non sono state tutte riviste individualmente. Nessuna allowlist è stata aggiunta e l'audit non è dichiarato superato.
