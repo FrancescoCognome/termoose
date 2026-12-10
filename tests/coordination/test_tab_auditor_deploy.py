@@ -97,6 +97,17 @@ class AuditorDeploymentDryRunTests(unittest.TestCase):
         with self.assertRaises(DeploymentPlanError):
             build_dry_run(self.repo, self.manifest, self.base / "versions" / "test-r3-1")
 
+
+    def test_git_output_limit_is_hard_bounded(self):
+        from unittest.mock import patch
+        from scripts import tab_auditor_deploy
+        fake_git = self.base / "fake-git"
+        fake_git.write_text("#!/bin/sh\nprintf 012345678901234567890123456789\n", encoding="utf-8")
+        fake_git.chmod(0o700)
+        with patch.object(tab_auditor_deploy, "MAX_GIT_OUTPUT", 16):
+            with self.assertRaises(DeploymentPlanError):
+                tab_auditor_deploy._git(str(fake_git), self.repo, ("status",))
+
     def test_path_traversal_in_manifest_is_rejected(self):
         self.value["files"][0]["path"] = "coordination/worker/../../outside.py"
         self.write_manifest()
