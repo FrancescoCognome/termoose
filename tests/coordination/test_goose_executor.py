@@ -29,6 +29,7 @@ from coordination.worker.goose_executor import (
     OFFICIAL_GOOSE_V1602_STAGING_RELATIVE,
     _validate_home_and_binary,
     validate_router_provider_key,
+    preflight_kai_router,
     _configure_workspace_execution_profile,
     _isolated_extensions_config,
 )
@@ -675,6 +676,7 @@ class GooseExecutorTests(unittest.TestCase):
                 patch("coordination.worker.goose_executor.GOOSE_INVOCATION_GATE_PASSED", True),
                 patch("coordination.worker.goose_executor.GOOSE_EXECUTION_GATE_PASSED", True),
                 patch.dict(os.environ, {"HOME": str(home), "KAI_ROUTER_KEY": "k" * 40}),
+                patch("coordination.worker.execution.preflight_kai_router"),
                 patch("coordination.worker.execution.preflight_goose"),
                 patch("coordination.worker.execution.plan_pending_tasks", return_value=intake),
                 patch("coordination.worker.execution.load_prepared_task", return_value=prepared) as load_prepared,
@@ -746,6 +748,7 @@ class GooseExecutorTests(unittest.TestCase):
                 patch("coordination.worker.goose_executor.GOOSE_INVOCATION_GATE_PASSED", True),
                 patch("coordination.worker.goose_executor.GOOSE_EXECUTION_GATE_PASSED", True),
                 patch.dict(os.environ, {"HOME": str(home)}),
+                patch("coordination.worker.goose_executor.preflight_kai_router"),
                 patch("coordination.worker.goose_executor.preflight_goose",
                       return_value=(home, prefix, binary, "goose 1.6.0", "--no-session --max-turns")),
                 patch("coordination.worker.goose_executor.subprocess.Popen") as popen,
@@ -775,6 +778,7 @@ class GooseExecutorTests(unittest.TestCase):
                 patch("coordination.worker.goose_executor.GOOSE_INVOCATION_GATE_PASSED", True),
                 patch("coordination.worker.goose_executor.GOOSE_EXECUTION_GATE_PASSED", True),
                 patch.dict(os.environ, {"HOME": str(home)}),
+                patch("coordination.worker.goose_executor.preflight_kai_router"),
                 patch("coordination.worker.goose_executor.preflight_goose",
                       return_value=(home, prefix, binary, "goose 1.6.0", "--no-session --max-turns")),
                 patch("coordination.worker.goose_executor.subprocess.Popen") as popen,
@@ -825,6 +829,7 @@ class GooseExecutorTests(unittest.TestCase):
                     "TAB_TEST_INJECTED_SECRET": "must-not-be-inherited",
                     "GOOSE_ADDITIONAL_CONFIG_FILES": str(root / "untrusted.yaml"),
                 }),
+                patch("coordination.worker.goose_executor.preflight_kai_router"),
                 patch("coordination.worker.goose_executor.preflight_goose",
                       return_value=(home, prefix, binary, "goose 1.60.2", "--no-session --max-turns")),
                 patch("coordination.worker.goose_executor.subprocess.Popen",
@@ -1024,7 +1029,8 @@ class GooseExecutorTests(unittest.TestCase):
                     patch("coordination.worker.goose_executor.GOOSE_INVOCATION_GATE_PASSED", True),
                     patch("coordination.worker.goose_executor.GOOSE_EXECUTION_GATE_PASSED", True),
                     patch.dict(os.environ, {"HOME": str(home)}),
-                    patch("coordination.worker.goose_executor.preflight_goose",
+                    patch("coordination.worker.goose_executor.preflight_kai_router"),
+                patch("coordination.worker.goose_executor.preflight_goose",
                           return_value=(home, prefix, binary, "goose 1.6.0", "--no-session --max-turns")),
                     patch("coordination.worker.goose_executor.subprocess.Popen",
                           side_effect=spawn_then_inject_read_error),
@@ -1064,6 +1070,7 @@ class GooseExecutorTests(unittest.TestCase):
                 patch("coordination.worker.goose_executor.GOOSE_INVOCATION_GATE_PASSED", True),
                 patch("coordination.worker.goose_executor.GOOSE_EXECUTION_GATE_PASSED", True),
                 patch.dict(os.environ, {"HOME": str(home)}),
+                patch("coordination.worker.goose_executor.preflight_kai_router"),
                 patch("coordination.worker.goose_executor.preflight_goose",
                       return_value=(home, prefix, binary, "goose 1.6.0", "--no-session --max-turns")),
             ):
@@ -1097,6 +1104,7 @@ class GooseExecutorTests(unittest.TestCase):
                 patch("coordination.worker.goose_executor.GOOSE_INVOCATION_GATE_PASSED", True),
                 patch("coordination.worker.goose_executor.GOOSE_EXECUTION_GATE_PASSED", True),
                 patch.dict(os.environ, {"HOME": str(home)}),
+                patch("coordination.worker.goose_executor.preflight_kai_router"),
                 patch("coordination.worker.goose_executor.preflight_goose",
                       return_value=(home, prefix, binary, "goose 1.6.0", "--no-session --max-turns")),
             ):
@@ -1111,6 +1119,63 @@ class GooseExecutorTests(unittest.TestCase):
                     )
 
 
+
+
+
+
+class KaiRouterPreflightTests(unittest.TestCase):
+    class Response:
+        def __init__(self, body, status=200):
+            self.body = body
+            self.status = status
+            self.closed = False
+
+        def getcode(self):
+            return self.status
+
+        def read(self, _limit):
+            return self.body
+
+        def close(self):
+            self.closed = True
+
+    def test_authenticates_fixed_loopback_models_endpoint_and_requires_kai_router(self):
+        response = self.Response(b'{"object":"list","data":[{"id":"kai-router","object":"model"}]}')
+        captured = {}
+
+        def opener(request, *, timeout):
+            captured["request"] = request
+            captured["timeout"] = timeout
+            return response
+
+        preflight_kai_router("s" * 40, opener=opener)
+        request = captured["request"]
+        self.assertEqual(request.full_url, "http://127.0.0.1:8080/v1/models")
+        self.assertEqual(request.get_method(), "GET")
+        self.assertEqual(request.get_header("Authorization"), "Bearer " + "s" * 40)
+        self.assertEqual(captured["timeout"], 3)
+        self.assertTrue(response.closed)
+
+    def test_rejects_wrong_status_invalid_json_and_missing_model(self):
+        failures = (
+            self.Response(b'{"data":[{"id":"kai-router"}]}', status=401),
+            self.Response(b"not-json"),
+            self.Response(b'{"data":[{"id":"other-model"}]}'),
+            self.Response(b"x" * (64 * 1024 + 1)),
+        )
+        for response in failures:
+            with self.subTest(status=response.status, body_size=len(response.body)):
+                with self.assertRaises(GooseExecutionError):
+                    preflight_kai_router("s" * 40, opener=lambda *_args, **_kwargs: response)
+                self.assertTrue(response.closed)
+
+    def test_rejects_unavailable_router_without_disclosing_token(self):
+        secret = "s" * 40
+        with self.assertRaisesRegex(GooseExecutionError, "loopback authentication preflight failed"):
+            preflight_kai_router(
+                secret,
+                opener=lambda *_args, **_kwargs: (_ for _ in ()).throw(OSError("offline")),
+            )
 
 
 class GooseWorkspaceProfileTests(unittest.TestCase):
