@@ -2162,3 +2162,15 @@ GOOSE_EXECUTION_GATE_PASSED = False
 ```
 
 The next work item is the source/device security review of the dormant Goose adapter and its exact staged runtime assumptions—not a task run and not a retry of the already successful Android bridge probe.
+
+
+### Functional blockers found in the dormant execution profile
+
+The source review also found two implementation gaps that must be resolved before treating the dormant executor as ready for even a controlled task:
+
+- **Provider contract is not wired for normal task execution.** The disposable profile starts with a minimal environment and a configuration containing only disabled platform-extension entries. The loopback synthetic smoke explicitly injects its fake OpenAI-compatible endpoint and key, but the normal `execute_goose()` path calls the process runner without that synthetic override and does not define a separate reviewed provider/credential hand-off. Do not copy the user's general Termux environment or Goose credentials wholesale into the child process. A narrowly scoped provider contract must be designed and tested first.
+- **No reviewed workspace-editing tool boundary is present.** The profile disables the Goose `developer` platform extension along with other platform extensions. The reviewed source does not replace it with a dedicated workspace-only tool implementation. Therefore the current executor has no demonstrated mechanism by which Goose can perform the intended repository edits while being restricted to the prepared workspace. Re-enabling the stock Developer extension would not establish a workspace-only boundary and would be unsafe to infer from the prompt.
+
+These are functional/security blockers, not reasons to weaken the profile or turn on the static gates. The next design step is a minimal, explicit provider adapter plus a workspace-scoped tool boundary (or a decision that this execution model cannot safely meet the requirement). Any such adapter must be tested with synthetic fixtures and must not expose arbitrary shell, HOME, Termux app data, secrets, or unrestricted network access. The current same-UID process model cannot enforce those restrictions as an OS boundary.
+
+No implementation of either adapter is claimed by this audit. Both Goose gates remain false; no Goose invocation or task execution was performed.
