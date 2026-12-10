@@ -190,6 +190,24 @@ class ReadOnlyAuditorTests(unittest.TestCase):
         with self.assertRaises(AuditError):
             audit_repository("relative/path")
 
+
+    def test_doctor_reports_required_capabilities(self):
+        from coordination.worker.readonly_auditor import doctor_report
+        report = doctor_report()
+        self.assertEqual(report["schema"], "TAB-auditor-doctor-v1")
+        self.assertEqual(report["status"], "passed")
+        self.assertEqual(report["execution"], "not-performed")
+        self.assertEqual(report["network"], "not-used")
+
+    def test_synthetic_self_test_uses_only_temporary_repository(self):
+        from coordination.worker.readonly_auditor import self_test_report
+        report = self_test_report()
+        self.assertEqual(report["schema"], "TAB-auditor-self-test-v1")
+        self.assertEqual(report["status"], "passed")
+        self.assertIn("head-index-source-unchanged", report["checks"])
+        self.assertEqual(report["goose"], "not-invoked")
+        self.assertEqual(report["network"], "not-used")
+
     def test_cli_returns_stable_blocked_exit_code(self):
         self.assertEqual(main(["--repo", str(self.root / "missing")]), 2)
 
