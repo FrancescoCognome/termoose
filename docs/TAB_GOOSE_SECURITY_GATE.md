@@ -495,3 +495,18 @@ L'integrazione conserva polling bounded foreground read-only (#91), recovery cla
 Il target operativo è il Termux principale, con rischio same-UID accettato consapevolmente ma senza dichiarare sandbox o isolamento OS. Non si perseguono VM, PRoot, Nix-on-Droid, FluxLinux, profili Android alternativi o runner remoti. D-024 resta sospesa per il blocco del bootstrap Termux nel profilo secondario.
 
 Questa decisione non apre `GOOSE_INVOCATION_GATE_PASSED` né `GOOSE_EXECUTION_GATE_PASSED`: entrambi restano False. L'autorizzazione del 3 dicembre era limitata al task sintetico `TAB-20261203-001`; il preflight si fermò prima dell'avvio Goose e il task rimase claimed senza receipt di esecuzione. Prima di ogni nuovo tentativo è necessaria l'ispezione read-only del claim e una nuova autorizzazione one-shot. Nessun task reale, polling esecutivo o pubblicazione è autorizzato da quella prova.
+
+
+## Aggiornamento — provider Kai Router e workspace MCP circoscritta (10 dicembre 2026)
+
+La PR #146 ora contiene un profilo di esecuzione che, quando i gate saranno separatamente approvati, configura il provider custom Goose `kai_router` / modello `kai-router` verso il router mantenuto su loopback e registra una sola estensione stdio MCP `tab_workspace`. La chiave `KAI_ROUTER_KEY` è richiesta solo nell'ambiente runtime, con minimo 32 caratteri ASCII senza spazi; la validazione avviene prima dell'intake e del claim. Il valore non viene scritto nel provider JSON o nei report. Il processo MCP rimuove la variabile all'avvio.
+
+L'estensione Developer standard resta disabilitata. L'MCP espone soltanto listing, lettura, scrittura, creazione directory e cancellazione file entro l'intersezione degli scope locale/task, con limiti di dimensione e protezioni contro traversal e symlink. Non espone shell, subprocess, Git, rete o credenziali.
+
+**Limite non negoziabile:** il processo Goose e il server MCP continuano a operare con lo stesso Android app UID Termux. Il confine MCP è un controllo applicativo sul set di strumenti, non un sandbox OS. Il processo Goose conserva accesso alle risorse e alla rete consentite allo stesso UID; il codice non applica un egress firewall. L'accettazione precedente del rischio same-UID non trasforma questo modello in isolamento.
+
+**Blocco runtime ancora aperto:** la configurazione live acquisita in precedenza descrive il router storico con autenticazione disabilitata. Il router mantenuto richiede invece `KAI_ROUTER_KEY` e non è una sostituzione drop-in già distribuita. Prima di un test provider-backed occorre una distinta attività di deployment/configurazione autorizzata e la fornitura sicura dello stesso token al router e al processo Goose. Questa PR non legge segreti dal dispositivo e non modifica il runtime.
+
+I test repository coprono il protocollo MCP, la superficie strumenti, i limiti/path scope, la rimozione della variabile dal processo MCP, il descrittore provider e il preflight della credenziale prima dell'intake. La CI va valutata sulla head finale dopo il completamento. Questi test non dimostrano la compatibilità live con Goose 1.60.2, con il router attualmente installato o con Termux.
+
+I due gate statici restano **False**. Non sono stati eseguiti metadata preflight, synthetic smoke, Goose, task reali, pubblicazione, deployment o modifiche runtime.
