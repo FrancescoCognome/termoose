@@ -738,6 +738,9 @@ class GooseExecutorTests(unittest.TestCase):
         transport = Mock()
         with tempfile.TemporaryDirectory() as temporary:
             home = Path(temporary)
+            repo = home / "repo"
+            repo.mkdir()
+            transport.repo = repo
             with (
                 patch("coordination.worker.goose_executor.GOOSE_INVOCATION_GATE_PASSED", True),
                 patch("coordination.worker.goose_executor.GOOSE_EXECUTION_GATE_PASSED", True),
