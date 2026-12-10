@@ -130,7 +130,7 @@ def install_bundle(
                 before = os.fstat(stream.fileno())
                 data = stream.read(item["size_bytes"] + 1)
                 after = os.fstat(stream.fileno())
-            digest = hashlib.sha1(b"blob " + str(len(data)).encode("ascii") + b"\\0" + data).hexdigest()
+            digest = hashlib.sha1(b"blob " + str(len(data)).encode("ascii") + b"\0" + data).hexdigest()
             if (before.st_ino != info.st_ino or before.st_dev != info.st_dev
                     or after.st_ino != before.st_ino or after.st_dev != before.st_dev
                     or after.st_size != before.st_size or after.st_mtime_ns != before.st_mtime_ns
