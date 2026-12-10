@@ -10,6 +10,7 @@ from .core import StateStore
 from .git_adapter import GitHubCliPullRequestProvider, GitTransport
 from .goose_executor import (
     GooseExecutionError,
+    android_user_id,
     build_task_prompt,
     execute_goose,
     preflight_goose,
@@ -90,16 +91,12 @@ def execute_task_once(
         raise TaskExecutionError("publication was requested but is disabled by local policy")
     try:
         router_provider_key = validate_router_provider_key(os.environ.get("KAI_ROUTER_KEY"))
-        preflight_kai_router(router_provider_key)
-    except GooseExecutionError as exc:
-        raise TaskExecutionError("Kai Router preflight failed before task claim") from exc
-
-    # Fail before creating a permanent remote claim if the caller is not in
-    # the primary Android user, Goose is unavailable, or the checkout is outside HOME.
-    try:
         home = Path(os.environ["HOME"]).resolve(strict=True)
         repository_root = Path(transport.repo).resolve(strict=True)
         repository_root.relative_to(home)
+        if android_user_id() != policy.expected_android_user_id:
+            raise GooseExecutionError("current Android user is not the primary user")
+        preflight_kai_router(router_provider_key)
         preflight_goose(
             goose_bin=goose_bin,
             expected_android_user_id=policy.expected_android_user_id,
@@ -107,7 +104,7 @@ def execute_task_once(
             acknowledge_unconfined_risk=acknowledge_unconfined_risk,
         )
     except (KeyError, OSError, ValueError, GooseExecutionError) as exc:
-        raise TaskExecutionError("Goose/profile preflight failed before task claim") from exc
+        raise TaskExecutionError("Goose/router/profile preflight failed before task claim") from exc
 
     try:
         planned = plan_pending_tasks(
