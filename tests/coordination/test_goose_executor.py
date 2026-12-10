@@ -642,7 +642,11 @@ class GooseExecutorTests(unittest.TestCase):
             repo = home / "repo"
             repo.mkdir()
             task_id = "TAB-20261203-001"
-            task = {"task_id": task_id, "objective": "Synthetic executor smoke test"}
+            task = {
+                "task_id": task_id,
+                "objective": "Synthetic executor smoke test",
+                "scope": {"include": ["docs/**"], "exclude": []},
+            }
             task_item = SimpleNamespace(task=task, sha256="a" * 64, commit="b" * 40)
             claim = SimpleNamespace(task_sha256=task_item.sha256, task_commit=task_item.commit)
             workspace = SimpleNamespace(path=str(home / "private-workspace"))
@@ -670,7 +674,7 @@ class GooseExecutorTests(unittest.TestCase):
             with (
                 patch("coordination.worker.goose_executor.GOOSE_INVOCATION_GATE_PASSED", True),
                 patch("coordination.worker.goose_executor.GOOSE_EXECUTION_GATE_PASSED", True),
-                patch.dict(os.environ, {"HOME": str(home)}),
+                patch.dict(os.environ, {"HOME": str(home), "KAI_ROUTER_KEY": "k" * 40}),
                 patch("coordination.worker.execution.preflight_goose"),
                 patch("coordination.worker.execution.plan_pending_tasks", return_value=intake),
                 patch("coordination.worker.execution.load_prepared_task", return_value=prepared) as load_prepared,
@@ -692,6 +696,9 @@ class GooseExecutorTests(unittest.TestCase):
             load_prepared.assert_called_once()
             prepare.assert_not_called()
             run_goose.assert_called_once()
+            self.assertEqual(run_goose.call_args.kwargs["router_provider_key"], "k" * 40)
+            self.assertEqual(run_goose.call_args.kwargs["task_include"], ("docs/**",))
+            self.assertEqual(run_goose.call_args.kwargs["task_exclude"], ())
             run_checks.assert_called_once()
             self.assertEqual(result["status"], "execution-checked")
             self.assertEqual(result["goose"], "invoked")
@@ -1111,7 +1118,7 @@ class GooseWorkspaceProfileTests(unittest.TestCase):
             self.assertEqual(provider["base_url"], "http://127.0.0.1:8080/v1/chat/completions")
             self.assertEqual(provider["api_key_env"], "KAI_ROUTER_KEY")
             self.assertIs(provider["requires_auth"], True)
-            self.assertNotIn("KAI_ROUTER_KEY", provider_text)
+            self.assertNotIn("x" * 40, provider_text)
             self.assertIn("tab_workspace:", config)
             self.assertIn("type: stdio", config)
             self.assertIn(str(workspace), config)
