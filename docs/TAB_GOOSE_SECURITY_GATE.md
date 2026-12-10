@@ -510,3 +510,7 @@ L'estensione Developer standard resta disabilitata. L'MCP espone soltanto listin
 I test repository coprono il protocollo MCP, la superficie strumenti, i limiti/path scope, la rimozione della variabile dal processo MCP, il descrittore provider e il preflight della credenziale prima dell'intake. La CI va valutata sulla head finale dopo il completamento. Questi test non dimostrano la compatibilità live con Goose 1.60.2, con il router attualmente installato o con Termux.
 
 I due gate statici restano **False**. Non sono stati eseguiti metadata preflight, synthetic smoke, Goose, task reali, pubblicazione, deployment o modifiche runtime.
+
+### CI della nuova superficie provider/MCP — 10 dicembre 2026
+
+Repository validation [#1820](https://github.com/FrancescoCognome/termoose/actions/runs/48445640230), head `fa95c18e1bfeeb8f8357ef1d47d3e6620ffbe06d`: success; TAB worker **281/281**, router baseline e static validation superati. La CI copre il protocollo MCP e i preflight mock, ma non avvia Goose, non autentica un router live, non dimostra l'effettiva configurazione cloud/local, non verifica Termux/Android e non apre i gate. Entrambi i gate statici restano False.
