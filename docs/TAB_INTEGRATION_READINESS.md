@@ -2098,3 +2098,12 @@ The latest read-only probe returned protocol `status: ok` from the isolated serv
 Termux then reported response-writer exit code 1 with a traceback ending in `FileNotFoundError` at `Path.unlink()` for the temporary response path. The writer had already called `os.rename(temporary, target)`; a successful rename removes the source path, making the following unlink invalid. This pinpoints a deterministic cleanup bug after publication, rather than a failure in the isolated process.
 
 PR #142 removes the redundant unlink, and its Android contract test now asserts that the temporary path is not unlinked after rename. The change is repository-side only until CI and a fresh APK build pass. The one-shot device probe authorization is consumed. Goose invocation and task execution remain disabled; both gates remain false.
+
+
+## Android build #167 — response-writer cleanup correction (10 December 2026)
+
+PR #142 Android isolated bridge workflow run #167 (ID `48439384047`) completed successfully on source commit `927da3b5a4329784398b773500c077ca76e4dda6`. Artifact ID `16351960423`; ZIP SHA-256 `580a3ade6d006bc512d5179889d172b728704ca239c3564fe31547fac2e2c813`; extracted APK SHA-256 `0e85b85b7338a9c52a7d1856578d122a3a3674939f9dd1ec9992ead0757d549b` (2,569,706 bytes). Repository validation runs #1769, #1770 and #1771 completed successfully.
+
+This APK includes the response-writer correction that removes the invalid unlink after successful `os.rename`. The previous on-device probe reached protocol `status: ok` from the isolated service but failed in the response-writer cleanup; therefore the isolated service is proven reachable, while the complete client response round-trip remains unverified.
+
+The user pre-authorized exactly one read-only `isolated_probe` after installing build #167. This authorization does not cover Goose invocation, task execution, deployment, or runtime mutation. `GOOSE_INVOCATION_GATE_PASSED = False` and `GOOSE_EXECUTION_GATE_PASSED = False` remain unchanged.
