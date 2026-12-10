@@ -303,30 +303,31 @@ def audit_repository(repository: str | os.PathLike[str]) -> dict[str, Any]:
     file_path_findings = _check_path_policy(files)
     path_findings.extend(file_path_findings)
     findings.extend(file_path_findings)
-    for path, payload in files:
-        if b"\x00" in payload:
-            findings.append({"check_id": "inventory", "status": "skipped",
-                             "rule_id": "binary-file-not-secret-scanned", "path": path})
+    binary_paths = [path for path, payload in files if b"\\x00" in payload]
+    for path in binary_paths[:MAX_FINDINGS]:
+        findings.append({"check_id": "secret-scan", "status": "skipped",
+                         "rule_id": "binary-file-not-secret-scanned", "path": path})
     inventory_skipped = inventory["skipped"] or any(
         item.get("check_id") == "inventory" and item.get("status") == "skipped"
         for item in findings
     )
+    secret_scan_skipped = bool(binary_paths)
     checks = [
         {"check_id": "git-readonly", "status": "passed",
          "detail": "fixed read-only Git queries completed; working tree status captured"},
         {"check_id": "filesystem", "status": "failed" if any(x["check_id"] == "filesystem" for x in findings) else "passed",
          "detail": "bounded no-follow inventory; .git and known generated/cache directories excluded"},
         {"check_id": "inventory", "status": "blocked" if inventory_skipped else "passed",
-         "detail": "all non-excluded regular files inspected within configured bounds" if not inventory_skipped else "one or more files were skipped or not scanned"},
+         "detail": "all non-excluded regular files inventoried within configured bounds" if not inventory_skipped else "one or more files were skipped during inventory"},
         {"check_id": "git-diff-check", "status": "failed" if diff_check_failed else "passed",
          "detail": "git diff --check"},
         *source_results,
         {"check_id": "policy-paths", "status": "failed" if path_findings else "passed",
          "detail": "credential-shaped filenames and directories checked"},
-        {"check_id": "secret-scan", "status": "passed",
-         "detail": "reused V1-M curated patterns and entropy heuristic; not exhaustive"},
+        {"check_id": "secret-scan", "status": "blocked" if secret_scan_skipped else "passed",
+         "detail": "one or more binary files were not scanned" if secret_scan_skipped else "reused V1-M curated patterns and entropy heuristic; not exhaustive"},
     ]
-    findings_truncated = False
+    findings_truncated = len(binary_paths) > MAX_FINDINGS
     try:
         secret_findings = scan_secret_payloads(files)
     except StaticCheckError:
@@ -337,10 +338,12 @@ def audit_repository(repository: str | os.PathLike[str]) -> dict[str, Any]:
     for item in secret_findings:
         findings.append({"check_id": "secret-scan", "status": "failed",
                          "rule_id": item.rule_id, "path": item.path, "line": item.line})
-    if len(secret_findings) >= 100:
+    if len(secret_findings) >= MAX_FINDINGS:
         findings_truncated = True
     if any(item["check_id"] == "secret-scan" and item.get("status") == "failed" for item in findings):
         next(item for item in checks if item["check_id"] == "secret-scan")["status"] = "failed"
+    if secret_scan_skipped:
+        next(item for item in checks if item["check_id"] == "secret-scan")["status"] = "blocked"
     if any(item.get("check_id") == "inventory" and item.get("status") == "skipped" for item in findings):
         next(item for item in checks if item["check_id"] == "inventory")["status"] = "blocked"
     if findings_truncated or any(item["status"] in {"blocked", "skipped"} for item in checks) or any(item.get("status") == "skipped" for item in findings):
@@ -361,6 +364,8 @@ def audit_repository(repository: str | os.PathLike[str]) -> dict[str, Any]:
         "max_git_output_bytes": MAX_GIT_OUTPUT, "max_parser_bytes": MAX_SOURCE_BYTES,
         "max_findings": MAX_FINDINGS},
         "findings_truncated": findings_truncated,
+        "secret_scan": {"scanned_files": len(files) - len(binary_paths),
+                        "skipped_binary_files": len(binary_paths)},
         "checks": checks, "findings": findings, "status": overall,
         "execution": "not-performed", "goose": "not-invoked",
         "network": "not-used", "repository_mutations": "none",
