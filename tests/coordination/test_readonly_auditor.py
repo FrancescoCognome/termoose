@@ -123,7 +123,7 @@ class ReadOnlyAuditorTests(unittest.TestCase):
 
 
     def test_binary_file_is_not_reported_as_secret_scan_clean(self):
-        (self.root / "binary.dat").write_bytes(b"\\x00\\xffbinary")
+        (self.root / "binary.dat").write_bytes(bytes([0, 255]) + b"binary")
         report = audit_repository(self.root)
         self.assertEqual(report["status"], "blocked")
         self.assertTrue(any(item.get("rule_id") == "binary-file-not-secret-scanned"
