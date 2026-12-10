@@ -13,6 +13,7 @@ import signal
 import stat
 import subprocess
 import sys
+import urllib.error
 import urllib.request
 import tempfile
 from urllib.parse import urlsplit
@@ -333,31 +334,53 @@ def preflight_kai_router(
     *,
     opener: Any | None = None,
 ) -> None:
-    """Authenticate to the fixed loopback router and verify its advertised model."""
+    """Verify Bearer enforcement and the expected model on the fixed loopback router."""
     key = validate_router_provider_key(value)
-    request = urllib.request.Request(
-        "http://127.0.0.1:8080/v1/models",
-        headers={"Authorization": "Bearer " + key, "Accept": "application/json"},
-        method="GET",
-    )
-    response = None
-    try:
-        direct_opener = opener or urllib.request.build_opener(urllib.request.ProxyHandler({})).open
-        response = direct_opener(request, timeout=3)
-        status = response.getcode()
-        body = response.read(64 * 1024 + 1)
-    except Exception as exc:
-        raise GooseExecutionError(
-            "Kai Router loopback authentication preflight failed before Goose invocation"
-        ) from exc
-    finally:
-        if response is not None:
-            close = getattr(response, "close", None)
-            if callable(close):
+    direct_opener = opener or urllib.request.build_opener(urllib.request.ProxyHandler({})).open
+
+    def request_models(token: str) -> tuple[int, bytes]:
+        request = urllib.request.Request(
+            "http://127.0.0.1:8080/v1/models",
+            headers={"Authorization": "Bearer " + token, "Accept": "application/json"},
+            method="GET",
+        )
+        response = None
+        try:
+            try:
+                response = direct_opener(request, timeout=3)
+            except urllib.error.HTTPError as exc:
                 try:
-                    close()
-                except OSError:
-                    pass
+                    return exc.code, exc.read(64 * 1024 + 1)
+                finally:
+                    try:
+                        exc.close()
+                    except OSError:
+                        pass
+            status = response.getcode()
+            body = response.read(64 * 1024 + 1)
+            return status, body
+        except GooseExecutionError:
+            raise
+        except Exception as exc:
+            raise GooseExecutionError(
+                "Kai Router loopback authentication preflight failed before Goose invocation"
+            ) from exc
+        finally:
+            if response is not None:
+                close = getattr(response, "close", None)
+                if callable(close):
+                    try:
+                        close()
+                    except OSError:
+                        pass
+
+    # Probe with a fixed dummy token first. An unauthenticated legacy router
+    # must be rejected before the real shared token is sent to this endpoint.
+    invalid_status, invalid_body = request_models("termoose-invalid-auth-probe")
+    if invalid_status != 401 or len(invalid_body) > 64 * 1024:
+        raise GooseExecutionError("Kai Router does not enforce the required Bearer authentication")
+
+    status, body = request_models(key)
     if status != 200 or not isinstance(body, bytes) or len(body) > 64 * 1024:
         raise GooseExecutionError(
             "Kai Router loopback authentication preflight returned an invalid response"
@@ -372,7 +395,6 @@ def preflight_kai_router(
         raise GooseExecutionError(
             "Kai Router preflight did not advertise the required kai-router model"
         )
-
 
 def _configure_workspace_execution_profile(
     root: Path,
