@@ -95,7 +95,7 @@ class IsolatedBridgeContractTests(unittest.TestCase):
         self.assertIn("os.path.lexists(target)", source)
         self.assertIn("os.rename(temporary, target)", source)
         self.assertNotIn("os.link(temporary, target", source)
-        self.assertIn("temporary.unlink()", source)
+        self.assertNotIn("temporary.unlink()", source)
         self.assertIn("RUN_COMMAND_STDIN", source)
         self.assertNotIn("ProcessBuilder", source)
         self.assertNotIn("Runtime.getRuntime", source)
