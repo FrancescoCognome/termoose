@@ -68,15 +68,18 @@ V1 stampa il report su stdout e non crea file nel checkout. La persistenza in un
 Gate R0: documenti indicizzati e CI repository verde sulla head esatta.
 
 ### R1 — Core auditor e CLI
-- [ ] Aggiungere modulo indipendente dal task lifecycle.
-- [ ] Validare root, owner, symlink, file speciali, limiti e race di lettura.
-- [ ] Aggiungere Git adapter read-only con argv allowlist, ambiente minimo, timeout e output bounded.
-- [ ] Implementare JSON report stabile e exit code.
-- [ ] Nessuna scrittura nel checkout; nessuna persistenza report.
+- [x] Aggiungere `coordination/worker/readonly_auditor.py`, indipendente dal task lifecycle, con CLI `python -m coordination.worker.readonly_auditor --repo PATH`.
+- [x] Validare root assoluta/canonica, componenti symlink, owner, file speciali, traversal, limiti e race di lettura.
+- [x] Aggiungere Git adapter read-only con argv fissi, `shell=False`, ambiente ridotto, timeout, output cap e process-group cleanup.
+- [x] Implementare report JSON `TAB-repository-audit-v1` ed exit code 0/1/2.
+- [x] Nessuna scrittura nel checkout e nessuna persistenza del report; output solo stdout.
+- [x] Aggiungere test iniziali per non-mutazione, redazione secret, sintassi Python, symlink e root relativa.
 
 Gate R1 NON ancora superato: i test iniziali sono presenti ma la CI non è stata ancora eseguita sulla head finale. Mancano ancora prove dedicate per output overflow, timeout, Git config ostile, pager/hook/external diff, assenza Git e race concorrenti; il gate resta aperto fino a CI e review del diff. Il parser è bounded per byte ma non dispone ancora di hard CPU timeout o isolamento OS.
 
 ### R2 — Registry di controlli
+
+Il core R1 contiene già controlli minimi per sintassi Python/JSON e secret pattern scan redatto, per rendere verificabile il report end-to-end. Questo non completa R2: resta da riusare/disaccoppiare la registry V1-J, aggiungere policy/inventory checks completi e ampliare le fixture adversarial.
 - [ ] Integrare controlli V1-J riusabili senza richiedere task/receipt.
 - [ ] Sintassi Python/JSON strict e bounded.
 - [ ] Secret scan redatto, con fixture positive/negative e limiti documentati.
@@ -117,7 +120,13 @@ Solo dopo auditor stabile: tool devtools con profili di test/build fissi, cwd fi
 
 Goose resta disabilitato finché i gate di invocazione/esecuzione e il trust model non siano rivalutati con review e autorizzazione separate.
 
-## Implementazione R1 presente nel branch\n\n`coordination/worker/readonly_auditor.py` espone un audit one-shot e non importa moduli del lifecycle TAB. Usa Git per `rev-parse`, status porcelain NUL-delimited, `diff --check`, `diff --stat` e log breve; non effettua fetch/push o operazioni remote. La scansione filesystem esclude `.git` e directory cache/build note, rifiuta symlink e file speciali, applica limiti di 5.000 file, 10.000 directory, profondità 64, 50 MiB complessivi, 1 MiB/file e 10 MiB aggregati per parser. La scansione segreti è euristica e limitata a 100 findings redatti. Il report include commit, stato Git, inventory, limiti, checks e invarianti di non-esecuzione/non-mutazione.\n\nLimiti ancora aperti: il processo Python/parser non ha hard CPU timeout; la scansione non è un SAST completo; i controlli V1-J non sono ancora riutilizzati direttamente; la directory `.git` e le directory generate esplicitamente escluse non vengono ispezionate; `diff --check` con exit nonzero produce finding senza distinguere tutte le cause. Nessuna prova Termux è stata eseguita.\n\n## Strategia di test e pre-validazione
+## Implementazione R1 presente nel branch\n\n`coordination/worker/readonly_auditor.py` espone un audit one-shot e non importa moduli del lifecycle TAB. Usa Git per `rev-parse`, status porcelain NUL-delimited, `diff --check`, `diff --stat` e log breve; non effettua fetch/push o operazioni remote. La scansione filesystem esclude `.git` e directory cache/build note, rifiuta symlink e file speciali, applica limiti di 5.000 file, 10.000 directory, profondità 64, 50 MiB complessivi, 1 MiB/file e 10 MiB aggregati per parser. La scansione segreti è euristica e limitata a 100 findings redatti. Il report include commit, stato Git, inventory, limiti, checks e invarianti di non-esecuzione/non-mutazione.\n\nLimiti ancora aperti: il processo Python/parser non ha hard CPU timeout; la scansione non è un SAST completo; i controlli V1-J non sono ancora riutilizzati direttamente; la directory `.git` e le directory generate esplicitamente escluse non vengono ispezionate; `diff --check` con exit nonzero produce finding senza distinguere tutte le cause. Nessuna prova Termux è stata eseguita.\n\n## Implementazione R1 presente nel branch
+
+`coordination/worker/readonly_auditor.py` espone un audit one-shot e non importa moduli del lifecycle TAB. Usa Git per `rev-parse`, status porcelain NUL-delimited, `diff --check`, `diff --stat` e log breve; non effettua fetch/push o operazioni remote. La scansione filesystem esclude `.git` e directory cache/build note, rifiuta symlink e file speciali, applica limiti di 5.000 file, 10.000 directory, profondità 64, 50 MiB complessivi, 1 MiB/file e 10 MiB aggregati per parser. La scansione segreti è euristica e limitata a 100 findings redatti. Il report include commit, stato Git, inventory, limiti, checks e invarianti di non-esecuzione/non-mutazione.
+
+Limiti ancora aperti: il processo Python/parser non ha hard CPU timeout; la scansione non è un SAST completo; i controlli V1-J non sono ancora riutilizzati direttamente; la directory `.git` e le directory generate esplicitamente escluse non vengono ispezionate; `diff --check` con exit nonzero produce finding senza distinguere tutte le cause. Nessuna prova Termux è stata eseguita.
+
+## Strategia di test e pre-validazione
 
 Ogni tranche richiede unit test isolati e fixture sintetiche, test adversarial sui confini filesystem/processi, test di non-mutazione (hash snapshot, Git status/HEAD e file sentinel prima/dopo), validator repository e suite TAB complete, CI associata alla head esatta, review del diff e dei limiti residui, runbook e rollback aggiornati.
 
