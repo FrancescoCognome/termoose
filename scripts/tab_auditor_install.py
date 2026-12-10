@@ -51,7 +51,7 @@ def _ensure_private_parent(parent: Path, home: Path) -> None:
 
 def _git_blob(git: str, repository: Path, item: dict[str, Any]) -> bytes:
     data = _git(git, repository, ("cat-file", "blob", item["git_blob_sha1"]))
-    digest = hashlib.sha1(b"blob " + str(len(data)).encode("ascii") + b"\\0" + data).hexdigest()
+    digest = hashlib.sha1(b"blob " + str(len(data)).encode("ascii") + b"\0" + data).hexdigest()
     if len(data) != item["size_bytes"] or digest != item["git_blob_sha1"]:
         raise DeploymentPlanError("pinned runtime blob failed its size or content hash")
     return data
@@ -88,7 +88,7 @@ def install_bundle(
         )
         lock_info = os.fstat(lock_fd)
         lock_identity = (lock_info.st_dev, lock_info.st_ino)
-        os.write(lock_fd, (version + "\\n").encode("ascii"))
+        os.write(lock_fd, (version + "\n").encode("ascii"))
         os.fsync(lock_fd)
 
         if target.exists() or target.is_symlink():
@@ -131,7 +131,7 @@ def install_bundle(
                     or info.st_mode & 0o077):
                 raise DeploymentPlanError("installed runtime file has unsafe type, owner or permissions")
             data = path.read_bytes()
-            digest = hashlib.sha1(b"blob " + str(len(data)).encode("ascii") + b"\\0" + data).hexdigest()
+            digest = hashlib.sha1(b"blob " + str(len(data)).encode("ascii") + b"\0" + data).hexdigest()
             if len(data) != item["size_bytes"] or digest != item["git_blob_sha1"]:
                 raise DeploymentPlanError("installed runtime file failed post-install verification")
             installed_files += 1
