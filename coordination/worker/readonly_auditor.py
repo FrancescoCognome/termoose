@@ -45,8 +45,8 @@ class AuditError(RuntimeError):
     """Audit stopped because a safety invariant could not be established."""
 
 
-def _git_env() -> dict[str, str]:
-    env = {"PATH": os.defpath, "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull,
+def _git_env(git: str) -> dict[str, str]:
+    env = {"PATH": str(Path(git).parent) + os.pathsep + os.defpath, "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull,
            "GIT_TERMINAL_PROMPT": "0", "GIT_OPTIONAL_LOCKS": "0", "GIT_PAGER": "cat",
            "GIT_ATTR_NOSYSTEM": "1", "LC_ALL": "C", "LANG": "C"}
     # Git itself is resolved before this environment is installed.
@@ -59,7 +59,7 @@ def _run_git(git: str, root: Path, args: tuple[str, ...], timeout: float = 5.0) 
             "diff.renames=false", "-c", "pager.branch=false", "-C", str(root), *args]
     try:
         proc = subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-                                stderr=subprocess.DEVNULL, env=_git_env(), close_fds=True,
+                                stderr=subprocess.DEVNULL, env=_git_env(git), close_fds=True,
                                 shell=False, start_new_session=True)
     except OSError as exc:
         raise AuditError("git could not be started") from exc
@@ -225,15 +225,19 @@ def audit_repository(repository: str | os.PathLike[str]) -> dict[str, Any]:
     if not supplied.is_absolute():
         raise AuditError("repository path must be absolute")
     try:
+        for component in (Path(supplied.anchor), *supplied.parents[::-1], supplied):
+            if component != Path(supplied.anchor) and stat.S_ISLNK(component.lstat().st_mode):
+                raise AuditError("repository path contains a symbolic link")
         root = supplied.resolve(strict=True)
         info = root.stat()
     except OSError as exc:
         raise AuditError("repository path is unavailable") from exc
     if not root.is_dir() or info.st_uid != os.getuid() or supplied.is_symlink():
         raise AuditError("repository root must be a user-owned real directory")
-    git = shutil.which("git", path=os.defpath)
+    git = shutil.which("git")
     if git is None:
         raise AuditError("git is unavailable")
+    git = str(Path(git).resolve(strict=True))
     top = _run_git(git, root, ("rev-parse", "--show-toplevel")).decode("utf-8", "strict").strip()
     if Path(top).resolve(strict=True) != root:
         raise AuditError("supplied path is not the Git checkout root")
