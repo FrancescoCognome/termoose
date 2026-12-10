@@ -227,3 +227,17 @@ Dopo il report iniziale (134 candidati, nessun valore incluso), sono state effet
 - Il report del triage resta quello redatto `546b7225f2e74dfb88341cdac070ea75`; i 134 candidati non sono tutti chiusi dal solo controllo strutturale.
 
 **Esito:** audit ancora `blocked`; restano candidati ambigui da risolvere e il file binario non sottoposto alla scansione testuale. Nessun valore è stato stampato o persistito. Checkout, index, configurazioni e dati utente sono rimasti invariati; Goose e task non sono stati invocati. Dettagli in [TAB_SECRET_TRIAGE_2026-12-10.md](TAB_SECRET_TRIAGE_2026-12-10.md).
+
+
+### Integrazione triage strutturale — verifica mirata successiva
+
+Una verifica read-only aggiuntiva sul checkout Termux ha approfondito la riga 189 di `docs/manifest.json` senza esporre valori:
+- la riga appartiene al campo top-level `notes` (16.140 caratteri, 24 sequenze candidate);
+- la sequenza 19 è un riferimento path-like di 47 caratteri, con due segmenti e separatori; non presenta forma URL, SHA-1/SHA-256 esatto, assegnazione di variabile d'ambiente o sintassi chiave/valore;
+- la parola che aveva attivato il contesto credenziale è nella finestra testuale più ampia, non nella frase immediatamente contenente il candidato;
+- il caso è un probabile falso positivo contestuale, ma resta non confermato e non viene allowlistato;
+- le altre sequenze in `notes` non sono state tutte verificate semanticamente una per una.
+
+Le due stringhe candidate dell'array `documentation` alla riga 79 non presentano indicatori di contesto credenziale. I candidati delle righe 5 e 7 del workflow sono valori degli elenchi YAML `branches`.
+
+Il triage aggiornato è documentato in `docs/TAB_SECRET_TRIAGE_2026-12-10.md`. **R4 resta incompleta e l'audit resta blocked**: candidati high-entropy non tutti chiusi e file gzip non scansionato dal percorso ordinario. La decompressione in memoria già effettuata non ha prodotto finding, ma non cambia lo stato del controllo ordinario. Nessuna allowlist, modifica al checkout Termux, invocazione Goose o task.
