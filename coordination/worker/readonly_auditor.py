@@ -24,7 +24,8 @@ import uuid
 from typing import Any
 
 from .static_checks import (StaticCheckError, check_json_syntax_payloads,
-                            check_python_syntax_payloads, scan_secret_payloads)
+                            check_python_syntax_payloads, scan_secret_payloads,
+                            triage_high_entropy_payloads)
 
 SCHEMA = "TAB-repository-audit-v1"
 MAX_FILES = 5000
@@ -264,7 +265,11 @@ def _check_path_policy(files: list[tuple[str, bytes]]) -> list[dict[str, str]]:
     return findings
 
 
-def audit_repository(repository: str | os.PathLike[str]) -> dict[str, Any]:
+def audit_repository(
+    repository: str | os.PathLike[str], *, include_secret_triage: bool = False,
+) -> dict[str, Any]:
+    if type(include_secret_triage) is not bool:
+        raise AuditError("secret triage mode must be a boolean")
     supplied = Path(repository).expanduser()
     if not supplied.is_absolute():
         raise AuditError("repository path must be absolute")
@@ -344,6 +349,23 @@ def audit_repository(repository: str | os.PathLike[str]) -> dict[str, Any]:
         next(item for item in checks if item["check_id"] == "secret-scan")["status"] = "failed"
     if secret_scan_skipped:
         next(item for item in checks if item["check_id"] == "secret-scan")["status"] = "blocked"
+    secret_triage: dict[str, Any] | None = None
+    if include_secret_triage:
+        candidates = triage_high_entropy_payloads(files)
+        secret_triage = {
+            "candidate_count": len(candidates),
+            "candidate_limit": 500,
+            "limit_reached": len(candidates) >= 500,
+            "values_included": False,
+            "candidates": [{
+                "path": item.path, "line": item.line, "length": item.length,
+                "entropy_bits": item.entropy_bits,
+                "character_classes": list(item.character_classes),
+                "credential_context": item.credential_context,
+                "documentation_context": item.documentation_context,
+                "classification": item.classification,
+            } for item in candidates],
+        }
     if any(item.get("check_id") == "inventory" and item.get("status") == "skipped" for item in findings):
         next(item for item in checks if item["check_id"] == "inventory")["status"] = "blocked"
     if findings_truncated or any(item["status"] in {"blocked", "skipped"} for item in checks) or any(item.get("status") == "skipped" for item in findings):
@@ -366,6 +388,7 @@ def audit_repository(repository: str | os.PathLike[str]) -> dict[str, Any]:
         "findings_truncated": findings_truncated,
         "secret_scan": {"scanned_files": len(files) - len(binary_paths),
                         "skipped_binary_files": len(binary_paths)},
+        **({"secret_triage": secret_triage} if secret_triage is not None else {}),
         "checks": checks, "findings": findings, "status": overall,
         "execution": "not-performed", "goose": "not-invoked",
         "network": "not-used", "repository_mutations": "none",
@@ -466,6 +489,8 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="TAB one-shot read-only repository auditor")
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--repo", help="absolute path to a user-owned Git checkout root")
+    mode.add_argument("--triage-secrets", metavar="PATH",
+                      help="emit redacted metadata for high-entropy candidates in a checkout")
     mode.add_argument("--doctor", action="store_true", help="inspect local runtime capabilities without writing")
     mode.add_argument("--self-test", action="store_true", help="run a synthetic test in a temporary directory")
     args = parser.parse_args(argv)
@@ -474,6 +499,8 @@ def main(argv: list[str] | None = None) -> int:
             report = doctor_report()
         elif args.self_test:
             report = self_test_report()
+        elif args.triage_secrets:
+            report = audit_repository(args.triage_secrets, include_secret_triage=True)
         else:
             report = audit_repository(args.repo)
     except (AuditError, UnicodeError, OSError) as exc:
