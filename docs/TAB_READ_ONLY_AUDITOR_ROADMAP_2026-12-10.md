@@ -187,7 +187,8 @@ Il manifest e gli strumenti `scripts/tab_auditor_deploy.py` / `scripts/tab_audit
 - [x] Audit del checkout scelto; risultato blocked, non clean.
 - [x] Correzione del report binary-skip e fixture PEM sul branch repository.
 - [x] Installer versionato aggiunto al repository: scrittura solo sotto HOME, destination nuova, directory 0700, file 0600, verifica Git blob e nessuna attivazione.
-- [ ] CI della tranche installer e dry-run su Termux.
+- [x] CI installer e regressioni PEM/binary-skip: run #1932 SUCCESS, 312 test TAB worker.
+- [ ] Dry-run del bundle r3.2 su Termux.
 - [ ] Installazione nella directory versionata.
 - [ ] Doctor/self-test e audit dalla directory installata.
 - [ ] Verifica hash e registrazione finale dell'esito.
