@@ -253,7 +253,11 @@ def audit_repository(repository: str | os.PathLike[str]) -> dict[str, Any]:
     if not re.fullmatch(r"[0-9a-f]{40,64}", head):
         raise AuditError("Git HEAD identifier is malformed")
     status = _run_git(git, root, ("status", "--porcelain=v1", "-z", "--untracked-files=all"))
-    try:\n        _run_git(git, root, ("diff", "--no-ext-diff", "--no-textconv", "--check"))\n        diff_check_failed = False\n    except GitCommandFailed:\n        diff_check_failed = True
+    try:
+        _run_git(git, root, ("diff", "--no-ext-diff", "--no-textconv", "--check"))
+        diff_check_failed = False
+    except GitCommandFailed:
+        diff_check_failed = True
     diff_stat = _run_git(git, root, ("diff", "--no-ext-diff", "--no-textconv", "--stat"))
     log = _run_git(git, root, ("log", "--no-notes", "--no-decorate", "-5", "--format=%h%x09%s"))
     files, inventory, findings = _inventory(root)
