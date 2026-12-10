@@ -207,10 +207,10 @@ def _inventory(root: Path) -> tuple[list[tuple[str, bytes]], dict[str, int], lis
 def _check_sources(files: list[tuple[str, bytes]]) -> tuple[list[dict[str, str]], list[dict[str, str]]]:
     """Reuse the trusted V1-J parsers on the bytes already read without following paths."""
     results = [check_python_syntax_payloads(files), check_json_syntax_payloads(files)]
-    checks = [{"check_id": item.check_id, "status": item.status, "detail": item.detail}
+    checks = [{"check_id": item.check_id, "status": item.status, "detail": item.summary}
               for item in results]
     findings = [{"check_id": item.check_id, "status": "failed",
-                 "rule_id": "invalid-source", "detail": item.detail}
+                 "rule_id": "invalid-source", "detail": item.summary}
                 for item in results if item.status == "failed"]
     return checks, findings
 
