@@ -66,8 +66,16 @@ class ReadOnlyAuditorTests(unittest.TestCase):
         secret_value = "do-not-print-this"
         (self.root / ".env").write_text("API_KEY=" + secret_value + "\\n", encoding="utf-8")
         (self.root / ".env.example").write_text("API_KEY=placeholder\\n", encoding="utf-8")
-        report = audit_repository(self.root)
-        self.assertEqual(report["status"], "findings")
+        from unittest.mock import patch
+        from coordination.worker import readonly_auditor
+        original_read = readonly_auditor._read_file_at
+        def guarded_read(directory_fd, name, before):
+            if name == ".env":
+                raise AssertionError("sensitive file contents must not be read")
+            return original_read(directory_fd, name, before)
+        with patch.object(readonly_auditor, "_read_file_at", side_effect=guarded_read):
+            report = audit_repository(self.root)
+        self.assertEqual(report["status"], "blocked")
         rendered = json.dumps(report)
         self.assertNotIn(secret_value, rendered)
         self.assertTrue(any(item.get("rule_id") == "credential-shaped-path"
