@@ -2199,8 +2199,10 @@ The server in `coordination/worker/workspace_mcp.py` exposes only five tools:
 - `list_files`: one directory level, at most 200 visible entries;
 - `read_file`: UTF-8 regular files, at most 64 KiB;
 - `write_file`: create/replace a scoped UTF-8 file, at most 256 KiB;
-- `create_directory`: one scoped directory level;
+- `create_directory`: one scoped directory level, at most 100 new directories per run;
 - `delete_file`: one scoped regular file.
+
+The server also enforces the LocalPolicy `max_changed_files` ceiling (1–500 distinct changed paths) before writes/deletes; repeated writes to the same path count once.
 
 It exposes no shell, process execution, arbitrary command, Git, network, or credential tools. Paths are workspace-relative; traversal, absolute paths, `.git`, sensitive-looking filenames, symlink traversal, and paths outside either include scope are rejected. File operations use directory file descriptors and no-follow opens where supported; writes use a same-directory temporary file and atomic replacement. The MCP child removes the router credential before processing requests.
 
