@@ -113,6 +113,24 @@ class WorkspaceMcpTests(unittest.TestCase):
         finally:
             workspace.close()
 
+
+
+    def test_changed_file_and_created_directory_limits_are_enforced(self):
+        workspace = Workspace(
+            str(self.root), ("docs/**",), ("docs/**",), (),
+            max_changed_files=1, max_created_directories=1,
+        )
+        try:
+            self.assertEqual(workspace.write_file("docs/new.md", "one"), "written")
+            self.assertEqual(workspace.write_file("docs/new.md", "two"), "written")
+            with self.assertRaisesRegex(WorkspaceToolError, "maximum changed-file count"):
+                workspace.write_file("docs/second.md", "blocked")
+            self.assertEqual(workspace.create_directory("docs/one"), "created")
+            with self.assertRaisesRegex(WorkspaceToolError, "maximum created-directory count"):
+                workspace.create_directory("docs/two")
+        finally:
+            workspace.close()
+
     def test_mcp_surface_contains_only_workspace_file_tools(self):
         names = {tool["name"] for tool in TOOLS}
         self.assertEqual(
