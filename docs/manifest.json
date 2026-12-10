@@ -101,7 +101,8 @@
     "../packages/contracts/v1/tool-execution-result-v1.schema.json",
     "../packages/contracts/v1/model-provider-descriptor-v1.schema.json",
     "../coordination/schemas/task-v1.schema.json",
-    "../config/providers/kai_router.example.json"
+    "../config/providers/kai_router.example.json",
+    "../deployment/TAB_READ_ONLY_AUDITOR_BUNDLE_2026-12-10.json"
   ],
   "recovered_code": [
     "../archive/recovered-2026-11-22/router-v4.py",
@@ -149,7 +150,8 @@
     "../coordination/worker/polling.py",
     "../coordination/worker/recovery.py",
     "../apps/router/serve.py",
-    "../apps/router/__main__.py"
+    "../apps/router/__main__.py",
+    "../scripts/tab_auditor_deploy.py"
   ],
   "test_code": [
     "../tests/router/test_termux_specs.py",
@@ -170,7 +172,8 @@
     "../tests/coordination/test_polling.py",
     "../tests/coordination/test_recovery.py",
     "../tests/router/test_serve.py",
-    "../tests/coordination/test_readonly_auditor.py"
+    "../tests/coordination/test_readonly_auditor.py",
+    "../tests/coordination/test_tab_auditor_deploy.py"
   ],
   "source_references": [
     "Kai + Goose - Parte 1.md",
