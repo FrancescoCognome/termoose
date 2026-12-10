@@ -546,8 +546,6 @@ public final class TermuxRunCommandActivity extends Activity {
                 + "        raise FileExistsError(\"response target already exists\")\n"
                 + "    os.rename(temporary, target)\n"
                 + "    mark(\"response_published\")\n"
-                + "    stage = \"temporary_cleanup\"\n"
-                + "    temporary.unlink()\n"
                 + "except Exception as error:\n"
                 + "    mark(\"error:\" + stage + \":\" + type(error).__name__ + \":\" + str(getattr(error, \"errno\", 0) or 0))\n"
                 + "    raise\n"
