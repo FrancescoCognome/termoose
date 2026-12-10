@@ -176,7 +176,7 @@ class StaticCheckTests(unittest.TestCase):
         )
         findings = {(item.path, item.rule_id) for item in result.secret_findings}
         self.assertIn(("src/main.py", "github-token"), findings)
-        self.assertIn(("src/key.pem", "private-key"), findings)
+        self.assertIn(("src/key.txt", "private-key"), findings)
         self.assertEqual(result.report.status, "failed")
         serialized = json.dumps(result.report.to_dict())
         self.assertNotIn(token, serialized)
