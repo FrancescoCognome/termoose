@@ -1,7 +1,7 @@
 # TAB Read-Only Auditor — roadmap e criteri di rilascio
 
 **Data:** 10 dicembre 2026  
-**Stato:** R0 documentale completata; core R1 implementato in branch e in attesa di validazione CI/review. Non installato su Termux.  
+**Stato:** R0–R3 implementate e prevalidate in CI; R4 autorizzata e in corso su Termux. L'installazione versionata non è ancora stata eseguita.  
 **Dipendenza:** PR #146, feat/tab-android-readonly-protocol-20261209.  
 **Ambito:** repository. Questo documento non autorizza deployment, invocazione Goose, task remoti o modifiche al telefono.
 
@@ -159,3 +159,37 @@ Non è un task executor, coding agent o CI runner. Non invoca Goose o modelli. N
 ## Criterio di completamento del workstream
 
 TAB Read-Only Auditor è operativo solo quando R1–R4 sono superate. R0 e CI verde da sole significano soltanto roadmap documentata e codice pre-validato nel repository; non significano installato o operativo sul telefono.
+
+## Registro operativo R4 — 10 dicembre 2026
+
+Autorizzazione utente ricevuta per installazione e verifica del solo auditor, in directory separata/versionata. Restano esclusi Goose, task, bridge invocation, router, claim, polling, shell arbitraria, pubblicazione e merge.
+
+### Evidenze Termux
+
+- Python 3.14.8 e Git 2.56.1; spazio disponibile rilevato 47 GB.
+- Checkout originale `~/termoose`: HEAD `f037124555822b59598aed84946e3d575c47e35b`, detached; quattro file untracked preesistenti (`--policy`, `--repo`, `--task-ref`, `plan`) preservati.
+- Clone di controllo separato in `~/.cache/termoose-auditor-r3.1-source/git`; il commit runtime pin-nato `c152929f5b321c6762c8ef242b40011bd216397c` è stato verificato e checkoutato senza modificare il checkout originale.
+- `--doctor`: passed su Python, Git e primitive filesystem richieste.
+- `--self-test`: passed; fixture Git temporanea rimossa, HEAD/index/source invariati.
+- Primo audit di `~/termoose`: status `blocked`; HEAD e stato Git rilevati; quattro file untracked sopra indicati; Python syntax 74 file e JSON syntax 17 file passed; `git diff --check` passed. Sono emersi candidati secret-scan (valori redatti) e un file binario non sottoposto a secret scan. Nessun file del checkout è stato modificato.
+- I quattro finding `private-key` in due test erano fixture sintetiche intenzionali. I test ora costruiscono il marker PEM a runtime, senza incorporare l'intestazione completa nel sorgente.
+- Corretto il report: i file binari restano inventariati, ma bloccano esplicitamente `secret-scan`; `inventory.skipped` conta soltanto i file saltati dall'inventario. Aggiunto riepilogo `secret_scan.scanned_files/skipped_binary_files`.
+- I candidati `high-entropy-token` non sono stati soppressi indiscriminatamente: richiedono ancora triage basato su path/line/rule, senza mostrare o copiare i valori.
+
+### Chiarimento sul pin e sugli strumenti di deployment
+
+Il manifest e gli strumenti `scripts/tab_auditor_deploy.py` / `scripts/tab_auditor_install.py` appartengono al branch di lavoro che contiene il deployment workflow. Il commit `c152929...` è invece il commit sorgente pin-nato dei 27 moduli runtime. Effettuando checkout diretto di `c152929...` nel clone di controllo, i file di deployment aggiunti successivamente al branch non sono presenti: per dry-run e installazione il clone deve tornare al branch di lavoro, mantenendo comunque disponibile l'oggetto Git pin-nato.
+
+### Stato R4 al momento della revisione
+
+- [x] Inventario read-only e preflight ambiente.
+- [x] Doctor e self-test.
+- [x] Audit del checkout scelto; risultato blocked, non clean.
+- [x] Correzione del report binary-skip e fixture PEM sul branch repository.
+- [x] Installer versionato aggiunto al repository: scrittura solo sotto HOME, destination nuova, directory 0700, file 0600, verifica Git blob e nessuna attivazione.
+- [ ] CI della tranche installer e dry-run su Termux.
+- [ ] Installazione nella directory versionata.
+- [ ] Doctor/self-test e audit dalla directory installata.
+- [ ] Verifica hash e registrazione finale dell'esito.
+
+Nessuna installazione o attivazione è stata eseguita finora. Nessuna modifica al checkout originale, alle configurazioni o ai dati utente. I gate Goose invocation/execution restano chiusi.
