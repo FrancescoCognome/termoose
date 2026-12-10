@@ -7,7 +7,9 @@ bounded output and a timeout. Reports are emitted to stdout only.
 from __future__ import annotations
 
 import argparse
+import gzip
 import hashlib
+import io
 import json
 import os
 from pathlib import Path
@@ -21,6 +23,7 @@ import sys
 import tempfile
 import time
 import uuid
+import zlib
 from typing import Any
 
 from .static_checks import (StaticCheckError, check_json_syntax_payloads,
@@ -244,6 +247,46 @@ def _inventory(root: Path) -> tuple[list[tuple[str, bytes]], dict[str, int], lis
     return files, counts, findings
 
 
+def _bounded_gzip_payload(payload: bytes) -> bytes | None:
+    """Return bounded UTF-8 gzip text, or None when it is invalid/unsafe to scan."""
+    if not isinstance(payload, bytes) or not payload.startswith(b"\x1f\x8b"):
+        return None
+    try:
+        with gzip.GzipFile(fileobj=io.BytesIO(payload), mode="rb") as stream:
+            decompressed = stream.read(MAX_FILE_BYTES + 1)
+    except (OSError, EOFError, zlib.error):
+        return None
+    if len(decompressed) > MAX_FILE_BYTES or b"\x00" in decompressed:
+        return None
+    try:
+        decompressed.decode("utf-8", "strict")
+    except UnicodeDecodeError:
+        return None
+    return decompressed
+
+
+def _secret_scan_inputs(
+    files: list[tuple[str, bytes]],
+) -> tuple[list[tuple[str, bytes]], list[str], list[str]]:
+    """Prepare text and bounded gzip payloads without executing or persisting them."""
+    scan_files: list[tuple[str, bytes]] = []
+    binary_paths: list[str] = []
+    compressed_paths: list[str] = []
+    for path, payload in files:
+        if path.casefold().endswith(".gz"):
+            decompressed = _bounded_gzip_payload(payload)
+            if decompressed is None:
+                binary_paths.append(path)
+            else:
+                scan_files.append((path, decompressed))
+                compressed_paths.append(path)
+        elif b"\x00" in payload:
+            binary_paths.append(path)
+        else:
+            scan_files.append((path, payload))
+    return scan_files, binary_paths, compressed_paths
+
+
 def _check_sources(files: list[tuple[str, bytes]]) -> tuple[list[dict[str, str]], list[dict[str, str]]]:
     """Reuse the trusted V1-J parsers on the bytes already read without following paths."""
     results = [check_python_syntax_payloads(files), check_json_syntax_payloads(files)]
@@ -308,7 +351,7 @@ def audit_repository(
     file_path_findings = _check_path_policy(files)
     path_findings.extend(file_path_findings)
     findings.extend(file_path_findings)
-    binary_paths = [path for path, payload in files if b"\x00" in payload]
+    secret_scan_files, binary_paths, compressed_paths = _secret_scan_inputs(files)
     for path in binary_paths[:MAX_FINDINGS]:
         findings.append({"check_id": "secret-scan", "status": "skipped",
                          "rule_id": "binary-file-not-secret-scanned", "path": path})
@@ -330,11 +373,11 @@ def audit_repository(
         {"check_id": "policy-paths", "status": "failed" if path_findings else "passed",
          "detail": "credential-shaped filenames and directories checked"},
         {"check_id": "secret-scan", "status": "blocked" if secret_scan_skipped else "passed",
-         "detail": "one or more binary files were not scanned" if secret_scan_skipped else "reused V1-M curated patterns and entropy heuristic; not exhaustive"},
+         "detail": "one or more binary files were not scanned" if secret_scan_skipped else "reused V1-M patterns; bounded UTF-8 gzip payloads scanned in memory; not exhaustive"},
     ]
     findings_truncated = len(binary_paths) > MAX_FINDINGS
     try:
-        secret_findings = scan_secret_payloads(files)
+        secret_findings = scan_secret_payloads(secret_scan_files)
     except StaticCheckError:
         secret_findings = ()
         next(item for item in checks if item["check_id"] == "secret-scan")["status"] = "blocked"
@@ -351,7 +394,7 @@ def audit_repository(
         next(item for item in checks if item["check_id"] == "secret-scan")["status"] = "blocked"
     secret_triage: dict[str, Any] | None = None
     if include_secret_triage:
-        candidates = triage_high_entropy_payloads(files)
+        candidates = triage_high_entropy_payloads(secret_scan_files)
         secret_triage = {
             "candidate_count": len(candidates),
             "candidate_limit": 500,
@@ -386,8 +429,9 @@ def audit_repository(
         "max_git_output_bytes": MAX_GIT_OUTPUT, "max_parser_bytes": MAX_SOURCE_BYTES,
         "max_findings": MAX_FINDINGS},
         "findings_truncated": findings_truncated,
-        "secret_scan": {"scanned_files": len(files) - len(binary_paths),
-                        "skipped_binary_files": len(binary_paths)},
+        "secret_scan": {"scanned_files": len(secret_scan_files),
+                        "skipped_binary_files": len(binary_paths),
+                        "compressed_files_scanned": len(compressed_paths)},
         **({"secret_triage": secret_triage} if secret_triage is not None else {}),
         "checks": checks, "findings": findings, "status": overall,
         "execution": "not-performed", "goose": "not-invoked",
