@@ -30,6 +30,7 @@ MAX_TOTAL_BYTES = 50 * 1024 * 1024
 MAX_FILE_BYTES = 1024 * 1024
 MAX_GIT_OUTPUT = 1024 * 1024
 MAX_SOURCE_BYTES = 10 * 1024 * 1024
+MAX_FINDINGS = 100
 EXCLUDED_DIRS = {".git", ".venv", "venv", "__pycache__", "node_modules", ".pytest_cache", ".mypy_cache", ".ruff_cache", "dist", "build", ".tox"}
 SECRET_PATTERNS = (
     ("private-key", re.compile(rb"-----BEGIN (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----")),
@@ -301,7 +302,7 @@ def audit_repository(repository: str | os.PathLike[str]) -> dict[str, Any]:
                 "recent_commits": log.decode("utf-8", "replace")},
         "inventory": inventory, "limits": {"max_files": MAX_FILES, "max_directories": MAX_DIRECTORIES, "max_depth": MAX_DEPTH,
         "max_total_bytes": MAX_TOTAL_BYTES, "max_file_bytes": MAX_FILE_BYTES,
-        "max_git_output_bytes": MAX_GIT_OUTPUT, "max_parser_bytes": MAX_SOURCE_BYTES},
+        "max_git_output_bytes": MAX_GIT_OUTPUT, "max_parser_bytes": MAX_SOURCE_BYTES,\n        "max_findings": MAX_FINDINGS},\n        "findings_truncated": findings_truncated,
         "checks": checks, "findings": findings, "status": overall,
         "execution": "not-performed", "goose": "not-invoked",
         "network": "not-used", "repository_mutations": "none",
