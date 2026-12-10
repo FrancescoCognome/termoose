@@ -63,6 +63,19 @@ class SecretFinding:
 
 
 @dataclass(frozen=True, slots=True)
+class SecretCandidate:
+    """Redacted metadata for a high-entropy candidate; never contains candidate bytes."""
+    path: str
+    line: int
+    length: int
+    entropy_bits: float
+    character_classes: tuple[str, ...]
+    credential_context: bool
+    documentation_context: bool
+    classification: str
+
+
+@dataclass(frozen=True, slots=True)
 class StaticCheckReceipt:
     diff: WorkspaceDiff | None
     report: AuditReport
@@ -159,6 +172,78 @@ def scan_secret_payloads(files: list[tuple[str, bytes]]) -> tuple[SecretFinding,
                 if len(findings) >= 100:
                     return tuple(sorted(findings, key=lambda item: (item.path, item.line, item.rule_id)))
     return tuple(sorted(findings, key=lambda item: (item.path, item.line, item.rule_id)))
+
+
+def triage_high_entropy_payloads(
+    files: list[tuple[str, bytes]], *, max_candidates: int = 500,
+) -> tuple[SecretCandidate, ...]:
+    """Classify entropy candidates using nearby context without returning token values."""
+    if type(max_candidates) is not int or not 1 <= max_candidates <= 2000:
+        raise StaticCheckError("secret triage candidate limit is outside the hard bound")
+    candidates: list[SecretCandidate] = []
+    total = 0
+    credential_context = re.compile(
+        r"(?i)(?:api[_-]?key|access[_-]?token|client[_-]?secret|password|"
+        r"credential|authorization|bearer|private[_ -]?key|secret)"
+    )
+    documentation_context = re.compile(
+        r"(?i)(?:fixture|synthetic|placeholder|example|sample|dummy|"
+        r"checksum|digest|sha[-_ ]?\d|fingerprint|test vector|documentation)"
+    )
+    for path, payload in files:
+        if not isinstance(path, str) or not isinstance(payload, bytes):
+            raise StaticCheckError("secret triage input is malformed")
+        if len(payload) > _MAX_SOURCE_FILE:
+            raise StaticCheckError("secret triage file exceeds the per-file bound")
+        total += len(payload)
+        if total > _MAX_SYNTAX_BYTES:
+            raise StaticCheckError("secret triage input exceeds the aggregate bound")
+        if b"\\x00" in payload:
+            continue
+        lines = payload.splitlines()
+        for match in _HIGH_ENTROPY_TOKEN.finditer(payload):
+            candidate = match.group(0)
+            if _PLACEHOLDER.search(candidate):
+                continue
+            if b"tab-workspaces/" in candidate or b"/tmp/" in candidate:
+                continue
+            if len(candidate) in {40, 64, 128} and re.fullmatch(rb"[0-9a-fA-F]+", candidate):
+                continue
+            entropy = _shannon_entropy(candidate)
+            if entropy < 4.3:
+                continue
+            line_number = payload.count(b"\\n", 0, match.start()) + 1
+            first = max(0, line_number - 3)
+            last = min(len(lines), line_number + 2)
+            context = b"\\n".join(lines[first:last]).decode("utf-8", "replace")
+            same_line = lines[line_number - 1].decode("utf-8", "replace") if line_number <= len(lines) else ""
+            has_credential = bool(credential_context.search(context))
+            has_documentation = bool(documentation_context.search(context))
+            if has_credential and not has_documentation:
+                classification = "credential-context"
+            elif has_documentation and not has_credential:
+                classification = "documentation-or-fixture-context"
+            else:
+                classification = "ambiguous-context"
+            classes = []
+            if re.search(rb"[A-Za-z]", candidate):
+                classes.append("letters")
+            if re.search(rb"[0-9]", candidate):
+                classes.append("digits")
+            if b"_" in candidate:
+                classes.append("underscore")
+            if re.search(rb"[+/=-]", candidate):
+                classes.append("token-punctuation")
+            candidates.append(SecretCandidate(
+                path=path, line=line_number, length=len(candidate),
+                entropy_bits=round(entropy, 2), character_classes=tuple(classes),
+                credential_context=has_credential,
+                documentation_context=has_documentation,
+                classification=classification,
+            ))
+            if len(candidates) >= max_candidates:
+                return tuple(candidates)
+    return tuple(candidates)
 
 
 def _read_changed_file(root: Path, relative: str, expected_sha256: str,
