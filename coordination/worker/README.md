@@ -43,6 +43,13 @@ Esempio di verifica locale:
     python -m coordination.worker.cli validate coordination/templates/task-template.json
     python -m unittest discover -s tests/coordination -p 'test_*.py' -v
 
+### Preflight e bundle R3
+
+- `python -m coordination.worker.readonly_auditor --doctor`: verifica read-only di Python, Git e primitive filesystem richieste.
+- `python -m coordination.worker.readonly_auditor --self-test`: crea un repository sintetico temporaneo, esegue due audit e verifica che HEAD, index e fixture restino invariati; la directory temporanea viene rimossa.
+- `python scripts/tab_auditor_deploy.py --repo /percorso/assoluto/checkout --destination /percorso/esterno/2026.12.10-r3.1 --dry-run`: verifica commit/tree/blob pin e stampa il piano esatto, senza copiare o installare file.
+- Il bundle è pin-nato nel manifest `deployment/TAB_READ_ONLY_AUDITOR_BUNDLE_2026-12-10.json`; usa Git object SHA-1 e commit/tree pin. Il tool di deployment esiste solo in modalità dry-run: installazione, attivazione e rollback operativo non sono implementati.
+
 ### Auditor locale indipendente
 
 Il nuovo modulo `coordination.worker.readonly_auditor` è separato dal lifecycle task e non invoca Goose:
