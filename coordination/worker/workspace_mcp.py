@@ -28,9 +28,9 @@ class WorkspaceToolError(ValueError):
     """A workspace operation violated its fixed local capability policy."""
 
 
-def _safe_patterns(value: Any, name: str) -> tuple[str, ...]:
-    if not isinstance(value, list) or not value or len(value) > 100:
-        raise WorkspaceToolError(f"{name} must be a non-empty list of at most 100 patterns")
+def _safe_patterns(value: Any, name: str, *, allow_empty: bool = False) -> tuple[str, ...]:
+    if (not isinstance(value, list) or (not value and not allow_empty) or len(value) > 100):
+        raise WorkspaceToolError(f"{name} must be a {'list' if allow_empty else 'non-empty list'} of at most 100 patterns")
     result: list[str] = []
     for pattern in value:
         if (not isinstance(pattern, str) or not pattern or len(pattern) > 240
@@ -116,7 +116,8 @@ class Workspace:
         if not parts:
             return True
         path = "/".join(parts)
-        if _matches(path, self.denied):
+        if (_matches(path, self.denied)
+                or _matches(path + "/__tab_scope_probe__", self.denied)):
             return False
         for patterns in (self.policy_include, self.task_include):
             possible = False
@@ -409,7 +410,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         policy_include = _safe_patterns(json.loads(args.policy_include_json), "policy include")
         task_include = _safe_patterns(json.loads(args.task_include_json), "task include")
-        denied = _safe_patterns(json.loads(args.denied_json), "denied paths") if args.denied_json else ()
+        denied = _safe_patterns(json.loads(args.denied_json), "denied paths", allow_empty=True)
         workspace = Workspace(args.root, policy_include, task_include, denied)
     except (OSError, ValueError, json.JSONDecodeError) as exc:
         sys.stderr.write(f"TAB workspace MCP refused to start: {type(exc).__name__}\n")
