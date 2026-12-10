@@ -163,11 +163,11 @@ class StaticCheckTests(unittest.TestCase):
         pem_header = "-" * 5 + "BEGIN PRIVATE KEY" + "-" * 5
         pem_footer = "-" * 5 + "END PRIVATE KEY" + "-" * 5
         (self.root_path / "src" / "main.py").write_text(
-            f'TOKEN = "{token}"\\n',
+            f'TOKEN = "{token}"\n',
             encoding="utf-8",
         )
         (self.root_path / "src" / "key.pem").write_text(
-            pem_header + "\\n" + "A" * 40 + "\\n" + pem_footer + "\\n",
+            pem_header + "\n" + "A" * 40 + "\n" + pem_footer + "\n",
             encoding="ascii",
         )
         result = run_static_checks(
