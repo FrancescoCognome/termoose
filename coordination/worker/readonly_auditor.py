@@ -165,6 +165,7 @@ def _inventory(root: Path) -> tuple[list[tuple[str, bytes]], dict[str, int], lis
                         if entry.name.casefold() in SENSITIVE_DIRS:
                             findings.append({"check_id": "policy-paths", "status": "failed",
                                              "rule_id": "credential-shaped-directory", "path": relative})
+                            continue
                         if entry.name in EXCLUDED_DIRS:
                             continue
                         if depth >= MAX_DEPTH or counts["directories"] >= MAX_DIRECTORIES:
