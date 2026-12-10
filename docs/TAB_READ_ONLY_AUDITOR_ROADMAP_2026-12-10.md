@@ -1,7 +1,7 @@
 # TAB Read-Only Auditor — roadmap e criteri di rilascio
 
 **Data:** 10 dicembre 2026  
-**Stato:** R0–R3 implementate e prevalidate in CI; R4 autorizzata e in corso su Termux. L'installazione versionata non è ancora stata eseguita.  
+**Stato:** R0–R3 implementate e prevalidate in CI; installazione R4 completata su Termux. L'audit del checkout resta bloccato dai candidati euristici high-entropy non ancora triagiati.  
 **Dipendenza:** PR #146, feat/tab-android-readonly-protocol-20261209.  
 **Ambito:** repository. Questo documento non autorizza deployment, invocazione Goose, task remoti o modifiche al telefono.
 
@@ -188,9 +188,30 @@ Il manifest e gli strumenti `scripts/tab_auditor_deploy.py` / `scripts/tab_audit
 - [x] Correzione del report binary-skip e fixture PEM sul branch repository.
 - [x] Installer versionato aggiunto al repository: scrittura solo sotto HOME, destination nuova, directory 0700, file 0600, verifica Git blob e nessuna attivazione.
 - [x] CI installer e regressioni PEM/binary-skip: run #1932 SUCCESS, 312 test TAB worker.
-- [ ] Dry-run del bundle r3.2 su Termux.
-- [ ] Installazione nella directory versionata.
-- [ ] Doctor/self-test e audit dalla directory installata.
-- [ ] Verifica hash e registrazione finale dell'esito.
+- [x] Dry-run del bundle r3.2 su Termux.
+- [x] Installazione nella directory versionata.
+- [x] Doctor/self-test e audit dalla directory installata.
+- [x] Verifica hash, modalità e registrazione dell'esito.
+- [ ] Triage dei candidati high-entropy e nuovo audit clean/findings.
 
 Nessuna installazione o attivazione è stata eseguita finora. Nessuna modifica al checkout originale, alle configurazioni o ai dati utente. I gate Goose invocation/execution restano chiusi.
+
+
+### Triage redatto dei candidati high-entropy
+
+Il primo audit dalla directory installata ha restituito `blocked` per un file binario non sottoposto alla scansione testuale e `failed` per candidati `high-entropy-token`. Il file `archive/recovered-2026-11-22/router-last-tested.py.gz` è stato decompresso esclusivamente in memoria con limite 1 MiB: 23.356 byte, nessun finding. Rimane quindi il triage dei candidati nei file testuali.
+
+È stato aggiunto `--triage-secrets PATH`:
+- riutilizza lo stesso inventario no-follow, i limiti e i comandi Git read-only dell'auditor;
+- esamina solo candidati high-entropy già individuati dalla stessa regex euristica;
+- emette path, linea, lunghezza, entropia arrotondata, classi di caratteri e indicatori di contesto credenziale/documentazione;
+- non emette né salva il valore, né hash/fingerprint del candidato;
+- classifica il contesto come `credential-context`, `documentation-or-fixture-context` o `ambiguous-context`. La classificazione è un indizio, non una decisione automatica di sicurezza;
+- limita il risultato a 500 candidati e non crea file; non modifica checkout, indice Git o configurazioni.
+
+Esempio:
+```bash
+python -m coordination.worker.readonly_auditor --triage-secrets "$HOME/termoose"
+```
+
+Nessuna allowlist automatica viene generata. I casi documentali/test possono essere proposti per un'eventuale allowlist puntuale solo dopo revisione; i casi con contesto credenziale richiedono verifica e rotazione se si accerta che il valore sia reale. La nuova modalità deve superare la CI sulla head esatta prima di essere usata sul dispositivo.
