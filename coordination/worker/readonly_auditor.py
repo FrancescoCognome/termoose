@@ -162,6 +162,9 @@ def _inventory(root: Path) -> tuple[list[tuple[str, bytes]], dict[str, int], lis
                                          "rule_id": "symlink", "path": relative})
                         continue
                     if stat.S_ISDIR(info.st_mode):
+                        if entry.name.casefold() in SENSITIVE_DIRS:
+                            findings.append({"check_id": "policy-paths", "status": "failed",
+                                             "rule_id": "credential-shaped-directory", "path": relative})
                         if entry.name in EXCLUDED_DIRS:
                             continue
                         if depth >= MAX_DEPTH or counts["directories"] >= MAX_DIRECTORIES:
@@ -272,7 +275,7 @@ def audit_repository(repository: str | os.PathLike[str]) -> dict[str, Any]:
     files, inventory, findings = _inventory(root)
     source_results, source_findings = _check_sources(files)
     findings.extend(source_findings)
-    path_findings = _check_path_policy(files)
+    path_findings = [item for item in findings if item.get("check_id") == "policy-paths"]\n    path_findings.extend(_check_path_policy(files))
     findings.extend(path_findings)
     for path, payload in files:
         if b"\x00" in payload:
