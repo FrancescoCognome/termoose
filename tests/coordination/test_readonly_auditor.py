@@ -62,6 +62,13 @@ class ReadOnlyAuditorTests(unittest.TestCase):
 
 
 
+    def test_incomplete_pem_header_is_not_classified_as_a_private_key(self):
+        pem_header = "-" * 5 + "BEGIN PRIVATE KEY" + "-" * 5
+        (self.root / "marker.txt").write_text(pem_header + "\\n", encoding="ascii")
+        report = audit_repository(self.root)
+        self.assertEqual(report["status"], "passed")
+        self.assertFalse(any(item.get("rule_id") == "private-key" for item in report["findings"]))
+
     def test_sensitive_paths_are_reported_without_reading_values(self):
         secret_value = "do-not-print-this"
         (self.root / ".env").write_text("API_KEY=" + secret_value + "\\n", encoding="utf-8")
