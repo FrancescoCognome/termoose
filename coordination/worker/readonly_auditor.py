@@ -7,6 +7,7 @@ bounded output and a timeout. Reports are emitted to stdout only.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -16,6 +17,8 @@ import shutil
 import signal
 import stat
 import subprocess
+import sys
+import tempfile
 import time
 import uuid
 from typing import Any
@@ -364,20 +367,120 @@ def audit_repository(repository: str | os.PathLike[str]) -> dict[str, Any]:
     }
 
 
+def _run_local_git(git: str, root: Path, args: tuple[str, ...], timeout: float = 5.0) -> bytes:
+    try:
+        result = subprocess.run(
+            [git, *args], cwd=root, stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+            timeout=timeout, env=_git_env(git), check=False, shell=False,
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise AuditError("synthetic self-test Git command failed or timed out") from exc
+    if result.returncode != 0 or len(result.stdout) > 4096:
+        raise AuditError("synthetic self-test Git command failed")
+    return result.stdout
+
+
+def doctor_report() -> dict[str, Any]:
+    """Read-only capability report; it does not create files or access a checkout."""
+    git = shutil.which("git")
+    checks: list[dict[str, str]] = []
+    checks.append({"check_id": "python-version",
+                   "status": "passed" if sys.version_info >= (3, 10) else "blocked",
+                   "detail": f"Python {sys.version_info.major}.{sys.version_info.minor}"})
+    if git is None:
+        checks.append({"check_id": "git", "status": "blocked", "detail": "Git executable not found"})
+    else:
+        try:
+            version = subprocess.run([str(Path(git).resolve(strict=True)), "--version"],
+                                     stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                     stderr=subprocess.DEVNULL, timeout=3,
+                                     env=_git_env(str(Path(git).resolve(strict=True))),
+                                     check=False, shell=False)
+            valid = version.returncode == 0 and len(version.stdout) <= 128
+            checks.append({"check_id": "git", "status": "passed" if valid else "blocked",
+                           "detail": version.stdout.decode("ascii", "replace").strip() if valid else "Git version probe failed"})
+        except (OSError, subprocess.TimeoutExpired):
+            checks.append({"check_id": "git", "status": "blocked", "detail": "Git version probe failed"})
+    capabilities = {
+        "nofollow": hasattr(os, "O_NOFOLLOW"),
+        "directory_open": hasattr(os, "O_DIRECTORY"),
+        "dir_fd_open": os.open in getattr(os, "supports_dir_fd", set()),
+        "scandir_fd": os.scandir in getattr(os, "supports_fd", set()),
+        "stat_nofollow": os.stat in getattr(os, "supports_follow_symlinks", set()),
+        "nanosecond_file_times": hasattr(os.stat_result, "st_mtime_ns") and hasattr(os.stat_result, "st_ctime_ns"),
+        "process_groups": hasattr(os, "killpg") and hasattr(signal, "SIGKILL"),
+    }
+    for key, available in capabilities.items():
+        checks.append({"check_id": f"fs-{key}", "status": "passed" if available else "blocked",
+                       "detail": "available" if available else "unavailable"})
+    overall = "passed" if all(item["status"] == "passed" for item in checks) else "blocked"
+    return {"schema": "TAB-auditor-doctor-v1", "status": overall, "checks": checks,
+            "execution": "not-performed", "goose": "not-invoked",
+            "network": "not-used", "repository_mutations": "none"}
+
+
+def self_test_report() -> dict[str, Any]:
+    """Exercise the auditor against a synthetic temporary Git repository only."""
+    git = shutil.which("git")
+    if git is None:
+        raise AuditError("Git is required for the synthetic self-test")
+    git = str(Path(git).resolve(strict=True))
+    with tempfile.TemporaryDirectory(prefix="tab-auditor-self-test-") as temporary:
+        root = Path(temporary) / "fixture"
+        root.mkdir()
+        _run_local_git(git, root, ("init", "-q"))
+        _run_local_git(git, root, ("config", "user.name", "TAB synthetic self-test"))
+        _run_local_git(git, root, ("config", "user.email", "tab-self-test@example.invalid"))
+        source = root / "fixture.py"
+        source.write_text("answer = 42\\n", encoding="utf-8")
+        (root / "fixture.json").write_text('{"answer": 42}\\n', encoding="utf-8")
+        _run_local_git(git, root, ("add", "fixture.py", "fixture.json"))
+        _run_local_git(git, root, ("commit", "-q", "-m", "synthetic auditor fixture"))
+        before_source = hashlib.sha256(source.read_bytes()).hexdigest()
+        before_index = hashlib.sha256((root / ".git" / "index").read_bytes()).hexdigest()
+        first = audit_repository(root)
+        second = audit_repository(root)
+        if first["status"] != "passed" or second["status"] != "passed":
+            raise AuditError("synthetic repository did not pass the read-only audit")
+        if first["repository"]["head"] != second["repository"]["head"]:
+            raise AuditError("synthetic audit changed the Git HEAD")
+        if hashlib.sha256(source.read_bytes()).hexdigest() != before_source:
+            raise AuditError("synthetic audit changed a source fixture")
+        if hashlib.sha256((root / ".git" / "index").read_bytes()).hexdigest() != before_index:
+            raise AuditError("synthetic audit changed the Git index")
+    return {"schema": "TAB-auditor-self-test-v1", "status": "passed",
+            "checks": ["synthetic-git-init", "python-json-syntax", "secret-scan",
+                       "read-only-repeat", "head-index-source-unchanged"],
+            "fixture": "temporary synthetic repository; removed on completion",
+            "execution": "not-performed", "goose": "not-invoked",
+            "network": "not-used", "repository_mutations": "none"}
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="TAB one-shot read-only repository auditor")
-    parser.add_argument("--repo", required=True, help="absolute path to a user-owned Git checkout root")
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--repo", help="absolute path to a user-owned Git checkout root")
+    mode.add_argument("--doctor", action="store_true", help="inspect local runtime capabilities without writing")
+    mode.add_argument("--self-test", action="store_true", help="run a synthetic test in a temporary directory")
     args = parser.parse_args(argv)
     try:
-        report = audit_repository(args.repo)
-    except (AuditError, UnicodeError) as exc:
+        if args.doctor:
+            report = doctor_report()
+        elif args.self_test:
+            report = self_test_report()
+        else:
+            report = audit_repository(args.repo)
+    except (AuditError, UnicodeError, OSError) as exc:
         print(json.dumps({"schema": SCHEMA, "status": "blocked",
                           "error": str(exc), "execution": "not-performed",
                           "goose": "not-invoked", "network": "not-used",
                           "repository_mutations": "none"}, sort_keys=True))
         return 2
     print(json.dumps(report, ensure_ascii=True, sort_keys=True))
-    return {"passed": 0, "findings": 1, "blocked": 2}[report["status"]]
+    if report["status"] == "passed":
+        return 0
+    return 1 if report["status"] == "findings" else 2
 
 
 if __name__ == "__main__":
