@@ -2218,3 +2218,9 @@ The execution profile uses `GOOSE_MODE=auto` only for this headless invocation, 
 - `GOOSE_INVOCATION_GATE_PASSED = False` and `GOOSE_EXECUTION_GATE_PASSED = False` remain unchanged.
 
 References: [Goose custom providers](https://goose-docs.ai/docs/getting-started/providers/), [Goose MCP extensions](https://goose-docs.ai/docs/getting-started/using-extensions/), and the repository's `docs/GOOSE_ROUTER_INTEGRATION.md`.
+
+### CI finale della tranche provider/MCP — 10 dicembre 2026
+
+Repository validation [run #1820](https://github.com/FrancescoCognome/termoose/actions/runs/48445640230), head esatta `fa95c18e1bfeeb8f8357ef1d47d3e6620ffbe06d`: **completed / success**. Static validation e router baseline regression superati; TAB worker **281/281 test superati**, inclusi MCP stdio, scope filesystem, mutation ceilings, provider descriptor, autenticazione anti-legacy e preflight prima del claim.
+
+La CI non avvia Goose, non interroga il router live, non verifica il dispositivo e non apre i gate. La head PR #146 resta draft/open/non-merged sulla base invariata `automation/tab-git-only-orchestrator-20261207`.
