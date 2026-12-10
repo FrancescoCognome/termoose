@@ -134,7 +134,11 @@ class Workspace:
     def _parent_fd(self, parts: tuple[str, ...]) -> int:
         current = os.dup(self.root_fd)
         try:
+            prefix: tuple[str, ...] = ()
             for part in parts:
+                prefix = (*prefix, part)
+                if not self._directory_allowed(prefix):
+                    raise WorkspaceToolError("parent directory is outside the task workspace scope")
                 next_fd = os.open(
                     part, os.O_RDONLY | getattr(os, "O_DIRECTORY", 0)
                     | getattr(os, "O_NOFOLLOW", 0), dir_fd=current,
