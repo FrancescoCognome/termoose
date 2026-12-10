@@ -97,6 +97,10 @@ class Workspace:
     def __init__(self, root: str, policy_include: tuple[str, ...],
                  task_include: tuple[str, ...], denied: tuple[str, ...],
                  max_changed_files: int = 50, max_created_directories: int = 100):
+        if type(max_changed_files) is not int or not 1 <= max_changed_files <= 500:
+            raise WorkspaceToolError("max_changed_files must be an integer in 1..500")
+        if type(max_created_directories) is not int or not 1 <= max_created_directories <= 500:
+            raise WorkspaceToolError("max_created_directories must be an integer in 1..500")
         candidate = Path(root)
         try:
             info = candidate.lstat()
@@ -111,10 +115,6 @@ class Workspace:
             )
         except OSError as exc:
             raise WorkspaceToolError("workspace root is unavailable") from exc
-        if type(max_changed_files) is not int or not 1 <= max_changed_files <= 500:
-            raise WorkspaceToolError("max_changed_files must be an integer in 1..500")
-        if type(max_created_directories) is not int or not 1 <= max_created_directories <= 500:
-            raise WorkspaceToolError("max_created_directories must be an integer in 1..500")
         self.policy_include = policy_include
         self.task_include = task_include
         self.denied = denied
