@@ -303,7 +303,7 @@ def audit_repository(repository: str | os.PathLike[str]) -> dict[str, Any]:
     file_path_findings = _check_path_policy(files)
     path_findings.extend(file_path_findings)
     findings.extend(file_path_findings)
-    binary_paths = [path for path, payload in files if b"\\x00" in payload]
+    binary_paths = [path for path, payload in files if b"\x00" in payload]
     for path in binary_paths[:MAX_FINDINGS]:
         findings.append({"check_id": "secret-scan", "status": "skipped",
                          "rule_id": "binary-file-not-secret-scanned", "path": path})
