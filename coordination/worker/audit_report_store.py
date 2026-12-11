@@ -22,18 +22,22 @@ class ReportStoreError(RuntimeError):
 
 
 def _home_path() -> Path:
-    home = Path.home()
-    if not home.is_absolute():
+    supplied = Path.home()
+    if not supplied.is_absolute():
         raise ReportStoreError("home directory is not absolute")
+    try:
+        home = supplied.resolve(strict=True)
+    except OSError as exc:
+        raise ReportStoreError("home directory is unavailable") from exc
     current = Path(home.anchor)
     for part in home.parts[1:]:
         current = current / part
         try:
             info = current.lstat()
         except OSError as exc:
-            raise ReportStoreError("home directory path is unavailable") from exc
+            raise ReportStoreError("canonical home directory path is unavailable") from exc
         if stat.S_ISLNK(info.st_mode):
-            raise ReportStoreError("home directory path contains a symbolic link")
+            raise ReportStoreError("canonical home directory path contains a symbolic link")
     try:
         info = home.stat()
     except OSError as exc:
