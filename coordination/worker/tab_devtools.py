@@ -312,9 +312,11 @@ def run_profile(
     tmp_root = state_root / "tmp"
     uid = os.getuid()
     current = home
-    for part in (".local", "share", "termoose", "tab", "devtools", "logs", "tmp"):
+    for part in (".local", "share", "termoose", "tab", "devtools"):
         current = current / part
         _ensure_private_dir(current, uid=uid)
+    _ensure_private_dir(logs_root, uid=uid)
+    _ensure_private_dir(tmp_root, uid=uid)
 
     run_id = uuid.uuid4().hex
     results: list[CheckResult] = []
