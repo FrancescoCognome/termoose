@@ -183,6 +183,18 @@ class PrVerifierCliTests(unittest.TestCase):
         audit_call.assert_not_called()
         publisher_type.assert_not_called()
 
+    def test_rejects_repository_outside_local_allowlist(self):
+        output = io.StringIO()
+        with patch.object(pr_verifier_cli, "read_dedicated_token") as token_reader, redirect_stdout(output):
+            status = pr_verifier_cli.main([
+                "--repository", "attacker/other-repo",
+                "--token-file", str(self.home / ".config/token"),
+            ])
+        result = json.loads(output.getvalue())
+        self.assertEqual(status, 2)
+        self.assertEqual(result["status"], "blocked")
+        token_reader.assert_not_called()
+
     def test_empty_queue_is_idle(self):
         snapshot = PrQueueSnapshot(
             repository="FrancescoCognome/termoose",
