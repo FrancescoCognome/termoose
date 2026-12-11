@@ -2,7 +2,7 @@
 
 **Data:** 10 dicembre 2026
 
-**Stato aggiornato al 11 dicembre 2026:** R0–R4 completate; R4 chiusa con accettazione esplicita del rischio residuo dei 48 finding euristici, che restano visibili e non soppressi. L'ultimo audit mantiene `status=findings`, non clean. R3.4 è stata rimossa senza attivazione; R3.3 ha superato doctor e self-test post-rollback. R5 repository code/tests/CI superati; prova Termux R3.5 in attesa di autorizzazione separata. I gate Goose restano chiusi.
+**Stato aggiornato al 11 dicembre 2026:** R0–R4 completate; R4 chiusa con accettazione esplicita del rischio residuo dei 48 finding euristici, che restano visibili e non soppressi. L'ultimo audit mantiene `status=findings`, non clean. R3.4 è stata rimossa senza attivazione; R3.3 ha superato doctor e self-test post-rollback. R5 repository code/tests/CI superati. Su Termux è stata installata e verificata una prima revisione R3.5, ma il confronto con il manifest corrente ha rilevato pin precedenti; la revisione corretta R3.5.1 è preparata nel repository e richiede nuova autorizzazione per installazione in directory distinta. I gate Goose restano chiusi.
 
 **Dipendenza:** PR #146, feat/tab-android-readonly-protocol-20261209.
 
@@ -479,3 +479,23 @@ La decisione R4 sopra riportata sblocca R5. È stata aggiunta una prima implemen
 - CI sulla head di implementazione/test sintetici precedente all'aggiunta del manifest: push #2104 e pull_request #2105 SUCCESS. La head corrente, che aggiunge bundle R3.5 e regressione del deployer, deve completare CI prima di considerare R5 validata.
 
 **Stato R5:** implementazione repository e CI superate sulla head `9c868f525787a19082ff45090e9a638cc05e00b7`: push #2127 SUCCESS e pull_request #2128 SUCCESS. Il bundle R3.5 è verificato dal dry-run regression test. Nessuna installazione o attivazione Termux eseguita. La sola tranche residua è la prova device, che richiede autorizzazione separata e sarà limitata a dry-run, installazione versionata non attiva, doctor/self-test e storage sintetico; nessun nuovo audit del checkout. R6 resta subordinata alla verifica device R5; i gate Goose restano chiusi.
+
+
+## R3.5 Termux — riconciliazione dei pin e revisione R3.5.1 — 11 dicembre 2026
+
+La prima installazione device etichettata R3.5 è stata completata e ha superato doctor/self-test, ma il manifest utilizzato proveniva dal checkout del commit `21624cc8...` e puntava ancora al runtime precedente `fe087ca1...`. Il controllo del tree sul dispositivo ha confermato che il commit `21624cc8...` contiene invece il worker tree `7c790bfa...`.
+
+Il manifest corrente del branch PR #148 è stato verificato separatamente e pinna:
+- source commit `21624cc8e4eb9c5b5f360943da97e8d394fc1c14`;
+- worker tree `7c790bfa4c97ca9656bfc8a73a9b85d3ed9d9388`;
+- 28 moduli / 392.110 byte.
+La prima installazione su Termux contieneva 28 moduli / 390.480 byte e tree `280fc25ffb0889cbf384aefa970664f9d99f1bb4`. La differenza rilevante è nel modulo `audit_report_store.py` (15.369 contro 16.999 byte). Doctor/self-test già superati si riferiscono soltanto al bundle effettivamente installato, non alla revisione corrente.
+
+Per evitare collisioni di versione e non sovrascrivere l'installazione esistente:
+- [x] Pubblicato manifest distinto `2026.12.11-r3.5.1`, con source/tree/blob pin correnti.
+- [x] Aggiunto il manifest R3.5.1 alla regressione dry-run del deployer.
+- [x] Registrata la riconciliazione in [report R3.5.1 Termux](TAB_READ_ONLY_AUDITOR_R3_5_1_TERMUX_2026-12-11.md).
+- [ ] Eseguire CI sulla nuova head.
+- [ ] Dopo CI verde e nuova autorizzazione, fetch del commit aggiornato nel clone cache, dry-run, installazione in `~/.local/opt/termoose-auditor/2026.12.11-r3.5.1`, doctor e self-test.
+
+La directory R3.5 già installata resta intatta e inattiva. R3.5.1 non è ancora installata. Nessun audit reale, persistenza su HOME reale, attivazione, Goose, task, bridge o router. R6 e i gate Goose restano chiusi.
