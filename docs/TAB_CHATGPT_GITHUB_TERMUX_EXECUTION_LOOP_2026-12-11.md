@@ -141,7 +141,8 @@ Android può sospendere processi in background e il polling non può essere dich
 - `pr_worktree.py`: prepara un mirror bare privato e un worktree detached sul commit PR esatto; fetcha separatamente ref PR e base, confronta entrambi gli SHA, rifiuta ref insicuri, origin inatteso, destinazioni preesistenti e worktree non puliti. Non modifica il checkout personale né il branch remoto.
 - `pr_audit.py`: esegue il Read-Only Auditor da una directory installata separatamente e verificata sotto HOME, non il codice Python presente nella PR. Usa Python isolated mode, environment ridotto, timeout/output cap e cleanup del process group. La PR viene trattata come dati, non importata/eseguita.
 - `pr_verifier_cli.py` collega intake → worktree → audit in un comando one-shot con budget massimo di 3 PR; pagina API troncata o numero candidati oltre budget blocca prima di creare worktree. I worktree sono conservati per recovery/ispezione; non viene fatta alcuna mutazione GitHub.
-- Test offline coprono intake/API mock, credenziale, validazione ref, worktree sintetico, separazione auditor trusted/codice PR, timeout/output cap, symlink e orchestrazione CLI. Questi componenti non sono ancora installati o verificati su Termux; test runner di progetto, polling continuo, commenti e label mutation restano da implementare.
+- `pr_report_publisher.py` pubblica commenti sintetici redatti, con marker idempotente per PR+head SHA; verifica lo stato PR/head/base prima e dopo il commento, rimuove soltanto `tab:ready` e prova a riaccodare la PR se rileva un cambio head nella finestra di rimozione. Non esegue push del codice. Il publisher è un modulo separato e non è ancora invocato dalla CLI.
+- Test offline coprono intake/API mock, credenziale, validazione ref, worktree sintetico, separazione auditor trusted/codice PR, timeout/output cap, symlink, orchestrazione CLI e pubblicazione idempotente/redatta con race head. Questi componenti non sono ancora installati o verificati su Termux; test runner di progetto, polling continuo e integrazione CLI→publisher restano da implementare.
 - Il blocco Termux `os.link` resta fail-closed e non va aggirato indebolendo la pubblicazione atomica.
 
 ## 9. Stato iniziale e limiti
@@ -152,7 +153,7 @@ Al momento della decisione:
 - TAB V1 contiene task inbox, claim, workspace, controlli statici e publisher Git/PR, ma il modello corrente è centrato su Goose e non realizza ancora il PR verifier ChatGPT-led.
 - `poll-once` e `poll-bounded` esistono per la vecchia inbox task; non interrogano PR con label `tab:ready`.
 - `tab_devtools` integrato nel ciclo: non disponibile.
-- PAT dedicato Termux non provisionato; CLI PR verifier, worktree e auditor non eseguiti su dispositivo; test runner di progetto, polling continuo, report publisher e iterazione end-to-end non implementati/verificati. Il codice iniziale Fase A è presente nel branch PR.
+- PAT dedicato Termux non provisionato; CLI PR verifier, worktree e auditor non eseguiti su dispositivo; publisher scritto ma non integrato nella CLI né verificato; test runner di progetto, polling continuo e iterazione end-to-end non implementati/verificati. Il codice iniziale Fase A è presente nel branch PR.
 - Goose invocation/execution gates: entrambi `false`.
 
 **Primo traguardo:** Fase A, PR verifier read-only. Non serve installare o attivare R5, invocare Goose o modificare il runtime per iniziare lo sviluppo repository-only. La prova su Termux richiederà autorizzazione esplicita separata.
