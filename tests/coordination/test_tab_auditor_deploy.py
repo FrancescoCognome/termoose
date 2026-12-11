@@ -75,6 +75,7 @@ class AuditorDeploymentDryRunTests(unittest.TestCase):
         manifests = [
             repository / "deployment" / "TAB_READ_ONLY_AUDITOR_BUNDLE_2026-12-10.json",
             repository / "deployment" / "TAB_READ_ONLY_AUDITOR_BUNDLE_2026-12-10-r3.3.json",
+            repository / "deployment" / "TAB_READ_ONLY_AUDITOR_BUNDLE_2026-12-11-r3.4.json",
         ]
         for manifest in manifests:
             with self.subTest(manifest=manifest.name):
