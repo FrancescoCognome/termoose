@@ -162,3 +162,12 @@ Al momento della decisione:
 ### Integrity recheck after every test — 11 December 2026
 
 The fixed-profile runner now re-verifies the PR worktree immediately after every check, including checks that fail or are blocked. A failing test can itself dirty the checkout; such a worktree is marked `blocked` and is not eligible for another check. Regression coverage asserts this path. This does not provide OS isolation: PR-controlled test code still runs under the Termux UID.
+
+
+### Conferma dell'opzione ibrida — 12 dicembre 2026
+
+L'utente ha confermato l'opzione C per il collegamento ChatGPT, Termoose e Termux. La decisione viene attuata come **bridge asincrono mediato da GitHub**, coerente con D-026: ChatGPT sviluppa sul branch/PR; TAB su Termux legge PR autorizzate, verifica SHA e policy, esegue soltanto audit e profili fissi autorizzati e restituisce report alla PR.
+
+Non viene introdotto un endpoint ChatGPT → Termux per comandi arbitrari. Il bridge Android RunCommand resta separato e fixed-purpose; non trasporta prompt, task o shell. Goose resta opzionale e i gate di invocazione/esecuzione non cambiano.
+
+La specifica consolidata, con confini di fiducia, permessi, fasi e stato effettivo, è in [Architettura ibrida ChatGPT ↔ Termoose ↔ Termux](CHATGPT_TERMOose_TERMUX_HYBRID_2026-12-12.md). La conferma architetturale non autorizza installazione, provisioning PAT, polling, test sul dispositivo, invocazione Goose o modifiche runtime.
