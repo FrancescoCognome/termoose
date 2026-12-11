@@ -140,12 +140,12 @@ def main(argv: list[str] | None = None) -> int:
                         "report": audit.report,
                     },
                 }
-                if audit.status != "completed":
+                report_status = audit.report.get("status") if audit.report is not None else None
+                if audit.status != "completed" or report_status == "blocked" or audit.report is None:
                     aggregate = "blocked"
-                elif audit.report is None or audit.report.get("status") != "passed":
-                    if aggregate != "blocked":
-                        aggregate = "findings"
-            except (PrWorktreeError, PrAuditError) as exc:
+                elif report_status != "passed" and aggregate != "blocked":
+                    aggregate = "findings"
+            except (PrWorktreeError, PrAuditError, OSError, ValueError) as exc:
                 item = {
                     "pull_request": asdict(candidate),
                     "status": "blocked",
