@@ -75,7 +75,7 @@ def _verify_trusted_package(root: Path, *, owner_uid: int) -> Path:
             raise PrAuditError("trusted auditor package initializer is unavailable") from exc
         if (not stat.S_ISREG(info.st_mode) or stat.S_ISLNK(info.st_mode)
                 or info.st_uid != owner_uid or info.st_mode & 0o077
-                or info.st_nlink != 1 or not 1 <= info.st_size <= 64 * 1024):
+                or info.st_nlink != 1 or info.st_size > 64 * 1024):
             raise PrAuditError("trusted auditor package initializer failed validation")
         total_bytes += info.st_size
         file_count += 1
@@ -104,8 +104,14 @@ def _verify_trusted_package(root: Path, *, owner_uid: int) -> Path:
         if total_bytes > 4 * 1024 * 1024 or file_count > 102:
             raise PrAuditError("trusted auditor package exceeded its size limit")
     module_path = worker / "readonly_auditor.py"
-    if not module_path.is_file():
-        raise PrAuditError("trusted auditor module is unavailable")
+    try:
+        module_info = module_path.lstat()
+    except OSError as exc:
+        raise PrAuditError("trusted auditor module is unavailable") from exc
+    if (not stat.S_ISREG(module_info.st_mode) or stat.S_ISLNK(module_info.st_mode)
+            or module_info.st_uid != owner_uid or module_info.st_mode & 0o077
+            or module_info.st_nlink != 1 or not 1 <= module_info.st_size <= 512 * 1024):
+        raise PrAuditError("trusted auditor module failed validation")
     return module_path
 
 
