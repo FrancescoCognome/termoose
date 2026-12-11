@@ -213,7 +213,11 @@ def run_trusted_readonly_audit(
             if remaining <= 0:
                 blocked_reason = "trusted auditor timed out"
                 break
-            events = selector.select(min(remaining, 0.25))
+            try:
+                events = selector.select(min(remaining, 0.25))
+            except OSError:
+                blocked_reason = "trusted auditor output selector failed"
+                break
             if not events and process.poll() is not None:
                 # A child retaining stdout is not allowed to keep the worker alive.
                 if time.monotonic() + 0.25 >= deadline:
