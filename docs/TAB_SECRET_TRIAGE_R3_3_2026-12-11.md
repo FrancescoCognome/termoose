@@ -52,3 +52,19 @@ This resolves the semantic ambiguity in `docs/manifest.json` but does **not** cl
 The semantic inspection was also repeated against the exact repository snapshot audited on Termux, HEAD `f037124555822b59598aed84946e3d575c47e35b`, rather than relying only on the newer PR branch. In that device snapshot, all 20 high-entropy matches identified in `docs/manifest.json` by the bounded scanner pattern resolve to tracked repository paths/documentation references. This includes the match at line 79 previously labelled `credential-context` and every path-like match in the historical `notes` field. The line-79 classification is therefore a context-window false positive caused by nearby security-related document names. No candidate value was emitted.
 
 This confirms the manifest findings for the exact device snapshot. It does not resolve candidates in the other repository files: the device report still contains 134 candidates overall, and those remaining locations need their own path/semantic review. No allowlist or scanner bypass was introduced.
+
+## Repository-wide semantic review of the 134 candidates — 11 December 2026
+
+A value-redacted review was completed for every candidate location listed by device report `3c8c0b9cf1e544b993698b9b90705dff` (134 candidate entries across 96 distinct source lines), using the exact audited checkout commit `f037124555822b59598aed84946e3d575c47e35b`. The review inspected the surrounding source structure and purpose without reproducing candidate values.
+
+The candidate locations resolve to repository metadata or non-credential source material:
+
+- GitHub Actions branch/ref lists; README and documentation links, URLs, relative paths, and cross-references.
+- Historical launcher and model configuration paths, plus upstream repository URLs in dependency manifests.
+- Git branch/ref names, commit or integrity identifiers, and source/documentation references.
+- TAB configuration names, fixed endpoint/path settings, and bounded static-check constants.
+- Synthetic smoke-test values and test-fixture identifiers/digests used by unit tests.
+
+The previously reviewed `docs/manifest.json` references are included in this reconciliation. No candidate was identified as an actual credential or authentication secret in its inspected context. This is a semantic classification of the reported candidates, not proof that the repository contains no undiscovered secrets: the scanner is heuristic and explicitly not exhaustive.
+
+The scanner result remains `secret-scan=failed` and the audit remains `status=findings`. No candidate was added to an allowlist, no regex or entropy threshold was weakened, and no source file or device checkout was modified. The four pre-existing untracked files remain untouched. Goose was not invoked and execution was not performed.
