@@ -80,3 +80,19 @@ This confirms that the retained R3.3 installation still passes its doctor and se
 The preceding repository head `ccb4190c661d4b64521c75e2251833d0ee955e75` passed push CI #2050 and pull-request CI #2051. Both runs completed successfully on that exact SHA. A new CI run is required for subsequent documentation commits.
 
 R3.4 remains removed and was never activated. R3.3 remains installed and passed the post-rollback doctor/self-test. Goose invocation and task-execution gates remain closed. Overall R4 remains open pending an explicit, documented acceptance criterion for the 48 residual heuristic findings.
+
+
+## R4 acceptance decision — 11 December 2026
+
+The user explicitly accepted the documented residual-risk criterion. R4 is closed with residual risk accepted, **not** because the secret scan is clean.
+
+Acceptance basis:
+- R3.4 was installed and verified, then rolled back from its versioned directory without activation.
+- The retained R3.3 installation passed post-rollback `--doctor` and `--self-test`.
+- All 134 triage candidates across 96 source lines were contextually reviewed in redacted form against the exact device snapshot; no authentication material was identified in the reviewed contexts.
+- The 48 high-entropy findings remain recorded and unsuppressed. No allowlist, path/value suppression, regex relaxation or entropy-threshold reduction was introduced.
+- The last automated audit remains `status=findings`, not clean. This decision does not establish that the repository is universally free of secrets or vulnerabilities.
+
+The accepted residual risk is limited to the reviewed snapshot and candidate set. Any new audit candidates, changed checkout, unreviewed finding, credential/authentication context, unexplained value or integrity anomaly requires fresh triage/review and reopens the gate. The scanner must continue to report findings normally; this decision is not an instruction to suppress them.
+
+R4 is therefore **closed with residual risk accepted**. R5 private report persistence is unblocked for repository-only implementation, tests and CI. Device installation/activation still requires separate authorization. R6 and all Goose invocation/task-execution gates remain closed.
