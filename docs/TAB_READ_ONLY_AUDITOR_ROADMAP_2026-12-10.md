@@ -330,7 +330,7 @@ The source commit is the final reviewed runtime-code commit; the manifest is upd
 
 ### Pre-validation and deployment boundary
 
-The classifier code head `007bd808c79a5fde959ce896be5078161e9f110c` passed push CI #2011 and pull-request CI #2012: repository validation, router regression (110 tests), and 320 TAB worker tests. The R3.4 checked-in manifest is added to the deployment-manifest regression test so CI must verify the source commit, package tree, all 27 blob hashes and byte totals using the same dry-run verifier.
+The runtime-code commit `647433d03b6fa290b8d069aa670d68264c795d9d` is pinned by the manifest. The final PR head before this documentation refresh, `1c6ea5feef62a38b3ff2c32f0e8e102857145813`, passed push CI #2034 and pull-request CI #2035: repository validation passed (including the R3.4 manifest/source-tree dry-run regression), router regression passed (110 tests), and the TAB worker suite passed (322 tests). The additional regression cases verify that an unrelated same-line reference field cannot hide a candidate and that UTF-8 prefixes do not misalign candidate spans.
 
 R3.4 is **prepared in the repository, not installed or activated on Termux**. The device remains on the previously installed inactive R3.3 directory until a separate R4 authorization. The next device sequence, after CI succeeds, is limited to dry-run, explicit installation into a new versioned directory, doctor, self-test and a read-only audit/triage. It must not overwrite R3.3, activate a default command, change shell configuration, invoke Goose, claim tasks, poll remote work or execute tasks.
 
