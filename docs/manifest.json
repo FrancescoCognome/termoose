@@ -172,7 +172,9 @@
     "../coordination/worker/pr_audit.py",
     "../coordination/worker/pr_verifier_cli.py",
     "../coordination/worker/pr_report_publisher.py",
-    "../coordination/worker/pr_token_setup.py"
+    "../coordination/worker/pr_token_setup.py",
+    "../coordination/worker/tab_devtools.py",
+    "../coordination/worker/tab_devtools_cli.py"
   ],
   "test_code": [
     "../tests/router/test_termux_specs.py",
@@ -202,7 +204,9 @@
     "../tests/coordination/test_pr_audit.py",
     "../tests/coordination/test_pr_verifier_cli.py",
     "../tests/coordination/test_pr_report_publisher.py",
-    "../tests/coordination/test_pr_token_setup.py"
+    "../tests/coordination/test_pr_token_setup.py",
+    "../tests/coordination/test_tab_devtools.py",
+    "../tests/coordination/test_tab_devtools_cli.py"
   ],
   "source_references": [
     "Kai + Goose - Parte 1.md",
