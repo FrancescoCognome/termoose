@@ -183,3 +183,8 @@ Il preflight verifica autenticazione e modello, non la configurazione live `KAI_
 Il router mantenuto richiede un token di almeno 32 caratteri ASCII senza spazi; la configurazione live storica acquisita in precedenza non soddisfa questo contratto. Serve una separata attività autorizzata di deployment/configurazione e token provisioning. Nessuna modifica runtime è stata eseguita.
 
 `GOOSE_INVOCATION_GATE_PASSED = False` e `GOOSE_EXECUTION_GATE_PASSED = False` restano chiusi. Nessun metadata preflight, synthetic smoke, Goose, task remoto, pubblicazione o deployment è stato eseguito in questa tranche.
+
+
+### Bundle R3.5 — R5 private report storage
+
+Il bundle pin-nato per la tranche R5 è `deployment/TAB_READ_ONLY_AUDITOR_BUNDLE_2026-12-11-r3.5.json`: source commit `fe087ca1e1f3c2bfc77c45db78a2fd5921e42ea0`, worker tree `280fc25ffb0889cbf384aefa970664f9d99f1bb4`, 28 moduli Python / 390.480 byte. Include `audit_report_store.py` e la CLI aggiornata; doctor verifica le primitive dir_fd/fsync richieste e self-test esegue un round-trip sintetico save/list/load/delete in HOME temporanea. La CI include un dry-run del manifest R3.5 contro i pin Git. Il bundle è preparato nel repository; non è installato né attivato su Termux.
