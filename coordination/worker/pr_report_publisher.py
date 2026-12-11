@@ -319,11 +319,28 @@ class GitHubPrReportPublisher:
         )
         try:
             self._request("DELETE", label_path)
+        except PrQueueError as exc:
+            return PrPublishResult("partial", comment_url, False, str(exc))
+        try:
             ready_after_delete = self._verify_current_pr(
                 number=number, head_ref=head_ref, head_sha=head_sha,
                 base_ref=base_ref, base_sha=base_sha,
             )
         except PrQueueError as exc:
+            # A new head may have appeared between the final pre-delete check and DELETE.
+            # Re-queue the PR so the new commit is not silently lost.
+            try:
+                requeue_path = (
+                    f"/repos/{quote(self.owner, safe='')}/{quote(self.repo, safe='')}"
+                    f"/issues/{number}/labels"
+                )
+                requeued, _ = self._request("POST", requeue_path, {"labels": ["tab:ready"]})
+                if not isinstance(requeued, list) or not any(
+                    isinstance(item, dict) and item.get("name") == "tab:ready" for item in requeued
+                ):
+                    raise PrQueueError("re-queued PR label could not be verified")
+            except PrQueueError as requeue_error:
+                return PrPublishResult("partial", comment_url, True, str(requeue_error))
             return PrPublishResult("partial", comment_url, False, str(exc))
         if ready_after_delete:
             return PrPublishResult("partial", comment_url, False, "tab:ready label could not be removed")
