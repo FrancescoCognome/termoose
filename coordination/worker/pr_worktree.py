@@ -70,6 +70,7 @@ class PrWorktreeManager:
         timeout_seconds: int = 30,
         allowed_base_refs: tuple[str, ...] = ("main",),
         allowed_head_prefixes: tuple[str, ...] = ("feat/", "feature/", "fix/", "docs/", "chore/"),
+        fetch_token: str | None = None,
     ):
         self.home = Path(home).expanduser()
         if (not self.home.is_absolute() or not isinstance(owner, str) or not _OWNER_RE.fullmatch(owner)
@@ -89,6 +90,9 @@ class PrWorktreeManager:
         if (not isinstance(allowed_head_prefixes, tuple) or not allowed_head_prefixes
                 or any(not isinstance(item, str) or not item.endswith("/") for item in allowed_head_prefixes)):
             raise PrWorktreeError("allowed_head_prefixes must be a non-empty tuple of branch prefixes")
+        if fetch_token is not None and (not isinstance(fetch_token, str) or not _TOKEN_RE.fullmatch(fetch_token)):
+            raise PrWorktreeError("fetch token is not a valid fine-grained PAT")
+        self.fetch_token = fetch_token
         self.allowed_base_refs = allowed_base_refs
         self.allowed_head_prefixes = allowed_head_prefixes
         self.timeout_seconds = timeout_seconds
@@ -120,19 +124,24 @@ class PrWorktreeManager:
                 env[key] = value
         return env
 
-    def _git(self, *args: str, git_dir: bool = True) -> bytes:
+    def _git(self, *args: str, git_dir: bool = True, include_fetch_token: bool = False) -> bytes:
         prefix = [self.git_executable]
         if git_dir:
             prefix.extend(["--git-dir", str(self.mirror)])
         prefix.extend(["-c", "protocol.ext.allow=never",
                        "-c", "core.hooksPath=/dev/null"])
+        env = self._env()
+        if include_fetch_token and self.fetch_token is not None:
+            env["GIT_CONFIG_COUNT"] = "1"
+            env["GIT_CONFIG_KEY_0"] = "http.https://github.com/.extraheader"
+            env["GIT_CONFIG_VALUE_0"] = f"AUTHORIZATION: bearer {self.fetch_token}"
         try:
             result = subprocess.run(
                 [*prefix, *args],
                 stdin=subprocess.DEVNULL,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.DEVNULL,
-                env=self._env(),
+                env=env,
                 timeout=self.timeout_seconds,
                 check=False,
             )
@@ -197,11 +206,16 @@ class PrWorktreeManager:
 
         head_target = f"refs/tab/pulls/{number}"
         base_target = f"refs/tab/bases/{base_ref}"
-        self._git(
-            "fetch", "--quiet", "--no-tags", "--depth=1", "origin",
-            f"+refs/pull/{number}/head:{head_target}",
-            f"+refs/heads/{base_ref}:{base_target}",
-        )
+        try:
+            self._git(
+                "fetch", "--quiet", "--no-tags", "--depth=1", "origin",
+                f"+refs/pull/{number}/head:{head_target}",
+                f"+refs/heads/{base_ref}:{base_target}",
+                include_fetch_token=True,
+            )
+        finally:
+            # The fetch-only credential is not retained for checkout/audit commands.
+            self.fetch_token = None
         fetched_head = self._git("rev-parse", "--verify", f"{head_target}^{{commit}}").decode("ascii").strip()
         fetched_base = self._git("rev-parse", "--verify", f"{base_target}^{{commit}}").decode("ascii").strip()
         if fetched_head != head_sha or fetched_base != base_sha:
