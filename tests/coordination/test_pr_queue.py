@@ -71,6 +71,12 @@ class TokenFileTests(unittest.TestCase):
         with self.assertRaises(TokenFileError):
             read_dedicated_token(outside, home=self.home)
 
+    def test_rejects_multiple_trailing_newlines(self):
+        self.token_path.write_text(TOKEN + "\\n\\n", encoding="ascii")
+        self.token_path.chmod(0o600)
+        with self.assertRaises(TokenFileError):
+            read_dedicated_token(self.token_path, home=self.home)
+
     def test_rejects_group_or_world_permissions(self):
         self.token_path.chmod(0o640)
         with self.assertRaises(TokenFileError):
@@ -120,6 +126,13 @@ class PullRequestParsingTests(unittest.TestCase):
         with self.assertRaises(PrQueueError):
             parse_ready_pull_requests(
                 [make_pr(head_ref="main")],
+                owner="FrancescoCognome", repo="termoose",
+            )
+
+    def test_rejects_traversal_in_head_branch(self):
+        with self.assertRaises(PrQueueError):
+            parse_ready_pull_requests(
+                [make_pr(head_ref="feat/../../main")],
                 owner="FrancescoCognome", repo="termoose",
             )
 
