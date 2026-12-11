@@ -83,6 +83,8 @@ def main(argv: list[str] | None = None) -> int:
             }, sort_keys=True))
             return 0
 
+        if not sys.stdin.isatty() or not sys.stderr.isatty():
+            raise TokenFileError("hidden token input requires an interactive terminal")
         _ensure_private_dir(config, uid=uid)
         _ensure_private_dir(termoose, uid=uid)
         token_path = termoose / "github-pr-verifier.token"
@@ -91,8 +93,6 @@ def main(argv: list[str] | None = None) -> int:
         nofollow = getattr(os, "O_NOFOLLOW", None)
         if nofollow is None:
             raise TokenFileError("platform does not expose O_NOFOLLOW")
-        if not sys.stdin.isatty() or not sys.stderr.isatty():
-            raise TokenFileError("hidden token input requires an interactive terminal")
 
         token = getpass.getpass("Fine-grained GitHub PAT (input hidden): ")
         if not isinstance(token, str) or not _TOKEN_RE.fullmatch(token):
