@@ -107,6 +107,10 @@ def main(argv: list[str] | None = None) -> int:
         if not home.is_absolute():
             raise PrQueueError("HOME must be absolute")
         trusted_root = home / ".local" / "opt" / "termoose-auditor" / args.auditor_version
+        publisher = GitHubPrReportPublisher(
+            owner=owner, repo=repo, token=token,
+            timeout_seconds=args.api_timeout_seconds,
+        ) if args.publish_report else None
         manager = PrWorktreeManager(
             home=home,
             owner=owner,
@@ -148,6 +152,18 @@ def main(argv: list[str] | None = None) -> int:
                     aggregate = "blocked"
                 elif report_status != "passed" and aggregate != "blocked":
                     aggregate = "findings"
+                if publisher is not None and audit.status == "completed" and audit.report is not None:
+                    publication = publisher.publish(
+                        number=candidate.number,
+                        head_ref=candidate.head_ref,
+                        head_sha=candidate.head_sha,
+                        base_ref=candidate.base_ref,
+                        base_sha=candidate.base_sha,
+                        report=audit.report,
+                    )
+                    item["publication"] = asdict(publication)
+                    if publication.status not in {"published", "already_published"} or not publication.ready_label_removed:
+                        aggregate = "blocked"
             except (PrWorktreeError, PrAuditError, OSError, ValueError) as exc:
                 item = {
                     "pull_request": asdict(candidate),
@@ -166,7 +182,8 @@ def main(argv: list[str] | None = None) -> int:
             "results": results,
             "execution": "read-only-audit-only",
             "goose": "not-invoked",
-            "github_mutations": "none",
+            "github_mutations": "PR report comment and tab:ready label removal" if publisher is not None else "none",
+            "report_publication_enabled": publisher is not None,
             "local_worktrees_retained": True,
         }, 0 if aggregate in {"passed", "idle"} else 1)
     except PrQueueError as exc:
