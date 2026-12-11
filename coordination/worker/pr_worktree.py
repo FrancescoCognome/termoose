@@ -1,0 +1,231 @@
+"""Create exact-commit, private Git worktrees for read-only PR verification."""
+from __future__ import annotations
+
+from dataclasses import dataclass
+import os
+from pathlib import Path
+import re
+import stat
+import subprocess
+
+
+_OWNER_RE = re.compile(r"^[A-Za-z0-9_.-]{1,100}$")
+_REPO_RE = re.compile(r"^[A-Za-z0-9_.-]{1,100}$")
+_SHA_RE = re.compile(r"^[0-9a-f]{40}$")
+_BRANCH_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/-]{0,119}$")
+_MAX_GIT_OUTPUT = 4096
+
+
+class PrWorktreeError(RuntimeError):
+    """PR worktree preparation failed closed."""
+
+
+@dataclass(frozen=True)
+class PreparedPrWorktree:
+    number: int
+    path: Path
+    head_sha: str
+    base_sha: str
+    head_ref: str
+    base_ref: str
+
+
+def _safe_ref(value: str) -> bool:
+    if not isinstance(value, str) or not _BRANCH_RE.fullmatch(value):
+        return False
+    parts = value.split("/")
+    return not (
+        any(part in {"", ".", ".."} or part.startswith(".")
+            or part.endswith(".") or part.endswith(".lock") for part in parts)
+        or ".." in value or "//" in value or "@{" in value
+    )
+
+
+def _ensure_private_dir(path: Path, *, owner_uid: int) -> None:
+    try:
+        path.mkdir(mode=0o700)
+    except FileExistsError:
+        pass
+    except OSError as exc:
+        raise PrWorktreeError("private TAB directory could not be created") from exc
+    try:
+        info = path.lstat()
+    except OSError as exc:
+        raise PrWorktreeError("private TAB directory is unavailable") from exc
+    if (not stat.S_ISDIR(info.st_mode) or stat.S_ISLNK(info.st_mode)
+            or info.st_uid != owner_uid or info.st_mode & 0o077):
+        raise PrWorktreeError("private TAB directory failed owner, type or mode checks")
+
+
+class PrWorktreeManager:
+    """Fetch one PR ref into a dedicated bare mirror and create a detached worktree."""
+
+    def __init__(
+        self,
+        *,
+        home: str | Path,
+        owner: str,
+        repo: str,
+        git_executable: str = "git",
+        timeout_seconds: int = 30,
+    ):
+        self.home = Path(home).expanduser()
+        if not self.home.is_absolute() or not _OWNER_RE.fullmatch(owner) or not _REPO_RE.fullmatch(repo):
+            raise PrWorktreeError("invalid HOME or repository selector")
+        if type(timeout_seconds) is not int or not 1 <= timeout_seconds <= 60:
+            raise PrWorktreeError("timeout_seconds must be in 1..60")
+        if not isinstance(git_executable, str) or not git_executable or "/" in git_executable:
+            raise PrWorktreeError("git executable must be a PATH-resolved name")
+        self.owner = owner
+        self.repo = repo
+        self.repository = f"{owner}/{repo}"
+        self.git_executable = git_executable
+        self.timeout_seconds = timeout_seconds
+        self.uid = os.getuid()
+        self.root = self.home / ".local" / "share" / "termoose" / "tab"
+        self.mirror = self.root / "mirror.git"
+        self.worktrees = self.root / "worktrees"
+
+    def _ensure_layout(self) -> None:
+        _ensure_private_dir(self.home, owner_uid=self.uid)
+        current = self.home
+        for part in (".local", "share", "termoose", "tab", "worktrees"):
+            current = current / part
+            _ensure_private_dir(current, owner_uid=self.uid)
+
+    def _env(self) -> dict[str, str]:
+        env = {
+            "HOME": str(self.home),
+            "GIT_TERMINAL_PROMPT": "0",
+            "GIT_OPTIONAL_LOCKS": "0",
+            "GIT_CONFIG_NOSYSTEM": "1",
+            "GIT_CONFIG_GLOBAL": os.devnull,
+            "GIT_ATTR_NOSYSTEM": "1",
+            "GIT_ALLOW_PROTOCOL": "https",
+        }
+        for key in ("PATH", "TMPDIR", "LANG", "LC_ALL"):
+            value = os.environ.get(key)
+            if value:
+                env[key] = value
+        return env
+
+    def _git(self, *args: str, git_dir: bool = True) -> bytes:
+        prefix = [self.git_executable]
+        if git_dir:
+            prefix.extend(["--git-dir", str(self.mirror)])
+        prefix.extend(["-c", "protocol.ext.allow=never",
+                       "-c", "core.hooksPath=/dev/null"])
+        try:
+            result = subprocess.run(
+                [*prefix, *args],
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.DEVNULL,
+                env=self._env(),
+                timeout=self.timeout_seconds,
+                check=False,
+            )
+        except (OSError, subprocess.TimeoutExpired):
+            raise PrWorktreeError("bounded Git operation failed or timed out") from None
+        if result.returncode != 0:
+            raise PrWorktreeError("bounded Git operation returned a failure status")
+        if len(result.stdout) > _MAX_GIT_OUTPUT:
+            raise PrWorktreeError("Git output exceeded the local bound")
+        return result.stdout
+
+    def _ensure_mirror(self) -> None:
+        try:
+            info = self.mirror.lstat()
+        except FileNotFoundError:
+            self._git("init", "--bare", str(self.mirror), git_dir=False)
+            try:
+                self.mirror.chmod(0o700)
+                info = self.mirror.lstat()
+            except OSError:
+                raise PrWorktreeError("bare mirror could not be secured") from None
+        except OSError:
+            raise PrWorktreeError("bare mirror is unavailable") from None
+        if (not stat.S_ISDIR(info.st_mode) or stat.S_ISLNK(info.st_mode)
+                or info.st_uid != self.uid or info.st_mode & 0o077):
+            raise PrWorktreeError("bare mirror failed owner, type or mode checks")
+
+        bare = self._git("rev-parse", "--is-bare-repository").decode("ascii", "strict").strip()
+        if bare != "true":
+            raise PrWorktreeError("local mirror is not a bare repository")
+        expected_url = f"https://github.com/{self.repository}.git"
+        try:
+            actual_url = self._git("remote", "get-url", "origin").decode("utf-8").strip()
+        except PrWorktreeError:
+            self._git("remote", "add", "origin", expected_url)
+            actual_url = self._git("remote", "get-url", "origin").decode("utf-8").strip()
+        if actual_url != expected_url:
+            raise PrWorktreeError("bare mirror origin does not match the repository allowlist")
+
+    def prepare(
+        self,
+        *,
+        number: int,
+        head_ref: str,
+        head_sha: str,
+        base_ref: str,
+        base_sha: str,
+    ) -> PreparedPrWorktree:
+        if type(number) is not int or number < 1:
+            raise PrWorktreeError("invalid pull request number")
+        if (not _safe_ref(head_ref) or not _safe_ref(base_ref)
+                or not _SHA_RE.fullmatch(head_sha) or not _SHA_RE.fullmatch(base_sha)):
+            raise PrWorktreeError("PR ref or commit SHA failed validation")
+        if head_ref in {"main", "master"}:
+            raise PrWorktreeError("protected branch cannot be used as PR head")
+
+        self._ensure_layout()
+        self._ensure_mirror()
+
+        head_target = f"refs/tab/pulls/{number}"
+        base_target = f"refs/tab/bases/{base_ref}"
+        self._git(
+            "fetch", "--quiet", "--no-tags", "--depth=1", "origin",
+            f"+refs/pull/{number}/head:{head_target}",
+            f"+refs/heads/{base_ref}:{base_target}",
+        )
+        fetched_head = self._git("rev-parse", "--verify", f"{head_target}^{{commit}}").decode("ascii").strip()
+        fetched_base = self._git("rev-parse", "--verify", f"{base_target}^{{commit}}").decode("ascii").strip()
+        if fetched_head != head_sha or fetched_base != base_sha:
+            raise PrWorktreeError("GitHub PR head/base changed or did not match the fetched commit")
+
+        destination = self.worktrees / f"pr-{number}-{head_sha[:12]}"
+        if destination.exists() or destination.is_symlink():
+            raise PrWorktreeError("PR worktree destination already exists; manual recovery required")
+        self._git("worktree", "add", "--detach", "--quiet", str(destination), head_sha)
+        try:
+            destination.chmod(0o700)
+            info = destination.lstat()
+        except OSError:
+            raise PrWorktreeError("created PR worktree could not be secured") from None
+        if (not stat.S_ISDIR(info.st_mode) or stat.S_ISLNK(info.st_mode)
+                or info.st_uid != self.uid or info.st_mode & 0o077):
+            raise PrWorktreeError("created PR worktree failed owner, type or mode checks")
+
+        checked_out = subprocess.run(
+            [self.git_executable, "-C", str(destination), "rev-parse", "--verify", "HEAD"],
+            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+            env=self._env(), timeout=self.timeout_seconds, check=False,
+        )
+        if checked_out.returncode != 0 or checked_out.stdout.decode("ascii", "ignore").strip() != head_sha:
+            raise PrWorktreeError("worktree HEAD does not match the requested PR commit")
+        status = subprocess.run(
+            [self.git_executable, "-C", str(destination), "status", "--porcelain", "--untracked-files=all"],
+            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+            env=self._env(), timeout=self.timeout_seconds, check=False,
+        )
+        if status.returncode != 0 or status.stdout:
+            raise PrWorktreeError("new PR worktree is not clean")
+
+        return PreparedPrWorktree(
+            number=number,
+            path=destination,
+            head_sha=head_sha,
+            base_sha=base_sha,
+            head_ref=head_ref,
+            base_ref=base_ref,
+        )
