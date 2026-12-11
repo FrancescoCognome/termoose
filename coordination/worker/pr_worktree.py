@@ -68,9 +68,12 @@ class PrWorktreeManager:
         repo: str,
         git_executable: str = "git",
         timeout_seconds: int = 30,
+        allowed_base_refs: tuple[str, ...] = ("main",),
+        allowed_head_prefixes: tuple[str, ...] = ("feat/", "feature/", "fix/", "docs/", "chore/"),
     ):
         self.home = Path(home).expanduser()
-        if not self.home.is_absolute() or not _OWNER_RE.fullmatch(owner) or not _REPO_RE.fullmatch(repo):
+        if (not self.home.is_absolute() or not isinstance(owner, str) or not _OWNER_RE.fullmatch(owner)
+                or not isinstance(repo, str) or not _REPO_RE.fullmatch(repo)):
             raise PrWorktreeError("invalid HOME or repository selector")
         if type(timeout_seconds) is not int or not 1 <= timeout_seconds <= 60:
             raise PrWorktreeError("timeout_seconds must be in 1..60")
@@ -80,6 +83,14 @@ class PrWorktreeManager:
         self.repo = repo
         self.repository = f"{owner}/{repo}"
         self.git_executable = git_executable
+        if (not isinstance(allowed_base_refs, tuple) or not allowed_base_refs
+                or any(not _safe_ref(item) for item in allowed_base_refs)):
+            raise PrWorktreeError("allowed_base_refs must be a non-empty tuple of safe refs")
+        if (not isinstance(allowed_head_prefixes, tuple) or not allowed_head_prefixes
+                or any(not isinstance(item, str) or not item.endswith("/") for item in allowed_head_prefixes)):
+            raise PrWorktreeError("allowed_head_prefixes must be a non-empty tuple of branch prefixes")
+        self.allowed_base_refs = allowed_base_refs
+        self.allowed_head_prefixes = allowed_head_prefixes
         self.timeout_seconds = timeout_seconds
         self.uid = os.getuid()
         self.root = self.home / ".local" / "share" / "termoose" / "tab"
@@ -173,8 +184,11 @@ class PrWorktreeManager:
         if type(number) is not int or number < 1:
             raise PrWorktreeError("invalid pull request number")
         if (not _safe_ref(head_ref) or not _safe_ref(base_ref)
-                or not _SHA_RE.fullmatch(head_sha) or not _SHA_RE.fullmatch(base_sha)):
-            raise PrWorktreeError("PR ref or commit SHA failed validation")
+                or base_ref not in self.allowed_base_refs
+                or not any(head_ref.startswith(prefix) for prefix in self.allowed_head_prefixes)
+                or not isinstance(head_sha, str) or not _SHA_RE.fullmatch(head_sha)
+                or not isinstance(base_sha, str) or not _SHA_RE.fullmatch(base_sha)):
+            raise PrWorktreeError("PR ref or commit SHA failed local allowlist validation")
         if head_ref in {"main", "master"}:
             raise PrWorktreeError("protected branch cannot be used as PR head")
 
@@ -214,7 +228,7 @@ class PrWorktreeManager:
         if checked_out.returncode != 0 or checked_out.stdout.decode("ascii", "ignore").strip() != head_sha:
             raise PrWorktreeError("worktree HEAD does not match the requested PR commit")
         status = subprocess.run(
-            [self.git_executable, "-C", str(destination), "status", "--porcelain", "--untracked-files=all"],
+            [self.git_executable, "-C", str(destination), "status", "--porcelain", "--untracked-files=no"],
             stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
             env=self._env(), timeout=self.timeout_seconds, check=False,
         )
