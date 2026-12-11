@@ -67,7 +67,8 @@ def _verify_trusted_package(root: Path, *, owner_uid: int) -> Path:
     _verify_private_directory(coordination, owner_uid=owner_uid)
     _verify_private_directory(worker, owner_uid=owner_uid)
     try:
-        coordination_names = {entry.name for entry in os.scandir(coordination)}
+        with os.scandir(coordination) as iterator:
+            coordination_names = {entry.name for entry in iterator}
     except OSError as exc:
         raise PrAuditError("trusted coordination package could not be enumerated") from exc
     if not coordination_names.issubset({"worker", "__init__.py"}) or "worker" not in coordination_names:
