@@ -12,6 +12,7 @@ import unittest
 from contextlib import redirect_stdout
 
 from coordination.worker.readonly_auditor import AuditError, audit_repository, main
+from coordination.worker.static_checks import scan_secret_payloads, triage_high_entropy_payloads
 
 
 class ReadOnlyAuditorTests(unittest.TestCase):
@@ -284,6 +285,55 @@ class ReadOnlyAuditorTests(unittest.TestCase):
 
     def test_cli_returns_stable_blocked_exit_code(self):
         self.assertEqual(main(["--repo", str(self.root / "missing")]), 2)
+
+
+    def test_entropy_scanner_classifies_structural_references_without_allowlisting(self):
+        token = "aB3dE5fG7hJ9kL2mN4pQ6rS8tU0vW1xY3zA5bC7dE9fG"
+        branch_token = "feature/aB3dE5fG7hJ9kL2mN4pQ6rS8tU0vW1xY3zA5bC7dE9fG"
+        fixture_token = "Z8yX6wV4uT2sR0qP9nM7kJ5hG3fD1cB8aE6iL4oQ2pW"
+        files = [
+            ("README.md", f'source_url = "https://github.com/acme/repo/tree/{token}"\n'.encode("ascii")),
+            ("workflow.yml", f"on:\n  push:\n    branches:\n      - {branch_token}\n".encode("ascii")),
+            ("tests/coordination/test_fixture.py",
+             f'expected_commit_ref = "{fixture_token}"\n'.encode("ascii")),
+        ]
+        candidates = [
+            item for path_name, payload in files
+            for item in triage_high_entropy_payloads([(path_name, payload)])
+        ]
+        self.assertEqual(
+            [item.classification for item in candidates],
+            ["repository-reference", "git-reference", "synthetic-fixture"],
+        )
+        self.assertEqual(scan_secret_payloads(files), ())
+
+    def test_entropy_scanner_keeps_credential_and_ambiguous_candidates(self):
+        token = "aB3dE5fG7hJ9kL2mN4pQ6rS8tU0vW1xY3zA5bC7dE9fG"
+        files = [
+            ("settings.py", f'API_TOKEN = "{token}"\n'.encode("ascii")),
+            ("README.md", f'value = "{token}"\n'.encode("ascii")),
+        ]
+        findings = scan_secret_payloads(files)
+        self.assertEqual(
+            {(item.path, item.rule_id) for item in findings},
+            {("settings.py", "high-entropy-token"), ("README.md", "high-entropy-token")},
+        )
+        classifications = [
+            item.classification for path_name, payload in files
+            for item in triage_high_entropy_payloads([(path_name, payload)])
+        ]
+        self.assertEqual(classifications, ["credential-context", "ambiguous-context"])
+
+    def test_neighbouring_credential_text_does_not_taint_unrelated_candidate(self):
+        token = "aB3dE5fG7hJ9kL2mN4pQ6rS8tU0vW1xY3zA5bC7dE9fG"
+        payload = f'# API_TOKEN is configured outside this example\nvalue = "{token}"\n'.encode("ascii")
+        candidate = triage_high_entropy_payloads([("README.md", payload)])[0]
+        self.assertEqual(candidate.classification, "ambiguous-context")
+        self.assertFalse(candidate.credential_context)
+        self.assertEqual(
+            scan_secret_payloads([("README.md", payload)])[0].rule_id,
+            "high-entropy-token",
+        )
 
 
 if __name__ == "__main__":
