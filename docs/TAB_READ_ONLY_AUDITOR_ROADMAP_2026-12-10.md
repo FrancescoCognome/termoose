@@ -530,3 +530,18 @@ Questa sezione supersede la checklist R3.5.2 precedente, che indicava ancora dry
 Tutti gli output device riportano `execution=not-performed`, `goose=not-invoked`, `network=not-used`, `repository_mutations=none`. Nessuna attivazione, modifica a configurazioni/checkout, task, bridge o router. R6 resta subordinata; i gate Goose invocation/execution restano chiusi.
 
 Dettagli: [report R3.5.2 Termux](TAB_READ_ONLY_AUDITOR_R3_5_2_TERMUX_2026-12-11.md).
+
+
+## Priorità aggiornata — ciclo ChatGPT/GitHub/Termux (11 dicembre 2026)
+
+La decisione architetturale corrente è descritta in [TAB ChatGPT → GitHub → Termux execution loop](TAB_CHATGPT_GITHUB_TERMUX_EXECUTION_LOOP_2026-12-11.md). Essa sostituisce come priorità di prodotto il completamento di TAB come agente general-purpose: ChatGPT è l'autorità di progettazione e sviluppo e scrive le modifiche; TAB è un worker locale subordinato che riceve task espliciti da GitHub, prepara checkout dedicati, esegue audit/test/build consentiti e pubblica report. Goose è facoltativo e non decide autonomamente requisiti o architettura.
+
+Ordine di lavoro:
+1. Fase A: task protocol GitHub, intake one-shot/polling controllato, verifica SHA, checkout dedicato, audit read-only e report su PR draft.
+2. Fase B: `tab_devtools` con profili di test/build fissi e bounded.
+3. Fase C: publisher Termux con PAT fine-grained dedicato al solo repository, separato da Goose e dai processi di test.
+4. Fase D: Goose opzionale dopo apertura separata dei gate, quindi iterazione end-to-end ChatGPT → GitHub → Termux → GitHub → ChatGPT.
+
+R5 report persistence locale non blocca la Fase A: report JSON/Markdown possono inizialmente essere pubblicati nella PR draft. Il blocco `os.link` resta fail-closed e non va aggirato con un rename meno sicuro. Il primo traguardo è un task sintetico non distruttivo, auditato e verificato su Termux, con report pubblicato su branch/PR draft; nessun merge, deployment o modifica di `main`.
+
+Questa priorità non apre i gate Goose, non autorizza task reali o installazioni e non modifica il perimetro di sicurezza esistente. Lo stato effettivo e i criteri di accettazione sono nel documento di ciclo operativo.
