@@ -279,6 +279,14 @@ class ReadOnlyAuditorTests(unittest.TestCase):
         self.assertIn("fs-dir_fd_unlink", check_ids)
         self.assertIn("fs-fsync", check_ids)
 
+    def test_doctor_blocks_cleanly_when_hard_link_is_unavailable(self):
+        from coordination.worker.readonly_auditor import doctor_report
+        with patch("coordination.worker.readonly_auditor.os.link", None):
+            report = doctor_report()
+        self.assertEqual(report["status"], "blocked")
+        link_check = next(item for item in report["checks"] if item["check_id"] == "fs-dir_fd_link")
+        self.assertEqual(link_check["status"], "blocked")
+
     def test_synthetic_self_test_uses_only_temporary_repository(self):
         from coordination.worker.readonly_auditor import self_test_report
         report = self_test_report()
