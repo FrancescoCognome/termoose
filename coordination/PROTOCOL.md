@@ -80,3 +80,18 @@ La cancellazione è un'azione esplicita del supervisore. Il worker controlla lo 
 ## 8. Compatibilità e versionamento
 
 Ogni task dichiara `schema_version: "1.0"`. Campi obbligatori non si rimuovono nella stessa major. Campi opzionali nuovi devono avere default documentati. Il worker rifiuta versioni sconosciute e proprietà non previste, per evitare interpretazioni permissive.
+
+
+
+## 9. Modello PR-driven ChatGPT-led — decisione D-026
+
+Il protocollo JSON v1 sopra descritto resta il contratto della linea TAB legacy Goose-centered; non è il protocollo operativo del primo alpha ChatGPT-led. Per il primo alpha, la PR draft GitHub diventa l'unità di lavoro e la head SHA è l'identità immutabile del codice da verificare.
+
+- ChatGPT crea/aggiorna branch, codice e PR draft; assegna `tab:ready` solo quando criteri e profili richiesti sono definiti.
+- TAB elenca soltanto PR draft/open del repository allowlisted con `tab:ready`, valida base/head SHA e policy locale, quindi verifica un worktree dedicato al commit esatto.
+- Le richieste di verifica possono selezionare solo ID di profili già presenti nel catalogo trusted locale; mai comandi, argv, script, URL o path assoluti.
+- TAB pubblica commento di report e label di stato legati a PR + head SHA. Un nuovo SHA richiede una nuova verifica; una head che cambia durante il controllo produce `uncertain` e non viene marcata passed.
+- Il PAT iniziale è fine-grained, repository-scoped e privo di Contents write: Contents read, Pull requests read, Issues write, Metadata read. Il token è disponibile solo al client API/publisher ristretto, mai a Goose o ai processi di test/build.
+- Non si eseguono task code, non si modifica il branch della PR, non si fa push a main, merge o deploy. Goose resta facoltativo e gate-closed.
+
+La specifica completa e le fasi di accettazione sono in [TAB ChatGPT → GitHub → Termux execution loop](../docs/TAB_CHATGPT_GITHUB_TERMUX_EXECUTION_LOOP_2026-12-11.md). Il supporto software per questo modello è ancora da implementare: non inferire che il vecchio `poll-once` interroghi PR label o che il publisher V1 sia già compatibile.
