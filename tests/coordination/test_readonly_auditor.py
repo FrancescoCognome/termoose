@@ -316,7 +316,11 @@ class ReadOnlyAuditorTests(unittest.TestCase):
         findings = scan_secret_payloads(files)
         self.assertEqual(
             {(item.path, item.rule_id) for item in findings},
-            {("settings.py", "high-entropy-token"), ("README.md", "high-entropy-token")},
+            {
+                ("settings.py", "credential-assignment"),
+                ("settings.py", "high-entropy-token"),
+                ("README.md", "high-entropy-token"),
+            },
         )
         classifications = [
             item.classification for path_name, payload in files
