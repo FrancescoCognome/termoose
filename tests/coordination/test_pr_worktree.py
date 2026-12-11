@@ -92,6 +92,18 @@ class PrWorktreeManagerTests(unittest.TestCase):
             self.prepare(head_sha="f" * 40)
         self.assertFalse((self.manager.worktrees / f"pr-12-{'f' * 12}").exists())
 
+    def test_reuses_only_the_same_clean_verified_worktree(self):
+        first = self.prepare()
+        second = self.prepare()
+        self.assertEqual(first.path, second.path)
+        self.assertEqual(second.head_sha, self.head_sha)
+
+    def test_existing_worktree_with_untracked_file_is_rejected(self):
+        first = self.prepare()
+        (first.path / "unexpected.txt").write_text("unexpected\\n", encoding="utf-8")
+        with self.assertRaises(PrWorktreeError):
+            self.prepare()
+
     def test_rejects_existing_worktree_destination(self):
         destination = self.manager.worktrees / f"pr-12-{self.head_sha[:12]}"
         destination.mkdir(mode=0o700)
