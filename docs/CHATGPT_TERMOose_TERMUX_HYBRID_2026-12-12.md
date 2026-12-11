@@ -1,0 +1,143 @@
+# Architettura ibrida ChatGPT ↔ Termoose ↔ Termux
+
+**Data:** 12 dicembre 2026  
+**Decisione:** conferma dell'opzione C — collegamento ibrido mediato da GitHub.  
+**Stato:** specifica di progetto; non equivale a installazione, attivazione o autorizzazione runtime.
+
+## 1. Decisione
+
+Il collegamento tra ChatGPT e Termux usa GitHub come piano di controllo asincrono e fonte di verità del codice. Il worker TAB installato su Termux si autentica verso GitHub con una credenziale fine-grained e opera esclusivamente sulle PR che rispettano la policy locale.
+
+Non viene introdotto un endpoint pubblico né un canale ChatGPT → Termux che accetti comandi arbitrari. L'Android RunCommand bridge non trasporta prompt, task o comandi: resta un meccanismo separato, con operazioni Android esplicite e limitate.
+
+Questa è l'applicazione della decisione D-026 e del documento [TAB — ciclo operativo ChatGPT → GitHub → Termux](TAB_CHATGPT_GITHUB_TERMUX_EXECUTION_LOOP_2026-12-11.md), non un protocollo concorrente.
+
+## 2. Componenti e responsabilità
+
+| Componente | Responsabilità | Non può |
+|---|---|---|
+| Utente | Definisce obiettivi e approva operazioni runtime, credenziali e azioni sensibili | Delegare implicitamente autorizzazioni future |
+| ChatGPT | Analisi, progettazione, modifiche al branch, PR, revisione di diff, CI e report | Accedere direttamente al filesystem o ai processi Termux |
+| GitHub | Conserva codice, branch, PR, SHA, label e report | Essere considerato prova che il codice sia sicuro o deployato |
+| TAB su Termux | Verifica PR, prepara worktree esatti, esegue auditor e profili fissi autorizzati, pubblica report redatti | Modificare il codice sorgente remoto, fare push, merge, deploy o eseguire comandi forniti dalla PR |
+| Goose | Eventuale esecutore locale ausiliario in una fase futura e separata | Ricevere PAT, decidere policy o avviare autonomamente il ciclo |
+| Android companion bridge | Trasporto locale di richieste Android fixed-purpose già previste dal contratto | Diventare un tunnel shell o un canale per payload arbitrari |
+
+## 3. Piano di controllo: la PR è il task envelope
+
+La prima versione usa la PR draft come unità di lavoro, evitando un secondo inbox JSON, claim ref e stato duplicato.
+
+1. ChatGPT crea o aggiorna un branch dedicato e una PR draft.
+2. La PR documenta obiettivo, criteri di accettazione e profili richiesti. I profili sono identificatori del catalogo locale, mai comandi o argv.
+3. ChatGPT aggiunge `tab:ready` quando la modifica è pronta per la verifica.
+4. TAB interroga GitHub con budget e paginazione limitati; accetta solo PR open/draft nello stesso repository, con base e prefissi branch allowlisted.
+5. TAB verifica base SHA, head SHA, repository di origine e label; prepara un worktree detached sul commit esatto.
+6. Il codice della PR viene trattato come input non attendibile. L'auditor è caricato da un bundle trusted installato separatamente, non dal worktree sottoposto a verifica.
+7. I controlli dinamici sono disabilitati per default. Un profilo fisso richiede un opt-in locale esplicito; non può essere scelto tramite istruzioni arbitrarie nel contenuto della PR.
+8. Il publisher, se abilitato separatamente, pubblica un commento redatto e idempotente legato a PR + base SHA + head SHA + versione auditor. Può rimuovere soltanto `tab:ready`; non scrive file o codice.
+9. ChatGPT legge il report, corregge il branch e avvia un nuovo ciclo sul nuovo SHA.
+10. Merge, release e deployment restano decisioni distinte e manuali.
+
+Un cambio di base/head durante il ciclo, una risposta GitHub incerta, un worktree dirty o un audit blocked interrompono il flusso. Non si effettuano retry ciechi.
+
+## 4. Autenticazione e capacità GitHub
+
+Il worker usa un fine-grained PAT limitato al solo repository `FrancescoCognome/termoose`:
+
+- Metadata: read;
+- Contents: read;
+- Pull requests: read;
+- Issues: read/write, solo per leggere commenti e pubblicare commenti/label.
+
+Sono esclusi Contents write, Actions, Workflows, Administration, Secrets e Deployments. Il PAT non è branch-scoped: il divieto di push è quindi applicato dal codice e va rafforzato con ruleset/branch protection quando disponibile.
+
+Il token:
+- viene inserito localmente con input nascosto, mai in ChatGPT;
+- risiede in file 0600 sotto directory 0700, con no-follow, ownership e hardlink checks;
+- non compare in argv, task, workspace, log o report;
+- viene passato soltanto al client GitHub e al fetch HTTPS fisso;
+- non viene ereditato da auditor, Goose o processi di test/build.
+
+La creazione e il provisioning del token richiedono un'azione esplicita dell'utente. Il token non risulta provisionato per il solo fatto che il codice di setup esista nel repository.
+
+## 5. Confini di sicurezza
+
+### Codice remoto e test
+
+- Il worktree è separato dal checkout personale e dal branch `main`.
+- Il runner espone soltanto profili fissi, cwd nota, ambiente ridotto, timeout, output cap e cleanup del process group.
+- Il PAT e le chiavi del router non vengono passati ai processi di test/build.
+- Il runner non è una sandbox OS: codice di test eseguito sotto l'UID Termux può potenzialmente accedere ad altre risorse dello stesso UID. Questo rischio deve restare esplicito e i profili devono essere limitati a codice revisionato.
+- Rete disabilitata per i profili, salvo eccezione specifica progettata e autorizzata.
+
+### Goose
+
+I due gate rimangono indipendenti:
+
+- `GOOSE_INVOCATION_GATE_PASSED = False`;
+- `GOOSE_EXECUTION_GATE_PASSED = False`.
+
+L'alpha PR verifier non invoca Goose. Una futura apertura richiede threat-model review, verifica del router mantenuto e autenticato, provisioning sicuro di `KAI_ROUTER_KEY`, verifica del modo cloud/local e autorizzazioni one-shot separate per invocazione ed esecuzione. Il PAT GitHub non viene mai fornito a Goose.
+
+### Router e cloud
+
+Il router storico Termux non è un sostituto del router mantenuto: usa un provider Goose senza Bearer auth e un launcher legacy che abilita il cloud per default. Il router mantenuto richiede `KAI_ROUTER_KEY`, mantiene il cloud disabilitato per default e non è ancora una sostituzione runtime completa. Nessun avvio sulla porta 8080 è consentito prima della parità dei lifecycle d1 e Chat+proxy, dei test di compatibilità e del rollback.
+
+## 6. Piano di autorizzazione e rilascio
+
+| Fase | Attività | Gate richiesto |
+|---|---|---|
+| 0 — Repository | Design, implementazione, test sintetici, CI e review via PR | Nessuna autorizzazione Termux |
+| A — Read-only device | Installazione versionata del worker/auditor, doctor, self-test, intake e audit one-shot senza task code execution | Autorizzazione one-shot; baseline e backup; SHA CI-validato |
+| B — Test controllati | Esecuzione di un profilo fisso su una PR sintetica e non distruttiva | Autorizzazione esplicita all'esecuzione di test sotto UID Termux |
+| C — Report | Pubblicazione di un commento sintetico e gestione della sola label `tab:ready` | PAT locale verificato e autorizzazione esplicita alla mutazione GitHub |
+| D — Polling | Poll-once, poi loop foreground bounded con stop file e budget; solo dopo valutare avvio pianificato | Autorizzazioni distinte per polling e per eventuale avvio automatico |
+| E — Goose | Invocazione e, in seguito, task execution circoscritta | Review sicurezza e due autorizzazioni indipendenti |
+| F — Runtime router | Migrazione dal router storico al mantenuto | Audit, backup verificato, parità, credenziali, rollback e autorizzazione runtime dedicata |
+
+Ogni installazione o modifica runtime deve:
+1. identificare commit e bundle esatti;
+2. eseguire un preflight read-only;
+3. creare un backup versionato senza sovrascrivere l'installazione precedente;
+4. verificare hash, ownership e permessi;
+5. applicare una sola modifica per volta;
+6. eseguire smoke test limitati;
+7. verificare il rollback o mantenere il vecchio componente intatto;
+8. registrare esito e limiti senza segreti o dati personali.
+
+Il merge GitHub non autorizza il deployment. L'autorizzazione a installare non autorizza ad attivare; l'autorizzazione a eseguire test non autorizza Goose o task execution.
+
+## 7. Stato rilevato nel repository al 12 dicembre 2026
+
+La PR draft #148, branch `feat/tab-readonly-auditor-roadmap-20261210`, contiene già:
+- intake PR read-only e validazione repository/base/head;
+- worktree detached sul commit esatto;
+- auditor trusted separato dal codice della PR;
+- CLI one-shot;
+- publisher di report redatto con opt-in;
+- runner con profili fissi e opt-in `--check-profile` + `--execute-checks`;
+- setup locale del PAT con input nascosto e file privato.
+
+Stato non dimostrato o ancora da completare:
+- PAT dedicato non provisionato;
+- installazione del PR verifier e del runner su Termux non verificata;
+- integrazione end-to-end su dispositivo non eseguita;
+- polling automatico delle PR `tab:ready` non dimostrato; il polling esistente per il vecchio task inbox non equivale a questo;
+- nessuna pubblicazione GitHub live del report da Termux verificata;
+- nessuna invocazione Goose né task execution autorizzata;
+- router mantenuto non promosso sul dispositivo.
+
+Sulla head PR `255808885d30d7870228d405cbc62f73bd4d905f` risultano due check GitHub denominati Static validation con esito success. Non si deduce da questi due check il superamento dell'intera suite di test sulla stessa head; la verifica completa va ripetuta sulla head aggiornata.
+
+## 8. Primo traguardo operativo
+
+Il primo traguardo resta una PR sintetica, non distruttiva, creata da ChatGPT e verificata da TAB sul dispositivo:
+- esatto head/base SHA;
+- auditor trusted;
+- profilo repository-validator;
+- nessun Goose;
+- nessuna modifica al checkout personale o a `main`;
+- report redatto nella PR;
+- una correzione di ChatGPT e un secondo ciclo sul nuovo SHA.
+
+Solo dopo questa prova il collegamento sarà dichiarato end-to-end operativo. Fino ad allora è un'architettura in implementazione, non un servizio attivo.
