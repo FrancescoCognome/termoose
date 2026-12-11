@@ -1,6 +1,6 @@
 # TAB worker — V1-B–V1-AD
 
-**Stato:** componenti Git-only V1-B–V1-AC e adapter Goose V1-AD sviluppati in branch stacked e ancora in revisione. Il nuovo alpha prioritario è il PR verifier ChatGPT-led: `pr_queue.py` aggiunge intake GitHub REST read-only per PR draft `tab:ready`; non esegue checkout, test, commenti, label mutation o Goose. La linea Goose corrente è consolidata nella PR draft #122, basata su #117; il percorso d'invocazione resta hard-disabled da `GOOSE_INVOCATION_GATE_PASSED = False`, e l'esecuzione task da `GOOSE_EXECUTION_GATE_PASSED = False`. LocalPolicy e flag CLI non possono aprire i gate.
+**Stato:** componenti Git-only V1-B–V1-AC e adapter Goose V1-AD sviluppati in branch stacked e ancora in revisione. Il nuovo alpha prioritario è il PR verifier ChatGPT-led: `pr_queue.py` e `pr_queue_cli.py` aggiungono intake GitHub REST read-only per PR draft `tab:ready`; il token fine-grained è letto da file privato sotto HOME. Non eseguono checkout, test, commenti, label mutation o Goose. La linea Goose corrente è consolidata nella PR draft #122, basata su #117; il percorso d'invocazione resta hard-disabled da `GOOSE_INVOCATION_GATE_PASSED = False`, e l'esecuzione task da `GOOSE_EXECUTION_GATE_PASSED = False`. LocalPolicy e flag CLI non possono aprire i gate.
 
 ## Componenti
 
