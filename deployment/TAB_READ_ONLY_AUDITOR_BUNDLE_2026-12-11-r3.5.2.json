@@ -2,8 +2,8 @@
   "schema": "TAB-auditor-deployment-manifest-v1",
   "version": "2026.12.11-r3.5.2",
   "source_repository": "FrancescoCognome/termoose",
-  "source_commit": "c61ebd4ad4b6e5d318bc29b767d71dd96a022bf5",
-  "package_tree_git_sha1": "3d18abcab901c91ff9b044dcf628139f84851360",
+  "source_commit": "5951ba86c1b9d3383e579b5f522842069e187165",
+  "package_tree_git_sha1": "824a35b90a5c9541ea0556d184b048bb8eddf8b3",
   "hash_algorithm": "git-object-sha1",
   "python_minimum": "3.10",
   "entrypoint": "python -m coordination.worker.readonly_auditor",
@@ -122,8 +122,8 @@
     },
     {
       "path": "coordination/worker/readonly_auditor.py",
-      "git_blob_sha1": "2c1b5dc6c4448e01e2d4f15ea406a2587139021a",
-      "size_bytes": 35221
+      "git_blob_sha1": "9ed5243e573e39cd43acd4516314579f8a6241bb",
+      "size_bytes": 35319
     },
     {
       "path": "coordination/worker/recovery.py",
@@ -151,7 +151,7 @@
       "size_bytes": 35252
     }
   ],
-  "files_total_bytes": 392413,
+  "files_total_bytes": 392511,
   "features": [
     "explicit opt-in private audit report persistence",
     "atomic no-overwrite storage under HOME",
