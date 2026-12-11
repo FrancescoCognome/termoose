@@ -118,6 +118,7 @@ def main(argv: list[str] | None = None) -> int:
             repo=repo,
             timeout_seconds=args.git_timeout_seconds,
             allowed_base_refs=base_refs,
+            fetch_token=token,
         )
         results = []
         aggregate = "passed"
