@@ -496,8 +496,13 @@ def doctor_report() -> dict[str, Any]:
         "nofollow": hasattr(os, "O_NOFOLLOW"),
         "directory_open": hasattr(os, "O_DIRECTORY"),
         "dir_fd_open": os.open in getattr(os, "supports_dir_fd", set()),
+        "dir_fd_mkdir": os.mkdir in getattr(os, "supports_dir_fd", set()),
+        "dir_fd_link": os.link in getattr(os, "supports_dir_fd", set()),
+        "dir_fd_unlink": os.unlink in getattr(os, "supports_dir_fd", set()),
+        "dir_fd_stat": os.stat in getattr(os, "supports_dir_fd", set()),
         "scandir_fd": os.scandir in getattr(os, "supports_fd", set()),
         "stat_nofollow": os.stat in getattr(os, "supports_follow_symlinks", set()),
+        "fsync": callable(getattr(os, "fsync", None)),
         "nanosecond_file_times": hasattr(os.stat_result, "st_mtime_ns") and hasattr(os.stat_result, "st_ctime_ns"),
         "process_groups": hasattr(os, "killpg") and hasattr(signal, "SIGKILL"),
     }
@@ -539,10 +544,43 @@ def self_test_report() -> dict[str, Any]:
             raise AuditError("synthetic audit changed a source fixture")
         if hashlib.sha256((root / ".git" / "index").read_bytes()).hexdigest() != before_index:
             raise AuditError("synthetic audit changed the Git index")
+        from unittest.mock import patch
+        from .audit_report_store import (delete_report, list_reports, load_report,
+                                         save_report, store_directory_path)
+        private_home = Path(temporary) / "private-home"
+        private_home.mkdir(mode=0o700)
+        private_home.chmod(0o700)
+        report_id = uuid.uuid4().hex
+        synthetic_report = {
+            "schema": SCHEMA, "report_id": report_id,
+            "generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+            "repository": {"root": str(root), "head": first["repository"]["head"],
+                           "working_tree": "clean"},
+            "status": "passed", "findings": [],
+            "execution": "not-performed", "goose": "not-invoked",
+            "network": "not-used", "repository_mutations": "none",
+        }
+        with patch("coordination.worker.audit_report_store.Path.home",
+                   return_value=private_home):
+            stored_path = save_report(synthetic_report, repository=root)
+            if (stored_path.stat().st_mode & 0o777) != 0o600:
+                raise AuditError("synthetic private report permissions are incorrect")
+            if (store_directory_path().stat().st_mode & 0o777) != 0o700:
+                raise AuditError("synthetic private report directory permissions are incorrect")
+            if load_report(report_id) != synthetic_report:
+                raise AuditError("synthetic private report round-trip failed")
+            listed = list_reports()
+            if len(listed) != 1 or listed[0]["report_id"] != report_id:
+                raise AuditError("synthetic private report listing failed")
+            delete_report(report_id)
+            if list_reports():
+                raise AuditError("synthetic private report explicit deletion failed")
     return {"schema": "TAB-auditor-self-test-v1", "status": "passed",
             "checks": ["synthetic-git-init", "python-json-syntax", "secret-scan",
-                       "read-only-repeat", "head-index-source-unchanged"],
-            "fixture": "temporary synthetic repository; removed on completion",
+                       "read-only-repeat", "head-index-source-unchanged",
+                       "private-report-store-roundtrip", "private-report-store-permissions",
+                       "private-report-store-explicit-delete"],
+            "fixture": "temporary synthetic repository and private report store; removed on completion",
             "execution": "not-performed", "goose": "not-invoked",
             "network": "not-used", "repository_mutations": "none"}
 
