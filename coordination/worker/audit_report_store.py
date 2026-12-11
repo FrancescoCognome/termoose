@@ -124,6 +124,19 @@ def save_report(report: dict[str, Any], *, repository: str | os.PathLike[str] | 
     report_id, payload = _validate_report(report)
     _ensure_disjoint(repository)
     directory_fd = _open_store_dir(create=True)
+    try:
+        with os.scandir(directory_fd) as entries:
+            existing_names = sorted(entry.name for entry in entries)
+        if len(existing_names) >= MAX_REPORTS:
+            raise ReportStoreError("report count exceeds the storage limit")
+        for existing_name in existing_names:
+            match = re.fullmatch(r"([0-9a-f]{32})\\.json", existing_name)
+            if match is None:
+                raise ReportStoreError("unexpected entry in private report directory")
+            _read_report_at(directory_fd, match.group(1))
+    except Exception:
+        os.close(directory_fd)
+        raise
     temporary = f".{report_id}.{secrets.token_hex(12)}.tmp"
     final_name = f"{report_id}.json"
     fd = -1
