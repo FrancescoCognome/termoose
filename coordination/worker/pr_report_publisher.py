@@ -78,10 +78,6 @@ def build_redacted_report_comment(
     status = report.get("status")
     if status not in _ALLOWED_AUDIT_STATUSES:
         raise PrQueueError("unexpected audit report status")
-    report_id = report.get("report_id")
-    if not isinstance(report_id, str) or not _REPORT_ID_RE.fullmatch(report_id):
-        raise PrQueueError("audit report identifier is invalid")
-
     checks = _count_statuses(report.get("checks"))
     findings = report.get("findings")
     if not isinstance(findings, list) or len(findings) > 10000:
@@ -119,7 +115,6 @@ def build_redacted_report_comment(
         f"- Commit verificato: {head_sha}",
         f"- Base verificata: {base_ref} ({base_sha})",
         f"- Esito audit: **{status}**",
-        f"- Report ID: {report_id}",
         f"- Inventario: {files} file, {directories} directory, {total_bytes} byte; skipped: {skipped}",
         f"- Check: {checks['passed']} passed, {checks['failed']} failed, {checks['blocked']} blocked, {checks['skipped']} skipped",
         f"- Finding: {len(findings)}",
