@@ -17,6 +17,7 @@ from .pr_report_publisher import GitHubPrReportPublisher
 
 _TRUSTED_AUDITOR_VERSIONS = ("2026.12.11-r3.5.2",)
 _MAX_PR_COUNT = 3
+_ALLOWED_REPOSITORY = "FrancescoCognome/termoose"
 
 
 def _emit(value: dict[str, Any], exit_code: int) -> int:
@@ -44,6 +45,8 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     try:
+        if args.repository != _ALLOWED_REPOSITORY:
+            raise PrQueueError("repository is not in the local Termoose allowlist")
         if "/" not in args.repository:
             raise PrQueueError("repository must use owner/name form")
         owner, repo = args.repository.split("/", 1)
