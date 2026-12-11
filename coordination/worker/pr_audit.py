@@ -288,7 +288,8 @@ def run_trusted_readonly_audit(
             output_bytes=output_size, report=None,
             error="trusted auditor returned invalid bounded JSON",
         )
-    if not isinstance(report, dict) or report.get("schema") != "TAB-repository-audit-v1":
+    if (not isinstance(report, dict) or report.get("schema") != "TAB-repository-audit-v1"
+            or report.get("status") not in {"passed", "findings", "blocked"}):
         return PrAuditResult(
             status="blocked", exit_code=2,
             duration_ms=int((time.monotonic() - started) * 1000),
