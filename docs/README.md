@@ -31,7 +31,7 @@ Quando due documenti si sovrappongono, prevale la responsabilità indicata qui: 
 - [Blocco bootstrap Termux su utente Android secondario](TAB_TERMUX_ANDROID_SECONDARY_USER_BOOTSTRAP_BLOCKER.md) — evidenza, cause, limiti e alternative; il profilo 10 non è un executor TAB disponibile.
 - [TAB executor options assessment — 29 novembre](TAB_EXECUTOR_OPTIONS_ASSESSMENT_2026-11-29.md) — confronto preliminare tra utente Android secondario, work profile e runner GitHub-hosted effimero; la scelta D-024 per il profilo secondario è ora sospesa per il blocco del bootstrap Termux.
 - [TAB integration readiness](TAB_INTEGRATION_READINESS.md) — head/CI correnti, dipendenze stacked, finding di review e gate ancora aperti.
-- [TAB Read-Only Auditor roadmap](TAB_READ_ONLY_AUDITOR_ROADMAP_2026-12-10.md) — fasi R0–R6, contratto V1, criteri di pre-validazione e deployment/rollback.
+- [TAB Read-Only Auditor roadmap](TAB_READ_ONLY_AUDITOR_ROADMAP_2026-12-10.md) — fasi R0–R6, contratto V1, criteri di pre-validazione e deployment/rollback; bundle r3.4.
 - [TAB secret triage — Termux](TAB_SECRET_TRIAGE_2026-12-10.md) — evidenze redatte del triage R4; audit ancora bloccato, nessuna allowlist automatica.
 - [TAB automation gaps and next steps](TAB_AUTOMATION_GAPS_AND_NEXT_STEPS_2026-12-07.md) — cosa è già automatizzato, cosa manca per l'early alpha e il prossimo passaggio richiesto sul dispositivo.
 
