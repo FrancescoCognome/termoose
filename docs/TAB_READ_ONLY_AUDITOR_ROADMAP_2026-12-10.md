@@ -2,7 +2,7 @@
 
 **Data:** 10 dicembre 2026
 
-**Stato aggiornato al 11 dicembre 2026:** R0–R3 implementate e CI verde sulla head PR corrente; R4 installazione/doctor/self-test/audit/triage eseguiti su Termux con R3.4. Il secret scan conserva 48 finding euristici (`status=findings`), benché la revisione contestuale dei 134 candidati non abbia identificato credenziali. R4 non è dichiarata completamente chiusa: il gate richiede anche la prova del rollback, non ancora eseguita. R5 resta subordinata alla chiusura formale di R4.
+**Stato aggiornato al 11 dicembre 2026:** R0–R4 completate; R4 chiusa con accettazione esplicita del rischio residuo dei 48 finding euristici, che restano visibili e non soppressi. L'ultimo audit mantiene `status=findings`, non clean. R3.4 è stata rimossa senza attivazione; R3.3 ha superato doctor e self-test post-rollback. R5 è ora sbloccata per implementazione repository-only. I gate Goose restano chiusi.
 
 **Dipendenza:** PR #146, feat/tab-android-readonly-protocol-20261209.
 
@@ -434,3 +434,34 @@ Sulla head precedente `ccb4190c661d4b64521c75e2251833d0ee955e75`:
 - Pull-request CI #2051: SUCCESS.
 
 Questi run verificano la head `ccb4190c661d4b64521c75e2251833d0ee955e75`; i successivi aggiornamenti documentali richiederanno CI sulla nuova head. R3.4 è stata rimossa e non attivata; R3.3 resta la versione conservata e verificata. Goose invocation/execution restano chiusi.
+
+
+## Decisione esplicita sul rischio residuo e chiusura R4 — 11 dicembre 2026
+
+L'utente ha approvato il criterio di accettazione proposto. Questa sezione è la decisione operativa corrente e **supersede** le precedenti note che lasciavano aperta la decisione sui 48 finding o subordinavano R4 a un audit `clean`.
+
+### Criterio di accettazione
+
+R4 si considera completata con rischio residuo esplicitamente accettato, non con esito secret-scan pulito, perché sono soddisfatte congiuntamente queste condizioni:
+
+1. Installazione versionata R3.4, verifiche e rollback limitato sono stati eseguiti; R3.4 non è mai stata attivata ed è stata rimossa.
+2. La versione conservata R3.3 ha superato `--doctor` e `--self-test` dopo il rollback.
+3. I 134 candidati del triage (96 righe) sono stati sottoposti a revisione contestuale redatta sullo snapshot Termux; nei contesti esaminati non è stato identificato materiale di autenticazione.
+4. I 48 finding high-entropy del report automatico restano integralmente registrati e non soppressi. Non sono state introdotte allowlist, eccezioni per path/valore o riduzioni di soglia.
+5. Il report mantiene lo stato `findings`, non `passed/clean`. La revisione contestuale riduce l'incertezza sui candidati esaminati, ma non dimostra che il repository sia privo di segreti o vulnerabilità.
+
+### Rischio accettato e condizioni di riapertura
+
+Si accetta il rischio residuo di falsi positivi e falsi negativi dello scanner euristico, limitatamente allo snapshot e ai candidati effettivamente revisionati. Qualsiasi nuovo audit con candidati aggiuntivi, modifiche del checkout o finding non coperti da questa revisione **non** è automaticamente accettato: i nuovi candidati devono essere triagiati e revisionati prima di estendere l'accettazione. Un candidato con contesto di credenziali/autenticazione, un valore non spiegato, un finding non revisionato o un'anomalia d'integrità riapre il gate e richiede indagine. Non si deve mai trasformare questa decisione in una soppressione automatica del secret scan.
+
+### Stato e tranche successive
+
+- [x] R3.4 rollback completato; R3.4 rimossa e mai attivata.
+- [x] R3.3 post-rollback `--doctor` e `--self-test` superati.
+- [x] Revisione contestuale dei 134 candidati registrata; nessun materiale auth identificato nei contesti esaminati.
+- [x] Accettazione esplicita del rischio residuo dei 48 finding, mantenuti visibili e non soppressi.
+- [x] **Gate R4 chiuso con rischio residuo accettato; audit non clean.**
+- [ ] R5 — persistenza privata dei report: ora sbloccata per progettazione/implementazione repository-only, con test e CI; installazione o attivazione su Termux richiederà autorizzazione separata.
+- R6 resta subordinata alla stabilizzazione e validazione di R5; Goose invocation/execution restano chiusi e non sono autorizzati da questa decisione.
+
+Questa decisione non autorizza nuovi comandi sul dispositivo, attivazione di bundle, Goose, task, rete applicativa, pubblicazione o merge. La base PR resta invariata.
