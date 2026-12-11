@@ -10,6 +10,7 @@ import subprocess
 import tempfile
 import unittest
 from contextlib import redirect_stdout
+from unittest.mock import patch
 
 from coordination.worker.readonly_auditor import AuditError, audit_repository, main
 from coordination.worker.static_checks import scan_secret_payloads, triage_high_entropy_payloads
