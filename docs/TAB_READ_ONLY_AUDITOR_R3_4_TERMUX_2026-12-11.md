@@ -65,3 +65,18 @@ The command checked the expected R3.4 path, ownership and private permissions, t
 - No Goose invocation, task execution, network operation or repository mutation was part of the rollback.
 
 This closes the **R3.4 rollback sub-step**, but does not make the prior R3.4 audit clean. The 48 high-entropy findings remain recorded and unsuppressed. The overall R4 gate still requires an explicit policy decision for those residual findings and confirmation of the retained R3.3 installation. No claim is made that the repository is secret-free.
+
+
+## Post-rollback R3.3 verification — 11 December 2026
+
+After the user-authorized removal of the R3.4 version directory, the user ran the retained R3.3 installation in read-only mode and supplied these results:
+
+- `--doctor`: `passed`; Python 3.14, Git 2.56.1, and all required no-follow filesystem/process-group primitives available.
+- `--self-test`: `passed`; synthetic Git initialization, Python/JSON syntax, secret-scan fixture, read-only repeatability, and HEAD/index/source invariants all passed. The temporary synthetic fixture was removed.
+- Both outputs record `execution=not-performed`, `goose=not-invoked`, `network=not-used`, and `repository_mutations=none`.
+
+This confirms that the retained R3.3 installation still passes its doctor and self-test after R3.4 rollback. It is not a new full repository audit and does not change the prior audit result: 48 heuristic high-entropy findings remain unsuppressed; the last audit status remains `findings`, not clean. No allowlist or threshold relaxation was introduced.
+
+The preceding repository head `ccb4190c661d4b64521c75e2251833d0ee955e75` passed push CI #2050 and pull-request CI #2051. Both runs completed successfully on that exact SHA. A new CI run is required for subsequent documentation commits.
+
+R3.4 remains removed and was never activated. R3.3 remains installed and passed the post-rollback doctor/self-test. Goose invocation and task-execution gates remain closed. Overall R4 remains open pending an explicit, documented acceptance criterion for the 48 residual heuristic findings.
