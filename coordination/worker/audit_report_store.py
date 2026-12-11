@@ -70,6 +70,10 @@ def _open_store_dir(*, create: bool) -> int:
                     raise ReportStoreError("private report directory could not be created") from exc
             try:
                 child_fd = os.open(part, flags, dir_fd=fd)
+            except FileNotFoundError as exc:
+                message = ("private report directory does not exist" if not create
+                           else "private report directory is unavailable")
+                raise ReportStoreError(message) from exc
             except OSError as exc:
                 raise ReportStoreError("private report directory is unavailable or unsafe") from exc
             child_info = os.fstat(child_fd)
@@ -222,7 +226,7 @@ def list_reports() -> list[dict[str, Any]]:
     try:
         directory_fd = _open_existing_store()
     except ReportStoreError as exc:
-        if "unavailable or unsafe" in str(exc) or "is unavailable" in str(exc):
+        if str(exc) == "private report directory does not exist":
             return []
         raise
     try:
