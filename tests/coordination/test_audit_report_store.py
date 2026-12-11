@@ -41,6 +41,10 @@ class PrivateAuditReportStoreTests(unittest.TestCase):
     def tearDown(self):
         self.temp.cleanup()
 
+    def test_list_does_not_create_storage_directory(self):
+        self.assertEqual(list_reports(), [])
+        self.assertFalse((self.home / ".termoose").exists())
+
     def test_save_uses_private_directories_and_atomic_report_file(self):
         path = save_report(self.report)
         self.assertTrue(path.is_file())
