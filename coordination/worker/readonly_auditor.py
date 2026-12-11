@@ -2,7 +2,7 @@
 
 This module never imports or executes repository code. Git is invoked only with
 fixed read-only argv, a minimal environment, disabled hooks/config helpers,
-bounded output and a timeout. Reports are emitted to stdout only.
+bounded output and a timeout. Reports are emitted to stdout; persistence is opt-in.
 """
 from __future__ import annotations
 
