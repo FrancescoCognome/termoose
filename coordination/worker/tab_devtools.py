@@ -5,10 +5,10 @@ reduced environment and no GitHub/Kai credentials.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, asdict
-import json
+from dataclasses import dataclass
 import os
 from pathlib import Path
+import re
 import selectors
 import shutil
 import signal
@@ -283,7 +283,9 @@ def run_profile(
         raise DevtoolsError("timeout_seconds must be in 1..600")
     if type(max_output_bytes) is not int or not 1024 <= max_output_bytes <= _MAX_OUTPUT_BYTES:
         raise DevtoolsError("max_output_bytes must be in 1024..2 MiB")
-    if not isinstance(expected_head_sha, str) or len(expected_head_sha) != 40:
+    if owner != "FrancescoCognome" or repo != "termoose":
+        raise DevtoolsError("repository is not in the local Termoose allowlist")
+    if not isinstance(expected_head_sha, str) or not re.fullmatch(r"[0-9a-f]{40}", expected_head_sha):
         raise DevtoolsError("expected PR commit SHA is invalid")
 
     home = Path(os.environ.get("HOME", "")).expanduser()
@@ -292,6 +294,8 @@ def run_profile(
     worktree_path = Path(worktree).expanduser()
     manager = PrWorktreeManager(home=home, owner=owner, repo=repo)
     try:
+        if worktree_path.parent != manager.worktrees:
+            raise DevtoolsError("worktree path is outside the fixed PR worktree directory")
         manager._verify_existing_worktree(worktree_path, expected_head_sha)
     except PrWorktreeError as exc:
         raise DevtoolsError(str(exc)) from None
