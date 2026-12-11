@@ -137,6 +137,7 @@ Android può sospendere processi in background e il polling non può essere dich
 - Android bridge: il vecchio isolated ping è stato verificato; il nuovo percorso CLI/request-response non è ancora verificato sul dispositivo e non è prerequisito per il PR verifier se GitHub polling funziona direttamente da Termux.
 - Workspace MCP: implementato/testato in CI; non necessario per la prima Fase A.
 - V1 task inbox/claim/publisher e Goose executor: componenti legacy sperimentali, non il percorso minimo iniziale. Vanno riutilizzati solo dopo review di compatibilità; non duplicarli né considerarli già operativi.
+- `pr_queue.py` e `pr_queue_cli.py`: primo componente Fase A implementato repository-only. L'intake REST è read-only, valida PR draft `tab:ready`, same-repository, base/head refs e SHA; il token file è privato e non viene passato a subprocess. La CLI emette JSON metadata-only e blocca quando la pagina API è troncata. Non fa ancora checkout/worktree, audit, test, polling continuo, commenti o label mutation; non è stato installato su Termux.
 - Il blocco Termux `os.link` resta fail-closed e non va aggirato indebolendo la pubblicazione atomica.
 
 ## 9. Stato iniziale e limiti
@@ -147,7 +148,7 @@ Al momento della decisione:
 - TAB V1 contiene task inbox, claim, workspace, controlli statici e publisher Git/PR, ma il modello corrente è centrato su Goose e non realizza ancora il PR verifier ChatGPT-led.
 - `poll-once` e `poll-bounded` esistono per la vecchia inbox task; non interrogano PR con label `tab:ready`.
 - `tab_devtools` integrato nel ciclo: non disponibile.
-- PAT dedicato Termux, polling PR, report publisher e iterazione end-to-end: non verificati.
+- PAT dedicato Termux non provisionato; polling PR non eseguito su dispositivo; report publisher e iterazione end-to-end non implementati/verificati. Il codice read-only è presente nel branch PR.
 - Goose invocation/execution gates: entrambi `false`.
 
 **Primo traguardo:** Fase A, PR verifier read-only. Non serve installare o attivare R5, invocare Goose o modificare il runtime per iniziare lo sviluppo repository-only. La prova su Termux richiederà autorizzazione esplicita separata.
