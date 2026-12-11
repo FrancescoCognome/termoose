@@ -108,7 +108,7 @@ def build_redacted_report_comment(
     if any(type(value) is not int or value < 0 for value in scan_counts):
         raise PrQueueError("audit report secret scan counters are invalid")
 
-    marker = f"<!-- termoose-tab-report-v1 pr={number} head={head_sha} report={report_id} -->"
+    marker = f"<!-- termoose-tab-report-v1 pr={number} head={head_sha} -->"
     body = "\n".join([
         marker,
         "## TAB — verifica read-only",
