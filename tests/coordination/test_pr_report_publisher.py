@@ -122,6 +122,7 @@ class PublisherTests(unittest.TestCase):
             json_response({"id": 99, "html_url": comment_url, "body": body}),
             json_response(current_pr()),
             FakeResponse(b""),
+            json_response(current_pr(labels=())),
         ])
         result = publisher(opener).publish(
             number=NUMBER, head_ref=HEAD_REF, head_sha=HEAD_SHA,
@@ -148,6 +149,7 @@ class PublisherTests(unittest.TestCase):
             json_response([{"body": body, "html_url": comment_url}]),
             json_response(current_pr()),
             FakeResponse(b""),
+            json_response(current_pr(labels=())),
         ])
         result = publisher(opener).publish(
             number=NUMBER, head_ref=HEAD_REF, head_sha=HEAD_SHA,
@@ -187,6 +189,31 @@ class PublisherTests(unittest.TestCase):
         self.assertEqual(result.status, "partial")
         self.assertFalse(result.ready_label_removed)
         self.assertEqual([r.get_method() for r in opener.requests], ["GET", "GET", "POST", "GET"])
+
+    def test_head_change_after_label_delete_requeues_pr(self):
+        body = build_redacted_report_comment(
+            owner=OWNER, repo=REPO, number=NUMBER,
+            head_ref=HEAD_REF, head_sha=HEAD_SHA,
+            base_ref=BASE_REF, base_sha=BASE_SHA, report=report(),
+        )
+        comment_url = f"https://github.com/{OWNER}/{REPO}/pull/{NUMBER}#issuecomment-99"
+        opener = FakeOpener([
+            json_response(current_pr()),
+            json_response([]),
+            json_response({"id": 99, "html_url": comment_url, "body": body}),
+            json_response(current_pr()),
+            FakeResponse(b""),
+            json_response(current_pr(head_sha="d" * 40, labels=())),
+            json_response([{"name": "tab:ready"}]),
+        ])
+        result = publisher(opener).publish(
+            number=NUMBER, head_ref=HEAD_REF, head_sha=HEAD_SHA,
+            base_ref=BASE_REF, base_sha=BASE_SHA, report=report(),
+        )
+        self.assertEqual(result.status, "partial")
+        self.assertFalse(result.ready_label_removed)
+        self.assertEqual([r.get_method() for r in opener.requests],
+                         ["GET", "GET", "POST", "GET", "DELETE", "GET", "POST"])
 
     def test_conflicting_existing_marker_is_uncertain(self):
         body = build_redacted_report_comment(
