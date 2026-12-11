@@ -1,0 +1,125 @@
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+import tempfile
+import unittest
+
+from coordination.worker.pr_audit import PrAuditError, run_trusted_readonly_audit
+
+
+class PrAuditRunnerTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.home = Path(self.temp.name) / "home"
+        self.home.mkdir()
+        self.home.chmod(0o700)
+
+        self.trusted = self.home / ".local" / "opt" / "termoose-auditor" / "test-version"
+        worker = self.trusted / "coordination" / "worker"
+        worker.mkdir(parents=True, mode=0o700)
+        self._private_dirs(self.home, self.trusted)
+
+        (self.trusted / "coordination" / "__init__.py").write_text("", encoding="utf-8")
+        (worker / "__init__.py").write_text("", encoding="utf-8")
+        self.module = worker / "readonly_auditor.py"
+        self._write_module(
+            "import json\n"
+            "print(json.dumps({'schema':'TAB-repository-audit-v1','status':'findings','source':'trusted'}))\n"
+            "raise SystemExit(1)\n"
+        )
+
+        self.worktree = self.home / ".local" / "share" / "termoose" / "tab" / "worktrees" / "pr-1-aaaaaaaaaaaa"
+        self.worktree.mkdir(parents=True, mode=0o700)
+        self._private_dirs(self.home, self.worktree)
+        untrusted_worker = self.worktree / "coordination" / "worker"
+        untrusted_worker.mkdir(parents=True, mode=0o700)
+        (untrusted_worker / "readonly_auditor.py").write_text(
+            "print('UNTRUSTED CODE EXECUTED')\n", encoding="utf-8"
+        )
+        self._private_files(self.worktree)
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    @staticmethod
+    def _private_dirs(home: Path, target: Path):
+        current = home
+        for part in target.relative_to(home).parts:
+            current = current / part
+            if current.exists():
+                current.chmod(0o700)
+
+    @staticmethod
+    def _private_files(root: Path):
+        for path in root.rglob("*"):
+            if path.is_file() and not path.is_symlink():
+                path.chmod(0o600)
+            elif path.is_dir() and not path.is_symlink():
+                path.chmod(0o700)
+
+    def _write_module(self, source: str):
+        self.module.write_text(source, encoding="utf-8")
+        self.module.chmod(0o600)
+        self._private_files(self.trusted)
+
+    def run_audit(self, **kwargs):
+        env_home = os.environ.get("HOME")
+        os.environ["HOME"] = str(self.home)
+        try:
+            return run_trusted_readonly_audit(
+                worktree=self.worktree,
+                trusted_auditor_root=self.trusted,
+                **kwargs,
+            )
+        finally:
+            if env_home is None:
+                os.environ.pop("HOME", None)
+            else:
+                os.environ["HOME"] = env_home
+
+    def test_runs_installed_trusted_auditor_not_pr_module(self):
+        result = self.run_audit()
+        self.assertEqual(result.status, "completed")
+        self.assertEqual(result.exit_code, 1)
+        self.assertEqual(result.report["status"], "findings")
+        self.assertEqual(result.report["source"], "trusted")
+
+    def test_rejects_trusted_auditor_outside_fixed_home_location(self):
+        outside = Path(self.temp.name) / "outside"
+        outside.mkdir(mode=0o700)
+        with self.assertRaises(PrAuditError):
+            run_trusted_readonly_audit(
+                worktree=self.worktree,
+                trusted_auditor_root=outside,
+            )
+
+    def test_timeout_is_blocked_and_process_group_is_terminated(self):
+        self._write_module(
+            "import time\n"
+            "time.sleep(5)\n"
+            "print(json.dumps({'schema':'TAB-repository-audit-v1','status':'passed'}))\n"
+        )
+        result = self.run_audit(timeout_seconds=1)
+        self.assertEqual(result.status, "blocked")
+        self.assertIn("timed out", result.error)
+
+    def test_output_limit_is_blocked(self):
+        self._write_module("print('x' * 10000)\n")
+        result = self.run_audit(max_output_bytes=1024)
+        self.assertEqual(result.status, "blocked")
+        self.assertIn("output exceeded", result.error)
+
+    def test_rejects_symlink_in_trusted_package(self):
+        self.module.unlink()
+        external = Path(self.temp.name) / "external.py"
+        external.write_text("pass\n", encoding="utf-8")
+        external.chmod(0o600)
+        self.module.symlink_to(external)
+        with self.assertRaises(PrAuditError):
+            self.run_audit()
+
+
+if __name__ == "__main__":
+    unittest.main()
