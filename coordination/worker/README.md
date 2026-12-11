@@ -67,7 +67,7 @@ La tranche R5 aggiunge il modulo `audit_report_store.py` e mantiene stdout-only 
     python -m coordination.worker.readonly_auditor --delete-report REPORT_ID
     python -m coordination.worker.readonly_auditor --prune-reports --retention-days 90
 
-Il prune è manuale e limitato ai report più vecchi della retention indicata; nessuna cancellazione automatica all'avvio. Non vengono caricati report o dati su servizi remoti. Design e matrice test: `docs/TAB_READ_ONLY_AUDITOR_R5_REPORT_PERSISTENCE_DESIGN_2026-12-11.md`. Il codice è in validazione CI; non è stato installato o attivato su Termux.
+Il prune è manuale e limitato ai report più vecchi della retention indicata; nessuna cancellazione automatica all'avvio. Non vengono caricati report o dati su servizi remoti. Design e matrice test: `docs/TAB_READ_ONLY_AUDITOR_R5_REPORT_PERSISTENCE_DESIGN_2026-12-11.md`. CI sulla head `9c868f525787a19082ff45090e9a638cc05e00b7` superata: push #2127 e pull_request #2128 SUCCESS, inclusa la regressione dry-run del bundle R3.5. Non è stato installato o attivato su Termux.
 
 ## Limiti
 
