@@ -508,7 +508,7 @@ La verifica device di R3.5.1 ha mostrato che il Python Termux in uso non espone 
 - [x] Doctor difensivo: assenza di `os.link` → `fs-dir_fd_link=blocked`, report complessivo `blocked`, senza traceback.
 - [x] Report store fail-closed prima di creare directory o file se hard-link non disponibile.
 - [x] Test regressione per doctor e report store in assenza della primitiva.
-- [x] CI push run `48872874743` e pull_request run `48872883082` SUCCESS sulla head `5951ba86c1b9d3383e579b5f522842069e187165`; 340 test TAB superati.
+- [x] CI push run `48873490708` e pull_request run `48873497496` SUCCESS sulla head `5951ba86c1b9d3383e579b5f522842069e187165`; 341 test eseguiti e superati.
 - [x] Bundle R3.5.2 distinto: source commit `5951ba86c1b9d3383e579b5f522842069e187165`, worker tree `824a35b90a5c9541ea0556d184b048bb8eddf8b3`, 28 moduli / 392.511 byte.
 - [ ] Dry-run, installazione separata e verifica device R3.5.2, previa autorizzazione esplicita.
 
