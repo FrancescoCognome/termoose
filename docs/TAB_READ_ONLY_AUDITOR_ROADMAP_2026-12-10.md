@@ -418,3 +418,19 @@ ROLLBACK_OK: rimossa solo R3.4; R3.3 e configurazioni non toccate
 La prova di rollback R3.4 è quindi completata sulla base dell'esito fornito dal dispositivo. R3.4 non era stata attivata. Nessun altro percorso o configurazione è stato interessato dal comando. La verifica indipendente post-rollback di R3.3 resta da eseguire.
 
 Il rollback chiude il relativo sotto-gate, non l'intero R4: restano i 48 finding high-entropy non soppressi del precedente audit e la decisione documentata sul loro trattamento. Il report dettagliato è aggiornato in [TAB_READ_ONLY_AUDITOR_R3_4_TERMUX_2026-12-11.md](TAB_READ_ONLY_AUDITOR_R3_4_TERMUX_2026-12-11.md). Goose invocation ed execution restano disabilitati.
+
+
+### Verifica post-rollback R3.3 e CI — 11 dicembre 2026
+
+La verifica read-only della versione conservata R3.3 è stata eseguita dall'utente dopo il rollback di R3.4:
+- `--doctor`: `passed`; Python 3.14, Git 2.56.1 e tutte le primitive filesystem/process-group richieste disponibili.
+- `--self-test`: `passed`; synthetic Git init, sintassi Python/JSON, secret-scan, ripetibilità read-only e invarianti HEAD/index/source superati. Fixture temporanea rimossa.
+- Entrambi i report indicano `execution=not-performed`, `goose=not-invoked`, `network=not-used`, `repository_mutations=none`.
+
+La verifica conferma il funzionamento di R3.3 dopo la rimozione di R3.4. Non è stato eseguito un nuovo audit completo del checkout e non cambia l'esito precedente: 48 finding euristici high-entropy restano non soppressi; lo stato dell'ultimo audit rimane `findings`, non clean. La decisione sul criterio di accettazione di tali finding resta aperta.
+
+Sulla head precedente `ccb4190c661d4b64521c75e2251833d0ee955e75`:
+- Push CI #2050: SUCCESS.
+- Pull-request CI #2051: SUCCESS.
+
+Questi run verificano la head `ccb4190c661d4b64521c75e2251833d0ee955e75`; i successivi aggiornamenti documentali richiederanno CI sulla nuova head. R3.4 è stata rimossa e non attivata; R3.3 resta la versione conservata e verificata. Goose invocation/execution restano chiusi.
