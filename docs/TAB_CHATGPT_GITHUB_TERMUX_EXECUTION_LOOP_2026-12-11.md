@@ -139,7 +139,8 @@ Android può sospendere processi in background e il polling non può essere dich
 - V1 task inbox/claim/publisher e Goose executor: componenti legacy sperimentali, non il percorso minimo iniziale. Vanno riutilizzati solo dopo review di compatibilità; non duplicarli né considerarli già operativi.
 - `pr_queue.py` e `pr_queue_cli.py`: intake REST read-only, valida PR draft `tab:ready`, same-repository, base/head refs e SHA; il token file è privato e non viene passato a subprocess. La CLI emette JSON metadata-only e blocca quando la pagina API è troncata.
 - `pr_worktree.py`: prepara un mirror bare privato e un worktree detached sul commit PR esatto; fetcha separatamente ref PR e base, confronta entrambi gli SHA, rifiuta ref insicuri, origin inatteso, destinazioni preesistenti e worktree non puliti. Non modifica il checkout personale né il branch remoto.
-- Test offline coprono intake/API mock, credenziale, validazione ref e worktree sintetico su bare remote locale. Questi componenti non sono ancora installati o verificati su Termux; audit automatico del worktree, test runner, polling continuo, commenti e label mutation restano da implementare.
+- `pr_audit.py`: esegue il Read-Only Auditor da una directory installata separatamente e verificata sotto HOME, non il codice Python presente nella PR. Usa Python isolated mode, environment ridotto, timeout/output cap e cleanup del process group. La PR viene trattata come dati, non importata/eseguita.
+- Test offline coprono intake/API mock, credenziale, validazione ref, worktree sintetico e separazione tra auditor trusted e codice PR, timeout/output cap e symlink. Questi componenti non sono ancora installati o verificati su Termux; test runner di progetto, polling continuo, commenti e label mutation restano da implementare.
 - Il blocco Termux `os.link` resta fail-closed e non va aggirato indebolendo la pubblicazione atomica.
 
 ## 9. Stato iniziale e limiti
