@@ -122,6 +122,7 @@ class PrVerifierCliTests(unittest.TestCase):
             base_ref="main",
             base_sha=self.candidate.base_sha,
             report={"schema": "TAB-repository-audit-v1", "status": "passed"},
+            auditor_version="2026.12.11-r3.5.2",
         )
 
     def test_partial_publication_is_blocked_not_passed(self):
