@@ -41,6 +41,12 @@ class PrivateAuditReportStoreTests(unittest.TestCase):
     def tearDown(self):
         self.temp.cleanup()
 
+    def test_save_fails_closed_when_hard_link_is_unavailable(self):
+        with patch("coordination.worker.audit_report_store.os.link", None):
+            with self.assertRaisesRegex(ReportStoreError, "hard-link publication is unavailable"):
+                save_report(self.report)
+        self.assertFalse((self.home / ".termoose").exists())
+
     def test_list_does_not_create_storage_directory(self):
         self.assertEqual(list_reports(), [])
         self.assertFalse((self.home / ".termoose").exists())
