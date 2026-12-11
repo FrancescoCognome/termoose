@@ -5,6 +5,8 @@ from pathlib import Path
 import subprocess
 import tempfile
 import unittest
+from types import SimpleNamespace
+from unittest.mock import patch
 
 from coordination.worker.pr_worktree import PrWorktreeError, PrWorktreeManager, _safe_ref
 
@@ -101,6 +103,23 @@ class PrWorktreeManagerTests(unittest.TestCase):
             with self.subTest(value=value):
                 self.assertFalse(_safe_ref(value))
         self.assertTrue(_safe_ref("feat/chatgpt/add-feature"))
+
+    def test_pat_is_attached_only_to_git_fetch_environment(self):
+        token = "github_pat_" + "Z" * 40
+        manager = PrWorktreeManager(
+            home=self.home, owner="FrancescoCognome", repo="termoose", fetch_token=token,
+        )
+        with patch("coordination.worker.pr_worktree.subprocess.run",
+                   return_value=SimpleNamespace(returncode=0, stdout=b"")) as run:
+            manager._git("fetch", include_fetch_token=True)
+            fetch_args, fetch_kwargs = run.call_args
+            self.assertNotIn(token, " ".join(fetch_args[0]))
+            self.assertEqual(fetch_kwargs["env"]["GIT_CONFIG_COUNT"], "1")
+            self.assertIn(token, fetch_kwargs["env"]["GIT_CONFIG_VALUE_0"])
+            manager._git("rev-parse", "HEAD")
+            _, other_kwargs = run.call_args
+            self.assertNotIn("GIT_CONFIG_VALUE_0", other_kwargs["env"])
+            self.assertNotIn("GIT_CONFIG_COUNT", other_kwargs["env"])
 
     def test_rejects_protected_head_branch(self):
         with self.assertRaises(PrWorktreeError):
