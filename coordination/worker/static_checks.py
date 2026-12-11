@@ -135,6 +135,76 @@ def check_json_syntax_payloads(files: list[tuple[str, bytes]]) -> CheckResult:
     return CheckResult("json-syntax", "passed", f"JSON syntax checked for {len(sources)} file(s)")
 
 
+_CREDENTIAL_ASSIGNMENT_CONTEXT = re.compile(
+    r"(?i)(?:api[_-]?(?:key|token)|access[_-]?token|client[_-]?secret|password|"
+    r"credential|authorization|bearer|private[_ -]?key|secret)\s*(?:[:=]|\bis\b)"
+)
+_REFERENCE_FIELD_CONTEXT = re.compile(
+    r"(?i)\b(?:path|file|url|uri|branch|tag|ref|revision|commit|sha(?:1|256)?|"
+    r"hash|digest|checksum|fingerprint|repository|repo|source|endpoint|artifact)\b\s*[:=]"
+)
+_FIXTURE_ASSIGNMENT_CONTEXT = re.compile(
+    r"(?i)\b(?:fixture|synthetic|dummy|fake|sample|expected|test[_-]?(?:id|ref|sha|hash|value|token))"
+    r"[_A-Za-z0-9]*\s*[:=]"
+)
+_URL_CONTEXT = re.compile(r"(?i)(?:https?|ssh|git)://|git@[A-Za-z0-9.-]+:")
+_BRANCH_LIST_ITEM = re.compile(r"^\s*-\s*['\"]?[A-Za-z0-9._/*?@!+=:-]{7,}['\"]?\s*(?:#.*)?$")
+_PATH_PREFIX = re.compile(
+    r"(?i)(?:^|[\s'\"(])(?:\.{0,2}/|(?:archive|config|coordination|deployment|deps|docs|scripts|src|tests)/)"
+)
+
+
+def _entropy_candidate_classification(
+    path: str, payload: bytes, start: int, end: int,
+) -> tuple[str, bool, bool]:
+    """Classify a high-entropy span from its immediate syntax, never its value."""
+    line_start = payload.rfind(b"\n", 0, start) + 1
+    line_end = payload.find(b"\n", end)
+    if line_end < 0:
+        line_end = len(payload)
+    line = payload[line_start:line_end].decode("utf-8", "replace")
+    candidate_start = start - line_start
+    candidate_end = end - line_start
+    candidate = line[candidate_start:candidate_end]
+    lowered_path = path.casefold()
+    credential = bool(_CREDENTIAL_ASSIGNMENT_CONTEXT.search(line))
+    if credential:
+        return "credential-context", True, False
+
+    for url_match in _URL_CONTEXT.finditer(line):
+        url_end_match = re.search(r"""[\s"'<>)]""", line[url_match.start():])
+        url_end = (url_match.start() + url_end_match.start()
+                   if url_end_match else len(line))
+        if url_match.start() <= candidate_start < url_end:
+            return "repository-reference", False, True
+
+    if _BRANCH_LIST_ITEM.match(line):
+        preceding = payload[:line_start].splitlines()[-6:]
+        if any(re.match(rb"^\s*(?:branches|tags)\s*:\s*(?:#.*)?$", item, re.I)
+               for item in preceding):
+            return "git-reference", False, True
+
+    if _REFERENCE_FIELD_CONTEXT.search(line):
+        return "repository-reference", False, True
+
+    if (("/" in candidate or "." in candidate)
+            and (_PATH_PREFIX.search(line)
+                 or re.search(r"\]\(\s*[^)]*$", line[:candidate_start])
+                 or re.search(r"(?i)\b(?:path|file|source|repository|repo)\b", line))):
+        return "repository-reference", False, True
+
+    if (7 <= len(candidate) <= 64
+            and re.fullmatch(r"[0-9a-fA-F]+", candidate)
+            and re.search(r"(?i)\b(?:commit|sha(?:1|256)?|object|tree|blob)\b", line)):
+        return "git-identifier", False, True
+
+    if (("test" in lowered_path or "smoke" in lowered_path)
+            and _FIXTURE_ASSIGNMENT_CONTEXT.search(line)):
+        return "synthetic-fixture", False, True
+
+    return "ambiguous-context", False, False
+
+
 def scan_secret_payloads(files: list[tuple[str, bytes]]) -> tuple[SecretFinding, ...]:
     """Apply the V1-M redacted pattern and entropy scanner to safely-read bytes."""
     findings: set[SecretFinding] = set()
@@ -167,6 +237,13 @@ def scan_secret_payloads(files: list[tuple[str, bytes]]) -> tuple[SecretFinding,
             if len(candidate) in {40, 64, 128} and re.fullmatch(rb"[0-9a-fA-F]+", candidate):
                 continue
             if _shannon_entropy(candidate) >= 4.3:
+                classification, _credential, _structural = _entropy_candidate_classification(
+                    path, payload, match.start(), match.end()
+                )
+                if classification in {
+                    "repository-reference", "git-reference", "git-identifier", "synthetic-fixture",
+                }:
+                    continue
                 line = payload.count(b"\n", 0, match.start()) + 1
                 findings.add(SecretFinding(path, line, "high-entropy-token"))
                 if len(findings) >= 100:
@@ -213,17 +290,9 @@ def triage_high_entropy_payloads(
             if entropy < 4.3:
                 continue
             line_number = payload.count(b"\n", 0, match.start()) + 1
-            first = max(0, line_number - 3)
-            last = min(len(lines), line_number + 2)
-            context = b"\n".join(lines[first:last]).decode("utf-8", "replace")
-            has_credential = bool(credential_context.search(context))
-            has_documentation = bool(documentation_context.search(context))
-            if has_credential and not has_documentation:
-                classification = "credential-context"
-            elif has_documentation and not has_credential:
-                classification = "documentation-or-fixture-context"
-            else:
-                classification = "ambiguous-context"
+            classification, has_credential, has_documentation = _entropy_candidate_classification(
+                path, payload, match.start(), match.end()
+            )
             classes: list[str] = []
             if re.search(rb"[A-Za-z]", candidate):
                 classes.append("letters")
