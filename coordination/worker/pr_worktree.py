@@ -182,6 +182,52 @@ class PrWorktreeManager:
         if actual_url != expected_url:
             raise PrWorktreeError("bare mirror origin does not match the repository allowlist")
 
+    def _verify_existing_worktree(self, destination: Path, expected_head: str) -> None:
+        try:
+            info = destination.lstat()
+        except OSError:
+            raise PrWorktreeError("PR worktree destination is unavailable") from None
+        if (not stat.S_ISDIR(info.st_mode) or stat.S_ISLNK(info.st_mode)
+                or info.st_uid != self.uid or info.st_mode & 0o077):
+            raise PrWorktreeError("PR worktree failed owner, type or mode checks")
+        git_marker = destination / ".git"
+        try:
+            marker_info = git_marker.lstat()
+        except OSError:
+            raise PrWorktreeError("PR worktree Git marker is unavailable") from None
+        if (not stat.S_ISREG(marker_info.st_mode) or stat.S_ISLNK(marker_info.st_mode)
+                or marker_info.st_uid != self.uid or marker_info.st_nlink != 1):
+            raise PrWorktreeError("PR worktree Git marker failed validation")
+
+        def run_git(*args: str) -> bytes:
+            try:
+                result = subprocess.run(
+                    [self.git_executable, "-C", str(destination), *args],
+                    stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                    stderr=subprocess.DEVNULL, env=self._env(),
+                    timeout=self.timeout_seconds, check=False,
+                )
+            except (OSError, subprocess.TimeoutExpired):
+                raise PrWorktreeError("PR worktree verification failed or timed out") from None
+            if result.returncode != 0 or len(result.stdout) > _MAX_GIT_OUTPUT:
+                raise PrWorktreeError("PR worktree verification returned an invalid result")
+            return result.stdout
+
+        try:
+            top = Path(run_git("rev-parse", "--show-toplevel").decode("utf-8", "strict").strip()).resolve(strict=True)
+            git_dir = Path(run_git("rev-parse", "--git-dir").decode("utf-8", "strict").strip()).resolve(strict=True)
+            head = run_git("rev-parse", "--verify", "HEAD").decode("ascii", "strict").strip()
+            status = run_git("status", "--porcelain", "--untracked-files=all")
+            expected_top = destination.resolve(strict=True)
+            expected_git_root = self.mirror.resolve(strict=True)
+            git_dir.relative_to(expected_git_root)
+        except (OSError, UnicodeDecodeError, ValueError):
+            raise PrWorktreeError("PR worktree identity could not be verified") from None
+        if top != expected_top or head != expected_head:
+            raise PrWorktreeError("PR worktree identity or HEAD does not match the requested commit")
+        if status:
+            raise PrWorktreeError("PR worktree is not clean")
+
     def prepare(
         self,
         *,
@@ -224,31 +270,14 @@ class PrWorktreeManager:
 
         destination = self.worktrees / f"pr-{number}-{head_sha[:12]}"
         if destination.exists() or destination.is_symlink():
-            raise PrWorktreeError("PR worktree destination already exists; manual recovery required")
-        self._git("worktree", "add", "--detach", "--quiet", str(destination), head_sha)
-        try:
-            destination.chmod(0o700)
-            info = destination.lstat()
-        except OSError:
-            raise PrWorktreeError("created PR worktree could not be secured") from None
-        if (not stat.S_ISDIR(info.st_mode) or stat.S_ISLNK(info.st_mode)
-                or info.st_uid != self.uid or info.st_mode & 0o077):
-            raise PrWorktreeError("created PR worktree failed owner, type or mode checks")
-
-        checked_out = subprocess.run(
-            [self.git_executable, "-C", str(destination), "rev-parse", "--verify", "HEAD"],
-            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-            env=self._env(), timeout=self.timeout_seconds, check=False,
-        )
-        if checked_out.returncode != 0 or checked_out.stdout.decode("ascii", "ignore").strip() != head_sha:
-            raise PrWorktreeError("worktree HEAD does not match the requested PR commit")
-        status = subprocess.run(
-            [self.git_executable, "-C", str(destination), "status", "--porcelain", "--untracked-files=no"],
-            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-            env=self._env(), timeout=self.timeout_seconds, check=False,
-        )
-        if status.returncode != 0 or status.stdout:
-            raise PrWorktreeError("new PR worktree is not clean")
+            self._verify_existing_worktree(destination, head_sha)
+        else:
+            self._git("worktree", "add", "--detach", "--quiet", str(destination), head_sha)
+            try:
+                destination.chmod(0o700)
+            except OSError:
+                raise PrWorktreeError("created PR worktree could not be secured") from None
+            self._verify_existing_worktree(destination, head_sha)
 
         return PreparedPrWorktree(
             number=number,
