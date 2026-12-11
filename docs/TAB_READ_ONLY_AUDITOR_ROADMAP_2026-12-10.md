@@ -337,3 +337,33 @@ R3.4 is **prepared in the repository, not installed or activated on Termux**. Th
 The existing Termux checkout and four pre-existing untracked files remain outside this repository-only change. The historical R3.3 report is not retroactively altered; only a new device report can establish whether the new classifier changes the audit result. R3.4 CI does not establish Termux compatibility or prove the repository secret-free.
 
 The Goose invocation and execution gates remain closed. Installation and device verification require separate explicit user authorization.
+
+
+---
+
+## R4 Termux installation and verification — 11 December 2026
+
+This addendum supersedes the preceding statement that R3.4 was prepared but not installed. The earlier section remains as the repository state before the separately authorized device step.
+
+### Installation
+
+- Bundle `2026.12.11-r3.4` installed at `~/.local/opt/termoose-auditor/2026.12.11-r3.4`.
+- Source commit: `647433d03b6fa290b8d069aa670d68264c795d9d`; package tree: `31a7a7c11bb220c8b346cea0f5e5b0e2c979f514`.
+- 27 modules / 370,212 bytes; directory mode `0700`, file mode `0600`.
+- Installer result `installed`; activation `not-performed`. R3.3 was not overwritten.
+- `--doctor` and `--self-test` both passed on Termux (Python 3.14, Git 2.56.1).
+
+### Device audit and triage
+
+- Read-only audit report `b1d1cd4f431b436b8e531a4ecb5f9fc2`, generated 2026-12-11 17:54:04 UTC: 237 files, 54 directories, 1,832,660 bytes; inventory skips 0.
+- Seven checks passed: Git read-only, filesystem, inventory, diff-check, Python syntax (74 files), JSON syntax (17 files), and policy paths.
+- Secret scan remained failed with 48 redacted `high-entropy-token` findings. One gzip was scanned in memory; no binary files were skipped. Overall status is `findings`, not clean.
+- Triage report `13124503b6a04190bac10429c8037814`, generated 17:54:36 UTC: 134 candidates on 96 source lines; 237 files and one gzip scanned; no truncation or limit reached; candidate values excluded.
+- The 134 candidates have no `credential_context=true` entry. The same candidate set on this exact device snapshot was contextually reviewed: matches correspond to repository/documentation references, historical model/dependency paths, Git refs/integrity identifiers, TAB configuration/endpoint constants, static-check patterns and synthetic test fixtures. No credential/authentication material was identified in the reviewed contexts.
+- This contextual review does not suppress the 48 scanner findings. No allowlist, suppression, regex relaxation or entropy-threshold reduction was introduced. The scan remains heuristic and non-exhaustive.
+
+### Checkout integrity and execution boundary
+
+The checkout remained at `f037124555822b59598aed84946e3d575c47e35b`; only the four pre-existing untracked entries (`--policy`, `--repo`, `--task-ref`, `plan`) were reported and preserved. Both reports record no repository mutations, no network use, no Goose invocation and no execution. R3.4 remains installed but inactive. No configuration, runtime service or checkout was changed. Goose invocation and task-execution gates remain closed.
+
+Detailed redacted device record: [TAB_READ_ONLY_AUDITOR_R3_4_TERMUX_2026-12-11.md](TAB_READ_ONLY_AUDITOR_R3_4_TERMUX_2026-12-11.md).
