@@ -73,7 +73,7 @@ def build_redacted_report_comment(
         raise PrQueueError("invalid PR base SHA")
     if not _safe_ref(base_ref):
         raise PrQueueError("invalid PR base ref")
-    if not isinstance(auditor_version, str) or not re.fullmatch(r"20[0-9]{2}\\.[0-9]{2}\\.[0-9]{2}-r[0-9]+(?:\\.[0-9]+)*", auditor_version):
+    if not isinstance(auditor_version, str) or not re.fullmatch(r"20[0-9]{2}\.[0-9]{2}\.[0-9]{2}-r[0-9]+(?:\.[0-9]+)*", auditor_version):
         raise PrQueueError("invalid trusted auditor version")
     if not isinstance(report, dict) or report.get("schema") != "TAB-repository-audit-v1":
         raise PrQueueError("unexpected audit report schema")
