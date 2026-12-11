@@ -32,25 +32,15 @@ The token is repository-scoped, but it is not branch-scoped. The local worker in
 
 Do not paste the token into ChatGPT, a task description, a repository file, a shell command, or an environment file.
 
-After the token is created, run this command in Termux:
+The setup CLI is currently present only on the draft TAB PR branch and is not installed in the trusted Termux worker. **Do not run it from the existing checkout or from an unverified PR worktree.** After the reviewed worker bundle has been installed in its own versioned directory, I will provide the exact invocation. The prompt will be hidden; paste the token only into that local prompt.
 
-```bash
-cd "$HOME/termoose" && python -m coordination.worker.pr_token_setup
-```
-
-The prompt is hidden. Paste the token only into that local prompt. The setup command:
-
+The setup command:
 - stores it at `$HOME/.config/termoose/github-pr-verifier.token`;
 - creates private directories with mode 0700 and the token file with mode 0600;
 - refuses symlinks, unsafe permissions, and overwriting an existing token;
 - never prints the token and performs no network request.
 
-Verify it later without prompting:
-
-```bash
-cd "$HOME/termoose" && python -m coordination.worker.pr_token_setup --check
-```
-
+The same trusted installed module will provide a non-interactive `--check` operation for later verification.
 The setup command is not yet installed in the active Termux worker. It must first be included in a verified TAB bundle or invoked from a reviewed checkout; do not run it from an unverified PR worktree.
 
 ## Credential handling
