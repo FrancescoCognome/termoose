@@ -1,10 +1,12 @@
 from __future__ import annotations
 
 import json
+import io
 import os
 from pathlib import Path
 import tempfile
 import unittest
+from contextlib import redirect_stdout
 from unittest.mock import patch
 
 from coordination.worker.audit_report_store import (
@@ -137,6 +139,23 @@ class PrivateAuditReportStoreTests(unittest.TestCase):
         invalid["schema"] = "unknown"
         with self.assertRaises(ReportStoreError):
             save_report(invalid)
+
+    def test_cli_show_and_list_are_explicit_read_only_operations(self):
+        from coordination.worker.readonly_auditor import main
+        report = dict(self.report)
+        report["status"] = "findings"
+        save_report(report)
+        output = io.StringIO()
+        with redirect_stdout(output):
+            show_exit = main(["--show-report", report["report_id"]])
+        self.assertEqual(show_exit, 0)
+        self.assertEqual(json.loads(output.getvalue())["status"], "findings")
+        output = io.StringIO()
+        with redirect_stdout(output):
+            list_exit = main(["--list-reports"])
+        self.assertEqual(list_exit, 0)
+        self.assertEqual(json.loads(output.getvalue())["reports"][0]["report_id"],
+                         report["report_id"])
 
 
 if __name__ == "__main__":
