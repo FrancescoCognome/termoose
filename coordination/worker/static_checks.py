@@ -147,6 +147,9 @@ _FIXTURE_ASSIGNMENT_CONTEXT = re.compile(
     r"(?i)\b(?:fixture|synthetic|dummy|fake|sample|"
     r"expected[_-]?(?:id|ref|sha|hash|value)|test[_-]?(?:id|ref|sha|hash|value))\s*[:=]"
 )
+_DOCUMENTATION_ASSIGNMENT_CONTEXT = re.compile(
+    r"(?i)\b(?:sample|example|documentation)[_-](?:digest|hash|checksum|fingerprint|ref|sha|id|value)\s*[:=]"
+)
 _URL_CONTEXT = re.compile(r"(?i)(?:https?|ssh|git)://|git@[A-Za-z0-9.-]+:")
 _BRANCH_LIST_ITEM = re.compile(r"^\s*-\s*['\"]?[A-Za-z0-9._/*?@!+=:-]{7,}['\"]?\s*(?:#.*)?$")
 _PATH_PREFIX = re.compile(
@@ -198,6 +201,9 @@ def _entropy_candidate_classification(
             and re.search(r"(?i)\b(?:commit|sha(?:1|256)?|object|tree|blob)\b", line)):
         return "git-identifier", False, True
 
+    if _DOCUMENTATION_ASSIGNMENT_CONTEXT.search(line):
+        return "documentation-or-fixture-context", False, True
+
     if (("test" in lowered_path or "smoke" in lowered_path)
             and _FIXTURE_ASSIGNMENT_CONTEXT.search(line)):
         return "synthetic-fixture", False, True
@@ -242,6 +248,7 @@ def scan_secret_payloads(files: list[tuple[str, bytes]]) -> tuple[SecretFinding,
                 )
                 if classification in {
                     "repository-reference", "git-reference", "git-identifier", "synthetic-fixture",
+                    "documentation-or-fixture-context",
                 }:
                     continue
                 line = payload.count(b"\n", 0, match.start()) + 1
