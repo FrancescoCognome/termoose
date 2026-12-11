@@ -28,6 +28,27 @@ def _ensure_private_dir(path: Path, *, uid: int) -> None:
         raise TokenFileError("private credential directory failed owner/type/mode checks")
 
 
+def _verify_private_dir(path: Path, *, uid: int) -> None:
+    try:
+        info = path.lstat()
+    except OSError:
+        raise TokenFileError("private credential directory is unavailable") from None
+    if (not stat.S_ISDIR(info.st_mode) or stat.S_ISLNK(info.st_mode)
+            or info.st_uid != uid or info.st_mode & 0o077):
+        raise TokenFileError("private credential directory failed owner/type/mode checks")
+
+
+def _unlink_if_same(path: Path, original: os.stat_result) -> None:
+    try:
+        current = path.lstat()
+        if (stat.S_ISREG(current.st_mode) and not stat.S_ISLNK(current.st_mode)
+                and current.st_uid == os.getuid() and current.st_nlink == 1
+                and current.st_dev == original.st_dev and current.st_ino == original.st_ino):
+            path.unlink()
+    except OSError:
+        pass
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="Store a fine-grained Termoose GitHub PAT locally without displaying it"
@@ -43,14 +64,13 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     uid = os.getuid()
     try:
-        _ensure_private_dir(home, uid=uid)
+        _verify_private_dir(home, uid=uid)
         config = home / ".config"
         termoose = config / "termoose"
-        _ensure_private_dir(config, uid=uid)
-        _ensure_private_dir(termoose, uid=uid)
-        token_path = termoose / "github-pr-verifier.token"
-
         if args.check:
+            _verify_private_dir(config, uid=uid)
+            _verify_private_dir(termoose, uid=uid)
+            token_path = termoose / "github-pr-verifier.token"
             read_dedicated_token(token_path, home=home)
             print(json.dumps({
                 "schema": "TAB-pr-token-setup-v1",
@@ -63,6 +83,9 @@ def main(argv: list[str] | None = None) -> int:
             }, sort_keys=True))
             return 0
 
+        _ensure_private_dir(config, uid=uid)
+        _ensure_private_dir(termoose, uid=uid)
+        token_path = termoose / "github-pr-verifier.token"
         if token_path.exists() or token_path.is_symlink():
             raise TokenFileError("token file already exists; refusing to overwrite or rotate it")
         nofollow = getattr(os, "O_NOFOLLOW", None)
@@ -77,8 +100,8 @@ def main(argv: list[str] | None = None) -> int:
         payload = (token + "\n").encode("ascii")
         flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | nofollow | getattr(os, "O_CLOEXEC", 0)
         fd = os.open(token_path, flags, 0o600)
+        info = os.fstat(fd)
         try:
-            info = os.fstat(fd)
             if (not stat.S_ISREG(info.st_mode) or info.st_uid != uid
                     or info.st_mode & 0o077 or info.st_nlink != 1):
                 raise TokenFileError("new token file failed private-file validation")
@@ -89,10 +112,18 @@ def main(argv: list[str] | None = None) -> int:
                     raise TokenFileError("token file write did not complete")
                 written += count
             os.fsync(fd)
-        finally:
+        except Exception:
+            os.close(fd)
+            _unlink_if_same(token_path, info)
+            raise
+        else:
             os.close(fd)
 
-        read_dedicated_token(token_path, home=home)
+        try:
+            read_dedicated_token(token_path, home=home)
+        except TokenFileError:
+            _unlink_if_same(token_path, info)
+            raise
         print(json.dumps({
             "schema": "TAB-pr-token-setup-v1",
             "status": "installed",
