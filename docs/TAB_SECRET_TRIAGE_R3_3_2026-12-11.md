@@ -33,3 +33,15 @@ The findings do not establish that real credentials are present, but neither do 
 Keep the secret-scan gate unresolved until the remaining ambiguous candidates—especially those in `docs/manifest.json:189`—receive an authorized, value-redacted semantic review. Do not weaken the entropy rule globally. If a real credential is confirmed, handle revocation/rotation separately without recording its value in audit output.
 
 This report documents evidence only. It does not declare the checkout secret-free and does not open either Goose gate.
+
+
+## Follow-up semantic inspection — 11 December 2026
+
+A value-redacted, read-only inspection was performed against the PR branch tree at the inspected head. It covered all 23 high-entropy scanner matches originating in `docs/manifest.json`:
+
+- 21 matches resolve exactly to tracked repository file paths or Markdown documentation references. This includes all 14 matches inside the large `notes` field; the previously unresolved path-like candidate in that field is therefore identified as a repository documentation path, not credential material.
+- The two remaining matches occur in the manifest's relative schema/bundle-reference list. Both are path-shaped references; neither contains credential syntax or credential material. Their exact target paths were not confirmed in the inspected tree, so they remain unresolved as repository references, not as suspected credentials.
+- The two candidates previously classified as `credential-context` at lines 79 and 93 are also exact tracked Markdown filenames. Their classification is caused by nearby security-related document names, not by credential values.
+- No candidate value was copied into this report or emitted in the inspection output. No allowlist or entropy-threshold exception was added.
+
+This resolves the semantic ambiguity in `docs/manifest.json` but does **not** clear the repository-wide secret scan: the other candidates among the 134 reported by the device have not yet all been individually reviewed. The overall auditor status remains `findings` until those remaining candidates are assessed.
