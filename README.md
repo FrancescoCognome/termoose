@@ -64,7 +64,7 @@ The curated baseline is in [docs/](docs/):
 - [Agentic system and Goose](docs/AGENTIC_SYSTEM.md)
 - [Termoose Agent Bridge (TAB)](docs/TERMOOSE_AGENT_BRIDGE_DESIGN.md) — pipeline Git-only one-shot, publisher supervisionato e polling bounded read-only in PR draft #124; Goose resta hard-disabled.
 - [TAB integration readiness](docs/TAB_INTEGRATION_READINESS.md) — stato dell'integrazione, rilievi di review e checklist per Termux.
-- [TAB Read-Only Auditor roadmap](docs/TAB_READ_ONLY_AUDITOR_ROADMAP_2026-12-10.md) — percorso R0–R6, pre-validazione e gate di deployment.
+- [TAB Read-Only Auditor roadmap](docs/TAB_READ_ONLY_AUDITOR_ROADMAP_2026-12-10.md) — percorso R0–R6, pre-validazione e gate di deployment; bundle versionati r3.2–r3.4.
 - [TAB automation gaps and next steps](docs/TAB_AUTOMATION_GAPS_AND_NEXT_STEPS_2026-12-07.md) — lacune residue e percorso verso l'early alpha.
 - [Goose come esecutore locale su Termux](docs/GOOSE_TERMUX_EXECUTOR_ARCHITECTURE.md) — ruolo operativo, audit, accesso per capacità e gate di sicurezza.
 - [Liara-inspired integration proposals](docs/LIARA_INTEGRATION_PROPOSAL.md) — tool runtime, Android/Mindwtr, filesystem, memory, MCP, email, RAG and vision (STT/TTS excluded)
