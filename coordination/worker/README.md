@@ -56,7 +56,18 @@ Il nuovo modulo `coordination.worker.readonly_auditor` è separato dal lifecycle
 
     python -m coordination.worker.readonly_auditor --repo /percorso/assoluto/checkout
 
-Emette un singolo report JSON su stdout: exit code 0 = passed, 1 = findings, 2 = blocked. Non scrive nel checkout, non persiste report e non usa inbox, claim, polling, task workspace, MCP write o rete applicativa. I controlli iniziali includono Git status/diff/log read-only, inventory bounded, policy check sui path sensibili senza attraversare directory credential-shaped né aprire file credential-shaped, sintassi Python/JSON e secret scan V1-M redatto. Il modulo riusa le funzioni pure V1-J/V1-M esposte da `static_checks.py`, senza costruire task, receipt o policy. I file binari o oltre il limite vengono marcati skipped/blocked, non clean. La scansione secret è euristica; il parser non ha hard CPU timeout e non costituisce isolamento OS. La CI e la review del codice sono ancora necessarie prima di considerare R1 superata; nessun deployment Termux è stato eseguito.
+Emette un singolo report JSON su stdout: exit code 0 = passed, 1 = findings, 2 = blocked. Il comportamento predefinito non persiste report e non scrive nel checkout. Non usa inbox, claim, polling, task workspace, MCP write o rete applicativa. I controlli includono Git status/diff/log read-only, inventory bounded, policy check sui path sensibili senza attraversare directory credential-shaped né aprire file credential-shaped, sintassi Python/JSON e secret scan V1-M redatto. Il modulo riusa le funzioni pure V1-J/V1-M esposte da `static_checks.py`, senza costruire task, receipt o policy. I file binari o oltre il limite vengono marcati skipped/blocked, non clean. La scansione secret è euristica; il parser non ha hard CPU timeout e non costituisce isolamento OS.
+
+### Persistenza privata R5 — opt-in
+
+La tranche R5 aggiunge il modulo `audit_report_store.py` e mantiene stdout-only come default. La persistenza richiede `--persist-report` insieme a `--repo` o `--triage-secrets`; usa soltanto `$HOME/.termoose/audits/`, directory 0700 e report 0600, no-follow, limiti di dimensione/conteggio e pubblicazione atomica senza overwrite. Lo storage deve essere disgiunto dal checkout. Consultazione e cleanup sono comandi espliciti:
+
+    python -m coordination.worker.readonly_auditor --list-reports
+    python -m coordination.worker.readonly_auditor --show-report REPORT_ID
+    python -m coordination.worker.readonly_auditor --delete-report REPORT_ID
+    python -m coordination.worker.readonly_auditor --prune-reports --retention-days 90
+
+Il prune è manuale e limitato ai report più vecchi della retention indicata; nessuna cancellazione automatica all'avvio. Non vengono caricati report o dati su servizi remoti. Design e matrice test: `docs/TAB_READ_ONLY_AUDITOR_R5_REPORT_PERSISTENCE_DESIGN_2026-12-11.md`. Il codice è in validazione CI; non è stato installato o attivato su Termux.
 
 ## Limiti
 
