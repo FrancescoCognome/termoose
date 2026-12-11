@@ -8,6 +8,8 @@ import re
 import stat
 import subprocess
 
+from .pr_queue import _TOKEN_RE
+
 
 _OWNER_RE = re.compile(r"^[A-Za-z0-9_.-]{1,100}$")
 _REPO_RE = re.compile(r"^[A-Za-z0-9_.-]{1,100}$")
