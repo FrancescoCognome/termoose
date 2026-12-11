@@ -13,6 +13,7 @@ from .pr_audit import PrAuditError, run_trusted_readonly_audit
 from .pr_queue import GitHubPrQueueClient, PrQueueError, read_dedicated_token
 from .pr_worktree import PrWorktreeError, PrWorktreeManager
 from .pr_report_publisher import GitHubPrReportPublisher
+from .tab_devtools import DevtoolsError, available_profiles, run_profile
 
 
 _TRUSTED_AUDITOR_VERSIONS = ("2026.12.11-r3.5.2",)
@@ -38,6 +39,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--api-timeout-seconds", type=int, default=10)
     parser.add_argument("--git-timeout-seconds", type=int, default=30)
     parser.add_argument("--audit-timeout-seconds", type=int, default=300)
+    parser.add_argument("--check-profile", choices=tuple(available_profiles()),
+                        help="optional fixed test profile; requires --execute-checks")
+    parser.add_argument("--execute-checks", action="store_true",
+                        help="explicitly authorize repository test/build code execution under the Termux UID")
     parser.add_argument("--publish-report", action="store_true",
                         help="explicitly publish a redacted report comment and remove tab:ready")
     parser.add_argument("--auditor-version", choices=_TRUSTED_AUDITOR_VERSIONS,
@@ -52,6 +57,10 @@ def main(argv: list[str] | None = None) -> int:
         owner, repo = args.repository.split("/", 1)
         if not owner or not repo or "/" in repo:
             raise PrQueueError("repository must use owner/name form")
+        if args.check_profile and not args.execute_checks:
+            raise PrQueueError("--check-profile requires explicit --execute-checks")
+        if args.execute_checks and not args.check_profile:
+            raise PrQueueError("--execute-checks requires a fixed --check-profile")
         if type(args.max_prs) is not int or not 1 <= args.max_prs <= _MAX_PR_COUNT:
             raise PrQueueError(f"max-prs must be in 1..{_MAX_PR_COUNT}")
         if type(args.api_timeout_seconds) is not int or not 1 <= args.api_timeout_seconds <= 30:
@@ -157,6 +166,40 @@ def main(argv: list[str] | None = None) -> int:
                     aggregate = "blocked"
                 elif report_status != "passed" and aggregate != "blocked":
                     aggregate = "findings"
+                devtools_result = None
+                if args.check_profile and audit.status == "completed" and report_status != "blocked":
+                    try:
+                        devtools_result = run_profile(
+                            worktree=worktree.path,
+                            expected_head_sha=candidate.head_sha,
+                            profile_id=args.check_profile,
+                            timeout_seconds=args.audit_timeout_seconds,
+                            execution_authorized=args.execute_checks,
+                        )
+                        item["devtools"] = asdict(devtools_result)
+                        if devtools_result.status == "blocked":
+                            aggregate = "blocked"
+                        elif devtools_result.status == "failed" and aggregate != "blocked":
+                            aggregate = "failed"
+                    except DevtoolsError as exc:
+                        devtools_result = {
+                            "schema": "TAB-devtools-v1",
+                            "status": "blocked",
+                            "profile_id": args.check_profile,
+                            "error": str(exc),
+                            "credentials_passed": "none",
+                            "goose": "not-invoked",
+                        }
+                        item["devtools"] = devtools_result
+                        aggregate = "blocked"
+                elif args.check_profile:
+                    item["devtools"] = {
+                        "schema": "TAB-devtools-v1",
+                        "status": "not-run",
+                        "profile_id": args.check_profile,
+                        "reason": "read-only audit did not complete",
+                    }
+
                 if publisher is not None and audit.status == "completed" and audit.report is not None:
                     publication = publisher.publish(
                         number=candidate.number,
@@ -166,6 +209,10 @@ def main(argv: list[str] | None = None) -> int:
                         base_sha=candidate.base_sha,
                         report=audit.report,
                         auditor_version=args.auditor_version,
+                        devtools_result=(
+                            asdict(devtools_result) if devtools_result is not None
+                            and not isinstance(devtools_result, dict) else devtools_result
+                        ),
                     )
                     item["publication"] = asdict(publication)
                     if publication.status not in {"published", "already_published"} or not publication.ready_label_removed:
@@ -187,9 +234,9 @@ def main(argv: list[str] | None = None) -> int:
             "candidate_count": len(queue.candidates),
             "results": results,
             "execution": "read-only-audit",
-            "source_code_execution": "not-performed",
+            "source_code_execution": "repository tests executed" if args.execute_checks else "not-performed",
             "goose": "not-invoked",
-            "github_mutations": "PR report comment and tab:ready label removal" if publisher is not None else "none",
+            "github_mutations": "conditional PR report comment and tab:ready label removal" if publisher is not None else "none",
             "report_publication_enabled": publisher is not None,
             "local_worktrees_retained": True,
         }, 0 if aggregate in {"passed", "idle"} else 1)
