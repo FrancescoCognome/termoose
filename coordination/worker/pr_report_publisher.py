@@ -7,7 +7,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import json
-import re
 from typing import Any
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote
@@ -20,7 +19,6 @@ from .pr_worktree import _safe_ref
 _MAX_RESPONSE_BYTES = 1024 * 1024
 _MAX_COMMENT_BYTES = 16 * 1024
 _MAX_COMMENT_PAGES = 5
-_REPORT_ID_RE = re.compile(r"^[0-9a-f]{32}$")
 _SHA_RE = re.compile(r"^[0-9a-f]{40}$")
 _ALLOWED_AUDIT_STATUSES = {"passed", "findings", "blocked"}
 
