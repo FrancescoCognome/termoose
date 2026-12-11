@@ -111,7 +111,7 @@ class TabDevtoolsTests(unittest.TestCase):
             result = tab_devtools.run_profile(
                 worktree=self.worktree,
                 expected_head_sha="a" * 40,
-                profile_id="repo-validation",
+                profile_id="repo-validation", execution_authorized=True,
             )
         self.assertEqual(result.status, "passed")
         self.assertEqual(result.profile_id, "repo-validation")
@@ -132,7 +132,7 @@ class TabDevtoolsTests(unittest.TestCase):
             result = tab_devtools.run_profile(
                 worktree=self.worktree,
                 expected_head_sha="a" * 40,
-                profile_id="ci-all",
+                profile_id="ci-all", execution_authorized=True,
             )
         self.assertEqual(result.status, "failed")
         self.assertEqual(len(result.checks), 1)
@@ -154,21 +154,28 @@ class TabDevtoolsTests(unittest.TestCase):
             )
         self.assertEqual(result.status, "blocked")
 
+    def test_execution_is_blocked_without_explicit_authorization(self):
+        with self.assertRaisesRegex(tab_devtools.DevtoolsError, "explicit authorization"):
+            tab_devtools.run_profile(
+                worktree=self.worktree, expected_head_sha="a" * 40,
+                profile_id="repo-validation",
+            )
+
     def test_rejects_unknown_profile_wrong_repo_and_external_worktree(self):
         with self.assertRaises(tab_devtools.DevtoolsError):
             tab_devtools.run_profile(
                 worktree=self.worktree, expected_head_sha="a" * 40,
-                profile_id="arbitrary-shell",
+                profile_id="arbitrary-shell", execution_authorized=True,
             )
         with self.assertRaises(tab_devtools.DevtoolsError):
             tab_devtools.run_profile(
                 worktree=self.worktree, expected_head_sha="a" * 40,
-                profile_id="repo-validation", owner="attacker",
+                profile_id="repo-validation", owner="attacker", execution_authorized=True,
             )
         with self.assertRaises(tab_devtools.DevtoolsError):
             tab_devtools.run_profile(
                 worktree=self.root / "outside", expected_head_sha="a" * 40,
-                profile_id="repo-validation",
+                profile_id="repo-validation", execution_authorized=True,
             )
 
 
