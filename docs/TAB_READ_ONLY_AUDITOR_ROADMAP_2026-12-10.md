@@ -382,9 +382,10 @@ La registrazione dettagliata è in [TAB_READ_ONLY_AUDITOR_R3_4_TERMUX_2026-12-11
 - [x] Audit read-only del checkout scelto e triage redatto: report `b1d1cd4f431b436b8e531a4ecb5f9fc2` e `13124503b6a04190bac10429c8037814`.
 - [x] HEAD del checkout invariato (`f037124555822b59598aed84946e3d575c47e35b)); i quattro file untracked preesistenti preservati.
 - [ ] Audit clean: non raggiunto. Il secret scan segnala ancora 48 finding euristici; la revisione contestuale dei 134 candidati non ha identificato materiale di autenticazione, ma i finding restano nel report e non sono stati soppressi.
-- [ ] Prova di rollback R4: non eseguita. R3.4 resta installato ma inattivo; nessuna directory o configurazione è stata rimossa o modificata.
+- [x] Prova di rollback R3.4: completata su autorizzazione esplicita. Il comando guarded ha restituito `ROLLBACK_OK: rimossa solo R3.4; R3.3 e configurazioni non toccate`. R3.4 non era stata attivata.
+- [ ] Verifica indipendente post-rollback di R3.3: non ancora eseguita.
 
-**Valutazione gate:** installazione e verifiche funzionali R4 riuscite; gate R4 complessivo ancora aperto finché il rollback non è provato e il criterio di gestione dei finding residui non è formalmente accettato. Non dichiarare l'audit clean.
+**Valutazione gate:** installazione, verifiche funzionali e rollback R3.4 completati. Il rollback sub-gate è superato in base all'output fornito dal dispositivo; resta una verifica indipendente di R3.3. Il gate R4 complessivo rimane aperto finché non è definito/accettato il criterio per i 48 finding euristici residui e non è verificata la conservazione di R3.3. Non dichiarare l'audit clean.
 
 ### CI della head repository
 
@@ -397,11 +398,23 @@ La PR #148 resta open/draft/non-merged, base invariata su `feat/tab-android-read
 ### R5 — report privati: non avviata
 
 R5 dipende dalla chiusura del gate R4. Non implementare ancora persistenza, retention o cleanup dei report. Prima occorre:
-1. definire una prova di rollback che agisca esclusivamente sulla directory versionata R3.4 e preservi R3.3/configurazioni/dati;
-2. eseguire tale prova solo con autorizzazione esplicita sul dispositivo;
-3. decidere se mantenere l'esito secret-scan `findings` come condizione di blocco oppure definire un criterio di accettazione documentato, senza allowlist generalizzate o riduzione della soglia;
-4. aggiornare la matrice Termux e registrare il gate R4 finale.
+1. verificare in modo read-only che R3.3 sia ancora presente e superi `--doctor` e `--self-test`;
+2. decidere se mantenere l'esito secret-scan `findings` come condizione di blocco oppure definire un criterio di accettazione documentato, senza allowlist generalizzate o riduzione della soglia;
+3. aggiornare la matrice Termux e registrare il gate R4 finale.
 
 ### R6 — sviluppo controllato: non avviata
 
 R6 resta subordinata a R4 e R5 secondo la sequenza approvata. Non abilitare shell libera, Goose, task remoti o devtools in questa tranche. I gate `GOOSE_INVOCATION_GATE_PASSED` e `GOOSE_EXECUTION_GATE_PASSED` restano chiusi.
+
+
+### Addendum rollback R3.4 — 11 dicembre 2026
+
+L'utente ha autorizzato esplicitamente il rollback limitato alla directory versionata R3.4. Il comando di Termux ha restituito:
+
+```text
+ROLLBACK_OK: rimossa solo R3.4; R3.3 e configurazioni non toccate
+```
+
+La prova di rollback R3.4 è quindi completata sulla base dell'esito fornito dal dispositivo. R3.4 non era stata attivata. Nessun altro percorso o configurazione è stato interessato dal comando. La verifica indipendente post-rollback di R3.3 resta da eseguire.
+
+Il rollback chiude il relativo sotto-gate, non l'intero R4: restano i 48 finding high-entropy non soppressi del precedente audit e la decisione documentata sul loro trattamento. Il report dettagliato è aggiornato in [TAB_READ_ONLY_AUDITOR_R3_4_TERMUX_2026-12-11.md](TAB_READ_ONLY_AUDITOR_R3_4_TERMUX_2026-12-11.md). Goose invocation ed execution restano disabilitati.
