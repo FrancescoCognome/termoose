@@ -75,17 +75,20 @@ def _verify_trusted_package(root: Path, *, owner_uid: int) -> Path:
             raise PrAuditError("trusted auditor package initializer is unavailable") from exc
         if (not stat.S_ISREG(info.st_mode) or stat.S_ISLNK(info.st_mode)
                 or info.st_uid != owner_uid or info.st_mode & 0o077
-                or info.st_nlink != 1 or info.st_size > 64 * 1024):
+                or info.st_nlink != 1 or not 1 <= info.st_size <= 64 * 1024):
             raise PrAuditError("trusted auditor package initializer failed validation")
         total_bytes += info.st_size
         file_count += 1
 
     try:
-        entries = list(os.scandir(worker))
+        entries = []
+        with os.scandir(worker) as iterator:
+            for entry in iterator:
+                entries.append(entry)
+                if len(entries) > 100:
+                    raise PrAuditError("trusted auditor package exceeded the module-count limit")
     except OSError as exc:
         raise PrAuditError("trusted auditor package could not be enumerated") from exc
-    if len(entries) > 100:
-        raise PrAuditError("trusted auditor package exceeded the module-count limit")
     for entry in entries:
         try:
             info = entry.stat(follow_symlinks=False)
@@ -107,8 +110,6 @@ def _verify_trusted_package(root: Path, *, owner_uid: int) -> Path:
 
 
 def _terminate_process_group(process: subprocess.Popen[bytes]) -> None:
-    if process.poll() is not None:
-        return
     try:
         os.killpg(process.pid, signal.SIGTERM)
     except ProcessLookupError:
@@ -116,14 +117,16 @@ def _terminate_process_group(process: subprocess.Popen[bytes]) -> None:
     try:
         process.wait(timeout=1)
     except subprocess.TimeoutExpired:
-        try:
-            os.killpg(process.pid, signal.SIGKILL)
-        except ProcessLookupError:
-            pass
-        try:
-            process.wait(timeout=2)
-        except subprocess.TimeoutExpired:
-            pass
+        pass
+    # The leader may have exited while a descendant still holds stdout.
+    try:
+        os.killpg(process.pid, signal.SIGKILL)
+    except ProcessLookupError:
+        pass
+    try:
+        process.wait(timeout=2)
+    except subprocess.TimeoutExpired:
+        pass
 
 
 def run_trusted_readonly_audit(
@@ -221,6 +224,9 @@ def run_trusted_readonly_audit(
                     chunk = os.read(key.fileobj.fileno(), _READ_CHUNK)
                 except BlockingIOError:
                     continue
+                except OSError:
+                    blocked_reason = "trusted auditor output could not be read"
+                    break
                 if not chunk:
                     selector.unregister(key.fileobj)
                     eof = True
@@ -234,6 +240,7 @@ def run_trusted_readonly_audit(
                 break
     finally:
         selector.close()
+        process.stdout.close()
 
     if blocked_reason:
         _terminate_process_group(process)
