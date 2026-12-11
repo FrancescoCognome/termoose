@@ -1,0 +1,181 @@
+"""One-shot read-only PR verifier: intake, exact worktree and trusted audit."""
+from __future__ import annotations
+
+import argparse
+from dataclasses import asdict
+import json
+import os
+from pathlib import Path
+import sys
+from typing import Any
+
+from .pr_audit import PrAuditError, run_trusted_readonly_audit
+from .pr_queue import GitHubPrQueueClient, PrQueueError, read_dedicated_token
+from .pr_worktree import PrWorktreeError, PrWorktreeManager
+
+
+_TRUSTED_AUDITOR_VERSIONS = ("2026.12.11-r3.5.2",)
+_MAX_PR_COUNT = 3
+
+
+def _emit(value: dict[str, Any], exit_code: int) -> int:
+    print(json.dumps(value, ensure_ascii=False, sort_keys=True))
+    return exit_code
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        description="One-shot read-only TAB PR verifier; no task code, Goose or GitHub mutations"
+    )
+    parser.add_argument("--repository", required=True, help="allowlisted owner/name")
+    parser.add_argument("--token-file", required=True, type=Path,
+                        help="private fine-grained PAT file below HOME")
+    parser.add_argument("--base-ref", action="append", dest="base_refs",
+                        help="allowlisted PR base branch; may be repeated (default: main)")
+    parser.add_argument("--max-prs", type=int, default=1)
+    parser.add_argument("--api-timeout-seconds", type=int, default=10)
+    parser.add_argument("--git-timeout-seconds", type=int, default=30)
+    parser.add_argument("--audit-timeout-seconds", type=int, default=300)
+    parser.add_argument("--auditor-version", choices=_TRUSTED_AUDITOR_VERSIONS,
+                        default="2026.12.11-r3.5.2")
+    args = parser.parse_args(argv)
+
+    try:
+        if "/" not in args.repository:
+            raise PrQueueError("repository must use owner/name form")
+        owner, repo = args.repository.split("/", 1)
+        if not owner or not repo or "/" in repo:
+            raise PrQueueError("repository must use owner/name form")
+        if type(args.max_prs) is not int or not 1 <= args.max_prs <= _MAX_PR_COUNT:
+            raise PrQueueError(f"max-prs must be in 1..{_MAX_PR_COUNT}")
+        if type(args.api_timeout_seconds) is not int or not 1 <= args.api_timeout_seconds <= 30:
+            raise PrQueueError("api-timeout-seconds must be in 1..30")
+        if type(args.git_timeout_seconds) is not int or not 1 <= args.git_timeout_seconds <= 60:
+            raise PrQueueError("git-timeout-seconds must be in 1..60")
+        if type(args.audit_timeout_seconds) is not int or not 1 <= args.audit_timeout_seconds <= 600:
+            raise PrQueueError("audit-timeout-seconds must be in 1..600")
+
+        base_refs = tuple(args.base_refs or ["main"])
+        token = read_dedicated_token(args.token_file)
+        client = GitHubPrQueueClient(
+            owner=owner, repo=repo, token=token,
+            timeout_seconds=args.api_timeout_seconds,
+        )
+        queue = client.list_ready(allowed_base_refs=base_refs)
+        if queue.truncated:
+            return _emit({
+                "schema": "TAB-pr-verifier-v1",
+                "status": "blocked",
+                "reason": "GitHub PR queue is paginated; no candidate was processed",
+                "repository": queue.repository,
+                "scanned": queue.scanned,
+                "candidate_count": len(queue.candidates),
+                "truncated": True,
+                "execution": "not-performed",
+                "goose": "not-invoked",
+                "github_mutations": "none",
+            }, 2)
+        if len(queue.candidates) > args.max_prs:
+            return _emit({
+                "schema": "TAB-pr-verifier-v1",
+                "status": "blocked",
+                "reason": "candidate count exceeds the one-shot local budget",
+                "repository": queue.repository,
+                "scanned": queue.scanned,
+                "candidate_count": len(queue.candidates),
+                "max_prs": args.max_prs,
+                "execution": "not-performed",
+                "goose": "not-invoked",
+                "github_mutations": "none",
+            }, 2)
+        if not queue.candidates:
+            return _emit({
+                "schema": "TAB-pr-verifier-v1",
+                "status": "idle",
+                "repository": queue.repository,
+                "scanned": queue.scanned,
+                "candidate_count": 0,
+                "execution": "not-performed",
+                "goose": "not-invoked",
+                "github_mutations": "none",
+            }, 0)
+
+        home = Path(os.environ.get("HOME", "")).expanduser()
+        if not home.is_absolute():
+            raise PrQueueError("HOME must be absolute")
+        trusted_root = home / ".local" / "opt" / "termoose-auditor" / args.auditor_version
+        manager = PrWorktreeManager(
+            home=home,
+            owner=owner,
+            repo=repo,
+            timeout_seconds=args.git_timeout_seconds,
+            allowed_base_refs=base_refs,
+        )
+        results = []
+        aggregate = "passed"
+        for candidate in queue.candidates:
+            try:
+                worktree = manager.prepare(
+                    number=candidate.number,
+                    head_ref=candidate.head_ref,
+                    head_sha=candidate.head_sha,
+                    base_ref=candidate.base_ref,
+                    base_sha=candidate.base_sha,
+                )
+                audit = run_trusted_readonly_audit(
+                    worktree=worktree.path,
+                    trusted_auditor_root=trusted_root,
+                    timeout_seconds=args.audit_timeout_seconds,
+                )
+                item = {
+                    "pull_request": asdict(candidate),
+                    "worktree": str(worktree.path),
+                    "worktree_head_sha": worktree.head_sha,
+                    "audit": {
+                        "status": audit.status,
+                        "exit_code": audit.exit_code,
+                        "duration_ms": audit.duration_ms,
+                        "output_bytes": audit.output_bytes,
+                        "error": audit.error,
+                        "report": audit.report,
+                    },
+                }
+                if audit.status != "completed":
+                    aggregate = "blocked"
+                elif audit.report is None or audit.report.get("status") != "passed":
+                    if aggregate != "blocked":
+                        aggregate = "findings"
+            except (PrWorktreeError, PrAuditError) as exc:
+                item = {
+                    "pull_request": asdict(candidate),
+                    "status": "blocked",
+                    "error": str(exc),
+                }
+                aggregate = "blocked"
+            results.append(item)
+
+        return _emit({
+            "schema": "TAB-pr-verifier-v1",
+            "status": aggregate,
+            "repository": queue.repository,
+            "scanned": queue.scanned,
+            "candidate_count": len(queue.candidates),
+            "results": results,
+            "execution": "read-only-audit-only",
+            "goose": "not-invoked",
+            "github_mutations": "none",
+            "local_worktrees_retained": True,
+        }, 0 if aggregate in {"passed", "idle"} else 1)
+    except PrQueueError as exc:
+        return _emit({
+            "schema": "TAB-pr-verifier-v1",
+            "status": "blocked",
+            "error": str(exc),
+            "execution": "not-performed",
+            "goose": "not-invoked",
+            "github_mutations": "none",
+        }, 2)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
