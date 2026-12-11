@@ -156,6 +156,34 @@ _PATH_PREFIX = re.compile(
     r"(?i)(?:^|[\s'\"(])(?:\.{0,2}/|(?:archive|config|coordination|deployment|deps|docs|scripts|src|tests)/)"
 )
 
+_IDENTIFIER_FIELD_CONTEXT = re.compile(
+    r"(?i)\b(?:commit|sha(?:1|256)?|object|tree|blob)\b\s*[:=]"
+)
+
+
+def _candidate_in_assignment_value(
+    line: str, candidate_start: int, candidate_end: int, pattern: re.Pattern[str],
+) -> bool:
+    """Return true only when the candidate lies inside a recognized field value."""
+    for match in pattern.finditer(line):
+        cursor = match.end()
+        while cursor < len(line) and line[cursor].isspace():
+            cursor += 1
+        quote = line[cursor] if cursor < len(line) and line[cursor] in {"'", '"'} else None
+        if quote is not None:
+            value_start = cursor + 1
+            value_end = line.find(quote, value_start)
+            if value_end < 0:
+                value_end = len(line)
+        else:
+            value_start = cursor
+            delimiter = re.search(r"[\s,;\]\}#]", line[value_start:])
+            value_end = value_start + delimiter.start() if delimiter else len(line)
+        if value_start <= candidate_start and candidate_end <= value_end:
+            return True
+    return False
+
+
 
 def _entropy_candidate_classification(
     path: str, payload: bytes, start: int, end: int,
@@ -170,7 +198,9 @@ def _entropy_candidate_classification(
     candidate_end = end - line_start
     candidate = line[candidate_start:candidate_end]
     lowered_path = path.casefold()
-    credential = bool(_CREDENTIAL_ASSIGNMENT_CONTEXT.search(line))
+    credential = _candidate_in_assignment_value(
+        line, candidate_start, candidate_end, _CREDENTIAL_ASSIGNMENT_CONTEXT
+    )
     if credential:
         return "credential-context", True, False
 
@@ -187,7 +217,7 @@ def _entropy_candidate_classification(
                for item in preceding):
             return "git-reference", False, True
 
-    if _REFERENCE_FIELD_CONTEXT.search(line):
+    if _candidate_in_assignment_value(line, candidate_start, candidate_end, _REFERENCE_FIELD_CONTEXT):
         return "repository-reference", False, True
 
     if (("/" in candidate or "." in candidate)
@@ -198,14 +228,20 @@ def _entropy_candidate_classification(
 
     if (7 <= len(candidate) <= 64
             and re.fullmatch(r"[0-9a-fA-F]+", candidate)
-            and re.search(r"(?i)\b(?:commit|sha(?:1|256)?|object|tree|blob)\b", line)):
+            and _candidate_in_assignment_value(
+                line, candidate_start, candidate_end, _IDENTIFIER_FIELD_CONTEXT
+            )):
         return "git-identifier", False, True
 
-    if _DOCUMENTATION_ASSIGNMENT_CONTEXT.search(line):
+    if _candidate_in_assignment_value(
+        line, candidate_start, candidate_end, _DOCUMENTATION_ASSIGNMENT_CONTEXT
+    ):
         return "documentation-or-fixture-context", False, True
 
     if (("test" in lowered_path or "smoke" in lowered_path)
-            and _FIXTURE_ASSIGNMENT_CONTEXT.search(line)):
+            and _candidate_in_assignment_value(
+                line, candidate_start, candidate_end, _FIXTURE_ASSIGNMENT_CONTEXT
+            )):
         return "synthetic-fixture", False, True
 
     return "ambiguous-context", False, False
