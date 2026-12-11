@@ -27,7 +27,7 @@ def _home_path() -> Path:
         raise ReportStoreError("home directory is not absolute")
     try:
         home = supplied.resolve(strict=True)
-    except OSError as exc:
+    except (OSError, RuntimeError) as exc:
         raise ReportStoreError("home directory is unavailable") from exc
     current = Path(home.anchor)
     for part in home.parts[1:]:
@@ -100,7 +100,7 @@ def _validate_report(report: Any) -> tuple[str, bytes]:
     try:
         payload = (json.dumps(report, ensure_ascii=True, sort_keys=True,
                               separators=(",", ":"), allow_nan=False) + "\n").encode("utf-8")
-    except (TypeError, ValueError, UnicodeError) as exc:
+    except (TypeError, ValueError, UnicodeError, RecursionError) as exc:
         raise ReportStoreError("audit report is not valid JSON data") from exc
     if len(payload) > MAX_REPORT_BYTES:
         raise ReportStoreError("audit report exceeds the storage size limit")
@@ -114,7 +114,7 @@ def _ensure_disjoint(repository: str | os.PathLike[str] | None) -> None:
         root = Path(repository).expanduser().resolve(strict=True)
         store = store_directory_path().resolve(strict=False)
         common = Path(os.path.commonpath((str(root), str(store))))
-    except (OSError, ValueError) as exc:
+    except (OSError, RuntimeError, ValueError) as exc:
         raise ReportStoreError("repository and report storage paths could not be compared") from exc
     if common == root or common == store:
         raise ReportStoreError("private report storage must be outside the audited checkout")
@@ -191,7 +191,7 @@ def _strict_json(payload: bytes, report_id: str) -> dict[str, Any]:
     try:
         report = json.loads(payload.decode("utf-8", "strict"), object_pairs_hook=pairs,
                             parse_constant=lambda _value: (_ for _ in ()).throw(ValueError("invalid constant")))
-    except (UnicodeError, ValueError, TypeError) as exc:
+    except (UnicodeError, ValueError, TypeError, RecursionError) as exc:
         raise ReportStoreError("stored report is not strict UTF-8 JSON") from exc
     if (not isinstance(report, dict) or report.get("schema") != REPORT_SCHEMA
             or report.get("report_id") != report_id):
