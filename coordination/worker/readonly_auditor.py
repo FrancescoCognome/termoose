@@ -497,7 +497,7 @@ def doctor_report() -> dict[str, Any]:
         "directory_open": hasattr(os, "O_DIRECTORY"),
         "dir_fd_open": os.open in getattr(os, "supports_dir_fd", set()),
         "dir_fd_mkdir": os.mkdir in getattr(os, "supports_dir_fd", set()),
-        "dir_fd_link": os.link in getattr(os, "supports_dir_fd", set()),
+        "dir_fd_link": callable(getattr(os, "link", None)) and getattr(os, "link") in getattr(os, "supports_dir_fd", set()),
         "dir_fd_unlink": os.unlink in getattr(os, "supports_dir_fd", set()),
         "dir_fd_stat": os.stat in getattr(os, "supports_dir_fd", set()),
         "scandir_fd": os.scandir in getattr(os, "supports_fd", set()),
