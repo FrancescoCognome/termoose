@@ -275,10 +275,21 @@ def load_report(report_id: str) -> dict[str, Any]:
 
 
 def delete_report(report_id: str) -> None:
+    if not isinstance(report_id, str) or REPORT_ID_RE.fullmatch(report_id) is None:
+        raise ReportStoreError("report identifier is invalid")
     directory_fd = _open_existing_store()
+    name = f"{report_id}.json"
     try:
+        before = os.stat(name, dir_fd=directory_fd, follow_symlinks=False)
         _read_report_at(directory_fd, report_id)
-        os.unlink(f"{report_id}.json", dir_fd=directory_fd)
+        after = os.stat(name, dir_fd=directory_fd, follow_symlinks=False)
+        if (not stat.S_ISREG(after.st_mode) or after.st_ino != before.st_ino
+                or after.st_dev != before.st_dev or after.st_size != before.st_size
+                or after.st_mtime_ns != before.st_mtime_ns
+                or after.st_ctime_ns != before.st_ctime_ns or after.st_uid != os.getuid()
+                or stat.S_IMODE(after.st_mode) != 0o600 or after.st_nlink != 1):
+            raise ReportStoreError("report changed during explicit deletion")
+        os.unlink(name, dir_fd=directory_fd)
         os.fsync(directory_fd)
     except OSError as exc:
         raise ReportStoreError("report could not be deleted safely") from exc
@@ -297,7 +308,7 @@ def prune_reports(*, retention_days: int, now: float | None = None) -> list[str]
             names = sorted(entry.name for entry in entries)
         if len(names) > MAX_REPORTS:
             raise ReportStoreError("report count exceeds the cleanup limit")
-        expired: list[tuple[str, str, int, int]] = []
+        expired: list[tuple[str, str, int, int, int, int, int]] = []
         for name in names:
             match = re.fullmatch(r"([0-9a-f]{32})\.json", name)
             if match is None:
@@ -308,13 +319,15 @@ def prune_reports(*, retention_days: int, now: float | None = None) -> list[str]
                 raise ReportStoreError("unsafe report entry blocks retention cleanup")
             if info.st_mtime <= cutoff:
                 _read_report_at(directory_fd, match.group(1))
-                expired.append((name, match.group(1), info.st_ino, info.st_dev))
+                expired.append((name, match.group(1), info.st_ino, info.st_dev, info.st_size, info.st_mtime_ns, info.st_ctime_ns))
         # Validate every candidate before deleting any report, avoiding partial cleanup on bad input.
-        for name, report_id, inode, device in expired:
+        for name, report_id, inode, device, size, mtime_ns, ctime_ns in expired:
             current = os.stat(name, dir_fd=directory_fd, follow_symlinks=False)
             if (not stat.S_ISREG(current.st_mode) or current.st_ino != inode
-                    or current.st_dev != device or current.st_uid != os.getuid()
-                    or stat.S_IMODE(current.st_mode) != 0o600 or current.st_nlink != 1):
+                    or current.st_dev != device or current.st_size != size
+                    or current.st_mtime_ns != mtime_ns or current.st_ctime_ns != ctime_ns
+                    or current.st_uid != os.getuid() or stat.S_IMODE(current.st_mode) != 0o600
+                    or current.st_nlink != 1):
                 raise ReportStoreError("report changed during retention cleanup")
             os.unlink(name, dir_fd=directory_fd)
             removed.append(report_id)
