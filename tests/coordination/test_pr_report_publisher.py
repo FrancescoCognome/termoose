@@ -132,7 +132,7 @@ class PublisherTests(unittest.TestCase):
         self.assertTrue(result.ready_label_removed)
         self.assertEqual(result.comment_url, comment_url)
         methods = [request.get_method() for request in opener.requests]
-        self.assertEqual(methods, ["GET", "GET", "POST", "GET", "DELETE"])
+        self.assertEqual(methods, ["GET", "GET", "POST", "GET", "DELETE", "GET"])
         self.assertNotIn(TOKEN, str(opener.requests))
         self.assertIn("/issues/12/comments", opener.requests[2].full_url)
         self.assertIn("tab%3Aready", opener.requests[4].full_url)
@@ -157,7 +157,7 @@ class PublisherTests(unittest.TestCase):
         )
         self.assertEqual(result.status, "already_published")
         self.assertTrue(result.ready_label_removed)
-        self.assertEqual([r.get_method() for r in opener.requests], ["GET", "GET", "GET", "DELETE"])
+        self.assertEqual([r.get_method() for r in opener.requests], ["GET", "GET", "GET", "DELETE", "GET"])
 
     def test_head_change_before_publish_is_uncertain_without_mutation(self):
         opener = FakeOpener([json_response(current_pr(head_sha="d" * 40))])
