@@ -71,7 +71,7 @@ def build_redacted_report_comment(
         raise PrQueueError("invalid PR head SHA")
     if not isinstance(base_sha, str) or not _SHA_RE.fullmatch(base_sha):
         raise PrQueueError("invalid PR base SHA")
-    if not isinstance(base_ref, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._/-]{0,119}", base_ref):
+    if not _safe_ref(base_ref):
         raise PrQueueError("invalid PR base ref")
     if not isinstance(report, dict) or report.get("schema") != "TAB-repository-audit-v1":
         raise PrQueueError("unexpected audit report schema")
@@ -319,8 +319,14 @@ class GitHubPrReportPublisher:
         )
         try:
             self._request("DELETE", label_path)
+            ready_after_delete = self._verify_current_pr(
+                number=number, head_ref=head_ref, head_sha=head_sha,
+                base_ref=base_ref, base_sha=base_sha,
+            )
         except PrQueueError as exc:
             return PrPublishResult("partial", comment_url, False, str(exc))
+        if ready_after_delete:
+            return PrPublishResult("partial", comment_url, False, "tab:ready label could not be removed")
         return PrPublishResult(
             status="already_published" if state == "found" else "published",
             comment_url=comment_url,
