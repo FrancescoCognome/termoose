@@ -55,6 +55,7 @@ def build_redacted_report_comment(
     base_ref: str,
     base_sha: str,
     report: dict[str, Any],
+    auditor_version: str = "2026.12.11-r3.5.2",
 ) -> str:
     """Build a bounded comment using only allowlisted metadata and counts."""
     if not isinstance(owner, str) or not _OWNER_RE.fullmatch(owner):
@@ -71,6 +72,8 @@ def build_redacted_report_comment(
         raise PrQueueError("invalid PR base SHA")
     if not _safe_ref(base_ref):
         raise PrQueueError("invalid PR base ref")
+    if not isinstance(auditor_version, str) or not re.fullmatch(r"20[0-9]{2}\\.[0-9]{2}\\.[0-9]{2}-r[0-9]+(?:\\.[0-9]+)*", auditor_version):
+        raise PrQueueError("invalid trusted auditor version")
     if not isinstance(report, dict) or report.get("schema") != "TAB-repository-audit-v1":
         raise PrQueueError("unexpected audit report schema")
     status = report.get("status")
@@ -102,7 +105,7 @@ def build_redacted_report_comment(
     if any(type(value) is not int or value < 0 for value in scan_counts):
         raise PrQueueError("audit report secret scan counters are invalid")
 
-    marker = f"<!-- termoose-tab-report-v1 pr={number} head={head_sha} -->"
+    marker = f"<!-- termoose-tab-report-v1 pr={number} head={head_sha} base={base_sha} auditor={auditor_version} -->"
     body = "\n".join([
         marker,
         "## TAB — verifica read-only",
@@ -257,11 +260,12 @@ class GitHubPrReportPublisher:
         base_ref: str,
         base_sha: str,
         report: dict[str, Any],
+        auditor_version: str = "2026.12.11-r3.5.2",
     ) -> PrPublishResult:
         body = build_redacted_report_comment(
             owner=self.owner, repo=self.repo, number=number,
             head_ref=head_ref, head_sha=head_sha, base_ref=base_ref, base_sha=base_sha,
-            report=report,
+            report=report, auditor_version=auditor_version,
         )
         marker = body.split("\n", 1)[0]
         try:
