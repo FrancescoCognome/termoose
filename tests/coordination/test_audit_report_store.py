@@ -129,6 +129,30 @@ class PrivateAuditReportStoreTests(unittest.TestCase):
         self.assertFalse(old.exists())
         self.assertTrue(newer.exists())
 
+    def test_store_total_byte_and_report_count_limits_are_enforced(self):
+        from coordination.worker import audit_report_store
+        first = save_report(self.report)
+        second_report = dict(self.report)
+        second_report["report_id"] = "d" * 32
+        with patch.object(audit_report_store, "MAX_TOTAL_REPORT_BYTES", first.stat().st_size):
+            with self.assertRaises(ReportStoreError):
+                save_report(second_report)
+        with patch.object(audit_report_store, "MAX_REPORTS", 1):
+            with self.assertRaises(ReportStoreError):
+                save_report(second_report)
+
+    def test_listing_enforces_aggregate_byte_limit(self):
+        from coordination.worker import audit_report_store
+        first = save_report(self.report)
+        second_report = dict(self.report)
+        second_report["report_id"] = "e" * 32
+        second = save_report(second_report)
+        combined = first.stat().st_size + second.stat().st_size
+        with patch.object(audit_report_store, "MAX_TOTAL_REPORT_BYTES", combined - 1):
+            with self.assertRaises(ReportStoreError):
+                list_reports()
+
+
     def test_retention_bounds_are_enforced(self):
         for days in (0, -1, 3651, True):
             with self.subTest(days=days), self.assertRaises(ReportStoreError):
