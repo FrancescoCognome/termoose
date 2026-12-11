@@ -259,14 +259,6 @@ def triage_high_entropy_payloads(
         raise StaticCheckError("secret triage candidate limit is outside the hard bound")
     candidates: list[SecretCandidate] = []
     total = 0
-    credential_context = re.compile(
-        r"(?i)(?:api[_-]?(?:key|token)|access[_-]?token|client[_-]?secret|password|"
-        r"credential|authorization|bearer|private[_ -]?key|secret)"
-    )
-    documentation_context = re.compile(
-        r"(?i)(?:fixture|synthetic|placeholder|example|sample|dummy|"
-        r"checksum|digest|sha[-_ ]?\d|fingerprint|test vector|documentation)"
-    )
     for path, payload in files:
         if not isinstance(path, str) or not isinstance(payload, bytes):
             raise StaticCheckError("secret triage input is malformed")
@@ -277,7 +269,6 @@ def triage_high_entropy_payloads(
             raise StaticCheckError("secret triage input exceeds the aggregate bound")
         if b"\x00" in payload:
             continue
-        lines = payload.splitlines()
         for match in _HIGH_ENTROPY_TOKEN.finditer(payload):
             candidate = match.group(0)
             if _PLACEHOLDER.search(candidate):
