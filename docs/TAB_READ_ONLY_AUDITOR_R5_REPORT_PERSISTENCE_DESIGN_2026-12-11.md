@@ -75,3 +75,16 @@ Le modalità sono mutuamente esclusive. Doctor e self-test restano read-only ris
 ## Gate R5
 
 R5 è implementata solo quando codice, test adversarial, documentazione e CI sulla head esatta sono verdi. Il passaggio su Termux (dry-run/doctor/self-test e prova storage sintetica, senza audit del repository se non autorizzato) richiede una nuova autorizzazione esplicita. R5 non apre R6 né i gate Goose.
+
+
+## Stato implementazione — 11 dicembre 2026
+
+La prima tranche repository R5 è implementata e in validazione:
+
+- `coordination/worker/audit_report_store.py`: directory fissa sotto HOME, no-follow, ownership e mode privati, report JSON bounded e strict, atomic publish no-overwrite, list/show/delete e prune espliciti.
+- `readonly_auditor.py`: `--persist-report` opt-in; stdout-only invariato per default; storage failure esce blocked. Doctor verifica mkdir/link/unlink/stat dir_fd e fsync; self-test esegue un round-trip del report store in HOME temporanea.
+- Test dedicati per permessi, symlink, collisioni, schema/ID, JSON corrotto, limiti, retention, CLI e assenza di creazione storage implicita.
+- Bundle pin-nato R3.5: source commit `fe087ca1e1f3c2bfc77c45db78a2fd5921e42ea0`, worker tree `280fc25ffb0889cbf384aefa970664f9d99f1bb4`, 28 moduli / 390.480 byte.
+- CI della head che include l'implementazione base e i test sintetici: push #2104 e pull_request #2105 SUCCESS. La successiva integrazione del manifest R3.5 richiede CI sulla head aggiornata.
+
+R5 resta aperta fino a CI verde sulla head finale e review del diff. Nessun bundle R3.5 è stato installato o attivato su Termux; ogni prova dispositivo richiederà autorizzazione separata.
