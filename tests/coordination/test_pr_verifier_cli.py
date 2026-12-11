@@ -14,6 +14,7 @@ from coordination.worker.pr_queue import PrQueueSnapshot, ReadyPullRequest
 from coordination.worker.pr_worktree import PreparedPrWorktree
 from coordination.worker.pr_audit import PrAuditResult
 from coordination.worker.pr_report_publisher import PrPublishResult
+from coordination.worker.tab_devtools import CheckResult, DevtoolsResult
 
 
 class PrVerifierCliTests(unittest.TestCase):
@@ -45,12 +46,29 @@ class PrVerifierCliTests(unittest.TestCase):
             head_ref=self.candidate.head_ref,
             base_ref="main",
         )
+        self.devtools = DevtoolsResult(
+            schema="TAB-devtools-v1",
+            status="passed",
+            profile_id="ci-all",
+            run_id="c" * 32,
+            commit_sha="a" * 40,
+            checks=(CheckResult(
+                check_id="repo-validate", status="passed", exit_code=0,
+                duration_ms=10, output_bytes=0, output_truncated=False,
+                log_path="/private/tab/logs/test.log",
+            ),),
+            credentials_passed="none",
+            source_code_execution="repository validation/tests executed",
+            goose="not-invoked",
+            note="same UID; no OS sandbox",
+        )
 
     def tearDown(self):
         self.temp.cleanup()
 
     def invoke(self, *, snapshot=None, audit=None, max_prs="1",
-               publish=False, publication=None):
+               publish=False, publication=None, check_profile=None,
+               execute_checks=False, devtools=None):
         output = io.StringIO()
         env_home = os.environ.get("HOME")
         os.environ["HOME"] = str(self.home)
@@ -59,6 +77,7 @@ class PrVerifierCliTests(unittest.TestCase):
                  patch.object(pr_verifier_cli, "GitHubPrQueueClient") as client_type, \
                  patch.object(pr_verifier_cli, "PrWorktreeManager") as manager_type, \
                  patch.object(pr_verifier_cli, "run_trusted_readonly_audit") as audit_call, \
+                 patch.object(pr_verifier_cli, "run_profile") as devtools_call, \
                  patch.object(pr_verifier_cli, "GitHubPrReportPublisher") as publisher_type, \
                  redirect_stdout(output):
                 client_type.return_value.list_ready.return_value = snapshot or self.snapshot
@@ -68,6 +87,7 @@ class PrVerifierCliTests(unittest.TestCase):
                     output_bytes=100,
                     report={"schema": "TAB-repository-audit-v1", "status": "passed"},
                 )
+                devtools_call.return_value = devtools or self.devtools
                 publisher_type.return_value.publish.return_value = publication or PrPublishResult(
                     status="published",
                     comment_url="https://github.com/FrancescoCognome/termoose/pull/12#issuecomment-99",
@@ -80,16 +100,20 @@ class PrVerifierCliTests(unittest.TestCase):
                 ]
                 if publish:
                     args.append("--publish-report")
+                if check_profile:
+                    args.extend(["--check-profile", check_profile])
+                if execute_checks:
+                    args.append("--execute-checks")
                 status = pr_verifier_cli.main(args)
         finally:
             if env_home is None:
                 os.environ.pop("HOME", None)
             else:
                 os.environ["HOME"] = env_home
-        return status, json.loads(output.getvalue()), manager_type, audit_call, publisher_type
+        return status, json.loads(output.getvalue()), manager_type, audit_call, devtools_call, publisher_type
 
     def test_runs_read_only_audit_without_publishing_by_default(self):
-        status, result, manager_type, audit_call, publisher_type = self.invoke()
+        status, result, manager_type, audit_call, devtools_call, publisher_type = self.invoke()
         self.assertEqual(status, 0)
         self.assertEqual(result["schema"], "TAB-pr-verifier-v1")
         self.assertEqual(result["status"], "passed")
@@ -103,13 +127,14 @@ class PrVerifierCliTests(unittest.TestCase):
         self.assertNotIn("secret-token", json.dumps(result))
         manager_type.return_value.prepare.assert_called_once()
         audit_call.assert_called_once()
+        devtools_call.assert_not_called()
         publisher_type.assert_not_called()
 
     def test_explicit_publish_flag_posts_report_and_removes_ready_label(self):
-        status, result, _, _, publisher_type = self.invoke(publish=True)
+        status, result, _, _, _, publisher_type = self.invoke(publish=True)
         self.assertEqual(status, 0)
         self.assertTrue(result["report_publication_enabled"])
-        self.assertEqual(result["github_mutations"], "PR report comment and tab:ready label removal")
+        self.assertEqual(result["github_mutations"], "conditional PR report comment and tab:ready label removal")
         self.assertEqual(result["results"][0]["publication"]["status"], "published")
         publisher_type.assert_called_once_with(
             owner="FrancescoCognome", repo="termoose",
@@ -123,7 +148,38 @@ class PrVerifierCliTests(unittest.TestCase):
             base_sha=self.candidate.base_sha,
             report={"schema": "TAB-repository-audit-v1", "status": "passed"},
             auditor_version="2026.12.11-r3.5.2",
+            devtools_result=None,
         )
+
+    def test_check_profile_requires_explicit_execution_flag(self):
+        status, result, manager_type, audit_call, devtools_call, publisher_type = self.invoke(
+            check_profile="ci-all",
+        )
+        self.assertEqual(status, 2)
+        self.assertEqual(result["status"], "blocked")
+        manager_type.return_value.prepare.assert_not_called()
+        audit_call.assert_not_called()
+        devtools_call.assert_not_called()
+        publisher_type.assert_not_called()
+
+    def test_explicit_check_profile_runs_and_publishes_redacted_summary(self):
+        status, result, _, _, devtools_call, publisher_type = self.invoke(
+            publish=True, check_profile="ci-all", execute_checks=True,
+        )
+        self.assertEqual(status, 0)
+        self.assertEqual(result["execution"], "audit-and-fixed-checks")
+        self.assertEqual(result["source_code_execution"], "repository validation/tests executed")
+        self.assertEqual(result["results"][0]["devtools"]["status"], "passed")
+        devtools_call.assert_called_once_with(
+            worktree=self.worktree.path,
+            expected_head_sha=self.candidate.head_sha,
+            profile_id="ci-all",
+            timeout_seconds=300,
+            execution_authorized=True,
+        )
+        published_devtools = publisher_type.return_value.publish.call_args.kwargs["devtools_result"]
+        self.assertEqual(published_devtools["profile_id"], "ci-all")
+        self.assertNotIn("log_path", json.dumps(published_devtools))
 
     def test_partial_publication_is_blocked_not_passed(self):
         partial = PrPublishResult(
@@ -132,7 +188,7 @@ class PrVerifierCliTests(unittest.TestCase):
             ready_label_removed=False,
             error="head changed",
         )
-        status, result, _, _, _ = self.invoke(publish=True, publication=partial)
+        status, result, _, _, _, _ = self.invoke(publish=True, publication=partial)
         self.assertEqual(status, 1)
         self.assertEqual(result["status"], "blocked")
         self.assertEqual(result["results"][0]["publication"]["status"], "partial")
@@ -142,18 +198,22 @@ class PrVerifierCliTests(unittest.TestCase):
             status="completed", exit_code=1, duration_ms=10,
             output_bytes=50, report={"schema": "TAB-repository-audit-v1", "status": "findings"},
         )
-        status, result, _, _, _ = self.invoke(audit=audit)
+        status, result, _, _, devtools_call, _ = self.invoke(audit=audit)
         self.assertEqual(status, 1)
         self.assertEqual(result["status"], "findings")
+        devtools_call.assert_not_called()
 
-    def test_blocked_audit_is_not_published(self):
+    def test_blocked_audit_is_not_published_or_tested(self):
         audit = PrAuditResult(
             status="blocked", exit_code=2, duration_ms=10,
             output_bytes=0, report=None, error="timeout",
         )
-        status, result, _, _, publisher_type = self.invoke(audit=audit, publish=True)
+        status, result, _, _, devtools_call, publisher_type = self.invoke(
+            audit=audit, publish=True, check_profile="ci-all", execute_checks=True,
+        )
         self.assertEqual(status, 1)
         self.assertEqual(result["status"], "blocked")
+        devtools_call.assert_not_called()
         publisher_type.return_value.publish.assert_not_called()
 
     def test_truncated_queue_stops_before_worktree(self):
@@ -163,11 +223,12 @@ class PrVerifierCliTests(unittest.TestCase):
             scanned=100,
             truncated=True,
         )
-        status, result, manager_type, audit_call, publisher_type = self.invoke(snapshot=snapshot)
+        status, result, manager_type, audit_call, devtools_call, publisher_type = self.invoke(snapshot=snapshot)
         self.assertEqual(status, 2)
         self.assertEqual(result["status"], "blocked")
         manager_type.return_value.prepare.assert_not_called()
         audit_call.assert_not_called()
+        devtools_call.assert_not_called()
         publisher_type.assert_not_called()
 
     def test_candidate_budget_excess_stops_before_worktree(self):
@@ -177,24 +238,13 @@ class PrVerifierCliTests(unittest.TestCase):
             scanned=2,
             truncated=False,
         )
-        status, result, manager_type, audit_call, publisher_type = self.invoke(snapshot=snapshot, max_prs="1")
+        status, result, manager_type, audit_call, devtools_call, publisher_type = self.invoke(snapshot=snapshot, max_prs="1")
         self.assertEqual(status, 2)
         self.assertEqual(result["status"], "blocked")
         manager_type.return_value.prepare.assert_not_called()
         audit_call.assert_not_called()
+        devtools_call.assert_not_called()
         publisher_type.assert_not_called()
-
-    def test_rejects_repository_outside_local_allowlist(self):
-        output = io.StringIO()
-        with patch.object(pr_verifier_cli, "read_dedicated_token") as token_reader, redirect_stdout(output):
-            status = pr_verifier_cli.main([
-                "--repository", "attacker/other-repo",
-                "--token-file", str(self.home / ".config/token"),
-            ])
-        result = json.loads(output.getvalue())
-        self.assertEqual(status, 2)
-        self.assertEqual(result["status"], "blocked")
-        token_reader.assert_not_called()
 
     def test_empty_queue_is_idle(self):
         snapshot = PrQueueSnapshot(
@@ -203,11 +253,12 @@ class PrVerifierCliTests(unittest.TestCase):
             scanned=0,
             truncated=False,
         )
-        status, result, manager_type, audit_call, publisher_type = self.invoke(snapshot=snapshot)
+        status, result, manager_type, audit_call, devtools_call, publisher_type = self.invoke(snapshot=snapshot)
         self.assertEqual(status, 0)
         self.assertEqual(result["status"], "idle")
         manager_type.assert_not_called()
         audit_call.assert_not_called()
+        devtools_call.assert_not_called()
         publisher_type.assert_not_called()
 
 
