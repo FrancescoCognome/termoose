@@ -105,7 +105,8 @@
     "../coordination/schemas/task-v1.schema.json",
     "../config/providers/kai_router.example.json",
     "../deployment/TAB_READ_ONLY_AUDITOR_BUNDLE_2026-12-10.json",
-    "../deployment/TAB_READ_ONLY_AUDITOR_BUNDLE_2026-12-10-r3.3.json"
+    "../deployment/TAB_READ_ONLY_AUDITOR_BUNDLE_2026-12-10-r3.3.json",
+    "../deployment/TAB_READ_ONLY_AUDITOR_BUNDLE_2026-12-11-r3.4.json"
   ],
   "recovered_code": [
     "../archive/recovered-2026-11-22/router-v4.py",
