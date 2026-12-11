@@ -157,3 +157,8 @@ Al momento della decisione:
 - Goose invocation/execution gates: entrambi `false`.
 
 **Primo traguardo:** Fase A, PR verifier read-only. Non serve installare o attivare R5, invocare Goose o modificare il runtime per iniziare lo sviluppo repository-only. La prova su Termux richiederà autorizzazione esplicita separata.
+
+
+### Integrity recheck after every test — 11 December 2026
+
+The fixed-profile runner now re-verifies the PR worktree immediately after every check, including checks that fail or are blocked. A failing test can itself dirty the checkout; such a worktree is marked `blocked` and is not eligible for another check. Regression coverage asserts this path. This does not provide OS isolation: PR-controlled test code still runs under the Termux UID.
