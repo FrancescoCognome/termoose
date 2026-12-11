@@ -68,3 +68,22 @@ The candidate locations resolve to repository metadata or non-credential source 
 The previously reviewed `docs/manifest.json` references are included in this reconciliation. No candidate was identified as an actual credential or authentication secret in its inspected context. This is a semantic classification of the reported candidates, not proof that the repository contains no undiscovered secrets: the scanner is heuristic and explicitly not exhaustive.
 
 The scanner result remains `secret-scan=failed` and the audit remains `status=findings`. No candidate was added to an allowlist, no regex or entropy threshold was weakened, and no source file or device checkout was modified. The four pre-existing untracked files remain untouched. Goose was not invoked and execution was not performed.
+
+## Structural classifier implementation — 11 December 2026
+
+The follow-up implementation replaces broad neighbouring-line context heuristics with same-line structural classification for generic high-entropy candidates.
+
+Classification rules are deliberately narrow:
+
+- `repository-reference`: candidate is inside a syntactically marked URL, or a line with an explicit path/file/URL/ref/branch/commit/hash/source/endpoint-style field; path-like Markdown targets require path punctuation and a path/link cue.
+- `git-reference`: candidate is a YAML list item directly under a nearby `branches:` or `tags:` key.
+- `git-identifier`: a hexadecimal object identifier is accepted only when the same line explicitly labels it as a commit/SHA/object/tree/blob identifier.
+- `synthetic-fixture`: a candidate in a test/smoke source file is assigned on the same line to an explicitly fixture/synthetic/dummy/fake/sample/expected/test-ID-style field.
+- `credential-context`: same-line credential assignment or authorization syntax. This remains a finding.
+- `ambiguous-context`: no strong structural evidence. This remains a finding.
+
+Only the generic high-entropy rule may omit a candidate classified as one of the four structurally identified non-credential categories. Explicit secret-pattern rules (private keys, provider tokens, JWTs, credential assignments, and other V1-M signatures) run independently and are never suppressed by structural classification. Ambiguous candidates remain findings. The entropy threshold is unchanged at 4.3 bits; no path allowlist, file allowlist, value allowlist, or global suppression was added.
+
+Regression tests cover URL references, YAML branch refs, test fixture identifiers, explicit credential assignments, ambiguous values, and the rule that credential words on an adjacent line do not taint an unrelated candidate. The auditor remains read-only; the classifier does not emit candidate values or persist scan content.
+
+CI must pass on the final PR head before this implementation is considered validated. A subsequent Termux audit is still required to establish the effect on the actual device checkout; the historical R3.3 report is not retroactively changed.
