@@ -33,6 +33,7 @@ Quando due documenti si sovrappongono, prevale la responsabilità indicata qui: 
 - [TAB integration readiness](TAB_INTEGRATION_READINESS.md) — head/CI correnti, dipendenze stacked, finding di review e gate ancora aperti.
 - [TAB Read-Only Auditor roadmap](TAB_READ_ONLY_AUDITOR_ROADMAP_2026-12-10.md) — fasi R0–R6, contratto V1, criteri di pre-validazione e deployment/rollback; bundle r3.4.
 - [TAB secret triage — Termux](TAB_SECRET_TRIAGE_2026-12-10.md) — evidenze redatte del triage R4; audit ancora bloccato, nessuna allowlist automatica.
+- [TAB Read-Only Auditor R3.4 — verifica Termux](TAB_READ_ONLY_AUDITOR_R3_4_TERMUX_2026-12-11.md) — installazione non attivata, doctor/self-test superati e audit/triage read-only con findings euristici ancora visibili.
 - [TAB automation gaps and next steps](TAB_AUTOMATION_GAPS_AND_NEXT_STEPS_2026-12-07.md) — cosa è già automatizzato, cosa manca per l'early alpha e il prossimo passaggio richiesto sul dispositivo.
 
 - [ARCHITECTURE.md](ARCHITECTURE.md) — architettura complessiva.
