@@ -363,6 +363,16 @@ def run_profile(
                     manager._verify_existing_worktree(worktree_path, expected_head_sha)
                 except PrWorktreeError:
                     aggregate = "blocked"
+                    results.append(CheckResult(
+                        check_id="worktree-integrity",
+                        status="blocked",
+                        exit_code=None,
+                        duration_ms=0,
+                        output_bytes=0,
+                        output_truncated=False,
+                        log_path=None,
+                        error="PR worktree changed during check execution",
+                    ))
                     break
     except OSError:
         raise DevtoolsError("private test environment could not be prepared") from None
