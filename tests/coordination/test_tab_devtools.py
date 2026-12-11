@@ -138,7 +138,27 @@ class TabDevtoolsTests(unittest.TestCase):
         self.assertEqual(len(result.checks), 1)
         runner.assert_called_once()
 
+    def test_failed_check_still_verifies_worktree_integrity(self):
+        with patch.object(
+            tab_devtools.PrWorktreeManager,
+            "_verify_existing_worktree",
+            side_effect=[None, PrWorktreeError("dirty worktree")],
+        ), patch.object(
+            tab_devtools, "_run_bounded",
+            return_value=("failed", 1, 10, b"failure", False, None),
+        ):
+            result = tab_devtools.run_profile(
+                worktree=self.worktree,
+                expected_head_sha="a" * 40,
+                profile_id="repo-validation", execution_authorized=True,
+            )
+        self.assertEqual(result.status, "blocked")
+        self.assertEqual([item.check_id for item in result.checks],
+                         ["repo-validate", "worktree-integrity"])
+        self.assertEqual(result.checks[1].status, "blocked")
+
     def test_worktree_mutation_after_check_blocks_profile(self):
+
         with patch.object(
             tab_devtools.PrWorktreeManager,
             "_verify_existing_worktree",
