@@ -57,6 +57,7 @@ def build_redacted_report_comment(
     base_sha: str,
     report: dict[str, Any],
     auditor_version: str = "2026.12.11-r3.5.2",
+    devtools_result: dict[str, Any] | None = None,
 ) -> str:
     """Build a bounded comment using only allowlisted metadata and counts."""
     if not isinstance(owner, str) or not _OWNER_RE.fullmatch(owner):
@@ -106,7 +107,41 @@ def build_redacted_report_comment(
     if any(type(value) is not int or value < 0 for value in scan_counts):
         raise PrQueueError("audit report secret scan counters are invalid")
 
-    marker = f"<!-- termoose-tab-report-v1 pr={number} head={head_sha} base={base_sha} auditor={auditor_version} -->"
+    devtools_profile = "none"
+    devtools_lines: list[str] = []
+    if devtools_result is not None:
+        if not isinstance(devtools_result, dict) or devtools_result.get("schema") != "TAB-devtools-v1":
+            raise PrQueueError("unexpected devtools report schema")
+        devtools_profile = devtools_result.get("profile_id")
+        if devtools_profile not in {"repo-validation", "router-regression", "tab-worker-regression", "ci-all"}:
+            raise PrQueueError("devtools profile is not allowlisted")
+        devtools_status = devtools_result.get("status")
+        if devtools_status not in {"passed", "failed", "blocked"}:
+            raise PrQueueError("devtools report status is invalid")
+        check_items = devtools_result.get("checks", [])
+        if not isinstance(check_items, (list, tuple)) or len(check_items) > 4:
+            raise PrQueueError("devtools check list is invalid")
+        check_summaries = []
+        allowed_check_ids = {"repo-validate", "router-tests", "tab-worker-tests", "worktree-integrity"}
+        for check in check_items:
+            if not isinstance(check, dict) or check.get("check_id") not in allowed_check_ids:
+                raise PrQueueError("devtools check entry is invalid")
+            check_status = check.get("status")
+            if check_status not in {"passed", "failed", "blocked"}:
+                raise PrQueueError("devtools check status is invalid")
+            exit_code = check.get("exit_code")
+            if exit_code is not None and type(exit_code) is not int:
+                raise PrQueueError("devtools exit code is invalid")
+            check_summaries.append(
+                f"{check['check_id']}:{check_status}" +
+                (f"(exit {exit_code})" if exit_code is not None else "")
+            )
+        devtools_lines = [
+            f"- Test profile: {devtools_profile} — {devtools_status}",
+            f"- Test checks: {', '.join(check_summaries) if check_summaries else 'none completed'}",
+        ]
+
+    marker = f"<!-- termoose-tab-report-v1 pr={number} head={head_sha} base={base_sha} auditor={auditor_version} profile={devtools_profile} -->"
     body = "\n".join([
         marker,
         "## TAB — verifica read-only",
@@ -121,6 +156,7 @@ def build_redacted_report_comment(
         f"- Check: {checks['passed']} passed, {checks['failed']} failed, {checks['blocked']} blocked, {checks['skipped']} skipped",
         f"- Finding: {len(findings)}",
         f"- Secret scan: {scan_counts[0]} file analizzati, {scan_counts[1]} binari saltati, {scan_counts[2]} archivi compressi analizzati",
+        *devtools_lines,
         "",
         "Il report è legato allo SHA indicato. I dettagli sensibili e i percorsi dei file non sono inclusi in questo commento.",
         "L'audit è euristico e non costituisce una garanzia di assenza di segreti o vulnerabilità.",
@@ -262,11 +298,12 @@ class GitHubPrReportPublisher:
         base_sha: str,
         report: dict[str, Any],
         auditor_version: str = "2026.12.11-r3.5.2",
+        devtools_result: dict[str, Any] | None = None,
     ) -> PrPublishResult:
         body = build_redacted_report_comment(
             owner=self.owner, repo=self.repo, number=number,
             head_ref=head_ref, head_sha=head_sha, base_ref=base_ref, base_sha=base_sha,
-            report=report, auditor_version=auditor_version,
+            report=report, auditor_version=auditor_version, devtools_result=devtools_result,
         )
         marker = body.split("\n", 1)[0]
         try:
