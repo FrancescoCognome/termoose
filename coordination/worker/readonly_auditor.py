@@ -29,6 +29,8 @@ from typing import Any
 from .static_checks import (StaticCheckError, check_json_syntax_payloads,
                             check_python_syntax_payloads, scan_secret_payloads,
                             triage_high_entropy_payloads)
+from .audit_report_store import (ReportStoreError, delete_report, list_reports,
+                                 load_report, prune_reports, save_report)
 
 SCHEMA = "TAB-repository-audit-v1"
 MAX_FILES = 5000
@@ -553,26 +555,64 @@ def main(argv: list[str] | None = None) -> int:
                       help="emit redacted metadata for high-entropy candidates in a checkout")
     mode.add_argument("--doctor", action="store_true", help="inspect local runtime capabilities without writing")
     mode.add_argument("--self-test", action="store_true", help="run a synthetic test in a temporary directory")
+    mode.add_argument("--list-reports", action="store_true", help="list privately stored audit report metadata")
+    mode.add_argument("--show-report", metavar="REPORT_ID", help="print one privately stored audit report")
+    mode.add_argument("--delete-report", metavar="REPORT_ID", help="delete one report explicitly")
+    mode.add_argument("--prune-reports", action="store_true", help="explicitly delete reports older than the retention period")
+    parser.add_argument("--persist-report", action="store_true",
+                        help="explicitly persist the redacted report outside the audited checkout")
+    parser.add_argument("--retention-days", type=int, default=90,
+                        help="age threshold for explicit --prune-reports (1–3650 days; default 90)")
     args = parser.parse_args(argv)
+    audit_mode = bool(args.repo or args.triage_secrets)
+    if args.persist_report and not audit_mode:
+        parser.error("--persist-report requires --repo or --triage-secrets")
+    if not args.prune_reports and args.retention_days != 90:
+        parser.error("--retention-days is valid only with --prune-reports")
     try:
         if args.doctor:
             report = doctor_report()
         elif args.self_test:
             report = self_test_report()
+        elif args.list_reports:
+            report = {"schema": "TAB-audit-report-list-v1", "reports": list_reports()}
+        elif args.show_report:
+            report = load_report(args.show_report)
+        elif args.delete_report:
+            delete_report(args.delete_report)
+            report = {"schema": "TAB-audit-report-delete-v1", "deleted": args.delete_report}
+        elif args.prune_reports:
+            removed = prune_reports(retention_days=args.retention_days)
+            report = {"schema": "TAB-audit-report-prune-v1", "retention_days": args.retention_days,
+                      "deleted_count": len(removed), "deleted_report_ids": removed}
         elif args.triage_secrets:
             report = audit_repository(args.triage_secrets, include_secret_triage=True)
         else:
             report = audit_repository(args.repo)
-    except (AuditError, UnicodeError, OSError) as exc:
+    except (AuditError, ReportStoreError, UnicodeError, OSError) as exc:
         print(json.dumps({"schema": SCHEMA, "status": "blocked",
                           "error": str(exc), "execution": "not-performed",
                           "goose": "not-invoked", "network": "not-used",
                           "repository_mutations": "none"}, sort_keys=True))
         return 2
+    persistence_failed = False
+    if args.persist_report:
+        try:
+            stored_path = save_report(report, repository=args.repo or args.triage_secrets)
+            report["report_storage"] = {"status": "stored", "path": str(stored_path)}
+        except ReportStoreError as exc:
+            report["report_storage"] = {"status": "blocked", "error": str(exc)}
+            persistence_failed = True
     print(json.dumps(report, ensure_ascii=True, sort_keys=True))
-    if report["status"] == "passed":
+    if persistence_failed:
+        return 2
+    if report.get("status") == "passed":
         return 0
-    return 1 if report["status"] == "findings" else 2
+    if report.get("status") == "findings":
+        return 1
+    if report.get("status") == "blocked":
+        return 2
+    return 0
 
 
 if __name__ == "__main__":
