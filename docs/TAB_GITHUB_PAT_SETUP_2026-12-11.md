@@ -32,7 +32,7 @@ The token is repository-scoped, but it is not branch-scoped. The local worker in
 
 Do not paste the token into ChatGPT, a task description, a repository file, a shell command, or an environment file.
 
-The setup CLI is currently present only on the draft TAB PR branch and is not installed in the trusted Termux worker. **Do not run it from the existing checkout or from an unverified PR worktree.** After the reviewed worker bundle has been installed in its own versioned directory, I will provide the exact invocation. The prompt will be hidden; paste the token only into that local prompt.
+The setup CLI is present on the draft TAB PR branch. For the initial alpha, it may be invoked from the dedicated cache clone only after that clone has been checked out at the exact CI-validated commit recorded in the deployment notes, and `git status --short` is empty. Do not run it from `~/termoose` or from an unverified PR worktree. This is a temporary bootstrap path; a versioned local runtime bundle remains the preferred deployment form. The prompt will be hidden; paste the token only into that local prompt.
 
 The setup command:
 - stores it at `$HOME/.config/termoose/github-pr-verifier.token`;
@@ -41,7 +41,7 @@ The setup command:
 - never prints the token and performs no network request.
 
 The same trusted installed module will provide a non-interactive `--check` operation for later verification.
-The setup command is not yet installed in the active Termux worker. It must first be included in a verified TAB bundle or invoked from a reviewed checkout; do not run it from an unverified PR worktree.
+The setup command is not yet installed in the active Termux worker. Interim bootstrap is allowed only from the clean cache clone at the exact CI-validated SHA, not from the primary checkout or any other PR worktree.
 
 ## Credential handling
 
@@ -55,3 +55,11 @@ The setup command is not yet installed in the active Termux worker. It must firs
 ## Current status
 
 The setup CLI and its tests are implemented on the TAB PR branch. No token has been created, requested, or installed by this repository change. No Termux operation has been performed.
+
+
+## Interim source pin for the first Termux bootstrap
+
+- Reviewed branch: `feat/tab-readonly-auditor-roadmap-20261210`.
+- Exact CI-validated source commit: `fee74391dcb4370974602da96a3591b783bf12a3`.
+- Push CI `48890723314` and pull-request CI `48890730452`: SUCCESS on that exact head.
+- Before invoking `pr_token_setup.py` or `pr_verifier_cli.py`, the dedicated cache clone must be detached at this SHA and `git status --short` must be empty. The primary `~/termoose` checkout is not used.
