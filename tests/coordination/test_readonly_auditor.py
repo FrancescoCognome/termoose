@@ -295,7 +295,7 @@ class ReadOnlyAuditorTests(unittest.TestCase):
             ("README.md", f'source_url = "https://github.com/acme/repo/tree/{token}"\n'.encode("ascii")),
             ("workflow.yml", f"on:\n  push:\n    branches:\n      - {branch_token}\n".encode("ascii")),
             ("tests/coordination/test_fixture.py",
-             f'expected_commit_ref = "{fixture_token}"\n'.encode("ascii")),
+             f'expected_ref = "{fixture_token}"\n'.encode("ascii")),
         ]
         candidates = [
             item for path_name, payload in files
