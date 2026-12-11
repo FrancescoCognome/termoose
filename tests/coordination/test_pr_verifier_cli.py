@@ -179,7 +179,7 @@ class PrVerifierCliTests(unittest.TestCase):
         )
         published_devtools = publisher_type.return_value.publish.call_args.kwargs["devtools_result"]
         self.assertEqual(published_devtools["profile_id"], "ci-all")
-        self.assertNotIn("log_path", json.dumps(published_devtools))
+        self.assertIn("/private/tab/logs/test.log", json.dumps(published_devtools))
 
     def test_partial_publication_is_blocked_not_passed(self):
         partial = PrPublishResult(
