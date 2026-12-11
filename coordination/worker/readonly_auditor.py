@@ -644,6 +644,8 @@ def main(argv: list[str] | None = None) -> int:
     print(json.dumps(report, ensure_ascii=True, sort_keys=True))
     if persistence_failed:
         return 2
+    if args.doctor or args.self_test:
+        return 0 if report.get("status") == "passed" else 2
     if not audit_mode:
         return 0
     if report.get("status") == "passed":
