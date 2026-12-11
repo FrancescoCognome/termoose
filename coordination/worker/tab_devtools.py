@@ -358,9 +358,9 @@ def run_profile(
                     log_path=log_path_value,
                     error=error,
                 ))
-                if status != "passed":
-                    aggregate = "blocked" if status == "blocked" else "failed"
-                    break
+                # Always verify after running PR-controlled code, even when the
+                # check failed or was blocked: a failing test may have dirtied
+                # the worktree and must not leave it eligible for another pass.
                 try:
                     manager._verify_existing_worktree(worktree_path, expected_head_sha)
                 except PrWorktreeError:
@@ -375,6 +375,9 @@ def run_profile(
                         log_path=None,
                         error="PR worktree changed during check execution",
                     ))
+                    break
+                if status != "passed":
+                    aggregate = "blocked" if status == "blocked" else "failed"
                     break
     except OSError as exc:
         raise DevtoolsError(f"private test environment could not be prepared (errno {exc.errno})") from None
