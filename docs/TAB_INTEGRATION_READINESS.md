@@ -1902,3 +1902,50 @@ I finding #45/#46 restano aperti: le mitigazioni successive non sono approvazion
 - La CI verde prova soltanto i test della head indicata; non costituisce review, autorizzazione runtime, isolamento OS o deployment.
 - Nessuna invocazione Goose, nessuna esecuzione di task remoti, nessun takeover automatico, nessun merge/auto-merge, nessun push a `main`, nessuna installazione o modifica runtime Termux/Android è stata eseguita in questo aggiornamento.
 - Il rischio same-UID resta: prompt, directory, branch e PRoot non sono sandbox. Il protocollo MCP è un limite applicativo di strumenti, non isolamento kernel.
+
+---
+
+## Refresh live verificato — 11 dicembre 2026
+
+Questo addendum supersede il refresh del 10 dicembre per riferimenti GitHub, CI, review e stato del Read-Only Auditor. Gli snapshot precedenti restano cronologia; nessuna conclusione viene estesa a SHA differenti.
+
+### Baseline e catena primaria #43 → #46
+
+- `main` è ancora a `e4c8ce4d47c96c21d97e1c28a2661d9b9d58588b`.
+- Tutte le PR #43–#46 risultano open/draft/non-merged e GitHub le riporta mergeable.
+- I confronti sono stati ricalcolati sui commit esatti:
+
+| PR | Base SHA | Head SHA | Confronto base → head | CI pull_request | Review live |
+|---|---|---|---:|---|---|
+| [#43](https://github.com/FrancescoCognome/termoose/pull/43) | `e4c8ce4d47c96c21d97e1c28a2661d9b9d58588b` | `24c509c0e191836d68222278430c38309555f8ae` | 27 / 0 | [#1018](https://github.com/FrancescoCognome/termoose/actions/runs/47470810015) success | nessuna submission |
+| [#44](https://github.com/FrancescoCognome/termoose/pull/44) | `24c509c0e191836d68222278430c38309555f8ae` | `2fd60ce651fb18a9993b04d8aee043c334853cb8` | 20 / 0 | [#1019](https://github.com/FrancescoCognome/termoose/actions/runs/47470956998) success | nessuna submission |
+| [#45](https://github.com/FrancescoCognome/termoose/pull/45) | `2fd60ce651fb18a9993b04d8aee043c334853cb8` | `3aa559f773855de6b66ba4d8eb99989e1da1bfe2` | 36 / 0 | [#1020](https://github.com/FrancescoCognome/termoose/actions/runs/47471086598) success | `COMMENTED` |
+| [#46](https://github.com/FrancescoCognome/termoose/pull/46) | `3aa559f773855de6b66ba4d8aee043c334853cb8` | `26ef3dea3410fdb2c3397f523b0ae70e65202659` | 60 / 0 | [#1021](https://github.com/FrancescoCognome/termoose/actions/runs/47471195725) success | `COMMENTED` |
+
+I thread inline sono assenti su tutte e quattro le PR. I finding `COMMENTED` di #45 e #46 restano aperti: non sono approvazioni e non vengono chiusi retroattivamente dalle mitigazioni successive.
+
+### Mitigazioni e orchestratore Git-only
+
+- [PR #123](https://github.com/FrancescoCognome/termoose/pull/123): base #46 alla SHA `26ef3dea3410fdb2c3397f523b0ae70e65202659`; head `eb75c9d234194b26fd9c09af8911bc8e8c5b705e`; open/draft/non-merged. Push CI [#1248](https://github.com/FrancescoCognome/termoose/actions/runs/47802718288) success sulla head esatta; nessuna run `pull_request` trovata per questa SHA. Disabilita il legacy `git_cli publish` prima dell'accesso al checkout/rete e richiede un singolo snapshot commit direttamente parentato alla base approvata.
+- [PR #124](https://github.com/FrancescoCognome/termoose/pull/124): base #123 alla SHA `eb75c9d234194b26fd9c09af8911bc8e8c5b705e`; head `1c40921eb5cb8f9bccf690bfeda4851c92e31a38`; open/draft/non-merged. Push [#1624](https://github.com/FrancescoCognome/termoose/actions/runs/48269883358) e pull_request [#1625](https://github.com/FrancescoCognome/termoose/actions/runs/48269895571) success sulla head esatta.
+- La head #124 integra intake Git bounded, LocalPolicy esterna e indipendente, prepare/claim esplicito, workspace privata, static checks trusted, report bounded, orchestrazione one-shot, publication preflight e publisher separato. Il polling resta opt-in/foreground; recovery resta read-only; Goose non viene eseguito dal percorso Git-only.
+- [PR #144](https://github.com/FrancescoCognome/termoose/pull/144), head `a13a0ac52c1d2d73c108d8273fdd481515152ce8`, base #124 alla SHA `1c40921eb5cb8f9bccf690bfeda4851c92e31a38`: push [#1827](https://github.com/FrancescoCognome/termoose/actions/runs/48455168441) e pull_request [#1828](https://github.com/FrancescoCognome/termoose/actions/runs/48455173330) success.
+- [PR #147](https://github.com/FrancescoCognome/termoose/pull/147), head `a4ff83dd930efb4cc71e1adb45e5d5944f696c11`, base #124 alla SHA `1c40921eb5cb8f9bccf690bfeda4851c92e31a38`: push [#1823](https://github.com/FrancescoCognome/termoose/actions/runs/48454508781) e pull_request [#1824](https://github.com/FrancescoCognome/termoose/actions/runs/48454583888) success. I test sintetici coprono base-ref drift, revoca LocalPolicy, push/read-back incerto e creazione PR incerta; nessun retry automatico.
+
+### Read-Only Auditor — stack separato #146 → #148
+
+- [PR #148](https://github.com/FrancescoCognome/termoose/pull/148) è open/draft/non-merged, base #146 `feat/tab-android-readonly-protocol-20261209` alla SHA `b5e7f7474819a1dcfb87c334fd219cd4aaf6cd24`, head `f5012f3e5441f137571bc480d9b09aea03376663`. Non ha review submission.
+- Sulla head esatta sono riuscite entrambe le workflow: push [#1978](https://github.com/FrancescoCognome/termoose/actions/runs/48675798290) e pull_request [#1979](https://github.com/FrancescoCognome/termoose/actions/runs/48675804665).
+- Il modulo auditor è separato dal lifecycle task, usa Git read-only con argv fissi, inventario no-follow e report su stdout. Non esegue codice del repository, Goose, claim, task, polling o pubblicazione.
+- Il report redatto R3.3 del repository (`1803d33030ab40a289a4398d8312f494`) documenta 237 file, 54 directory, 1.832.660 byte e 134 candidati high-entropy su 96 righe; un gzip è stato analizzato in memoria e nessun file binario è stato saltato. `secret-scan` è **failed** e lo stato complessivo è `findings`, non `passed`. I valori non sono inclusi; i candidati ambigui, in particolare nel campo `notes` del manifest, non sono tutti semanticamente chiusi. Nessuna allowlist o soppressione generale è stata aggiunta.
+- Il report R3.3 e il corpo della PR #148 registrano l'uso del bundle installato `2026.12.10-r3.3` sul dispositivo. La precedente nota roadmap che lo descriveva come non installato è quindi superseduta da questa evidenza documentale. Questo run non ha interrogato Termux né verificato lo stato dispositivo corrente; il dato resta una registrazione storica del repository, non una nuova verifica live.
+- Il tool di installazione presente nella PR #148 non è stato eseguito in questo run. Nessuna installazione, attivazione, modifica o avvio di processi/servizi su Termux/Android è stato effettuato.
+
+### Gate, review, autorizzazione e deployment
+
+- `GOOSE_INVOCATION_GATE_PASSED = False` e `GOOSE_EXECUTION_GATE_PASSED = False` restano distinti e chiusi.
+- Il superamento CI dell'auditor non risolve il secret scan e non prova isolamento OS, autorizzazione runtime o deployment.
+- Nessun task remoto, claim, takeover, Goose, bridge invocation, merge, auto-merge, approvazione PR o push su `main` è stato eseguito.
+- Il rischio same-UID resta esplicito: prompt, directory, branch e PRoot non sono sandbox.
+
+**Prossimo passaggio:** review tecnica umana dei finding #45/#46 e dei downstream #123/#124; mantenere il gate Goose chiuso finché secret-scan e requisiti di isolamento/autorizzazione non siano risolti separatamente.
