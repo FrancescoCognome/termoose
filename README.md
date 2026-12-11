@@ -62,7 +62,8 @@ The curated baseline is in [docs/](docs/):
 - [External dependency inventory](docs/DEPENDENCIES.md) — roles, status and provenance
 - [scripts/](scripts/README.md) and [archive/recovered-2026-11-22/](archive/recovered-2026-11-22/README.md) — code layout and recovered historical snapshots
 - [Agentic system and Goose](docs/AGENTIC_SYSTEM.md)
-- [TAB ChatGPT → GitHub → Termux execution loop](docs/TAB_CHATGPT_GITHUB_TERMUX_EXECUTION_LOOP_2026-12-11.md) — priorità operativa corrente: ChatGPT progetta/scrive; TAB e Termux eseguono; Goose è opzionale.\n- [Termoose Agent Bridge (TAB)](docs/TERMOOSE_AGENT_BRIDGE_DESIGN.md) — pipeline Git-only one-shot, publisher supervisionato e polling bounded read-only in PR draft #124; Goose resta hard-disabled.
+- [TAB ChatGPT → GitHub → Termux execution loop](docs/TAB_CHATGPT_GITHUB_TERMUX_EXECUTION_LOOP_2026-12-11.md) — priorità operativa corrente: ChatGPT progetta/scrive; TAB e Termux eseguono; Goose è opzionale.
+- [Termoose Agent Bridge (TAB)](docs/TERMOOSE_AGENT_BRIDGE_DESIGN.md) — pipeline Git-only one-shot, publisher supervisionato e polling bounded read-only in PR draft #124; Goose resta hard-disabled.
 - [TAB integration readiness](docs/TAB_INTEGRATION_READINESS.md) — stato dell'integrazione, rilievi di review e checklist per Termux.
 - [TAB Read-Only Auditor roadmap](docs/TAB_READ_ONLY_AUDITOR_ROADMAP_2026-12-10.md) — percorso R0–R6, pre-validazione e gate di deployment; bundle versionati r3.2–r3.4.
 - [TAB automation gaps and next steps](docs/TAB_AUTOMATION_GAPS_AND_NEXT_STEPS_2026-12-07.md) — lacune residue e percorso verso l'early alpha.
