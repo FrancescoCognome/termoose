@@ -153,7 +153,7 @@ Al momento della decisione:
 - TAB V1 contiene task inbox, claim, workspace, controlli statici e publisher Git/PR, ma il modello corrente è centrato su Goose e non realizza ancora il PR verifier ChatGPT-led.
 - `poll-once` e `poll-bounded` esistono per la vecchia inbox task; non interrogano PR con label `tab:ready`.
 - `tab_devtools` integrato nel ciclo: non disponibile.
-- PAT dedicato Termux non provisionato; CLI PR verifier, worktree, auditor e publisher non eseguiti su dispositivo; test runner di progetto, polling continuo e iterazione end-to-end non implementati/verificati. Il codice iniziale Fase A e la pubblicazione opt-in sono presenti nel branch PR.
+- PAT dedicato Termux non provisionato; CLI PR verifier, worktree, auditor, publisher e devtools non eseguiti su dispositivo; polling continuo e iterazione end-to-end non implementati/verificati. Il runner test è implementato ma richiede opt-in esplicito e non è integrato automaticamente nel PR verifier.
 - Goose invocation/execution gates: entrambi `false`.
 
 **Primo traguardo:** Fase A, PR verifier read-only. Non serve installare o attivare R5, invocare Goose o modificare il runtime per iniziare lo sviluppo repository-only. La prova su Termux richiederà autorizzazione esplicita separata.
