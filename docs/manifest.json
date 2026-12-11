@@ -165,7 +165,8 @@
     "../apps/router/__main__.py",
     "../scripts/tab_auditor_deploy.py",
     "../coordination/worker/audit_report_store.py",
-    "../coordination/worker/pr_queue.py"
+    "../coordination/worker/pr_queue.py",
+    "../coordination/worker/pr_queue_cli.py"
   ],
   "test_code": [
     "../tests/router/test_termux_specs.py",
@@ -189,7 +190,8 @@
     "../tests/coordination/test_readonly_auditor.py",
     "../tests/coordination/test_tab_auditor_deploy.py",
     "../tests/coordination/test_audit_report_store.py",
-    "../tests/coordination/test_pr_queue.py"
+    "../tests/coordination/test_pr_queue.py",
+    "../tests/coordination/test_pr_queue_cli.py"
   ],
   "source_references": [
     "Kai + Goose - Parte 1.md",
