@@ -301,6 +301,7 @@ def prune_reports(*, retention_days: int, now: float | None = None) -> list[str]
             names = sorted(entry.name for entry in entries)
         if len(names) > MAX_REPORTS:
             raise ReportStoreError("report count exceeds the cleanup limit")
+        expired: list[tuple[str, str, int, int]] = []
         for name in names:
             match = re.fullmatch(r"([0-9a-f]{32})\.json", name)
             if match is None:
@@ -311,8 +312,16 @@ def prune_reports(*, retention_days: int, now: float | None = None) -> list[str]
                 raise ReportStoreError("unsafe report entry blocks retention cleanup")
             if info.st_mtime <= cutoff:
                 _read_report_at(directory_fd, match.group(1))
-                os.unlink(name, dir_fd=directory_fd)
-                removed.append(match.group(1))
+                expired.append((name, match.group(1), info.st_ino, info.st_dev))
+        # Validate every candidate before deleting any report, avoiding partial cleanup on bad input.
+        for name, report_id, inode, device in expired:
+            current = os.stat(name, dir_fd=directory_fd, follow_symlinks=False)
+            if (not stat.S_ISREG(current.st_mode) or current.st_ino != inode
+                    or current.st_dev != device or current.st_uid != os.getuid()
+                    or stat.S_IMODE(current.st_mode) != 0o600 or current.st_nlink != 1):
+                raise ReportStoreError("report changed during retention cleanup")
+            os.unlink(name, dir_fd=directory_fd)
+            removed.append(report_id)
         if removed:
             os.fsync(directory_fd)
         return removed
