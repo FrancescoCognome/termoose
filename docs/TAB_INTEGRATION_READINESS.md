@@ -1949,3 +1949,15 @@ I thread inline sono assenti su tutte e quattro le PR. I finding `COMMENTED` di 
 - Il rischio same-UID resta esplicito: prompt, directory, branch e PRoot non sono sandbox.
 
 **Prossimo passaggio:** review tecnica umana dei finding #45/#46 e dei downstream #123/#124; mantenere il gate Goose chiuso finché secret-scan e requisiti di isolamento/autorizzazione non siano risolti separatamente.
+
+
+### Final head Read-Only Auditor — 11 dicembre 2026
+
+Questo aggiornamento supersede i riferimenti precedenti alla head `f5012f3e5441f137571bc480d9b09aea03376663` della PR #148.
+
+- [PR #148](https://github.com/FrancescoCognome/termoose/pull/148): base #146 `b5e7f7474819a1dcfb87c334fd219cd4aaf6cd24`; head finale `a46dfc29f9732a12331e7d6520cec93e36cbd66f`; compare 145 ahead / 0 behind; open/draft/non-merged/mergeable; nessuna review submission.
+- Push CI [#1985](https://github.com/FrancescoCognome/termoose/actions/runs/48698907696) e pull_request CI [#1986](https://github.com/FrancescoCognome/termoose/actions/runs/48698912203): success sulla SHA finale. Validator, router regression e TAB worker suite hanno completato tutti gli step.
+- La roadmap R3.3 ora supersede esplicitamente la precedente fotografia "preflight non installato" con il report redatto del bundle r3.3; lo stato dell'audit resta `findings`, non clean.
+- Il README root nella branch #148 non contiene più il link TAB duplicato. Il patch check sui file aggiornati della PR #148 e sulla readiness non ha trovato whitespace finale aggiunto né marker di conflitto.
+- Queste evidenze sono repository/CI. Nessun comando, installazione, aggiornamento o processo Termux/Android è stato eseguito in questo run; nessun valore candidato è stato letto o copiato.
+
