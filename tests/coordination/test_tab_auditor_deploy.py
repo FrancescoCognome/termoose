@@ -76,6 +76,7 @@ class AuditorDeploymentDryRunTests(unittest.TestCase):
             repository / "deployment" / "TAB_READ_ONLY_AUDITOR_BUNDLE_2026-12-10.json",
             repository / "deployment" / "TAB_READ_ONLY_AUDITOR_BUNDLE_2026-12-10-r3.3.json",
             repository / "deployment" / "TAB_READ_ONLY_AUDITOR_BUNDLE_2026-12-11-r3.4.json",
+            repository / "deployment" / "TAB_READ_ONLY_AUDITOR_BUNDLE_2026-12-11-r3.5.json",
         ]
         for manifest in manifests:
             with self.subTest(manifest=manifest.name):
@@ -84,7 +85,7 @@ class AuditorDeploymentDryRunTests(unittest.TestCase):
                 result = build_dry_run(repository, manifest, destination)
                 self.assertEqual(result["status"], "passed")
                 self.assertEqual(result["source_commit"], value["source_commit"])
-                self.assertEqual(len(result["files"]), 27)
+                self.assertEqual(len(result["files"]), len(value["files"]))
                 self.assertEqual(result["files_total_bytes"], value["files_total_bytes"])
                 self.assertFalse(destination.exists())
 
