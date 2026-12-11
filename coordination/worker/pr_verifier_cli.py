@@ -165,6 +165,7 @@ def main(argv: list[str] | None = None) -> int:
                         base_ref=candidate.base_ref,
                         base_sha=candidate.base_sha,
                         report=audit.report,
+                        auditor_version=args.auditor_version,
                     )
                     item["publication"] = asdict(publication)
                     if publication.status not in {"published", "already_published"} or not publication.ready_label_removed:
