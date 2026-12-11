@@ -465,3 +465,17 @@ Si accetta il rischio residuo di falsi positivi e falsi negativi dello scanner e
 - R6 resta subordinata alla stabilizzazione e validazione di R5; Goose invocation/execution restano chiusi e non sono autorizzati da questa decisione.
 
 Questa decisione non autorizza nuovi comandi sul dispositivo, attivazione di bundle, Goose, task, rete applicativa, pubblicazione o merge. La base PR resta invariata.
+
+
+### R5 — prima tranche implementata nel repository (11 dicembre 2026)
+
+La decisione R4 sopra riportata sblocca R5. È stata aggiunta una prima implementazione repository-only:
+
+- `coordination/worker/audit_report_store.py`: store fisso `$HOME/.termoose/audits/`, directory 0700 e file 0600, ownership corrente, no-follow, hardlink count 1, JSON strict/bounded, limite 4 MiB/report e 5.000 report, scrittura temporanea fsync e pubblicazione atomica senza overwrite.
+- CLI auditor: `--persist-report` esplicito (solo con audit), `--list-reports`, `--show-report ID`, `--delete-report ID`, `--prune-reports --retention-days N`. Default stdout-only invariato; nessun cleanup automatico; storage disgiunto dal checkout; retention manuale 1–3650 giorni.
+- Doctor esteso alle primitive dir_fd per mkdir/link/unlink/stat e fsync; self-test ora verifica round-trip, permessi, listing e cancellazione esplicita su HOME sintetica temporanea.
+- Test dedicati per opt-in, permessi, symlink, collisioni/no-overwrite, checkout overlap, JSON corrotto/oversized, retention e comandi di consultazione/cancellazione.
+- Bundle R3.5: source commit `fe087ca1e1f3c2bfc77c45db78a2fd5921e42ea0`, worker tree `280fc25ffb0889cbf384aefa970664f9d99f1bb4`, 28 moduli / 390.480 byte; il manifest è incluso nei test dry-run del deployer.
+- CI sulla head di implementazione/test sintetici precedente all'aggiunta del manifest: push #2104 e pull_request #2105 SUCCESS. La head corrente, che aggiunge bundle R3.5 e regressione del deployer, deve completare CI prima di considerare R5 validata.
+
+**Stato R5:** implementazione repository presente, CI finale in attesa; non installata né attivata su Termux. Il passaggio device richiederà autorizzazione separata e sarà limitato a dry-run, doctor/self-test e storage sintetico, senza nuovo audit del checkout salvo autorizzazione esplicita. R6 e i gate Goose restano chiusi.
