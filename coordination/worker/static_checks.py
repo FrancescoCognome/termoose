@@ -141,11 +141,11 @@ _CREDENTIAL_ASSIGNMENT_CONTEXT = re.compile(
 )
 _REFERENCE_FIELD_CONTEXT = re.compile(
     r"(?i)\b(?:path|file|url|uri|branch|tag|ref|revision|commit|sha(?:1|256)?|"
-    r"hash|digest|checksum|fingerprint|repository|repo|source|endpoint|artifact)\b\s*[:=]"
+    r"hash|digest|checksum|fingerprint|repository|repo|endpoint|artifact)\b\s*[:=]"
 )
 _FIXTURE_ASSIGNMENT_CONTEXT = re.compile(
-    r"(?i)\b(?:fixture|synthetic|dummy|fake|sample|expected|test[_-]?(?:id|ref|sha|hash|value|token))"
-    r"[_A-Za-z0-9]*\s*[:=]"
+    r"(?i)\b(?:fixture|synthetic|dummy|fake|sample|"
+    r"expected[_-]?(?:id|ref|sha|hash|value)|test[_-]?(?:id|ref|sha|hash|value))\s*[:=]"
 )
 _URL_CONTEXT = re.compile(r"(?i)(?:https?|ssh|git)://|git@[A-Za-z0-9.-]+:")
 _BRANCH_LIST_ITEM = re.compile(r"^\s*-\s*['\"]?[A-Za-z0-9._/*?@!+=:-]{7,}['\"]?\s*(?:#.*)?$")
