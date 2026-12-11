@@ -46,6 +46,66 @@ def _verify_private_directory(path: Path, *, owner_uid: int) -> None:
         raise PrAuditError("trusted auditor directory failed owner, type or mode checks")
 
 
+def _verify_home_chain(path: Path, *, home: Path, required_parent: Path, owner_uid: int) -> None:
+    try:
+        path.relative_to(required_parent)
+        required_parent.relative_to(home)
+    except ValueError as exc:
+        raise PrAuditError("audit paths are outside their fixed private HOME locations") from exc
+    current = home
+    _verify_private_directory(current, owner_uid=owner_uid)
+    relative = required_parent.relative_to(home)
+    for part in relative.parts:
+        current = current / part
+        _verify_private_directory(current, owner_uid=owner_uid)
+    _verify_private_directory(path, owner_uid=owner_uid)
+
+
+def _verify_trusted_package(root: Path, *, owner_uid: int) -> Path:
+    coordination = root / "coordination"
+    worker = coordination / "worker"
+    _verify_private_directory(coordination, owner_uid=owner_uid)
+    _verify_private_directory(worker, owner_uid=owner_uid)
+    total_bytes = 0
+    file_count = 0
+    for package_file in (coordination / "__init__.py", worker / "__init__.py"):
+        try:
+            info = package_file.lstat()
+        except OSError as exc:
+            raise PrAuditError("trusted auditor package initializer is unavailable") from exc
+        if (not stat.S_ISREG(info.st_mode) or stat.S_ISLNK(info.st_mode)
+                or info.st_uid != owner_uid or info.st_mode & 0o077
+                or info.st_nlink != 1 or info.st_size > 64 * 1024):
+            raise PrAuditError("trusted auditor package initializer failed validation")
+        total_bytes += info.st_size
+        file_count += 1
+
+    try:
+        entries = list(os.scandir(worker))
+    except OSError as exc:
+        raise PrAuditError("trusted auditor package could not be enumerated") from exc
+    if len(entries) > 100:
+        raise PrAuditError("trusted auditor package exceeded the module-count limit")
+    for entry in entries:
+        try:
+            info = entry.stat(follow_symlinks=False)
+        except OSError as exc:
+            raise PrAuditError("trusted auditor package entry could not be inspected") from exc
+        if (not stat.S_ISREG(info.st_mode) or stat.S_ISLNK(info.st_mode)
+                or not entry.name.endswith(".py") or info.st_uid != owner_uid
+                or info.st_mode & 0o077 or info.st_nlink != 1
+                or info.st_size > 512 * 1024):
+            raise PrAuditError("trusted auditor package contains an unsafe entry")
+        total_bytes += info.st_size
+        file_count += 1
+        if total_bytes > 4 * 1024 * 1024 or file_count > 102:
+            raise PrAuditError("trusted auditor package exceeded its size limit")
+    module_path = worker / "readonly_auditor.py"
+    if not module_path.is_file():
+        raise PrAuditError("trusted auditor module is unavailable")
+    return module_path
+
+
 def _terminate_process_group(process: subprocess.Popen[bytes]) -> None:
     if process.poll() is not None:
         return
@@ -89,19 +149,14 @@ def run_trusted_readonly_audit(
         raise PrAuditError("python_executable must be an absolute interpreter path")
 
     uid = os.getuid()
-    _verify_private_directory(trusted_root, owner_uid=uid)
-    _verify_private_directory(repo_path, owner_uid=uid)
-    module_path = trusted_root / "coordination" / "worker" / "readonly_auditor.py"
-    for parent in (trusted_root / "coordination", trusted_root / "coordination" / "worker"):
-        _verify_private_directory(parent, owner_uid=uid)
-    try:
-        module_info = module_path.lstat()
-    except OSError as exc:
-        raise PrAuditError("trusted auditor module is unavailable") from exc
-    if (not stat.S_ISREG(module_info.st_mode) or stat.S_ISLNK(module_info.st_mode)
-            or module_info.st_uid != uid or module_info.st_mode & 0o077
-            or module_info.st_size < 1 or module_info.st_size > 512 * 1024):
-        raise PrAuditError("trusted auditor module failed private-file validation")
+    home = Path(os.environ.get("HOME", "")).expanduser()
+    if not home.is_absolute():
+        raise PrAuditError("HOME must be absolute")
+    worktree_root = home / ".local" / "share" / "termoose" / "tab" / "worktrees"
+    trusted_root_parent = home / ".local" / "opt" / "termoose-auditor"
+    _verify_home_chain(repo_path, home=home, required_parent=worktree_root, owner_uid=uid)
+    _verify_home_chain(trusted_root, home=home, required_parent=trusted_root_parent, owner_uid=uid)
+    module_path = _verify_trusted_package(trusted_root, owner_uid=uid)
 
     interpreter = python_executable or sys.executable
     bootstrap = (
