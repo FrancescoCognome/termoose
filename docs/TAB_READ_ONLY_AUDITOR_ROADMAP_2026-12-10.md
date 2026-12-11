@@ -1,8 +1,11 @@
 # TAB Read-Only Auditor — roadmap e criteri di rilascio
 
-**Data:** 10 dicembre 2026  
-**Stato:** R0–R3 implementate e prevalidate in CI; installazione R4 completata su Termux. Il triage read-only ha identificato alcuni probabili falsi positivi, ma l'audit del checkout resta `blocked` per candidati high-entropy non tutti risolti e un file binario non sottoposto alla scansione testuale.  
-**Dipendenza:** PR #146, feat/tab-android-readonly-protocol-20261209.  
+**Data:** 10 dicembre 2026
+
+**Stato:** R0–R3 implementate e prevalidate in CI; installazione R4 completata su Termux. Il triage read-only ha identificato alcuni probabili falsi positivi, ma l'audit del checkout resta `blocked` per candidati high-entropy non tutti risolti e un file binario non sottoposto alla scansione testuale.
+
+**Dipendenza:** PR #146, feat/tab-android-readonly-protocol-20261209.
+
 **Ambito:** repository. Questo documento non autorizza deployment, invocazione Goose, task remoti o modifiche al telefono.
 
 ## Obiettivo
