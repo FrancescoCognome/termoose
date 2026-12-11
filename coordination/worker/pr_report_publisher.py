@@ -14,6 +14,7 @@ from urllib.parse import quote
 from urllib.request import Request, build_opener
 
 from .pr_queue import _NoRedirect, _OWNER_RE, _REPO_RE, _TOKEN_RE, PrQueueError
+from .pr_worktree import _safe_ref
 
 
 _MAX_RESPONSE_BYTES = 1024 * 1024
@@ -51,6 +52,7 @@ def build_redacted_report_comment(
     owner: str,
     repo: str,
     number: int,
+    head_ref: str,
     head_sha: str,
     base_ref: str,
     base_sha: str,
@@ -63,6 +65,8 @@ def build_redacted_report_comment(
         raise PrQueueError("invalid repository selector")
     if type(number) is not int or number < 1:
         raise PrQueueError("invalid pull request number")
+    if not _safe_ref(head_ref) or head_ref in {"main", "master"}:
+        raise PrQueueError("invalid PR head ref")
     if not isinstance(head_sha, str) or not _SHA_RE.fullmatch(head_sha):
         raise PrQueueError("invalid PR head SHA")
     if not isinstance(base_sha, str) or not _SHA_RE.fullmatch(base_sha):
@@ -87,7 +91,7 @@ def build_redacted_report_comment(
         raise PrQueueError("audit report inventory is invalid")
     files = inventory.get("files")
     directories = inventory.get("directories")
-    total_bytes = inventory.get("total_bytes")
+    total_bytes = inventory.get("bytes")
     skipped = inventory.get("skipped")
     numeric = (files, directories, total_bytes, skipped)
     if any(type(value) is not int or value < 0 for value in numeric):
@@ -111,6 +115,7 @@ def build_redacted_report_comment(
         "",
         f"- Repository: {owner}/{repo}",
         f"- Pull request: #{number}",
+        f"- Branch verificato: {head_ref}",
         f"- Commit verificato: {head_sha}",
         f"- Base verificata: {base_ref} ({base_sha})",
         f"- Esito audit: **{status}**",
@@ -225,10 +230,36 @@ class GitHubPrReportPublisher:
             return "found", found_url
         return "missing", None
 
+    def _verify_current_pr(
+        self, *, number: int, head_ref: str, head_sha: str, base_ref: str, base_sha: str,
+    ) -> bool:
+        path = f"/repos/{quote(self.owner, safe='')}/{quote(self.repo, safe='')}/pulls/{number}"
+        payload, _ = self._request("GET", path)
+        if not isinstance(payload, dict) or payload.get("state") != "open" or payload.get("draft") is not True:
+            raise PrQueueError("PR is no longer an open draft")
+        base = payload.get("base")
+        head = payload.get("head")
+        if not isinstance(base, dict) or not isinstance(head, dict):
+            raise PrQueueError("current PR refs are unavailable")
+        base_repo = base.get("repo")
+        head_repo = head.get("repo")
+        if (not isinstance(base_repo, dict) or base_repo.get("full_name") != self.repository
+                or not isinstance(head_repo, dict) or head_repo.get("full_name") != self.repository):
+            raise PrQueueError("current PR no longer targets the allowlisted repository")
+        if (base.get("ref") != base_ref or base.get("sha") != base_sha
+                or head.get("ref") != head_ref or head.get("sha") != head_sha):
+            raise PrQueueError("PR head or base changed during verification")
+        labels = payload.get("labels")
+        if not isinstance(labels, list):
+            raise PrQueueError("current PR labels are unavailable")
+        names = {item.get("name") for item in labels if isinstance(item, dict) and isinstance(item.get("name"), str)}
+        return "tab:ready" in names
+
     def publish(
         self,
         *,
         number: int,
+        head_ref: str,
         head_sha: str,
         base_ref: str,
         base_sha: str,
@@ -236,17 +267,23 @@ class GitHubPrReportPublisher:
     ) -> PrPublishResult:
         body = build_redacted_report_comment(
             owner=self.owner, repo=self.repo, number=number,
-            head_sha=head_sha, base_ref=base_ref, base_sha=base_sha,
+            head_ref=head_ref, head_sha=head_sha, base_ref=base_ref, base_sha=base_sha,
             report=report,
         )
         marker = body.split("\n", 1)[0]
         try:
+            ready_label_present = self._verify_current_pr(
+                number=number, head_ref=head_ref, head_sha=head_sha,
+                base_ref=base_ref, base_sha=base_sha,
+            )
             state, comment_url = self._find_comment(number, marker, body)
         except PrQueueError as exc:
             return PrPublishResult("uncertain", None, False, str(exc))
         if state == "conflict":
             return PrPublishResult("uncertain", None, False, "existing report marker conflicts")
         if state == "missing":
+            if not ready_label_present:
+                return PrPublishResult("uncertain", None, False, "PR is not marked tab:ready")
             path = f"/repos/{quote(self.owner, safe='')}/{quote(self.repo, safe='')}/issues/{number}/comments"
             try:
                 payload, _ = self._request("POST", path, {"body": body})
@@ -259,6 +296,22 @@ class GitHubPrReportPublisher:
                     or not payload["html_url"].startswith(expected_prefix)):
                 return PrPublishResult("uncertain", None, False, "GitHub comment response could not be verified")
             comment_url = payload["html_url"]
+
+        try:
+            still_ready = self._verify_current_pr(
+                number=number, head_ref=head_ref, head_sha=head_sha,
+                base_ref=base_ref, base_sha=base_sha,
+            )
+        except PrQueueError as exc:
+            return PrPublishResult("partial", comment_url, False, str(exc))
+        if not still_ready and ready_label_present:
+            return PrPublishResult("partial", comment_url, False, "PR readiness changed after comment publication")
+        if not still_ready:
+            return PrPublishResult(
+                status="already_published" if state == "found" else "published",
+                comment_url=comment_url,
+                ready_label_removed=True,
+            )
 
         label_path = (
             f"/repos/{quote(self.owner, safe='')}/{quote(self.repo, safe='')}"
