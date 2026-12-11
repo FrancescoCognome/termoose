@@ -310,7 +310,7 @@ class ReadOnlyAuditorTests(unittest.TestCase):
     def test_entropy_scanner_keeps_credential_and_ambiguous_candidates(self):
         token = "aB3dE5fG7hJ9kL2mN4pQ6rS8tU0vW1xY3zA5bC7dE9fG"
         files = [
-            ("settings.py", f'API_TOKEN = "{token}"\n'.encode("ascii")),
+            ("settings.py", f'API_KEY = "{token}"\n'.encode("ascii")),
             ("README.md", f'value = "{token}"\n'.encode("ascii")),
         ]
         findings = scan_secret_payloads(files)
