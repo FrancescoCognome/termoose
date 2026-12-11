@@ -499,3 +499,17 @@ Per evitare collisioni di versione e non sovrascrivere l'installazione esistente
 - [ ] Dopo CI verde e nuova autorizzazione, fetch del commit aggiornato nel clone cache, dry-run, installazione in `~/.local/opt/termoose-auditor/2026.12.11-r3.5.1`, doctor e self-test.
 
 La directory R3.5 già installata resta intatta e inattiva. R3.5.1 non è ancora installata. Nessun audit reale, persistenza su HOME reale, attivazione, Goose, task, bridge o router. R6 e i gate Goose restano chiusi.
+
+
+## R3.5.2 — compatibilità filesystem Termux — 11 dicembre 2026
+
+La verifica device di R3.5.1 ha mostrato che il Python Termux in uso non espone `os.link`. Il doctor precedente terminava con `AttributeError`; la persistenza privata R5 dipende invece da hard-link atomico no-overwrite e non può essere degradata a un rename potenzialmente sovrascrivente.
+
+- [x] Doctor difensivo: assenza di `os.link` → `fs-dir_fd_link=blocked`, report complessivo `blocked`, senza traceback.
+- [x] Report store fail-closed prima di creare directory o file se hard-link non disponibile.
+- [x] Test regressione per doctor e report store in assenza della primitiva.
+- [x] CI push #2141 e pull_request #2142 SUCCESS sulla head `c61ebd4ad4b6e5d318bc29b767d71dd96a022bf5`; 340 test TAB superati.
+- [x] Bundle R3.5.2 distinto: source commit `c61ebd4ad4b6e5d318bc29b767d71dd96a022bf5`, worker tree `3d18abcab901c91ff9b044dcf628139f84851360`, 28 moduli / 392.413 byte.
+- [ ] Dry-run, installazione separata e verifica device R3.5.2, previa autorizzazione esplicita.
+
+R3.5.1 resta installata ma inattiva e la sua verifica doctor/self-test è fallita; nessuna sovrascrittura. R5 non è verificata su Termux: il doctor R3.5.2 deve esporre il blocco e il self-test completo non deve dichiarare successo se il round-trip del report store è impossibile. R6 resta subordinata; i gate Goose restano chiusi.
