@@ -194,8 +194,8 @@ def _entropy_candidate_classification(
     if line_end < 0:
         line_end = len(payload)
     line = payload[line_start:line_end].decode("utf-8", "replace")
-    candidate_start = start - line_start
-    candidate_end = end - line_start
+    candidate_start = len(payload[line_start:start].decode("utf-8", "replace"))
+    candidate_end = len(payload[line_start:end].decode("utf-8", "replace"))
     candidate = line[candidate_start:candidate_end]
     lowered_path = path.casefold()
     credential = _candidate_in_assignment_value(
