@@ -75,6 +75,7 @@ def main(argv: list[str] | None = None) -> int:
                 "candidate_count": len(queue.candidates),
                 "truncated": True,
                 "execution": "not-performed",
+                "source_code_execution": "not-performed",
                 "goose": "not-invoked",
                 "github_mutations": "none",
             }, 2)
@@ -180,7 +181,8 @@ def main(argv: list[str] | None = None) -> int:
             "scanned": queue.scanned,
             "candidate_count": len(queue.candidates),
             "results": results,
-            "execution": "read-only-audit-only",
+            "execution": "read-only-audit",
+            "source_code_execution": "not-performed",
             "goose": "not-invoked",
             "github_mutations": "PR report comment and tab:ready label removal" if publisher is not None else "none",
             "report_publication_enabled": publisher is not None,
@@ -192,6 +194,7 @@ def main(argv: list[str] | None = None) -> int:
             "status": "blocked",
             "error": str(exc),
             "execution": "not-performed",
+            "source_code_execution": "not-performed",
             "goose": "not-invoked",
             "github_mutations": "none",
         }, 2)
