@@ -37,7 +37,7 @@ Comandi CLI separati, read-only salvo cancellazione esplicita:
 - `--prune-reports --retention-days N`: cleanup esplicito dei report più vecchi di N giorni (range 1–3650), usando mtime del file. Nessuna retention automatica o esecuzione all'avvio.
 - Directory o file inattesi, symlink, file speciali, ownership/perms non conformi, JSON corrotto, report oversized o conteggi oltre i limiti fanno fallire l'operazione senza seguirli o cancellarli.
 
-Limiti iniziali: massimo 5.000 report, 4 MiB per report, output list bounded. La retention non cancella directory, configurazioni, workspace, cache o altri file.
+Limiti iniziali: massimo 1.000 report, 4 MiB per report e 64 MiB aggregati; listing e cleanup verificano il limite aggregato prima di leggere o cancellare. La retention non cancella directory, configurazioni, workspace, cache o altri file.
 
 ## Interfaccia CLI prevista
 
@@ -84,7 +84,7 @@ La prima tranche repository R5 è implementata e in validazione:
 - `coordination/worker/audit_report_store.py`: directory fissa sotto HOME, no-follow, ownership e mode privati, report JSON bounded e strict, atomic publish no-overwrite, list/show/delete e prune espliciti.
 - `readonly_auditor.py`: `--persist-report` opt-in; stdout-only invariato per default; storage failure esce blocked. Doctor verifica mkdir/link/unlink/stat dir_fd e fsync; self-test esegue un round-trip del report store in HOME temporanea.
 - Test dedicati per permessi, symlink, collisioni, schema/ID, JSON corrotto, limiti, retention, CLI e assenza di creazione storage implicita.
-- Bundle pin-nato R3.5: source commit `fe087ca1e1f3c2bfc77c45db78a2fd5921e42ea0`, worker tree `280fc25ffb0889cbf384aefa970664f9d99f1bb4`, 28 moduli / 390.480 byte.
+- Bundle pin-nato R3.5: source commit `21624cc8e4eb9c5b5f360943da97e8d394fc1c14`, worker tree `7c790bfa4c97ca9656bfc8a73a9b85d3ed9d9388`, 28 moduli / 392.110 byte.
 - CI della head che include l'implementazione base e i test sintetici: push #2104 e pull_request #2105 SUCCESS. La successiva integrazione del manifest R3.5 richiede CI sulla head aggiornata.
 
 R5 resta aperta fino a CI verde sulla head finale e review del diff. Nessun bundle R3.5 è stato installato o attivato su Termux; ogni prova dispositivo richiederà autorizzazione separata.
