@@ -287,6 +287,32 @@ class ReadOnlyAuditorTests(unittest.TestCase):
         self.assertEqual(main(["--repo", str(self.root / "missing")]), 2)
 
 
+    def test_cli_persistence_is_opt_in_and_explicit(self):
+        from unittest.mock import patch
+        home = Path(self.temp.name) / "private-home"
+        home.mkdir(mode=0o700)
+        home.chmod(0o700)
+        default_output = io.StringIO()
+        with patch("coordination.worker.audit_report_store.Path.home", return_value=home):
+            with redirect_stdout(default_output):
+                default_exit = main(["--repo", str(self.root)])
+        self.assertEqual(default_exit, 0)
+        self.assertFalse((home / ".termoose").exists())
+
+        persisted_output = io.StringIO()
+        with patch("coordination.worker.audit_report_store.Path.home", return_value=home):
+            with redirect_stdout(persisted_output):
+                persisted_exit = main(["--repo", str(self.root), "--persist-report"])
+        persisted = json.loads(persisted_output.getvalue())
+        self.assertEqual(persisted_exit, 0)
+        self.assertEqual(persisted["report_storage"]["status"], "stored")
+        self.assertTrue(Path(persisted["report_storage"]["path"]).is_file())
+        self.assertEqual(persisted["execution"], "not-performed")
+        self.assertEqual(persisted["goose"], "not-invoked")
+        self.assertEqual(persisted["network"], "not-used")
+        self.assertEqual(persisted["repository_mutations"], "none")
+
+
     def test_entropy_scanner_classifies_structural_references_without_allowlisting(self):
         token = "aB3dE5fG7hJ9kL2mN4pQ6rS8tU0vW1xY3zA5bC7dE9fG"
         branch_token = "feature/aB3dE5fG7hJ9kL2mN4pQ6rS8tU0vW1xY3zA5bC7dE9fG"
