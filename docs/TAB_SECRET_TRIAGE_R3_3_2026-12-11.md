@@ -45,3 +45,10 @@ A value-redacted, read-only inspection was performed against the PR branch tree 
 - No candidate value was copied into this report or emitted in the inspection output. No allowlist or entropy-threshold exception was added.
 
 This resolves the semantic ambiguity in `docs/manifest.json` but does **not** clear the repository-wide secret scan: the other candidates among the 134 reported by the device have not yet all been individually reviewed. The overall auditor status remains `findings` until those remaining candidates are assessed.
+
+
+## Exact device-checkout reconciliation
+
+The semantic inspection was also repeated against the exact repository snapshot audited on Termux, HEAD `f037124555822b59598aed84946e3d575c47e35b`, rather than relying only on the newer PR branch. In that device snapshot, all 20 high-entropy matches identified in `docs/manifest.json` by the bounded scanner pattern resolve to tracked repository paths/documentation references. This includes the match at line 79 previously labelled `credential-context` and every path-like match in the historical `notes` field. The line-79 classification is therefore a context-window false positive caused by nearby security-related document names. No candidate value was emitted.
+
+This confirms the manifest findings for the exact device snapshot. It does not resolve candidates in the other repository files: the device report still contains 134 candidates overall, and those remaining locations need their own path/semantic review. No allowlist or scanner bypass was introduced.
