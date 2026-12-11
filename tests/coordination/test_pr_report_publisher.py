@@ -1,0 +1,230 @@
+from __future__ import annotations
+
+import json
+import unittest
+from urllib.error import HTTPError
+from unittest.mock import patch
+
+from coordination.worker.pr_report_publisher import (
+    GitHubPrReportPublisher,
+    build_redacted_report_comment,
+)
+from coordination.worker.pr_queue import PrQueueError
+
+
+OWNER = "FrancescoCognome"
+REPO = "termoose"
+NUMBER = 12
+HEAD_REF = "feat/chatgpt/test-feature"
+HEAD_SHA = "a" * 40
+BASE_REF = "main"
+BASE_SHA = "b" * 40
+TOKEN = "github_pat_" + "A" * 40
+REPORT_ID = "c" * 32
+
+
+def report():
+    return {
+        "schema": "TAB-repository-audit-v1",
+        "report_id": REPORT_ID,
+        "status": "findings",
+        "inventory": {"files": 4, "directories": 2, "bytes": 128, "skipped": 0},
+        "checks": [{"check_id": "git", "status": "passed"},
+                   {"check_id": "secret-scan", "status": "failed"}],
+        "findings": [{"path": "private/credential.txt", "value": "DO_NOT_PUBLISH"}],
+        "secret_scan": {"scanned_files": 4, "skipped_binary_files": 0,
+                        "compressed_files_scanned": 1},
+    }
+
+
+def current_pr(*, head_sha=HEAD_SHA, labels=("tab:ready",)):
+    repository = f"{OWNER}/{REPO}"
+    return {
+        "state": "open",
+        "draft": True,
+        "base": {"ref": BASE_REF, "sha": BASE_SHA, "repo": {"full_name": repository}},
+        "head": {"ref": HEAD_REF, "sha": head_sha, "repo": {"full_name": repository}},
+        "labels": [{"name": label} for label in labels],
+    }
+
+
+class FakeResponse:
+    def __init__(self, body=b"", headers=None):
+        self.body = body
+        self.headers = headers or {}
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        return False
+
+    def read(self, size=-1):
+        return self.body[:size]
+
+
+class FakeOpener:
+    def __init__(self, responses):
+        self.responses = list(responses)
+        self.requests = []
+
+    def open(self, request, timeout):
+        self.requests.append(request)
+        item = self.responses.pop(0)
+        if isinstance(item, Exception):
+            raise item
+        return item
+
+
+def json_response(value, headers=None):
+    return FakeResponse(json.dumps(value).encode("utf-8"), headers)
+
+
+def publisher(opener):
+    return GitHubPrReportPublisher(
+        owner=OWNER, repo=REPO, token=TOKEN, opener=opener,
+    )
+
+
+class ReportCommentTests(unittest.TestCase):
+    def test_comment_contains_only_redacted_counts_and_sha(self):
+        body = build_redacted_report_comment(
+            owner=OWNER, repo=REPO, number=NUMBER,
+            head_ref=HEAD_REF, head_sha=HEAD_SHA,
+            base_ref=BASE_REF, base_sha=BASE_SHA, report=report(),
+        )
+        self.assertIn(HEAD_SHA, body)
+        self.assertIn("2 file", body)
+        self.assertNotIn("private/credential.txt", body)
+        self.assertNotIn("DO_NOT_PUBLISH", body)
+        self.assertLess(len(body.encode("utf-8")), 16 * 1024)
+
+    def test_rejects_unsafe_base_ref(self):
+        with self.assertRaises(PrQueueError):
+            build_redacted_report_comment(
+                owner=OWNER, repo=REPO, number=NUMBER,
+                head_ref=HEAD_REF, head_sha=HEAD_SHA,
+                base_ref="feat/../../main", base_sha=BASE_SHA, report=report(),
+            )
+
+
+class PublisherTests(unittest.TestCase):
+    def test_posts_comment_then_removes_only_ready_label(self):
+        body = build_redacted_report_comment(
+            owner=OWNER, repo=REPO, number=NUMBER,
+            head_ref=HEAD_REF, head_sha=HEAD_SHA,
+            base_ref=BASE_REF, base_sha=BASE_SHA, report=report(),
+        )
+        comment_url = f"https://github.com/{OWNER}/{REPO}/pull/{NUMBER}#issuecomment-99"
+        opener = FakeOpener([
+            json_response(current_pr()),
+            json_response([]),
+            json_response({"id": 99, "html_url": comment_url, "body": body}),
+            json_response(current_pr()),
+            FakeResponse(b""),
+        ])
+        result = publisher(opener).publish(
+            number=NUMBER, head_ref=HEAD_REF, head_sha=HEAD_SHA,
+            base_ref=BASE_REF, base_sha=BASE_SHA, report=report(),
+        )
+        self.assertEqual(result.status, "published")
+        self.assertTrue(result.ready_label_removed)
+        self.assertEqual(result.comment_url, comment_url)
+        methods = [request.get_method() for request in opener.requests]
+        self.assertEqual(methods, ["GET", "GET", "POST", "GET", "DELETE"])
+        self.assertNotIn(TOKEN, str(opener.requests))
+        self.assertIn("/issues/12/comments", opener.requests[2].full_url)
+        self.assertIn("tab%3Aready", opener.requests[4].full_url)
+
+    def test_existing_exact_comment_is_idempotent(self):
+        body = build_redacted_report_comment(
+            owner=OWNER, repo=REPO, number=NUMBER,
+            head_ref=HEAD_REF, head_sha=HEAD_SHA,
+            base_ref=BASE_REF, base_sha=BASE_SHA, report=report(),
+        )
+        comment_url = f"https://github.com/{OWNER}/{REPO}/pull/{NUMBER}#issuecomment-99"
+        opener = FakeOpener([
+            json_response(current_pr()),
+            json_response([{"body": body, "html_url": comment_url}]),
+            json_response(current_pr()),
+            FakeResponse(b""),
+        ])
+        result = publisher(opener).publish(
+            number=NUMBER, head_ref=HEAD_REF, head_sha=HEAD_SHA,
+            base_ref=BASE_REF, base_sha=BASE_SHA, report=report(),
+        )
+        self.assertEqual(result.status, "already_published")
+        self.assertTrue(result.ready_label_removed)
+        self.assertEqual([r.get_method() for r in opener.requests], ["GET", "GET", "GET", "DELETE"])
+
+    def test_head_change_before_publish_is_uncertain_without_mutation(self):
+        opener = FakeOpener([json_response(current_pr(head_sha="d" * 40))])
+        result = publisher(opener).publish(
+            number=NUMBER, head_ref=HEAD_REF, head_sha=HEAD_SHA,
+            base_ref=BASE_REF, base_sha=BASE_SHA, report=report(),
+        )
+        self.assertEqual(result.status, "uncertain")
+        self.assertFalse(result.ready_label_removed)
+        self.assertEqual([r.get_method() for r in opener.requests], ["GET"])
+
+    def test_head_change_after_comment_leaves_ready_label_untouched(self):
+        body = build_redacted_report_comment(
+            owner=OWNER, repo=REPO, number=NUMBER,
+            head_ref=HEAD_REF, head_sha=HEAD_SHA,
+            base_ref=BASE_REF, base_sha=BASE_SHA, report=report(),
+        )
+        comment_url = f"https://github.com/{OWNER}/{REPO}/pull/{NUMBER}#issuecomment-99"
+        opener = FakeOpener([
+            json_response(current_pr()),
+            json_response([]),
+            json_response({"id": 99, "html_url": comment_url, "body": body}),
+            json_response(current_pr(head_sha="d" * 40)),
+        ])
+        result = publisher(opener).publish(
+            number=NUMBER, head_ref=HEAD_REF, head_sha=HEAD_SHA,
+            base_ref=BASE_REF, base_sha=BASE_SHA, report=report(),
+        )
+        self.assertEqual(result.status, "partial")
+        self.assertFalse(result.ready_label_removed)
+        self.assertEqual([r.get_method() for r in opener.requests], ["GET", "GET", "POST", "GET"])
+
+    def test_conflicting_existing_marker_is_uncertain(self):
+        body = build_redacted_report_comment(
+            owner=OWNER, repo=REPO, number=NUMBER,
+            head_ref=HEAD_REF, head_sha=HEAD_SHA,
+            base_ref=BASE_REF, base_sha=BASE_SHA, report=report(),
+        )
+        marker = body.split("\n", 1)[0]
+        opener = FakeOpener([
+            json_response(current_pr()),
+            json_response([{"body": marker + "\nforged", "html_url": "https://github.com/x"}]),
+        ])
+        result = publisher(opener).publish(
+            number=NUMBER, head_ref=HEAD_REF, head_sha=HEAD_SHA,
+            base_ref=BASE_REF, base_sha=BASE_SHA, report=report(),
+        )
+        self.assertEqual(result.status, "uncertain")
+        self.assertEqual([r.get_method() for r in opener.requests], ["GET", "GET"])
+
+    def test_post_timeout_is_uncertain_without_label_removal(self):
+        body = build_redacted_report_comment(
+            owner=OWNER, repo=REPO, number=NUMBER,
+            head_ref=HEAD_REF, head_sha=HEAD_SHA,
+            base_ref=BASE_REF, base_sha=BASE_SHA, report=report(),
+        )
+        opener = FakeOpener([
+            json_response(current_pr()),
+            json_response([]),
+            HTTPError("https://api.github.com", 502, "failure", {}, None),
+        ])
+        result = publisher(opener).publish(
+            number=NUMBER, head_ref=HEAD_REF, head_sha=HEAD_SHA,
+            base_ref=BASE_REF, base_sha=BASE_SHA, report=report(),
+        )
+        self.assertEqual(result.status, "uncertain")
+        self.assertFalse(result.ready_label_removed)
+        self.assertEqual([r.get_method() for r in opener.requests], ["GET", "GET", "POST"])
+
+
+if __name__ == "__main__":
+    unittest.main()
