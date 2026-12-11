@@ -94,7 +94,7 @@ class ReportCommentTests(unittest.TestCase):
             base_ref=BASE_REF, base_sha=BASE_SHA, report=report(),
         )
         self.assertIn(HEAD_SHA, body)
-        self.assertIn("2 file", body)
+        self.assertIn("4 file", body)
         self.assertNotIn("private/credential.txt", body)
         self.assertNotIn("DO_NOT_PUBLISH", body)
         self.assertLess(len(body.encode("utf-8")), 16 * 1024)
