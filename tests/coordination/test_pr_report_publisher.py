@@ -94,10 +94,26 @@ class ReportCommentTests(unittest.TestCase):
             base_ref=BASE_REF, base_sha=BASE_SHA, report=report(),
         )
         self.assertIn(HEAD_SHA, body)
+        self.assertIn("auditor=2026.12.11-r3.5.2", body)
         self.assertIn("4 file", body)
         self.assertNotIn("private/credential.txt", body)
         self.assertNotIn("DO_NOT_PUBLISH", body)
         self.assertLess(len(body.encode("utf-8")), 16 * 1024)
+
+    def test_report_body_is_deterministic_for_same_commit_and_auditor(self):
+        first = build_redacted_report_comment(
+            owner=OWNER, repo=REPO, number=NUMBER,
+            head_ref=HEAD_REF, head_sha=HEAD_SHA,
+            base_ref=BASE_REF, base_sha=BASE_SHA, report=report(),
+        )
+        changed_report_id = report()
+        changed_report_id["report_id"] = "d" * 32
+        second = build_redacted_report_comment(
+            owner=OWNER, repo=REPO, number=NUMBER,
+            head_ref=HEAD_REF, head_sha=HEAD_SHA,
+            base_ref=BASE_REF, base_sha=BASE_SHA, report=changed_report_id,
+        )
+        self.assertEqual(first, second)
 
     def test_rejects_unsafe_base_ref(self):
         with self.assertRaises(PrQueueError):
