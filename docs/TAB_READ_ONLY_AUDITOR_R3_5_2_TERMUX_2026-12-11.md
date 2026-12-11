@@ -30,9 +30,9 @@ Manifest distinto: [TAB Read-Only Auditor R3.5.2](../deployment/TAB_READ_ONLY_AU
 ## CI
 
 - Prima esecuzione sulla modifica iniziale: fallita per un import `patch` mancante nel nuovo test, non per un difetto runtime; corretta.
-- Push run `48872874743`: SUCCESS.
-- Pull request run `48872883082`: SUCCESS.
-- 340 test TAB superati nella validazione push.
+- Push run `48873490708`: SUCCESS.
+- Pull request run `48873497496`: SUCCESS.
+- Entrambi i job di validazione hanno completato correttamente; 341 test eseguiti (suite TAB inclusa).
 
 ## Stato e limiti
 
