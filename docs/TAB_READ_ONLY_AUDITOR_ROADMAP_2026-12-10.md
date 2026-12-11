@@ -2,7 +2,7 @@
 
 **Data:** 10 dicembre 2026
 
-**Stato aggiornato al 11 dicembre 2026:** R0–R4 completate; R4 chiusa con accettazione esplicita del rischio residuo dei 48 finding euristici, che restano visibili e non soppressi. L'ultimo audit mantiene `status=findings`, non clean. R3.4 è stata rimossa senza attivazione; R3.3 ha superato doctor e self-test post-rollback. R5 è ora sbloccata per implementazione repository-only. I gate Goose restano chiusi.
+**Stato aggiornato al 11 dicembre 2026:** R0–R4 completate; R4 chiusa con accettazione esplicita del rischio residuo dei 48 finding euristici, che restano visibili e non soppressi. L'ultimo audit mantiene `status=findings`, non clean. R3.4 è stata rimossa senza attivazione; R3.3 ha superato doctor e self-test post-rollback. R5 repository code/tests/CI superati; prova Termux R3.5 in attesa di autorizzazione separata. I gate Goose restano chiusi.
 
 **Dipendenza:** PR #146, feat/tab-android-readonly-protocol-20261209.
 
@@ -478,4 +478,4 @@ La decisione R4 sopra riportata sblocca R5. È stata aggiunta una prima implemen
 - Bundle R3.5: source commit `21624cc8e4eb9c5b5f360943da97e8d394fc1c14`, worker tree `7c790bfa4c97ca9656bfc8a73a9b85d3ed9d9388`, 28 moduli / 392.110 byte; il manifest è incluso nei test dry-run del deployer.
 - CI sulla head di implementazione/test sintetici precedente all'aggiunta del manifest: push #2104 e pull_request #2105 SUCCESS. La head corrente, che aggiunge bundle R3.5 e regressione del deployer, deve completare CI prima di considerare R5 validata.
 
-**Stato R5:** implementazione repository presente, CI finale in attesa; non installata né attivata su Termux. Il passaggio device richiederà autorizzazione separata e sarà limitato a dry-run, doctor/self-test e storage sintetico, senza nuovo audit del checkout salvo autorizzazione esplicita. R6 e i gate Goose restano chiusi.
+**Stato R5:** implementazione repository e CI superate sulla head `9c868f525787a19082ff45090e9a638cc05e00b7`: push #2127 SUCCESS e pull_request #2128 SUCCESS. Il bundle R3.5 è verificato dal dry-run regression test. Nessuna installazione o attivazione Termux eseguita. La sola tranche residua è la prova device, che richiede autorizzazione separata e sarà limitata a dry-run, installazione versionata non attiva, doctor/self-test e storage sintetico; nessun nuovo audit del checkout. R6 resta subordinata alla verifica device R5; i gate Goose restano chiusi.
