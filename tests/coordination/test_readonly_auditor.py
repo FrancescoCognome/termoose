@@ -328,6 +328,16 @@ class ReadOnlyAuditorTests(unittest.TestCase):
         ]
         self.assertEqual(classifications, ["credential-context", "ambiguous-context"])
 
+    def test_unrelated_same_line_reference_field_does_not_hide_candidate(self):
+        token = "aB3dE5fG7hJ9kL2mN4pQ6rS8tU0vW1xY3zA5bC7dE9fG"
+        payload = f'source_ref = "docs/reference.md"; value = "{token}"\n'.encode("ascii")
+        candidate = triage_high_entropy_payloads([("README.md", payload)])[0]
+        self.assertEqual(candidate.classification, "ambiguous-context")
+        self.assertEqual(
+            scan_secret_payloads([("README.md", payload)])[0].rule_id,
+            "high-entropy-token",
+        )
+
     def test_neighbouring_credential_text_does_not_taint_unrelated_candidate(self):
         token = "aB3dE5fG7hJ9kL2mN4pQ6rS8tU0vW1xY3zA5bC7dE9fG"
         payload = f'# API_TOKEN is configured outside this example\nvalue = "{token}"\n'.encode("ascii")
