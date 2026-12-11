@@ -96,7 +96,8 @@
     "TAB_READ_ONLY_AUDITOR_R5_REPORT_PERSISTENCE_DESIGN_2026-12-11.md",
     "TAB_READ_ONLY_AUDITOR_R3_5_1_TERMUX_2026-12-11.md",
     "TAB_READ_ONLY_AUDITOR_R3_5_2_TERMUX_2026-12-11.md",
-    "TAB_CHATGPT_GITHUB_TERMUX_EXECUTION_LOOP_2026-12-11.md"
+    "TAB_CHATGPT_GITHUB_TERMUX_EXECUTION_LOOP_2026-12-11.md",
+    "TAB_GITHUB_PAT_SETUP_2026-12-11.md"
   ],
   "configuration": [
     "../config/models.yaml",
@@ -170,7 +171,8 @@
     "../coordination/worker/pr_worktree.py",
     "../coordination/worker/pr_audit.py",
     "../coordination/worker/pr_verifier_cli.py",
-    "../coordination/worker/pr_report_publisher.py"
+    "../coordination/worker/pr_report_publisher.py",
+    "../coordination/worker/pr_token_setup.py"
   ],
   "test_code": [
     "../tests/router/test_termux_specs.py",
@@ -199,7 +201,8 @@
     "../tests/coordination/test_pr_worktree.py",
     "../tests/coordination/test_pr_audit.py",
     "../tests/coordination/test_pr_verifier_cli.py",
-    "../tests/coordination/test_pr_report_publisher.py"
+    "../tests/coordination/test_pr_report_publisher.py",
+    "../tests/coordination/test_pr_token_setup.py"
   ],
   "source_references": [
     "Kai + Goose - Parte 1.md",
