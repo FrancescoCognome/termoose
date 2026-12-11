@@ -129,7 +129,8 @@ class PrWorktreeManager:
         if git_dir:
             prefix.extend(["--git-dir", str(self.mirror)])
         prefix.extend(["-c", "protocol.ext.allow=never",
-                       "-c", "core.hooksPath=/dev/null"])
+                       "-c", "core.hooksPath=/dev/null",
+                       "-c", "credential.helper="])
         env = self._env()
         if include_fetch_token and self.fetch_token is not None:
             env["GIT_CONFIG_COUNT"] = "1"
