@@ -513,3 +513,20 @@ La verifica device di R3.5.1 ha mostrato che il Python Termux in uso non espone 
 - [ ] Dry-run, installazione separata e verifica device R3.5.2, previa autorizzazione esplicita.
 
 R3.5.1 resta installata ma inattiva e la sua verifica doctor/self-test è fallita; nessuna sovrascrittura. R5 non è verificata su Termux: il doctor R3.5.2 deve esporre il blocco e il self-test completo non deve dichiarare successo se il round-trip del report store è impossibile. R6 resta subordinata; i gate Goose restano chiusi.
+
+
+## R3.5.2 — verifica Termux completata, R5 bloccata dal runtime — 11 dicembre 2026
+
+Questa sezione supersede la checklist R3.5.2 precedente, che indicava ancora dry-run/installazione/verifica come pendenti.
+
+- [x] Dry-run R3.5.2: `passed`; bundle e hash verificati.
+- [x] Installazione in directory distinta `~/.local/opt/termoose-auditor/2026.12.11-r3.5.2`: 28 moduli / 392.511 byte, directory `0700`, file `0600`; source commit `5951ba86c1b9d3383e579b5f522842069e187165`, worker tree `824a35b90a5c9541ea0556d184b048bb8eddf8b3`.
+- [x] Doctor: comportamento fail-closed confermato; `fs-dir_fd_link=blocked`, stato complessivo `blocked`, nessun traceback.
+- [x] Self-test invocato: restituisce `status=blocked` e l'errore `atomic hard-link publication is unavailable on this platform`; non dichiara superato il round-trip del report store.
+- [x] R3.5.2 resta inattiva. R3.5.1 resta intatta, installata e inattiva; nessuna sovrascrittura o rimozione.
+
+**Esito:** il codice R3.5.2 e il suo comportamento fail-closed sono verificati su Termux, ma **R5 non è operativa su questo runtime** perché Python 3.14 non fornisce `os.link` con il supporto `dir_fd` richiesto. Non si introduce un fallback a rename/replace, che indebolirebbe la garanzia atomica no-overwrite. Non è stato eseguito alcun audit reale né usata la HOME reale per la persistenza.
+
+Tutti gli output device riportano `execution=not-performed`, `goose=not-invoked`, `network=not-used`, `repository_mutations=none`. Nessuna attivazione, modifica a configurazioni/checkout, task, bridge o router. R6 resta subordinata; i gate Goose invocation/execution restano chiusi.
+
+Dettagli: [report R3.5.2 Termux](TAB_READ_ONLY_AUDITOR_R3_5_2_TERMUX_2026-12-11.md).
