@@ -1,137 +1,153 @@
-# TAB — ciclo operativo ChatGPT → GitHub → Termux → GitHub
+# TAB — ciclo operativo ChatGPT → GitHub → Termux
 
-**Decisione architetturale proposta il 11 dicembre 2026; approvata dall'utente in chat.** Questo documento ridefinisce la priorità e la divisione delle responsabilità per il prossimo alpha. Non attesta che il ciclo sia già implementato o operativo.
+**Decisione architetturale approvata dall'utente il 11 dicembre 2026.** Definisce la direzione del prossimo alpha; non attesta che il ciclo sia già implementato o operativo.
 
-## 1. Obiettivo dell'utente
+## 1. Obiettivo
 
-L'utente descrive una funzionalità; ChatGPT la progetta, scrive il codice e registra specifiche e modifiche su GitHub. Termux riceve il lavoro, esegue audit, test e build (con Goose soltanto se utile), carica automaticamente risultati ed eventuali artefatti appropriati su GitHub. ChatGPT esamina le evidenze e prepara la correzione successiva. Il ciclo si ripete fino al completamento o a un blocco che richiede una decisione dell'utente.
+L'utente descrive una funzionalità; ChatGPT la progetta, scrive il codice e registra specifiche e modifiche su GitHub. Termux riceve il lavoro, esegue audit, test e build (con Goose soltanto se necessario), carica automaticamente risultati ed eventuali artefatti appropriati su GitHub. ChatGPT esamina le evidenze e prepara la correzione successiva. Il ciclo si ripete fino al completamento o a un blocco che richiede una decisione dell'utente.
 
-Il criterio di completamento non è una suite di componenti isolati: è una prova end-to-end di questo ciclo su una modifica reale, non distruttiva e limitata a un branch dedicato e a una PR draft.
+Il criterio di completamento è una prova end-to-end su una modifica reale, non distruttiva, in branch dedicato e PR draft.
 
-## 2. Decisione: ChatGPT è l'autorità di sviluppo
-
-La responsabilità di progettazione e sviluppo è centralizzata in ChatGPT. TAB, Termux e Goose sono esecutori subordinati, non agenti che decidono autonomamente l'architettura o ampliano lo scope.
+## 2. Responsabilità
 
 | Componente | Responsabilità |
 |---|---|
 | Utente | Definisce l'obiettivo, approva decisioni che richiedono il suo intervento e autorizza i confini operativi. |
-| ChatGPT | Analisi, progettazione, codice e patch, specifiche, task GitHub, revisione di diff/report/CI, decisioni e iterazioni. |
-| GitHub | Fonte di verità e canale asincrono: task, branch, commit, PR draft, risultati, report e artefatti. |
-| TAB | Worker locale leggero: legge task autorizzati, prepara checkout/workspace, invoca solo operazioni consentite, raccoglie evidenze e restituisce risultati a GitHub. |
+| ChatGPT | Autorità di progettazione e sviluppo: analisi, architettura, codice/patch, specifiche, PR, revisione di diff/report/CI e iterazioni. |
+| GitHub | Fonte di verità e canale asincrono: issue, PR, branch, commit, etichette, report e artefatti. |
+| TAB | Worker locale subordinato: osserva le PR assegnate, verifica commit e policy, prepara checkout dedicati, esegue operazioni consentite e restituisce evidenze. |
 | Termux | Ambiente locale per audit, test, build e strumenti deterministici. |
-| Goose (opzionale) | Esecutore ausiliario solo quando serve; riceve istruzioni e scope espliciti da ChatGPT/TAB. Non decide requisiti, architettura o modifiche ulteriori. Il suo impiego non è prerequisito per il ciclo. |
+| Goose (opzionale) | Esecutore ausiliario solo quando serve; non decide requisiti, architettura o modifiche autonome. Non è prerequisito del ciclo. |
 
-TAB non deve duplicare l'intelligenza di ChatGPT né diventare un secondo sistema di sviluppo autonomo. La policy locale e il worker applicano i limiti; il contenuto del task GitHub non può ampliare da solo i permessi.
+TAB non deve duplicare l'intelligenza di ChatGPT né diventare un agente di sviluppo general-purpose. La policy locale applica i limiti: una PR o un suo contenuto non può ampliare da solo i permessi.
 
-## 3. Ciclo end-to-end desiderato
+## 3. Scelta per il primo alpha: la Pull Request è l'unità di lavoro
 
-1. **Definizione:** l'utente e ChatGPT concordano comportamento, criteri di accettazione, rischi e limiti.
-2. **Pianificazione GitHub:** ChatGPT crea/aggiorna issue o task e prepara un branch dedicato. Le specifiche e i task non contengono credenziali o dati personali.
-3. **Implementazione:** ChatGPT scrive il codice e registra patch/commit sul branch GitHub. Il task identifica in modo immutabile repository, branch, commit base, commit di lavoro, scope e controlli richiesti.
-4. **Intake locale:** TAB interroga GitHub, valida schema, provenienza, policy, branch e commit; rifiuta task ambigui, duplicati, scaduti o fuori scope.
-5. **Preparazione Termux:** TAB aggiorna un checkout/worktree dedicato senza toccare il checkout personale dell'utente o `main`; verifica che il commit corrisponda esattamente al task.
-6. **Audit e verifica:** TAB esegue prima controlli read-only e poi i profili di test/build consentiti. I comandi sono catalogati e versionati nel repository, non forniti liberamente dal task. Timeout, output, processi figli, filesystem e rete sono limitati secondo il profilo.
-7. **Goose facoltativo:** se un'attività richiede un esecutore agentico locale, TAB può invocare Goose solo dopo l'apertura dei relativi gate e con workspace, strumenti e scope espliciti. Goose non è il proprietario del codice né può pubblicare autonomamente.
-8. **Raccolta risultati:** TAB produce un report strutturato con commit verificato, profili eseguiti, exit status, durata, log redatti, test, artefatti e finding. Non dichiara successo se un controllo è stato saltato o bloccato.
-9. **Pubblicazione:** TAB invia report e metadati ad una PR draft/branch dedicato. Carica artefatti solo se previsti dal task e dal repository; non carica automaticamente build temporanee, dati personali, segreti o dump.
-10. **Iterazione:** ChatGPT legge diff, report e CI, decide la correzione e prepara il commit successivo. TAB ripete intake, verifica e pubblicazione sul nuovo commit.
-11. **Chiusura:** ChatGPT riepiloga evidenze e limiti. Merge, release, deploy, modifiche al dispositivo e operazioni esterne restano decisioni separate, salvo futura autorizzazione esplicita.
+Per evitare un secondo sistema di task JSON, claim e stato parallelo, il primo alpha usa la **PR draft GitHub come task envelope**.
 
-## 4. Contratto GitHub minimo
+Flusso:
+1. L'utente e ChatGPT concordano comportamento, criteri di accettazione, rischi e limiti.
+2. ChatGPT crea un branch dedicato, scrive il codice e apre/aggiorna una PR draft. La PR descrive obiettivo, criteri, test richiesti e limiti; i commit SHA identificano esattamente il codice da verificare.
+3. ChatGPT aggiunge l'etichetta `tab:ready` quando la PR è pronta per la verifica locale.
+4. TAB interroga periodicamente GitHub, legge solo PR draft aperte con etichetta `tab:ready` e repository/branch allowlisted.
+5. TAB valida PR, base, head SHA, stato e label; registra localmente l'ultimo SHA verificato per evitare esecuzioni duplicate. Se la PR cambia durante l'operazione, il risultato è `uncertain` e non viene pubblicato come valido per il nuovo head.
+6. TAB prepara un worktree dedicato al commit esatto, senza toccare il checkout personale o `main`.
+7. TAB esegue audit read-only e profili di test/build fissi, selezionati da un catalogo trusted nel repository. La PR può richiedere soltanto identificatori di profilo già autorizzati localmente.
+8. TAB pubblica un commento di verifica nella stessa PR: commit SHA verificato, profili eseguiti, exit status, durata, risultati, test saltati, finding redatti, limiti e artefatti. Aggiorna le label di stato (`tab:running`, `tab:passed`, `tab:failed`, `tab:blocked`).
+9. ChatGPT legge il commento, il diff e la CI, scrive le correzioni e aggiorna la PR. Il nuovo head SHA viene verificato da TAB nel ciclo successivo.
+10. La chiusura del lavoro e l'eventuale merge restano decisioni separate.
 
-Il primo protocollo deve essere deliberatamente semplice e versionato. Ogni task deve almeno identificare:
+Questa scelta elimina dal primo alpha la necessità di un inbox custom, claim refs, task JSON separati e publisher che spinga codice scritto localmente. Il commit di codice è creato da ChatGPT su GitHub; Termux carica il risultato della verifica come commento/label. Se un futuro caso d'uso richiede output binari o file generati localmente, si aggiungerà una capacità di artifact upload separata, non si concederà subito push generico al worker.
 
-- `schema_version`, `task_id`, stato e scadenza;
-- repository allowlisted, branch dedicato e SHA esatto del commit da verificare;
-- SHA della base attesa e relazione ammessa tra base e head;
-- obiettivo e criteri di accettazione scritti da ChatGPT;
-- profili di audit/test/build scelti da un catalogo trusted;
-- timeout e limiti di output compatibili con i massimi locali;
-- policy di rete e artefatti, entrambi deny-by-default;
-- PR draft di destinazione o regole per crearla;
-- nonce/identificatore di consegna e chiave di idempotenza per impedire replay.
+### Contratto minimo della PR
 
-Gli stati devono distinguere almeno: `queued`, `accepted`, `running`, `passed`, `failed`, `blocked`, `uncertain`. Un timeout dopo una mutazione remota non autorizza retry ciechi. Il report deve legare risultato e commit SHA esatti.
+- PR draft, open, nello stesso repository allowlisted.
+- Branch head non protetto? Il worker non modifica mai il branch del codice; verifica soltanto il commit esatto.
+- Label `tab:ready` aggiunta da ChatGPT dopo aver scritto criteri di accettazione e profili richiesti.
+- Profili richiesti come identificatori, mai comandi/argv/script.
+- Base branch e head SHA validati; `main` non è mai destinazione di push da Termux.
+- Task/PR non contengono token, cookie, dati personali, log grezzi o credenziali.
+- Un commento di report è idempotente per PR + head SHA; un nuovo head genera un nuovo ciclo.
 
-Il protocollo non è un message broker né un confine di sicurezza: il worker rivalida localmente ogni campo contro policy installata e allowlist.
+Label proposte:
+- `tab:ready`: pronto per audit/verifica;
+- `tab:running`: worker ha iniziato;
+- `tab:passed`: tutti i profili obbligatori sono passati;
+- `tab:failed`: uno o più profili obbligatori sono falliti;
+- `tab:blocked`: policy/prerequisiti/risorse non consentono la verifica.
 
-## 5. Pubblicazione GitHub e credenziale dedicata
+Il worker non deve rimuovere o cambiare label di revisione umana e non deve mai interpretare `tab:passed` come approvazione o merge.
 
-La soluzione preferita è un **fine-grained Personal Access Token (PAT) dedicato** al solo repository Termoose, non un cookie di sessione.
+## 4. Credenziale GitHub
 
-Permessi minimi da valutare e verificare con una prova reale:
-- Metadata: read (permesso obbligatorio per l'accesso al repository);
-- Contents: read/write, per fetch e push di branch/commit;
-- Pull requests: read/write, per creare/aggiornare PR draft;
-- Actions: read soltanto se il worker deve interrogare gli esiti GitHub Actions via API. Non concederlo nella prima versione se non serve.
+Per il primo alpha è sufficiente una credenziale ad hoc; **preferire un fine-grained Personal Access Token (PAT), non un cookie di sessione**.
 
-Il token deve avere scadenza e accesso limitati al solo repository. Il worker publisher lo legge da un file/credential store privato sotto HOME, con permessi restrittivi e senza symlink; non lo inserisce in argomenti CLI, prompt, task, workspace, log o report. Non lo passa a Goose né ai processi di test/build. Il publisher deve essere un componente separato e ristretto, che accetta soltanto operazioni e ref già validati.
+Poiché Termux non deve pubblicare il codice sorgente, il primo profilo PAT deve essere il più ristretto possibile:
+- Repository access: solo `FrancescoCognome/termoose`.
+- Metadata: read (permesso obbligatorio).
+- Contents: read, per leggere/clonare il repository.
+- Pull requests: read, per enumerare PR draft e leggere base/head.
+- Issues: write, per commenti e label sulle PR (le PR condividono l'API issue per commenti/label).
+- Nessun Contents write, Actions write, Administration, Workflows o altri permessi nella prima versione.
 
-Non usare cookie di sessione: non sono il meccanismo adatto a un publisher Git automatizzato e possono avere una superficie di accesso più ampia. Non riutilizzare automaticamente il token personale GitHub CLI già presente sul dispositivo: la credenziale dedicata deve essere distinta e verificata. La creazione e l'inserimento del PAT sul dispositivo richiederanno intervento esplicito dell'utente; ChatGPT non deve chiedere che venga incollato in chat.
+Verificare i permessi effettivi con un test API read-only e una sola pubblicazione sintetica di commento/label prima dell'uso reale. Se la API GitHub richiede un permesso diverso per una specifica operazione, documentarlo e concedere soltanto quello indispensabile. Scadenza esplicita e rinnovo manuale. PAT custodito in file/credential store privato sotto HOME, mode restrittiva, no symlink; non in prompt, task, workspace, argv, log o report. Non passarlo a Goose né ai processi di test/build.
 
-## 6. Regole di sicurezza e pubblicazione
+Il publisher è un componente separato e accetta solo commenti/label derivati da report strutturati. Il token non viene ereditato dai processi figli. La creazione e il provisioning del PAT sul dispositivo richiedono l'intervento dell'utente; ChatGPT non chiederà mai di incollarlo in chat.
 
-- Mai push su `main`, force-push, merge, auto-merge o release automatici.
-- Solo repository, branch e percorsi allowlisted.
-- Il task non può fornire shell command, argv, URL, endpoint, path assoluti, variabili d'ambiente o script arbitrari.
-- Il runner espone profili fissi e versionati (inizialmente validator repository, test TAB mirati, test router mirati e build Android quando necessario).
+Un PAT con accesso al repository non è limitato crittograficamente a un branch: il divieto di scrivere su `main` deve essere applicato dal codice e, dove possibile, da ruleset/branch protection GitHub. Se in futuro servirà upload di file generati da Termux, Contents write sarà una capability distinta, da valutare e autorizzare separatamente.
+
+## 5. Runner e sicurezza
+
+- Repository, branch, base e percorsi allowlisted.
+- Checkout/worktree dedicato; nessuna modifica al checkout personale.
+- Il task non fornisce shell command, argv, URL, endpoint, path assoluti, variabili d'ambiente o script arbitrari.
+- Catalogo iniziale di profili fissi: repository validator, test TAB mirati, test router mirati e build Android solo quando necessaria.
 - Ogni profilo usa cwd fissa, ambiente ridotto, timeout, limiti stdout/stderr, process group cleanup e rete disabilitata salvo eccezione specifica.
 - I processi di test/build non ricevono il PAT.
+- I report redigono segreti e dati personali; non caricano dump o log integrali.
+- Nessun push a `main`, force-push, merge, auto-merge, release o deployment automatico.
 - Goose resta disabilitato finché i gate di invocazione ed esecuzione non siano superati separatamente. La stessa UID Android non è sandbox OS.
-- Il publisher verifica nuovamente policy, task, commit, diff e report prima di pubblicare; operazioni incerte si fermano per recovery.
-- I risultati sono redatti; segreti, file privati e dati personali non vengono caricati.
-- L'utente mantiene il controllo su merge, deploy, installazioni, configurazioni e azioni non reversibili.
+- Risultati incerti, cambio head durante la verifica, timeout non classificabili o collisioni di stato si fermano; niente retry ciechi.
 
-## 7. Implementazione incrementale e criteri di accettazione
+## 6. Polling e automazione
 
-### Fase A — GitHub task protocol e worker read-only
-- Schema task e report versionati.
-- Poll/intake one-shot con idempotenza, allowlist e verifica SHA.
-- Checkout/worktree dedicato e audit read-only.
-- Report pubblicato su branch/PR draft.
-- Nessun Goose, task code execution o PAT di scrittura nella prima prova.
+Il polling one-shot esistente è un punto di partenza, non equivale a un servizio automatico persistente. Per l'alpha:
+1. implementare e verificare prima `poll-once`;
+2. aggiungere un loop foreground bounded con stop file e budget;
+3. solo dopo, integrare un avvio pianificato su Termux/Android (preferibilmente Termux:Boot/JobScheduler dove compatibile), con lock, stop, backoff, log redatti e comportamento fail-closed.
 
-**Accettazione:** TAB riceve un task creato da ChatGPT, verifica il commit corretto, esegue audit e pubblica un report legato a quello SHA senza modificare il checkout personale.
+Android può sospendere processi in background e il polling non può essere dichiarato affidabile finché non è verificato sul dispositivo. Il servizio non deve eseguire task o processi non autorizzati dopo un riavvio senza una policy locale esplicita.
+
+## 7. Fasi e criteri di accettazione
+
+### Fase A — PR verifier read-only
+- Enumerazione PR draft con label `tab:ready`.
+- Validazione repository/base/head SHA e deduplicazione per PR + SHA.
+- Worktree dedicato sul commit esatto.
+- Auditor read-only e report strutturato.
+- Prima prova manuale one-shot, nessun task code execution e nessun Goose.
+
+**Accettazione:** una PR sintetica creata da ChatGPT viene trovata, verificata sul commit esatto, sottoposta ad audit e riceve un report di esito su GitHub senza modificare il checkout personale o `main`.
 
 ### Fase B — runner controllato
 - Catalogo `tab_devtools` con `list_checks`, `run_check`, `get_check_result`.
-- Profili fissi, timeout, output cap, serializzazione, env minimo, nessun package install automatico.
-- Test sintetici per timeout, output e cleanup.
+- Profili fissi, timeout, output cap, serializzazione, env minimo, nessuna installazione automatica di pacchetti.
+- Test sintetici per timeout, output, process cleanup e PR head cambiato.
 
-**Accettazione:** un task autorizzato avvia un profilo noto, TAB raccoglie exit code e log redatti e pubblica il risultato; nessun comando arbitrario è eseguibile.
+**Accettazione:** TAB esegue un profilo noto sulla head richiesta, raccoglie exit code e log redatti e pubblica il risultato; nessun comando arbitrario è eseguibile.
 
-### Fase C — publisher dedicato
-- PAT fine-grained dedicato, custodito localmente e mai esposto ai processi figli.
-- Push branch/report e creazione/aggiornamento PR draft con verifica read-back.
-- Retry idempotenti e recovery per risultati incerti.
+### Fase C — polling automatico e report publisher
+- PAT fine-grained dedicato con soli permessi read/issue-comment-label necessari.
+- Polling one-shot, poi foreground bounded, infine trigger Android verificato.
+- Commenti/label idempotenti legati alla PR + head SHA.
+- Nessun Contents write nella prima versione.
 
-**Accettazione:** Termux pubblica report e commit su un branch dedicato, crea/verifica una PR draft e non può modificare `main`.
+**Accettazione:** Termux rileva una PR pronta senza input manuale, verifica la head, pubblica il report e non può scrivere il codice o modificare `main`.
 
-### Fase D — Goose opzionale e iterazione automatica
+### Fase D — Goose opzionale e iterazione
 - Apertura separata dei gate Goose dopo review del threat model e test device.
-- Invocazione soltanto per task che ne hanno bisogno, su workspace dedicata e con strumenti limitati.
-- ChatGPT resta autore e revisore delle modifiche; Goose esegue solo istruzioni circoscritte.
-- TAB ripete i profili dopo ogni nuovo SHA e pubblica nuove evidenze.
+- Goose può eseguire solo operazioni circoscritte; ChatGPT resta autore e revisore delle modifiche.
+- TAB ripete i profili su ogni nuovo SHA e pubblica nuove evidenze.
 
-**Accettazione finale:** una funzionalità reale attraversa il ciclo completo ChatGPT → GitHub → Termux → GitHub → ChatGPT, con almeno una iterazione correttiva verificata. Nessun merge/deploy automatico.
+**Accettazione finale:** una funzionalità reale attraversa il ciclo ChatGPT → GitHub → Termux → GitHub → ChatGPT, con almeno una iterazione correttiva verificata. Nessun merge/deploy automatico.
 
-## 8. Priorità e lavoro preesistente
+## 8. Componenti esistenti da riutilizzare
 
-Questa decisione sostituisce come priorità di prodotto l'obiettivo di completare un TAB autonomo general-purpose. Il Read-Only Auditor rimane un componente riutilizzabile, ma R5 report persistence non deve bloccare il ciclo: i report possono inizialmente essere pubblicati come file Markdown/JSON nella PR draft, con storage locale opzionale. Il blocco Termux `os.link` resta documentato e non va aggirato indebolendo la pubblicazione atomica.
+- Read-Only Auditor R3.x: riutilizzabile per audit; R5 report persistence locale non blocca la Fase A, perché i report possono inizialmente essere pubblicati come commento Markdown/JSON.
+- Android bridge: il vecchio isolated ping è stato verificato; il nuovo percorso CLI/request-response non è ancora verificato sul dispositivo e non è prerequisito per il PR verifier se GitHub polling funziona direttamente da Termux.
+- Workspace MCP: implementato/testato in CI; non necessario per la prima Fase A.
+- V1 task inbox/claim/publisher e Goose executor: componenti legacy sperimentali, non il percorso minimo iniziale. Vanno riutilizzati solo dopo review di compatibilità; non duplicarli né considerarli già operativi.
+- Il blocco Termux `os.link` resta fail-closed e non va aggirato indebolendo la pubblicazione atomica.
 
-I componenti V1 già presenti (Git transport, task intake, claim, policy, workspace, controlli statici e publisher supervisionato) vanno riutilizzati solo dopo una verifica di compatibilità con questo modello semplificato; non vanno duplicati. La loro presenza nel repository non prova che siano installati o operativi su Termux.
-
-I gate Goose restano chiusi finché non sono esplicitamente superati. Non sono autorizzati da questo documento task reali, installazioni, attivazioni, invocazioni Goose, modifiche di configurazione o merge.
-
-## 9. Stato iniziale
+## 9. Stato iniziale e limiti
 
 Al momento della decisione:
-- bridge Android isolato: vecchio flusso di ping verificato; nuovo protocollo CLI/request-response non ancora verificato sul dispositivo;
-- Read-Only Auditor: R3.5.2 installata ma inattiva; doctor e self-test bloccano correttamente la persistenza report perché `os.link` non è disponibile;
-- R5 report persistence: non operativa su questo runtime, ma non è un prerequisito del ciclo;
-- workspace MCP: implementato e testato in CI, non dimostra un ciclo Goose operativo;
-- Goose invocation/execution gates: entrambi `false`;
-- `tab_devtools` integrato nel ciclo: non ancora disponibile;
-- polling automatico, publisher Termux con PAT dedicato e iterazione end-to-end: non ancora verificati.
+- Read-Only Auditor R3.5.2 installata ma inattiva; doctor e self-test bloccano correttamente la persistenza report perché `os.link` non è disponibile.
+- R5 report persistence locale non operativa su questo runtime, ma non è prerequisito per Fase A.
+- TAB V1 contiene task inbox, claim, workspace, controlli statici e publisher Git/PR, ma il modello corrente è centrato su Goose e non realizza ancora il PR verifier ChatGPT-led.
+- `poll-once` e `poll-bounded` esistono per la vecchia inbox task; non interrogano PR con label `tab:ready`.
+- `tab_devtools` integrato nel ciclo: non disponibile.
+- PAT dedicato Termux, polling PR, report publisher e iterazione end-to-end: non verificati.
+- Goose invocation/execution gates: entrambi `false`.
 
-**Primo traguardo:** Fase A, non una nuova espansione del sistema di audit. La prova deve usare un task sintetico e non distruttivo, branch dedicato e PR draft; nessun merge o deployment.
+**Primo traguardo:** Fase A, PR verifier read-only. Non serve installare o attivare R5, invocare Goose o modificare il runtime per iniziare lo sviluppo repository-only. La prova su Termux richiederà autorizzazione esplicita separata.
