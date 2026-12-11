@@ -141,3 +141,17 @@ Il primo traguardo resta una PR sintetica, non distruttiva, creata da ChatGPT e 
 - una correzione di ChatGPT e un secondo ciclo sul nuovo SHA.
 
 Solo dopo questa prova il collegamento sarà dichiarato end-to-end operativo. Fino ad allora è un'architettura in implementazione, non un servizio attivo.
+
+## CI e stato repository — 12 dicembre 2026
+
+La specifica dell'opzione C e i relativi indici sono stati aggiunti alla PR #148. Head `648a16f18784cd388b5f9513af7ddb06b4c3f8d6`.
+
+- Push CI #2430: SUCCESS.
+- Pull-request CI #2431: SUCCESS.
+- Repository validation: 286 tracked files; 108 Python files; 8 shell files.
+- Router baseline regression: 110 test superati.
+- TAB worker suite: 419 test superati.
+
+Il primo tentativo CI è fallito perché il nuovo documento non era indicizzato e il successivo per una differenza di maiuscole/minuscole nel percorso. Entrambi i problemi sono stati corretti; la CI completa è poi passata sulla head finale.
+
+La verifica non equivale a prova end-to-end. Nessuna attività su Termux è stata eseguita in questa tranche: nessun PAT creato/provisionato, nessun worker installato o avviato, nessun polling, nessun report pubblicato, nessun test di codice PR, nessuna invocazione Goose, nessun router o deployment modificato. La PR resta draft e non merged.
