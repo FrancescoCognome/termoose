@@ -140,9 +140,11 @@ def save_report(report: dict[str, Any], *, repository: str | os.PathLike[str] | 
     temporary = f".{report_id}.{secrets.token_hex(12)}.tmp"
     final_name = f"{report_id}.json"
     fd = -1
+    temporary_created = False
     try:
         flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0)
         fd = os.open(temporary, flags, 0o600, dir_fd=directory_fd)
+        temporary_created = True
         view = memoryview(payload)
         while view:
             written = os.write(fd, view)
@@ -162,6 +164,7 @@ def save_report(report: dict[str, Any], *, repository: str | os.PathLike[str] | 
         os.link(temporary, final_name, src_dir_fd=directory_fd,
                 dst_dir_fd=directory_fd, follow_symlinks=False)
         os.unlink(temporary, dir_fd=directory_fd)
+        temporary_created = False
         os.fsync(directory_fd)
         return store_directory_path() / final_name
     except FileExistsError as exc:
@@ -171,12 +174,13 @@ def save_report(report: dict[str, Any], *, repository: str | os.PathLike[str] | 
     finally:
         if fd >= 0:
             os.close(fd)
-        try:
-            os.unlink(temporary, dir_fd=directory_fd)
-        except FileNotFoundError:
-            pass
-        except OSError:
-            pass
+        if temporary_created:
+            try:
+                os.unlink(temporary, dir_fd=directory_fd)
+            except FileNotFoundError:
+                pass
+            except OSError:
+                pass
         os.close(directory_fd)
 
 
