@@ -45,3 +45,23 @@ Triage report: `13124503b6a04190bac10429c8037814`, generated `2026-12-11T17:54:3
 - `repository_mutations=none`, `network=not-used`, `goose=not-invoked`, `execution=not-performed`.
 - R3.4 is installed but not activated. No configuration, checkout, runtime service or Goose state was changed.
 - This result does not open either Goose invocation or task-execution gate.
+
+
+## Rollback R3.4 — device confirmation (11 December 2026)
+
+The user explicitly authorized a one-time rollback limited to the R3.4 version directory. The user executed the guarded Termux command and supplied this result:
+
+```text
+ROLLBACK_OK: rimossa solo R3.4; R3.3 e configurazioni non toccate
+```
+
+The command checked the expected R3.4 path, ownership and private permissions, then removed only `~/.local/opt/termoose-auditor/2026.12.11-r3.4`. Its reported outcome confirms that R3.3 and configurations were not touched. No other directory, checkout, report, cache, service or configuration was targeted.
+
+- [x] R3.4 rollback command completed with `ROLLBACK_OK`.
+- [x] R3.3 preserved, according to the device command result.
+- [x] Configurations preserved, according to the device command result.
+- [ ] Independent post-rollback inventory/doctor of R3.3 not yet run.
+- R3.4 is no longer installed; it was never activated.
+- No Goose invocation, task execution, network operation or repository mutation was part of the rollback.
+
+This closes the **R3.4 rollback sub-step**, but does not make the prior R3.4 audit clean. The 48 high-entropy findings remain recorded and unsuppressed. The overall R4 gate still requires an explicit policy decision for those residual findings and confirmation of the retained R3.3 installation. No claim is made that the repository is secret-free.
