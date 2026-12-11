@@ -135,7 +135,6 @@ def run_trusted_readonly_audit(
     trusted_auditor_root: str | Path,
     timeout_seconds: int = 300,
     max_output_bytes: int = _MAX_AUDIT_OUTPUT,
-    python_executable: str | None = None,
 ) -> PrAuditResult:
     """Run the pinned auditor module, with bounded output/time and no PR code execution."""
     repo_path = Path(worktree).expanduser()
@@ -146,11 +145,6 @@ def run_trusted_readonly_audit(
         raise PrAuditError("timeout_seconds must be in 1..600")
     if type(max_output_bytes) is not int or not 1024 <= max_output_bytes <= _MAX_AUDIT_OUTPUT:
         raise PrAuditError("max_output_bytes must be in 1024..2 MiB")
-    if python_executable is not None and (
-        not isinstance(python_executable, str) or not Path(python_executable).is_absolute()
-    ):
-        raise PrAuditError("python_executable must be an absolute interpreter path")
-
     uid = os.getuid()
     home = Path(os.environ.get("HOME", "")).expanduser()
     if not home.is_absolute():
@@ -161,7 +155,9 @@ def run_trusted_readonly_audit(
     _verify_home_chain(trusted_root, home=home, required_parent=trusted_root_parent, owner_uid=uid)
     module_path = _verify_trusted_package(trusted_root, owner_uid=uid)
 
-    interpreter = python_executable or sys.executable
+    interpreter = sys.executable
+    if not Path(interpreter).is_absolute():
+        raise PrAuditError("current Python interpreter path is not absolute")
     bootstrap = (
         "import runpy,sys;"
         "trusted_root=sys.argv[1];repo_path=sys.argv[2];"
