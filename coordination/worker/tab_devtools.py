@@ -374,8 +374,8 @@ def run_profile(
                         error="PR worktree changed during check execution",
                     ))
                     break
-    except OSError:
-        raise DevtoolsError("private test environment could not be prepared") from None
+    except OSError as exc:
+        raise DevtoolsError(f"private test environment could not be prepared (errno {exc.errno})") from None
 
     return DevtoolsResult(
         schema="TAB-devtools-v1",
