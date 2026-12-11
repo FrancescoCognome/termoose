@@ -22,9 +22,9 @@ La prima invocazione diretta del file Python ha fallito per import relativo; l'a
 Manifest distinto: [TAB Read-Only Auditor R3.5.2](../deployment/TAB_READ_ONLY_AUDITOR_BUNDLE_2026-12-11-r3.5.2.json)
 
 - Versione: `2026.12.11-r3.5.2`
-- Source commit: `c61ebd4ad4b6e5d318bc29b767d71dd96a022bf5`
-- Worker tree Git SHA-1: `3d18abcab901c91ff9b044dcf628139f84851360`
-- 28 moduli, 392.413 byte.
+- Source commit: `5951ba86c1b9d3383e579b5f522842069e187165`
+- Worker tree Git SHA-1: `824a35b90a5c9541ea0556d184b048bb8eddf8b3`
+- 28 moduli, 392.511 byte.
 - R3.5.1 resta intatto; R3.5.2 usa una destinazione versionata separata.
 
 ## CI
