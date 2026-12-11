@@ -300,6 +300,7 @@ def run_profile(
     worktree_path = Path(worktree).expanduser()
     manager = PrWorktreeManager(home=home, owner=owner, repo=repo)
     try:
+        manager._ensure_layout()
         if worktree_path.parent != manager.worktrees:
             raise DevtoolsError("worktree path is outside the fixed PR worktree directory")
         manager._verify_existing_worktree(worktree_path, expected_head_sha)
