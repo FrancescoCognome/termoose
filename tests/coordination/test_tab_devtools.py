@@ -150,7 +150,7 @@ class TabDevtoolsTests(unittest.TestCase):
             result = tab_devtools.run_profile(
                 worktree=self.worktree,
                 expected_head_sha="a" * 40,
-                profile_id="repo-validation",
+                profile_id="repo-validation", execution_authorized=True,
             )
         self.assertEqual(result.status, "blocked")
 
