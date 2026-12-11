@@ -13,7 +13,8 @@ from typing import Any
 REPORT_SCHEMA = "TAB-repository-audit-v1"
 REPORT_ID_RE = re.compile(r"^[0-9a-f]{32}$")
 MAX_REPORT_BYTES = 4 * 1024 * 1024
-MAX_REPORTS = 5000
+MAX_REPORTS = 1000
+MAX_TOTAL_REPORT_BYTES = 64 * 1024 * 1024
 STORE_PARTS = (".termoose", "audits")
 
 
@@ -129,11 +130,22 @@ def save_report(report: dict[str, Any], *, repository: str | os.PathLike[str] | 
             existing_names = sorted(entry.name for entry in entries)
         if len(existing_names) >= MAX_REPORTS:
             raise ReportStoreError("report count exceeds the storage limit")
+        existing_bytes = 0
         for existing_name in existing_names:
             match = re.fullmatch(r"([0-9a-f]{32})\.json", existing_name)
             if match is None:
                 raise ReportStoreError("unexpected entry in private report directory")
+            info = os.stat(existing_name, dir_fd=directory_fd, follow_symlinks=False)
+            if (not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid()
+                    or stat.S_IMODE(info.st_mode) != 0o600 or info.st_nlink != 1
+                    or info.st_size > MAX_REPORT_BYTES):
+                raise ReportStoreError("unsafe or oversized existing report")
+            existing_bytes += info.st_size
+            if existing_bytes > MAX_TOTAL_REPORT_BYTES:
+                raise ReportStoreError("stored report bytes exceed the storage limit")
             _read_report_at(directory_fd, match.group(1))
+        if existing_bytes + len(payload) > MAX_TOTAL_REPORT_BYTES:
+            raise ReportStoreError("report store would exceed its total byte limit")
     except Exception:
         os.close(directory_fd)
         raise
@@ -252,10 +264,19 @@ def list_reports() -> list[dict[str, Any]]:
         if len(names) > MAX_REPORTS:
             raise ReportStoreError("report count exceeds the listing limit")
         reports = []
+        total_bytes = 0
         for name in names:
             match = re.fullmatch(r"([0-9a-f]{32})\.json", name)
             if match is None:
                 raise ReportStoreError("unexpected entry in private report directory")
+            info = os.stat(name, dir_fd=directory_fd, follow_symlinks=False)
+            if (not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid()
+                    or stat.S_IMODE(info.st_mode) != 0o600 or info.st_nlink != 1
+                    or info.st_size > MAX_REPORT_BYTES):
+                raise ReportStoreError("unsafe or oversized report blocks listing")
+            total_bytes += info.st_size
+            if total_bytes > MAX_TOTAL_REPORT_BYTES:
+                raise ReportStoreError("report listing exceeds the total byte limit")
             report = _read_report_at(directory_fd, match.group(1))
             repository = report.get("repository", {})
             reports.append({
@@ -313,14 +334,19 @@ def prune_reports(*, retention_days: int, now: float | None = None) -> list[str]
         if len(names) > MAX_REPORTS:
             raise ReportStoreError("report count exceeds the cleanup limit")
         expired: list[tuple[str, str, int, int, int, int, int]] = []
+        total_bytes = 0
         for name in names:
             match = re.fullmatch(r"([0-9a-f]{32})\.json", name)
             if match is None:
                 raise ReportStoreError("unexpected entry in private report directory")
             info = os.stat(name, dir_fd=directory_fd, follow_symlinks=False)
             if (not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid()
-                    or stat.S_IMODE(info.st_mode) != 0o600 or info.st_nlink != 1):
-                raise ReportStoreError("unsafe report entry blocks retention cleanup")
+                    or stat.S_IMODE(info.st_mode) != 0o600 or info.st_nlink != 1
+                    or info.st_size > MAX_REPORT_BYTES):
+                raise ReportStoreError("unsafe or oversized report blocks retention cleanup")
+            total_bytes += info.st_size
+            if total_bytes > MAX_TOTAL_REPORT_BYTES:
+                raise ReportStoreError("report cleanup exceeds the total byte limit")
             if info.st_mtime <= cutoff:
                 _read_report_at(directory_fd, match.group(1))
                 expired.append((name, match.group(1), info.st_ino, info.st_dev, info.st_size, info.st_mtime_ns, info.st_ctime_ns))
