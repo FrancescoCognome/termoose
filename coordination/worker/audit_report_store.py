@@ -122,6 +122,9 @@ def _ensure_disjoint(repository: str | os.PathLike[str] | None) -> None:
 
 
 def save_report(report: dict[str, Any], *, repository: str | os.PathLike[str] | None = None) -> Path:
+    # Atomic no-overwrite publication requires hard-link support; never fall back to an overwriting rename.
+    if not callable(getattr(os, "link", None)):
+        raise ReportStoreError("atomic hard-link publication is unavailable on this platform")
     report_id, payload = _validate_report(report)
     _ensure_disjoint(repository)
     directory_fd = _open_store_dir(create=True)
