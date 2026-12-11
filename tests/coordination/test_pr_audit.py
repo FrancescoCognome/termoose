@@ -86,6 +86,12 @@ class PrAuditRunnerTests(unittest.TestCase):
         self.assertEqual(result.report["status"], "findings")
         self.assertEqual(result.report["source"], "trusted")
 
+    def test_supports_namespace_coordination_package_like_installed_bundle(self):
+        (self.trusted / "coordination" / "__init__.py").unlink()
+        result = self.run_audit()
+        self.assertEqual(result.status, "completed")
+        self.assertEqual(result.report["source"], "trusted")
+
     def test_rejects_trusted_auditor_outside_fixed_home_location(self):
         outside = Path(self.temp.name) / "outside"
         outside.mkdir(mode=0o700)
