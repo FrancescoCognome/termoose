@@ -508,8 +508,8 @@ La verifica device di R3.5.1 ha mostrato che il Python Termux in uso non espone 
 - [x] Doctor difensivo: assenza di `os.link` → `fs-dir_fd_link=blocked`, report complessivo `blocked`, senza traceback.
 - [x] Report store fail-closed prima di creare directory o file se hard-link non disponibile.
 - [x] Test regressione per doctor e report store in assenza della primitiva.
-- [x] CI push run `48872874743` e pull_request run `48872883082` SUCCESS sulla head `c61ebd4ad4b6e5d318bc29b767d71dd96a022bf5`; 340 test TAB superati.
-- [x] Bundle R3.5.2 distinto: source commit `c61ebd4ad4b6e5d318bc29b767d71dd96a022bf5`, worker tree `3d18abcab901c91ff9b044dcf628139f84851360`, 28 moduli / 392.413 byte.
+- [x] CI push run `48872874743` e pull_request run `48872883082` SUCCESS sulla head `5951ba86c1b9d3383e579b5f522842069e187165`; 340 test TAB superati.
+- [x] Bundle R3.5.2 distinto: source commit `5951ba86c1b9d3383e579b5f522842069e187165`, worker tree `824a35b90a5c9541ea0556d184b048bb8eddf8b3`, 28 moduli / 392.511 byte.
 - [ ] Dry-run, installazione separata e verifica device R3.5.2, previa autorizzazione esplicita.
 
 R3.5.1 resta installata ma inattiva e la sua verifica doctor/self-test è fallita; nessuna sovrascrittura. R5 non è verificata su Termux: il doctor R3.5.2 deve esporre il blocco e il self-test completo non deve dichiarare successo se il round-trip del report store è impossibile. R6 resta subordinata; i gate Goose restano chiusi.
