@@ -87,3 +87,15 @@ Only the generic high-entropy rule may omit a candidate classified as one of the
 Regression tests cover URL references, YAML branch refs, test fixture identifiers, explicit credential assignments, ambiguous values, and the rule that credential words on an adjacent line do not taint an unrelated candidate. The auditor remains read-only; the classifier does not emit candidate values or persist scan content.
 
 CI must pass on the final PR head before this implementation is considered validated. A subsequent Termux audit is still required to establish the effect on the actual device checkout; the historical R3.3 report is not retroactively changed.
+
+### Final CI validation of structural classifier
+
+The initial structural-classifier CI run exposed two test expectation mismatches: the synthetic test field used a name outside the intentionally narrow fixture grammar, and the pre-existing sample-digest fixture needed an explicit documentation classification. Both were corrected without broadening the suppression rules. On final head `007bd808c79a5fde959ce896be5078161e9f110c`:
+
+- Push workflow run #2011: SUCCESS.
+- Pull-request workflow run #2012: SUCCESS.
+- Repository validation and router baseline regression: passed.
+- TAB worker suite: 320 tests passed.
+- The new URL, branch-ref, fixture, credential, ambiguous-value and adjacent-line tests all passed.
+
+The automated classification remains intentionally conservative: only explicit structural reference/sample/fixture forms are excluded from the generic entropy finding; explicit credential signatures and ambiguous values remain reportable. This CI result validates the code on the hosted runner, not Termux compatibility. The R3.3 bundle pin and installed device copy have not been changed by this PR update.
