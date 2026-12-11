@@ -288,6 +288,13 @@ class ReadOnlyAuditorTests(unittest.TestCase):
         link_check = next(item for item in report["checks"] if item["check_id"] == "fs-dir_fd_link")
         self.assertEqual(link_check["status"], "blocked")
 
+    def test_doctor_cli_returns_blocked_exit_code_without_hard_link(self):
+        output = io.StringIO()
+        with patch("coordination.worker.readonly_auditor.os.link", None), redirect_stdout(output):
+            code = main(["--doctor"])
+        self.assertEqual(code, 2)
+        self.assertEqual(json.loads(output.getvalue())["status"], "blocked")
+
     def test_synthetic_self_test_uses_only_temporary_repository(self):
         from coordination.worker.readonly_auditor import self_test_report
         report = self_test_report()
