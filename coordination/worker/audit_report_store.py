@@ -63,11 +63,9 @@ def _open_store_dir(*, create: bool) -> int:
         if not stat.S_ISDIR(home_info.st_mode) or home_info.st_uid != os.getuid():
             raise ReportStoreError("home directory changed or has unsafe ownership")
         for part in STORE_PARTS:
-            created = False
             if create:
                 try:
                     os.mkdir(part, 0o700, dir_fd=fd)
-                    created = True
                 except FileExistsError:
                     pass
                 except OSError as exc:
@@ -85,8 +83,6 @@ def _open_store_dir(*, create: bool) -> int:
                     or stat.S_IMODE(child_info.st_mode) != 0o700):
                 os.close(child_fd)
                 raise ReportStoreError("private report directory must be user-owned mode 0700")
-            if created:
-                os.fchmod(child_fd, 0o700)
             os.close(fd)
             fd = child_fd
         return fd
