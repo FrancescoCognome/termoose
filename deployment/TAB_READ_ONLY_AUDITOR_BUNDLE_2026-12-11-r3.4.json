@@ -2,8 +2,8 @@
   "schema": "TAB-auditor-deployment-manifest-v1",
   "version": "2026.12.11-r3.4",
   "source_repository": "FrancescoCognome/termoose",
-  "source_commit": "007bd808c79a5fde959ce896be5078161e9f110c",
-  "package_tree_git_sha1": "07397ea542276e4654f1e44158ffb3a28c5fd063",
+  "source_commit": "647433d03b6fa290b8d069aa670d68264c795d9d",
+  "package_tree_git_sha1": "31a7a7c11bb220c8b346cea0f5e5b0e2c979f514",
   "hash_algorithm": "git-object-sha1",
   "python_minimum": "3.10",
   "entrypoint": "python -m coordination.worker.readonly_auditor",
@@ -132,8 +132,8 @@
     },
     {
       "path": "coordination/worker/static_checks.py",
-      "git_blob_sha1": "8872d8bbb8027537d6f8d6a7e114878b6692594e",
-      "size_bytes": 24805
+      "git_blob_sha1": "5d6cb4ec9c44e3371e9954a8335339bb29ad3adc",
+      "size_bytes": 26295
     },
     {
       "path": "coordination/worker/workspace.py",
@@ -146,7 +146,7 @@
       "size_bytes": 21101
     }
   ],
-  "files_total_bytes": 368722,
+  "files_total_bytes": 370212,
   "excluded": [
     "tests/",
     "models/",
