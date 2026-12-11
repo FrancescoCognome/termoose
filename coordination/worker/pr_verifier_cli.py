@@ -12,6 +12,7 @@ from typing import Any
 from .pr_audit import PrAuditError, run_trusted_readonly_audit
 from .pr_queue import GitHubPrQueueClient, PrQueueError, read_dedicated_token
 from .pr_worktree import PrWorktreeError, PrWorktreeManager
+from .pr_report_publisher import GitHubPrReportPublisher
 
 
 _TRUSTED_AUDITOR_VERSIONS = ("2026.12.11-r3.5.2",)
@@ -25,7 +26,7 @@ def _emit(value: dict[str, Any], exit_code: int) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="One-shot read-only TAB PR verifier; no task code, Goose or GitHub mutations"
+        description="One-shot TAB PR verifier; task code and Goose are never invoked; report publication is explicit opt-in"
     )
     parser.add_argument("--repository", required=True, help="allowlisted owner/name")
     parser.add_argument("--token-file", required=True, type=Path,
@@ -36,6 +37,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--api-timeout-seconds", type=int, default=10)
     parser.add_argument("--git-timeout-seconds", type=int, default=30)
     parser.add_argument("--audit-timeout-seconds", type=int, default=300)
+    parser.add_argument("--publish-report", action="store_true",
+                        help="explicitly publish a redacted report comment and remove tab:ready")
     parser.add_argument("--auditor-version", choices=_TRUSTED_AUDITOR_VERSIONS,
                         default="2026.12.11-r3.5.2")
     args = parser.parse_args(argv)
