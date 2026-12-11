@@ -159,7 +159,10 @@ def _private_test_environment(home: Path, tmp: Path) -> dict[str, str]:
 
 
 def _write_private_log(path: Path, data: bytes, *, uid: int) -> None:
-    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0)
+    nofollow = getattr(os, "O_NOFOLLOW", None)
+    if nofollow is None:
+        raise DevtoolsError("platform does not expose O_NOFOLLOW for private logs")
+    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | nofollow
     fd = os.open(path, flags, 0o600)
     info = os.fstat(fd)
     try:
