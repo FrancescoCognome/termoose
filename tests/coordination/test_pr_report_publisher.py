@@ -115,6 +115,36 @@ class ReportCommentTests(unittest.TestCase):
         )
         self.assertEqual(first, second)
 
+    def test_comment_includes_redacted_devtools_summary_only(self):
+        body = build_redacted_report_comment(
+            owner=OWNER, repo=REPO, number=NUMBER,
+            head_ref=HEAD_REF, head_sha=HEAD_SHA,
+            base_ref=BASE_REF, base_sha=BASE_SHA, report=report(),
+            devtools_result={
+                "schema": "TAB-devtools-v1",
+                "status": "failed",
+                "profile_id": "ci-all",
+                "checks": ({"check_id": "repo-validate", "status": "passed", "exit_code": 0,
+                           "log_path": "/private/path/secret.log"},
+                           {"check_id": "tab-worker-tests", "status": "failed", "exit_code": 1}),
+            },
+        )
+        self.assertIn("profile=ci-all", body)
+        self.assertIn("Test profile: ci-all — failed", body)
+        self.assertIn("tab-worker-tests:failed(exit 1)", body)
+        self.assertNotIn("/private/path/secret.log", body)
+        self.assertNotIn("DO_NOT_PUBLISH", body)
+
+    def test_rejects_unknown_devtools_profile(self):
+        with self.assertRaises(PrQueueError):
+            build_redacted_report_comment(
+                owner=OWNER, repo=REPO, number=NUMBER,
+                head_ref=HEAD_REF, head_sha=HEAD_SHA,
+                base_ref=BASE_REF, base_sha=BASE_SHA, report=report(),
+                devtools_result={"schema": "TAB-devtools-v1", "status": "passed",
+                                 "profile_id": "arbitrary-shell", "checks": []},
+            )
+
     def test_rejects_unsafe_base_ref(self):
         with self.assertRaises(PrQueueError):
             build_redacted_report_comment(
