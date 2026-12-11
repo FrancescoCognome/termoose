@@ -314,19 +314,19 @@ I gate `GOOSE_INVOCATION_GATE_PASSED` e `GOOSE_EXECUTION_GATE_PASSED` restano en
 
 R3.4 packages the structural classification change validated in the TAB worker code. Compared with the R3.3 runtime pin, the only changed file inside the 27-module runtime package is `coordination/worker/static_checks.py`; the other changes in this tranche are tests and documentation.
 
-The classifier uses same-line syntax and narrowly recognized structural cues to distinguish repository references, Git refs/identifiers, and explicit synthetic fixtures from generic high-entropy strings. Explicit credential assignments and dedicated V1-M secret signatures remain findings; ambiguous candidates remain findings. No entropy threshold was lowered and no path/value allowlist was introduced.
+The classifier uses same-line syntax and narrowly recognized structural cues to distinguish repository references, Git refs/identifiers, and explicit synthetic fixtures from generic high-entropy strings. A candidate is suppressed only when its byte-safe span falls inside the recognized field value itself; an unrelated reference field elsewhere on the same line cannot suppress it. UTF-8 prefixes are accounted for when mapping byte offsets to decoded character offsets. Explicit credential assignments and dedicated V1-M secret signatures remain findings; ambiguous candidates remain findings. No entropy threshold was lowered and no path/value allowlist was introduced.
 
 ### Immutable bundle pin
 
 - Manifest: [TAB_READ_ONLY_AUDITOR_BUNDLE_2026-12-11-r3.4.json](../deployment/TAB_READ_ONLY_AUDITOR_BUNDLE_2026-12-11-r3.4.json).
 - Version: `2026.12.11-r3.4`.
-- Source code commit: `007bd808c79a5fde959ce896be5078161e9f110c`.
-- Runtime package tree Git SHA-1: `07397ea542276e4654f1e44158ffb3a28c5fd063`.
+- Source code commit: `647433d03b6fa290b8d069aa670d68264c795d9d`.
+- Runtime package tree Git SHA-1: `31a7a7c11bb220c8b346cea0f5e5b0e2c979f514`.
 - Runtime files: 27.
-- Total runtime bytes: 368,722.
-- Changed runtime module: `coordination/worker/static_checks.py` (24,805 bytes); the other 26 module blob pins are carried forward unchanged from R3.3.
+- Total runtime bytes: 370,212.
+- Changed runtime module: `coordination/worker/static_checks.py` (26,295 bytes); the other 26 module blob pins are carried forward unchanged from R3.3.
 
-The source commit is the CI-validated code commit; the manifest is added in a later documentation/deployment commit and does not change the pinned runtime source.
+The source commit is the final reviewed runtime-code commit; the manifest is updated afterward and does not change the pinned runtime source. Regression coverage includes an unrelated reference field on the same line and a non-ASCII UTF-8 prefix.
 
 ### Pre-validation and deployment boundary
 
