@@ -275,8 +275,11 @@ def run_profile(
     repo: str = "termoose",
     timeout_seconds: int = 300,
     max_output_bytes: int = _MAX_OUTPUT_BYTES,
+    execution_authorized: bool = False,
 ) -> DevtoolsResult:
     """Run one allowlisted profile against a verified clean PR worktree."""
+    if not execution_authorized:
+        raise DevtoolsError("repository test execution requires explicit authorization")
     if profile_id not in available_profiles():
         raise DevtoolsError("unknown fixed test profile")
     if type(timeout_seconds) is not int or not 1 <= timeout_seconds <= _MAX_TIMEOUT_SECONDS:
