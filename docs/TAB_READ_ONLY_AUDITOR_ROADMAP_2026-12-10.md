@@ -305,3 +305,35 @@ Queste sono evidenze registrate nel repository e nel corpo della PR #148, non un
 La head PR #148 verificata prima di questo addendum era `f5012f3e5441f137571bc480d9b09aea03376663`; push CI [#1978](https://github.com/FrancescoCognome/termoose/actions/runs/48675798290) e pull_request CI [#1979](https://github.com/FrancescoCognome/termoose/actions/runs/48675804665) risultavano success entrambe su quella SHA. Il nuovo commit documentale deve ricevere una nuova CI prima che la head aggiornata sia dichiarata validata.
 
 I gate `GOOSE_INVOCATION_GATE_PASSED` e `GOOSE_EXECUTION_GATE_PASSED` restano entrambi `False`. Il risultato R3.3 non autorizza Goose, task remoti, claim, polling, pubblicazione o deployment.
+
+---
+
+## Bundle R3.4 — structural secret-candidate classifier (11 December 2026)
+
+### Scope
+
+R3.4 packages the structural classification change validated in the TAB worker code. Compared with the R3.3 runtime pin, the only changed file inside the 27-module runtime package is `coordination/worker/static_checks.py`; the other changes in this tranche are tests and documentation.
+
+The classifier uses same-line syntax and narrowly recognized structural cues to distinguish repository references, Git refs/identifiers, and explicit synthetic fixtures from generic high-entropy strings. Explicit credential assignments and dedicated V1-M secret signatures remain findings; ambiguous candidates remain findings. No entropy threshold was lowered and no path/value allowlist was introduced.
+
+### Immutable bundle pin
+
+- Manifest: [TAB_READ_ONLY_AUDITOR_BUNDLE_2026-12-11-r3.4.json](../deployment/TAB_READ_ONLY_AUDITOR_BUNDLE_2026-12-11-r3.4.json).
+- Version: `2026.12.11-r3.4`.
+- Source code commit: `007bd808c79a5fde959ce896be5078161e9f110c`.
+- Runtime package tree Git SHA-1: `07397ea542276e4654f1e44158ffb3a28c5fd063`.
+- Runtime files: 27.
+- Total runtime bytes: 368,722.
+- Changed runtime module: `coordination/worker/static_checks.py` (24,805 bytes); the other 26 module blob pins are carried forward unchanged from R3.3.
+
+The source commit is the CI-validated code commit; the manifest is added in a later documentation/deployment commit and does not change the pinned runtime source.
+
+### Pre-validation and deployment boundary
+
+The classifier code head `007bd808c79a5fde959ce896be5078161e9f110c` passed push CI #2011 and pull-request CI #2012: repository validation, router regression (110 tests), and 320 TAB worker tests. The R3.4 checked-in manifest is added to the deployment-manifest regression test so CI must verify the source commit, package tree, all 27 blob hashes and byte totals using the same dry-run verifier.
+
+R3.4 is **prepared in the repository, not installed or activated on Termux**. The device remains on the previously installed inactive R3.3 directory until a separate R4 authorization. The next device sequence, after CI succeeds, is limited to dry-run, explicit installation into a new versioned directory, doctor, self-test and a read-only audit/triage. It must not overwrite R3.3, activate a default command, change shell configuration, invoke Goose, claim tasks, poll remote work or execute tasks.
+
+The existing Termux checkout and four pre-existing untracked files remain outside this repository-only change. The historical R3.3 report is not retroactively altered; only a new device report can establish whether the new classifier changes the audit result. R3.4 CI does not establish Termux compatibility or prove the repository secret-free.
+
+The Goose invocation and execution gates remain closed. Installation and device verification require separate explicit user authorization.
