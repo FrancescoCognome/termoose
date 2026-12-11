@@ -273,6 +273,11 @@ class ReadOnlyAuditorTests(unittest.TestCase):
         self.assertEqual(report["status"], "passed")
         self.assertEqual(report["execution"], "not-performed")
         self.assertEqual(report["network"], "not-used")
+        check_ids = {item["check_id"] for item in report["checks"]}
+        self.assertIn("fs-dir_fd_mkdir", check_ids)
+        self.assertIn("fs-dir_fd_link", check_ids)
+        self.assertIn("fs-dir_fd_unlink", check_ids)
+        self.assertIn("fs-fsync", check_ids)
 
     def test_synthetic_self_test_uses_only_temporary_repository(self):
         from coordination.worker.readonly_auditor import self_test_report
@@ -280,6 +285,8 @@ class ReadOnlyAuditorTests(unittest.TestCase):
         self.assertEqual(report["schema"], "TAB-auditor-self-test-v1")
         self.assertEqual(report["status"], "passed")
         self.assertIn("head-index-source-unchanged", report["checks"])
+        self.assertIn("private-report-store-roundtrip", report["checks"])
+        self.assertIn("private-report-store-explicit-delete", report["checks"])
         self.assertEqual(report["goose"], "not-invoked")
         self.assertEqual(report["network"], "not-used")
 
