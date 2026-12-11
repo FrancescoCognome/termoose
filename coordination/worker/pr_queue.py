@@ -91,7 +91,10 @@ def read_dedicated_token(path: str | Path, *, home: str | Path | None = None) ->
         current = current / part
         _private_directory(current, owner_uid=uid)
 
-    flags = os.O_RDONLY | getattr(os, "O_CLOEXEC", 0) | getattr(os, "O_NOFOLLOW", 0)
+    nofollow = getattr(os, "O_NOFOLLOW", None)
+    if nofollow is None:
+        raise TokenFileError("platform does not expose O_NOFOLLOW")
+    flags = os.O_RDONLY | getattr(os, "O_CLOEXEC", 0) | nofollow
     try:
         fd = os.open(candidate, flags)
     except OSError as exc:
@@ -113,7 +116,10 @@ def read_dedicated_token(path: str | Path, *, home: str | Path | None = None) ->
         token = raw.decode("ascii")
     except UnicodeDecodeError as exc:
         raise TokenFileError("token file must contain ASCII text") from exc
-    token = token.rstrip("\r\n")
+    if token.endswith("\r\n"):
+        token = token[:-2]
+    elif token.endswith("\n"):
+        token = token[:-1]
     if not _TOKEN_RE.fullmatch(token):
         raise TokenFileError("token file does not contain a valid fine-grained PAT format")
     return token
@@ -185,7 +191,11 @@ def parse_ready_pull_requests(
         if (not isinstance(base_ref, str) or base_ref not in allowed_base_refs
                 or not isinstance(base_sha, str) or not _SHA_RE.fullmatch(base_sha)):
             raise PrQueueError("PR base ref or SHA is not allowlisted")
-        if (not isinstance(head_ref, str) or not _BRANCH_RE.fullmatch(head_ref)
+        parts = head_ref.split("/") if isinstance(head_ref, str) else []
+        unsafe_parts = (not parts or any(part in {"", ".", ".."} or part.startswith(".")
+                                         or part.endswith(".") or part.endswith(".lock") for part in parts))
+        if (not isinstance(head_ref, str) or not _BRANCH_RE.fullmatch(head_ref) or unsafe_parts
+                or ".." in head_ref or "//" in head_ref
                 or not any(head_ref.startswith(prefix) for prefix in allowed_head_prefixes)
                 or head_ref in {"main", "master"}):
             raise PrQueueError("PR head branch is not allowlisted")
@@ -222,7 +232,7 @@ class GitHubPrQueueClient:
             raise PrQueueError("invalid repository selector")
         if type(timeout_seconds) is not int or not 1 <= timeout_seconds <= 30:
             raise PrQueueError("timeout_seconds must be in 1..30")
-        if not _TOKEN_RE.fullmatch(token):
+        if not isinstance(token, str) or not _TOKEN_RE.fullmatch(token):
             raise PrQueueError("invalid dedicated fine-grained PAT")
         self.owner = owner
         self.repo = repo
