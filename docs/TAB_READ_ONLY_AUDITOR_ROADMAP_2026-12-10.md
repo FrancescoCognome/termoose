@@ -280,3 +280,25 @@ Sulla head `0d161668ab492fb11f413c7d286bfd1e72460dd8`:
 - `test_checked_in_bundle_manifests_match_their_pinned_source_trees` verifica sia il bundle r3.2 sia il nuovo r3.3, inclusi commit/tree/blob pin e dimensioni.
 
 La base della PR #148 resta `feat/tab-android-readonly-protocol-20261209`; PR aperta, draft e non merged. Nessuna modifica a `main`.
+
+
+---
+
+## R3.3 reconciliation — 11 dicembre 2026
+
+Questo addendum **supersede** la sezione precedente "Bundle R3.3 pronto per preflight, non installato" e la frase che indicava r3.2 come versione presente sul dispositivo. La sezione precedente resta conservata come fotografia del momento in cui fu scritta.
+
+### Evidenza repository più recente
+
+- Il corpo aggiornato della PR #148 registra l'installazione del bundle `2026.12.10-r3.3` nella directory versionata e l'esecuzione di doctor/self-test/audit dalla directory installata.
+- Il report redatto [TAB_SECRET_TRIAGE_R3_3_2026-12-11.md](TAB_SECRET_TRIAGE_R3_3_2026-12-11.md), ID `1803d33030ab40a289a4398d8312f494`, dichiara di essere stato prodotto usando il bundle installato r3.3. La registrazione indica 237 file, 54 directory, 1.832.660 byte, 134 candidati high-entropy su 96 righe, un gzip analizzato in memoria e nessun file binario saltato.
+- L'esito non è clean: `secret-scan=failed`, stato complessivo `findings`. I candidati ambigui non sono tutti semanticamente chiusi; nessuna allowlist o soppressione generale è stata aggiunta. Il report non contiene valori, hash o fingerprint dei candidati.
+- Il bundle è pin-nato al source commit `4dde62861ea56aeed26d73404f9ac6c8bf5c85e7`, tree `2cc61e8dc97e13f1f0be712cdb9b4b4741da7ce5`, 27 moduli e 365.823 byte.
+
+### Provenienza e limiti
+
+Queste sono evidenze registrate nel repository e nel corpo della PR #148, non una nuova verifica del dispositivo in questo aggiornamento. Questo run non ha interrogato Termux, letto valori candidati, eseguito l'auditor sul telefono, installato/aggiornato/attivato bundle o modificato processi, servizi, configurazioni o checkout Android. Lo stato runtime corrente non viene inferito da report storici.
+
+La head PR #148 verificata prima di questo addendum era `f5012f3e5441f137571bc480d9b09aea03376663`; push CI [#1978](https://github.com/FrancescoCognome/termoose/actions/runs/48675798290) e pull_request CI [#1979](https://github.com/FrancescoCognome/termoose/actions/runs/48675804665) risultavano success entrambe su quella SHA. Il nuovo commit documentale deve ricevere una nuova CI prima che la head aggiornata sia dichiarata validata.
+
+I gate `GOOSE_INVOCATION_GATE_PASSED` e `GOOSE_EXECUTION_GATE_PASSED` restano entrambi `False`. Il risultato R3.3 non autorizza Goose, task remoti, claim, polling, pubblicazione o deployment.
