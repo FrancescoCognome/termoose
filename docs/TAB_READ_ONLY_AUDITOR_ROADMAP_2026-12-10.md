@@ -2,7 +2,7 @@
 
 **Data:** 10 dicembre 2026
 
-**Stato:** R0–R3 implementate e prevalidate in CI; installazione R4 completata su Termux. Il triage read-only ha identificato alcuni probabili falsi positivi, ma l'audit del checkout resta `blocked` per candidati high-entropy non tutti risolti e un file binario non sottoposto alla scansione testuale.
+**Stato aggiornato al 11 dicembre 2026:** R0–R3 implementate e CI verde sulla head PR corrente; R4 installazione/doctor/self-test/audit/triage eseguiti su Termux con R3.4. Il secret scan conserva 48 finding euristici (`status=findings`), benché la revisione contestuale dei 134 candidati non abbia identificato credenziali. R4 non è dichiarata completamente chiusa: il gate richiede anche la prova del rollback, non ancora eseguita. R5 resta subordinata alla chiusura formale di R4.
 
 **Dipendenza:** PR #146, feat/tab-android-readonly-protocol-20261209.
 
@@ -367,3 +367,41 @@ This addendum supersedes the preceding statement that R3.4 was prepared but not 
 The checkout remained at `f037124555822b59598aed84946e3d575c47e35b`; only the four pre-existing untracked entries (`--policy`, `--repo`, `--task-ref`, `plan`) were reported and preserved. Both reports record no repository mutations, no network use, no Goose invocation and no execution. R3.4 remains installed but inactive. No configuration, runtime service or checkout was changed. Goose invocation and task-execution gates remain closed.
 
 Detailed redacted device record: [TAB_READ_ONLY_AUDITOR_R3_4_TERMUX_2026-12-11.md](TAB_READ_ONLY_AUDITOR_R3_4_TERMUX_2026-12-11.md).
+
+
+---
+
+## Stato aggiornato R4 e gate successivi — 11 dicembre 2026
+
+### R4 — evidenze verificate su Termux
+
+La registrazione dettagliata è in [TAB_READ_ONLY_AUDITOR_R3_4_TERMUX_2026-12-11.md](TAB_READ_ONLY_AUDITOR_R3_4_TERMUX_2026-12-11.md).
+
+- [x] Installazione R3.4 in directory versionata nuova, senza sovrascrivere R3.3: 27 moduli, 370.212 byte, directory 0700, file 0600; attivazione non eseguita.
+- [x] `--doctor` e `--self-test` superati.
+- [x] Audit read-only del checkout scelto e triage redatto: report `b1d1cd4f431b436b8e531a4ecb5f9fc2` e `13124503b6a04190bac10429c8037814`.
+- [x] HEAD del checkout invariato (`f037124555822b59598aed84946e3d575c47e35b)); i quattro file untracked preesistenti preservati.
+- [ ] Audit clean: non raggiunto. Il secret scan segnala ancora 48 finding euristici; la revisione contestuale dei 134 candidati non ha identificato materiale di autenticazione, ma i finding restano nel report e non sono stati soppressi.
+- [ ] Prova di rollback R4: non eseguita. R3.4 resta installato ma inattivo; nessuna directory o configurazione è stata rimossa o modificata.
+
+**Valutazione gate:** installazione e verifiche funzionali R4 riuscite; gate R4 complessivo ancora aperto finché il rollback non è provato e il criterio di gestione dei finding residui non è formalmente accettato. Non dichiarare l'audit clean.
+
+### CI della head repository
+
+La head PR `700b5321b7fb4c9cd2e9b5e24afb5abef9e395f9` ha superato entrambi gli eventi:
+- Push run #2044: SUCCESS.
+- Pull-request run #2045: SUCCESS.
+
+La PR #148 resta open/draft/non-merged, base invariata su `feat/tab-android-readonly-protocol-20261209`; nessuna modifica a `main`.
+
+### R5 — report privati: non avviata
+
+R5 dipende dalla chiusura del gate R4. Non implementare ancora persistenza, retention o cleanup dei report. Prima occorre:
+1. definire una prova di rollback che agisca esclusivamente sulla directory versionata R3.4 e preservi R3.3/configurazioni/dati;
+2. eseguire tale prova solo con autorizzazione esplicita sul dispositivo;
+3. decidere se mantenere l'esito secret-scan `findings` come condizione di blocco oppure definire un criterio di accettazione documentato, senza allowlist generalizzate o riduzione della soglia;
+4. aggiornare la matrice Termux e registrare il gate R4 finale.
+
+### R6 — sviluppo controllato: non avviata
+
+R6 resta subordinata a R4 e R5 secondo la sequenza approvata. Non abilitare shell libera, Goose, task remoti o devtools in questa tranche. I gate `GOOSE_INVOCATION_GATE_PASSED` e `GOOSE_EXECUTION_GATE_PASSED` restano chiusi.
