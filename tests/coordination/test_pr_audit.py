@@ -6,7 +6,8 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from coordination.worker.pr_audit import PrAuditError, run_trusted_readonly_audit
+from coordination.worker.pr_audit import (PrAuditError, run_trusted_auditor_preflight,
+                                            run_trusted_readonly_audit)
 
 
 class PrAuditRunnerTests(unittest.TestCase):
@@ -91,6 +92,51 @@ class PrAuditRunnerTests(unittest.TestCase):
         result = self.run_audit()
         self.assertEqual(result.status, "completed")
         self.assertEqual(result.report["source"], "trusted")
+
+    def test_preflight_runs_doctor_and_self_test_with_audit_only_profile(self):
+        self._write_module(
+            "import json,sys\\n"
+            "args=sys.argv[1:]\\n"
+            "if args == ['--doctor','--profile','audit-only']:\\n"
+            " report={'schema':'TAB-auditor-doctor-v1','profile':'audit-only','status':'passed'}\\n"
+            "elif args == ['--self-test','--profile','audit-only']:\\n"
+            " report={'schema':'TAB-auditor-self-test-v1','profile':'audit-only','status':'passed'}\\n"
+            "else:\\n raise SystemExit(9)\\n"
+            "print(json.dumps(report))\\n"
+        )
+        env_home = os.environ.get("HOME")
+        os.environ["HOME"] = str(self.home)
+        try:
+            result = run_trusted_auditor_preflight(trusted_auditor_root=self.trusted)
+        finally:
+            if env_home is None:
+                os.environ.pop("HOME", None)
+            else:
+                os.environ["HOME"] = env_home
+        self.assertEqual(result.status, "passed")
+        self.assertEqual(result.doctor.report["profile"], "audit-only")
+        self.assertEqual(result.self_test.report["profile"], "audit-only")
+
+    def test_preflight_stops_when_audit_only_doctor_is_blocked(self):
+        self._write_module(
+            "import json,sys\\n"
+            "if sys.argv[1:] == ['--doctor','--profile','audit-only']:\\n"
+            " print(json.dumps({'schema':'TAB-auditor-doctor-v1','profile':'audit-only','status':'blocked'}))\\n"
+            " raise SystemExit(2)\\n"
+            "raise SystemExit(9)\\n"
+        )
+        env_home = os.environ.get("HOME")
+        os.environ["HOME"] = str(self.home)
+        try:
+            result = run_trusted_auditor_preflight(trusted_auditor_root=self.trusted)
+        finally:
+            if env_home is None:
+                os.environ.pop("HOME", None)
+            else:
+                os.environ["HOME"] = env_home
+        self.assertEqual(result.status, "blocked")
+        self.assertEqual(result.doctor.report["status"], "blocked")
+        self.assertEqual(result.self_test.status, "not-run")
 
     def test_rejects_trusted_auditor_outside_fixed_home_location(self):
         outside = Path(self.temp.name) / "outside"
