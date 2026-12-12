@@ -111,6 +111,48 @@ class RecoveryInspectionTests(unittest.TestCase):
         self.assertEqual(result["local_state"], "invalid")
         self.assertTrue(result["action_required"])
 
+    def test_state_directory_symlink_swap_is_rejected_without_following_target(self):
+        state_path = self._write_state()
+        state_dir = state_path.parent
+        outside_dir = Path(self.temporary.name) / "outside-state"
+        outside_dir.mkdir(mode=0o700)
+        outside_state = outside_dir / f"{TASK_ID}.json"
+        outside_state.write_text(json.dumps({
+            "task_id": TASK_ID,
+            "status": "claimed",
+            "claim_commit": OTHER_SHA,
+        }) + "\\n", encoding="utf-8")
+        os.chmod(outside_state, 0o600)
+        moved_dir = self.repo / ".git" / "tab-state-original"
+        real_open = os.open
+        swapped = False
+
+        def swap_parent_before_open(path, flags, *args, **kwargs):
+            nonlocal swapped
+            if path == "tab-state" and kwargs.get("dir_fd") is not None and not swapped:
+                os.rename(state_dir, moved_dir)
+                os.symlink(outside_dir, state_dir, target_is_directory=True)
+                swapped = True
+            return real_open(path, flags, *args, **kwargs)
+
+        with patch("coordination.worker.recovery.os.open", side_effect=swap_parent_before_open):
+            result = inspect_claim_recovery(self.transport, task_id=TASK_ID)
+
+        self.assertTrue(swapped)
+        self.assertEqual(result["classification"], "local-state-invalid")
+        self.assertEqual(result["local_state"], "invalid")
+        self.assertTrue(result["action_required"])
+        self.assertEqual(result["automatic_recovery"], "not-performed")
+        self.assertEqual(result["takeover"], "not-attempted")
+        self.assertEqual(
+            outside_state.read_text(encoding="utf-8"),
+            json.dumps({
+                "task_id": TASK_ID,
+                "status": "claimed",
+                "claim_commit": OTHER_SHA,
+            }) + "\\n",
+        )
+
     def test_remote_inspection_failure_is_not_misclassified_as_no_claim(self):
         self.transport.failure = GitAdapterError("private diagnostic must not be echoed")
         result = inspect_claim_recovery(self.transport, task_id=TASK_ID)

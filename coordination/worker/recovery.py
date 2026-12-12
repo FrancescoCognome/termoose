@@ -33,53 +33,69 @@ def _unique_pairs(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
 
 
 def _read_local_claim_state(transport: GitTransport, task_id: str) -> tuple[str, dict[str, Any] | None]:
-    """Read an existing private state file without creating or following paths."""
-    git_dir = transport.repo / ".git"
-    try:
-        git_info = git_dir.lstat()
-    except OSError as exc:
-        raise RecoveryInspectionError("dedicated Git metadata directory is unavailable") from exc
-    if (not stat.S_ISDIR(git_info.st_mode) or stat.S_ISLNK(git_info.st_mode)
-            or not hasattr(os, "getuid") or git_info.st_uid != os.getuid()
-            or git_info.st_mode & (stat.S_IWGRP | stat.S_IWOTH)):
-        raise RecoveryInspectionError("Git metadata directory is not trusted for read-only inspection")
+    """Read an existing private state file through pinned directory descriptors.
 
-    state_dir = git_dir / "tab-state"
-    try:
-        directory_info = state_dir.lstat()
-    except FileNotFoundError:
-        return "missing", None
-    except OSError:
-        return "invalid", None
-    if (not stat.S_ISDIR(directory_info.st_mode) or stat.S_ISLNK(directory_info.st_mode)
-            or directory_info.st_uid != os.getuid() or directory_info.st_mode & 0o077):
+    Every path component below the resolved checkout is opened relative to an
+    already-verified directory descriptor. O_NOFOLLOW therefore protects the
+    state directory as well as the final receipt from symlink swaps.
+    """
+    if (
+        not hasattr(os, "getuid")
+        or not hasattr(os, "O_NOFOLLOW")
+        or not hasattr(os, "O_DIRECTORY")
+        or os.open not in getattr(os, "supports_dir_fd", set())
+    ):
         return "invalid", None
 
-    state_path = state_dir / f"{task_id}.json"
-    try:
-        path_info = state_path.lstat()
-    except FileNotFoundError:
-        return "missing", None
-    except OSError:
-        return "invalid", None
-    if (not stat.S_ISREG(path_info.st_mode) or stat.S_ISLNK(path_info.st_mode)
-            or path_info.st_uid != os.getuid() or path_info.st_nlink != 1
-            or path_info.st_mode & 0o077 or path_info.st_size > MAX_RECOVERY_STATE_BYTES):
-        return "invalid", None
+    directory_flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | getattr(os, "O_CLOEXEC", 0)
+    file_flags = os.O_RDONLY | os.O_NOFOLLOW | getattr(os, "O_CLOEXEC", 0)
+    git_fd: int | None = None
+    state_fd: int | None = None
+    descriptor: int | None = None
+    raw = bytearray()
 
-    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_CLOEXEC", 0)
     try:
-        descriptor = os.open(state_path, flags)
-    except OSError:
-        return "invalid", None
-    try:
-        opened_info = os.fstat(descriptor)
-        if (not stat.S_ISREG(opened_info.st_mode) or opened_info.st_uid != os.getuid()
-                or opened_info.st_nlink != 1 or opened_info.st_mode & 0o077
-                or opened_info.st_dev != path_info.st_dev or opened_info.st_ino != path_info.st_ino
-                or opened_info.st_size > MAX_RECOVERY_STATE_BYTES):
+        git_fd = os.open(transport.repo / ".git", directory_flags)
+        git_info = os.fstat(git_fd)
+        if (
+            not stat.S_ISDIR(git_info.st_mode)
+            or git_info.st_uid != os.getuid()
+            or git_info.st_mode & (stat.S_IWGRP | stat.S_IWOTH)
+        ):
             return "invalid", None
-        raw = bytearray()
+
+        try:
+            state_fd = os.open("tab-state", directory_flags, dir_fd=git_fd)
+        except FileNotFoundError:
+            return "missing", None
+        except OSError:
+            return "invalid", None
+
+        directory_info = os.fstat(state_fd)
+        if (
+            not stat.S_ISDIR(directory_info.st_mode)
+            or directory_info.st_uid != os.getuid()
+            or directory_info.st_mode & 0o077
+        ):
+            return "invalid", None
+
+        try:
+            descriptor = os.open(f"{task_id}.json", file_flags, dir_fd=state_fd)
+        except FileNotFoundError:
+            return "missing", None
+        except OSError:
+            return "invalid", None
+
+        opened_info = os.fstat(descriptor)
+        if (
+            not stat.S_ISREG(opened_info.st_mode)
+            or opened_info.st_uid != os.getuid()
+            or opened_info.st_nlink != 1
+            or opened_info.st_mode & 0o077
+            or opened_info.st_size > MAX_RECOVERY_STATE_BYTES
+        ):
+            return "invalid", None
+
         while len(raw) <= MAX_RECOVERY_STATE_BYTES:
             chunk = os.read(descriptor, min(8192, MAX_RECOVERY_STATE_BYTES + 1 - len(raw)))
             if not chunk:
@@ -90,16 +106,25 @@ def _read_local_claim_state(transport: GitTransport, task_id: str) -> tuple[str,
     except OSError:
         return "invalid", None
     finally:
-        os.close(descriptor)
+        if descriptor is not None:
+            os.close(descriptor)
+        if state_fd is not None:
+            os.close(state_fd)
+        if git_fd is not None:
+            os.close(git_fd)
 
     try:
         state = json.loads(raw.decode("utf-8", errors="strict"), object_pairs_hook=_unique_pairs)
     except (UnicodeError, json.JSONDecodeError, RecoveryInspectionError):
         return "invalid", None
-    if (not isinstance(state, dict) or state.get("task_id") != task_id
-            or not isinstance(state.get("status"), str) or not _STATUS_RE.fullmatch(state["status"])
-            or not isinstance(state.get("claim_commit"), str)
-            or not _SHA_RE.fullmatch(state["claim_commit"])):
+    if (
+        not isinstance(state, dict)
+        or state.get("task_id") != task_id
+        or not isinstance(state.get("status"), str)
+        or not _STATUS_RE.fullmatch(state["status"])
+        or not isinstance(state.get("claim_commit"), str)
+        or not _SHA_RE.fullmatch(state["claim_commit"])
+    ):
         return "invalid", None
     return "valid", state
 
