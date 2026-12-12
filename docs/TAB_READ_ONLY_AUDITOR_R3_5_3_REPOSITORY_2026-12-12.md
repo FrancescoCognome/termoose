@@ -1,0 +1,43 @@
+# TAB Read-Only Auditor R3.5.3 — repository preparation (12 December 2026)
+
+## Scope and exact pins
+
+R3.5.3 is a repository-only bundle prepared for the TAB PR verifier's stdout-only audit path.
+
+- Manifest: `deployment/TAB_READ_ONLY_AUDITOR_BUNDLE_2026-12-12-r3.5.3.json`
+- Version: `2026.12.12-r3.5.3`
+- Source commit: `d75d1c2ccbf0a1fabaa5038170ea328faccd365e`
+- `coordination/worker` tree: `fb0e3cec1e4bb1342e812471b9a285c8eb4eb5ed`
+- Runtime package: 28 Python modules, 393,905 bytes.
+- Hashes and byte sizes are pinned per Git blob in the manifest.
+
+The source commit and worker tree were fetched into the user's Termux clone cache. The user-reported verification confirmed the resolved commit exactly, the expected worker tree SHA, unchanged checkout HEAD and unchanged worktree status. The checkout itself remained detached at its previous commit; no install, activation, or runtime file change was performed.
+
+## Preflight policy
+
+The manifest declares exactly:
+
+- `doctor_profile: audit-only`
+- `self_test_profile: audit-only`
+- `report_persistence: disabled`
+
+The manifest validator rejects a bundle that changes these preflight requirements. The dry-run regression suite includes R3.5.3.
+
+The trusted runner now supports three fixed operations: repository audit, doctor, and self-test. Doctor and self-test are launched from the separately installed trusted bundle with the fixed `--profile audit-only` argument. They use bounded output, timeout and process-group cleanup. The PR verifier requires both doctor and self-test to return a valid `audit-only` report with status `passed` before it prepares any PR worktree. A failed or unstartable preflight returns `blocked` and performs no PR audit, test/build, comment, or label mutation.
+
+The normal PR audit remains stdout-only and does not request `--persist-report`. This does not weaken R5: the full report-store checks remain separate and continue to require the hard-link dir_fd primitive. No rename/replace fallback or suppression was introduced.
+
+## Security and operational boundaries
+
+- The PR source is still treated as data by the trusted auditor; the PR auditor module is not imported from the PR worktree.
+- Test/build execution remains separately gated by both `--check-profile` and `--execute-checks`.
+- Report publication remains separately opt-in via `--publish-report`.
+- Goose invocation and task execution gates remain closed.
+- The PAT is not embedded in this bundle, passed to the auditor, or inherited by audit/test processes.
+- The worktree/environment restrictions are not an OS sandbox or egress firewall.
+
+## Validation state
+
+This document records repository preparation, not a device deployment. The R3.5.3 manifest has exact commit/tree/blob/size pins; the checked-in manifest dry-run regression and new preflight tests are included in the PR and require CI on the final head.
+
+R3.5.3 has **not** been installed or activated on Termux. The existing R3.5.2 installation and all other device state remain untouched. Device dry-run, installation, doctor, self-test and activation require separate explicit authorization. No polling, test execution on Termux, live PR publication, merge, or change to `main` is part of this update.
