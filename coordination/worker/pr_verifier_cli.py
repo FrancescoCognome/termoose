@@ -9,14 +9,15 @@ from pathlib import Path
 import sys
 from typing import Any
 
-from .pr_audit import PrAuditError, run_trusted_readonly_audit
+from .pr_audit import (PrAuditError, run_trusted_auditor_preflight,
+                       run_trusted_readonly_audit)
 from .pr_queue import GitHubPrQueueClient, PrQueueError, read_dedicated_token
 from .pr_worktree import PrWorktreeError, PrWorktreeManager
 from .pr_report_publisher import GitHubPrReportPublisher
 from .tab_devtools import DevtoolsError, available_profiles, run_profile
 
 
-_TRUSTED_AUDITOR_VERSIONS = ("2026.12.11-r3.5.2",)
+_TRUSTED_AUDITOR_VERSIONS = ("2026.12.12-r3.5.3",)
 _MAX_PR_COUNT = 3
 _ALLOWED_REPOSITORY = "FrancescoCognome/termoose"
 
@@ -46,7 +47,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--publish-report", action="store_true",
                         help="explicitly publish a redacted report comment and remove tab:ready")
     parser.add_argument("--auditor-version", choices=_TRUSTED_AUDITOR_VERSIONS,
-                        default="2026.12.11-r3.5.2")
+                        default="2026.12.12-r3.5.3")
     args = parser.parse_args(argv)
 
     try:
@@ -120,6 +121,24 @@ def main(argv: list[str] | None = None) -> int:
         if not home.is_absolute():
             raise PrQueueError("HOME must be absolute")
         trusted_root = home / ".local" / "opt" / "termoose-auditor" / args.auditor_version
+        preflight = run_trusted_auditor_preflight(
+            trusted_auditor_root=trusted_root,
+            timeout_seconds=args.audit_timeout_seconds,
+        )
+        if preflight.status != "passed":
+            return _emit({
+                "schema": "TAB-pr-verifier-v1",
+                "status": "blocked",
+                "reason": "trusted auditor audit-only doctor/self-test preflight did not pass",
+                "repository": queue.repository,
+                "candidate_count": len(queue.candidates),
+                "auditor_version": args.auditor_version,
+                "auditor_preflight": asdict(preflight),
+                "execution": "not-performed",
+                "source_code_execution": "not-performed",
+                "goose": "not-invoked",
+                "github_mutations": "none",
+            }, 2)
         publisher = GitHubPrReportPublisher(
             owner=owner, repo=repo, token=token,
             timeout_seconds=args.api_timeout_seconds,
@@ -232,6 +251,8 @@ def main(argv: list[str] | None = None) -> int:
             "repository": queue.repository,
             "scanned": queue.scanned,
             "candidate_count": len(queue.candidates),
+            "auditor_version": args.auditor_version,
+            "auditor_preflight": asdict(preflight),
             "results": results,
             "execution": "audit-and-fixed-checks" if any(item.get("devtools", {}).get("checks") for item in results if isinstance(item.get("devtools"), dict)) else "read-only-audit",
             "source_code_execution": "repository validation/tests executed" if any(item.get("devtools", {}).get("checks") for item in results if isinstance(item.get("devtools"), dict)) else "not-performed",
