@@ -8,9 +8,43 @@
 
 Il collegamento tra ChatGPT e Termux usa GitHub come piano di controllo asincrono e fonte di verità del codice. Il worker TAB installato su Termux si autentica verso GitHub con una credenziale fine-grained e opera esclusivamente sulle PR che rispettano la policy locale.
 
-Non viene introdotto un endpoint pubblico né un canale ChatGPT → Termux che accetti comandi arbitrari. L'Android RunCommand bridge non trasporta prompt, task o comandi: resta un meccanismo separato, con operazioni Android esplicite e limitate.
+Non viene introdotto un endpoint pubblico né un canale entrante ChatGPT → Termux. Il canale GitHub–Termux è un execution bridge asincrono avviato dal dispositivo, con richieste dichiarative, SHA pin e dispatcher locale; non accetta comandi arbitrari. L'Android companion/RunCommand bridge resta un adapter distinto e fixed-purpose.
 
 Questa è l'applicazione della decisione D-026 e del documento [TAB — ciclo operativo ChatGPT → GitHub → Termux](TAB_CHATGPT_GITHUB_TERMUX_EXECUTION_LOOP_2026-12-11.md), non un protocollo concorrente.
+
+
+## Chiarificazione del ciclo operativo — 12 dicembre 2026
+
+Questa sezione precisa il significato operativo della decisione ibrida e prevale su ogni formulazione precedente che potesse ridurre TAB a un semplice verificatore passivo di PR.
+
+Il flusso richiesto è **ChatGPT → GitHub → bridge di esecuzione su Termux → GitHub → ChatGPT**:
+
+1. L'utente propone una funzionalità e la progetta con ChatGPT.
+2. ChatGPT scrive e aggiorna il codice nel repository GitHub, su branch e PR dedicati.
+3. Il worker/bridge locale TAB su Termux rileva la richiesta autorizzata, recupera il codice al commit SHA esatto e avvia su Termux le attività richieste: audit, test, build e, quando autorizzate, implementazioni o operazioni di manutenzione.
+4. L'esecuzione produce risultati, report redatti, log selezionati, patch e/o artefatti. TAB li trasferisce su GitHub con il meccanismo di pubblicazione previsto.
+5. ChatGPT legge le evidenze da GitHub, corregge il codice o la procedura e richiede un nuovo ciclo sul nuovo SHA. Il ciclo continua finché i criteri concordati sono soddisfatti o serve una decisione dell'utente.
+
+Quindi **non basta** che TAB verifichi metadati, esegua soltanto l'auditor read-only e pubblichi un commento. Termux deve poter eseguire il codice di progetto scritto su GitHub, attraverso un livello di esecuzione controllato. La verifica PR resta un prerequisito del dispatcher, non il risultato finale del sistema.
+
+### Due bridge distinti
+
+- **GitHub–Termux execution bridge (da realizzare):** canale asincrono avviato dal dispositivo. TAB interroga GitHub, valida la richiesta e il commit, recupera il codice e invoca il runner locale autorizzato; al termine pubblica risultati e artefatti. Non richiede un endpoint pubblico né una connessione entrante verso Android.
+- **Android companion / RunCommand bridge (esistente):** resta un adapter fixed-purpose per operazioni Android esplicitamente definite. Non deve essere confuso con il bridge GitHub–Termux e non diventa un tunnel shell generico.
+
+### Modello di esecuzione
+
+Il bridge non accetta comandi shell, argv, script inline o percorsi arbitrari dalla PR. La PR identifica attività e target tramite un contratto dichiarativo; un dispatcher trusted installato localmente mappa tali identificatori a entrypoint e profili versionati nel repository e approvati dalla policy locale.
+
+Le capacità sono distinte:
+- **Audit read-only:** inventario e controlli senza modifiche.
+- **Test/build:** esecuzione del codice del commit PR in worktree dedicato, con ambiente ridotto, timeout, limiti output, rete disabilitata per default e senza credenziali.
+- **Implementazione/manutenzione:** operazioni che modificano un workspace esplicitamente autorizzato, con backup, allowlist dei percorsi, diff prima/dopo, verifica e rollback. Non possono modificare automaticamente il checkout personale, configurazioni sensibili, main o servizi attivi.
+- **Pubblicazione:** componente separato che trasferisce report e artefatti consentiti su GitHub; le credenziali non sono ereditate dai processi eseguiti.
+
+L'esecuzione di codice PR è un confine di fiducia reale: il worktree separato non è una sandbox OS. Per questo test/build e implementazioni richiedono policy locale, profili/entrypoint approvati e autorizzazioni esplicite distinte. Nessun contenuto della PR può auto-concedersi capacità. Goose rimane opzionale e soggetto ai suoi due gate indipendenti.
+
+La prima prova end-to-end dovrà dimostrare almeno: richiesta GitHub → fetch del commit pin → esecuzione reale su Termux di un entrypoint del repository → report/artefatto su GitHub → lettura del risultato e seconda iterazione ChatGPT. La sola prova read-only dell'auditor non soddisfa questo criterio.
 
 ## 2. Componenti e responsabilità
 
@@ -19,7 +53,7 @@ Questa è l'applicazione della decisione D-026 e del documento [TAB — ciclo op
 | Utente | Definisce obiettivi e approva operazioni runtime, credenziali e azioni sensibili | Delegare implicitamente autorizzazioni future |
 | ChatGPT | Analisi, progettazione, modifiche al branch, PR, revisione di diff, CI e report | Accedere direttamente al filesystem o ai processi Termux |
 | GitHub | Conserva codice, branch, PR, SHA, label e report | Essere considerato prova che il codice sia sicuro o deployato |
-| TAB su Termux | Verifica PR, prepara worktree esatti, esegue auditor e profili fissi autorizzati, pubblica report redatti | Modificare il codice sorgente remoto, fare push, merge, deploy o eseguire comandi forniti dalla PR |
+| TAB su Termux | Verifica richieste/PR, prepara worktree esatti, esegue codice del repository tramite entrypoint e profili autorizzati, effettua audit/test/build e implementazioni con gate separati, pubblica risultati redatti | Eseguire shell/argv arbitrari forniti dalla PR, ampliare da solo le capability, fare push/merge/deploy non autorizzati |
 | Goose | Eventuale esecutore locale ausiliario in una fase futura e separata | Ricevere PAT, decidere policy o avviare autonomamente il ciclo |
 | Android companion bridge | Trasporto locale di richieste Android fixed-purpose già previste dal contratto | Diventare un tunnel shell o un canale per payload arbitrari |
 
