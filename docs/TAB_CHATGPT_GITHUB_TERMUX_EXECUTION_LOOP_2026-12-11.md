@@ -151,9 +151,9 @@ Android può sospendere processi in background e il polling non può essere dich
 - `pr_queue.py` e `pr_queue_cli.py`: intake REST read-only, valida PR draft `tab:ready`, same-repository, base/head refs e SHA; il token file è privato e non viene passato a subprocess. La CLI emette JSON metadata-only e blocca quando la pagina API è troncata.
 - `pr_worktree.py`: prepara un mirror bare privato e un worktree detached sul commit PR esatto; fetcha separatamente ref PR e base, confronta entrambi gli SHA, rifiuta ref insicuri, origin inatteso, destinazioni preesistenti e worktree non puliti. Non modifica il checkout personale né il branch remoto.
 - `pr_audit.py`: esegue il Read-Only Auditor da una directory installata separatamente e verificata sotto HOME, non il codice Python presente nella PR. Usa Python isolated mode, environment ridotto, timeout/output cap e cleanup del process group. La PR viene trattata come dati, non importata/eseguita.
-- `pr_verifier_cli.py` collega intake → worktree → audit in un comando one-shot con budget massimo di 3 PR; pagina API troncata o numero candidati oltre budget blocca prima di creare worktree. I worktree sono conservati per recovery/ispezione; non viene fatta alcuna mutazione GitHub.
+- `pr_verifier_cli.py` collega intake → worktree → auditor trusted in un comando one-shot con budget massimo di 3 PR. Il runner `tab_devtools` è integrato come opzione esplicita: `--check-profile <profilo> --execute-checks`; senza entrambi, nessun codice della PR viene eseguito. La pubblicazione è integrata dietro `--publish-report`; senza il flag il comando non muta GitHub. Paginazione troncata o candidati oltre budget bloccano prima di creare worktree.
 - `pr_report_publisher.py` pubblica commenti sintetici redatti, con marker idempotente per PR+head SHA; verifica lo stato PR/head/base prima e dopo il commento, rimuove soltanto `tab:ready` e prova a riaccodare la PR se rileva un cambio head nella finestra di rimozione. Non esegue push del codice. Il publisher è un modulo separato e non è ancora invocato dalla CLI.
-- Test offline coprono intake/API mock, credenziale, validazione ref, worktree sintetico, separazione auditor trusted/codice PR, timeout/output cap, symlink, orchestrazione CLI e pubblicazione idempotente/redatta con race head. Questi componenti non sono ancora installati o verificati su Termux; test runner di progetto, polling continuo e integrazione CLI→publisher restano da implementare.
+- Test offline coprono intake/API mock, credenziale, validazione ref, worktree sintetico, separazione auditor trusted/codice PR, timeout/output cap, symlink, orchestrazione CLI, runner a profili fissi e pubblicazione idempotente/redatta con race head. La suite è eseguita dalla CI repository. I componenti non sono ancora installati o verificati nel runtime Termux; polling continuo e prova end-to-end su dispositivo restano da implementare.
 - Il blocco Termux `os.link` resta fail-closed e non va aggirato indebolendo la pubblicazione atomica.
 
 ## 9. Stato iniziale e limiti
@@ -163,7 +163,7 @@ Al momento della decisione:
 - R5 report persistence locale non operativa su questo runtime, ma non è prerequisito per Fase A.
 - TAB V1 contiene task inbox, claim, workspace, controlli statici e publisher Git/PR, ma il modello corrente è centrato su Goose e non realizza ancora il PR verifier ChatGPT-led.
 - `poll-once` e `poll-bounded` esistono per la vecchia inbox task; non interrogano PR con label `tab:ready`.
-- `tab_devtools` integrato nel ciclo: non disponibile.
+- `tab_devtools.py` e `tab_devtools_cli.py` sono implementati e integrati in `pr_verifier_cli.py` dietro `--execute-checks`; l'esecuzione di codice PR resta esplicitamente autorizzata, non sandboxata a livello OS e non ancora verificata sul dispositivo.
 - PAT dedicato Termux non provisionato; CLI PR verifier, worktree, auditor, publisher e devtools non eseguiti su dispositivo; polling continuo e iterazione end-to-end non implementati/verificati. Runner test e integrazione opt-in sono implementati ma non ancora provati su Termux.
 - Goose invocation/execution gates: entrambi `false`.
 
@@ -198,3 +198,21 @@ Le classi operative sono separate:
 - pubblicazione GitHub separata, con credenziali non ereditate dai processi eseguiti.
 
 La prima prova end-to-end deve eseguire davvero un entrypoint del repository su Termux e riportare il risultato su GitHub; una prova del solo intake/auditor read-only non basta. L'esecuzione di codice PR resta un rischio concreto perché worktree separato non equivale a sandbox OS: test/build e soprattutto implementazioni richiedono autorizzazioni e policy locali esplicite. Goose non è un prerequisito e i suoi gate restano indipendenti.
+
+
+## Stato software aggiornato — 12 dicembre 2026
+
+La head `aa97b8b70aae1f9473434f49ee42830cac822dbb` ha superato entrambi gli eventi CI: push run `48949717937` e pull_request run `48949721063`, entrambi SUCCESS. Questo conferma la validazione automatica del repository su quella head, non l'installazione o l'esecuzione su Termux.
+
+Implementato nel branch PR #148:
+- intake GitHub REST read-only per PR draft `tab:ready`, repository/base/head SHA allowlisted e PAT letto da file privato;
+- fetch del commit esatto in worktree dedicato, con auditor trusted installato separatamente;
+- catalogo locale di profili fissi (`repo-validation`, `router-regression`, `tab-worker-regression`, `ci-all`), invocabili dalla CLI soltanto con doppio opt-in `--check-profile` + `--execute-checks`;
+- ambiente ridotto senza credenziali, rete Git limitata al protocollo file per i test, timeout/output cap, cleanup del process group, log privati e verifica del worktree dopo ogni profilo;
+- publisher integrato dietro `--publish-report`, con commento redatto/idempotente e rimozione della sola label `tab:ready` dopo i controlli previsti.
+
+Non ancora realizzato/verificato: polling PR continuo/bounded, deduplicazione persistente tra riavvii, esecuzione automatica da dichiarazione di profilo nella PR, build Android, capability di manutenzione/implementazione con backup/rollback, artifact upload, e prova end-to-end su Termux. I profili attuali eseguono test del repository sotto l'UID Termux: il worktree e l'ambiente ridotto non costituiscono sandbox OS. Nessun token è stato creato o installato; nessuna operazione Termux è stata eseguita in questa tranche.
+
+### Primo intervento richiesto all'utente
+
+Prima di installare o autenticare TAB serve un inventario read-only del clone cache Termoose previsto per il bootstrap: percorso, branch/HEAD, stato Git sintetico, disponibilità di Python/Git e spazio libero. Non leggere né mostrare credenziali o configurazioni. Dopo aver verificato il clone e il pin, il passo successivo sarà il PAT fine-grained descritto in [TAB GitHub credential setup](TAB_GITHUB_PAT_SETUP_2026-12-11.md); il token va inserito soltanto nel prompt locale nascosto di Termux, mai in ChatGPT.
