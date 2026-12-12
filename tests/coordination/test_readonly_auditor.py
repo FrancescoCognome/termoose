@@ -295,6 +295,36 @@ class ReadOnlyAuditorTests(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertEqual(json.loads(output.getvalue())["status"], "blocked")
 
+    def test_audit_only_doctor_ignores_optional_report_store_hardlink(self):
+        from coordination.worker.readonly_auditor import doctor_report
+        with patch("coordination.worker.readonly_auditor.os.link", None):
+            report = doctor_report(profile="audit-only")
+        self.assertEqual(report["profile"], "audit-only")
+        self.assertEqual(report["status"], "passed")
+        check_ids = {item["check_id"] for item in report["checks"]}
+        self.assertNotIn("fs-dir_fd_link", check_ids)
+        self.assertIn("fs-dir_fd_open", check_ids)
+        self.assertIn("fs-scandir_fd", check_ids)
+
+    def test_audit_only_doctor_cli_passes_without_report_store_hardlink(self):
+        output = io.StringIO()
+        with patch("coordination.worker.readonly_auditor.os.link", None), redirect_stdout(output):
+            code = main(["--doctor", "--profile", "audit-only"])
+        report = json.loads(output.getvalue())
+        self.assertEqual(code, 0)
+        self.assertEqual(report["profile"], "audit-only")
+        self.assertEqual(report["status"], "passed")
+
+    def test_audit_only_self_test_skips_report_store_entirely(self):
+        from coordination.worker.readonly_auditor import self_test_report
+        with patch("coordination.worker.audit_report_store.save_report",
+                   side_effect=AssertionError("report store must not be called")):
+            report = self_test_report(profile="audit-only")
+        self.assertEqual(report["profile"], "audit-only")
+        self.assertEqual(report["status"], "passed")
+        self.assertIn("head-index-source-unchanged", report["checks"])
+        self.assertNotIn("private-report-store-roundtrip", report["checks"])
+
     def test_synthetic_self_test_uses_only_temporary_repository(self):
         from coordination.worker.readonly_auditor import self_test_report
         report = self_test_report()
