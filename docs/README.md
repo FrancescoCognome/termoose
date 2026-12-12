@@ -39,6 +39,7 @@ Quando due documenti si sovrappongono, prevale la responsabilità indicata qui: 
 - [TAB Read-Only Auditor R3.5.1 — riconciliazione Termux](TAB_READ_ONLY_AUDITOR_R3_5_1_TERMUX_2026-12-11.md) — differenza tra il bundle installato e il manifest corrente, nuova versione corretta e limiti della verifica dispositivo.
 - [TAB Read-Only Auditor R3.5.2 — compatibilità Termux](TAB_READ_ONLY_AUDITOR_R3_5_2_TERMUX_2026-12-11.md) — rilevamento esplicito dell'assenza di `os.link`, comportamento fail-closed e nuovo bundle versionato.
 - [TAB Read-Only Auditor R3.5.3 — preparazione repository](TAB_READ_ONLY_AUDITOR_R3_5_3_REPOSITORY_2026-12-12.md) — pin esatti del bundle, preflight audit-only del PR verifier e gate device ancora separati.
+- [TAB Read-Only Auditor R3.5.3 — installer Termux](TAB_READ_ONLY_AUDITOR_R3_5_3_INSTALLER_2026-12-12.md) — installazione esplicita, staging privato, verifica blob e gate doctor/self-test; non attiva il bundle.
 - [TAB Read-Only Auditor R5 — persistenza privata](TAB_READ_ONLY_AUDITOR_R5_REPORT_PERSISTENCE_DESIGN_2026-12-11.md) — design e piano di test per storage locale atomico, permessi privati, consultazione e cleanup espliciti.
 - [TAB automation gaps and next steps](TAB_AUTOMATION_GAPS_AND_NEXT_STEPS_2026-12-07.md) — cosa è già automatizzato, cosa manca per l'early alpha e il prossimo passaggio richiesto sul dispositivo.
 
