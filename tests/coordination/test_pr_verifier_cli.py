@@ -12,7 +12,7 @@ from unittest.mock import patch
 from coordination.worker import pr_verifier_cli
 from coordination.worker.pr_queue import PrQueueSnapshot, ReadyPullRequest
 from coordination.worker.pr_worktree import PreparedPrWorktree
-from coordination.worker.pr_audit import PrAuditResult
+from coordination.worker.pr_audit import AuditorPreflightResult, PrAuditResult
 from coordination.worker.pr_report_publisher import PrPublishResult
 from coordination.worker.tab_devtools import CheckResult, DevtoolsResult
 
@@ -68,7 +68,7 @@ class PrVerifierCliTests(unittest.TestCase):
 
     def invoke(self, *, snapshot=None, audit=None, max_prs="1",
                publish=False, publication=None, check_profile=None,
-               execute_checks=False, devtools=None):
+               execute_checks=False, devtools=None, preflight=None):
         output = io.StringIO()
         env_home = os.environ.get("HOME")
         os.environ["HOME"] = str(self.home)
@@ -77,6 +77,7 @@ class PrVerifierCliTests(unittest.TestCase):
                  patch.object(pr_verifier_cli, "GitHubPrQueueClient") as client_type, \
                  patch.object(pr_verifier_cli, "PrWorktreeManager") as manager_type, \
                  patch.object(pr_verifier_cli, "run_trusted_readonly_audit") as audit_call, \
+                 patch.object(pr_verifier_cli, "run_trusted_auditor_preflight") as preflight_call, \
                  patch.object(pr_verifier_cli, "run_profile") as devtools_call, \
                  patch.object(pr_verifier_cli, "GitHubPrReportPublisher") as publisher_type, \
                  redirect_stdout(output):
@@ -86,6 +87,13 @@ class PrVerifierCliTests(unittest.TestCase):
                     status="completed", exit_code=0, duration_ms=20,
                     output_bytes=100,
                     report={"schema": "TAB-repository-audit-v1", "status": "passed"},
+                )
+                preflight_call.return_value = preflight or AuditorPreflightResult(
+                    status="passed",
+                    doctor=PrAuditResult(status="completed", exit_code=0, duration_ms=5,
+                        output_bytes=80, report={"schema": "TAB-auditor-doctor-v1", "profile": "audit-only", "status": "passed"}),
+                    self_test=PrAuditResult(status="completed", exit_code=0, duration_ms=10,
+                        output_bytes=90, report={"schema": "TAB-auditor-self-test-v1", "profile": "audit-only", "status": "passed"}),
                 )
                 devtools_call.return_value = devtools or self.devtools
                 publisher_type.return_value.publish.return_value = publication or PrPublishResult(
@@ -117,6 +125,9 @@ class PrVerifierCliTests(unittest.TestCase):
         self.assertEqual(status, 0)
         self.assertEqual(result["schema"], "TAB-pr-verifier-v1")
         self.assertEqual(result["status"], "passed")
+        self.assertEqual(result["auditor_preflight"]["status"], "passed")
+        self.assertEqual(result["auditor_preflight"]["doctor"]["report"]["profile"], "audit-only")
+        self.assertEqual(result["auditor_preflight"]["self_test"]["report"]["profile"], "audit-only")
         self.assertEqual(result["results"][0]["worktree_head_sha"], "a" * 40)
         self.assertEqual(result["execution"], "read-only-audit")
         self.assertEqual(result["source_code_execution"], "not-performed")
@@ -150,6 +161,23 @@ class PrVerifierCliTests(unittest.TestCase):
             auditor_version="2026.12.11-r3.5.2",
             devtools_result=None,
         )
+
+    def test_failed_auditor_preflight_blocks_before_worktree_or_audit(self):
+        failed = AuditorPreflightResult(
+            status="blocked",
+            doctor=PrAuditResult(status="completed", exit_code=2, duration_ms=5,
+                output_bytes=80, report={"schema": "TAB-auditor-doctor-v1", "profile": "audit-only", "status": "blocked"}),
+            self_test=PrAuditResult(status="not-run", exit_code=2, duration_ms=0,
+                output_bytes=0, report=None, error="doctor did not pass"),
+        )
+        status, result, manager_type, audit_call, devtools_call, publisher_type = self.invoke(preflight=failed)
+        self.assertEqual(status, 2)
+        self.assertEqual(result["status"], "blocked")
+        self.assertEqual(result["auditor_preflight"]["status"], "blocked")
+        manager_type.assert_not_called()
+        audit_call.assert_not_called()
+        devtools_call.assert_not_called()
+        publisher_type.assert_not_called()
 
     def test_check_profile_requires_explicit_execution_flag(self):
         status, result, manager_type, audit_call, devtools_call, publisher_type = self.invoke(
