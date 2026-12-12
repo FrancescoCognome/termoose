@@ -73,3 +73,10 @@ The repository update is committed, but CI on the current head is not verified: 
 - Final repository head for this update: `63238d33f631a056adc0906f660714124b1af6ac`. PR #148 remains open/draft/non-merged, base unchanged at `b5e7f7474819a1dcfb87c334fd219cd4aaf6cd24`; compare is 436 ahead / 0 behind.
 - Push run #2539 (`49020300910`) and pull_request run #2540 (`49020307023`) are marked failed. Both jobs expose no steps; log retrieval returns 404. This evidence does not identify a code failure and does not establish passing CI. Do not retry Actions while the repository spending limit remains exhausted.
 - Termux installation remains pending. No device file/configuration change, bundle activation, doctor/self-test, polling, task execution, Goose invocation, PR report publication, merge or main-branch change occurred.
+
+
+## CI refresh — final installer documentation head
+
+The documentation and installer changes are present on PR #148 head `217a1456f49bf5b51a254a7ca3a42159c5e746fd` (437 ahead / 0 behind the unchanged PR #146 base). Push run #2541 (`49020364644`) and pull_request run #2542 (`49020368725`) are marked failed. The corresponding job records expose no steps and log retrieval is unavailable (404). Therefore the repository code/tests are not certified by CI on this head; no green status is claimed. The previously reported Actions spending-limit exhaustion remains the likely external blocker, but the current run payload does not independently expose a billing message.
+
+No Termux installation or activation has been performed. Wait for the Actions spending limit/billing to be restored, then rerun the repository validation before using the installer.
