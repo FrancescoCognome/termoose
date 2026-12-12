@@ -137,8 +137,10 @@ class RecoveryInspectionTests(unittest.TestCase):
 
         self.transport.remote_commit = OTHER_SHA
 
-        with patch("coordination.worker.recovery.os.open", side_effect=swap_parent_before_open):
-            result = inspect_claim_recovery(self.transport, task_id=TASK_ID)
+        supported_dir_fd = set(os.supports_dir_fd)
+        with patch("coordination.worker.recovery.os.open", side_effect=swap_parent_before_open) as patched_open:
+            with patch("coordination.worker.recovery.os.supports_dir_fd", supported_dir_fd | {patched_open}):
+                result = inspect_claim_recovery(self.transport, task_id=TASK_ID)
 
         self.assertTrue(swapped)
         self.assertEqual(result["classification"], "local-state-invalid")
