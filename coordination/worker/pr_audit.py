@@ -333,10 +333,15 @@ def run_trusted_auditor_preflight(
     *, trusted_auditor_root: str | Path, timeout_seconds: int = 300,
 ) -> AuditorPreflightResult:
     """Require both fixed audit-only capability and synthetic self-test gates."""
-    doctor = run_trusted_readonly_audit(
-        worktree=None, trusted_auditor_root=trusted_auditor_root,
-        operation="doctor", timeout_seconds=timeout_seconds,
-    )
+    try:
+        doctor = run_trusted_readonly_audit(
+            worktree=None, trusted_auditor_root=trusted_auditor_root,
+            operation="doctor", timeout_seconds=timeout_seconds,
+        )
+    except (PrAuditError, OSError, ValueError):
+        doctor = PrAuditResult(status="blocked", exit_code=2, duration_ms=0,
+                               output_bytes=0, report=None,
+                               error="trusted auditor doctor preflight could not run")
     if (doctor.status != "completed" or doctor.exit_code != 0
             or doctor.report is None or doctor.report.get("status") != "passed"):
         return AuditorPreflightResult(status="blocked", doctor=doctor,
@@ -344,10 +349,15 @@ def run_trusted_auditor_preflight(
                                           status="not-run", exit_code=2, duration_ms=0,
                                           output_bytes=0, report=None,
                                           error="self-test skipped because audit-only doctor did not pass"))
-    self_test = run_trusted_readonly_audit(
-        worktree=None, trusted_auditor_root=trusted_auditor_root,
-        operation="self-test", timeout_seconds=timeout_seconds,
-    )
+    try:
+        self_test = run_trusted_readonly_audit(
+            worktree=None, trusted_auditor_root=trusted_auditor_root,
+            operation="self-test", timeout_seconds=timeout_seconds,
+        )
+    except (PrAuditError, OSError, ValueError):
+        self_test = PrAuditResult(status="blocked", exit_code=2, duration_ms=0,
+                                  output_bytes=0, report=None,
+                                  error="trusted auditor self-test preflight could not run")
     passed = (self_test.status == "completed" and self_test.exit_code == 0
               and self_test.report is not None and self_test.report.get("status") == "passed")
     return AuditorPreflightResult(status="passed" if passed else "blocked",
