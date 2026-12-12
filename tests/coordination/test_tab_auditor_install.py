@@ -22,7 +22,7 @@ class AuditorBundleInstallTests(unittest.TestCase):
         package = self.repo / "coordination" / "worker"
         package.mkdir(parents=True)
         (package / "__init__.py").write_text("", encoding="utf-8")
-        (package / "readonly_auditor.py").write_text("value = 1\\n", encoding="utf-8")
+        (package / "readonly_auditor.py").write_text("value = 1\n", encoding="utf-8")
         self.git("init", "-q")
         self.git("config", "user.name", "TAB installer test")
         self.git("config", "user.email", "tab-installer@example.invalid")
