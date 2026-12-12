@@ -93,7 +93,7 @@ Un PAT con accesso al repository non è limitato crittograficamente a un branch:
 - Checkout/worktree dedicato; nessuna modifica al checkout personale.
 - Il task non fornisce shell command, argv, URL, endpoint, path assoluti, variabili d'ambiente o script arbitrari.
 - Catalogo iniziale di profili fissi: repository validator, test TAB mirati, test router mirati e build Android solo quando necessaria.
-- Ogni profilo usa cwd fissa, ambiente ridotto, timeout, limiti stdout/stderr, process group cleanup e rete disabilitata salvo eccezione specifica.
+- Ogni profilo usa cwd fissa, ambiente ridotto, timeout, limiti stdout/stderr, process group cleanup e Git è limitato al protocollo file, ma ciò non blocca socket o traffico di rete avviato direttamente dal codice PR; l'egress generale non è isolato.
 - I processi di test/build non ricevono il PAT.
 - I report redigono segreti e dati personali; non caricano dump o log integrali.
 - Nessun push a `main`, force-push, merge, auto-merge, release o deployment automatico.
