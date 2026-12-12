@@ -251,3 +251,18 @@ La coda accetta soltanto PR open con label `tab:ready`, repository sorgente ugua
 6. Solo dopo esito coerente, decidere separatamente se autorizzare un profilo fisso di test e, in un passaggio successivo, la pubblicazione GitHub.
 
 Nessun punto di questa sequenza è autorizzato dal solo provisioning del PAT. I test del codice PR restano un'esecuzione sotto UID Termux, non una sandbox OS; la pubblicazione resta una mutazione GitHub separata. Polling continuo, Goose, task remoti e shell arbitraria restano fuori dal primo traguardo.
+
+
+## Analisi del blocco R3.5.2 su Termux — 12 dicembre 2026
+
+Il blocco del doctor non dimostra che l'audit base stdout-only sia incompatibile con Termux. Nel codice pin-nato, `os.link` con `src_dir_fd` / `dst_dir_fd` è usato dal solo percorso di persistenza R5 per pubblicare report atomici senza overwrite. L'audit normale invocato dal PR verifier usa `--repo` senza `--persist-report` e restituisce il report su stdout.
+
+Il gate attuale è però più ampio della singola funzione: `doctor_report()` considera obbligatorie tutte le primitive del report store e `self_test_report()` include obbligatoriamente un round-trip save/list/load/delete in HOME sintetica temporanea. Di conseguenza:
+- doctor: 13 check passati, `fs-dir_fd_link` blocked, esito complessivo `blocked`;
+- self-test: il percorso di audit sintetico viene eseguito prima del round-trip, ma il test si arresta sul salvataggio del report sintetico; non è un self-test completo passato;
+- R5 resta non supportata e non deve essere degradata con rename/replace;
+- il PR verifier non può ancora essere avviato perché il manifest installato richiede doctor e self-test completi.
+
+La correzione da sviluppare nel repository è una separazione esplicita dei profili `audit-only` e `report-store`, senza rimuovere o indebolire i controlli R5. Il primo profilo deve escludere tutte le operazioni di persistenza e testare soltanto l'audit read-only; il secondo deve continuare a richiedere hard-link dir_fd e restare bloccato su questo dispositivo. Serve un nuovo bundle/versione con manifest e test dedicati; non modificare l'installazione R3.5.2 esistente.
+
+La CI della precedente head `a98848ca8f8a7ab4e65e0b3379e768ef465fd2b4` è verde su push `48968151905` e pull_request `48968157045`. Questi run precedono la presente nota e non certificano la futura modifica. Nessuna prova PR end-to-end o esecuzione di codice PR è stata effettuata.
