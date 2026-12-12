@@ -33,7 +33,7 @@ Quando due documenti si sovrappongono, prevale la responsabilità indicata qui: 
 - [TAB integration readiness](TAB_INTEGRATION_READINESS.md) — head/CI correnti, dipendenze stacked, finding di review e gate ancora aperti.
 - [Architettura ibrida ChatGPT ↔ Termoose ↔ Termux](CHATGPT_TERMOose_TERMUX_HYBRID_2026-12-12.md) — scelta C, responsabilità dei componenti, PR come task envelope, permessi, confini di fiducia e gate runtime.
 - [TAB ChatGPT → GitHub → Termux execution loop](TAB_CHATGPT_GITHUB_TERMUX_EXECUTION_LOOP_2026-12-11.md) — decisione architetturale corrente: ChatGPT progetta e scrive il codice; TAB/Termux eseguono, GitHub è il canale di scambio, Goose è opzionale. Include task protocol, PAT dedicato e fasi di accettazione.
-- [TAB Read-Only Auditor roadmap](TAB_READ_ONLY_AUDITOR_ROADMAP_2026-12-10.md) — fasi R0–R6, contratto V1, criteri di pre-validazione e deployment/rollback; bundle r3.4.
+- [TAB Read-Only Auditor roadmap](TAB_READ_ONLY_AUDITOR_ROADMAP_2026-12-10.md) — fasi R0–R6, contratto V1, criteri di pre-validazione e deployment/rollback; bundle fino a R3.5.3 (repository-only).
 - [TAB secret triage — Termux](TAB_SECRET_TRIAGE_2026-12-10.md) — evidenze redatte del triage R4; audit ancora bloccato, nessuna allowlist automatica.
 - [TAB Read-Only Auditor R3.4 — verifica Termux](TAB_READ_ONLY_AUDITOR_R3_4_TERMUX_2026-12-11.md) — installazione/rollback, doctor/self-test post-rollback e accettazione esplicita del rischio residuo; audit non clean.
 - [TAB Read-Only Auditor R3.5.1 — riconciliazione Termux](TAB_READ_ONLY_AUDITOR_R3_5_1_TERMUX_2026-12-11.md) — differenza tra il bundle installato e il manifest corrente, nuova versione corretta e limiti della verifica dispositivo.
