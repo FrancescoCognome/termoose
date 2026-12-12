@@ -60,6 +60,6 @@ The setup CLI and its tests are implemented on the TAB PR branch. No token has b
 ## Interim source pin for the first Termux bootstrap
 
 - Reviewed branch: `feat/tab-readonly-auditor-roadmap-20261210`.
-- Exact CI-validated source commit: `fee74391dcb4370974602da96a3591b783bf12a3`.
-- Push CI `48890723314` and pull-request CI `48890730452`: SUCCESS on that exact head.
+- Exact CI-validated source commit: `aa97b8b70aae1f9473434f49ee42830cac822dbb`.
+- Push CI run `48949717937` and pull-request CI run `48949721063`: SUCCESS on that exact head.
 - Before invoking `pr_token_setup.py` or `pr_verifier_cli.py`, the dedicated cache clone must be detached at this SHA and `git status --short` must be empty. The primary `~/termoose` checkout is not used.
