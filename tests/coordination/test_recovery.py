@@ -190,7 +190,7 @@ class RecoveryInspectionTests(unittest.TestCase):
             for key, value in (("user.name", "TAB Test"), ("user.email", "tab-test@localhost")):
                 subprocess.run(["git", "config", key, value], cwd=repo, check=True,
                                capture_output=True, text=True)
-            (repo / "seed.txt").write_text("synthetic claim fixture\n", encoding="utf-8")
+            (repo / "seed.txt").write_text("synthetic claim fixture\\n", encoding="utf-8")
             subprocess.run(["git", "add", "seed.txt"], cwd=repo, check=True,
                            capture_output=True, text=True)
             subprocess.run(["git", "commit", "-m", "seed claim fixture"], cwd=repo, check=True,
