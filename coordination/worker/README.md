@@ -188,3 +188,14 @@ Il router mantenuto richiede un token di almeno 32 caratteri ASCII senza spazi; 
 ### Bundle R3.5 — R5 private report storage
 
 Il bundle pin-nato per la tranche R5 è `deployment/TAB_READ_ONLY_AUDITOR_BUNDLE_2026-12-11-r3.5.json`: source commit `21624cc8e4eb9c5b5f360943da97e8d394fc1c14`, worker tree `7c790bfa4c97ca9656bfc8a73a9b85d3ed9d9388`, 28 moduli Python / 392.110 byte. Include `audit_report_store.py` e la CLI aggiornata; doctor verifica le primitive dir_fd/fsync richieste e self-test esegue un round-trip sintetico save/list/load/delete in HOME temporanea. La CI include un dry-run del manifest R3.5 contro i pin Git. Il bundle è preparato nel repository; non è installato né attivato su Termux.
+
+
+### Profili runtime auditor — R3.5.3 in preparazione
+
+Il doctor e il self-test distinguono ora due profili, senza fallback tra le capability:
+
+- `--doctor --profile audit-only` controlla Python/Git, no-follow, apertura directory, open relativo a directory descriptor, scandir su descriptor, metadata no-follow, timestamp nanosecondi e cleanup dei process group. Non richiede le primitive usate esclusivamente dallo store R5.
+- `--self-test --profile audit-only` crea un repository Git sintetico temporaneo, esegue due audit, verifica HEAD/index/fixture invariati e rimuove la fixture. Non crea né usa HOME report-store e non salva, elenca, carica, elimina o ripulisce report.
+- `--doctor --profile full` e `--self-test --profile full` restano i default e mantengono tutti i controlli R5, incluso hard-link atomico no-overwrite. Su Termux dove manca `os.link(..., dir_fd=...)` il profilo full deve restare `blocked`.
+
+Il profilo audit-only non certifica la persistenza R5. Il manifest del bundle da distribuire deve dichiarare esplicitamente i profili richiesti per doctor e self-test; il bundle R3.5.2 installato non va modificato né reinterpretato con questi nuovi requisiti. R3.5.3 e il relativo manifest devono essere pin-nati e superare CI prima di una nuova installazione autorizzata.
