@@ -95,14 +95,14 @@ class PrAuditRunnerTests(unittest.TestCase):
 
     def test_preflight_runs_doctor_and_self_test_with_audit_only_profile(self):
         self._write_module(
-            "import json,sys\\n"
-            "args=sys.argv[1:]\\n"
-            "if args == ['--doctor','--profile','audit-only']:\\n"
-            " report={'schema':'TAB-auditor-doctor-v1','profile':'audit-only','status':'passed'}\\n"
-            "elif args == ['--self-test','--profile','audit-only']:\\n"
-            " report={'schema':'TAB-auditor-self-test-v1','profile':'audit-only','status':'passed'}\\n"
-            "else:\\n raise SystemExit(9)\\n"
-            "print(json.dumps(report))\\n"
+            "import json,sys\n"
+            "args=sys.argv[1:]\n"
+            "if args == ['--doctor','--profile','audit-only']:\n"
+            " report={'schema':'TAB-auditor-doctor-v1','profile':'audit-only','status':'passed'}\n"
+            "elif args == ['--self-test','--profile','audit-only']:\n"
+            " report={'schema':'TAB-auditor-self-test-v1','profile':'audit-only','status':'passed'}\n"
+            "else:\n raise SystemExit(9)\n"
+            "print(json.dumps(report))\n"
         )
         env_home = os.environ.get("HOME")
         os.environ["HOME"] = str(self.home)
@@ -119,11 +119,11 @@ class PrAuditRunnerTests(unittest.TestCase):
 
     def test_preflight_stops_when_audit_only_doctor_is_blocked(self):
         self._write_module(
-            "import json,sys\\n"
-            "if sys.argv[1:] == ['--doctor','--profile','audit-only']:\\n"
-            " print(json.dumps({'schema':'TAB-auditor-doctor-v1','profile':'audit-only','status':'blocked'}))\\n"
-            " raise SystemExit(2)\\n"
-            "raise SystemExit(9)\\n"
+            "import json,sys\n"
+            "if sys.argv[1:] == ['--doctor','--profile','audit-only']:\n"
+            " print(json.dumps({'schema':'TAB-auditor-doctor-v1','profile':'audit-only','status':'blocked'}))\n"
+            " raise SystemExit(2)\n"
+            "raise SystemExit(9)\n"
         )
         env_home = os.environ.get("HOME")
         os.environ["HOME"] = str(self.home)
