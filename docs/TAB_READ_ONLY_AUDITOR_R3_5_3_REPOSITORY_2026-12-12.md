@@ -55,3 +55,12 @@ This is a verifier hardening change only. It does not change R3.5.3's source com
 ## Runtime allowlist semantics
 
 The manifest file list is the explicit install allowlist, not a claim that every Python source file under the pinned worker directory is installed. The complete coordination/worker tree remains pinned by package_tree_git_sha1. The dry-run requires each manifest-listed path to exist in that tree and verifies its Git blob SHA and byte size; unlisted source modules remain excluded from the installed bundle. A regression fixture includes an additional unlisted Python module and verifies that it remains outside the deployment plan.
+
+
+## R3.5.3 explicit Termux installer — repository implementation
+
+A separate installer is now maintained at `scripts/tab_auditor_install.py`; the dry-run planner remains read-only. The installer reuses the full dry-run verification, requires the exact audit-only preflight policy and disabled report persistence, confines the destination to `$HOME/.local/opt/termoose-auditor/<version>`, creates private parent/staging directories, uses an exclusive lock, verifies every staged file's type/owner/link count/mode/size/Git blob digest, and refuses an existing version directory. It does not activate or execute the bundle, access the network, invoke Goose, or modify the source checkout.
+
+Offline tests are maintained in `tests/coordination/test_tab_auditor_install.py`. They cover installation from a synthetic pinned Git repository, private modes, unchanged source HEAD, direct CLI import, existing destination preservation, HOME confinement, symlink rejection and fail-closed preflight policy. The manifest path is mandatory in the CLI; the Termux command must explicitly name the R3.5.3 manifest and pass `--install`.
+
+The repository update is committed, but CI on the current head is not verified: GitHub reports the push workflow as failed, while the job exposes no steps and its log endpoint returns 404. No code failure or green CI result can be inferred from that response. Do not run the Termux installer until CI is available and the final source has been reviewed. R3.5.3 remains uninstalled and inactive.
