@@ -19,6 +19,7 @@ class AuditorDeploymentDryRunTests(unittest.TestCase):
         package.mkdir(parents=True)
         (package / "__init__.py").write_text("", encoding="utf-8")
         (package / "readonly_auditor.py").write_text("value = 1\n", encoding="utf-8")
+        (package / "excluded_helper.py").write_text("not_installed = True\n", encoding="utf-8")
         self.git("init", "-q")
         self.git("config", "user.name", "TAB bundle test")
         self.git("config", "user.email", "tab-bundle@example.invalid")
@@ -96,6 +97,19 @@ class AuditorDeploymentDryRunTests(unittest.TestCase):
                 self.assertEqual(len(result["files"]), len(value["files"]))
                 self.assertEqual(result["files_total_bytes"], value["files_total_bytes"])
                 self.assertFalse(destination.exists())
+
+    def test_unlisted_python_source_is_pinned_but_not_part_of_install_allowlist(self):
+        destination = self.base / "versions" / "test-r3-1"
+        result = build_dry_run(self.repo, self.manifest, destination)
+        self.assertEqual(
+            {item["path"] for item in result["files"]},
+            {item["path"] for item in self.value["files"]},
+        )
+        self.assertNotIn(
+            "coordination/worker/excluded_helper.py",
+            {item["path"] for item in result["files"]},
+        )
+        self.assertFalse(destination.exists())
 
     def test_destination_inside_checkout_is_rejected(self):
         with self.assertRaises(DeploymentPlanError):

@@ -50,3 +50,8 @@ The Termux dry-run exposed a partial-clone edge case: Git can attempt an implici
 The worker tree is resolved from the explicit ls-tree entry for coordination/worker rather than a revision-path expression. The planner validates the returned mode, object type, exact path and tree SHA before recursively enumerating the package. A non-zero Git result now identifies the failed Git subcommand without exposing repository content. A regression test asserts the local-only transport policy.
 
 This is a verifier hardening change only. It does not change R3.5.3's source commit, worker tree, file/blob pins, install policy or Termux state. A full local-object prefetch may be required once before the dry-run on a partial clone; that fetch is a separate, explicit network operation. The dry-run itself remains network-disabled and non-writing.
+
+ 
+## Runtime allowlist semantics
+
+The manifest file list is the explicit install allowlist, not a claim that every Python source file under the pinned worker directory is installed. The complete coordination/worker tree remains pinned by package_tree_git_sha1. The dry-run requires each manifest-listed path to exist in that tree and verifies its Git blob SHA and byte size; unlisted source modules remain excluded from the installed bundle. A regression fixture includes an additional unlisted Python module and verifies that it remains outside the deployment plan.

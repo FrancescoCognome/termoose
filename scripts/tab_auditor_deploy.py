@@ -285,10 +285,15 @@ def build_dry_run(repository: str | os.PathLike[str], manifest_path: str | os.Pa
         if mode not in {"100644", "100755"} or kind != "blob":
             raise DeploymentPlanError("package tree contains a non-regular or unsupported entry")
         actual[path] = (blob, mode, size)
+    # The pinned tree may contain source modules intentionally excluded from
+    # this versioned runtime bundle. The manifest is the explicit install
+    # allowlist; require every allowlisted file to exist and match its blob/size.
+    # The complete directory tree remains pinned above, so excluded files cannot
+    # drift without changing the tree SHA.
     expected_python = {item["path"] for item in files}
     actual_python = {path for path in actual if path.endswith(".py")}
-    if actual_python != expected_python:
-        raise DeploymentPlanError("manifest runtime file set does not match the pinned package")
+    if not expected_python.issubset(actual_python):
+        raise DeploymentPlanError("manifest runtime file is missing from the pinned package")
     for item in files:
         found = actual.get(item["path"])
         if found is None or found[0] != item["git_blob_sha1"] or found[2] != item["size_bytes"]:
