@@ -94,6 +94,10 @@ Gli audit sono fotografie con data e perimetro dichiarati. Non vanno trattati co
 - [ROUTER_AUDIT_2026-11-26.md](ROUTER_AUDIT_2026-11-26.md) — audit sorgente router.
 - [AGENDA_REVIEW.md](AGENDA_REVIEW.md), [ROUTER_REVIEW.md](ROUTER_REVIEW.md) — review statiche dei componenti.
 
+## Collaborazione ChatGPT e doppio repository
+
+- [CHATGPT_SYSTEM_PROMPT_DUAL_REPOSITORY_2026-12-12.md](CHATGPT_SYSTEM_PROMPT_DUAL_REPOSITORY_2026-12-12.md) — istruzioni operative per mantenere separati repository privato e pubblicazione pubblica selettiva.
+
 ## Decisioni e roadmap
 
 - [DECISIONS.md](DECISIONS.md) è il registro delle decisioni approvate.
