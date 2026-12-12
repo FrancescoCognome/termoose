@@ -29,6 +29,7 @@ else:
         DeploymentPlanError,
         _git,
         _read_manifest,
+        _reject_symlink_components,
         _validate_manifest,
         build_dry_run,
     )
