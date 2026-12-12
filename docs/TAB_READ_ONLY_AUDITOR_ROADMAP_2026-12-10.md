@@ -587,3 +587,16 @@ La distinzione deve essere espressa nel manifest e nei report, con test che dimo
 La CI della head PR `a98848ca8f8a7ab4e65e0b3379e768ef465fd2b4` è stata verificata: push run `48968151905` e pull_request run `48968157045`, entrambi SUCCESS; il job Static validation ha completato validazione manifest/sintassi, router regression e TAB worker tests. Questa CI valida la head precedente a questa nota e non valida ancora la modifica di profilo proposta.
 
 **Stato operativo:** R5 resta bloccata su Termux; Fase A non è ancora eseguita sul dispositivo. Nessun audit PR live, test di codice PR, commento/label GitHub, polling o Goose è stato eseguito. Per procedere serve prima la revisione repository-only con profili separati e la relativa CI; successivamente servirà una distinta autorizzazione per installare la nuova versione sul dispositivo.
+ 
+
+### Aggiornamento implementazione profili — 12 dicembre 2026
+
+La separazione descritta sopra è stata implementata repository-only nella PR #148:
+- `doctor_report(profile="audit-only")` controlla le primitive effettivamente richieste dal percorso auditor stdout-only; `dir_fd_link` e le altre primitive specifiche dello store R5 restano nel profilo `full`.
+- `self_test_report(profile="audit-only")` esercita soltanto repository sintetico, audit ripetuto e invarianti HEAD/index/fixture; non importa né invoca il percorso di persistenza report.
+- I profili `full` restano invariati come requisito per R5 e non possono passare su un runtime privo di hard-link dir_fd.
+- Aggiunti test per doctor CLI audit-only, capability set e assenza di chiamate allo store nel self-test audit-only.
+
+La CI push `48971351530` e pull_request `48971354056` sulla head `ce7f36e88e4ba7e09a9c190d1e8f524647e28bc4` è SUCCESS per entrambe; il job Static validation ha completato validazione, router regression e TAB worker tests. La documentazione dei profili è stata aggiunta al worker README dopo questa head e richiede CI sulla head successiva.
+
+**Non ancora pronto per Termux:** il bundle R3.5.2 già installato resta immutato. Serve generare e verificare un manifest R3.5.3 con il source commit e il package tree esatti, dichiarando `audit-only` come profilo richiesto da doctor/self-test per il primo percorso Fase A e mantenendo R5 full separatamente bloccato. La CLI PR verifier continua a puntare al bundle R3.5.2 finché il nuovo manifest non è pubblicato e validato. Nessuna modifica o comando sul dispositivo è stato eseguito.
