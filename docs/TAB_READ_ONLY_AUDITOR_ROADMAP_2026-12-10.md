@@ -600,3 +600,20 @@ La separazione descritta sopra è stata implementata repository-only nella PR #1
 La CI push `48971351530` e pull_request `48971354056` sulla head `ce7f36e88e4ba7e09a9c190d1e8f524647e28bc4` è SUCCESS per entrambe; il job Static validation ha completato validazione, router regression e TAB worker tests. La documentazione dei profili è stata aggiunta al worker README dopo questa head e richiede CI sulla head successiva.
 
 **Non ancora pronto per Termux:** il bundle R3.5.2 già installato resta immutato. Serve generare e verificare un manifest R3.5.3 con il source commit e il package tree esatti, dichiarando `audit-only` come profilo richiesto da doctor/self-test per il primo percorso Fase A e mantenendo R5 full separatamente bloccato. La CLI PR verifier continua a puntare al bundle R3.5.2 finché il nuovo manifest non è pubblicato e validato. Nessuna modifica o comando sul dispositivo è stato eseguito.
+
+
+## R3.5.3 — bundle e preflight PR verifier repository-only (12 dicembre 2026)
+
+Questa sezione supersede la precedente nota che richiedeva ancora la generazione del manifest R3.5.3 e il mantenimento del verifier su R3.5.2.
+
+- Manifest aggiunto: `deployment/TAB_READ_ONLY_AUDITOR_BUNDLE_2026-12-12-r3.5.3.json`.
+- Versione: `2026.12.12-r3.5.3`; source commit `d75d1c2ccbf0a1fabaa5038170ea328faccd365e`; worker tree `fb0e3cec1e4bb1342e812471b9a285c8eb4eb5ed`; 28 moduli / 393.905 byte.
+- Tutti i 28 blob SHA-1 e le dimensioni sono ricavati dal commit pin-nato; il manifest richiede `doctor_profile=audit-only`, `self_test_profile=audit-only` e `report_persistence=disabled`. Il validatore rifiuta profili diversi.
+- `pr_audit.py` ora supporta tre operazioni fisse: audit del worktree, doctor e self-test. Doctor e self-test vengono eseguiti dal bundle trusted separato, con argomenti fissi `--profile audit-only`, output/timeout bounded e cleanup del process group.
+- `pr_verifier_cli.py` richiede entrambi i preflight prima di preparare qualsiasi worktree PR. Un preflight non avviabile o non superato produce `blocked` e nessuna mutazione GitHub, audit PR, test/build o pubblicazione.
+- Il normale audit resta stdout-only. R5 full e la capability hard-link dir_fd non sono stati indeboliti; nessun fallback rename/replace.
+- Aggiunte regressioni per i due preflight, il fail-closed, la policy manifest e il dry-run del nuovo bundle. La CI sulla head finale di questa tranche deve ancora essere verificata.
+
+**Stato dispositivo:** R3.5.3 non è installato né attivato. Il checkout Termux resta al commit precedente; il fetch del commit pin-nato ha lasciato HEAD e worktree invariati. Dry-run, installazione, doctor/self-test sul bundle installato e qualsiasi modifica runtime richiedono autorizzazione esplicita separata. Goose, polling automatico, test PR automatici e task execution restano chiusi.
+
+Dettagli: [preparazione repository R3.5.3](TAB_READ_ONLY_AUDITOR_R3_5_3_REPOSITORY_2026-12-12.md).
