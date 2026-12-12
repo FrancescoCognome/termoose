@@ -4,7 +4,7 @@
 
 ## 1. Obiettivo
 
-L'utente descrive una funzionalità; ChatGPT la progetta, scrive il codice e registra specifiche e modifiche su GitHub. Termux riceve il lavoro, esegue audit, test e build (con Goose soltanto se necessario), carica automaticamente risultati ed eventuali artefatti appropriati su GitHub. ChatGPT esamina le evidenze e prepara la correzione successiva. Il ciclo si ripete fino al completamento o a un blocco che richiede una decisione dell'utente.
+L'utente descrive una funzionalità; ChatGPT la progetta, scrive il codice e registra specifiche e modifiche su GitHub. Termux riceve il lavoro, esegue audit, test e build tramite il runner deterministico TAB (Goose è facoltativo e differito), carica automaticamente risultati ed eventuali artefatti appropriati su GitHub. ChatGPT esamina le evidenze e prepara la correzione successiva. Il ciclo si ripete fino al completamento o a un blocco che richiede una decisione dell'utente.
 
 Il criterio di completamento è una prova end-to-end su una modifica reale, non distruttiva, in branch dedicato e PR draft.
 
@@ -17,9 +17,20 @@ Il criterio di completamento è una prova end-to-end su una modifica reale, non 
 | GitHub | Fonte di verità e canale asincrono: issue, PR, branch, commit, etichette, report e artefatti. |
 | TAB | Worker locale subordinato: osserva le PR assegnate, verifica commit e policy, prepara checkout dedicati, esegue operazioni consentite e restituisce evidenze. |
 | Termux | Ambiente locale per audit, test, build e strumenti deterministici. |
-| Goose (opzionale) | Esecutore ausiliario solo quando serve; non decide requisiti, architettura o modifiche autonome. Non è prerequisito del ciclo. |
+| Goose (facoltativo, differito) | Integrazione ausiliaria futura solo se utile; non è il runner standard, non decide policy e non è prerequisito del ciclo. |
 
 TAB non deve duplicare l'intelligenza di ChatGPT né diventare un agente di sviluppo general-purpose. La policy locale applica i limiti: una PR o un suo contenuto non può ampliare da solo i permessi.
+
+
+## 2-bis. Priorità esecutiva: TAB deterministico, Goose non necessario
+
+Il requisito primario è un **braccio esecutore deterministico di ChatGPT su Termux**, realizzato da TAB. ChatGPT progetta il lavoro e interpreta i risultati; TAB esegue procedure esplicite, versionate e ripetibili. Il percorso standard non richiede Goose, un modello locale o un router.
+
+TAB deve: leggere richieste autorizzate da GitHub; verificare PR/repository/base/head SHA e policy; recuperare il commit esatto; selezionare un entrypoint da un catalogo trusted locale; eseguire audit, test, build e procedure di manutenzione consentite; raccogliere exit code, output strutturato, log redatti e artefatti; pubblicare un report idempotente su GitHub riferito allo SHA effettivo. Deve fallire in modo chiuso se un identificatore, una capability o un prerequisito non è autorizzato.
+
+Le richieste GitHub non contengono shell command, argv, script inline o path arbitrari. Contengono soltanto identificatori di operazioni e parametri tipizzati validati contro schema e policy locale. Le procedure sono codice versionato su GitHub, ma la scelta di cosa può essere eseguito resta nel dispatcher trusted e nella policy locale.
+
+Goose è un'opzione futura e secondaria: non è il runner predefinito, non prende decisioni di policy, non riceve il PAT GitHub e non è necessario per il ciclo di sviluppo. Si potrà integrare dietro capability e gate separati solo se emerge un vantaggio concreto.
 
 ## 3. Scelta per il primo alpha: la Pull Request è l'unità di lavoro
 
