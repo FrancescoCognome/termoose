@@ -567,3 +567,23 @@ Restano fuori dal perimetro implementato: polling PR persistente/bounded, dedupl
 ### Nota di sicurezza sul runner dei test — 12 dicembre 2026
 
 La restrizione `GIT_ALLOW_PROTOCOL=file` riguarda soltanto Git. Non equivale a un firewall e non impedisce al codice eseguito nei test di aprire socket o connessioni di rete dirette. L'ambiente ridotto rimuove le credenziali note e limita variabili/path, ma i processi restano sotto lo stesso UID Termux e conservano accesso alle risorse consentite a quell'UID. Fino a quando non sarà dimostrato un confine OS con egress controllato, l'esecuzione di codice PR deve restare un'azione manuale, esplicitamente autorizzata e limitata a sorgenti revisionate; non attivare polling che esegua test automaticamente.
+
+
+## R3.5.2 — distinzione tra audit base e persistenza R5 su Termux (12 dicembre 2026)
+
+La verifica del codice pin-nato chiarisce la causa del blocco osservato sul dispositivo:
+
+- `audit_report_store.save_report()` usa `os.link(..., src_dir_fd=..., dst_dir_fd=...)` per pubblicare un report completo in modo atomico e senza sovrascrittura. La capability `fs-dir_fd_link` è quindi necessaria alla persistenza R5; non è una dipendenza del normale audit stdout-only.
+- `doctor_report()` attualmente aggrega tutte le capability in un unico esito e considera obbligatoria anche `dir_fd_link`. Perciò il doctor restituisce `blocked` anche quando le altre 13 verifiche sono passate.
+- `self_test_report()` esegue prima due audit sintetici e verifica HEAD/index/fixture, poi effettua obbligatoriamente il round-trip del report store. Su questo Termux si interrompe al salvataggio sintetico perché il report store non può garantire hard-link no-overwrite. Il self-test completo non può quindi essere dichiarato `passed`.
+- `pr_audit.run_trusted_readonly_audit()` avvia invece l'auditor trusted con `--repo`, senza `--persist-report`. Il PR verifier non richiede la persistenza locale R5 per il proprio audit stdout-only; tuttavia il manifest R3.5.2 impone oggi doctor e self-test completi come gate di deployment.
+
+Non va rimosso il check globale né introdotto un fallback a rename/replace. La modifica corretta, se si decide di proseguire con la Fase A senza R5, è una nuova revisione repository-only che separi esplicitamente i profili/capability:
+1. profilo `audit-only`: doctor limitato alle primitive realmente usate dall'audit stdout-only e self-test che esercita solo audit sintetico, stabilità di HEAD/index/fixture e non-mutazione;
+2. profilo `report-store`: mantiene obbligatoriamente hard-link relativo a directory, round-trip, permessi, collisioni e no-overwrite; resta `blocked` su questo runtime.
+
+La distinzione deve essere espressa nel manifest e nei report, con test che dimostrino che il profilo `audit-only` non può salvare, elencare, eliminare o ripulire report e che l'assenza di `dir_fd_link` non viene mai presentata come compatibilità R5. Il bundle R3.5.2 già installato non va patchato né riutilizzato con gate aggirati: serve una nuova versione pin-nata e una nuova installazione autorizzata, in directory distinta.
+
+La CI della head PR `a98848ca8f8a7ab4e65e0b3379e768ef465fd2b4` è stata verificata: push run `48968151905` e pull_request run `48968157045`, entrambi SUCCESS; il job Static validation ha completato validazione manifest/sintassi, router regression e TAB worker tests. Questa CI valida la head precedente a questa nota e non valida ancora la modifica di profilo proposta.
+
+**Stato operativo:** R5 resta bloccata su Termux; Fase A non è ancora eseguita sul dispositivo. Nessun audit PR live, test di codice PR, commento/label GitHub, polling o Goose è stato eseguito. Per procedere serve prima la revisione repository-only con profili separati e la relativa CI; successivamente servirà una distinta autorizzazione per installare la nuova versione sul dispositivo.
