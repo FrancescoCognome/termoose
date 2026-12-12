@@ -36,6 +36,13 @@ class PrAuditResult:
     error: str | None = None
 
 
+@dataclass(frozen=True)
+class AuditorPreflightResult:
+    status: str
+    doctor: PrAuditResult
+    self_test: PrAuditResult
+
+
 def _verify_private_directory(path: Path, *, owner_uid: int) -> None:
     try:
         info = path.lstat()
@@ -148,15 +155,18 @@ def _terminate_process_group(process: subprocess.Popen[bytes]) -> None:
 
 def run_trusted_readonly_audit(
     *,
-    worktree: str | Path,
+    worktree: str | Path | None,
     trusted_auditor_root: str | Path,
+    operation: str = "audit",
     timeout_seconds: int = 300,
     max_output_bytes: int = _MAX_AUDIT_OUTPUT,
 ) -> PrAuditResult:
-    """Run the pinned auditor module, with bounded output/time and no PR code execution."""
-    repo_path = Path(worktree).expanduser()
+    """Run one fixed trusted auditor operation with bounded output/time."""
+    repo_path = Path(worktree).expanduser() if worktree is not None else None
     trusted_root = Path(trusted_auditor_root).expanduser()
-    if not repo_path.is_absolute() or not trusted_root.is_absolute():
+    if operation not in {"audit", "doctor", "self-test"}:
+        raise PrAuditError("unsupported trusted auditor operation")
+    if not trusted_root.is_absolute() or (operation == "audit" and (repo_path is None or not repo_path.is_absolute())):
         raise PrAuditError("worktree and trusted auditor paths must be absolute")
     if type(timeout_seconds) is not int or not 1 <= timeout_seconds <= 600:
         raise PrAuditError("timeout_seconds must be in 1..600")
@@ -168,21 +178,28 @@ def run_trusted_readonly_audit(
         raise PrAuditError("HOME must be absolute")
     worktree_root = home / ".local" / "share" / "termoose" / "tab" / "worktrees"
     trusted_root_parent = home / ".local" / "opt" / "termoose-auditor"
-    _verify_home_chain(repo_path, home=home, required_parent=worktree_root, owner_uid=uid)
+    if repo_path is not None:
+        _verify_home_chain(repo_path, home=home, required_parent=worktree_root, owner_uid=uid)
     _verify_home_chain(trusted_root, home=home, required_parent=trusted_root_parent, owner_uid=uid)
-    module_path = _verify_trusted_package(trusted_root, owner_uid=uid)
+    _verify_trusted_package(trusted_root, owner_uid=uid)
 
     interpreter = sys.executable
     if not Path(interpreter).is_absolute():
         raise PrAuditError("current Python interpreter path is not absolute")
+    if operation == "audit":
+        operation_args = ["--repo", str(repo_path)]
+    elif operation == "doctor":
+        operation_args = ["--doctor", "--profile", "audit-only"]
+    else:
+        operation_args = ["--self-test", "--profile", "audit-only"]
     bootstrap = (
         "import runpy,sys;"
-        "trusted_root=sys.argv[1];repo_path=sys.argv[2];"
+        "trusted_root=sys.argv[1];operation_args=sys.argv[2:];"
         "sys.path.insert(0,trusted_root);"
-        "sys.argv=['readonly_auditor','--repo',repo_path];"
+        "sys.argv=['readonly_auditor']+operation_args;"
         "runpy.run_module('coordination.worker.readonly_auditor',run_name='__main__')"
     )
-    command = [interpreter, "-I", "-c", bootstrap, str(trusted_root), str(repo_path)]
+    command = [interpreter, "-I", "-c", bootstrap, str(trusted_root), *operation_args]
     env = {"HOME": os.environ.get("HOME", str(trusted_root.parent)),
            "GIT_TERMINAL_PROMPT": "0", "GIT_OPTIONAL_LOCKS": "0",
            "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull,
@@ -288,13 +305,19 @@ def run_trusted_readonly_audit(
             output_bytes=output_size, report=None,
             error="trusted auditor returned invalid bounded JSON",
         )
-    if (not isinstance(report, dict) or report.get("schema") != "TAB-repository-audit-v1"
-            or report.get("status") not in {"passed", "findings", "blocked"}):
+    expected_schemas = {
+        "audit": "TAB-repository-audit-v1",
+        "doctor": "TAB-auditor-doctor-v1",
+        "self-test": "TAB-auditor-self-test-v1",
+    }
+    if (not isinstance(report, dict) or report.get("schema") != expected_schemas[operation]
+            or report.get("status") not in {"passed", "findings", "blocked"}
+            or (operation != "audit" and report.get("profile") != "audit-only")):
         return PrAuditResult(
             status="blocked", exit_code=2,
             duration_ms=int((time.monotonic() - started) * 1000),
             output_bytes=output_size, report=None,
-            error="trusted auditor returned an unexpected report schema",
+            error="trusted auditor returned an unexpected report schema or profile",
         )
     return PrAuditResult(
         status="completed",
@@ -303,3 +326,29 @@ def run_trusted_readonly_audit(
         output_bytes=output_size,
         report=report,
     )
+
+
+
+def run_trusted_auditor_preflight(
+    *, trusted_auditor_root: str | Path, timeout_seconds: int = 300,
+) -> AuditorPreflightResult:
+    """Require both fixed audit-only capability and synthetic self-test gates."""
+    doctor = run_trusted_readonly_audit(
+        worktree=None, trusted_auditor_root=trusted_auditor_root,
+        operation="doctor", timeout_seconds=timeout_seconds,
+    )
+    if (doctor.status != "completed" or doctor.exit_code != 0
+            or doctor.report is None or doctor.report.get("status") != "passed"):
+        return AuditorPreflightResult(status="blocked", doctor=doctor,
+                                      self_test=PrAuditResult(
+                                          status="not-run", exit_code=2, duration_ms=0,
+                                          output_bytes=0, report=None,
+                                          error="self-test skipped because audit-only doctor did not pass"))
+    self_test = run_trusted_readonly_audit(
+        worktree=None, trusted_auditor_root=trusted_auditor_root,
+        operation="self-test", timeout_seconds=timeout_seconds,
+    )
+    passed = (self_test.status == "completed" and self_test.exit_code == 0
+              and self_test.report is not None and self_test.report.get("status") == "passed")
+    return AuditorPreflightResult(status="passed" if passed else "blocked",
+                                  doctor=doctor, self_test=self_test)
