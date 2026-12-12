@@ -471,8 +471,10 @@ def _run_local_git(git: str, root: Path, args: tuple[str, ...], timeout: float =
     return result.stdout
 
 
-def doctor_report() -> dict[str, Any]:
-    """Read-only capability report; it does not create files or access a checkout."""
+def doctor_report(profile: str = "full") -> dict[str, Any]:
+    """Read-only capability report for the selected auditor feature profile."""
+    if profile not in {"audit-only", "full"}:
+        raise ValueError("unsupported doctor profile")
     git = shutil.which("git")
     checks: list[dict[str, str]] = []
     checks.append({"check_id": "python-version",
@@ -506,17 +508,27 @@ def doctor_report() -> dict[str, Any]:
         "nanosecond_file_times": hasattr(os.stat_result, "st_mtime_ns") and hasattr(os.stat_result, "st_ctime_ns"),
         "process_groups": hasattr(os, "killpg") and hasattr(signal, "SIGKILL"),
     }
-    for key, available in capabilities.items():
+    # Audit inventory needs descriptor-relative open/scandir and no-follow metadata.
+    # Hard-link, mkdir, unlink, dir_fd stat and fsync belong to optional report storage.
+    audit_only = {"nofollow", "directory_open", "dir_fd_open", "scandir_fd",
+                  "stat_nofollow", "nanosecond_file_times", "process_groups"}
+    selected = capabilities if profile == "full" else {
+        key: value for key, value in capabilities.items() if key in audit_only
+    }
+    for key, available in selected.items():
         checks.append({"check_id": f"fs-{key}", "status": "passed" if available else "blocked",
                        "detail": "available" if available else "unavailable"})
     overall = "passed" if all(item["status"] == "passed" for item in checks) else "blocked"
-    return {"schema": "TAB-auditor-doctor-v1", "status": overall, "checks": checks,
+    return {"schema": "TAB-auditor-doctor-v1", "profile": profile,
+            "status": overall, "checks": checks,
             "execution": "not-performed", "goose": "not-invoked",
             "network": "not-used", "repository_mutations": "none"}
 
 
-def self_test_report() -> dict[str, Any]:
-    """Exercise the auditor against a synthetic temporary Git repository only."""
+def self_test_report(profile: str = "full") -> dict[str, Any]:
+    """Exercise the selected auditor profile against synthetic temporary data only."""
+    if profile not in {"audit-only", "full"}:
+        raise ValueError("unsupported self-test profile")
     git = shutil.which("git")
     if git is None:
         raise AuditError("Git is required for the synthetic self-test")
@@ -528,8 +540,8 @@ def self_test_report() -> dict[str, Any]:
         _run_local_git(git, root, ("config", "user.name", "TAB synthetic self-test"))
         _run_local_git(git, root, ("config", "user.email", "tab-self-test@example.invalid"))
         source = root / "fixture.py"
-        source.write_text("answer = 42\n", encoding="utf-8")
-        (root / "fixture.json").write_text('{"answer": 42}\n', encoding="utf-8")
+        source.write_text("answer = 42\\n", encoding="utf-8")
+        (root / "fixture.json").write_text('{"answer": 42}\\n', encoding="utf-8")
         _run_local_git(git, root, ("add", "fixture.py", "fixture.json"))
         _run_local_git(git, root, ("commit", "-q", "-m", "synthetic auditor fixture"))
         before_source = hashlib.sha256(source.read_bytes()).hexdigest()
@@ -544,43 +556,47 @@ def self_test_report() -> dict[str, Any]:
             raise AuditError("synthetic audit changed a source fixture")
         if hashlib.sha256((root / ".git" / "index").read_bytes()).hexdigest() != before_index:
             raise AuditError("synthetic audit changed the Git index")
-        from unittest.mock import patch
-        from .audit_report_store import (delete_report, list_reports, load_report,
-                                         save_report, store_directory_path)
-        private_home = Path(temporary) / "private-home"
-        private_home.mkdir(mode=0o700)
-        private_home.chmod(0o700)
-        report_id = uuid.uuid4().hex
-        synthetic_report = {
-            "schema": SCHEMA, "report_id": report_id,
-            "generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-            "repository": {"root": str(root), "head": first["repository"]["head"],
-                           "working_tree": "clean"},
-            "status": "passed", "findings": [],
-            "execution": "not-performed", "goose": "not-invoked",
-            "network": "not-used", "repository_mutations": "none",
-        }
-        with patch("coordination.worker.audit_report_store.Path.home",
-                   return_value=private_home):
-            stored_path = save_report(synthetic_report, repository=root)
-            if (stored_path.stat().st_mode & 0o777) != 0o600:
-                raise AuditError("synthetic private report permissions are incorrect")
-            if (store_directory_path().stat().st_mode & 0o777) != 0o700:
-                raise AuditError("synthetic private report directory permissions are incorrect")
-            if load_report(report_id) != synthetic_report:
-                raise AuditError("synthetic private report round-trip failed")
-            listed = list_reports()
-            if len(listed) != 1 or listed[0]["report_id"] != report_id:
-                raise AuditError("synthetic private report listing failed")
-            delete_report(report_id)
-            if list_reports():
-                raise AuditError("synthetic private report explicit deletion failed")
-    return {"schema": "TAB-auditor-self-test-v1", "status": "passed",
-            "checks": ["synthetic-git-init", "python-json-syntax", "secret-scan",
-                       "read-only-repeat", "head-index-source-unchanged",
-                       "private-report-store-roundtrip", "private-report-store-permissions",
-                       "private-report-store-explicit-delete"],
-            "fixture": "temporary synthetic repository and private report store; removed on completion",
+        checks = ["synthetic-git-init", "python-json-syntax", "secret-scan",
+                  "read-only-repeat", "head-index-source-unchanged"]
+        if profile == "full":
+            from unittest.mock import patch
+            from .audit_report_store import (delete_report, list_reports, load_report,
+                                             save_report, store_directory_path)
+            private_home = Path(temporary) / "private-home"
+            private_home.mkdir(mode=0o700)
+            private_home.chmod(0o700)
+            report_id = uuid.uuid4().hex
+            synthetic_report = {
+                "schema": SCHEMA, "report_id": report_id,
+                "generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+                "repository": {"root": str(root), "head": first["repository"]["head"],
+                               "working_tree": "clean"},
+                "status": "passed", "findings": [],
+                "execution": "not-performed", "goose": "not-invoked",
+                "network": "not-used", "repository_mutations": "none",
+            }
+            with patch("coordination.worker.audit_report_store.Path.home",
+                       return_value=private_home):
+                stored_path = save_report(synthetic_report, repository=root)
+                if (stored_path.stat().st_mode & 0o777) != 0o600:
+                    raise AuditError("synthetic private report permissions are incorrect")
+                if (store_directory_path().stat().st_mode & 0o777) != 0o700:
+                    raise AuditError("synthetic private report directory permissions are incorrect")
+                if load_report(report_id) != synthetic_report:
+                    raise AuditError("synthetic private report round-trip failed")
+                listed = list_reports()
+                if len(listed) != 1 or listed[0]["report_id"] != report_id:
+                    raise AuditError("synthetic private report listing failed")
+                delete_report(report_id)
+                if list_reports():
+                    raise AuditError("synthetic private report explicit deletion failed")
+            checks.extend(["private-report-store-roundtrip", "private-report-store-permissions",
+                           "private-report-store-explicit-delete"])
+    return {"schema": "TAB-auditor-self-test-v1", "profile": profile, "status": "passed",
+            "checks": checks,
+            "fixture": "temporary synthetic repository" + (
+                " and private report store" if profile == "full" else ""
+            ) + "; removed on completion",
             "execution": "not-performed", "goose": "not-invoked",
             "network": "not-used", "repository_mutations": "none"}
 
@@ -599,19 +615,23 @@ def main(argv: list[str] | None = None) -> int:
     mode.add_argument("--prune-reports", action="store_true", help="explicitly delete reports older than the retention period")
     parser.add_argument("--persist-report", action="store_true",
                         help="explicitly persist the redacted report outside the audited checkout")
+    parser.add_argument("--profile", choices=("audit-only", "full"), default="full",
+                        help="capability/self-test profile; full includes private report-store checks")
     parser.add_argument("--retention-days", type=int, default=90,
                         help="age threshold for explicit --prune-reports (1–3650 days; default 90)")
     args = parser.parse_args(argv)
     audit_mode = bool(args.repo or args.triage_secrets)
+    if args.profile != "full" and not (args.doctor or args.self_test):
+        parser.error("--profile is valid only with --doctor or --self-test")
     if args.persist_report and not audit_mode:
         parser.error("--persist-report requires --repo or --triage-secrets")
     if not args.prune_reports and args.retention_days != 90:
         parser.error("--retention-days is valid only with --prune-reports")
     try:
         if args.doctor:
-            report = doctor_report()
+            report = doctor_report(profile=args.profile)
         elif args.self_test:
-            report = self_test_report()
+            report = self_test_report(profile=args.profile)
         elif args.list_reports:
             report = {"schema": "TAB-audit-report-list-v1", "reports": list_reports()}
         elif args.show_report:
