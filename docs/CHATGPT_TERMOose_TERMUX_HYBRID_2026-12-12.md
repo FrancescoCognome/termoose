@@ -46,6 +46,28 @@ L'esecuzione di codice PR è un confine di fiducia reale: il worktree separato n
 
 La prima prova end-to-end dovrà dimostrare almeno: richiesta GitHub → fetch del commit pin → esecuzione reale su Termux di un entrypoint del repository → report/artefatto su GitHub → lettura del risultato e seconda iterazione ChatGPT. La sola prova read-only dell'auditor non soddisfa questo criterio.
 
+
+## Decisione di priorità: esecutore deterministico TAB, Goose facoltativo
+
+Il requisito primario non è integrare un agente conversazionale su Termux: è fornire a ChatGPT un **braccio esecutore locale deterministico**. TAB è il runtime/dispatcher controllato che riceve da GitHub richieste dichiarative, risolve gli identificatori in entrypoint versionati, esegue le procedure previste e restituisce evidenze. ChatGPT mantiene progettazione, scelta dei passi, interpretazione dei risultati e iterazione.
+
+Il percorso standard non dipende da Goose, da un LLM locale o da un router. Le procedure TAB devono essere esplicite, ripetibili, versionate e verificabili: stessi commit, profilo, input e ambiente controllato devono produrre esecuzioni confrontabili, con exit code, output strutturato, log redatti e artefatti tracciati.
+
+Goose è un'integrazione opzionale futura, non una priorità dell'alpha e non un prerequisito. Potrà essere invocato solo come capability aggiuntiva, dietro gate separati, per casi in cui un agente locale apporti un vantaggio concreto. Non deve decidere autonomamente il piano operativo, sostituire TAB, ricevere il PAT GitHub o essere necessario per test, audit, build e manutenzione deterministici.
+
+### Responsabilità del braccio esecutore
+
+- autenticarsi verso GitHub con credenziale locale least-privilege e leggere richieste/commit autorizzati;
+- verificare repository, PR, base/head SHA, label, policy e profilo consentito;
+- recuperare il commit esatto in workspace isolato e invocare entrypoint deterministici dal catalogo trusted;
+- eseguire audit, test, build e procedure di manutenzione tramite capability distinte;
+- applicare limiti di ambiente, timeout, output, rete e filesystem; non esporre credenziali ai processi figli;
+- raccogliere exit code, risultati strutturati, log selezionati/redatti e artefatti;
+- pubblicare il report su GitHub in modo idempotente e riferito allo SHA eseguito;
+- interrompersi in modo esplicito quando policy, prerequisiti o autorizzazioni non sono soddisfatti.
+
+Il bridge non è un terminale remoto generico: non interpreta comandi shell, testo libero o script arbitrari inviati da GitHub. Le richieste selezionano solo operazioni dichiarate che TAB sa già eseguire e che la policy locale consente.
+
 ## 2. Componenti e responsabilità
 
 | Componente | Responsabilità | Non può |
@@ -54,7 +76,7 @@ La prima prova end-to-end dovrà dimostrare almeno: richiesta GitHub → fetch d
 | ChatGPT | Analisi, progettazione, modifiche al branch, PR, revisione di diff, CI e report | Accedere direttamente al filesystem o ai processi Termux |
 | GitHub | Conserva codice, branch, PR, SHA, label e report | Essere considerato prova che il codice sia sicuro o deployato |
 | TAB su Termux | Verifica richieste/PR, prepara worktree esatti, esegue codice del repository tramite entrypoint e profili autorizzati, effettua audit/test/build e implementazioni con gate separati, pubblica risultati redatti | Eseguire shell/argv arbitrari forniti dalla PR, ampliare da solo le capability, fare push/merge/deploy non autorizzati |
-| Goose | Eventuale esecutore locale ausiliario in una fase futura e separata | Ricevere PAT, decidere policy o avviare autonomamente il ciclo |
+| Goose | Integrazione facoltativa futura, non prioritaria e non necessaria al percorso standard | Essere prerequisito, sostituire TAB, ricevere PAT, decidere policy o avviare autonomamente il ciclo |
 | Android companion bridge | Trasporto locale di richieste Android fixed-purpose già previste dal contratto | Diventare un tunnel shell o un canale per payload arbitrari |
 
 ## 3. Piano di controllo: la PR è il task envelope
@@ -67,7 +89,7 @@ La prima versione usa la PR draft come unità di lavoro, evitando un secondo inb
 4. TAB interroga GitHub con budget e paginazione limitati; accetta solo PR open/draft nello stesso repository, con base e prefissi branch allowlisted.
 5. TAB verifica base SHA, head SHA, repository di origine e label; prepara un worktree detached sul commit esatto.
 6. Il codice della PR viene trattato come input non attendibile. L'auditor è caricato da un bundle trusted installato separatamente, non dal worktree sottoposto a verifica.
-7. I controlli dinamici sono disabilitati per default. Un profilo fisso richiede un opt-in locale esplicito; non può essere scelto tramite istruzioni arbitrarie nel contenuto della PR.
+7. Il dispatcher deterministico esegue soltanto entrypoint/profili versionati e allowlisted dalla policy locale. I test del codice PR richiedono un gate di esecuzione esplicito e un ambiente ridotto; il contenuto della PR non può introdurre nuovi comandi o ampliare il catalogo.
 8. Il publisher, se abilitato separatamente, pubblica un commento redatto e idempotente legato a PR + base SHA + head SHA + versione auditor. Può rimuovere soltanto `tab:ready`; non scrive file o codice.
 9. ChatGPT legge il report, corregge il branch e avvia un nuovo ciclo sul nuovo SHA.
 10. Merge, release e deployment restano decisioni distinte e manuali.
@@ -104,9 +126,9 @@ La creazione e il provisioning del token richiedono un'azione esplicita dell'ute
 - Il runner non è una sandbox OS: codice di test eseguito sotto l'UID Termux può potenzialmente accedere ad altre risorse dello stesso UID. Questo rischio deve restare esplicito e i profili devono essere limitati a codice revisionato.
 - Rete disabilitata per i profili, salvo eccezione specifica progettata e autorizzata.
 
-### Goose
+### Goose — integrazione facoltativa
 
-I due gate rimangono indipendenti:
+Goose non fa parte del percorso standard e non è una priorità per il primo alpha. TAB deve completare da solo il ciclo deterministico audit/test/build/report. I due gate di Goose rimangono indipendenti:
 
 - `GOOSE_INVOCATION_GATE_PASSED = False`;
 - `GOOSE_EXECUTION_GATE_PASSED = False`.
@@ -126,7 +148,7 @@ Il router storico Termux non è un sostituto del router mantenuto: usa un provid
 | B — Test controllati | Esecuzione di un profilo fisso su una PR sintetica e non distruttiva | Autorizzazione esplicita all'esecuzione di test sotto UID Termux |
 | C — Report | Pubblicazione di un commento sintetico e gestione della sola label `tab:ready` | PAT locale verificato e autorizzazione esplicita alla mutazione GitHub |
 | D — Polling | Poll-once, poi loop foreground bounded con stop file e budget; solo dopo valutare avvio pianificato | Autorizzazioni distinte per polling e per eventuale avvio automatico |
-| E — Goose | Invocazione e, in seguito, task execution circoscritta | Review sicurezza e due autorizzazioni indipendenti |
+| E — Goose (facoltativo, differito) | Eventuale integrazione ausiliaria solo se un caso concreto la giustifica | Non blocca né precede il completamento dell'esecutore TAB; review sicurezza e due autorizzazioni indipendenti |
 | F — Runtime router | Migrazione dal router storico al mantenuto | Audit, backup verificato, parità, credenziali, rollback e autorizzazione runtime dedicata |
 
 Ogni installazione o modifica runtime deve:
