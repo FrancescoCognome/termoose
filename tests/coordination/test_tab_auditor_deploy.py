@@ -79,6 +79,7 @@ class AuditorDeploymentDryRunTests(unittest.TestCase):
             repository / "deployment" / "TAB_READ_ONLY_AUDITOR_BUNDLE_2026-12-11-r3.5.json",
             repository / "deployment" / "TAB_READ_ONLY_AUDITOR_BUNDLE_2026-12-11-r3.5.1.json",
             repository / "deployment" / "TAB_READ_ONLY_AUDITOR_BUNDLE_2026-12-11-r3.5.2.json",
+            repository / "deployment" / "TAB_READ_ONLY_AUDITOR_BUNDLE_2026-12-12-r3.5.3.json",
         ]
         for manifest in manifests:
             with self.subTest(manifest=manifest.name):
@@ -117,6 +118,16 @@ class AuditorDeploymentDryRunTests(unittest.TestCase):
         with patch.object(tab_auditor_deploy, "MAX_GIT_OUTPUT", 16):
             with self.assertRaises(DeploymentPlanError):
                 tab_auditor_deploy._git(str(fake_git), self.repo, ("status",))
+
+    def test_non_audit_only_preflight_policy_is_rejected(self):
+        self.value["preflight"] = {
+            "doctor_profile": "full",
+            "self_test_profile": "audit-only",
+            "report_persistence": "disabled",
+        }
+        self.write_manifest()
+        with self.assertRaises(DeploymentPlanError):
+            build_dry_run(self.repo, self.manifest, self.base / "versions" / "test-r3-1")
 
     def test_path_traversal_in_manifest_is_rejected(self):
         self.value["files"][0]["path"] = "coordination/worker/../../outside.py"
