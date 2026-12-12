@@ -2002,3 +2002,15 @@ Le review submission #45/#46 restano commenti, non approvazioni. I thread inline
 ### Indici e manifest
 
 La tranche #147 modifica file già registrati nel manifest (`recovery.py`, `test_recovery.py`) e aggiorna la guida worker. Non è stato aggiunto un nuovo documento; `docs/README.md` e `docs/manifest.json` non richiedono una nuova voce. La readiness è stata aggiornata su questa branch draft; la nuova head documentale deve superare la propria CI prima di essere considerata validata.
+
+
+### Correzione finale — PR #147 dopo l'integrazione CLI recovery E2E (12 dicembre 2026)
+
+Questa correzione supersede esclusivamente i riferimenti #147 nel refresh live immediatamente precedente; gli altri riferimenti restano invariati.
+
+- PR [#147](https://github.com/FrancescoCognome/termoose/pull/147), base #124 `1c40921eb5cb8f9bccf690bfeda4851c92e31a38`, head finale `57ae09c15763196a324cdb76ff6a1380829e207c`.
+- Compare base → head: 6 ahead / 0 behind.
+- Push CI [#2445](https://github.com/FrancescoCognome/termoose/actions/runs/48918992416) e pull_request CI [#2446](https://github.com/FrancescoCognome/termoose/actions/runs/48919000702): entrambi SUCCESS sulla head esatta.
+- Validator: 233 file tracciati (74 Python, 8 shell); router 110/110; TAB worker 231/231.
+- Il test aggiuntivo `test_cli_inspect_recovery_is_read_only_against_real_bare_remote` invoca la CLI contro un bare remote temporaneo con claim remoto senza receipt locale. Verifica exit code 1/manual review, assenza di `.git/tab-state` e `FETCH_HEAD`, e invariabilità dei ref locali/remoti e del working tree.
+- PR #147 resta open/draft/non-merged. Nessun claim reale, takeover, retry, Goose, task remoto o pubblicazione GitHub è stato eseguito.
