@@ -251,5 +251,86 @@ class RecoveryInspectionTests(unittest.TestCase):
         self.assertEqual(json.loads(output.getvalue()), expected)
 
 
+    def test_cli_inspect_recovery_is_read_only_against_real_bare_remote(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            bare = root / "remote.git"
+            repo = root / "checkout"
+            subprocess.run(
+                ["git", "init", "--bare", "--initial-branch=main", str(bare)],
+                check=True, capture_output=True, text=True,
+            )
+            subprocess.run(
+                ["git", "init", "--initial-branch=main", str(repo)],
+                check=True, capture_output=True, text=True,
+            )
+            for key, value in (("user.name", "TAB Test"), ("user.email", "tab-test@localhost")):
+                subprocess.run(
+                    ["git", "config", key, value], cwd=repo, check=True,
+                    capture_output=True, text=True,
+                )
+            (repo / "seed.txt").write_text("synthetic recovery fixture\\n", encoding="utf-8")
+            subprocess.run(["git", "add", "seed.txt"], cwd=repo, check=True,
+                           capture_output=True, text=True)
+            subprocess.run(["git", "commit", "-m", "seed recovery fixture"], cwd=repo, check=True,
+                           capture_output=True, text=True)
+            commit = subprocess.run(
+                ["git", "rev-parse", "HEAD"], cwd=repo, check=True,
+                capture_output=True, text=True,
+            ).stdout.strip()
+            subprocess.run(["git", "remote", "add", "origin", str(bare)], cwd=repo, check=True,
+                           capture_output=True, text=True)
+            subprocess.run(["git", "push", "origin", "main"], cwd=repo, check=True,
+                           capture_output=True, text=True)
+            subprocess.run(
+                ["git", "push", "origin", f"{commit}:{CLAIM_REF}"], cwd=repo, check=True,
+                capture_output=True, text=True,
+            )
+
+            def git_output(*args):
+                return subprocess.run(
+                    ["git", *args], cwd=repo, check=True,
+                    capture_output=True, text=True,
+                ).stdout
+
+            before_local_refs = git_output("for-each-ref", "--format=%(refname) %(objectname)")
+            before_remote_refs = git_output("ls-remote", "--heads", "origin")
+            before_status = git_output("status", "--porcelain", "--untracked-files=all")
+            fetch_head = repo / ".git" / "FETCH_HEAD"
+            state_dir = repo / ".git" / "tab-state"
+            self.assertFalse(fetch_head.exists())
+            self.assertFalse(state_dir.exists())
+
+            output = __import__("io").StringIO()
+            with (
+                patch("coordination.worker.orchestrator_cli.load_local_policy") as load_policy,
+                patch("sys.stdout", output),
+            ):
+                result = main([
+                    "--repo", str(repo),
+                    "inspect-recovery", TASK_ID,
+                ])
+
+            payload = json.loads(output.getvalue())
+            self.assertEqual(result, 1)
+            self.assertEqual(payload["classification"], "orphaned-remote-claim")
+            self.assertEqual(payload["remote_claim"], "present")
+            self.assertEqual(payload["remote_claim_commit"], commit)
+            self.assertEqual(payload["automatic_recovery"], "not-performed")
+            self.assertEqual(payload["takeover"], "not-attempted")
+            self.assertEqual(payload["mutations"], "none")
+            self.assertEqual(payload["execution"], "not-performed")
+            self.assertEqual(payload["goose"], "not-invoked")
+            load_policy.assert_not_called()
+            self.assertFalse(fetch_head.exists())
+            self.assertFalse(state_dir.exists())
+            self.assertEqual(git_output("for-each-ref", "--format=%(refname) %(objectname)"),
+                             before_local_refs)
+            self.assertEqual(git_output("ls-remote", "--heads", "origin"), before_remote_refs)
+            self.assertEqual(git_output("status", "--porcelain", "--untracked-files=all"),
+                             before_status)
+            self.assertEqual(before_status, "")
+
+
 if __name__ == "__main__":
     unittest.main()
