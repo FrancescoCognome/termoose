@@ -1961,3 +1961,44 @@ Questo aggiornamento supersede i riferimenti precedenti alla head `f5012f3e5441f
 - Il README root nella branch #148 non contiene più il link TAB duplicato. Il patch check sui file aggiornati della PR #148 e sulla readiness non ha trovato whitespace finale aggiunto né marker di conflitto.
 - Queste evidenze sono repository/CI. Nessun comando, installazione, aggiornamento o processo Termux/Android è stato eseguito in questo run; nessun valore candidato è stato letto o copiato.
 
+
+
+---
+
+## Refresh live verificato — 12 dicembre 2026
+
+Questa sezione supersede il refresh dell'11 dicembre per riferimenti GitHub, confronti, CI e stato delle tranche TAB qui elencate. Gli snapshot precedenti restano cronologia e non sono usati come stato corrente. La verifica riguarda il repository remoto; non descrive il runtime del dispositivo.
+
+### Baseline e catena primaria #43 → #46
+
+- `main` resta a `e4c8ce4d47c96c21d97e1c28a2661d9b9d58588b`.
+- Le PR #43, #44, #45 e #46 sono open, draft, non merged e riportate mergeable.
+- I confronti sono stati ricalcolati sulle basi/head esatte; tutte le basi successive coincidono con la head della PR precedente.
+
+| PR | Base SHA | Head SHA | Compare base → head | CI pull_request | Review |
+|---|---|---|---:|---|---|
+| [#43](https://github.com/FrancescoCognome/termoose/pull/43) | `e4c8ce4d47c96c21d97e1c28a2661d9b9d58588b` | `24c509c0e191836d68222278430c38309555f8ae` | 27 / 0 | #1018 success | nessuna submission |
+| [#44](https://github.com/FrancescoCognome/termoose/pull/44) | `24c509c0e191836d68222278430c38309555f8ae` | `2fd60ce651fb18a9993b04d8aee043c334853cb8` | 20 / 0 | #1019 success | nessuna submission |
+| [#45](https://github.com/FrancescoCognome/termoose/pull/45) | `2fd60ce651fb18a9993b04d8aee043c334853cb8` | `3aa559f773855de6b66ba4d8eb99989e1da1bfe2` | 36 / 0 | #1020 success | COMMENTED |
+| [#46](https://github.com/FrancescoCognome/termoose/pull/46) | `3aa559f773855de6b66ba4d8aee043c334853cb8` | `26ef3dea3410fdb2c3397f523b0ae70e65202659` | 60 / 0 | #1021 success | COMMENTED |
+
+Le review submission #45/#46 restano commenti, non approvazioni. I thread inline sono assenti su entrambe. Il finding #45 riguarda il vecchio comando di pubblicazione non vincolato a policy/report; #46 riguarda scope caller-supplied e storia multi-commit. I finding non sono chiusi retroattivamente dai successori o dalla CI.
+
+### Mitigazioni e orchestratore Git-only
+
+- [PR #123](https://github.com/FrancescoCognome/termoose/pull/123): head `eb75c9d234194b26fd9c09af8911bc8e8c5b705e`, base #46 alla head `26ef3dea3410fdb2c3397f523b0ae70e65202659`; open/draft/non-merged. Push CI #1248 success sulla head esatta. Disabilita il comando legacy `git_cli publish` prima dell'apertura del checkout o dell'accesso alla rete e richiede un singolo snapshot commit direttamente parentato alla base approvata.
+- [PR #124](https://github.com/FrancescoCognome/termoose/pull/124): head `1c40921eb5cb8f9bccf690bfeda4851c92e31a38`, base #123 alla head `eb75c9d234194b26fd9c09af8911bc8e8c5b705e`; open/draft/non-merged. Push CI #1624 e pull_request CI #1625 success sulla head esatta. Integra intake Git bounded, LocalPolicy locale indipendente, prepare/claim esplicito, workspace privata, static checks trusted, report bounded, pipeline one-shot, publisher separato, polling opt-in e recovery read-only. `run` non esegue task code; `publish` resta separato e richiede grant locale esplicito, falso per default.
+- [PR #144](https://github.com/FrancescoCognome/termoose/pull/144): head `a13a0ac52c1d2d73c108d8273fdd481515152ce8`, base #124 alla head `1c40921eb5cb8f9bccf690bfeda4851c92e31a38`, compare 6/0; push #1827 e pull_request #1828 success. Il polling bounded resta foreground, opt-in, massimo 10 cicli/600 secondi; file STOP e budget sono ricontrollati durante l'attesa. Nessun servizio persistente, claim o prepare automatico.
+- [PR #147](https://github.com/FrancescoCognome/termoose/pull/147): head finale `e9a7b02db96278e70509bef0c7cfb7de9059afae`, base #124 alla head `1c40921eb5cb8f9bccf690bfeda4851c92e31a38`, compare 5/0; open/draft/non-merged. Push #2441 e pull_request #2442 success sulla head esatta; validator e router regression superati, TAB worker 230/230. Oltre ai test publisher per base drift, revoca LocalPolicy ed esiti incerti senza retry, la tranche apre `.git`, `tab-state` e la receipt di recovery tramite directory descriptor verificati e `O_NOFOLLOW` su ogni componente. Il test `test_state_directory_symlink_swap_is_rejected_without_following_target` simula la sostituzione della directory con un symlink tra l'ispezione e l'apertura; l'esito resta invalid/manual-review e non segue il target. Un head intermedio `df24bb08a5c46bea0c780e812064c748dde51b5d` aveva fallito una sola asserzione del test harness perché il mock di `os.open` alterava anche `os.supports_dir_fd`; il test è stato corretto e le due run finali sulla head `e9a7...` sono verdi. Nessun takeover o retry è stato aggiunto.
+- [PR #148](https://github.com/FrancescoCognome/termoose/pull/148): head `ad1e32fe74ad1237157747fdf6b34019526453b6`, base #146 alla head `b5e7f7474819a1dcfb87c334fd219cd4aaf6cd24`, compare 383/0; open/draft/non-merged. Push #2433 e pull_request #2434 success sulla head esatta. La tranche auditor/verifier e il report publisher sono codice repository-side; l'opt-in `--publish-report` non è stato invocato in questa verifica. La decisione R4 registrata nella descrizione accetta il rischio residuo per il set revisionato, **non** dichiara il secret scan clean; R5 report persistence è implementazione repository-side, mentre installazione/attivazione device resta separata e non autorizzata da questo refresh.
+
+### Review, autorizzazione e deployment
+
+- Le mitigazioni #123/#124 e i test #147 sono disponibili ai reviewer, ma non chiudono da sole i finding storici #45/#46.
+- `docs/TAB_GOOSE_SECURITY_GATE.md` resta aperto: `GOOSE_INVOCATION_GATE_PASSED = False` e `GOOSE_EXECUTION_GATE_PASSED = False`.
+- Nessuna invocazione Goose, esecuzione di task remoto, claim, takeover, pubblicazione task, merge/auto-merge, approvazione PR, push a `main`, installazione/aggiornamento/avvio Termux o modifica Android è stata eseguita da questo refresh.
+- La CI certifica soltanto le head e gli eventi indicati; non equivale a review, autorizzazione runtime, isolamento OS o deployment. Prompt, cwd, directory dedicate e PRoot non sono sandbox.
+
+### Indici e manifest
+
+La tranche #147 modifica file già registrati nel manifest (`recovery.py`, `test_recovery.py`) e aggiorna la guida worker. Non è stato aggiunto un nuovo documento; `docs/README.md` e `docs/manifest.json` non richiedono una nuova voce. La readiness è stata aggiornata su questa branch draft; la nuova head documentale deve superare la propria CI prima di essere considerata validata.
