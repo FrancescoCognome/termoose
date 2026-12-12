@@ -41,3 +41,12 @@ The normal PR audit remains stdout-only and does not request `--persist-report`.
 This document records repository preparation, not a device deployment. The R3.5.3 manifest has exact commit/tree/blob/size pins; the checked-in manifest dry-run regression and new preflight tests are included in the PR and require CI on the final head.
 
 R3.5.3 has **not** been installed or activated on Termux. The existing R3.5.2 installation and all other device state remain untouched. Device dry-run, installation, doctor, self-test and activation require separate explicit authorization. No polling, test execution on Termux, live PR publication, merge, or change to `main` is part of this update.
+
+
+## Dry-run local-object boundary follow-up
+
+The Termux dry-run exposed a partial-clone edge case: Git can attempt an implicit promisor fetch while resolving a pinned tree or enumerating blob sizes. The deployment planner now restricts Git transport to the local file protocol during verification, so a dry-run cannot perform an HTTPS/SSH lazy fetch. All commit, tree and blob objects needed by the manifest must already be present in the local clone cache before verification.
+
+The worker tree is resolved from the explicit ls-tree entry for coordination/worker rather than a revision-path expression. The planner validates the returned mode, object type, exact path and tree SHA before recursively enumerating the package. A non-zero Git result now identifies the failed Git subcommand without exposing repository content. A regression test asserts the local-only transport policy.
+
+This is a verifier hardening change only. It does not change R3.5.3's source commit, worker tree, file/blob pins, install policy or Termux state. A full local-object prefetch may be required once before the dry-run on a partial clone; that fetch is a separate, explicit network operation. The dry-run itself remains network-disabled and non-writing.

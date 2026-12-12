@@ -50,6 +50,9 @@ def _environment(git: str) -> dict[str, str]:
         "GIT_OPTIONAL_LOCKS": "0",
         "GIT_PAGER": "cat",
         "GIT_ATTR_NOSYSTEM": "1",
+        # A partial clone may otherwise trigger an implicit promisor fetch.
+        # Dry-run verification must consume only objects already present locally.
+        "GIT_ALLOW_PROTOCOL": "file",
         "LC_ALL": "C",
         "LANG": "C",
     }
@@ -88,7 +91,10 @@ def _git(git: str, root: Path, args: tuple[str, ...]) -> bytes:
                     raise DeploymentPlanError("local Git output exceeded its hard bound")
         remaining = deadline - time.monotonic()
         if remaining <= 0 or proc.wait(timeout=remaining) != 0:
-            raise DeploymentPlanError("local Git verification returned a non-zero status")
+            raise DeploymentPlanError(
+                "local Git verification returned a non-zero status for "
+                + " ".join(args[:3])
+            )
         completed = True
     except (OSError, subprocess.TimeoutExpired) as exc:
         raise DeploymentPlanError("bounded local Git verification failed or timed out") from exc
@@ -253,7 +259,15 @@ def build_dry_run(repository: str | os.PathLike[str], manifest_path: str | os.Pa
     object_type = _git(git, root, ("cat-file", "-t", commit)).decode("ascii", "strict").strip()
     if object_type != "commit":
         raise DeploymentPlanError("pinned source object is not a commit")
-    actual_tree = _git(git, root, ("rev-parse", "--verify", f"{commit}:coordination/worker")).decode("ascii", "strict").strip()
+    tree_entry = _git(git, root, ("ls-tree", commit, "--", "coordination/worker"))
+    try:
+        fields = tree_entry.decode("utf-8", "strict").strip().split()
+    except UnicodeError as exc:
+        raise DeploymentPlanError("pinned worker tree entry is not valid UTF-8") from exc
+    if (len(fields) != 4 or fields[0] != "040000" or fields[1] != "tree"
+            or fields[3] != "coordination/worker"):
+        raise DeploymentPlanError("pinned worker package tree entry is missing or malformed")
+    actual_tree = fields[2]
     if actual_tree != tree:
         raise DeploymentPlanError("pinned worker package tree hash does not match")
     listing = _git(git, root, ("ls-tree", "-r", "-l", "-z", commit, "--", "coordination/worker"))

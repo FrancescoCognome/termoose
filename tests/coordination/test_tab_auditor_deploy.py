@@ -59,6 +59,11 @@ class AuditorDeploymentDryRunTests(unittest.TestCase):
     def write_manifest(self):
         self.manifest.write_text(json.dumps(self.value), encoding="utf-8")
 
+    def test_git_environment_disables_network_protocols(self):
+        from scripts import tab_auditor_deploy
+        env = tab_auditor_deploy._environment("/usr/bin/git")
+        self.assertEqual(env["GIT_ALLOW_PROTOCOL"], "file")
+
     def test_valid_manifest_produces_exact_nonwriting_plan(self):
         destination = self.base / "versions" / "test-r3-1"
         result = build_dry_run(self.repo, self.manifest, destination)
