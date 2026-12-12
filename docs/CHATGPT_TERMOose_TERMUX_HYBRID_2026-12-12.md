@@ -211,3 +211,43 @@ La specifica dell'opzione C e i relativi indici sono stati aggiunti alla PR #148
 Il primo tentativo CI è fallito perché il nuovo documento non era indicizzato e il successivo per una differenza di maiuscole/minuscole nel percorso. Entrambi i problemi sono stati corretti; la CI completa è poi passata sulla head finale.
 
 La verifica non equivale a prova end-to-end. Nessuna attività su Termux è stata eseguita in questa tranche: nessun PAT creato/provisionato, nessun worker installato o avviato, nessun polling, nessun report pubblicato, nessun test di codice PR, nessuna invocazione Goose, nessun router o deployment modificato. La PR resta draft e non merged.
+
+## Riconciliazione operativa Termux — 12 dicembre 2026
+
+Questa sezione aggiorna i punti sul provisioning e separa le evidenze del dispositivo dallo stato del codice GitHub.
+
+### Evidenze confermate sul dispositivo
+
+- Il fine-grained PAT dedicato al solo repository è stato installato localmente tramite `coordination.worker.pr_token_setup`; il controllo successivo ha restituito `status=passed`, directory `0700`, file `0600`. Il valore del token non è stato mostrato né trasferito in chat.
+- Il clone cache `$HOME/.cache/termoose-auditor-r3.1-source/git` è stato portato, con autorizzazione esplicita, al commit `aa97b8b70aae1f9473434f49ee42830cac822dbb`; la verifica ha restituito HEAD esatto, working tree pulito e detached HEAD.
+- Su quel checkout è stato eseguito l'auditor e il triage redatto. Il report complessivo è rimasto `findings`; la revisione contestuale dei candidati esaminati non ha identificato credenziali reali. Non è una certificazione di repository privo di segreti.
+- Non risulta ancora installato sul dispositivo il PR verifier della PR #148, né il bundle auditor richiesto da questa versione del verifier. Non è stata eseguita una verifica PR end-to-end, una suite di test del codice PR o una pubblicazione live.
+
+### Prerequisiti precisi per il primo PR verifier
+
+La CLI presente nella PR #148 usa per default il bundle trusted `2026.12.11-r3.5.2`, nella directory:
+
+```text
+$HOME/.local/opt/termoose-auditor/2026.12.11-r3.5.2
+```
+
+Il manifest pin-nato è `deployment/TAB_READ_ONLY_AUDITOR_BUNDLE_2026-12-11-r3.5.2.json`; richiede il source commit `5951ba86c1b9d3383e579b5f522842069e187165` e il worker tree `824a35b90a5c9541ea0556d184b048bb8eddf8b3`. La versione R3.3 già verificata dopo il rollback R3.4 non soddisfa automaticamente questo pin: non va sostituita né attivata implicitamente.
+
+Inoltre la PR #148 è basata su `feat/tab-android-readonly-protocol-20261209`, non su `main`. Il comando del verifier dovrà quindi specificare esplicitamente:
+
+```text
+--base-ref feat/tab-android-readonly-protocol-20261209
+```
+
+La coda accetta soltanto PR open con label `tab:ready`, repository sorgente uguale al repository allowlisted, base allowlisted e branch head con prefisso consentito. La PR #148 non va usata come prova automatica: il primo ciclo deve usare una PR sintetica dedicata e non distruttiva.
+
+### Sequenza ancora necessaria
+
+1. Aggiornare un checkout sorgente pulito al commit della head PR #148 e verificare che contenga il manifest R3.5.2 e il relativo source commit.
+2. Eseguire il dry-run del manifest e, solo dopo aver verificato i pin, installare R3.5.2 in una nuova directory versionata. R3.3 deve restare intatto; nessuna attivazione automatica.
+3. Eseguire doctor/self-test sul bundle installato.
+4. Preparare una PR sintetica con label `tab:ready`, base allowlisted e un profilo read-only iniziale.
+5. Eseguire il PR verifier senza `--check-profile` e senza `--publish-report`; verificare il report locale e gli SHA esatti.
+6. Solo dopo esito coerente, decidere separatamente se autorizzare un profilo fisso di test e, in un passaggio successivo, la pubblicazione GitHub.
+
+Nessun punto di questa sequenza è autorizzato dal solo provisioning del PAT. I test del codice PR restano un'esecuzione sotto UID Termux, non una sandbox OS; la pubblicazione resta una mutazione GitHub separata. Polling continuo, Goose, task remoti e shell arbitraria restano fuori dal primo traguardo.
