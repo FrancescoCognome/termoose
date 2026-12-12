@@ -562,3 +562,8 @@ La PR #148 contiene ora questi componenti repository-only:
 La head `aa97b8b70aae1f9473434f49ee42830cac822dbb` ha superato push CI #2453 (run `48949717937`) e pull_request CI #2454 (run `48949721063`).
 
 Restano fuori dal perimetro implementato: polling PR persistente/bounded, deduplicazione cross-restart, richiesta di profilo dichiarativa nella PR, build Android, capability di implementazione/manutenzione con backup/diff/rollback e upload artefatti. La prima prova device richiede ancora inventario read-only del clone cache, provisioning locale del PAT e autorizzazione esplicita per l'esecuzione del primo profilo. L'esecuzione di test PR è codice non attendibile sotto UID Termux: nessuna sandbox OS è stata dimostrata. Goose resta facoltativo e i gate restano chiusi.
+
+
+### Nota di sicurezza sul runner dei test — 12 dicembre 2026
+
+La restrizione `GIT_ALLOW_PROTOCOL=file` riguarda soltanto Git. Non equivale a un firewall e non impedisce al codice eseguito nei test di aprire socket o connessioni di rete dirette. L'ambiente ridotto rimuove le credenziali note e limita variabili/path, ma i processi restano sotto lo stesso UID Termux e conservano accesso alle risorse consentite a quell'UID. Fino a quando non sarà dimostrato un confine OS con egress controllato, l'esecuzione di codice PR deve restare un'azione manuale, esplicitamente autorizzata e limitata a sorgenti revisionate; non attivare polling che esegua test automaticamente.
