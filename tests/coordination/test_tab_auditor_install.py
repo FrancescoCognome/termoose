@@ -46,6 +46,11 @@ class AuditorBundleInstallTests(unittest.TestCase):
             "hash_algorithm": "git-object-sha1",
             "files": self.files,
             "files_total_bytes": total,
+            "preflight": {
+                "doctor_profile": "audit-only",
+                "self_test_profile": "audit-only",
+                "report_persistence": "disabled",
+            },
         }), encoding="utf-8")
         self.destination = self.home / ".local" / "opt" / "termoose-auditor" / "test-r3-1"
 
@@ -90,6 +95,14 @@ class AuditorBundleInstallTests(unittest.TestCase):
         )
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("--install", result.stdout)
+
+    def test_non_audit_only_preflight_is_rejected_before_writes(self):
+        value = json.loads(self.manifest.read_text(encoding="utf-8"))
+        value["preflight"]["doctor_profile"] = "full"
+        self.manifest.write_text(json.dumps(value), encoding="utf-8")
+        with self.assertRaises(DeploymentPlanError):
+            install_bundle(self.repo, self.manifest, self.destination, home=self.home)
+        self.assertFalse(self.destination.exists())
 
     def test_existing_destination_is_never_overwritten(self):
         self.destination.mkdir(parents=True)
