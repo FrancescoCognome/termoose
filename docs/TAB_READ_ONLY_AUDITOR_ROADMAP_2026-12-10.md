@@ -545,3 +545,20 @@ Ordine di lavoro:
 R5 report persistence locale non blocca la Fase A: report JSON/Markdown possono inizialmente essere pubblicati nella PR draft. Il blocco `os.link` resta fail-closed e non va aggirato con un rename meno sicuro. Il primo traguardo è un task sintetico non distruttivo, auditato e verificato su Termux, con report pubblicato su branch/PR draft; nessun merge, deployment o modifica di `main`.
 
 Questa priorità non apre i gate Goose, non autorizza task reali o installazioni e non modifica il perimetro di sicurezza esistente. Lo stato effettivo e i criteri di accettazione sono nel documento di ciclo operativo.
+
+
+## TAB ChatGPT-led execution bridge — stato repository aggiornato (12 dicembre 2026)
+
+Questa sezione supersede le precedenti note della roadmap che indicavano il runner profili o l'integrazione CLI→publisher come non implementati.
+
+La PR #148 contiene ora questi componenti repository-only:
+- intake GitHub PR draft `tab:ready` e validazione repository/base/head SHA;
+- worktree detached sul commit esatto e auditor trusted separato dal codice PR;
+- runner `tab_devtools` con catalogo fisso di profili e limiti di processo/output;
+- integrazione del runner in `pr_verifier_cli.py` dietro `--check-profile` e `--execute-checks` espliciti;
+- publisher PR integrato dietro `--publish-report`, senza permesso Contents write e senza push del codice;
+- test sintetici per intake, worktree, runner, publisher, race e failure modes.
+
+La head `aa97b8b70aae1f9473434f49ee42830cac822dbb` ha superato push CI #2453 (run `48949717937`) e pull_request CI #2454 (run `48949721063`).
+
+Restano fuori dal perimetro implementato: polling PR persistente/bounded, deduplicazione cross-restart, richiesta di profilo dichiarativa nella PR, build Android, capability di implementazione/manutenzione con backup/diff/rollback e upload artefatti. La prima prova device richiede ancora inventario read-only del clone cache, provisioning locale del PAT e autorizzazione esplicita per l'esecuzione del primo profilo. L'esecuzione di test PR è codice non attendibile sotto UID Termux: nessuna sandbox OS è stata dimostrata. Goose resta facoltativo e i gate restano chiusi.
