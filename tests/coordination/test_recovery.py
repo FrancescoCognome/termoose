@@ -121,7 +121,7 @@ class RecoveryInspectionTests(unittest.TestCase):
             "task_id": TASK_ID,
             "status": "claimed",
             "claim_commit": OTHER_SHA,
-        }) + "\\n", encoding="utf-8")
+        }) + "\n", encoding="utf-8")
         os.chmod(outside_state, 0o600)
         moved_dir = self.repo / ".git" / "tab-state-original"
         real_open = os.open
@@ -134,6 +134,8 @@ class RecoveryInspectionTests(unittest.TestCase):
                 os.symlink(outside_dir, state_dir, target_is_directory=True)
                 swapped = True
             return real_open(path, flags, *args, **kwargs)
+
+        self.transport.remote_commit = OTHER_SHA
 
         with patch("coordination.worker.recovery.os.open", side_effect=swap_parent_before_open):
             result = inspect_claim_recovery(self.transport, task_id=TASK_ID)
@@ -150,7 +152,7 @@ class RecoveryInspectionTests(unittest.TestCase):
                 "task_id": TASK_ID,
                 "status": "claimed",
                 "claim_commit": OTHER_SHA,
-            }) + "\\n",
+            }) + "\n",
         )
 
     def test_remote_inspection_failure_is_not_misclassified_as_no_claim(self):
@@ -188,7 +190,7 @@ class RecoveryInspectionTests(unittest.TestCase):
             for key, value in (("user.name", "TAB Test"), ("user.email", "tab-test@localhost")):
                 subprocess.run(["git", "config", key, value], cwd=repo, check=True,
                                capture_output=True, text=True)
-            (repo / "seed.txt").write_text("synthetic claim fixture\\n", encoding="utf-8")
+            (repo / "seed.txt").write_text("synthetic claim fixture\n", encoding="utf-8")
             subprocess.run(["git", "add", "seed.txt"], cwd=repo, check=True,
                            capture_output=True, text=True)
             subprocess.run(["git", "commit", "-m", "seed claim fixture"], cwd=repo, check=True,
