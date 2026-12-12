@@ -167,6 +167,14 @@ def _validate_manifest(value: dict[str, Any]) -> tuple[str, str, str, list[dict[
         raise DeploymentPlanError("invalid package tree pin")
     if value.get("hash_algorithm") != "git-object-sha1":
         raise DeploymentPlanError("unsupported package hash algorithm")
+    preflight = value.get("preflight")
+    if preflight is not None:
+        if (not isinstance(preflight, dict)
+                or preflight.get("doctor_profile") != "audit-only"
+                or preflight.get("self_test_profile") != "audit-only"
+                or preflight.get("report_persistence") != "disabled"
+                or set(preflight) != {"doctor_profile", "self_test_profile", "report_persistence"}):
+            raise DeploymentPlanError("bundle preflight must pin audit-only doctor/self-test with report persistence disabled")
     files = value.get("files")
     if not isinstance(files, list) or not 1 <= len(files) <= MAX_FILES:
         raise DeploymentPlanError("invalid runtime file list")
