@@ -266,3 +266,15 @@ Il gate attuale è però più ampio della singola funzione: `doctor_report()` co
 La correzione da sviluppare nel repository è una separazione esplicita dei profili `audit-only` e `report-store`, senza rimuovere o indebolire i controlli R5. Il primo profilo deve escludere tutte le operazioni di persistenza e testare soltanto l'audit read-only; il secondo deve continuare a richiedere hard-link dir_fd e restare bloccato su questo dispositivo. Serve un nuovo bundle/versione con manifest e test dedicati; non modificare l'installazione R3.5.2 esistente.
 
 La CI della precedente head `a98848ca8f8a7ab4e65e0b3379e768ef465fd2b4` è verde su push `48968151905` e pull_request `48968157045`. Questi run precedono la presente nota e non certificano la futura modifica. Nessuna prova PR end-to-end o esecuzione di codice PR è stata effettuata.
+
+
+## Profili auditor separati — avanzamento repository-only (12 dicembre 2026)
+
+La PR #148 ora implementa i profili `audit-only` e `full` nel doctor/self-test:
+- `audit-only` richiede soltanto le primitive usate dall'inventario no-follow, dall'audit stdout-only e dalla gestione dei processi Git; non usa lo store privato R5;
+- `full` conserva i check completi e il round-trip del report store, inclusa la garanzia hard-link no-overwrite;
+- i test verificano che il profilo audit-only non invochi `save_report` e che il doctor possa passare anche se `os.link` manca, purché le primitive effettivamente usate dall'audit siano disponibili.
+
+Push CI `48971351530` e pull_request CI `48971354056` sulla head `ce7f36e88e4ba7e09a9c190d1e8f524647e28bc4` sono entrambi SUCCESS. La successiva aggiunta al worker README è stata fatta dopo quei run e deve essere inclusa nella verifica CI della head aggiornata.
+
+Il bundle R3.5.2 sul dispositivo non viene modificato e il PR verifier continua a usare il pin pubblicato R3.5.2. Prima di qualunque nuova prova Termux occorre generare un bundle R3.5.3 con manifest che pinni source commit, worker tree, blob SHA e dimensioni effettivi e dichiari esplicitamente il profilo `audit-only` per i gate del primo alpha. R5 full resta non supportata su questo runtime; non introdurre fallback a rename/replace.
