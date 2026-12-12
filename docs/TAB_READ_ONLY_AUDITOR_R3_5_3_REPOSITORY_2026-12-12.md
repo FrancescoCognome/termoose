@@ -64,3 +64,12 @@ A separate installer is now maintained at `scripts/tab_auditor_install.py`; the 
 Offline tests are maintained in `tests/coordination/test_tab_auditor_install.py`. They cover installation from a synthetic pinned Git repository, private modes, unchanged source HEAD, direct CLI import, existing destination preservation, HOME confinement, symlink rejection and fail-closed preflight policy. The manifest path is mandatory in the CLI; the Termux command must explicitly name the R3.5.3 manifest and pass `--install`.
 
 The repository update is committed, but CI on the current head is not verified: GitHub reports the push workflow as failed, while the job exposes no steps and its log endpoint returns 404. No code failure or green CI result can be inferred from that response. Do not run the Termux installer until CI is available and the final source has been reviewed. R3.5.3 remains uninstalled and inactive.
+
+
+## Final installer hardening and CI status — 12 December 2026
+
+- Installer now imports the path guard in both package and direct-script execution modes, requires the R3.5.3 manifest as an explicit CLI argument, enforces the exact audit-only preflight/report-persistence policy, and confines the destination to `$HOME/.local/opt/termoose-auditor/<version>`.
+- Synthetic installation tests include the required manifest policy and valid Python source fixture; a negative test verifies that a non-audit-only manifest is rejected before writes.
+- Final repository head for this update: `63238d33f631a056adc0906f660714124b1af6ac`. PR #148 remains open/draft/non-merged, base unchanged at `b5e7f7474819a1dcfb87c334fd219cd4aaf6cd24`; compare is 436 ahead / 0 behind.
+- Push run #2539 (`49020300910`) and pull_request run #2540 (`49020307023`) are marked failed. Both jobs expose no steps; log retrieval returns 404. This evidence does not identify a code failure and does not establish passing CI. Do not retry Actions while the repository spending limit remains exhausted.
+- Termux installation remains pending. No device file/configuration change, bundle activation, doctor/self-test, polling, task execution, Goose invocation, PR report publication, merge or main-branch change occurred.
