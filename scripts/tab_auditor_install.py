@@ -20,6 +20,7 @@ if __package__:
         DeploymentPlanError,
         _git,
         _read_manifest,
+        _reject_symlink_components,
         _validate_manifest,
         build_dry_run,
     )
@@ -75,7 +76,9 @@ def install_bundle(
     home: str | os.PathLike[str] | None = None,
 ) -> dict[str, Any]:
     """Install verified Git blobs into a new private versioned directory."""
-    repo = Path(repository).expanduser().resolve(strict=True)
+    repo_path = Path(repository).expanduser()
+    _reject_symlink_components(repo_path)
+    repo = repo_path.resolve(strict=True)
     manifest_file = Path(manifest_path).expanduser()
     target = Path(destination).expanduser()
     user_home = Path(home).expanduser().resolve(strict=True) if home is not None else Path.home().resolve(strict=True)
@@ -83,7 +86,16 @@ def install_bundle(
     # Reuse the full dry-run verifier before creating any directory or file.
     plan = build_dry_run(repo, manifest_file, target)
     manifest = _read_manifest(manifest_file)
+    if manifest.get("preflight") != {
+        "doctor_profile": "audit-only",
+        "self_test_profile": "audit-only",
+        "report_persistence": "disabled",
+    }:
+        raise DeploymentPlanError("R3.5.3 installation requires audit-only preflight and disabled report persistence")
     version, commit, tree, files, total = _validate_manifest(manifest)
+    expected_parent = user_home / ".local" / "opt" / "termoose-auditor"
+    if target.parent.resolve(strict=False) != expected_parent.resolve(strict=False):
+        raise DeploymentPlanError("R3.5.3 destination must be below ~/.local/opt/termoose-auditor")
     _ensure_private_parent(target.parent, user_home)
 
     lock_path = target.parent / ("." + version + ".install.lock")
@@ -194,15 +206,13 @@ def install_bundle(
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Install a verified TAB auditor bundle; never activate it")
     parser.add_argument("--repo", required=True, help="absolute source checkout root containing the pinned Git object")
-    parser.add_argument("--manifest", help="absolute manifest path; defaults to the checked-in bundle manifest")
+    parser.add_argument("--manifest", required=True, help="absolute pinned R3.5.3 manifest path")
     parser.add_argument("--destination", required=True, help="new absolute versioned directory below HOME")
     parser.add_argument("--install", action="store_true", required=True, help="explicitly install the verified bundle")
     args = parser.parse_args(argv)
     try:
         repo = Path(args.repo).expanduser()
-        manifest = Path(args.manifest).expanduser() if args.manifest else (
-            repo / "deployment" / "TAB_READ_ONLY_AUDITOR_BUNDLE_2026-12-10.json"
-        )
+        manifest = Path(args.manifest).expanduser()
         result = install_bundle(repo, manifest, Path(args.destination).expanduser())
     except (DeploymentPlanError, OSError, UnicodeError) as exc:
         print(json.dumps({
