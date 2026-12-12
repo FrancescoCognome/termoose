@@ -171,3 +171,19 @@ L'utente ha confermato l'opzione C per il collegamento ChatGPT, Termoose e Termu
 Non viene introdotto un endpoint ChatGPT → Termux per comandi arbitrari. Il bridge Android RunCommand resta separato e fixed-purpose; non trasporta prompt, task o shell. Goose resta opzionale e i gate di invocazione/esecuzione non cambiano.
 
 La specifica consolidata, con confini di fiducia, permessi, fasi e stato effettivo, è in [Architettura ibrida ChatGPT ↔ Termoose ↔ Termux](CHATGPT_TERMOose_TERMUX_HYBRID_2026-12-12.md). La conferma architetturale non autorizza installazione, provisioning PAT, polling, test sul dispositivo, invocazione Goose o modifiche runtime.
+
+## Chiarificazione del bridge di esecuzione — 12 dicembre 2026
+
+Il ciclo non si esaurisce nel PR verifier read-only. Il comportamento desiderato è: l'utente e ChatGPT progettano una funzionalità; ChatGPT scrive il codice su GitHub; TAB su Termux riceve tramite il GitHub–Termux execution bridge la richiesta legata a un commit SHA preciso, recupera ed esegue il codice del repository per audit, test, build e, con autorizzazione distinta, implementazioni/manutenzione; pubblica risultati e artefatti consentiti su GitHub; ChatGPT li legge e ripete/corregge il ciclo.
+
+La PR resta l'unità di lavoro e GitHub il piano di controllo. TAB non deve limitarsi a leggere la PR e avviare un elenco chiuso di controlli read-only: deve poter lanciare entrypoint di progetto versionati nel commit richiesto, tramite dispatcher trusted e profili/capability locali. La PR può indicare identificatori dichiarativi, mai comandi shell, argv, script inline o path arbitrari.
+
+Il bridge GitHub–Termux è avviato in uscita da Termux (polling/poll-once o successivo loop bounded): non serve un endpoint pubblico o una connessione entrante sul telefono. È distinto dall'Android companion/RunCommand bridge, che resta fixed-purpose per API Android.
+
+Le classi operative sono separate:
+- audit read-only;
+- test/build del codice PR in worktree dedicato, ambiente ridotto, timeout/output cap, rete disabilitata per default e senza token;
+- implementazione/manutenzione in workspace esplicitamente autorizzato, con backup, allowlist, diff e rollback;
+- pubblicazione GitHub separata, con credenziali non ereditate dai processi eseguiti.
+
+La prima prova end-to-end deve eseguire davvero un entrypoint del repository su Termux e riportare il risultato su GitHub; una prova del solo intake/auditor read-only non basta. L'esecuzione di codice PR resta un rischio concreto perché worktree separato non equivale a sandbox OS: test/build e soprattutto implementazioni richiedono autorizzazioni e policy locali esplicite. Goose non è un prerequisito e i suoi gate restano indipendenti.
