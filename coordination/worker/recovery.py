@@ -130,20 +130,33 @@ def _read_local_claim_state(transport: GitTransport, task_id: str) -> tuple[str,
 
 
 def inspect_claim_recovery(transport: GitTransport, *, task_id: str) -> dict[str, Any]:
-    """Classify local/remote claim evidence; never attempt recovery or takeover."""
+    """Classify local/remote claim evidence; never attempt recovery or takeover.
+
+    Two consecutive read-only remote observations detect a ref that changes
+    during inspection. They are not an atomic remote snapshot or a remote lock.
+    """
     if not isinstance(task_id, str) or not TASK_RE.fullmatch(task_id):
         raise RecoveryInspectionError("invalid task ID")
 
     local_state, state = _read_local_claim_state(transport, task_id)
     try:
-        remote_commit = transport.inspect_claim_ref(task_id)
-        remote_state = "present" if remote_commit is not None else "absent"
+        first_remote_commit = transport.inspect_claim_ref(task_id)
+        second_remote_commit = transport.inspect_claim_ref(task_id)
     except GitAdapterError:
         remote_commit = None
         remote_state = "unavailable"
+    else:
+        if first_remote_commit != second_remote_commit:
+            remote_commit = None
+            remote_state = "unstable"
+        else:
+            remote_commit = second_remote_commit
+            remote_state = "present" if remote_commit is not None else "absent"
 
     if local_state == "invalid":
         classification = "local-state-invalid"
+    elif remote_state == "unstable":
+        classification = "remote-claim-changed-during-inspection"
     elif remote_state == "unavailable":
         classification = "remote-inspection-unavailable"
     elif local_state == "missing" and remote_state == "absent":
