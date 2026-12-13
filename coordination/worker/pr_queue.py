@@ -173,7 +173,7 @@ def parse_ready_pull_requests(
     allowed_base_refs: tuple[str, ...] = ("main",),
     allowed_head_prefixes: tuple[str, ...] = ("feat/", "feature/", "fix/", "docs/", "chore/"),
 ) -> tuple[ReadyPullRequest, ...]:
-    """Filter and validate PRs returned by GitHub's list-pull-requests endpoint."""
+    """Filter and validate PR entries normalised from the bounded GitHub GraphQL response."""
     if not _OWNER_RE.fullmatch(owner) or not _REPO_RE.fullmatch(repo):
         raise PrQueueError("invalid repository selector")
     if not isinstance(payload, list) or len(payload) > _MAX_PULL_REQUESTS:
