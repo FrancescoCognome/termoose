@@ -23,14 +23,14 @@ _BRANCH_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/-]{0,119}$")
 _TOKEN_RE = re.compile(r"^github_pat_[A-Za-z0-9_]{20,500}$")
 _MAX_RESPONSE_BYTES = 1024 * 1024
 _MAX_TOKEN_BYTES = 4096
-_MAX_PULL_REQUESTS = 100
+_MAX_PULL_REQUESTS = 4
 _API_ROOT = "https://api.github.com"
 _GRAPHQL_ROOT = _API_ROOT + "/graphql"
 _GRAPHQL_QUERY = """
-query TabReadyPullRequests($owner: String!, $name: String!) {
-  repository(owner: $owner, name: $name) {
-    pullRequests(first: 100, states: OPEN, orderBy: {field: UPDATED_AT, direction: DESC}) {
-      nodes {
+query TabReadyPullRequests($query: String!) {
+  search(query: $query, type: ISSUE, first: 4) {
+    nodes {
+      ... on PullRequest {
         number
         title
         url
@@ -47,10 +47,10 @@ query TabReadyPullRequests($owner: String!, $name: String!) {
         baseRepository { nameWithOwner }
         headRepository { nameWithOwner }
       }
-      pageInfo { hasNextPage }
     }
+    pageInfo { hasNextPage }
   }
-}
+} 
 """
 
 
@@ -247,10 +247,9 @@ def _normalise_graphql_pr_response(payload: Any) -> tuple[list[dict[str, Any]], 
     if not isinstance(payload, dict) or payload.get("errors"):
         raise PrQueueError("GitHub GraphQL response contains errors or has an invalid shape")
     data = payload.get("data")
-    repository = data.get("repository") if isinstance(data, dict) else None
-    connection = repository.get("pullRequests") if isinstance(repository, dict) else None
+    connection = data.get("search") if isinstance(data, dict) else None
     if not isinstance(connection, dict):
-        raise PrQueueError("GitHub GraphQL repository or PR queue is unavailable")
+        raise PrQueueError("GitHub GraphQL PR search results are unavailable")
     nodes = connection.get("nodes")
     page_info = connection.get("pageInfo")
     if not isinstance(nodes, list) or len(nodes) > _MAX_PULL_REQUESTS:
@@ -330,7 +329,7 @@ class GitHubPrQueueClient:
         repository = f"{self.owner}/{self.repo}"
         body = json.dumps({
             "query": _GRAPHQL_QUERY,
-            "variables": {"owner": self.owner, "name": self.repo},
+            "variables": {"query": f"repo:{self.owner}/{self.repo} is:pr is:open is:draft label:tab:ready"},
         }).encode("utf-8")
         request = Request(
             _GRAPHQL_ROOT,
