@@ -90,8 +90,10 @@ def _verify_trusted_package(root: Path, *, owner_uid: int) -> Path:
             coordination_names = {entry.name for entry in iterator}
     except OSError as exc:
         raise PrAuditError("trusted coordination package could not be enumerated") from exc
-    if not coordination_names.issubset({"worker", "__init__.py"}) or "worker" not in coordination_names:
+    if not coordination_names.issubset({"worker", "__init__.py", "__pycache__"}) or "worker" not in coordination_names:
         raise PrAuditError("trusted coordination package contains unexpected entries")
+    if "__pycache__" in coordination_names:
+        _verify_private_directory(coordination / "__pycache__", owner_uid=owner_uid)
     total_bytes = 0
     file_count = 0
     package_files = [worker / "__init__.py"]
