@@ -1,4 +1,4 @@
-# TAB Read-Only Auditor R3.5.3 — repository preparation (12 December 2026)
+# TAB Read-Only Auditor R3.5.3 — repository preparation (updated 13 December 2026)
 
 ## Scope and exact pins
 
@@ -6,12 +6,12 @@ R3.5.3 is a repository-only bundle prepared for the TAB PR verifier's stdout-onl
 
 - Manifest: `deployment/TAB_READ_ONLY_AUDITOR_BUNDLE_2026-12-12-r3.5.3.json`
 - Version: `2026.12.12-r3.5.3`
-- Source commit: `d75d1c2ccbf0a1fabaa5038170ea328faccd365e`
-- `coordination/worker` tree: `fb0e3cec1e4bb1342e812471b9a285c8eb4eb5ed`
-- Runtime package: 28 Python modules, 393,905 bytes.
+- Source commit: `b3c85749c3847a4302a0e791e4c2d7d64af64a30`
+- `coordination/worker` tree: `aef7b917992db38dc7c0baeea9418fbd911d963f`
+- Runtime allowlist: 9 Python modules, 150,609 bytes.
 - Hashes and byte sizes are pinned per Git blob in the manifest.
 
-The source commit and worker tree were fetched into the user's Termux clone cache. The user-reported verification confirmed the resolved commit exactly, the expected worker tree SHA, unchanged checkout HEAD and unchanged worktree status. The checkout itself remained detached at its previous commit; no install, activation, or runtime file change was performed.
+This pin supersedes the first R3.5.3 candidate (28 modules / 393,905 bytes). The package initializer is now import-inert and the manifest excludes polling, publisher, Goose executor, Android bridge, task lifecycle/CLI and workspace MCP modules. The new source commit has not been fetched into the Termux clone cache; no device operation, install or activation has been performed.
 
 ## Preflight policy
 
@@ -38,7 +38,7 @@ The normal PR audit remains stdout-only and does not request `--persist-report`.
 
 ## Validation state
 
-This document records repository preparation, not a device deployment. The R3.5.3 manifest has exact commit/tree/blob/size pins; the checked-in manifest dry-run regression and new preflight tests are included in the PR and require CI on the final head.
+This document records repository preparation, not a device deployment. The R3.5.3 manifest has exact commit/tree/blob/size pins. The private checked-in-manifest regression is retained for local/repository validation; GitHub Actions/CI is run only in the public repository under the project system prompt.
 
 R3.5.3 has **not** been installed or activated on Termux. The existing R3.5.2 installation and all other device state remain untouched. Device dry-run, installation, doctor, self-test and activation require separate explicit authorization. No polling, test execution on Termux, live PR publication, merge, or change to `main` is part of this update.
 
@@ -80,3 +80,25 @@ The repository update is committed, but CI on the current head is not verified: 
 The documentation and installer changes are present on PR #148 head `217a1456f49bf5b51a254a7ca3a42159c5e746fd` (437 ahead / 0 behind the unchanged PR #146 base). Push run #2541 (`49020364644`) and pull_request run #2542 (`49020368725`) are marked failed. The corresponding job records expose no steps and log retrieval is unavailable (404). Therefore the repository code/tests are not certified by CI on this head; no green status is claimed. The previously reported Actions spending-limit exhaustion remains the likely external blocker, but the current run payload does not independently expose a billing message.
 
 No Termux installation or activation has been performed. Wait for the Actions spending limit/billing to be restored, then rerun the repository validation before using the installer.
+
+
+## Allowlist reduction and public CI reconciliation — 13 December 2026
+
+The original 28-module R3.5.3 allowlist was broader than the read-only auditor's runtime dependency graph. It included unrelated integrations and lifecycle components. This revision narrows the installed package to the exact nine modules already curated in public PR #1:
+
+- `__init__.py` — inert package initializer; imports no worker integrations.
+- `readonly_auditor.py` and `audit_report_store.py`.
+- `static_checks.py`, `workspace.py`, `report.py`, `orchestrator.py`, `policy.py`, and `core.py`, which form the auditor's internal dependency closure.
+
+The reviewed internal import chain is: auditor → static checks/report store; static checks → orchestrator/policy/report/workspace; orchestrator → core/policy; report → orchestrator. No polling, publisher, Goose, Android bridge, task lifecycle, or MCP server module is in the install allowlist. The worker directory's complete Git tree remains pinned for integrity, while only the nine manifest-listed files are installed.
+
+Updated pins:
+- Source commit: `b3c85749c3847a4302a0e791e4c2d7d64af64a30`.
+- Worker tree: `aef7b917992db38dc7c0baeea9418fbd911d963f`.
+- 9 files / 150,609 bytes.
+
+The nine runtime file blob IDs in this private manifest were compared with the corresponding files on public PR #1; all nine match exactly. Public PR #1 remains draft/open/non-merged at head `f7ac1b57bd071c4d09c81e766bbdf973550fc3a2`. Its push run #20 (`49024141595`) and pull-request run #21 (`49024147670`) both completed successfully. Both jobs completed contract validation, Python compile, auditor regression, deployment dry-run and installer tests. This is validation of the public tranche only; it is not a CI result for the private repository or for Termux.
+
+The private manifest's source commit, worker tree, nine blob IDs and byte sizes were independently reconciled against GitHub Git objects. This is an API-level pin verification, not execution of the private checked-in-manifest test. No private GitHub Actions run was started.
+
+**Device gate:** the revised source commit has not been fetched to Termux. R3.5.3 remains uninstalled and inactive; R3.5.2 remains untouched. The next device step requires a separate explicit authorization. Goose, polling, task execution and report publication remain disabled.
