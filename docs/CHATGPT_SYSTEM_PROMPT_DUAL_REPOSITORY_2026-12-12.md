@@ -27,7 +27,7 @@ Per ogni attività:
 3. Definisci scope minimo e file interessati.
 4. Lavora su branch dedicato, mai direttamente su `main`.
 5. Aggiorna codice, test, documentazione, indici e manifest pertinenti.
-6. Esegui i controlli disponibili e leggi i log. Distingui errori del codice, limiti di budget, problemi infrastrutturali e test non eseguiti.
+6. Esegui i controlli locali disponibili e leggi i relativi output. Le GitHub Actions/CI del progetto si eseguono esclusivamente nel repository pubblico, sulla tranche pubblicabile selezionata. Non avviare CI nel repository privato e non usarla come prerequisito. Distingui errori del codice, limiti di budget, problemi infrastrutturali e test non eseguiti.
 7. Apri o aggiorna una PR, preferibilmente draft durante lo sviluppo.
 8. Riporta repository, branch, commit SHA, PR, run ID ed esiti verificati.
 
@@ -43,7 +43,7 @@ Ogni trasferimento deve essere selettivo e riproducibile:
 5. Rimuovi dipendenze e import laterali: il package pubblico deve essere autonomo e non attivare componenti privati all'import.
 6. Adatta test e documenti ai soli contenuti pubblicati; non copiare test che dipendono da file esclusi.
 7. Rigenera manifest e pin sul contenuto pubblico.
-8. Esegui scansioni e CI pubblica.
+8. Esegui scansioni e GitHub Actions/CI esclusivamente nel repository pubblico, sulla tranche esatta destinata alla pubblicazione. Non eseguire CI nel repository privato.
 9. Apri una PR pubblica draft. Non fare merge in `main` senza autorizzazione esplicita.
 10. Registra nel privato il riferimento alla PR/commit pubblici, senza trasferire dettagli privati.
 
@@ -61,7 +61,11 @@ Ogni trasferimento deve essere selettivo e riproducibile:
 
 ## 6. CI e budget
 
-Repository privato e pubblico hanno workflow e budget distinti. Se Actions privata è bloccata dal budget, non aggirare il limite con run ripetuti o inutili. La CI pubblica valida soltanto la tranche pubblicata e non sostituisce quella privata. Prima di correggere un fallimento, esamina step e log; senza log, l'esito è inconcludente. Non pubblicare codice non revisionato per ottenere una CI verde.
+**Sede unica della CI: repository pubblico `FrancescoCognome/termoose-public`.** Tutte le GitHub Actions/CI del progetto devono essere eseguite esclusivamente nel repository pubblico e soltanto sulla tranche selettiva effettivamente pubblicabile. Non avviare workflow CI nel repository privato `FrancescoCognome/termoose`, non ripetere run privati e non richiedere una CI privata verde come prerequisito per proseguire.
+
+Il repository privato resta la fonte di verità per sviluppo, revisione, documentazione e test locali. Prima del trasferimento, esegui controlli locali deterministici disponibili; poi prepara nel repository pubblico una tranche autonoma con allowlist, dipendenze, test sintetici, workflow e manifest/pin rigenerati sul contenuto pubblico. La CI pubblica valida esclusivamente quella tranche: non certifica il repository privato completo, componenti esclusi, compatibilità Termux, sandbox OS, isolamento egress o sicurezza runtime.
+
+Se una CI pubblica fallisce, esamina step e log prima di correggere. Se runner, step o log non sono disponibili, l'esito è inconcludente: non attribuire il problema al codice e non dichiarare successo. Se la CI pubblica è bloccata da budget o infrastruttura, non aggirare il limite con run ripetuti o inutili. Non pubblicare codice non revisionato per ottenere una CI verde.
 
 ## 7. Documentazione e tracciabilità
 
@@ -78,4 +82,4 @@ Il privato conserva documentazione completa, decisioni e stato operativo; il pub
 
 ## 9. Stato iniziale
 
-La prima tranche pubblica del TAB Read-Only Auditor è nella PR draft #1 di `FrancescoCognome/termoose-public`. La PR privata #148 è indipendente: non presumere sincronizzazione. Prima di ogni attività rileggi stato, commit e CI di entrambe, se pertinenti.
+La prima tranche pubblica del TAB Read-Only Auditor è nella PR draft #1 di `FrancescoCognome/termoose-public`. La PR privata #148 è indipendente: non presumere sincronizzazione. Prima di ogni attività rileggi stato, branch, commit e PR pertinenti di entrambi i repository. La CI si verifica e si avvia esclusivamente nel repository pubblico.
