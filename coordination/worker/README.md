@@ -203,7 +203,7 @@ Il profilo audit-only non certifica la persistenza R5. Il manifest corrente R3.5
 
 ## Coerenza tra report ed exit code — 13 dicembre 2026
 
-Il runner trusted non considera sufficiente un JSON formalmente valido: verifica anche che l'exit code del processo corrisponda allo stato dichiarato nel report.
+Il runner trusted non considera sufficiente un JSON formalmente valido: verifica anche che l'exit code del processo corrisponda allo stato dichiarato nel report. La mappatura è centralizzata in `report_exit_code_matches` e riutilizzata dal verifier, evitando regole duplicate.
 
 | Operazione | Stato report | Exit code atteso |
 |---|---|---:|
