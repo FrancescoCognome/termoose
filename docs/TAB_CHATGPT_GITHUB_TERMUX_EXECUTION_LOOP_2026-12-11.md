@@ -216,3 +216,27 @@ Non ancora realizzato/verificato: polling PR continuo/bounded, deduplicazione pe
 ### Primo intervento richiesto all'utente
 
 Prima di installare o autenticare TAB serve un inventario read-only del clone cache Termoose previsto per il bootstrap: percorso, branch/HEAD, stato Git sintetico, disponibilità di Python/Git e spazio libero. Non leggere né mostrare credenziali o configurazioni. Dopo aver verificato il clone e il pin, il passo successivo sarà il PAT fine-grained descritto in [TAB GitHub credential setup](TAB_GITHUB_PAT_SETUP_2026-12-11.md); il token va inserito soltanto nel prompt locale nascosto di Termux, mai in ChatGPT.
+
+## Aggiornamento tecnico — 13 dicembre 2026: coerenza degli esiti
+
+Questa nota aggiorna lo stato del codice del PR verifier; non dichiara completato o verificato il bridge su Termux.
+
+Il runner `pr_audit.py` deve associare in modo deterministico lo stato del report all'exit code:
+- audit: `passed=0`, `findings=1`, `blocked=2`;
+- doctor e self-test: `passed=0`, `findings/blocked=2`.
+
+Un report JSON valido accompagnato da un exit code incoerente viene classificato `blocked`; il report non viene restituito come risultato utilizzabile. `pr_verifier_cli.py` ripete il controllo e impedisce in caso di mismatch l'avvio dei profili di test e la pubblicazione. Le regressioni coprono mismatch per audit/doctor/self-test e il blocco degli effetti successivi.
+
+La correzione è in lavorazione su un branch dedicato basato sull'HEAD verificato della PR privata #148. I test sono stati aggiunti ma non ancora eseguiti. Non è stata avviata CI privata.
+
+### Priorità successive del bridge
+
+1. Completare review e verifiche locali della correzione.
+2. Ottenere l'intervento dell'utente per il bootstrap/authentication locale quando richiesto; il PAT resta soltanto su Termux.
+3. Eseguire la prima verifica one-shot di una PR reale, con base-ref esplicito quando diverso da `main`.
+4. Verificare la pubblicazione opt-in del report sulla stessa PR e il read-back da GitHub.
+5. Implementare polling PR: prima one-shot, poi foreground bounded con checkpoint/deduplicazione; in seguito trigger Android o loop supervisionato. Il polling è parte dell'obiettivo e non è stato escluso.
+6. Estendere progressivamente il dispatcher deterministico a profili/entrypoint dichiarativi e autorizzati, poi alla pubblicazione degli artefatti consentiti.
+
+Il risultato atteso resta il ciclo ChatGPT → GitHub PR → Termux → report/artefatti su GitHub → ChatGPT. Il passaggio da una fase alla successiva dipende da evidenze reali; codice presente, test configurati, installazione, attivazione e funzionamento end-to-end restano stati distinti.
+
