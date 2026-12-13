@@ -623,8 +623,9 @@ Dettagli: [preparazione repository R3.5.3](TAB_READ_ONLY_AUDITOR_R3_5_3_REPOSITO
 
 Questa sezione supersede i pin e il conteggio moduli riportati nella prima preparazione R3.5.3 del 12 dicembre.
 
-- Manifest invariato come percorso: `deployment/TAB_READ_ONLY_AUDITOR_BUNDLE_2026-12-12-r3.5.3.json`.
-- Versione: `2026.12.12-r3.5.3`.
+- Manifest corrente: `deployment/TAB_READ_ONLY_AUDITOR_BUNDLE_2026-12-13-r3.5.3.json`.
+- Versione: `2026.12.13-r3.5.3`.
+- Il manifest del 12 dicembre è stato rimosso dal branch perché conteneva l'allowlist più ampia; resta consultabile solo nella cronologia Git.
 - Source commit: `b3c85749c3847a4302a0e791e4c2d7d64af64a30`.
 - Worker tree: `aef7b917992db38dc7c0baeea9418fbd911d963f`.
 - Allowlist: 9 moduli / 150.609 byte, ridotta da 28 moduli / 393.905 byte.
