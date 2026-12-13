@@ -216,3 +216,10 @@ Il runner trusted non considera sufficiente un JSON formalmente valido: verifica
 Una discrepanza rende l'operazione `blocked`, scarta il report come risultato utilizzabile e impedisce al verifier di avviare profili di test o pubblicare quel report. `pr_verifier_cli.py` ripete il controllo prima di ogni effetto successivo, come difesa aggiuntiva.
 
 Sono state aggiunte regressioni per le discrepanze nelle tre operazioni e per il blocco di test/pubblicazione nel verifier. Il 13 dicembre 2026, su Termux, sono stati eseguiti i due moduli mirati `tests.coordination.test_pr_audit` e `tests.coordination.test_pr_verifier_cli`: 21 test superati, 0 failure, 0 error. Il primo tentativo aveva evidenziato la creazione di bytecode cache nel package trusted; il bootstrap ora imposta `sys.dont_write_bytecode = True` prima dell'importazione. La ripetizione dei test sul commit `50cde1e7a3e993b18ccde3c97792d00c0daf6f82` è riuscita. Non è stata avviata CI privata; la validazione automatica resta esclusivamente nel repository pubblico e non copre i componenti privati del bridge.
+
+
+## Cache bytecode nel package trusted
+
+Il verificatore ammette una directory `__pycache__` soltanto nei livelli `coordination/` e `coordination/worker/`, verificandone tipo, proprietario e permessi privati. Il contenuto delle cache non è considerato attendibile e non viene enumerato né eseguito. Prima di importare il package, il processo figlio imposta `sys.pycache_prefix = os.devnull` e `sys.dont_write_bytecode = True`: le cache locali preesistenti non vengono lette e non vengono create nuove cache nel package installato. I moduli sorgente restano sottoposti ai controlli di tipo, ownership, permessi, hard-link e dimensione.
+
+È stato aggiunto un test sintetico con bytecode timestamp-based valido ma obsoleto, mantenendo invariati dimensione e timestamp del sorgente, per verificare che venga eseguito il sorgente fidato. Il test è aggiunto al branch; l'esecuzione su Termux è ancora da effettuare.
