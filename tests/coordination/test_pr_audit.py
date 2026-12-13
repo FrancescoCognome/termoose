@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from coordination.worker.pr_audit import (PrAuditError, run_trusted_auditor_preflight,
                                             run_trusted_readonly_audit)
