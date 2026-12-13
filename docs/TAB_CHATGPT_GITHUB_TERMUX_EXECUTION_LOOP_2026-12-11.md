@@ -148,7 +148,7 @@ Android può sospendere processi in background e il polling non può essere dich
 - Android bridge: il vecchio isolated ping è stato verificato; il nuovo percorso CLI/request-response non è ancora verificato sul dispositivo e non è prerequisito per il PR verifier se GitHub polling funziona direttamente da Termux.
 - Workspace MCP: implementato/testato in CI; non necessario per la prima Fase A.
 - V1 task inbox/claim/publisher e Goose executor: componenti legacy sperimentali, non il percorso minimo iniziale. Vanno riutilizzati solo dopo review di compatibilità; non duplicarli né considerarli già operativi.
-- `pr_queue.py` e `pr_queue_cli.py`: intake REST read-only, valida PR draft `tab:ready`, same-repository, base/head refs e SHA; il token file è privato e non viene passato a subprocess. La CLI emette JSON metadata-only e blocca quando la pagina API è troncata.
+- `pr_queue.py` e `pr_queue_cli.py`: intake GraphQL read-only con campi minimi, valida PR draft `tab:ready`, same-repository, base/head refs e SHA; il token file è privato e non viene passato a subprocess. La CLI emette JSON metadata-only e blocca quando la pagina API è troncata.
 - `pr_worktree.py`: prepara un mirror bare privato e un worktree detached sul commit PR esatto; fetcha separatamente ref PR e base, confronta entrambi gli SHA, rifiuta ref insicuri, origin inatteso, destinazioni preesistenti e worktree non puliti. Non modifica il checkout personale né il branch remoto.
 - `pr_audit.py`: esegue il Read-Only Auditor da una directory installata separatamente e verificata sotto HOME, non il codice Python presente nella PR. Usa Python isolated mode, environment ridotto, timeout/output cap e cleanup del process group. La PR viene trattata come dati, non importata/eseguita.
 - `pr_verifier_cli.py` collega intake → worktree → auditor trusted in un comando one-shot con budget massimo di 3 PR. Il runner `tab_devtools` è integrato come opzione esplicita: `--check-profile <profilo> --execute-checks`; senza entrambi, nessun codice della PR viene eseguito. La pubblicazione è integrata dietro `--publish-report`; senza il flag il comando non muta GitHub. Paginazione troncata o candidati oltre budget bloccano prima di creare worktree.
@@ -205,7 +205,7 @@ La prima prova end-to-end deve eseguire davvero un entrypoint del repository su 
 La head `aa97b8b70aae1f9473434f49ee42830cac822dbb` ha superato entrambi gli eventi CI: push run `48949717937` e pull_request run `48949721063`, entrambi SUCCESS. Questo conferma la validazione automatica del repository su quella head, non l'installazione o l'esecuzione su Termux.
 
 Implementato nel branch PR #148:
-- intake GitHub REST read-only per PR draft `tab:ready`, repository/base/head SHA allowlisted e PAT letto da file privato;
+- intake GitHub GraphQL read-only per PR draft `tab:ready`, repository/base/head SHA allowlisted e PAT letto da file privato;
 - fetch del commit esatto in worktree dedicato, con auditor trusted installato separatamente;
 - catalogo locale di profili fissi (`repo-validation`, `router-regression`, `tab-worker-regression`, `ci-all`), invocabili dalla CLI soltanto con doppio opt-in `--check-profile` + `--execute-checks`;
 - ambiente ridotto senza credenziali, rete Git limitata al protocollo file per i test, timeout/output cap, cleanup del process group, log privati e verifica del worktree dopo ogni profilo;
