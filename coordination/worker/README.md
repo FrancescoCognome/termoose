@@ -216,3 +216,10 @@ Il runner trusted non considera sufficiente un JSON formalmente valido: verifica
 Una discrepanza rende l'operazione `blocked`, scarta il report come risultato utilizzabile e impedisce al verifier di avviare profili di test o pubblicare quel report. `pr_verifier_cli.py` ripete il controllo prima di ogni effetto successivo, come difesa aggiuntiva.
 
 Sono state aggiunte regressioni per le discrepanze nelle tre operazioni e per il blocco di test/pubblicazione nel verifier. Il 13 dicembre 2026, su Termux, sono stati eseguiti i due moduli mirati `tests.coordination.test_pr_audit` e `tests.coordination.test_pr_verifier_cli`: 21 test superati, 0 failure, 0 error. Il primo tentativo aveva evidenziato la creazione di bytecode cache nel package trusted; il bootstrap ora imposta `sys.dont_write_bytecode = True` prima dell'importazione. La ripetizione dei test sul commit `50cde1e7a3e993b18ccde3c97792d00c0daf6f82` è riuscita. Non è stata avviata CI privata; la validazione automatica resta esclusivamente nel repository pubblico e non copre i componenti privati del bridge.
+
+
+## Intake PR selettivo — aggiornamento 13 dicembre 2026
+
+Il client `pr_queue.py` usa GitHub GraphQL read-only invece del REST listing completo delle PR. La query richiede soltanto numero/titolo/URL, stato draft, label e riferimenti base/head; non scarica body, descrizioni estese o altri campi non necessari. La risposta resta limitata a 1 MiB e il numero di PR a 100 per pagina; le label sono limitate a 20 per PR. Errori GraphQL, shape inattese, label paginate, risposta oltre il limite o una pagina PR successiva non letta bloccano l'intake prima di worktree/preflight. Non viene aumentato il limite byte e non si considera completa una coda troncata.
+
+La selezione continua a validare `tab:ready`, PR open/draft, repository base/head identico all'allowlist, base-ref consentita, branch prefix ammesso e SHA esatti. Il client non esegue codice e non muta GitHub. La compatibilità effettiva dell'endpoint GraphQL con il PAT fine-grained su Termux resta da verificare con un successivo tentativo read-only autorizzato; nessun test API live è stato eseguito da questa modifica.
