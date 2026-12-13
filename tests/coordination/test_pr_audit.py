@@ -103,6 +103,8 @@ class PrAuditRunnerTests(unittest.TestCase):
 
         self.module.write_text(cached_source, encoding="utf-8")
         self.module.chmod(0o600)
+        coordination_cache = self.trusted / "coordination" / "__pycache__"
+        coordination_cache.mkdir(mode=0o700)
         cache_path = Path(importlib.util.cache_from_source(str(self.module)))
         py_compile.compile(str(self.module), cfile=str(cache_path), doraise=True)
         source_stat = self.module.stat()
