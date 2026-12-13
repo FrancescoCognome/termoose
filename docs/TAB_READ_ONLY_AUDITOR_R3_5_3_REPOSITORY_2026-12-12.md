@@ -115,3 +115,15 @@ The first public runs on the new test (push #22 / pull_request #23) exposed a te
 - Test counts from the run logs: auditor 35, deployment dry-run 10, installer 6. The new package-import regression passed in both runs.
 
 These are public-repository CI results for the curated tranche. No private GitHub Actions run was started. The private manifest pins remain API-verified; the private-only checked-in-manifest regression was not executed here.
+
+
+## PR verifier version-pin reconciliation — 13 December 2026
+
+A source review found that the PR verifier still allowed/defaulted to `2026.12.12-r3.5.3`, while the current minimized manifest declares `2026.12.13-r3.5.3`. The mismatch would make the verifier look for a trusted installation directory that does not match the current bundle version and would stamp report comments with a stale auditor version.
+
+The private PR branch now aligns:
+- `_TRUSTED_AUDITOR_VERSIONS` and the CLI default in `coordination/worker/pr_verifier_cli.py`;
+- the report publisher's default auditor version in `coordination/worker/pr_report_publisher.py`;
+- the corresponding expected version strings in both unit-test modules.
+
+This change affects only private PR-verifier/publisher code; it is not part of the nine-module public auditor bundle. No private GitHub Actions run was started, and the changed tests have not been executed in this session. No Termux command, installation, activation, polling, task execution, Goose invocation, report publication, merge or change to `main` was performed.
