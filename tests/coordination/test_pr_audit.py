@@ -173,5 +173,38 @@ class PrAuditRunnerTests(unittest.TestCase):
             self.run_audit()
 
 
+    def test_exit_code_must_match_report_status_for_every_operation(self):
+        cases = (
+            ("audit", "passed", 1, "TAB-repository-audit-v1"),
+            ("audit", "findings", 0, "TAB-repository-audit-v1"),
+            ("audit", "blocked", 1, "TAB-repository-audit-v1"),
+            ("doctor", "passed", 2, "TAB-auditor-doctor-v1"),
+            ("doctor", "findings", 0, "TAB-auditor-doctor-v1"),
+            ("self-test", "passed", 2, "TAB-auditor-self-test-v1"),
+            ("self-test", "blocked", 0, "TAB-auditor-self-test-v1"),
+        )
+        for operation, report_status, exit_code, schema in cases:
+            with self.subTest(operation=operation, status=report_status, exit_code=exit_code):
+                self._write_module(
+                    "import json,sys\\n"
+                    "args=sys.argv[1:]\\n"
+                    f"report={{'schema':'{schema}','status':'{report_status}'}}\\n"
+                    "if args and args[0] != '--repo':\\n"
+                    " report['profile']='audit-only'\\n"
+                    "print(json.dumps(report))\\n"
+                    f"raise SystemExit({exit_code})\\n"
+                )
+                with patch.dict(os.environ, {"HOME": str(self.home)}):
+                    result = run_trusted_readonly_audit(
+                        worktree=self.worktree if operation == "audit" else None,
+                        trusted_auditor_root=self.trusted,
+                        operation=operation,
+                    )
+                self.assertEqual(result.status, "blocked")
+                self.assertEqual(result.exit_code, exit_code)
+                self.assertIsNone(result.report)
+                self.assertIn("exit code does not match", result.error)
+
+
 if __name__ == "__main__":
     unittest.main()
