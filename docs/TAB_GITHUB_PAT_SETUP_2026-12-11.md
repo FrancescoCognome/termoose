@@ -63,3 +63,9 @@ The setup CLI and its tests are implemented on the TAB PR branch. No token has b
 - Exact CI-validated source commit: `aa97b8b70aae1f9473434f49ee42830cac822dbb`.
 - Push CI run `48949717937` and pull-request CI run `48949721063`: SUCCESS on that exact head.
 - Before invoking `pr_token_setup.py` or `pr_verifier_cli.py`, the dedicated cache clone must be detached at this SHA and `git status --short` must be empty. The primary `~/termoose` checkout is not used.
+
+## Bootstrap pin status refresh — 13 December 2026
+
+The interim source pin recorded above (`aa97b8b70aae1f9473434f49ee42830cac822dbb`) is historical and is not the current PR head. The current private PR #148 head is `8725b0794fe13bc195d0f027416079ea48bdd6ff`; later changes include PR-verifier auditor-version reconciliation and have not been run through private GitHub Actions (private CI is intentionally not used under the project policy).
+
+Do not invoke the setup CLI or PR verifier from the cache clone using the historical pin. Before bootstrap, reconcile the local clone against the current reviewed source, inspect the exact diff, and complete the available local checks. The dedicated fine-grained PAT remains unprovisioned. Never paste it into chat or a repository file.
