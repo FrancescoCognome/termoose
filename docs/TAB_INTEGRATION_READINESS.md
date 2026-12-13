@@ -2014,3 +2014,46 @@ Questa correzione supersede esclusivamente i riferimenti #147 nel refresh live i
 - Validator: 233 file tracciati (74 Python, 8 shell); router 110/110; TAB worker 231/231.
 - Il test aggiuntivo `test_cli_inspect_recovery_is_read_only_against_real_bare_remote` invoca la CLI contro un bare remote temporaneo con claim remoto senza receipt locale. Verifica exit code 1/manual review, assenza di `.git/tab-state` e `FETCH_HEAD`, e invariabilità dei ref locali/remoti e del working tree.
 - PR #147 resta open/draft/non-merged. Nessun claim reale, takeover, retry, Goose, task remoto o pubblicazione GitHub è stato eseguito.
+
+
+---
+
+## Refresh live verificato — 13 dicembre 2026
+
+Questo addendum supersede i riferimenti precedenti alle head e alle verifiche TAB qui elencate. Gli snapshot storici restano conservati. La verifica riguarda GitHub e le tree repository; non costituisce una nuova verifica Termux.
+
+### Catena primaria #43 → #46
+
+- `main` resta a `e4c8ce4d47c96c21d97e1c28a2661d9b9d58588b`.
+- Tutte le PR #43–#46 sono open/draft/non-merged e GitHub le riporta mergeable.
+- Confronti live: #43 `27/0`, #44 `20/0`, #45 `36/0`, #46 `60/0`; ciascuna base coincide con la head della PR precedente.
+- CI pull_request sulle head correnti: #1018, #1019, #1020 e #1021, tutte success.
+- Review: #43/#44 senza submission; #45/#46 `COMMENTED`, senza thread inline. I finding restano aperti e non sono approvazioni.
+
+Le mitigazioni restano separate:
+- #123 head `eb75c9d234194b26fd9c09af8911bc8e8c5b705e`, push CI #1248 success; publisher legacy disabilitato e guard single-snapshot.
+- #124 head `1c40921eb5cb8f9bccf690bfeda4851c92e31a38`, push #1624 e pull_request #1625 success; orchestratore Git-only, LocalPolicy locale indipendente, claim esplicito, controlli trusted, report e publisher separato. Goose non è eseguito.
+
+### Recovery supervisionato — PR #147
+
+- Base #124: `1c40921eb5cb8f9bccf690bfeda4851c92e31a38`.
+- Head corrente: `27757a3fd5716157f714ae043437e638735ce0d1`; compare base → head: 9 ahead / 0 behind.
+- `inspect_claim_recovery()` effettua due osservazioni consecutive read-only del ref remoto. Se differiscono, classifica `remote-claim-changed-during-inspection`, segnala revisione manuale e non restituisce un commit remoto stabile.
+- Aggiunti `test_remote_claim_ref_change_between_observations_requires_manual_review` e `test_two_concurrent_recovery_inspections_remain_read_only`. Il test no-claim verifica ora entrambe le letture.
+- La documentazione chiarisce che il doppio read rileva una variazione osservata tra le due letture, ma non è uno snapshot atomico né un lock remoto.
+
+**CI sulla head corrente non verificata:** push run [#2552](https://github.com/FrancescoCognome/termoose/actions/runs/49058255580) e pull_request run [#2553](https://github.com/FrancescoCognome/termoose/actions/runs/49058259268) risultano `failure`, anche dopo un rerun. I record GitHub espongono il job `Static validation` con `runner_id=0` e zero step; il recupero dei log restituisce 404. Non è quindi disponibile un esito del validator o dei test e non si può attribuire la failure al codice. La precedente head #147 `57ae09c15763196a324cdb76ff6a1380829e207c` aveva CI #2445/#2446 success, ma tali run non verificano questa head. Nessun test locale o Termux è dichiarato.
+
+### PR #148 — PR verifier / auditor
+
+- Base #146: `b5e7f7474819a1dcfb87c334fd219cd4aaf6cd24`.
+- Head corrente: `e4935bfa7121cc1547b934e3747d17372096d4f9`; compare base → head: 440 ahead / 0 behind.
+- Push #2547 e pull_request #2548 risultano failure; i job non hanno runner assegnato (`runner_id=0`), zero step e log non disponibili (404). Non si dichiara CI verde né si inferisce un difetto del codice dal solo esito.
+- La PR resta draft e non merged. Il nuovo flusso PR-driven resta distinto dal vecchio `poll-once` task-inbox; il codice dei worktree PR non è una sandbox OS e l'esecuzione di profili test resta esplicita e disabilitata per default.
+- R3.5.3 resta repository-side secondo la descrizione PR; non viene dichiarata installazione/attivazione su Termux in questo aggiornamento.
+
+### Gate e limiti
+
+`GOOSE_INVOCATION_GATE_PASSED = False` e `GOOSE_EXECUTION_GATE_PASSED = False` restano chiusi. Nessun Goose, task remoto, claim/takeover, publisher live, PAT, installazione, modifica o avvio di processi/servizi Termux/Android, merge, approvazione o push su `main` è stato eseguito.
+
+Il prossimo lavoro repository resta il completamento dei test di recovery senza takeover e il consolidamento della review #45/#46. Le nuove CI devono essere ripetute soltanto quando il runner Actions è nuovamente disponibile; nel frattempo non si attribuiscono esiti di test non osservati.
