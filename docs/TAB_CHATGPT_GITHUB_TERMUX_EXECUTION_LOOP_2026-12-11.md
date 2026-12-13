@@ -238,3 +238,12 @@ La correzione è nella PR privata #149, branch `fix/tab-pr-audit-exit-status-202
 5. Estendere progressivamente il dispatcher deterministico a profili/entrypoint dichiarativi e autorizzati, poi alla pubblicazione degli artefatti consentiti.
 
 Il risultato atteso resta il ciclo ChatGPT → GitHub PR → Termux → report/artefatti su GitHub → ChatGPT. Il passaggio da una fase alla successiva dipende da evidenze reali; codice presente, test configurati, installazione, attivazione e funzionamento end-to-end restano stati distinti.
+
+
+## Aggiornamento tecnico — 13 dicembre 2026: intake PR bounded
+
+Il listing REST precedente scaricava fino a 100 oggetti PR completi, inclusi body e descrizioni, e poteva superare il limite locale di 1 MiB. Il limite non viene aumentato. Il client `coordination/worker/pr_queue.py` passa a una query GraphQL read-only che richiede soltanto i campi necessari all'intake e omette il body della PR.
+
+I limiti restano espliciti: risposta massima 1 MiB, massimo 100 PR per pagina e massimo 20 label per PR. Errori GraphQL, shape inattese, label paginate o una pagina PR successiva non letta causano `blocked` prima del preflight trusted e della creazione di worktree. La query non filtra lato server per `tab:ready`: il client applica localmente la label e tutte le verifiche di stato, repository, base, branch e SHA già previste. Questo evita di fidarsi di un filtro remoto per l'autorizzazione.
+
+La modifica è proposta nella PR follow-up draft impilata sulla PR privata #149. La compatibilità GraphQL con il PAT fine-grained e l'esito dei test su Termux restano da verificare; non sono stati eseguiti test Termux, chiamate API live dal dispositivo, publisher, Goose o CI privata.
