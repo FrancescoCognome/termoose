@@ -329,7 +329,7 @@ class GitHubPrQueueClient:
         repository = f"{self.owner}/{self.repo}"
         body = json.dumps({
             "query": _GRAPHQL_QUERY,
-            "variables": {"query": f"repo:{self.owner}/{self.repo} is:pr is:open is:draft label:tab:ready"},
+            "variables": {"query": f"repo:{self.owner}/{self.repo} is:pr is:open draft:true label:tab:ready"},
         }).encode("utf-8")
         request = Request(
             _GRAPHQL_ROOT,
