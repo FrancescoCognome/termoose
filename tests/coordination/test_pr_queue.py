@@ -128,6 +128,7 @@ class TokenFileTests(unittest.TestCase):
         with self.assertRaises(TokenFileError):
             read_dedicated_token(linked, home=self.home)
 
+    @unittest.skipUnless(hasattr(os, "link"), "hard-link creation is unavailable on this platform")
     def test_rejects_hardlinked_token_file(self):
         linked = self.config / "second.token"
         os.link(self.token_path, linked)
