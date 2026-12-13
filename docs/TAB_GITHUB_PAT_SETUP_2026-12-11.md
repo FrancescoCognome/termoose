@@ -64,8 +64,13 @@ The setup CLI and its tests are implemented on the TAB PR branch. No token has b
 - Push CI run `48949717937` and pull-request CI run `48949721063`: SUCCESS on that exact head.
 - Before invoking `pr_token_setup.py` or `pr_verifier_cli.py`, the dedicated cache clone must be detached at this SHA and `git status --short` must be empty. The primary `~/termoose` checkout is not used.
 
-## Bootstrap pin status refresh — 13 December 2026
+## Bootstrap pin status refresh — 13 dicembre 2026
 
-The interim source pin recorded above (`aa97b8b70aae1f9473434f49ee42830cac822dbb`) is historical and is not the current PR head. The current private PR #148 head is `8725b0794fe13bc195d0f027416079ea48bdd6ff`; later changes include PR-verifier auditor-version reconciliation and have not been run through private GitHub Actions (private CI is intentionally not used under the project policy).
+The interim source pin recorded above (`aa97b8b70aae1f9473434f49ee42830cac822dbb`) is historical and must not be used for credential setup or verifier execution.
 
-Do not invoke the setup CLI or PR verifier from the cache clone using the historical pin. Before bootstrap, reconcile the local clone against the current reviewed source, inspect the exact diff, and complete the available local checks. The dedicated fine-grained PAT remains unprovisioned. Never paste it into chat or a repository file.
+- Current private PR #148 head: `ac457cb85c8f67bdb17723574fb0147b7cec76ab`.
+- Follow-up PR #149 is stacked on that exact base; current PR #149 head after the exit-code fix and documentation updates: `7f255c19ee749a26e18583fc08423b98a371c464`.
+- The two targeted Termux unit-test modules passed 21/21 on code commit `50cde1e7a3e993b18ccde3c97792d00c0daf6f82`; the later commits on #149 are documentation-only.
+- Private GitHub Actions/CI is intentionally not used. These local tests do not amount to a full-suite or end-to-end bridge validation.
+- The dedicated fine-grained PAT remains unprovisioned. Before bootstrap, reconcile the local cache clone against the reviewed source commit, inspect the exact diff, confirm a clean working tree and complete the available local checks. Do not use the historical `aa97b8b` pin, the primary `~/termoose` checkout, or an unverified PR worktree.
+- Do not invoke the setup CLI or PR verifier until the cache clone and trusted auditor path have been verified against the current reviewed source. The token must be entered only into the hidden local Termux prompt, never into ChatGPT.
