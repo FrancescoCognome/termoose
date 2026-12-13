@@ -1,11 +1,13 @@
 from __future__ import annotations
 
 import json
+from concurrent.futures import ThreadPoolExecutor
 import os
 import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from threading import Barrier, Lock
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
@@ -25,11 +27,16 @@ class FakeTransport:
         self.remote_commit = remote_commit
         self.inspect_calls: list[str] = []
         self.failure: Exception | None = None
+        self.remote_sequence: list[str | None] | None = None
 
     def inspect_claim_ref(self, task_id: str) -> str | None:
         self.inspect_calls.append(task_id)
         if self.failure is not None:
             raise self.failure
+        if self.remote_sequence is not None:
+            if not self.remote_sequence:
+                raise AssertionError("remote observation sequence exhausted")
+            return self.remote_sequence.pop(0)
         return self.remote_commit
 
 
@@ -64,7 +71,7 @@ class RecoveryInspectionTests(unittest.TestCase):
         self.assertEqual(result["mutations"], "none")
         self.assertEqual(result["takeover"], "not-attempted")
         self.assertFalse((self.repo / ".git" / "tab-state").exists())
-        self.assertEqual(self.transport.inspect_calls, [TASK_ID])
+        self.assertEqual(self.transport.inspect_calls, [TASK_ID, TASK_ID])
 
     def test_matching_local_receipt_and_remote_claim_are_consistent(self):
         self._write_state()
@@ -330,6 +337,57 @@ class RecoveryInspectionTests(unittest.TestCase):
             self.assertEqual(git_output("status", "--porcelain", "--untracked-files=all"),
                              before_status)
             self.assertEqual(before_status, "")
+
+
+    def test_remote_claim_ref_change_between_observations_requires_manual_review(self):
+        receipt = self._write_state()
+        before_receipt = receipt.read_bytes()
+        self.transport.remote_sequence = [CLAIM_SHA, OTHER_SHA]
+
+        result = inspect_claim_recovery(self.transport, task_id=TASK_ID)
+
+        self.assertEqual(result["classification"], "remote-claim-changed-during-inspection")
+        self.assertEqual(result["remote_claim"], "unstable")
+        self.assertIsNone(result["remote_claim_commit"])
+        self.assertTrue(result["action_required"])
+        self.assertEqual(result["automatic_recovery"], "not-performed")
+        self.assertEqual(result["takeover"], "not-attempted")
+        self.assertEqual(result["mutations"], "none")
+        self.assertEqual(self.transport.inspect_calls, [TASK_ID, TASK_ID])
+        self.assertEqual(receipt.read_bytes(), before_receipt)
+
+    def test_two_concurrent_recovery_inspections_remain_read_only(self):
+        receipt = self._write_state()
+        before_receipt = receipt.read_bytes()
+
+        class BarrierTransport(FakeTransport):
+            def __init__(self, repo: Path):
+                super().__init__(repo, remote_commit=CLAIM_SHA)
+                self.barrier = Barrier(2)
+                self.call_lock = Lock()
+
+            def inspect_claim_ref(self, task_id: str) -> str | None:
+                with self.call_lock:
+                    self.inspect_calls.append(task_id)
+                self.barrier.wait(timeout=5)
+                return self.remote_commit
+
+        transport = BarrierTransport(self.repo)
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            results = list(pool.map(
+                lambda _: inspect_claim_recovery(transport, task_id=TASK_ID),
+                range(2),
+            ))
+
+        self.assertEqual(len(transport.inspect_calls), 4)
+        for result in results:
+            self.assertEqual(result["classification"], "consistent")
+            self.assertFalse(result["action_required"])
+            self.assertEqual(result["mutations"], "none")
+            self.assertEqual(result["takeover"], "not-attempted")
+            self.assertEqual(result["automatic_recovery"], "not-performed")
+        self.assertEqual(receipt.read_bytes(), before_receipt)
+        self.assertEqual(sorted(path.name for path in receipt.parent.iterdir()), [receipt.name])
 
 
 if __name__ == "__main__":
