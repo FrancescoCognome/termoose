@@ -204,7 +204,7 @@ La prima prova end-to-end deve eseguire davvero un entrypoint del repository su 
 
 La head `aa97b8b70aae1f9473434f49ee42830cac822dbb` ha superato entrambi gli eventi CI: push run `48949717937` e pull_request run `48949721063`, entrambi SUCCESS. Questo conferma la validazione automatica del repository su quella head, non l'installazione o l'esecuzione su Termux.
 
-Implementato nel branch PR #148:
+Implementato nella linea PR #148; l'intake GraphQL bounded è la sostituzione proposta nella follow-up #150:
 - intake GitHub GraphQL read-only per PR draft `tab:ready`, repository/base/head SHA allowlisted e PAT letto da file privato;
 - fetch del commit esatto in worktree dedicato, con auditor trusted installato separatamente;
 - catalogo locale di profili fissi (`repo-validation`, `router-regression`, `tab-worker-regression`, `ci-all`), invocabili dalla CLI soltanto con doppio opt-in `--check-profile` + `--execute-checks`;
