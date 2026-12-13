@@ -21,6 +21,12 @@ from typing import Any
 _MAX_AUDIT_OUTPUT = 2 * 1024 * 1024
 _READ_CHUNK = 64 * 1024
 
+_EXPECTED_EXIT_CODES = {
+    "audit": {"passed": 0, "findings": 1, "blocked": 2},
+    "doctor": {"passed": 0, "findings": 2, "blocked": 2},
+    "self-test": {"passed": 0, "findings": 2, "blocked": 2},
+}
+
 
 class PrAuditError(RuntimeError):
     """Trusted read-only audit could not complete safely."""
@@ -318,6 +324,16 @@ def run_trusted_readonly_audit(
             duration_ms=int((time.monotonic() - started) * 1000),
             output_bytes=output_size, report=None,
             error="trusted auditor returned an unexpected report schema or profile",
+        )
+    expected_exit_code = _EXPECTED_EXIT_CODES[operation][report["status"]]
+    if exit_code != expected_exit_code:
+        return PrAuditResult(
+            status="blocked",
+            exit_code=exit_code,
+            duration_ms=int((time.monotonic() - started) * 1000),
+            output_bytes=output_size,
+            report=None,
+            error="trusted auditor exit code does not match report status",
         )
     return PrAuditResult(
         status="completed",
