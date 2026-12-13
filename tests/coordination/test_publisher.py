@@ -8,7 +8,7 @@ import unittest
 from unittest.mock import patch
 
 from coordination.worker.core import StateStore
-from coordination.worker.git_adapter import GitAdapterError, GitTransport
+from coordination.worker.git_adapter import GitAdapterError, GitTransport, PublishResultUncertainError
 from coordination.worker.lifecycle import check_prepared_task, prepare_task
 from coordination.worker.policy import LocalPolicy
 from coordination.worker.pipeline import run_task_once
@@ -40,6 +40,7 @@ def task_value():
         "requested_checks": [],
         "publication": "pull_request",
         "runtime_changes": False,
+        "base_ref": "base",
     }
 
 
@@ -50,6 +51,7 @@ def policy_value(allow_publication=True):
         "allowed_include": ["docs/**"],
         "required_checks": ["workspace-integrity", "path-scope", "secret-scan"],
         "denied_paths": ["docs/private/**"],
+        "allowed_base_refs": ["base"],
         "allow_publication": allow_publication,
     }
 
@@ -87,6 +89,9 @@ class PublisherTests(unittest.TestCase):
         git("commit", "-m", "baseline", cwd=self.seed)
         git("remote", "add", "origin", str(self.remote), cwd=self.seed)
         git("push", "-u", "origin", "main", cwd=self.seed)
+        self.base_commit = git("rev-parse", "HEAD", cwd=self.seed)
+        git("branch", "base", self.base_commit, cwd=self.seed)
+        git("push", "origin", "base", cwd=self.seed)
 
         inbox = self.seed / "coordination" / "inbox"
         inbox.mkdir(parents=True)
@@ -96,7 +101,7 @@ class PublisherTests(unittest.TestCase):
         git("add", ".", cwd=self.seed)
         git("commit", "-m", "add synthetic task", cwd=self.seed)
         git("push", "origin", "main", cwd=self.seed)
-        self.base_commit = git("rev-parse", "HEAD", cwd=self.seed)
+        self.inbox_commit = git("rev-parse", "HEAD", cwd=self.seed)
 
         git("clone", str(self.remote), str(self.repo), cwd=self.root)
         git("config", "user.name", "TAB publisher worker", cwd=self.repo)
@@ -107,6 +112,7 @@ class PublisherTests(unittest.TestCase):
             ("docs/**",),
             ("workspace-integrity", "path-scope", "secret-scan"),
             ("docs/private/**",),
+            allowed_base_refs=("base",),
             allow_publication=True,
         )
         self.write_policy(True)
@@ -128,6 +134,10 @@ class PublisherTests(unittest.TestCase):
         self.policy_path.write_text(json.dumps(policy_value(allow), sort_keys=True), encoding="utf-8")
         self.policy_path.chmod(0o600)
 
+    def publication_reports(self):
+        directory = self.repo / ".git" / "tab-publications"
+        return [json.loads(path.read_text(encoding="utf-8")) for path in directory.glob("*.json")]
+
     def test_publishes_one_snapshot_branch_and_verified_draft(self):
         provider = FakeProvider()
         result = publish_prepared_task(
@@ -146,8 +156,10 @@ class PublisherTests(unittest.TestCase):
         self.assertEqual(remote_sha, result["commit_sha"])
         parents = git("rev-list", "--parents", "-n", "1", remote_sha, cwd=self.repo).split()
         self.assertEqual(parents, [remote_sha, self.base_commit])
+        base_sha = git("ls-remote", "--heads", str(self.remote), "refs/heads/base", cwd=self.root).split()[0]
+        self.assertEqual(base_sha, self.base_commit)
         main_sha = git("ls-remote", "--heads", str(self.remote), "refs/heads/main", cwd=self.root).split()[0]
-        self.assertEqual(main_sha, self.base_commit)
+        self.assertEqual(main_sha, self.inbox_commit)
         for path in result["publication_report_paths"]:
             self.assertTrue(Path(path).is_file())
 
@@ -206,6 +218,102 @@ class PublisherTests(unittest.TestCase):
         self.assertEqual(after, before)
 
 
+    def test_base_ref_movement_after_prepare_blocks_before_any_publication(self):
+        git("checkout", "base", cwd=self.seed)
+        moved = self.seed / "docs" / "base.md"
+        moved.write_text("base moved after preparation\\n", encoding="utf-8")
+        git("add", "docs/base.md", cwd=self.seed)
+        git("commit", "-m", "move approved base after prepare", cwd=self.seed)
+        git("push", "origin", "base", cwd=self.seed)
+        git("checkout", "main", cwd=self.seed)
+
+        provider = FakeProvider()
+        with self.assertRaisesRegex(PublicationError, "approved base ref moved after preparation"):
+            publish_prepared_task(
+                self.transport, policy=self.policy, policy_path=self.policy_path,
+                task_id=TASK_ID, task_ref="main", pr_provider=provider,
+            )
+
+        self.assertEqual(provider.preflight, [])
+        self.assertEqual(provider.created, [])
+        branch = f"refs/heads/agent/goose/{TASK_ID}"
+        self.assertEqual(git("ls-remote", "--heads", str(self.remote), branch, cwd=self.root), "")
+
+    def test_uncertain_push_after_remote_write_is_recorded_without_retry(self):
+        provider = FakeProvider()
+        real_push = self.transport.push_snapshot_commit
+
+        def push_then_lose_readback(branch, expected_base, commit_sha):
+            real_push(branch, expected_base, commit_sha)
+            raise PublishResultUncertainError("synthetic read-back loss")
+
+        with (
+            patch.object(self.transport, "push_snapshot_commit", side_effect=push_then_lose_readback),
+            self.assertRaisesRegex(PublicationError, "push outcome is uncertain; do not retry"),
+        ):
+            publish_prepared_task(
+                self.transport, policy=self.policy, policy_path=self.policy_path,
+                task_id=TASK_ID, task_ref="main", pr_provider=provider,
+            )
+
+        branch = f"refs/heads/agent/goose/{TASK_ID}"
+        self.assertNotEqual(git("ls-remote", "--heads", str(self.remote), branch, cwd=self.root), "")
+        self.assertEqual(provider.created, [])
+        report = next(item for item in self.publication_reports() if item["status"] == "branch-publish-uncertain")
+        self.assertIsNone(report["push_performed"])
+        self.assertEqual(report["execution"], "not-performed")
+        self.assertEqual(report["goose"], "not-invoked")
+
+    def test_policy_revocation_after_branch_push_blocks_draft_creation(self):
+        provider = FakeProvider()
+        real_push = self.transport.push_snapshot_commit
+
+        def push_then_revoke_policy(branch, expected_base, commit_sha):
+            result = real_push(branch, expected_base, commit_sha)
+            self.write_policy(False)
+            return result
+
+        with (
+            patch.object(self.transport, "push_snapshot_commit", side_effect=push_then_revoke_policy),
+            self.assertRaisesRegex(PublicationError, "local policy gate blocked PR creation"),
+        ):
+            publish_prepared_task(
+                self.transport, policy=self.policy, policy_path=self.policy_path,
+                task_id=TASK_ID, task_ref="main", pr_provider=provider,
+            )
+
+        branch = f"refs/heads/agent/goose/{TASK_ID}"
+        self.assertNotEqual(git("ls-remote", "--heads", str(self.remote), branch, cwd=self.root), "")
+        self.assertEqual(len(provider.preflight), 1)
+        self.assertEqual(provider.created, [])
+        report = next(item for item in self.publication_reports() if item["status"] == "branch-published-pr-blocked")
+        self.assertTrue(report["push_performed"])
+        self.assertFalse(report["pull_request_created"])
+        self.assertEqual(report["execution"], "not-performed")
+        self.assertEqual(report["goose"], "not-invoked")
+
+    def test_uncertain_draft_pr_response_is_not_retried_automatically(self):
+        class ResponseLostProvider(FakeProvider):
+            def create_draft_verified(self, branch, base, title, body):
+                super().create_draft_verified(branch, base, title, body)
+                raise TimeoutError("synthetic response lost after request submission")
+
+        provider = ResponseLostProvider()
+        with self.assertRaisesRegex(PublicationError, "PR creation/read-back is uncertain; do not retry automatically"):
+            publish_prepared_task(
+                self.transport, policy=self.policy, policy_path=self.policy_path,
+                task_id=TASK_ID, task_ref="main", pr_provider=provider,
+            )
+
+        branch = f"refs/heads/agent/goose/{TASK_ID}"
+        self.assertNotEqual(git("ls-remote", "--heads", str(self.remote), branch, cwd=self.root), "")
+        self.assertEqual(len(provider.created), 1)
+        report = next(item for item in self.publication_reports() if item["status"] == "branch-published-pr-uncertain")
+        self.assertTrue(report["push_performed"])
+        self.assertIsNone(report["pull_request_created"])
+        self.assertEqual(report["execution"], "not-performed")
+        self.assertEqual(report["goose"], "not-invoked")
+
 
 class PipelinePublisherIntegrationTests(unittest.TestCase):
     """Exercise the Git-only pipeline through a fake draft-PR provider."""
@@ -229,6 +337,9 @@ class PipelinePublisherIntegrationTests(unittest.TestCase):
         git("commit", "-m", "baseline", cwd=self.seed)
         git("remote", "add", "origin", str(self.remote), cwd=self.seed)
         git("push", "-u", "origin", "main", cwd=self.seed)
+        self.base_commit = git("rev-parse", "HEAD", cwd=self.seed)
+        git("branch", "base", self.base_commit, cwd=self.seed)
+        git("push", "origin", "base", cwd=self.seed)
 
         inbox = self.seed / "coordination" / "inbox"
         inbox.mkdir(parents=True)
@@ -238,7 +349,7 @@ class PipelinePublisherIntegrationTests(unittest.TestCase):
         git("add", ".", cwd=self.seed)
         git("commit", "-m", "add synthetic TAB task", cwd=self.seed)
         git("push", "origin", "main", cwd=self.seed)
-        self.base_commit = git("rev-parse", "HEAD", cwd=self.seed)
+        self.inbox_commit = git("rev-parse", "HEAD", cwd=self.seed)
 
         git("clone", str(self.remote), str(self.repo), cwd=self.root)
         git("config", "user.name", "TAB pipeline worker", cwd=self.repo)
@@ -249,6 +360,7 @@ class PipelinePublisherIntegrationTests(unittest.TestCase):
             ("docs/**",),
             ("workspace-integrity", "path-scope", "secret-scan"),
             ("docs/private/**",),
+            allowed_base_refs=("base",),
             allow_publication=True,
         )
         self.write_policy(True)
@@ -328,10 +440,14 @@ class PipelinePublisherIntegrationTests(unittest.TestCase):
         ).split()
         self.assertEqual(parents, [remote_sha, self.base_commit])
 
+        base_sha = git(
+            "ls-remote", "--heads", str(self.remote), "refs/heads/base", cwd=self.root
+        ).split()[0]
+        self.assertEqual(base_sha, self.base_commit)
         main_sha = git(
             "ls-remote", "--heads", str(self.remote), "refs/heads/main", cwd=self.root
         ).split()[0]
-        self.assertEqual(main_sha, self.base_commit)
+        self.assertEqual(main_sha, self.inbox_commit)
 
         final_report = json.loads(
             Path(published["publication_report_paths"][-1]).read_text(encoding="utf-8")
