@@ -124,6 +124,13 @@ def _verify_trusted_package(root: Path, *, owner_uid: int) -> Path:
             info = entry.stat(follow_symlinks=False)
         except OSError as exc:
             raise PrAuditError("trusted auditor package entry could not be inspected") from exc
+        if entry.name == "__pycache__":
+            # Existing bytecode is never trusted or loaded: the child interpreter
+            # redirects its cache prefix to os.devnull before importing this package.
+            if (not stat.S_ISDIR(info.st_mode) or stat.S_ISLNK(info.st_mode)
+                    or info.st_uid != owner_uid or info.st_mode & 0o077):
+                raise PrAuditError("trusted auditor bytecode cache directory failed validation")
+            continue
         if (not stat.S_ISREG(info.st_mode) or stat.S_ISLNK(info.st_mode)
                 or not entry.name.endswith(".py") or info.st_uid != owner_uid
                 or info.st_mode & 0o077 or info.st_nlink != 1
@@ -205,7 +212,7 @@ def run_trusted_readonly_audit(
     else:
         operation_args = ["--self-test", "--profile", "audit-only"]
     bootstrap = (
-        "import runpy,sys;sys.dont_write_bytecode=True;"
+        "import os,runpy,sys;sys.pycache_prefix=os.devnull;sys.dont_write_bytecode=True;"
         "trusted_root=sys.argv[1];operation_args=sys.argv[2:];"
         "sys.path.insert(0,trusted_root);"
         "sys.argv=['readonly_auditor']+operation_args;"
