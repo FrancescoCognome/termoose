@@ -4,7 +4,7 @@
 
 The R3.5.3 dry-run planner remains strictly non-writing. Installation is a separate, explicit operation implemented by `scripts/tab_auditor_install.py`.
 
-The current R3.5.3 manifest is the minimized revision: 9 Python modules / 150,609 bytes, source commit `b3c85749c3847a4302a0e791e4c2d7d64af64a30`, worker tree `aef7b917992db38dc7c0baeea9418fbd911d963f`. Its initializer is import-inert. The allowlist contains only the auditor and its direct dependency closure; polling, publisher, Goose, Android bridge, task lifecycle/CLI and workspace MCP modules are excluded.
+The current manifest is `deployment/TAB_READ_ONLY_AUDITOR_BUNDLE_2026-12-13-r3.5.3.json`. The previous 12 December manifest path was removed to prevent accidental use of the broader candidate. The current R3.5.3 manifest is the minimized revision: 9 Python modules / 150,609 bytes, source commit `b3c85749c3847a4302a0e791e4c2d7d64af64a30`, worker tree `aef7b917992db38dc7c0baeea9418fbd911d963f`. Its initializer is import-inert. The allowlist contains only the auditor and its direct dependency closure; polling, publisher, Goose, Android bridge, task lifecycle/CLI and workspace MCP modules are excluded.
 
 ## Preconditions and behavior
 
@@ -24,7 +24,7 @@ The current R3.5.3 manifest is the minimized revision: 9 Python modules / 150,60
 After the repository CI gate passes and the user authorizes the Termux operation, run:
 
 ```sh
-python scripts/tab_auditor_install.py --install --repo "$HOME/.cache/termoose-auditor-r3.1-source/git" --manifest "$HOME/tab_auditor_manifest.json" --destination "$HOME/.local/opt/termoose-auditor/2026.12.12-r3.5.3"
+python scripts/tab_auditor_install.py --install --repo "$HOME/.cache/termoose-auditor-r3.1-source/git" --manifest "$HOME/tab_auditor_manifest.json" --destination "$HOME/.local/opt/termoose-auditor/2026.12.13-r3.5.3"
 ```
 
 The manifest path must contain the exact R3.5.3 manifest. The destination parent is created by the installer if needed, but must be under HOME and must not contain symlinked components.
