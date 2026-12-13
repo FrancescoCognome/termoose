@@ -205,7 +205,7 @@ def run_trusted_readonly_audit(
     else:
         operation_args = ["--self-test", "--profile", "audit-only"]
     bootstrap = (
-        "import runpy,sys;"
+        "import runpy,sys;sys.dont_write_bytecode=True;"
         "trusted_root=sys.argv[1];operation_args=sys.argv[2:];"
         "sys.path.insert(0,trusted_root);"
         "sys.argv=['readonly_auditor']+operation_args;"
