@@ -201,6 +201,18 @@ Il doctor e il self-test distinguono ora due profili, senza fallback tra le capa
 
 Il profilo audit-only non certifica la persistenza R5. Il manifest corrente R3.5.3 dichiara `doctor_profile=audit-only`, `self_test_profile=audit-only` e `report_persistence=disabled`; il PR verifier usa il bundle trusted separato e richiede entrambi i preflight prima di preparare una worktree. Il profilo full/report-store resta invariato e fail-closed in assenza di hard-link dir_fd. Su Termux R3.5.3 è installata in directory versionata e i nove moduli sono stati verificati tramite hash; doctor audit-only 9/9 e self-test audit-only 5/5 sono passati. L'installazione non equivale ad attivazione: il bridge non è ancora attivato. La CI è eseguita esclusivamente nel repository pubblico; la CI pubblica non valida i componenti privati del verifier.
 
+## Profili doctor e self-test
+
+Il doctor e il self-test distinguono due profili, senza fallback tra le capability.
+
+- `--doctor --profile audit-only` controlla Python/Git, no-follow, apertura directory, open relativo a directory descriptor, scandir su descriptor, metadata no-follow, timestamp nanosecondi e cleanup dei process group. Non richiede le primitive usate esclusivamente dallo store R5.
+- `--self-test --profile audit-only` crea un repository Git sintetico temporaneo, esegue due audit, verifica HEAD/index/fixture invariati e rimuove la fixture. Non crea né usa HOME report-store e non salva, elenca, carica, elimina o ripulisce report.
+- `--doctor --profile full` e `--self-test --profile full` restano i default e mantengono tutti i controlli R5, incluso hard-link atomico no-overwrite. Su Termux dove manca `os.link(..., dir_fd=...)` il profilo full deve restare `blocked`.
+
+Il profilo audit-only non certifica la persistenza R5. Il manifest corrente R3.5.3 dichiara `doctor_profile=audit-only`, `self_test_profile=audit-only` e `report_persistence=disabled`; il PR verifier usa il bundle trusted separato e richiede entrambi i preflight prima di preparare una worktree. Il profilo full/report-store resta invariato e fail-closed in assenza di hard-link dir_fd.
+
+Su Termux R3.5.3 è installata in directory versionata e i nove moduli sono stati verificati tramite hash; doctor audit-only 9/9 e self-test audit-only 5/5 sono passati. L'installazione non equivale ad attivazione: il bridge non è ancora attivato. La CI è eseguita esclusivamente nel repository pubblico; la CI pubblica non valida i componenti privati del verifier.
+
 ## Coerenza tra report ed exit code — 13 dicembre 2026
 
 Il runner trusted non considera sufficiente un JSON formalmente valido: verifica anche che l'exit code del processo corrisponda allo stato dichiarato nel report. La mappatura è centralizzata in `report_exit_code_matches` e riutilizzata dal verifier, evitando regole duplicate.
@@ -222,4 +234,10 @@ Sono state aggiunte regressioni per le discrepanze nelle tre operazioni e per il
 
 Il verificatore ammette una directory `__pycache__` soltanto nei livelli `coordination/` e `coordination/worker/`, verificandone tipo, proprietario e permessi privati. Il contenuto delle cache non è considerato attendibile e non viene enumerato né eseguito. Prima di importare il package, il processo figlio imposta `sys.pycache_prefix = os.devnull` e `sys.dont_write_bytecode = True`: le cache locali preesistenti non vengono lette e non vengono create nuove cache nel package installato. I moduli sorgente restano sottoposti ai controlli di tipo, ownership, permessi, hard-link e dimensione.
 
-È stato aggiunto un test sintetico con bytecode timestamp-based valido ma obsoleto, mantenendo invariati dimensione e timestamp del sorgente, per verificare che venga eseguito il sorgente fidato. Il test è aggiunto al branch; l'esecuzione su Termux è ancora da effettuare.
+È stato aggiunto un test sintetico con bytecode timestamp-based valido ma obsoleto, mantenendo invariati dimensione e timestamp del sorgente, per verificare che venga eseguito il sorgente fidato. La regressione è stata eseguita su Termux insieme ai test mirati del verifier: 22 test superati, 0 failure, 0 error.
+
+## Intake PR selettivo — aggiornamento 13 dicembre 2026
+
+Il client `pr_queue.py` usa GitHub GraphQL read-only invece del REST listing completo delle PR. La query richiede soltanto numero/titolo/URL, stato draft, label e riferimenti base/head; non scarica body, descrizioni estese o altri campi non necessari. La query è limitata a 4 PR, con la quarta come sentinella oltre il budget operativo di 3; le label sono limitate a 20 per PR. La risposta resta limitata a 1 MiB. Errori GraphQL, shape inattese, label paginate, risposta oltre il limite o una coda che supera il budget bloccano l'intake prima di worktree/preflight. Non viene aumentato il limite byte e non si considera completa una coda troncata.
+
+La selezione continua a validare `tab:ready`, PR open/draft, repository base/head identico all'allowlist, base-ref consentita, branch prefix ammesso e SHA esatti. Il client non esegue codice e non muta GitHub. La compatibilità effettiva dell'endpoint GraphQL con il PAT fine-grained su Termux resta da verificare con un successivo tentativo read-only autorizzato; nessun test API live è stato eseguito da questa modifica.
