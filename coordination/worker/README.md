@@ -200,3 +200,20 @@ Il doctor e il self-test distinguono ora due profili, senza fallback tra le capa
 - `--doctor --profile full` e `--self-test --profile full` restano i default e mantengono tutti i controlli R5, incluso hard-link atomico no-overwrite. Su Termux dove manca `os.link(..., dir_fd=...)` il profilo full deve restare `blocked`.
 
 Il profilo audit-only non certifica la persistenza R5. Il manifest R3.5.3 è stato aggiunto con pin esatti e dichiara `doctor_profile=audit-only`, `self_test_profile=audit-only` e `report_persistence=disabled`. Il PR verifier usa quel bundle trusted e richiede entrambi i preflight prima di preparare una worktree. Il profilo full/report-store resta invariato e fail-closed in assenza di hard-link dir_fd. La CI sulla head corrente non è ancora verificabile perché GitHub restituisce job failure senza step o log disponibili. R3.5.3 non è installato né attivato; il bundle R3.5.2 già presente non è stato modificato.
+
+## Coerenza tra report ed exit code — 13 dicembre 2026
+
+Il runner trusted non considera sufficiente un JSON formalmente valido: verifica anche che l'exit code del processo corrisponda allo stato dichiarato nel report.
+
+| Operazione | Stato report | Exit code atteso |
+|---|---|---:|
+| audit | passed | 0 |
+| audit | findings | 1 |
+| audit | blocked | 2 |
+| doctor / self-test | passed | 0 |
+| doctor / self-test | findings o blocked | 2 |
+
+Una discrepanza rende l'operazione `blocked`, scarta il report come risultato utilizzabile e impedisce al verifier di avviare profili di test o pubblicare quel report. `pr_verifier_cli.py` ripete il controllo prima di ogni effetto successivo, come difesa aggiuntiva.
+
+Sono state aggiunte regressioni per le discrepanze nelle tre operazioni e per il blocco di test/pubblicazione nel verifier. Questi test sono aggiunti al branch di correzione; non sono dichiarati eseguiti. La CI privata non viene avviata: la validazione automatica resta esclusivamente nel repository pubblico e non copre il codice privato del bridge.
+
