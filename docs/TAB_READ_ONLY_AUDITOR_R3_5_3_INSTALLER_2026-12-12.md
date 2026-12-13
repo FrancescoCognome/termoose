@@ -2,7 +2,9 @@
 
 ## Scope
 
-The R3.5.3 dry-run planner remains strictly non-writing. Installation is a separate, explicit operation implemented by scripts/tab_auditor_install.py.
+The R3.5.3 dry-run planner remains strictly non-writing. Installation is a separate, explicit operation implemented by `scripts/tab_auditor_install.py`.
+
+The current R3.5.3 manifest is the minimized revision: 9 Python modules / 150,609 bytes, source commit `b3c85749c3847a4302a0e791e4c2d7d64af64a30`, worker tree `aef7b917992db38dc7c0baeea9418fbd911d963f`. Its initializer is import-inert. The allowlist contains only the auditor and its direct dependency closure; polling, publisher, Goose, Android bridge, task lifecycle/CLI and workspace MCP modules are excluded.
 
 ## Preconditions and behavior
 
@@ -40,4 +42,8 @@ The installer is not an OS sandbox and does not provide network-egress isolation
 
 ## Tests and CI
 
-Offline tests cover exact pinned installation, private permissions, source checkout immutability, direct CLI import, existing-destination preservation, destination confinement below HOME, symlink rejection and fail-closed preflight policy. CI on the final PR head is required before using this command on Termux.
+Offline tests cover exact pinned installation, private permissions, source checkout immutability, direct CLI import, existing-destination preservation, destination confinement below HOME, symlink rejection and fail-closed preflight policy.
+
+GitHub Actions/CI is executed exclusively in the public repository `FrancescoCognome/termoose-public`. Public PR #1 at head `f7ac1b57bd071c4d09c81e766bbdf973550fc3a2` passed push run #20 (`49024141595`) and pull-request run #21 (`49024147670`). Both completed contract validation, Python compile, auditor regression, deployment dry-run and installer tests. The nine runtime module blob IDs match the current private manifest exactly. The public CI validates only the curated public tranche; it does not certify the private repository as a whole or Termux.
+
+The private manifest's source commit, worker tree, file blob IDs and sizes were reconciled against GitHub Git objects. This was an API-level pin check, not execution of the private checked-in-manifest test. No private CI run was started. Termux installation still requires separate explicit user authorization and on-device verification; public CI is not a substitute for doctor/self-test on the installed bundle.
