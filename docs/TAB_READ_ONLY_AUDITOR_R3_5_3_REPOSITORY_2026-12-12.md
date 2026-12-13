@@ -4,8 +4,8 @@
 
 R3.5.3 is a repository-only bundle prepared for the TAB PR verifier's stdout-only audit path.
 
-- Manifest: `deployment/TAB_READ_ONLY_AUDITOR_BUNDLE_2026-12-12-r3.5.3.json`
-- Version: `2026.12.12-r3.5.3`
+- Manifest: `deployment/TAB_READ_ONLY_AUDITOR_BUNDLE_2026-12-13-r3.5.3.json`
+- Version: `2026.12.13-r3.5.3`
 - Source commit: `b3c85749c3847a4302a0e791e4c2d7d64af64a30`
 - `coordination/worker` tree: `aef7b917992db38dc7c0baeea9418fbd911d963f`
 - Runtime allowlist: 9 Python modules, 150,609 bytes.
@@ -84,7 +84,7 @@ No Termux installation or activation has been performed. Wait for the Actions sp
 
 ## Allowlist reduction and public CI reconciliation — 13 December 2026
 
-The original 28-module R3.5.3 allowlist was broader than the read-only auditor's runtime dependency graph. It included unrelated integrations and lifecycle components. This revision narrows the installed package to the exact nine modules already curated in public PR #1:
+The original 28-module R3.5.3 allowlist was broader than the read-only auditor's runtime dependency graph. Its old manifest path `deployment/TAB_READ_ONLY_AUDITOR_BUNDLE_2026-12-12-r3.5.3.json` has been removed from the current branch; use only the versioned 13 December manifest. It included unrelated integrations and lifecycle components. This revision narrows the installed package to the exact nine modules already curated in public PR #1:
 
 - `__init__.py` — inert package initializer; imports no worker integrations.
 - `readonly_auditor.py` and `audit_report_store.py`.
