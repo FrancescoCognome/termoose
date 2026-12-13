@@ -636,3 +636,16 @@ Questa sezione supersede i pin e il conteggio moduli riportati nella prima prepa
 **CI — sede unica pubblica:** public PR #1, head `f7ac1b57bd071c4d09c81e766bbdf973550fc3a2`, push run #20 (`49024141595`) e pull_request run #21 (`49024147670`) SUCCESS. Entrambi hanno completato contract validation, compileall, auditor regression, deployment dry-run e installer tests. Non è stata avviata CI nel repository privato. La CI pubblica valida la tranche selezionata e non certifica Termux o il repository privato completo.
 
 **Stato dispositivo:** il nuovo source commit non è stato ancora fetchato nel clone Termux; R3.5.3 non è installata né attiva. R3.5.2 e il resto dello stato dispositivo restano intatti. Il prossimo passaggio richiede autorizzazione esplicita per il dry-run/installazione e successivi doctor/self-test audit-only. Nessun polling, task, Goose, publisher o esecuzione remota è autorizzata.
+
+
+### Esito finale regressione import-inert e CI pubblica — 13 dicembre 2026
+
+Aggiunto il test `test_worker_package_import_has_no_module_side_effects`, che verifica in un processo Python pulito che l'import di `coordination.worker` non carichi sott moduli worker. I primi run pubblici #22/#23 hanno rilevato soltanto un errore nel test (import `sys` mancante); il test è stato corretto in entrambi i repository.
+
+Sulla head pubblica corretta `9f2e6310ac9b374ff152932a3af7d87ff5b03048`:
+- Push #24 (`49092466710`): SUCCESS.
+- Pull_request #25 (`49092469729`): SUCCESS.
+- Auditor 35 test, deploy dry-run 10 test, installer 6 test; tutti passati in entrambi i run.
+- Nessuna GitHub Actions/CI privata è stata avviata.
+
+Questa CI convalida la tranche pubblica e il codice identico dei nove moduli runtime; non sostituisce la verifica del manifest privato, il dry-run sul clone Termux o doctor/self-test sul bundle installato. R3.5.3 resta non installata e inattiva.
