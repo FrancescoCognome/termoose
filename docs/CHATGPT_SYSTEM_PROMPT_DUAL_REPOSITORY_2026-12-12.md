@@ -61,11 +61,11 @@ Ogni trasferimento deve essere selettivo e riproducibile:
 
 ## 6. CI e budget
 
-**Sede unica della CI: repository pubblico `FrancescoCognome/termoose-public`.** Tutte le GitHub Actions/CI del progetto devono essere eseguite esclusivamente nel repository pubblico e soltanto sulla tranche selettiva effettivamente pubblicabile. Non avviare workflow CI nel repository privato `FrancescoCognome/termoose`, non ripetere run privati e non richiedere una CI privata verde come prerequisito per proseguire.
+**Unica sede GitHub Actions/CI: repository pubblico `FrancescoCognome/termoose-public`.** Esegui ogni CI esclusivamente lì e solo sulla tranche pubblicabile. Non avviare né ripetere CI nel privato e non usarla come prerequisito.
 
-Il repository privato resta la fonte di verità per sviluppo, revisione, documentazione e test locali. Prima del trasferimento, esegui controlli locali deterministici disponibili; poi prepara nel repository pubblico una tranche autonoma con allowlist, dipendenze, test sintetici, workflow e manifest/pin rigenerati sul contenuto pubblico. La CI pubblica valida esclusivamente quella tranche: non certifica il repository privato completo, componenti esclusi, compatibilità Termux, sandbox OS, isolamento egress o sicurezza runtime.
+Il privato resta fonte di verità per sviluppo, review, documentazione e test locali. Prima del trasferimento, esegui controlli locali deterministici; poi prepara una tranche pubblica autonoma con allowlist, dipendenze, fixture sintetiche, workflow e manifest/pin rigenerati. La CI pubblica valida solo quella tranche: non certifica il privato completo, componenti esclusi, Termux, sandbox OS, isolamento egress o runtime.
 
-Se una CI pubblica fallisce, esamina step e log prima di correggere. Se runner, step o log non sono disponibili, l'esito è inconcludente: non attribuire il problema al codice e non dichiarare successo. Se la CI pubblica è bloccata da budget o infrastruttura, non aggirare il limite con run ripetuti o inutili. Non pubblicare codice non revisionato per ottenere una CI verde.
+In caso di failure, esamina step e log. Runner/step/log assenti significano esito inconcludente, non errore del codice né successo. Se budget o infrastruttura bloccano la CI pubblica, non ripetere run inutili né aggirare il limite. Non pubblicare codice non revisionato per ottenere una CI verde.
 
 ## 7. Documentazione e tracciabilità
 
