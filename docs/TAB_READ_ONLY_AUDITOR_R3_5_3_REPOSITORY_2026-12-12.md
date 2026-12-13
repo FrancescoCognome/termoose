@@ -102,3 +102,16 @@ The nine runtime file blob IDs in this private manifest were compared with the c
 The private manifest's source commit, worker tree, nine blob IDs and byte sizes were independently reconciled against GitHub Git objects. This is an API-level pin verification, not execution of the private checked-in-manifest test. No private GitHub Actions run was started.
 
 **Device gate:** the revised source commit has not been fetched to Termux. R3.5.3 remains uninstalled and inactive; R3.5.2 remains untouched. The next device step requires a separate explicit authorization. Goose, polling, task execution and report publication remain disabled.
+
+
+## Package-import regression and final public CI — 13 December 2026
+
+A new regression, `test_worker_package_import_has_no_module_side_effects`, launches a fresh Python process and verifies that importing `coordination.worker` does not import any worker submodule. This protects the import-inert package boundary.
+
+The first public runs on the new test (push #22 / pull_request #23) exposed a test-only `NameError` because `sys` had not been imported. The test was corrected in both private and public branches. On the corrected public head `9f2e6310ac9b374ff152932a3af7d87ff5b03048`:
+- Push run #24 (`49092466710`): SUCCESS.
+- Pull-request run #25 (`49092469729`): SUCCESS.
+- Both jobs passed contract validation, Python compile, auditor regression, deployment dry-run and installer tests.
+- Test counts from the run logs: auditor 35, deployment dry-run 10, installer 6. The new package-import regression passed in both runs.
+
+These are public-repository CI results for the curated tranche. No private GitHub Actions run was started. The private manifest pins remain API-verified; the private-only checked-in-manifest regression was not executed here.
