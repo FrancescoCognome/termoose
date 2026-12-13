@@ -2,7 +2,7 @@
 
 **Data:** 10 dicembre 2026
 
-**Stato aggiornato al 11 dicembre 2026:** R0–R4 completate; R4 chiusa con accettazione esplicita del rischio residuo dei 48 finding euristici, che restano visibili e non soppressi. L'ultimo audit mantiene `status=findings`, non clean. R3.4 è stata rimossa senza attivazione; R3.3 ha superato doctor e self-test post-rollback. R5 repository code/tests/CI superati. Su Termux è stata installata e verificata una prima revisione R3.5, ma il confronto con il manifest corrente ha rilevato pin precedenti; la revisione corretta R3.5.1 è preparata nel repository e richiede nuova autorizzazione per installazione in directory distinta. I gate Goose restano chiusi.
+**Stato aggiornato al 13 dicembre 2026:** R0–R4 restano chiuse con il rischio residuo già documentato; l'ultimo audit noto mantiene `status=findings`, non clean. R5 è implementata nel repository, ma la persistenza completa resta bloccata su Termux in assenza della primitiva hard-link dir_fd. R3.5.3 è stata revisionata per ridurre l'allowlist da 28 a 9 moduli (150.609 byte), con initializer import-inert e pin aggiornati. I nove moduli corrispondono esattamente alla tranche pubblica PR #1, la cui CI push/PR è SUCCESS. Per decisione operativa, GitHub Actions/CI si esegue esclusivamente nel repository pubblico; nel privato si svolgono sviluppo, review e verifiche locali. R3.5.3 non è installata né attivata; il dispositivo resta invariato. I gate Goose restano chiusi.
 
 **Dipendenza:** PR #146, feat/tab-android-readonly-protocol-20261209.
 
@@ -617,3 +617,21 @@ Questa sezione supersede la precedente nota che richiedeva ancora la generazione
 **Stato dispositivo:** R3.5.3 non è installato né attivato. Il checkout Termux resta al commit precedente; il fetch del commit pin-nato ha lasciato HEAD e worktree invariati. Dry-run, installazione, doctor/self-test sul bundle installato e qualsiasi modifica runtime richiedono autorizzazione esplicita separata. Goose, polling automatico, test PR automatici e task execution restano chiusi.
 
 Dettagli: [preparazione repository R3.5.3](TAB_READ_ONLY_AUDITOR_R3_5_3_REPOSITORY_2026-12-12.md).
+
+
+## Revisione allowlist R3.5.3 e sede CI — 13 dicembre 2026
+
+Questa sezione supersede i pin e il conteggio moduli riportati nella prima preparazione R3.5.3 del 12 dicembre.
+
+- Manifest invariato come percorso: `deployment/TAB_READ_ONLY_AUDITOR_BUNDLE_2026-12-12-r3.5.3.json`.
+- Versione: `2026.12.12-r3.5.3`.
+- Source commit: `b3c85749c3847a4302a0e791e4c2d7d64af64a30`.
+- Worker tree: `aef7b917992db38dc7c0baeea9418fbd911d963f`.
+- Allowlist: 9 moduli / 150.609 byte, ridotta da 28 moduli / 393.905 byte.
+- `coordination/worker/__init__.py` non importa più lifecycle, polling, publisher, bridge o Goose.
+- Il dependency closure dell'auditor comprende solo `readonly_auditor`, `audit_report_store`, `static_checks`, `workspace`, `report`, `orchestrator`, `policy`, `core` e l'initializer.
+- Manifest e pin sono stati riconciliati con gli oggetti Git del commit indicato. I nove blob corrispondono esattamente ai nove file runtime di public PR #1.
+
+**CI — sede unica pubblica:** public PR #1, head `f7ac1b57bd071c4d09c81e766bbdf973550fc3a2`, push run #20 (`49024141595`) e pull_request run #21 (`49024147670`) SUCCESS. Entrambi hanno completato contract validation, compileall, auditor regression, deployment dry-run e installer tests. Non è stata avviata CI nel repository privato. La CI pubblica valida la tranche selezionata e non certifica Termux o il repository privato completo.
+
+**Stato dispositivo:** il nuovo source commit non è stato ancora fetchato nel clone Termux; R3.5.3 non è installata né attiva. R3.5.2 e il resto dello stato dispositivo restano intatti. Il prossimo passaggio richiede autorizzazione esplicita per il dry-run/installazione e successivi doctor/self-test audit-only. Nessun polling, task, Goose, publisher o esecuzione remota è autorizzata.
