@@ -77,11 +77,9 @@ def make_graphql_node(*, number=12, labels=None, draft=True, state="OPEN",
 def make_graphql_response(nodes=None, *, has_next=False):
     return json.dumps({
         "data": {
-            "repository": {
-                "pullRequests": {
-                    "nodes": list(nodes if nodes is not None else [make_graphql_node()]),
-                    "pageInfo": {"hasNextPage": has_next},
-                }
+            "search": {
+                "nodes": list(nodes if nodes is not None else [make_graphql_node()]),
+                "pageInfo": {"hasNextPage": has_next},
             }
         }
     }).encode("utf-8")
@@ -249,8 +247,9 @@ class GitHubClientTests(unittest.TestCase):
         self.assertEqual(opener.request.full_url, "https://api.github.com/graphql")
         self.assertEqual(opener.request.get_header("Authorization"), f"Bearer {TOKEN}")
         request_body = json.loads(opener.request.data.decode("utf-8"))
-        self.assertIn("pullRequests(first: 100", request_body["query"])
+        self.assertIn("search(query: $query, type: ISSUE, first: 4)", request_body["query"])
         self.assertIn("labels(first: 20)", request_body["query"])
+        self.assertIn("repo:FrancescoCognome/termoose is:pr is:open is:draft label:tab:ready", request_body["variables"]["query"])
         self.assertNotIn("body", request_body["query"].lower())
 
     def test_marks_graphql_page_truncated_when_more_prs_exist(self):
