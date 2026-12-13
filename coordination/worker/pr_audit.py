@@ -28,6 +28,12 @@ _EXPECTED_EXIT_CODES = {
 }
 
 
+def report_exit_code_matches(operation: str, report_status: str, exit_code: int) -> bool:
+    """Return whether a trusted report status has its required process exit code."""
+    expected = _EXPECTED_EXIT_CODES.get(operation, {}).get(report_status)
+    return type(exit_code) is int and expected is not None and exit_code == expected
+
+
 class PrAuditError(RuntimeError):
     """Trusted read-only audit could not complete safely."""
 
@@ -325,8 +331,7 @@ def run_trusted_readonly_audit(
             output_bytes=output_size, report=None,
             error="trusted auditor returned an unexpected report schema or profile",
         )
-    expected_exit_code = _EXPECTED_EXIT_CODES[operation][report["status"]]
-    if exit_code != expected_exit_code:
+    if not report_exit_code_matches(operation, report["status"], exit_code):
         return PrAuditResult(
             status="blocked",
             exit_code=exit_code,
