@@ -28,7 +28,7 @@ _EXPECTED_EXIT_CODES = {
 }
 
 
-def report_exit_code_matches(operation: str, report_status: str, exit_code: int) -> bool:
+def report_exit_code_matches(operation: str, report_status: str | None, exit_code: int) -> bool:
     """Return whether a trusted report status has its required process exit code."""
     expected = _EXPECTED_EXIT_CODES.get(operation, {}).get(report_status)
     return type(exit_code) is int and expected is not None and exit_code == expected
