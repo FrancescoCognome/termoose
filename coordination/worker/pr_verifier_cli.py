@@ -17,7 +17,7 @@ from .pr_report_publisher import GitHubPrReportPublisher
 from .tab_devtools import DevtoolsError, available_profiles, run_profile
 
 
-_TRUSTED_AUDITOR_VERSIONS = ("2026.12.12-r3.5.3",)
+_TRUSTED_AUDITOR_VERSIONS = ("2026.12.13-r3.5.3",)
 _MAX_PR_COUNT = 3
 _ALLOWED_REPOSITORY = "FrancescoCognome/termoose"
 
@@ -47,7 +47,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--publish-report", action="store_true",
                         help="explicitly publish a redacted report comment and remove tab:ready")
     parser.add_argument("--auditor-version", choices=_TRUSTED_AUDITOR_VERSIONS,
-                        default="2026.12.12-r3.5.3")
+                        default="2026.12.13-r3.5.3")
     args = parser.parse_args(argv)
 
     try:
