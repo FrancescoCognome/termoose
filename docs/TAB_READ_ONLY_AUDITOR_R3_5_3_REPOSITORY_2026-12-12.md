@@ -127,3 +127,31 @@ The private PR branch now aligns:
 - the corresponding expected version strings in both unit-test modules.
 
 This change affects only private PR-verifier/publisher code; it is not part of the nine-module public auditor bundle. No private GitHub Actions run was started, and the changed tests have not been executed in this session. No Termux command, installation, activation, polling, task execution, Goose invocation, report publication, merge or change to `main` was performed.
+
+## Termux verification refresh — 13 December 2026
+
+This section supersedes earlier device-state statements above where they say that R3.5.3 is not present or that its device verification is still wholly pending.
+
+- The versioned directory `$HOME/.local/opt/termoose-auditor/2026.12.13-r3.5.3` is present on Termux.
+- A subsequent installer attempt refused to overwrite it because the versioned destination already existed. No overwrite or deletion was performed.
+- A read-only local Git-object hash check compared all nine installed Python modules with the corresponding blob IDs pinned by source commit `b3c85749c3847a4302a0e791e4c2d7d64af64a30`; all nine matched (`RESULT: VERIFIED`).
+- R3.5.2 remains untouched. R3.5.3 remains installed but not activated.
+- The installed R3.5.3 doctor completed in `audit-only`: nine checks passed. It recorded no execution, Goose invocation, network use or repository mutation.
+- The installed R3.5.3 synthetic self-test completed in `audit-only`: all five checks passed; its temporary synthetic fixture was removed. It recorded no execution, Goose invocation, network use or repository mutation.
+- These checks do not prove OS isolation, egress isolation, hard-link dir_fd support, report persistence, PR verifier operation or polling.
+
+### Deployment planner diagnostic remains open
+
+A read-only R3.5.3 deployment-planner dry-run did not complete: local Git tree enumeration returned a non-zero result at `git ls-tree -r -l` (the current planner uses the bounded, NUL-delimited form). The planner reported no writes, repository mutations, network use or Goose invocation. The exact cause has not yet been established; do not work around it by enabling network transport or weakening the integrity checks.
+
+The planner source on the current PR branch and the copy in the Termux cache were found to have different Git blob IDs. The cache copy must not be treated as the current PR implementation. The next diagnostic is a bounded, read-only comparison of the local Git objects and planner source before any fetch or replacement is considered.
+
+### GitHub–Termux bridge status
+
+- The R3.5.3 auditor bundle is present and its nine runtime modules, doctor and synthetic self-test are verified.
+- The PR verifier, worktree manager, report publisher and token setup CLI are repository components; their deployment and end-to-end operation on Termux are not verified.
+- A dedicated fine-grained PAT has not been provisioned for this bridge.
+- No PR polling, PR audit dispatch, report publication, test/build execution from a PR, Goose invocation, activation, merge or change to `main` has been performed.
+- The next milestone remains a supervised, one-shot, read-only PR verification on an exact SHA, after reconciling the local cache and validating the current trusted verifier source.
+
+This is private operational documentation. It is not part of the public auditor tranche.
