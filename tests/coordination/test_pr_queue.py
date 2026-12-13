@@ -79,7 +79,7 @@ def make_graphql_response(nodes=None, *, has_next=False):
         "data": {
             "repository": {
                 "pullRequests": {
-                    "nodes": list(nodes or [make_graphql_node()]),
+                    "nodes": list(nodes if nodes is not None else [make_graphql_node()]),
                     "pageInfo": {"hasNextPage": has_next},
                 }
             }
