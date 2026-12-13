@@ -1,8 +1,10 @@
 from __future__ import annotations
 
+import importlib.util
 import json
 import os
 from pathlib import Path
+import py_compile
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -90,6 +92,26 @@ class PrAuditRunnerTests(unittest.TestCase):
 
     def test_supports_namespace_coordination_package_like_installed_bundle(self):
         (self.trusted / "coordination" / "__init__.py").unlink()
+        result = self.run_audit()
+        self.assertEqual(result.status, "completed")
+        self.assertEqual(result.report["source"], "trusted")
+
+    def test_ignores_preexisting_bytecode_cache_and_executes_checked_source(self):
+        trusted_source = self.module.read_text(encoding="utf-8")
+        cached_source = trusted_source.replace("'trusted'", "'cached '")
+        self.assertEqual(len(cached_source), len(trusted_source))
+
+        self.module.write_text(cached_source, encoding="utf-8")
+        self.module.chmod(0o600)
+        cache_path = Path(importlib.util.cache_from_source(str(self.module)))
+        py_compile.compile(str(self.module), cfile=str(cache_path), doraise=True)
+        source_stat = self.module.stat()
+
+        self.module.write_text(trusted_source, encoding="utf-8")
+        self.module.chmod(0o600)
+        os.utime(self.module, ns=(source_stat.st_atime_ns, source_stat.st_mtime_ns))
+        self._private_files(self.trusted)
+
         result = self.run_audit()
         self.assertEqual(result.status, "completed")
         self.assertEqual(result.report["source"], "trusted")
