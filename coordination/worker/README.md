@@ -49,7 +49,7 @@ Esempio di verifica locale:
 - `python -m coordination.worker.readonly_auditor --self-test`: crea un repository sintetico temporaneo, esegue due audit e verifica che HEAD, index e fixture restino invariati; la directory temporanea viene rimossa.
 - `python scripts/tab_auditor_deploy.py --repo /percorso/assoluto/checkout --destination /percorso/esterno/2026.12.10-r3.1 --dry-run`: verifica commit/tree/blob pin e stampa il piano esatto, senza copiare o installare file.
 - Il bundle è pin-nato nel manifest `deployment/TAB_READ_ONLY_AUDITOR_BUNDLE_2026-12-10.json`; usa Git object SHA-1 e commit/tree pin. Il tool di deployment esiste solo in modalità dry-run: installazione, attivazione e rollback operativo non sono implementati.
-- R3.5.3 è il bundle previsto per il PR verifier: manifest `deployment/TAB_READ_ONLY_AUDITOR_BUNDLE_2026-12-12-r3.5.3.json`, source commit `d75d1c2ccbf0a1fabaa5038170ea328faccd365e`, worker tree `fb0e3cec1e4bb1342e812471b9a285c8eb4eb5ed`, 28 moduli / 393.905 byte. Il manifest richiede doctor/self-test `audit-only` e persistenza report disabilitata. La regressione dry-run controlla commit, tree, blob e dimensioni; il bundle resta repository-only fino a una distinta autorizzazione Termux.
+- R3.5.3 per il PR verifier: manifest corrente `deployment/TAB_READ_ONLY_AUDITOR_BUNDLE_2026-12-13-r3.5.3.json`, source commit `b3c85749c3847a4302a0e791e4c2d7d64af64a30`, worker tree `aef7b917992db38dc7c0baeea9418fbd911d963f`, 9 moduli / 150.609 byte. L'allowlist comprende solo l'auditor e la sua chiusura di dipendenze; polling, publisher, Goose e Android bridge non sono inclusi. Il manifest richiede doctor/self-test `audit-only` e persistenza report disabilitata; i pin dei nove blob e le dimensioni sono stati riconciliati con Git.
 
 ### Auditor locale indipendente
 
@@ -191,7 +191,7 @@ Il router mantenuto richiede un token di almeno 32 caratteri ASCII senza spazi; 
 Il bundle pin-nato per la tranche R5 è `deployment/TAB_READ_ONLY_AUDITOR_BUNDLE_2026-12-11-r3.5.json`: source commit `21624cc8e4eb9c5b5f360943da97e8d394fc1c14`, worker tree `7c790bfa4c97ca9656bfc8a73a9b85d3ed9d9388`, 28 moduli Python / 392.110 byte. Include `audit_report_store.py` e la CLI aggiornata; doctor verifica le primitive dir_fd/fsync richieste e self-test esegue un round-trip sintetico save/list/load/delete in HOME temporanea. La CI include un dry-run del manifest R3.5 contro i pin Git. Il bundle è preparato nel repository; non è installato né attivato su Termux.
 
 
-### Profili runtime auditor — R3.5.3 in preparazione
+### Profili runtime auditor — R3.5.3 installata, non attivata
 
 Il doctor e il self-test distinguono ora due profili, senza fallback tra le capability:
 
@@ -199,7 +199,7 @@ Il doctor e il self-test distinguono ora due profili, senza fallback tra le capa
 - `--self-test --profile audit-only` crea un repository Git sintetico temporaneo, esegue due audit, verifica HEAD/index/fixture invariati e rimuove la fixture. Non crea né usa HOME report-store e non salva, elenca, carica, elimina o ripulisce report.
 - `--doctor --profile full` e `--self-test --profile full` restano i default e mantengono tutti i controlli R5, incluso hard-link atomico no-overwrite. Su Termux dove manca `os.link(..., dir_fd=...)` il profilo full deve restare `blocked`.
 
-Il profilo audit-only non certifica la persistenza R5. Il manifest R3.5.3 è stato aggiunto con pin esatti e dichiara `doctor_profile=audit-only`, `self_test_profile=audit-only` e `report_persistence=disabled`. Il PR verifier usa quel bundle trusted e richiede entrambi i preflight prima di preparare una worktree. Il profilo full/report-store resta invariato e fail-closed in assenza di hard-link dir_fd. La CI sulla head corrente non è ancora verificabile perché GitHub restituisce job failure senza step o log disponibili. R3.5.3 non è installato né attivato; il bundle R3.5.2 già presente non è stato modificato.
+Il profilo audit-only non certifica la persistenza R5. Il manifest corrente R3.5.3 dichiara `doctor_profile=audit-only`, `self_test_profile=audit-only` e `report_persistence=disabled`; il PR verifier usa il bundle trusted separato e richiede entrambi i preflight prima di preparare una worktree. Il profilo full/report-store resta invariato e fail-closed in assenza di hard-link dir_fd. Su Termux R3.5.3 è installata in directory versionata e i nove moduli sono stati verificati tramite hash; doctor audit-only 9/9 e self-test audit-only 5/5 sono passati. L'installazione non equivale ad attivazione: il bridge non è ancora attivato. La CI è eseguita esclusivamente nel repository pubblico; la CI pubblica non valida i componenti privati del verifier.
 
 ## Coerenza tra report ed exit code — 13 dicembre 2026
 
