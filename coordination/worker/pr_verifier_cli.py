@@ -9,8 +9,8 @@ from pathlib import Path
 import sys
 from typing import Any
 
-from .pr_audit import (PrAuditError, run_trusted_auditor_preflight,
-                       run_trusted_readonly_audit)
+from .pr_audit import (PrAuditError, report_exit_code_matches,
+                       run_trusted_auditor_preflight, run_trusted_readonly_audit)
 from .pr_queue import GitHubPrQueueClient, PrQueueError, read_dedicated_token
 from .pr_worktree import PrWorktreeError, PrWorktreeManager
 from .pr_report_publisher import GitHubPrReportPublisher
@@ -181,12 +181,10 @@ def main(argv: list[str] | None = None) -> int:
                     },
                 }
                 report_status = audit.report.get("status") if audit.report is not None else None
-                expected_audit_exit = {"passed": 0, "findings": 1, "blocked": 2}.get(report_status)
                 audit_consistent = (
                     audit.status == "completed"
                     and audit.report is not None
-                    and expected_audit_exit is not None
-                    and audit.exit_code == expected_audit_exit
+                    and report_exit_code_matches("audit", report_status, audit.exit_code)
                 )
                 if not audit_consistent or report_status == "blocked":
                     aggregate = "blocked"
