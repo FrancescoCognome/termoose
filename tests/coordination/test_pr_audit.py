@@ -187,13 +187,13 @@ class PrAuditRunnerTests(unittest.TestCase):
         for operation, report_status, exit_code, schema in cases:
             with self.subTest(operation=operation, status=report_status, exit_code=exit_code):
                 self._write_module(
-                    "import json,sys\\n"
-                    "args=sys.argv[1:]\\n"
-                    f"report={{'schema':'{schema}','status':'{report_status}'}}\\n"
-                    "if args and args[0] != '--repo':\\n"
-                    " report['profile']='audit-only'\\n"
-                    "print(json.dumps(report))\\n"
-                    f"raise SystemExit({exit_code})\\n"
+                    "import json,sys\n"
+                    "args=sys.argv[1:]\n"
+                    f"report={{'schema':'{schema}','status':'{report_status}'}}\n"
+                    "if args and args[0] != '--repo':\n"
+                    " report['profile']='audit-only'\n"
+                    "print(json.dumps(report))\n"
+                    f"raise SystemExit({exit_code})\n"
                 )
                 with patch.dict(os.environ, {"HOME": str(self.home)}):
                     result = run_trusted_readonly_audit(
