@@ -249,7 +249,7 @@ class GitHubClientTests(unittest.TestCase):
         request_body = json.loads(opener.request.data.decode("utf-8"))
         self.assertIn("search(query: $query, type: ISSUE, first: 4)", request_body["query"])
         self.assertIn("labels(first: 20)", request_body["query"])
-        self.assertIn("repo:FrancescoCognome/termoose is:pr is:open is:draft label:tab:ready", request_body["variables"]["query"])
+        self.assertIn("repo:FrancescoCognome/termoose is:pr is:open draft:true label:tab:ready", request_body["variables"]["query"])
         self.assertNotIn("body", request_body["query"].lower())
 
     def test_marks_graphql_page_truncated_when_more_prs_exist(self):
