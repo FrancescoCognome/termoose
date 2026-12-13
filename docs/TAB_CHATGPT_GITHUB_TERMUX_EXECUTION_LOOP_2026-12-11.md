@@ -238,3 +238,10 @@ La correzione è nella PR privata #149, branch `fix/tab-pr-audit-exit-status-202
 5. Estendere progressivamente il dispatcher deterministico a profili/entrypoint dichiarativi e autorizzati, poi alla pubblicazione degli artefatti consentiti.
 
 Il risultato atteso resta il ciclo ChatGPT → GitHub PR → Termux → report/artefatti su GitHub → ChatGPT. Il passaggio da una fase alla successiva dipende da evidenze reali; codice presente, test configurati, installazione, attivazione e funzionamento end-to-end restano stati distinti.
+
+
+## Aggiornamento tecnico — cache bytecode del package trusted
+
+Il preflight si bloccava quando Python aveva già creato `__pycache__` nell'installazione R3.5.3: la validazione ammetteva soltanto moduli `.py`. La correzione nella PR privata #149 consente esclusivamente directory `__pycache__` nei due livelli del package, verificandone tipo, owner e permessi; non considera attendibile il contenuto. Il processo figlio imposta `sys.pycache_prefix = os.devnull` prima degli import, così le cache locali non vengono consultate, e mantiene `sys.dont_write_bytecode = True` per non crearne di nuove.
+
+È stato aggiunto un test che costruisce un `.pyc` timestamp-based valido ma riferito a sorgente diverso, con dimensione e timestamp coincidenti, e verifica che venga eseguito il sorgente verificato. Il test e la correzione sono presenti nel branch `fix/tab-pr-audit-exit-status-20261213`; **non sono ancora stati eseguiti su Termux**. Nessuna cache dell'installazione reale è stata cancellata o modificata e nessun verifier live è stato rilanciato.
