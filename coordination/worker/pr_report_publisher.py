@@ -56,7 +56,7 @@ def build_redacted_report_comment(
     base_ref: str,
     base_sha: str,
     report: dict[str, Any],
-    auditor_version: str = "2026.12.11-r3.5.2",
+    auditor_version: str = "2026.12.13-r3.5.3",
     devtools_result: dict[str, Any] | None = None,
 ) -> str:
     """Build a bounded comment using only allowlisted metadata and counts."""
@@ -297,7 +297,7 @@ class GitHubPrReportPublisher:
         base_ref: str,
         base_sha: str,
         report: dict[str, Any],
-        auditor_version: str = "2026.12.11-r3.5.2",
+        auditor_version: str = "2026.12.13-r3.5.3",
         devtools_result: dict[str, Any] | None = None,
     ) -> PrPublishResult:
         body = build_redacted_report_comment(
