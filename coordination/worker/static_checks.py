@@ -169,10 +169,10 @@ _CODE_SYMBOL_ASSIGNMENT = re.compile(
     r"(?:\s*[:+*/-]\s*(?:[A-Za-z_][A-Za-z0-9_.]*|\d+))*$"
 )
 _SYNTHETIC_NO_SECRET = re.compile(
-    r"(?i)(?:synthetic.{0,32}no[-_]?secret|no[-_]?secret.{0,32}synthetic)"
+    r"(?i)^(?:termoose[-_])?synthetic[-_]no[-_]secret$"
 )
 _SYNTHETIC_NO_SECRET_BYTES = re.compile(
-    rb"(?i)(?:synthetic.{0,32}no[-_]?secret|no[-_]?secret.{0,32}synthetic)"
+    rb"(?i)^(?:termoose[-_])?synthetic[-_]no[-_]secret$"
 )
 
 _IDENTIFIER_FIELD_CONTEXT = re.compile(
