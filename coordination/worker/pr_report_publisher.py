@@ -190,7 +190,7 @@ def _safe_github_error_message(exc: HTTPError, token: str) -> str:
     try:
         raw = exc.read(4096)
         payload = json.loads(raw.decode("utf-8"))
-    except (OSError, UnicodeDecodeError, json.JSONDecodeError, ValueError):
+    except (AttributeError, OSError, UnicodeDecodeError, json.JSONDecodeError, ValueError):
         payload = None
     message = payload.get("message") if isinstance(payload, dict) else None
     if not isinstance(message, str) or not message.strip():
