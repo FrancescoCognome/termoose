@@ -1,6 +1,7 @@
 """Create exact-commit, private Git worktrees for read-only PR verification."""
 from __future__ import annotations
 
+import base64
 from dataclasses import dataclass
 import os
 from pathlib import Path
@@ -137,7 +138,10 @@ class PrWorktreeManager:
         if include_fetch_token and self.fetch_token is not None:
             env["GIT_CONFIG_COUNT"] = "1"
             env["GIT_CONFIG_KEY_0"] = "http.https://github.com/.extraheader"
-            env["GIT_CONFIG_VALUE_0"] = f"AUTHORIZATION: bearer {self.fetch_token}"
+            basic_payload = base64.b64encode(
+                f"x-access-token:{self.fetch_token}".encode("ascii")
+            ).decode("ascii")
+            env["GIT_CONFIG_VALUE_0"] = f"AUTHORIZATION: Basic {basic_payload}"
         try:
             result = subprocess.run(
                 [*prefix, *args],
