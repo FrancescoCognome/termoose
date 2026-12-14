@@ -527,6 +527,11 @@ class ReadOnlyAuditorTests(unittest.TestCase):
         ]
         self.assertEqual(scan_secret_payloads(files), ())
 
+    def test_git_ref_prefix_inside_entropy_candidate_is_not_exempt(self):
+        candidate = ''.join(("Ab3xQ9mL2pR7vT5n", "fix/", "K8cW4yF6hJ1sD0gB"))
+        findings = scan_secret_payloads([("opaque-token.txt", candidate.encode("ascii"))])
+        self.assertIn(SecretFinding("opaque-token.txt", 1, "high-entropy-token"), findings)
+
     def test_explicit_synthetic_no_secret_marker_is_not_reported(self):
         payload = b"OPENAI_API_KEY=termoose-synthetic-no-secret\n"
         self.assertEqual(scan_secret_payloads([("docs/example.md", payload)]), ())
