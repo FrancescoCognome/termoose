@@ -201,18 +201,6 @@ Il doctor e il self-test distinguono ora due profili, senza fallback tra le capa
 
 Il profilo audit-only non certifica la persistenza R5. Il manifest corrente R3.5.3 dichiara `doctor_profile=audit-only`, `self_test_profile=audit-only` e `report_persistence=disabled`; il PR verifier usa il bundle trusted separato e richiede entrambi i preflight prima di preparare una worktree. Il profilo full/report-store resta invariato e fail-closed in assenza di hard-link dir_fd. Su Termux R3.5.3 è installata in directory versionata e i nove moduli sono stati verificati tramite hash; doctor audit-only 9/9 e self-test audit-only 5/5 sono passati. L'installazione non equivale ad attivazione: il bridge non è ancora attivato. La CI è eseguita esclusivamente nel repository pubblico; la CI pubblica non valida i componenti privati del verifier.
 
-## Profili doctor e self-test
-
-Il doctor e il self-test distinguono due profili, senza fallback tra le capability.
-
-- `--doctor --profile audit-only` controlla Python/Git, no-follow, apertura directory, open relativo a directory descriptor, scandir su descriptor, metadata no-follow, timestamp nanosecondi e cleanup dei process group. Non richiede le primitive usate esclusivamente dallo store R5.
-- `--self-test --profile audit-only` crea un repository Git sintetico temporaneo, esegue due audit, verifica HEAD/index/fixture invariati e rimuove la fixture. Non crea né usa HOME report-store e non salva, elenca, carica, elimina o ripulisce report.
-- `--doctor --profile full` e `--self-test --profile full` restano i default e mantengono tutti i controlli R5, incluso hard-link atomico no-overwrite. Su Termux dove manca `os.link(..., dir_fd=...)` il profilo full deve restare `blocked`.
-
-Il profilo audit-only non certifica la persistenza R5. Il manifest corrente R3.5.3 dichiara `doctor_profile=audit-only`, `self_test_profile=audit-only` e `report_persistence=disabled`; il PR verifier usa il bundle trusted separato e richiede entrambi i preflight prima di preparare una worktree. Il profilo full/report-store resta invariato e fail-closed in assenza di hard-link dir_fd.
-
-Su Termux R3.5.3 è installata in directory versionata e i nove moduli sono stati verificati tramite hash; doctor audit-only 9/9 e self-test audit-only 5/5 sono passati. L'installazione non equivale ad attivazione: il bridge non è ancora attivato. La CI è eseguita esclusivamente nel repository pubblico; la CI pubblica non valida i componenti privati del verifier.
-
 ## Coerenza tra report ed exit code — 13 dicembre 2026
 
 Il runner trusted non considera sufficiente un JSON formalmente valido: verifica anche che l'exit code del processo corrisponda allo stato dichiarato nel report. La mappatura è centralizzata in `report_exit_code_matches` e riutilizzata dal verifier, evitando regole duplicate.
