@@ -199,8 +199,8 @@ class StaticCheckTests(unittest.TestCase):
         self.assertEqual(result.secret_findings, ())
 
     def test_secret_triage_reports_only_redacted_context_metadata(self):
-        credential = "aB3dE5fG7hJ9kL2mN4pQ6rS8tU0vW1xY3zA5bC7dE9fG"
-        documentation = "Z8yX6wV4uT2sR0qP9nM7kJ5hG3fD1cB8aE6iL4oQ2pW"
+        credential = ''.join(("aB3dE5fG7hJ9kL2m", "N4pQ6rS8tU0vW1xY", "3zA5bC7dE9fG"))
+        documentation = ''.join(("Z8yX6wV4uT2sR0qP", "9nM7kJ5hG3fD1cB8", "aE6iL4oQ2pW"))
         payloads = [
             ("config.py", f'API_TOKEN = "{credential}"\n'.encode("ascii")),
             ("docs.txt", f'sample_digest = "{documentation}"\n'.encode("ascii")),

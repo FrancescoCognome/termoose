@@ -136,8 +136,9 @@ def check_json_syntax_payloads(files: list[tuple[str, bytes]]) -> CheckResult:
 
 
 _CREDENTIAL_ASSIGNMENT_CONTEXT = re.compile(
-    r"(?i)(?:api[_-]?(?:key|token)|access[_-]?token|client[_-]?secret|password|"
-    r"credential|authorization|bearer|private[_ -]?key|secret)\s*(?:[:=]|\bis\b)"
+    r"(?i)(?:^|[^A-Za-z0-9])(?:api[_-]?(?:key|token)|access[_-]?token|client[_-]?secret|"
+    r"password|credential|authorization|bearer|private[_ -]?key|secret|token|key)"
+    r"\b\s*(?:[:=]|\bis\b)"
 )
 _REFERENCE_FIELD_CONTEXT = re.compile(
     r"(?i)\b(?:path|file|url|uri|branch|tag|ref|revision|commit|sha(?:1|256)?|"
@@ -153,11 +154,29 @@ _DOCUMENTATION_ASSIGNMENT_CONTEXT = re.compile(
 _URL_CONTEXT = re.compile(r"(?i)(?:https?|ssh|git)://|git@[A-Za-z0-9.-]+:")
 _BRANCH_LIST_ITEM = re.compile(r"^\s*-\s*['\"]?[A-Za-z0-9._/*?@!+=:-]{7,}['\"]?\s*(?:#.*)?$")
 _PATH_PREFIX = re.compile(
-    r"(?i)(?:^|[\s'\"(])(?:\.{0,2}/|(?:archive|config|coordination|deployment|deps|docs|scripts|src|tests)/)"
+    r"(?i)(?:^|[\s'\"\x60(])(?:\.{0,2}/|~/|(?:archive|config|coordination|deployment|deps|docs|scripts|src|tests)/)"
+)
+
+_GIT_REF_PREFIX = re.compile(
+    r"(?i)(?:refs/(?:heads|tags|pull|tabs)/|(?:feat|feature|fix|docs|test|integrate|automation|chore|refactor)/)"
+)
+_FILE_REFERENCE_SUFFIX = re.compile(
+    r"""(?i)^(?:\.[A-Za-z0-9_+-]+)*\.(?:md|py|json|ya?ml|sh|gguf|tar\.gz|zip|toml|txt)(?:$|[\s\x60"')\],])"""
+)
+_CODE_SYMBOL_ASSIGNMENT = re.compile(
+    r"^[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*="
+    r"(?:[A-Za-z_][A-Za-z0-9_.]*|\d+)"
+    r"(?:\s*[:+*/-]\s*(?:[A-Za-z_][A-Za-z0-9_.]*|\d+))*$"
+)
+_SYNTHETIC_NO_SECRET = re.compile(
+    r"(?i)(?:synthetic.{0,32}no[-_]?secret|no[-_]?secret.{0,32}synthetic)"
+)
+_SYNTHETIC_NO_SECRET_BYTES = re.compile(
+    rb"(?i)(?:synthetic.{0,32}no[-_]?secret|no[-_]?secret.{0,32}synthetic)"
 )
 
 _IDENTIFIER_FIELD_CONTEXT = re.compile(
-    r"(?i)\b(?:commit|sha(?:1|256)?|object|tree|blob)\b\s*[:=]"
+    r"(?i)\b(?:commit|sha(?:1|256)?|object|tree|blob|head|base)\b\s*(?:[:=]|\x60|\s+\x60)"
 )
 
 
@@ -198,8 +217,13 @@ def _entropy_candidate_classification(
     candidate_end = len(payload[line_start:end].decode("utf-8", "replace"))
     candidate = line[candidate_start:candidate_end]
     lowered_path = path.casefold()
-    credential = _candidate_in_assignment_value(
-        line, candidate_start, candidate_end, _CREDENTIAL_ASSIGNMENT_CONTEXT
+    if _SYNTHETIC_NO_SECRET.search(candidate):
+        return "synthetic-fixture", False, True
+    credential = (
+        _candidate_in_assignment_value(
+            line, candidate_start, candidate_end, _CREDENTIAL_ASSIGNMENT_CONTEXT
+        )
+        or _CREDENTIAL_ASSIGNMENT_CONTEXT.search(candidate) is not None
     )
     if credential:
         return "credential-context", True, False
@@ -208,8 +232,11 @@ def _entropy_candidate_classification(
         url_end_match = re.search(r"""[\s"'<>)]""", line[url_match.start():])
         url_end = (url_match.start() + url_end_match.start()
                    if url_end_match else len(line))
-        if url_match.start() <= candidate_start < url_end:
+        if candidate_start <= url_match.start() < candidate_end or url_match.start() <= candidate_start < url_end:
             return "repository-reference", False, True
+
+    if _GIT_REF_PREFIX.search(candidate):
+        return "git-reference", False, True
 
     if _BRANCH_LIST_ITEM.match(line):
         preceding = payload[:line_start].splitlines()[-6:]
@@ -233,10 +260,26 @@ def _entropy_candidate_classification(
             )):
         return "git-identifier", False, True
 
+    suffix = line[candidate_end:]
+    if _FILE_REFERENCE_SUFFIX.match(suffix):
+        prefix = line[:candidate_start]
+        file_context = (
+            "/" in candidate or "\\" in candidate or lowered_path.endswith(".json")
+            or re.search(r"\]\(\s*$", prefix) is not None
+            or re.search(r"(?i)\b(?:model_file|model_path|model|path|file|source|manifest)\s*[:=]", line) is not None
+            or re.search(r"(?i)(?:^|\s)-m\s+", prefix) is not None
+            or "\x60" in prefix
+        )
+        if file_context:
+            return "repository-reference", False, True
+
     if _candidate_in_assignment_value(
         line, candidate_start, candidate_end, _DOCUMENTATION_ASSIGNMENT_CONTEXT
     ):
         return "documentation-or-fixture-context", False, True
+
+    if _CODE_SYMBOL_ASSIGNMENT.fullmatch(candidate.strip()):
+        return "code-symbol-expression", False, True
 
     if (("test" in lowered_path or "smoke" in lowered_path)
             and _candidate_in_assignment_value(
@@ -264,7 +307,7 @@ def scan_secret_payloads(files: list[tuple[str, bytes]]) -> tuple[SecretFinding,
         for rule_id, pattern in _SECRET_RULES:
             for match in pattern.finditer(payload):
                 candidate = match.group(1) if rule_id in {"aws-secret-key", "credential-assignment"} else match.group(0)
-                if _PLACEHOLDER.search(candidate):
+                if _PLACEHOLDER.search(candidate) or _SYNTHETIC_NO_SECRET_BYTES.search(candidate):
                     continue
                 line = payload.count(b"\n", 0, match.start()) + 1
                 findings.add(SecretFinding(path, line, rule_id))
@@ -284,7 +327,7 @@ def scan_secret_payloads(files: list[tuple[str, bytes]]) -> tuple[SecretFinding,
                 )
                 if classification in {
                     "repository-reference", "git-reference", "git-identifier", "synthetic-fixture",
-                    "documentation-or-fixture-context",
+                    "documentation-or-fixture-context", "code-symbol-expression",
                 }:
                     continue
                 line = payload.count(b"\n", 0, match.start()) + 1

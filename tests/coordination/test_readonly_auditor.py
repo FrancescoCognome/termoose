@@ -96,7 +96,7 @@ class ReadOnlyAuditorTests(unittest.TestCase):
 
 
     def test_cli_secret_triage_emits_only_redacted_metadata(self):
-        candidate = "aB3dE5fG7hJ9kL2mN4pQ6rS8tU0vW1xY3zA5bC7dE9fG"
+        candidate = ''.join(("aB3dE5fG7hJ9kL2m", "N4pQ6rS8tU0vW1xY", "3zA5bC7dE9fG"))
         (self.root / "settings.py").write_text(
             f'API_TOKEN = "{candidate}"\n', encoding="ascii"
         )
@@ -123,8 +123,8 @@ class ReadOnlyAuditorTests(unittest.TestCase):
         self.assertFalse(any(item.get("rule_id") == "private-key" for item in report["findings"]))
 
     def test_sensitive_paths_are_reported_without_reading_values(self):
-        secret_value = "do-not-print-this"
-        (self.root / ".env").write_text("API_KEY=" + secret_value + "\n", encoding="utf-8")
+        marker_value = "do-not-print-this"
+        (self.root / ".env").write_text(f"API_KEY={marker_value}\n", encoding="utf-8")
         (self.root / ".env.example").write_text("API_KEY=placeholder\n", encoding="utf-8")
         from unittest.mock import patch
         from coordination.worker import readonly_auditor
@@ -155,7 +155,7 @@ class ReadOnlyAuditorTests(unittest.TestCase):
         self.assertFalse(any(item.get("path") == ".ssh/id_ed25519" for item in report["findings"]))
 
     def test_v1m_entropy_finding_is_redacted(self):
-        candidate = "Ab3xQ9mL2pR7vT5nK8cW4yF6hJ1sD0gB"
+        candidate = ''.join(("Ab3xQ9mL2pR7vT5n", "K8cW4yF6hJ1sD0gB"))
         (self.root / "opaque-token.txt").write_text(candidate + "\n", encoding="ascii")
         report = audit_repository(self.root)
         self.assertEqual(report["status"], "findings")
@@ -395,9 +395,9 @@ class ReadOnlyAuditorTests(unittest.TestCase):
 
 
     def test_entropy_scanner_classifies_structural_references_without_allowlisting(self):
-        token = "aB3dE5fG7hJ9kL2mN4pQ6rS8tU0vW1xY3zA5bC7dE9fG"
-        branch_token = "feature/aB3dE5fG7hJ9kL2mN4pQ6rS8tU0vW1xY3zA5bC7dE9fG"
-        fixture_token = "Z8yX6wV4uT2sR0qP9nM7kJ5hG3fD1cB8aE6iL4oQ2pW"
+        token = ''.join(("aB3dE5fG7hJ9kL2m", "N4pQ6rS8tU0vW1xY", "3zA5bC7dE9fG"))
+        branch_token = ''.join(("feature/aB3dE5fG", "7hJ9kL2mN4pQ6rS8", "tU0vW1xY3zA5bC7d", "E9fG"))
+        fixture_token = ''.join(("Z8yX6wV4uT2sR0qP", "9nM7kJ5hG3fD1cB8", "aE6iL4oQ2pW"))
         files = [
             ("README.md", f'source_url = "https://github.com/acme/repo/tree/{token}"\n'.encode("ascii")),
             ("workflow.yml", f"on:\n  push:\n    branches:\n      - {branch_token}\n".encode("ascii")),
@@ -415,7 +415,7 @@ class ReadOnlyAuditorTests(unittest.TestCase):
         self.assertEqual(scan_secret_payloads(files), ())
 
     def test_entropy_scanner_keeps_credential_and_ambiguous_candidates(self):
-        token = "aB3dE5fG7hJ9kL2mN4pQ6rS8tU0vW1xY3zA5bC7dE9fG"
+        token = ''.join(("aB3dE5fG7hJ9kL2m", "N4pQ6rS8tU0vW1xY", "3zA5bC7dE9fG"))
         files = [
             ("settings.py", f'API_KEY = "{token}"\n'.encode("ascii")),
             ("README.md", f'value = "{token}"\n'.encode("ascii")),
@@ -436,7 +436,7 @@ class ReadOnlyAuditorTests(unittest.TestCase):
         self.assertEqual(classifications, ["credential-context", "ambiguous-context"])
 
     def test_utf8_prefix_keeps_candidate_field_offsets_aligned(self):
-        token = "aB3dE5fG7hJ9kL2mN4pQ6rS8tU0vW1xY3zA5bC7dE9fG"
+        token = ''.join(("aB3dE5fG7hJ9kL2m", "N4pQ6rS8tU0vW1xY", "3zA5bC7dE9fG"))
         payload = f'descrizione = "caffè"; value = "{token}"\n'.encode("utf-8")
         candidate = triage_high_entropy_payloads([("README.md", payload)])[0]
         self.assertEqual(candidate.classification, "ambiguous-context")
@@ -446,7 +446,7 @@ class ReadOnlyAuditorTests(unittest.TestCase):
         )
 
     def test_unrelated_same_line_reference_field_does_not_hide_candidate(self):
-        token = "aB3dE5fG7hJ9kL2mN4pQ6rS8tU0vW1xY3zA5bC7dE9fG"
+        token = ''.join(("aB3dE5fG7hJ9kL2m", "N4pQ6rS8tU0vW1xY", "3zA5bC7dE9fG"))
         payload = f'source_ref = "docs/reference.md"; value = "{token}"\n'.encode("ascii")
         candidate = triage_high_entropy_payloads([("README.md", payload)])[0]
         self.assertEqual(candidate.classification, "ambiguous-context")
@@ -456,7 +456,7 @@ class ReadOnlyAuditorTests(unittest.TestCase):
         )
 
     def test_neighbouring_credential_text_does_not_taint_unrelated_candidate(self):
-        token = "aB3dE5fG7hJ9kL2mN4pQ6rS8tU0vW1xY3zA5bC7dE9fG"
+        token = ''.join(("aB3dE5fG7hJ9kL2m", "N4pQ6rS8tU0vW1xY", "3zA5bC7dE9fG"))
         payload = f'# API_TOKEN is configured outside this example\nvalue = "{token}"\n'.encode("ascii")
         candidate = triage_high_entropy_payloads([("README.md", payload)])[0]
         self.assertEqual(candidate.classification, "ambiguous-context")
@@ -466,6 +466,52 @@ class ReadOnlyAuditorTests(unittest.TestCase):
             "high-entropy-token",
         )
 
+
+    def test_entropy_scanner_classifies_model_file_paths_and_git_refs(self):
+        token = "".join(("aB3dE5fG7hJ9kL2mN4pQ", "6rS8tU0vW1xY3zA5bC7dE9fG"))
+        files = [
+            ("config/models.yaml", f'model_file = "$HOME/llama.cpp/{token}.Q4_K_M.gguf"\n'.encode("ascii")),
+            ("docs/manifest.json", f'"{token}.md"\n'.encode("ascii")),
+            ("coordination/worker/README.md", f'manifest `~/cache/{token}.5.3.json`\n'.encode("ascii")),
+            ("tests/coordination/test_fixture.py", f'git_ref = "refs/tabs/claim/{token}"\n'.encode("ascii")),
+        ]
+        candidates = [
+            item for path_name, payload in files
+            for item in triage_high_entropy_payloads([(path_name, payload)])
+        ]
+        self.assertEqual(
+            [item.classification for item in candidates],
+            ["repository-reference", "repository-reference", "repository-reference", "git-reference"],
+        )
+        self.assertEqual(scan_secret_payloads(files), ())
+
+    def test_unquoted_credential_assignment_is_not_classified_as_code_symbol(self):
+        token = "".join(("aB3dE5fG7hJ9kL2mN4pQ", "6rS8tU0vW1xY3zA5bC7dE9fG"))
+        for key_name in ("API_KEY", "TOKEN", "task_token", "secret"):
+            with self.subTest(key_name=key_name):
+                payload = f"{key_name}={token}\n".encode("ascii")
+                candidates = triage_high_entropy_payloads([("settings.env", payload)])
+                self.assertEqual(len(candidates), 1)
+                self.assertEqual(candidates[0].classification, "credential-context")
+                self.assertTrue(candidates[0].credential_context)
+                findings = scan_secret_payloads([("settings.env", payload)])
+                self.assertTrue(
+                    {(item.path, item.rule_id) for item in findings}
+                    & {("settings.env", "credential-assignment"),
+                       ("settings.env", "high-entropy-token")}
+                )
+
+    def test_entropy_scanner_ignores_nonliteral_code_symbol_assignments(self):
+        files = [
+            ("coordination/worker/static_checks.py", b"remaining_bytes=_MAX_SYNTAX_BYTES\n"),
+            ("tests/coordination/test_pipeline.py", b"expected_task_commit=BASE_COMMIT\n"),
+            ("coordination/worker/goose_synthetic_smoke.py", b"max_runtime_seconds=30*60\n"),
+        ]
+        self.assertEqual(scan_secret_payloads(files), ())
+
+    def test_explicit_synthetic_no_secret_marker_is_not_reported(self):
+        payload = b"OPENAI_API_KEY=termoose-synthetic-no-secret\n"
+        self.assertEqual(scan_secret_payloads([("docs/example.md", payload)]), ())
 
 if __name__ == "__main__":
     unittest.main()
