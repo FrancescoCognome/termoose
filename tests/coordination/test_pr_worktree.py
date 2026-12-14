@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import base64
 import os
 from pathlib import Path
 import subprocess
@@ -127,11 +128,34 @@ class PrWorktreeManagerTests(unittest.TestCase):
             fetch_args, fetch_kwargs = run.call_args
             self.assertNotIn(token, " ".join(fetch_args[0]))
             self.assertEqual(fetch_kwargs["env"]["GIT_CONFIG_COUNT"], "1")
-            self.assertIn(token, fetch_kwargs["env"]["GIT_CONFIG_VALUE_0"])
+            header = fetch_kwargs["env"]["GIT_CONFIG_VALUE_0"]
+            self.assertTrue(header.startswith("AUTHORIZATION: basic "))
+            encoded = header.removeprefix("AUTHORIZATION: basic ")
+            self.assertEqual(
+                base64.b64decode(encoded),
+                f"x-access-token:{token}".encode("ascii"),
+            )
+            self.assertNotIn(token, header)
             manager._git("rev-parse", "HEAD")
             _, other_kwargs = run.call_args
             self.assertNotIn("GIT_CONFIG_VALUE_0", other_kwargs["env"])
             self.assertNotIn("GIT_CONFIG_COUNT", other_kwargs["env"])
+
+    def test_git_reads_fetch_only_basic_header_from_config_environment(self):
+        token = "github_pat_" + "Y" * 40
+        manager = PrWorktreeManager(
+            home=self.home, owner="FrancescoCognome", repo="termoose", fetch_token=token,
+        )
+        configured = manager._git(
+            "config", "--get-all", "http.https://github.com/.extraheader",
+            include_fetch_token=True,
+        ).decode("ascii").strip()
+        self.assertTrue(configured.startswith("AUTHORIZATION: basic "))
+        encoded = configured.removeprefix("AUTHORIZATION: basic ")
+        self.assertEqual(
+            base64.b64decode(encoded),
+            f"x-access-token:{token}".encode("ascii"),
+        )
 
     def test_rejects_protected_head_branch(self):
         with self.assertRaises(PrWorktreeError):
