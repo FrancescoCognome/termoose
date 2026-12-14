@@ -17,7 +17,7 @@ from .pr_report_publisher import GitHubPrReportPublisher
 from .tab_devtools import DevtoolsError, available_profiles, run_profile
 
 
-_TRUSTED_AUDITOR_VERSIONS = ("2026.12.13-r3.5.3",)
+_TRUSTED_AUDITOR_VERSIONS = ("2026.12.13-r3.5.3", "2026.12.14-r3.5.4")
 _MAX_PR_COUNT = 3
 _ALLOWED_REPOSITORY = "FrancescoCognome/termoose"
 
