@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import io
 import json
 import unittest
 from urllib.error import HTTPError
@@ -278,6 +279,67 @@ class PublisherTests(unittest.TestCase):
         )
         self.assertEqual(result.status, "uncertain")
         self.assertEqual([r.get_method() for r in opener.requests], ["GET", "GET"])
+
+    def test_post_403_reports_safe_endpoint_message_and_request_id(self):
+        opener = FakeOpener([
+            json_response(current_pr()),
+            json_response([]),
+            HTTPError(
+                "https://api.github.com/private-path",
+                403,
+                "Forbidden",
+                {"X-GitHub-Request-Id": "REQ-403-EXAMPLE"},
+                io.BytesIO(json.dumps({
+                    "message": "Resource not accessible by personal access token"
+                }).encode("utf-8")),
+            ),
+        ])
+        result = publisher(opener).publish(
+            number=NUMBER, head_ref=HEAD_REF, head_sha=HEAD_SHA,
+            base_ref=BASE_REF, base_sha=BASE_SHA, report=report(),
+        )
+        self.assertEqual(result.status, "uncertain")
+        self.assertFalse(result.ready_label_removed)
+        self.assertIn("POST issue-comments returned HTTP 403", result.error)
+        self.assertIn("REQ-403-EXAMPLE", result.error)
+        self.assertIn("Resource not accessible by personal access token", result.error)
+        self.assertNotIn(TOKEN, result.error)
+        self.assertEqual([r.get_method() for r in opener.requests], ["GET", "GET", "POST"])
+
+    def test_http_error_message_redacts_token_and_never_exposes_raw_body(self):
+        secret_echo = f"synthetic {TOKEN} and github_pat_" + ("Z" * 36)
+        opener = FakeOpener([
+            HTTPError(
+                "https://api.github.com/anything",
+                403,
+                "Forbidden",
+                {},
+                io.BytesIO(json.dumps({"message": secret_echo}).encode("utf-8")),
+            ),
+        ])
+        with self.assertRaises(PrQueueError) as caught:
+            publisher(opener)._request("GET", "/repos/FrancescoCognome/termoose/pulls/12")
+        message = str(caught.exception)
+        self.assertIn("GET pull-request returned HTTP 403", message)
+        self.assertIn("[REDACTED]", message)
+        self.assertNotIn(TOKEN, message)
+        self.assertNotIn("Z" * 36, message)
+        self.assertNotIn("anything", message)
+
+    def test_http_error_with_unstructured_body_uses_safe_fallback(self):
+        opener = FakeOpener([
+            HTTPError(
+                "https://api.github.com/anything",
+                403,
+                "Forbidden",
+                {},
+                io.BytesIO(b"raw response body must not leak"),
+            ),
+        ])
+        with self.assertRaises(PrQueueError) as caught:
+            publisher(opener)._request("GET", "/repos/FrancescoCognome/termoose/pulls/12")
+        self.assertIn("no structured GitHub error message", str(caught.exception))
+        self.assertNotIn("raw response body", str(caught.exception))
 
     def test_post_timeout_is_uncertain_without_label_removal(self):
         body = build_redacted_report_comment(
