@@ -73,6 +73,17 @@ Nel commit `308e83a0617d63b9f97a14f496bbe9ce2721b193`, la fixture è stata modif
 
 Questa correzione non è ancora verificata con test Termux sulla nuova HEAD. Non modifica il matcher credenziale né introduce eccezioni/allowlist. Il risultato dell'audit sulla HEAD precedente resta `findings`; non è stato ripetuto.
 
+### Ulteriore hardening individuato nella review del matcher
+
+La review della patch ha rilevato che il nuovo riconoscimento dei prefissi Git usava una ricerca non ancorata all'inizio del candidato. Un token ad alta entropia che contenesse casualmente una sottostringa come `fix/` avrebbe potuto essere classificato come ref Git e quindi escluso dal finding. La classificazione è stata ristretta ai candidati che iniziano effettivamente con un prefisso ref Git.
+
+- `coordination/worker/static_checks.py`: regex ancorata a inizio candidato e uso di `match`.
+- `tests/coordination/test_readonly_auditor.py`: regressione con candidato sintetico che contiene `fix/` soltanto al suo interno; il candidato deve restare un finding high-entropy.
+- Commit della correzione scanner: `0cafeb6d0c62f6518fdcfe47ffb01490ee3b2313`.
+- Commit del test: `a86bdd40ad32bd8f1a33cd8f10627849446cf9c3`.
+
+La regressione è stata aggiunta ma non ancora eseguita su Termux. Questa correzione riduce un rischio di falso negativo e non può essere considerata verificata finché il test non passa.
+
 ## Prossimo gate
 
 1. Eseguire su Termux i due moduli mirati `tests.coordination.test_readonly_auditor` e `tests.coordination.test_static_checks` sulla nuova HEAD della PR #154, che include la correzione della fixture. Questo test esegue il codice della PR e richiede quindi l'azione esplicita dell'utente sul dispositivo; non è stato eseguito dall'assistente.
