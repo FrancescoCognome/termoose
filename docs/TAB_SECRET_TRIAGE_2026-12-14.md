@@ -30,21 +30,25 @@ L'unico candidato classificato `credential-context` è in `tests/coordination/te
 
 **Esito della revisione:** nei contesti dei 71 finding non è stata identificata una credenziale operativa. Questa è una conclusione della revisione semantica del sorgente, non una garanzia di assenza di segreti. Il check `secret-scan` resta formalmente `failed` fino a una nuova esecuzione verificata.
 
-## Correzione proposta nel branch dedicato
+## Correzione implementata nel branch dedicato
 
 Il branch `fix/tab-secret-scan-context-triage-20261214` introduce correzioni circoscritte:
 
 - riconoscimento strutturale di ref Git, link/file path e percorsi di artefatti con estensioni note;
 - riconoscimento di espressioni di codice composte da identificatori/valori tipizzati, senza sopprimere assegnazioni credenziali letterali;
-- riconoscimento del solo marker esplicito `synthetic-no-secret`, non di una categoria generica di stringhe;
+- riconoscimento del solo marker esplicito `synthetic-no-secret`, non di una categoria generica di stringhe; il marker deve corrispondere all'intero valore e una sottostringa non esenta il candidato;
 - generazione runtime dei valori ad alta entropia nelle fixture, evitando di versionare valori sintetici lunghi nel sorgente;
 - mantenimento del blocco per candidati ambigui e assegnazioni credenziali non riconosciute come fixture.
 
 Non sono state introdotte allowlist per percorso, esclusioni globali, disattivazioni del secret scanner o modifiche al bundle installato su Termux.
 
-## Verifiche ancora necessarie
+## Verifiche
 
-- Eseguire i test mirati su Termux e registrare l'output effettivo.
-- Ripetere il triage e l'audit read-only sulla nuova HEAD della PR, verificando che ogni finding residuo sia ancora classificato singolarmente.
-- Non dichiarare l'audit superato finché il nuovo report non lo conferma.
-- Nessuna CI privata, installazione/attivazione su Termux, polling, esecuzione di codice PR o invocazione Goose è autorizzata da questo documento.
+- **Test Termux confermati:** 50/50 superati eseguendo `tests.coordination.test_readonly_auditor` e `tests.coordination.test_static_checks` sulla HEAD `8261c8c4f50ff5330e73292aec3cd2d0582b7265`; output riportato: `Ran 50 tests in 11.590s — OK`.
+- La verifica dei test non equivale a una nuova esecuzione del secret scan sull'intero repository.
+- Il triage e l'audit read-only sulla nuova HEAD restano da eseguire; ogni finding residuo dovrà essere verificato singolarmente.
+- Nessuna CI privata, installazione/attivazione su Termux, polling, esecuzione di codice PR o invocazione Goose è stata eseguita o autorizzata da questo documento.
+
+## Prossimo gate
+
+Serve autorizzazione esplicita per aggiungere la label `tab:ready` alla PR #154 e lanciare un singolo audit read-only con l'auditor trusted. L'audit non deve eseguire codice della PR, test/build, Goose o publisher. Il risultato del secret scan va letto e valutato prima di dichiarare l'audit clean.
