@@ -47,7 +47,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--publish-report", action="store_true",
                         help="explicitly publish a redacted report comment and remove tab:ready")
     parser.add_argument("--auditor-version", choices=_TRUSTED_AUDITOR_VERSIONS,
-                        default="2026.12.13-r3.5.3")
+                        default="2026.12.14-r3.5.4")
     args = parser.parse_args(argv)
 
     try:
