@@ -4,7 +4,7 @@
 
 ## Secret scanner — triage e classificazione
 
-Il secret scanner mantiene i pattern per credenziali note e l'euristica high-entropy. La classificazione strutturale riconosce soltanto contesti specifici: ref Git, riferimenti a file/artefatti, URL, espressioni di codice non letterali e marker sintetici espliciti. Le assegnazioni credenziali letterali restano prioritarie; i candidati ambigui continuano a produrre finding. Non vengono usate allowlist globali o esclusioni per intere directory. I valori di fixture ad alta entropia sono costruiti a runtime, non incorporati come stringhe lunghe nel sorgente.
+Il secret scanner mantiene i pattern per credenziali note e l'euristica high-entropy. La classificazione strutturale riconosce soltanto contesti specifici: ref Git, riferimenti a file/artefatti, URL, espressioni di codice non letterali e il marker sintetico esatto `synthetic-no-secret` (eventualmente preceduto da `termoose-`), ammesso soltanto come valore completo; una sottostringa non esenta il candidato. Le assegnazioni credenziali letterali restano prioritarie; i candidati ambigui continuano a produrre finding. Non vengono usate allowlist globali o esclusioni per intere directory. I valori di fixture ad alta entropia sono costruiti a runtime, non incorporati come stringhe lunghe nel sorgente.
 
 Il triage della PR #149 del 14 dicembre è documentato in [TAB secret triage — PR verifier snapshot](../../docs/TAB_SECRET_TRIAGE_2026-12-14.md). La revisione semantica non equivale a un audit clean: il check deve essere rieseguito sulla nuova HEAD e il suo esito resta da verificare.
 
