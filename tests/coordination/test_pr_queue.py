@@ -45,6 +45,46 @@ def make_pr(*, number=12, labels=None, draft=True, state="open",
     }
 
 
+def make_graphql_node(*, number=12, labels=None, draft=True, state="OPEN",
+                      base_ref="main", head_ref="feat/chatgpt/add-feature",
+                      base_repo="FrancescoCognome/termoose",
+                      head_repo="FrancescoCognome/termoose",
+                      base_sha=BASE_SHA, head_sha=HEAD_SHA):
+    item = make_pr(
+        number=number, labels=labels, draft=draft, state="open",
+        base_ref=base_ref, head_ref=head_ref, base_repo=base_repo,
+        head_repo=head_repo, base_sha=base_sha, head_sha=head_sha,
+    )
+    return {
+        "number": item["number"],
+        "title": item["title"],
+        "url": item["html_url"],
+        "state": state,
+        "isDraft": draft,
+        "labels": {
+            "nodes": item["labels"],
+            "pageInfo": {"hasNextPage": False},
+        },
+        "baseRefName": base_ref,
+        "baseRefOid": base_sha,
+        "headRefName": head_ref,
+        "headRefOid": head_sha,
+        "baseRepository": {"nameWithOwner": base_repo},
+        "headRepository": {"nameWithOwner": head_repo},
+    }
+
+
+def make_graphql_response(nodes=None, *, has_next=False):
+    return json.dumps({
+        "data": {
+            "search": {
+                "nodes": list(nodes if nodes is not None else [make_graphql_node()]),
+                "pageInfo": {"hasNextPage": has_next},
+            }
+        }
+    }).encode("utf-8")
+
+
 class TokenFileTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
@@ -88,6 +128,7 @@ class TokenFileTests(unittest.TestCase):
         with self.assertRaises(TokenFileError):
             read_dedicated_token(linked, home=self.home)
 
+    @unittest.skipUnless(hasattr(os, "link"), "hard-link creation is unavailable on this platform")
     def test_rejects_hardlinked_token_file(self):
         linked = self.config / "second.token"
         os.link(self.token_path, linked)
@@ -187,45 +228,66 @@ class FakeOpener:
 
 
 class GitHubClientTests(unittest.TestCase):
-    def test_uses_fixed_read_only_api_request_and_reports_candidates(self):
-        body = json.dumps([make_pr()]).encode("utf-8")
-        opener = FakeOpener(FakeResponse(body, {"Link": ""}))
+    def make_client(self, response):
+        opener = FakeOpener(response)
         client = GitHubPrQueueClient(
             owner="FrancescoCognome", repo="termoose", token=TOKEN, opener=opener,
         )
+        return client, opener
+
+    def test_uses_minimal_read_only_graphql_request_and_reports_candidates(self):
+        client, opener = self.make_client(FakeResponse(make_graphql_response()))
         result = client.list_ready()
         self.assertEqual(result.repository, "FrancescoCognome/termoose")
         self.assertEqual([item.number for item in result.candidates], [12])
+        self.assertEqual(result.candidates[0].head_sha, HEAD_SHA)
+        self.assertEqual(result.candidates[0].base_ref, "main")
         self.assertFalse(result.truncated)
         self.assertEqual(opener.timeout, 10)
-        self.assertEqual(opener.request.get_method(), "GET")
-        self.assertEqual(opener.request.full_url,
-                         "https://api.github.com/repos/FrancescoCognome/termoose/pulls?state=open&per_page=100")
+        self.assertEqual(opener.request.get_method(), "POST")
+        self.assertEqual(opener.request.full_url, "https://api.github.com/graphql")
         self.assertEqual(opener.request.get_header("Authorization"), f"Bearer {TOKEN}")
+        request_body = json.loads(opener.request.data.decode("utf-8"))
+        self.assertIn("search(query: $query, type: ISSUE, first: 4)", request_body["query"])
+        self.assertIn("labels(first: 20)", request_body["query"])
+        self.assertIn("repo:FrancescoCognome/termoose is:pr is:open draft:true label:tab:ready", request_body["variables"]["query"])
+        self.assertNotIn("body", request_body["query"].lower())
 
-    def test_marks_single_page_result_truncated_when_next_page_exists(self):
-        body = json.dumps([make_pr()]).encode("utf-8")
-        opener = FakeOpener(FakeResponse(body, {"Link": '<https://api.github.com/page=2>; rel="next"'}))
-        client = GitHubPrQueueClient(
-            owner="FrancescoCognome", repo="termoose", token=TOKEN, opener=opener,
-        )
+    def test_marks_graphql_page_truncated_when_more_prs_exist(self):
+        client, _ = self.make_client(FakeResponse(make_graphql_response(has_next=True)))
         self.assertTrue(client.list_ready().truncated)
 
+    def test_rejects_truncated_label_connection(self):
+        node = make_graphql_node()
+        node["labels"]["pageInfo"]["hasNextPage"] = True
+        client, _ = self.make_client(FakeResponse(make_graphql_response([node])))
+        with self.assertRaisesRegex(PrQueueError, "labels are truncated"):
+            client.list_ready()
+
+    def test_rejects_graphql_errors_even_when_data_is_present(self):
+        payload = json.loads(make_graphql_response())
+        payload["errors"] = [{"message": "synthetic"}]
+        client, _ = self.make_client(FakeResponse(json.dumps(payload).encode("utf-8")))
+        with self.assertRaisesRegex(PrQueueError, "contains errors"):
+            client.list_ready()
+
+    def test_rejects_oversized_graphql_response_before_json_parse(self):
+        client, _ = self.make_client(FakeResponse(b"x" * (1024 * 1024 + 1)))
+        with self.assertRaisesRegex(PrQueueError, "exceeded the local size limit"):
+            client.list_ready()
+
+    def test_rejects_invalid_json_response(self):
+        client, _ = self.make_client(FakeResponse(b"not-json"))
+        with self.assertRaisesRegex(PrQueueError, "not valid bounded"):
+            client.list_ready()
+
     def test_rejects_invalid_token_before_network(self):
-        opener = FakeOpener(FakeResponse(b"[]"))
+        opener = FakeOpener(FakeResponse(b"{}"))
         with self.assertRaises(PrQueueError):
             GitHubPrQueueClient(
                 owner="FrancescoCognome", repo="termoose", token="not-a-token", opener=opener,
             )
         self.assertIsNone(opener.request)
-
-    def test_rejects_invalid_json_response(self):
-        opener = FakeOpener(FakeResponse(b"not-json"))
-        client = GitHubPrQueueClient(
-            owner="FrancescoCognome", repo="termoose", token=TOKEN, opener=opener,
-        )
-        with self.assertRaises(PrQueueError):
-            client.list_ready()
 
 
 if __name__ == "__main__":

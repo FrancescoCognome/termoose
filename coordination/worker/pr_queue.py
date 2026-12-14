@@ -13,7 +13,6 @@ import re
 import stat
 from typing import Any
 from urllib.error import HTTPError, URLError
-from urllib.parse import quote
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 
@@ -24,8 +23,35 @@ _BRANCH_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/-]{0,119}$")
 _TOKEN_RE = re.compile(r"^github_pat_[A-Za-z0-9_]{20,500}$")
 _MAX_RESPONSE_BYTES = 1024 * 1024
 _MAX_TOKEN_BYTES = 4096
-_MAX_PULL_REQUESTS = 100
+_MAX_PULL_REQUESTS = 4
 _API_ROOT = "https://api.github.com"
+_GRAPHQL_ROOT = _API_ROOT + "/graphql"
+_GRAPHQL_QUERY = """
+query TabReadyPullRequests($query: String!) {
+  search(query: $query, type: ISSUE, first: 4) {
+    nodes {
+      ... on PullRequest {
+        number
+        title
+        url
+        state
+        isDraft
+        labels(first: 20) {
+          nodes { name }
+          pageInfo { hasNextPage }
+        }
+        baseRefName
+        baseRefOid
+        headRefName
+        headRefOid
+        baseRepository { nameWithOwner }
+        headRepository { nameWithOwner }
+      }
+    }
+    pageInfo { hasNextPage }
+  }
+}
+"""
 
 
 class PrQueueError(RuntimeError):
@@ -147,7 +173,7 @@ def parse_ready_pull_requests(
     allowed_base_refs: tuple[str, ...] = ("main",),
     allowed_head_prefixes: tuple[str, ...] = ("feat/", "feature/", "fix/", "docs/", "chore/"),
 ) -> tuple[ReadyPullRequest, ...]:
-    """Filter and validate PRs returned by GitHub's list-pull-requests endpoint."""
+    """Filter and validate PR entries normalised from the bounded GitHub GraphQL response."""
     if not _OWNER_RE.fullmatch(owner) or not _REPO_RE.fullmatch(repo):
         raise PrQueueError("invalid repository selector")
     if not isinstance(payload, list) or len(payload) > _MAX_PULL_REQUESTS:
@@ -216,8 +242,67 @@ def parse_ready_pull_requests(
     return tuple(sorted(ready, key=lambda pr: pr.number))
 
 
+def _normalise_graphql_pr_response(payload: Any) -> tuple[list[dict[str, Any]], bool]:
+    """Convert a bounded, minimal GraphQL response to the validated REST-like shape."""
+    if not isinstance(payload, dict) or payload.get("errors"):
+        raise PrQueueError("GitHub GraphQL response contains errors or has an invalid shape")
+    data = payload.get("data")
+    connection = data.get("search") if isinstance(data, dict) else None
+    if not isinstance(connection, dict):
+        raise PrQueueError("GitHub GraphQL PR search results are unavailable")
+    nodes = connection.get("nodes")
+    page_info = connection.get("pageInfo")
+    if not isinstance(nodes, list) or len(nodes) > _MAX_PULL_REQUESTS:
+        raise PrQueueError("GitHub GraphQL PR queue has an invalid shape or exceeds the page limit")
+    if not isinstance(page_info, dict) or type(page_info.get("hasNextPage")) is not bool:
+        raise PrQueueError("GitHub GraphQL pagination metadata is invalid")
+
+    normalised: list[dict[str, Any]] = []
+    for node in nodes:
+        if not isinstance(node, dict):
+            raise PrQueueError("GitHub GraphQL PR entry has an invalid shape")
+        labels_connection = node.get("labels")
+        if not isinstance(labels_connection, dict):
+            raise PrQueueError("GitHub GraphQL PR labels are unavailable")
+        labels_page = labels_connection.get("pageInfo")
+        labels = labels_connection.get("nodes")
+        if (not isinstance(labels_page, dict)
+                or type(labels_page.get("hasNextPage")) is not bool
+                or labels_page["hasNextPage"]):
+            raise PrQueueError("GitHub GraphQL PR labels are truncated or invalid")
+        if not isinstance(labels, list):
+            raise PrQueueError("GitHub GraphQL PR labels have an invalid shape")
+        base_repository = node.get("baseRepository")
+        head_repository = node.get("headRepository")
+        normalised.append({
+            "number": node.get("number"),
+            "title": node.get("title"),
+            "html_url": node.get("url"),
+            "state": node.get("state", "").lower() if isinstance(node.get("state"), str) else None,
+            "draft": node.get("isDraft"),
+            "labels": labels,
+            "base": {
+                "ref": node.get("baseRefName"),
+                "sha": node.get("baseRefOid"),
+                "repo": {
+                    "full_name": base_repository.get("nameWithOwner")
+                    if isinstance(base_repository, dict) else None
+                },
+            },
+            "head": {
+                "ref": node.get("headRefName"),
+                "sha": node.get("headRefOid"),
+                "repo": {
+                    "full_name": head_repository.get("nameWithOwner")
+                    if isinstance(head_repository, dict) else None
+                },
+            },
+        })
+    return normalised, page_info["hasNextPage"]
+
+
 class GitHubPrQueueClient:
-    """Read-only GitHub REST client; token is never passed to child processes."""
+    """Read-only GitHub GraphQL client; token is never passed to child processes."""
 
     def __init__(
         self,
@@ -242,22 +327,26 @@ class GitHubPrQueueClient:
 
     def list_ready(self, *, allowed_base_refs: tuple[str, ...] = ("main",)) -> PrQueueSnapshot:
         repository = f"{self.owner}/{self.repo}"
-        path = f"/repos/{quote(self.owner, safe='')}/{quote(self.repo, safe='')}/pulls?state=open&per_page=100"
+        body = json.dumps({
+            "query": _GRAPHQL_QUERY,
+            "variables": {"query": f"repo:{self.owner}/{self.repo} is:pr is:open draft:true label:tab:ready"},
+        }).encode("utf-8")
         request = Request(
-            _API_ROOT + path,
+            _GRAPHQL_ROOT,
+            data=body,
             headers={
                 "Accept": "application/vnd.github+json",
                 "Authorization": f"Bearer {self.token}",
+                "Content-Type": "application/json",
                 "X-GitHub-Api-Version": "2022-11-28",
                 "User-Agent": "Termoose-TAB-PR-Queue",
             },
-            method="GET",
+            method="POST",
         )
         try:
             response = self.opener.open(request, timeout=self.timeout_seconds)
             with response:
                 raw = response.read(_MAX_RESPONSE_BYTES + 1)
-                headers = response.headers
         except HTTPError as exc:
             # Never include response body or request headers in diagnostics.
             raise PrQueueError(f"GitHub API request failed with HTTP {exc.code}") from None
@@ -269,17 +358,16 @@ class GitHubPrQueueClient:
             payload = json.loads(raw.decode("utf-8"))
         except (UnicodeDecodeError, json.JSONDecodeError):
             raise PrQueueError("GitHub PR response was not valid bounded UTF-8 JSON") from None
+        normalised, truncated = _normalise_graphql_pr_response(payload)
         candidates = parse_ready_pull_requests(
-            payload,
+            normalised,
             owner=self.owner,
             repo=self.repo,
             allowed_base_refs=allowed_base_refs,
         )
-        link_header = headers.get("Link", "")
-        truncated = isinstance(link_header, str) and 'rel="next"' in link_header
         return PrQueueSnapshot(
             repository=repository,
             candidates=candidates,
-            scanned=len(payload),
+            scanned=len(normalised),
             truncated=truncated,
         )

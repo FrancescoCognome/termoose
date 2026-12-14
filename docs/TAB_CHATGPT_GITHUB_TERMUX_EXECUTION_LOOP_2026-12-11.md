@@ -148,7 +148,7 @@ Android può sospendere processi in background e il polling non può essere dich
 - Android bridge: il vecchio isolated ping è stato verificato; il nuovo percorso CLI/request-response non è ancora verificato sul dispositivo e non è prerequisito per il PR verifier se GitHub polling funziona direttamente da Termux.
 - Workspace MCP: implementato/testato in CI; non necessario per la prima Fase A.
 - V1 task inbox/claim/publisher e Goose executor: componenti legacy sperimentali, non il percorso minimo iniziale. Vanno riutilizzati solo dopo review di compatibilità; non duplicarli né considerarli già operativi.
-- `pr_queue.py` e `pr_queue_cli.py`: intake REST read-only, valida PR draft `tab:ready`, same-repository, base/head refs e SHA; il token file è privato e non viene passato a subprocess. La CLI emette JSON metadata-only e blocca quando la pagina API è troncata.
+- `pr_queue.py` e `pr_queue_cli.py`: intake GraphQL read-only con campi minimi, valida PR draft `tab:ready`, same-repository, base/head refs e SHA; il token file è privato e non viene passato a subprocess. La CLI emette JSON metadata-only e blocca quando la pagina API è troncata.
 - `pr_worktree.py`: prepara un mirror bare privato e un worktree detached sul commit PR esatto; fetcha separatamente ref PR e base, confronta entrambi gli SHA, rifiuta ref insicuri, origin inatteso, destinazioni preesistenti e worktree non puliti. Non modifica il checkout personale né il branch remoto.
 - `pr_audit.py`: esegue il Read-Only Auditor da una directory installata separatamente e verificata sotto HOME, non il codice Python presente nella PR. Usa Python isolated mode, environment ridotto, timeout/output cap e cleanup del process group. La PR viene trattata come dati, non importata/eseguita.
 - `pr_verifier_cli.py` collega intake → worktree → auditor trusted in un comando one-shot con budget massimo di 3 PR. Il runner `tab_devtools` è integrato come opzione esplicita: `--check-profile <profilo> --execute-checks`; senza entrambi, nessun codice della PR viene eseguito. La pubblicazione è integrata dietro `--publish-report`; senza il flag il comando non muta GitHub. Paginazione troncata o candidati oltre budget bloccano prima di creare worktree.
@@ -204,8 +204,8 @@ La prima prova end-to-end deve eseguire davvero un entrypoint del repository su 
 
 La head `aa97b8b70aae1f9473434f49ee42830cac822dbb` ha superato entrambi gli eventi CI: push run `48949717937` e pull_request run `48949721063`, entrambi SUCCESS. Questo conferma la validazione automatica del repository su quella head, non l'installazione o l'esecuzione su Termux.
 
-Implementato nel branch PR #148:
-- intake GitHub REST read-only per PR draft `tab:ready`, repository/base/head SHA allowlisted e PAT letto da file privato;
+Implementato nella linea PR #148; l'intake GraphQL bounded è la sostituzione proposta nella follow-up #150:
+- intake GitHub GraphQL read-only per PR draft `tab:ready`, repository/base/head SHA allowlisted e PAT letto da file privato;
 - fetch del commit esatto in worktree dedicato, con auditor trusted installato separatamente;
 - catalogo locale di profili fissi (`repo-validation`, `router-regression`, `tab-worker-regression`, `ci-all`), invocabili dalla CLI soltanto con doppio opt-in `--check-profile` + `--execute-checks`;
 - ambiente ridotto senza credenziali, rete Git limitata al protocollo file per i test, timeout/output cap, cleanup del process group, log privati e verifica del worktree dopo ogni profilo;
@@ -242,6 +242,15 @@ Il risultato atteso resta il ciclo ChatGPT → GitHub PR → Termux → report/a
 
 ## Aggiornamento tecnico — cache bytecode del package trusted
 
-Il preflight si bloccava quando Python aveva già creato `__pycache__` nell'installazione R3.5.3: la validazione ammetteva soltanto moduli `.py`. La correzione nella PR privata #149 consente esclusivamente directory `__pycache__` nei due livelli del package, verificandone tipo, owner e permessi; non considera attendibile il contenuto. Il processo figlio imposta `sys.pycache_prefix = os.devnull` prima degli import, così le cache locali non vengono consultate, e mantiene `sys.dont_write_bytecode = True` per non crearne di nuove.
+Il preflight si bloccava quando Python aveva già creato `__pycache__` nell'installazione R3.5.3: la validazione ammetteva soltanto moduli `.py`. La correzione nella PR privata #149 consente esclusivamente directory `__pycache__` nei livelli `coordination/` e `worker/`, verificandone tipo, owner e permessi; non considera attendibile né enumera il contenuto. Il processo figlio imposta `sys.pycache_prefix = os.devnull` prima degli import, così le cache locali non vengono consultate, e mantiene `sys.dont_write_bytecode = True` per non crearne di nuove.
 
-È stato aggiunto un test che costruisce un `.pyc` timestamp-based valido ma riferito a sorgente diverso, con dimensione e timestamp coincidenti, e verifica che venga eseguito il sorgente verificato. Il test e la correzione sono presenti nel branch `fix/tab-pr-audit-exit-status-20261213`; **non sono ancora stati eseguiti su Termux**. Nessuna cache dell'installazione reale è stata cancellata o modificata e nessun verifier live è stato rilanciato.
+Il test di regressione costruisce un `.pyc` timestamp-based valido ma riferito a sorgente diverso, con dimensione e timestamp coincidenti, e verifica che venga eseguito il sorgente verificato. Sul commit `c4c15526bdb685386403a785be5a8755885dcf67` sono stati eseguiti su Termux 22 test mirati, tutti superati: 10 per `test_pr_audit` e 12 per `test_pr_verifier_cli`. Anche il preflight reale contro l'installazione R3.5.3 è passato: doctor 9/9 e self-test 5/5. Nessuna cache dell'installazione reale è stata cancellata o modificata.
+
+## Aggiornamento tecnico — 13 dicembre 2026: intake PR bounded
+
+Il listing REST precedente scaricava fino a 100 oggetti PR completi, inclusi body e descrizioni, e poteva superare il limite locale di 1 MiB. Il limite non viene aumentato. Il client `coordination/worker/pr_queue.py` usa una query GraphQL read-only che richiede soltanto i campi necessari all'intake e omette il body della PR.
+
+I limiti sono espliciti: risposta massima 1 MiB, `first:4` per le PR (la quarta è una sentinella che consente di rilevare il superamento del budget di tre candidate utilizzabili) e `first:20` per le label di ciascuna PR. La query usa `is:pr`, `is:open`, `draft:true` e `label:tab:ready` soltanto per restringere i risultati. Errori GraphQL, shape inattese, paginazione non gestita, label troncate o risposta oltre budget causano `blocked` prima del preflight trusted e della creazione di worktree. Il client applica nuovamente i controlli locali su label `tab:ready`, stato draft/open, repository senza fork, base-ref, head prefix e SHA esatti: il filtro di ricerca non sostituisce alcun controllo di autorizzazione.
+
+
+La modifica è proposta nella PR privata draft #150, impilata sulla #149. Prima del rebase, i test mirati su Termux avevano dato 20 passati e 1 skipped (il test che richiede `os.link`, non disponibile nell'ambiente). Una prova GraphQL inline aveva restituito HTTP 200 e una risposta di 663 byte, ma non costituiva una verifica end-to-end del client. Il verifier one-shot si era bloccato nel preflight perché la vecchia base non includeva il fix `__pycache__` della #149. Il rebase corrente porta quel fix nella base della #150: test e preflight devono essere ripetuti sul nuovo HEAD prima di considerare verificato il flusso. Nessuna CI privata, publisher o Goose è stato eseguito.
