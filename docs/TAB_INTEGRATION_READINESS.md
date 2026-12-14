@@ -1,7 +1,8 @@
 # TAB — stato d'integrazione e prossime azioni
 
-**Snapshot:** 28 novembre 2026.  
-**Stato:** collegamento GitHub da Termux verificato; TAB non ancora installato o operativo su Termux; Goose non invocato dal worker.  
+**Snapshot storico iniziale:** 28 novembre 2026 (contenuto storico conservato sotto).  
+**Ultima riconciliazione live:** 14 dicembre 2026 — vedere l'appendice finale, che supersede le conclusioni operative precedenti.  
+**Stato storico al 28 novembre 2026:** collegamento GitHub da Termux dichiarato; TAB non ancora installato o operativo su Termux; Goose non invocato dal worker.  
 **Ambito:** preparazione e revisione. Questo documento non autorizza merge, deployment, modifiche al dispositivo o esecuzione remota.
 
 ## Stato verificato
@@ -288,3 +289,57 @@ Aperta [issue #47 — Complete the supervised Git-only orchestrator before Goose
 ### Stato attività programmata
 
 Le istruzioni dell'attività “Controllo Termoose” sono state aggiornate per proseguire con implementazioni incrementali nel repository, test e PR draft, non soltanto controlli di stato. La configurazione restituita indica tuttavia l'attività disabilitata/pausata; non va considerata un'esecuzione notturna attiva finché non viene riabilitata dal supervisore.
+
+
+## Riconciliazione live — 14 dicembre 2026
+
+Questa appendice supersede le conclusioni operative dello snapshot del 28 novembre senza cancellarne la storia. Gli SHA e gli stati qui riportati sono stati riletti su GitHub il 14 dicembre 2026. La presenza di codice, CI verde, review, autorizzazione e deployment resta distinta.
+
+### Main e catena primaria #43 → #44 → #45 → #46
+
+La branch predefinita main è rimasta a **e4c8ce4d47c96c21d97e1c28a2661d9b9d58588b**.
+
+| PR | Base esatta | Head esatta | Compare base → head | CI pull_request sulla head | Review |
+|---|---|---|---:|---|---|
+| #43 | main e4c8ce4d47c96c21d97e1c28a2661d9b9d58588b | 24c509c0e191836d68222278430c38309555f8ae | 27/0 | run #1018, success | 0 submission, 0 thread |
+| #44 | #43 24c509c0e191836d68222278430c38309555f8ae | 2fd60ce651fb18a9993b04d8aee043c334853cb8 | 20/0 | run #1019, success | 0 submission, 0 thread |
+| #45 | #44 2fd60ce651fb18a9993b04d8aee043c334853cb8 | 3aa559f773855de6b66ba4d8eb99989e1da1bfe2 | 36/0 | run #1020, success | 1 COMMENTED, 0 thread |
+| #46 | #45 3aa559f773855de6b66ba4d8eb99989e1da1bfe2 | 26ef3dea3410fdb2c3397f523b0ae70e65202659 | 60/0 | run #1021, success | 1 COMMENTED, 0 thread |
+
+I quattro confronti sono stati ripetuti contro i ref correnti; ogni merge-base coincide con la base dichiarata. Le quattro PR risultano open, draft e non merged. Le run CI citate sono associate alle rispettive head esatte; non costituiscono review o autorizzazione.
+
+Le review esistenti restano finding, non approvazioni:
+
+- **#45:** il vecchio comando git_cli publish non lega il push a LocalPolicy, report verificato, base attesa e scope del task. Il finding COMMENTED del 30 novembre resta aperto su questa PR.
+- **#46:** scope include/exclude fornito dal chiamante e scansione del solo diff finale non escludono blob sensibili nei commit intermedi. Il finding COMMENTED del 30 novembre resta aperto su questa PR.
+- **#43 e #44:** non risultano submission di review né thread inline; la review formale è ancora da effettuare.
+
+Le mitigazioni presenti in branch successive, incluse la disabilitazione del publisher legacy e il vincolo single-snapshot, non chiudono retroattivamente i finding delle PR #45/#46. Serve conferma del reviewer sulla catena e sulle mitigazioni prima di qualsiasi promozione. Nessun merge è autorizzato.
+
+### Workstream successivi e dipendenze
+
+- **PR #147:** head 27757a3fd5716157f714ae043437e638735ce0d1, base #124 1c40921eb5cb8f9bccf690bfeda4851c92e31a38, compare 9/0. I test aggiunti coprono cambio del ref remoto tra due osservazioni e due ispezioni concorrenti read-only. Push run #2552 e pull_request run #2553 sono failure; i job Static validation hanno zero step e il recupero dei log restituisce 404. Non è dimostrato un errore del codice, ma la nuova head non ha una validazione CI riuscita. Nessun test locale o Termux sulla head finale è dichiarato.
+- **PR #148:** la branch feat/tab-readonly-auditor-roadmap-20261210 punta ad ac457cb85c8f67bdb17723574fb0147b7cec76ab, 472 commit avanti e 0 indietro rispetto alla base #146 b5e7f7474819a1dcfb87c334fd219cd4aaf6cd24. La CI privata non viene usata. La CI pubblica del bundle ristretto R3.5.3 è passata su FrancescoCognome/termoose-public, head 9f2e6310ac9b374ff152932a3af7d87ff5b03048, push run #24 e pull_request run #25; questo valida soltanto il bundle curato, non l'intera PR privata né il bridge. PR #148 resta open/draft/non-merged e non ha review submission o thread.
+- **PR #149:** head c4c15526bdb685386403a785be5a8755885dcf67, base corrente #148 ac457cb85c8f67bdb17723574fb0147b7cec76ab, compare 23/0. I test mirati Termux 21/21 citati nella descrizione riguardano il commit codice 50cde1e7a3e993b18ccde3c97792d00c0daf6f82, non la head finale. La regressione nuova sulle cache bytecode e lo stato finale della branch non sono ancora stati eseguiti su Termux. Nessuna CI privata è stata avviata; nessuna review è registrata. La label tab:ready è attualmente presente e la sua descrizione autorizza soltanto audit TAB read-only; non autorizza test di task, publisher, polling o Goose.
+- **PR #150:** head 7799268f60cab335da9a541257f5f7921f98b1cf; il confronto con la head corrente #149 c4c15526bdb685386403a785be5a8755885dcf67 è **diverged, 18 avanti / 6 indietro**, con merge-base 315ae193a13ccb1beadc205733b323c9628f494f. La branch non è quindi allineata al suo parent attuale. I test Termux riportati sulla head 7799268f60cab335da9a541257f5f7921f98b1cf sono 21 totali: 20 passati e 1 skipped perché os.link non è disponibile. Il precedente probe GraphQL a zero candidati era basato sull'assenza della label tab:ready; tale premessa è superata dalla label ora presente su #149. Non è stato eseguito un nuovo probe. Nessuna CI privata o review è registrata.
+
+Prima di estendere ulteriormente lo stack #149 → #150, riallineare #150 a #149 con un normale merge commit, preservando la storia; niente force-push o retarget implicito. La label tab:ready resta limitata all'audit read-only e non può essere interpretata come autorizzazione all'esecuzione di task.
+
+### Gate Goose, dispositivo e pubblicazione
+
+Il gate docs/TAB_GOOSE_SECURITY_GATE.md resta bloccante. Non sono documentati come superati la verifica della versione/percorso Goose locale, il profilo separato, l'isolamento OS effettivo su filesystem/processi/rete e i test avversariali. Prompt, approvazioni Goose, working directory e PRoot non costituiscono sandbox. Nessun adapter operativo deve invocare Goose finché il gate e l'autorizzazione separata non siano entrambi superati.
+
+Non risultano autorizzati o eseguiti in questo aggiornamento: intake autenticato live, test/build di codice PR, task remoti, claim/takeover, publisher, polling, Goose, installazione/attivazione Termux, modifiche Android, merge o push su main. La documentazione di installazione R3.5.3 non è prova di installazione sul dispositivo.
+
+### Indice, manifest e limiti di verifica
+
+docs/README.md già collega TAB_INTEGRATION_READINESS.md e TAB_GOOSE_SECURITY_GATE.md; docs/manifest.json registra entrambi. Non sono stati aggiunti nuovi documenti, quindi non è necessaria una modifica all'indice o al manifest per questa appendice.
+
+Non è disponibile un checkout locale in questa sessione. Non sono stati eseguiti repository validator, suite locale o git diff --check. Non avviare CI privata: la documentazione corrente identifica il repository pubblico come unica sede CI per il bundle ristretto, non per l'intero repository privato. I risultati storici sopra sono riportati soltanto per gli SHA esatti indicati.
+
+### Prossimi passi
+
+1. Completare la review supervisionata di #43 e #44; rivalutare i finding COMMENTED di #45 e #46 senza approvare automaticamente.
+2. Riallineare #150 a #149 con merge non-forzato e ripetere soltanto i test consentiti sulla head risultante.
+3. Eseguire la regressione bytecode-cache di #149 sulla head finale in un ambiente locale controllato; mantenere il verifier e il publisher non invocati.
+4. Proseguire l'orchestratore Git-only soltanto dopo aver consolidato intake, policy indipendente, claim, verifica e report; Goose resta hard-disabled.
