@@ -50,7 +50,7 @@ query TabReadyPullRequests($query: String!) {
     }
     pageInfo { hasNextPage }
   }
-} 
+}
 """
 
 
