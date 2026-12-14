@@ -56,7 +56,7 @@ def build_redacted_report_comment(
     base_ref: str,
     base_sha: str,
     report: dict[str, Any],
-    auditor_version: str = "2026.12.13-r3.5.3",
+    auditor_version: str = "2026.12.14-r3.5.4",
     devtools_result: dict[str, Any] | None = None,
 ) -> str:
     """Build a bounded comment using only allowlisted metadata and counts."""
