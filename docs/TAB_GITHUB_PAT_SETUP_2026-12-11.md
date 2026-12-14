@@ -46,8 +46,8 @@ The setup command is not yet installed in the active Termux worker. Interim boot
 ## Credential handling
 
 - GitHub REST API requests use the token in memory.
-- Only the fixed HTTPS Git fetch process receives the token, through Git's environment-based extra-header configuration; it is not placed in argv or logs.
-- The manager clears its fetch-token reference after fetch.
+- Only the fixed HTTPS Git fetch process receives the token, through Git's environment-based extra-header configuration. GitHub Git-over-HTTPS uses HTTP Basic authentication with the PAT as the password; the worker encodes `x-access-token:<PAT>` into the one-command `Authorization: Basic` header. This is intentionally distinct from the Bearer header used by the REST/GraphQL API.
+- The credential is not placed in argv, persistent Git configuration, logs, task data or reports. The manager clears its fetch-token reference after fetch.
 - The trusted auditor, Goose, test/build processes, task payloads, workspace MCP, comments and reports never receive the token.
 - No Contents write permission is granted; Termux cannot push code with this token.
 - If exposed, revoke it immediately in GitHub Settings and create a replacement with the same restricted permissions.
