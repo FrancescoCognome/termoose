@@ -229,3 +229,8 @@ Il verificatore ammette una directory `__pycache__` soltanto nei livelli `coordi
 Il client `pr_queue.py` usa GitHub GraphQL read-only invece del REST listing completo delle PR. La query richiede soltanto numero/titolo/URL, stato draft, label e riferimenti base/head; non scarica body, descrizioni estese o altri campi non necessari. La query è limitata a 4 risultati, con la quarta come sentinella oltre il budget operativo CLI di massimo 3; le label sono limitate a 20 per PR. La risposta resta limitata a 1 MiB. Errori GraphQL, shape inattese, label paginate, risposta oltre il limite, superamento del budget o una pagina PR successiva non letta bloccano l'intake prima di worktree/preflight. Non viene aumentato il limite byte e non si considera completa una coda troncata.
 
 La selezione continua a validare `tab:ready`, PR open/draft, repository base/head identico all'allowlist, base-ref consentita, branch prefix ammesso e SHA esatti. Il client non esegue codice e non muta GitHub. La compatibilità effettiva dell'endpoint GraphQL con il PAT fine-grained su Termux resta da verificare con un successivo tentativo read-only autorizzato; nessun test API live è stato eseguito da questa modifica.
+
+
+## Diagnostica API del publisher
+
+Gli errori HTTP del publisher riportano soltanto metodo, endpoint logico, status, request ID GitHub e messaggio JSON GitHub normalizzato e limitato. Path grezzi, query, header, token e body arbitrari non vengono esposti; valori che corrispondono a PAT vengono redatti. In caso di uncertain, prima di riprovare verificare lo stato remoto di commenti e label con una lettura separata.

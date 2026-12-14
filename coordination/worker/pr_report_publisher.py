@@ -166,6 +166,45 @@ def build_redacted_report_comment(
     return body
 
 
+def _safe_endpoint_label(path: str) -> str:
+    """Map internally constructed API paths to non-sensitive endpoint labels."""
+    route = path.split("?", 1)[0]
+    if re.fullmatch(r"/repos/[^/]+/[^/]+/pulls/[1-9][0-9]*", route):
+        return "pull-request"
+    if re.fullmatch(r"/repos/[^/]+/[^/]+/issues/[1-9][0-9]*/comments", route):
+        return "issue-comments"
+    if re.fullmatch(r"/repos/[^/]+/[^/]+/issues/[1-9][0-9]*/labels(?:/[^/]+)?", route):
+        return "issue-labels"
+    return "other"
+
+
+def _safe_request_id(headers: Any) -> str | None:
+    value = headers.get("X-GitHub-Request-Id", "") if hasattr(headers, "get") else ""
+    if isinstance(value, str) and re.fullmatch(r"[A-Za-z0-9-]{1,64}", value):
+        return value
+    return None
+
+
+def _safe_github_error_message(exc: HTTPError, token: str) -> str:
+    """Extract only GitHub's bounded JSON message; never expose raw error bodies."""
+    try:
+        raw = exc.read(4096)
+        payload = json.loads(raw.decode("utf-8"))
+    except (AttributeError, OSError, UnicodeDecodeError, json.JSONDecodeError, ValueError):
+        payload = None
+    message = payload.get("message") if isinstance(payload, dict) else None
+    if not isinstance(message, str) or not message.strip():
+        return "no structured GitHub error message"
+    message = message.replace(token, "[REDACTED]")
+    message = re.sub(
+        r"\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})\b",
+        "[REDACTED]",
+        message,
+    )
+    message = " ".join("".join(ch for ch in message if ch.isprintable()).split())
+    return message[:240] or "no structured GitHub error message"
+
+
 class GitHubPrReportPublisher:
     """Publish a redacted PR audit comment, then remove only tab:ready."""
 
@@ -217,7 +256,14 @@ class GitHubPrReportPublisher:
         except HTTPError as exc:
             if method == "DELETE" and exc.code == 404:
                 return None, {"status": 404}
-            raise PrQueueError(f"GitHub report publication API returned HTTP {exc.code}") from None
+            endpoint = _safe_endpoint_label(path)
+            request_id = _safe_request_id(exc.headers)
+            message = _safe_github_error_message(exc, self.token)
+            request_ref = request_id if request_id is not None else "unavailable"
+            raise PrQueueError(
+                f"GitHub API {method} {endpoint} returned HTTP {exc.code}; "
+                f"request_id={request_ref}; message={message}"
+            ) from None
         except (URLError, TimeoutError, OSError):
             raise PrQueueError("GitHub report publication request failed or timed out") from None
         if len(raw) > _MAX_RESPONSE_BYTES:
