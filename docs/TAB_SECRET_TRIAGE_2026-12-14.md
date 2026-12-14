@@ -44,7 +44,7 @@ Non sono state introdotte allowlist per percorso, esclusioni globali, disattivaz
 
 ## Verifiche
 
-- **Test Termux confermati:** 50/50 superati eseguendo `tests.coordination.test_readonly_auditor` e `tests.coordination.test_static_checks` sulla HEAD `8261c8c4f50ff5330e73292aec3cd2d0582b7265`; output riportato: `Ran 50 tests in 11.590s — OK`.
+- **Test Termux confermati:** 51/51 superati eseguendo `tests.coordination.test_readonly_auditor` e `tests.coordination.test_static_checks` sulla HEAD `f2f488707b3648f4f10d90d9bdb77cc2fba3a975`; output riportato: `Ran 51 tests in 8.218s — OK`. La verifica precedente 50/50 sulla HEAD `8261c8c...` resta storica e superata da questo risultato.
 - La verifica dei test non equivale a una nuova esecuzione del secret scan sull'intero repository.
 - Il triage e l'audit read-only sulla nuova HEAD restano da eseguire; ogni finding residuo dovrà essere verificato singolarmente.
 - Nessuna CI privata, installazione/attivazione su Termux, polling, esecuzione di codice PR o invocazione Goose è stata eseguita o autorizzata da questo documento.
@@ -86,8 +86,8 @@ La regressione è stata aggiunta ma non ancora eseguita su Termux. Questa correz
 
 ## Prossimo gate
 
-1. Eseguire su Termux i due moduli mirati `tests.coordination.test_readonly_auditor` e `tests.coordination.test_static_checks` sulla nuova HEAD della PR #154, che include la correzione della fixture. Questo test esegue il codice della PR e richiede quindi l'azione esplicita dell'utente sul dispositivo; non è stato eseguito dall'assistente.
-2. Dopo esito positivo, revisionare e preparare una nuova versione del bundle auditor trusted con pin esatti aggiornati. Il bundle deve includere soltanto la chiusura di dipendenze necessaria, passare i gate di manifest/hash e mantenere il profilo audit-only senza publisher, polling o Goose.
-3. Solo dopo l'approvazione/installazione separata del nuovo bundle, eseguire un nuovo audit read-only one-shot della PR #154. Non riutilizzare il risultato R3.5.3 come verifica della nuova logica scanner.
+1. **Completato:** i due moduli mirati sono stati eseguiti su Termux sulla HEAD `f2f488707b3648f4f10d90d9bdb77cc2fba3a975`: 51 test, tutti superati (`Ran 51 tests in 8.218s — OK`). È una verifica locale mirata, non una CI né un audit completo.
+2. **Prossimo gate:** revisionare e preparare una nuova versione del bundle auditor trusted con pin esatti aggiornati. Il bundle deve includere soltanto la chiusura di dipendenze necessaria, passare i gate di manifest/hash e mantenere il profilo audit-only senza publisher, polling o Goose. La preparazione non implica installazione o attivazione.
+3. Solo dopo una separata autorizzazione e installazione del nuovo bundle, eseguire un nuovo audit read-only one-shot della PR #154. Non riutilizzare il risultato R3.5.3 come verifica della nuova logica scanner.
 
-Nessuna CI privata, esecuzione di codice PR, test/build, publisher, Goose, installazione o attivazione del nuovo bundle è stata eseguita da questa tranche. La label `tab:ready` è già presente per l'audit precedente; non serve riaggiungerla.
+Nessuna CI privata, publisher, Goose, installazione o attivazione del nuovo bundle è stata eseguita da questa tranche. I soli test eseguiti sulla HEAD corrente sono i 51 test mirati sopra indicati. La label `tab:ready` è già presente per l'audit precedente; non serve riaggiungerla.
