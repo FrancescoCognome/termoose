@@ -49,6 +49,30 @@ Non sono state introdotte allowlist per percorso, esclusioni globali, disattivaz
 - Il triage e l'audit read-only sulla nuova HEAD restano da eseguire; ogni finding residuo dovrà essere verificato singolarmente.
 - Nessuna CI privata, installazione/attivazione su Termux, polling, esecuzione di codice PR o invocazione Goose è stata eseguita o autorizzata da questo documento.
 
+## Audit read-only della PR #154 — 14 dicembre 2026, 21:57 UTC
+
+L'audit one-shot è stato eseguito dall'installazione trusted R3.5.3 sulla HEAD `ff77321ed2f035c3b21c87be14c945fa88feb87e`, con base `ef010e789b4d1d15375c3834703389394f02ff8a`.
+
+- Preflight: doctor 9/9 e self-test 5/5, entrambi `passed`.
+- Inventario: 292 file, 55 directory, 2.593.076 byte; un gzip analizzato in memoria, zero binari saltati.
+- Controlli superati: Git read-only, filesystem, inventory, diff-check, sintassi Python (108 file), JSON (24 file) e policy-paths.
+- Secret scan: `failed`, con 67 finding non troncati: 66 `high-entropy-token` e un `credential-assignment`.
+- Il report dichiara `execution=not-performed`, `goose=not-invoked`, `network=not-used`, `repository_mutations=none`; il verifier dichiara `github_mutations=none` e pubblicazione report disabilitata.
+
+### Limite di interpretazione: scanner effettivamente usato
+
+Il bundle trusted R3.5.3 installato pinna `coordination/worker/static_checks.py` al blob Git `5d6cb4ec9c44e3371e9954a8335339bb29ad3adc`. Sulla HEAD della PR #154, lo stesso file ha blob `9badc1100d60d4034c2d5d0cb9c0f22e4ccba385`. Pertanto l'audit non ha eseguito né valutato la nuova logica scanner proposta nella PR: ha riutilizzato la versione trusted precedente, come richiesto dal confine di fiducia.
+
+La revisione statica dei percorsi e delle righe mostra numerosi candidati riconducibili a nomi di modelli/artefatti, riferimenti Git e documentali, parametri di codice e fixture. Questo è coerente con falsi positivi strutturali del vecchio scanner, ma non basta a classificare automaticamente tutti i 66 finding come innocui.
+
+Il finding `credential-assignment` alla riga 535 di `tests/coordination/test_readonly_auditor.py` deriva invece da una fixture di regressione intenzionalmente costruita per verificare che una sottostringa del marker sintetico non sopprima il rilevamento. Non è una credenziale operativa, ma la fixture letterale fa scattare lo scanner sul sorgente del test stesso.
+
+### Correzione della fixture individuata dopo l'audit
+
+Nel commit `308e83a0617d63b9f97a14f496bbe9ce2721b193`, la fixture è stata modificata per comporre il valore a runtime da due frammenti, mantenendo invariato il caso logico testato senza versionare nel sorgente la stringa che attiva `credential-assignment`.
+
+Questa correzione non è ancora verificata con test Termux sulla nuova HEAD. Non modifica il matcher credenziale né introduce eccezioni/allowlist. Il risultato dell'audit sulla HEAD precedente resta `findings`; non è stato ripetuto.
+
 ## Prossimo gate
 
 Serve autorizzazione esplicita per aggiungere la label `tab:ready` alla PR #154 e lanciare un singolo audit read-only con l'auditor trusted. L'audit non deve eseguire codice della PR, test/build, Goose o publisher. Il risultato del secret scan va letto e valutato prima di dichiarare l'audit clean.
