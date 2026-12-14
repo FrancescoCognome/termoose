@@ -531,5 +531,13 @@ class ReadOnlyAuditorTests(unittest.TestCase):
         payload = b"OPENAI_API_KEY=termoose-synthetic-no-secret\n"
         self.assertEqual(scan_secret_payloads([("docs/example.md", payload)]), ())
 
+    def test_synthetic_marker_substring_does_not_exempt_credential_value(self):
+        payload = b'API_KEY="real-value-synthetic-no-secret-suffix"\n'
+        findings = scan_secret_payloads([("settings.env", payload)])
+        self.assertIn(
+            SecretFinding("settings.env", 1, "credential-assignment"),
+            findings,
+        )
+
 if __name__ == "__main__":
     unittest.main()
