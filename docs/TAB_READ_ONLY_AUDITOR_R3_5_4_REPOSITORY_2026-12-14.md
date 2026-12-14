@@ -43,7 +43,8 @@ La nuova versione non modifica la directory R3.5.3 già presente su Termux e non
 ## Gate successivi
 
 1. Eseguire il test `tests.coordination.test_tab_auditor_deploy` sul branch di questa tranche e verificare che il manifest R3.5.4 produca un dry-run esatto, non scrivente e con tutti i pin coerenti.
-2. Rivedere i risultati e aggiornare separatamente l'allowlist di versione del PR verifier per riconoscere R3.5.4; tale modifica non è inclusa in questo manifest.
-3. Solo dopo revisione e autorizzazione esplicita, eseguire su Termux il dry-run locale e poi valutare separatamente installazione, doctor/self-test e nuovo audit read-only.
+2. **Implementato nel branch di preparazione:** il PR verifier accetta sia R3.5.3 sia R3.5.4, ma usa R3.5.4 come default; il publisher usa R3.5.4 come versione predefinita nei metadati. Se R3.5.4 non è installato, il preflight deve bloccarsi senza fallback automatico a R3.5.3.
+3. Eseguire i test del verifier/publisher e il dry-run repository-wide del manifest su Termux; non sono ancora stati eseguiti su questo branch.
+4. Solo dopo revisione e autorizzazione esplicita, valutare separatamente installazione, doctor/self-test e nuovo audit read-only.
 
-R3.5.4 è preparato ma **non verificato tramite dry-run, non installato e non attivato**.
+R3.5.4 è preparato ma **non verificato tramite dry-run, non installato e non attivato**. Il default del PR verifier punta già a R3.5.4: finché il bundle non sarà installato, una sua invocazione deve restare bloccata dal preflight trusted.
