@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import base64
 import os
 from pathlib import Path
 import subprocess
@@ -127,7 +128,13 @@ class PrWorktreeManagerTests(unittest.TestCase):
             fetch_args, fetch_kwargs = run.call_args
             self.assertNotIn(token, " ".join(fetch_args[0]))
             self.assertEqual(fetch_kwargs["env"]["GIT_CONFIG_COUNT"], "1")
-            self.assertIn(token, fetch_kwargs["env"]["GIT_CONFIG_VALUE_0"])
+            header = fetch_kwargs["env"]["GIT_CONFIG_VALUE_0"]
+            self.assertTrue(header.startswith("AUTHORIZATION: "))
+            scheme, encoded = header.partition(": ")[2].split(" ", 1)
+            self.assertEqual(scheme.lower(), "basic")
+            self.assertNotIn(token, header)
+            decoded = base64.b64decode(encoded, validate=True).decode("ascii")
+            self.assertEqual(decoded, f"x-access-token:{token}")
             manager._git("rev-parse", "HEAD")
             _, other_kwargs = run.call_args
             self.assertNotIn("GIT_CONFIG_VALUE_0", other_kwargs["env"])
