@@ -532,7 +532,8 @@ class ReadOnlyAuditorTests(unittest.TestCase):
         self.assertEqual(scan_secret_payloads([("docs/example.md", payload)]), ())
 
     def test_synthetic_marker_substring_does_not_exempt_credential_value(self):
-        payload = b'API_KEY="real-value-synthetic-no-secret-suffix"\n'
+        credential_value = "real-value-" + "synthetic-no-secret-suffix"
+        payload = f'API_KEY="{credential_value}"\n'.encode("ascii")
         findings = scan_secret_payloads([("settings.env", payload)])
         self.assertIn(
             SecretFinding("settings.env", 1, "credential-assignment"),
