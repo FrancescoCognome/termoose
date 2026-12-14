@@ -1,8 +1,11 @@
 # TAB — stato d'integrazione e prossime azioni
 
 **Snapshot storico iniziale:** 28 novembre 2026 (contenuto storico conservato sotto).  
+
 **Ultima riconciliazione live:** 14 dicembre 2026 — vedere l'appendice finale, che supersede le conclusioni operative precedenti.  
+
 **Stato storico al 28 novembre 2026:** collegamento GitHub da Termux dichiarato; TAB non ancora installato o operativo su Termux; Goose non invocato dal worker.  
+
 **Ambito:** preparazione e revisione. Questo documento non autorizza merge, deployment, modifiche al dispositivo o esecuzione remota.
 
 ## Stato verificato
