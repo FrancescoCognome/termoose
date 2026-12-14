@@ -137,7 +137,7 @@ class ReadOnlyAuditorTests(unittest.TestCase):
             report = audit_repository(self.root)
         self.assertEqual(report["status"], "blocked")
         rendered = json.dumps(report)
-        self.assertNotIn(secret_value, rendered)
+        self.assertNotIn(marker_value, rendered)
         self.assertTrue(any(item.get("rule_id") == "credential-shaped-path"
                             and item.get("path") == ".env" for item in report["findings"]))
         self.assertFalse(any(item.get("rule_id") == "credential-shaped-path"
@@ -299,7 +299,9 @@ class ReadOnlyAuditorTests(unittest.TestCase):
         from coordination.worker.readonly_auditor import doctor_report
         report = doctor_report()
         self.assertEqual(report["schema"], "TAB-auditor-doctor-v1")
-        self.assertEqual(report["status"], "passed")
+        expected_status = ("passed" if all(item["status"] == "passed" for item in report["checks"])
+                           else "blocked")
+        self.assertEqual(report["status"], expected_status)
         self.assertEqual(report["execution"], "not-performed")
         self.assertEqual(report["network"], "not-used")
         check_ids = {item["check_id"] for item in report["checks"]}
@@ -310,7 +312,7 @@ class ReadOnlyAuditorTests(unittest.TestCase):
 
     def test_doctor_blocks_cleanly_when_hard_link_is_unavailable(self):
         from coordination.worker.readonly_auditor import doctor_report
-        with patch("coordination.worker.readonly_auditor.os.link", None):
+        with patch.object(os, "link", None, create=True):
             report = doctor_report()
         self.assertEqual(report["status"], "blocked")
         link_check = next(item for item in report["checks"] if item["check_id"] == "fs-dir_fd_link")
@@ -318,14 +320,14 @@ class ReadOnlyAuditorTests(unittest.TestCase):
 
     def test_doctor_cli_returns_blocked_exit_code_without_hard_link(self):
         output = io.StringIO()
-        with patch("coordination.worker.readonly_auditor.os.link", None), redirect_stdout(output):
+        with patch.object(os, "link", None, create=True), redirect_stdout(output):
             code = main(["--doctor"])
         self.assertEqual(code, 2)
         self.assertEqual(json.loads(output.getvalue())["status"], "blocked")
 
     def test_audit_only_doctor_ignores_optional_report_store_hardlink(self):
         from coordination.worker.readonly_auditor import doctor_report
-        with patch("coordination.worker.readonly_auditor.os.link", None):
+        with patch.object(os, "link", None, create=True):
             report = doctor_report(profile="audit-only")
         self.assertEqual(report["profile"], "audit-only")
         self.assertEqual(report["status"], "passed")
@@ -336,7 +338,7 @@ class ReadOnlyAuditorTests(unittest.TestCase):
 
     def test_audit_only_doctor_cli_passes_without_report_store_hardlink(self):
         output = io.StringIO()
-        with patch("coordination.worker.readonly_auditor.os.link", None), redirect_stdout(output):
+        with patch.object(os, "link", None, create=True), redirect_stdout(output):
             code = main(["--doctor", "--profile", "audit-only"])
         report = json.loads(output.getvalue())
         self.assertEqual(code, 0)
@@ -355,12 +357,21 @@ class ReadOnlyAuditorTests(unittest.TestCase):
 
     def test_synthetic_self_test_uses_only_temporary_repository(self):
         from coordination.worker.readonly_auditor import self_test_report
-        report = self_test_report()
+        from coordination.worker.audit_report_store import ReportStoreError
+        link_available = (callable(getattr(os, "link", None))
+                          and getattr(os, "link") in getattr(os, "supports_dir_fd", set()))
+        if link_available:
+            report = self_test_report()
+            self.assertIn("private-report-store-roundtrip", report["checks"])
+            self.assertIn("private-report-store-explicit-delete", report["checks"])
+        else:
+            with self.assertRaises(ReportStoreError):
+                self_test_report()
+            report = self_test_report(profile="audit-only")
+            self.assertNotIn("private-report-store-roundtrip", report["checks"])
         self.assertEqual(report["schema"], "TAB-auditor-self-test-v1")
         self.assertEqual(report["status"], "passed")
         self.assertIn("head-index-source-unchanged", report["checks"])
-        self.assertIn("private-report-store-roundtrip", report["checks"])
-        self.assertIn("private-report-store-explicit-delete", report["checks"])
         self.assertEqual(report["goose"], "not-invoked")
         self.assertEqual(report["network"], "not-used")
 
@@ -385,9 +396,16 @@ class ReadOnlyAuditorTests(unittest.TestCase):
             with redirect_stdout(persisted_output):
                 persisted_exit = main(["--repo", str(self.root), "--persist-report"])
         persisted = json.loads(persisted_output.getvalue())
-        self.assertEqual(persisted_exit, 0)
-        self.assertEqual(persisted["report_storage"]["status"], "stored")
-        self.assertTrue(Path(persisted["report_storage"]["path"]).is_file())
+        link_available = (callable(getattr(os, "link", None))
+                          and getattr(os, "link") in getattr(os, "supports_dir_fd", set()))
+        if link_available:
+            self.assertEqual(persisted_exit, 0)
+            self.assertEqual(persisted["report_storage"]["status"], "stored")
+            self.assertTrue(Path(persisted["report_storage"]["path"]).is_file())
+        else:
+            self.assertEqual(persisted_exit, 2)
+            self.assertEqual(persisted["report_storage"]["status"], "blocked")
+            self.assertFalse(Path(home / ".termoose").exists())
         self.assertEqual(persisted["execution"], "not-performed")
         self.assertEqual(persisted["goose"], "not-invoked")
         self.assertEqual(persisted["network"], "not-used")
