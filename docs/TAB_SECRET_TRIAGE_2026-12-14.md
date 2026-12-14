@@ -75,4 +75,8 @@ Questa correzione non è ancora verificata con test Termux sulla nuova HEAD. Non
 
 ## Prossimo gate
 
-Serve autorizzazione esplicita per aggiungere la label `tab:ready` alla PR #154 e lanciare un singolo audit read-only con l'auditor trusted. L'audit non deve eseguire codice della PR, test/build, Goose o publisher. Il risultato del secret scan va letto e valutato prima di dichiarare l'audit clean.
+1. Eseguire su Termux i due moduli mirati `tests.coordination.test_readonly_auditor` e `tests.coordination.test_static_checks` sulla nuova HEAD della PR #154, che include la correzione della fixture. Questo test esegue il codice della PR e richiede quindi l'azione esplicita dell'utente sul dispositivo; non è stato eseguito dall'assistente.
+2. Dopo esito positivo, revisionare e preparare una nuova versione del bundle auditor trusted con pin esatti aggiornati. Il bundle deve includere soltanto la chiusura di dipendenze necessaria, passare i gate di manifest/hash e mantenere il profilo audit-only senza publisher, polling o Goose.
+3. Solo dopo l'approvazione/installazione separata del nuovo bundle, eseguire un nuovo audit read-only one-shot della PR #154. Non riutilizzare il risultato R3.5.3 come verifica della nuova logica scanner.
+
+Nessuna CI privata, esecuzione di codice PR, test/build, publisher, Goose, installazione o attivazione del nuovo bundle è stata eseguita da questa tranche. La label `tab:ready` è già presente per l'audit precedente; non serve riaggiungerla.
