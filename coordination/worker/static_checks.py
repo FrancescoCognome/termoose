@@ -158,7 +158,7 @@ _PATH_PREFIX = re.compile(
 )
 
 _GIT_REF_PREFIX = re.compile(
-    r"(?i)(?:refs/(?:heads|tags|pull|tabs)/|(?:feat|feature|fix|docs|test|integrate|automation|chore|refactor)/)"
+    r"(?i)^(?:refs/(?:heads|tags|pull|tabs)/|(?:feat|feature|fix|docs|test|integrate|automation|chore|refactor)/)"
 )
 _FILE_REFERENCE_SUFFIX = re.compile(
     r"""(?i)^(?:\.[A-Za-z0-9_+-]+)*\.(?:md|py|json|ya?ml|sh|gguf|tar\.gz|zip|toml|txt)(?:$|[\s\x60"')\],])"""
@@ -235,7 +235,7 @@ def _entropy_candidate_classification(
         if candidate_start <= url_match.start() < candidate_end or url_match.start() <= candidate_start < url_end:
             return "repository-reference", False, True
 
-    if _GIT_REF_PREFIX.search(candidate):
+    if _GIT_REF_PREFIX.match(candidate):
         return "git-reference", False, True
 
     if _BRANCH_LIST_ITEM.match(line):
