@@ -302,14 +302,14 @@ Questa appendice supersede le conclusioni operative dello snapshot del 28 novemb
 
 La branch predefinita main è rimasta a **e4c8ce4d47c96c21d97e1c28a2661d9b9d58588b**.
 
-| PR | Base esatta | Head esatta | Compare base → head | CI pull_request sulla head | Review |
+| PR | Base esatta | Head verificata per CI | Compare base → head a quella head | CI pull_request | Review |
 |---|---|---|---:|---|---|
 | #43 | main e4c8ce4d47c96c21d97e1c28a2661d9b9d58588b | 24c509c0e191836d68222278430c38309555f8ae | 27/0 | run #1018, success | 0 submission, 0 thread |
 | #44 | #43 24c509c0e191836d68222278430c38309555f8ae | 2fd60ce651fb18a9993b04d8aee043c334853cb8 | 20/0 | run #1019, success | 0 submission, 0 thread |
 | #45 | #44 2fd60ce651fb18a9993b04d8aee043c334853cb8 | 3aa559f773855de6b66ba4d8eb99989e1da1bfe2 | 36/0 | run #1020, success | 1 COMMENTED, 0 thread |
-| #46 | #45 3aa559f773855de6b66ba4d8eb99989e1da1bfe2 | 1d3a2ca0ab8ebcd03d7b49dc9b3a1ea6d8fe1dfc (docs-only; code head 26ef3dea3410fdb2c3397f523b0ae70e65202659) | 63/0 | run #1021, success on code head 26ef3dea; no CI on docs head 1d3a2ca | 1 COMMENTED, 0 thread |
+| #46 | #45 3aa559f773855de6b66ba4d8eb99989e1da1bfe2 | 26ef3dea3410fdb2c3397f523b0ae70e65202659 | 60/0 | run #1021, success | 1 COMMENTED, 0 thread |
 
-I quattro confronti sono stati ripetuti contro i ref correnti; ogni merge-base coincide con la base dichiarata. Le quattro PR risultano open, draft e non merged. Le run CI citate sono associate alle rispettive head esatte; non costituiscono review o autorizzazione.
+I quattro confronti sono stati ripetuti contro i ref correnti; ogni merge-base coincide con la base dichiarata. Le quattro PR risultano open, draft e non merged. Le run CI citate sono associate alle rispettive head esatte; non costituiscono review o autorizzazione. Per #46, 26ef3dea è la head code/documentation verificata dalla run #1021; i commit successivi su questa branch sono soltanto aggiornamenti documentali e non hanno una nuova CI. La head corrente della PR va letta dai metadati live GitHub, non dedotta da questa tabella storica di CI.
 
 Le review esistenti restano finding, non approvazioni:
 
