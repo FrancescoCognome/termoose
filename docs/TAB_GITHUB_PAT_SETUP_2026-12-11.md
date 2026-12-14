@@ -74,3 +74,16 @@ The interim source pin recorded above (`aa97b8b70aae1f9473434f49ee42830cac822dbb
 - Private GitHub Actions/CI is intentionally not used. These local tests do not amount to a full-suite or end-to-end bridge validation.
 - The dedicated fine-grained PAT remains unprovisioned. Before bootstrap, reconcile the local cache clone against the reviewed source commit, inspect the exact diff, confirm a clean working tree and complete the available local checks. Do not use the historical `aa97b8b` pin, the primary `~/termoose` checkout, or an unverified PR worktree.
 - Do not invoke the setup CLI or PR verifier until the cache clone and trusted auditor path have been verified against the current reviewed source. The token must be entered only into the hidden local Termux prompt, never into ChatGPT.
+
+
+## Diagnostica dei rifiuti API del publisher
+
+Quando GitHub rifiuta una richiesta, il worker restituisce una diagnosi limitata a:
+- metodo HTTP e nome logico dell'endpoint (pull-request, issue-comments, issue-labels);
+- codice HTTP;
+- X-GitHub-Request-Id, se presente e valido;
+- campo JSON message restituito da GitHub, normalizzato e limitato a 240 caratteri.
+
+Non vengono riportati URL o path grezzi, header, token, body arbitrari o altri campi della risposta. I valori che assomigliano a PAT vengono redatti. Se il body non è JSON valido o non contiene un messaggio, viene mostrato soltanto un fallback generico.
+
+Per un 403, usare metodo, endpoint e messaggio per distinguere il permesso richiesto: la lettura PR/commenti e la scrittura di commenti/label non sono la stessa operazione. Non ripetere il publisher alla cieca; prima verificare il permesso minimo richiesto e conservare il request ID per un'eventuale diagnosi GitHub. Un esito uncertain non prova che la richiesta non abbia avuto effetti: verificare sempre commenti e label con una lettura separata prima di qualsiasi nuovo tentativo.
