@@ -14,7 +14,7 @@ from contextlib import redirect_stdout
 from unittest.mock import patch
 
 from coordination.worker.readonly_auditor import AuditError, audit_repository, main
-from coordination.worker.static_checks import scan_secret_payloads, triage_high_entropy_payloads
+from coordination.worker.static_checks import SecretFinding, scan_secret_payloads, triage_high_entropy_payloads
 
 
 class ReadOnlyAuditorTests(unittest.TestCase):
