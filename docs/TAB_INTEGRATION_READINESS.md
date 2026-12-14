@@ -346,3 +346,12 @@ Non è disponibile un checkout locale in questa sessione. Non sono stati eseguit
 2. Riallineare #150 a #149 con merge non-forzato e ripetere soltanto i test consentiti sulla head risultante.
 3. Eseguire la regressione bytecode-cache di #149 sulla head finale in un ambiente locale controllato; mantenere il verifier e il publisher non invocati.
 4. Proseguire l'orchestratore Git-only soltanto dopo aver consolidato intake, policy indipendente, claim, verifica e report; Goose resta hard-disabled.
+
+
+## Correzione CI automatica sulla head documentale — 14 dicembre 2026
+
+Questa nota supersede la frase precedente secondo cui non esisteva una run sulla head documentale #46.
+
+Dopo il commit documentale b938d19fec3d84fbae82a4680c1fb140fa4c3c19 GitHub ha avviato automaticamente la pull_request workflow run [#2617](https://github.com/FrancescoCognome/termoose/actions/runs/49198150755). Il job Static validation è terminato failure senza eseguire alcuno step; il recupero dei log restituisce 404. L'evidenza non consente di diagnosticare un errore del codice né di dichiarare test superati. Non è stato richiesto un rerun.
+
+Per evitare altri avvii automatici della workflow privata durante le sole correzioni documentali, questo commit usa il marcatore GitHub [skip ci]. La nuova head documentale non avrà una CI privata associata; il codice/CI head #46 resta 26ef3dea3410fdb2c3397f523b0ae70e65202659 con run #1021 success. Non interpretare il fallimento senza step come validazione del nuovo contenuto.
