@@ -17,6 +17,14 @@ class WorkerCoreTests(unittest.TestCase):
     def test_unknown_property_rejected(self):
         task=valid_task(); task["shell"]="echo unsafe"
         with self.assertRaises(TaskValidationError): validate_task(task)
+    def test_non_string_created_by_rejected(self):
+        for value in ([], {}):
+            task=valid_task(); task["created_by"]=value
+            with self.subTest(value=value), self.assertRaises(TaskValidationError): validate_task(task)
+    def test_non_string_priority_rejected(self):
+        for value in ([], {}):
+            task=valid_task(); task["priority"]=value
+            with self.subTest(value=value), self.assertRaises(TaskValidationError): validate_task(task)
     def test_runtime_changes_rejected(self):
         task=valid_task(); task["runtime_changes"]=True
         with self.assertRaises(TaskValidationError): validate_task(task)
