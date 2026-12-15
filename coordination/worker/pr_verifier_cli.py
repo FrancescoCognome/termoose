@@ -147,20 +147,18 @@ def main(argv: list[str] | None = None) -> int:
                 "goose": "not-invoked",
                 "github_mutations": "none",
             }, 2)
-        publisher = None
-        pending_publications = []
-        manager = PrWorktreeManager(
-            home=home,
-            owner=owner,
-            repo=repo,
-            timeout_seconds=args.git_timeout_seconds,
-            allowed_base_refs=base_refs,
-            fetch_token=token,
-        )
-        results = []
-        aggregate = "passed"
+        prepared_candidates = []
         for candidate in queue.candidates:
+            manager = None
             try:
+                manager = PrWorktreeManager(
+                    home=home,
+                    owner=owner,
+                    repo=repo,
+                    timeout_seconds=args.git_timeout_seconds,
+                    allowed_base_refs=base_refs,
+                    fetch_token=token,
+                )
                 worktree = manager.prepare(
                     number=candidate.number,
                     head_ref=candidate.head_ref,
@@ -168,6 +166,31 @@ def main(argv: list[str] | None = None) -> int:
                     base_ref=candidate.base_ref,
                     base_sha=candidate.base_sha,
                 )
+                prepared_candidates.append((candidate, worktree, None))
+            except (PrWorktreeError, OSError, ValueError) as exc:
+                prepared_candidates.append((candidate, None, str(exc)))
+            finally:
+                manager = None
+
+        # All Git fetches are complete. Drop read credentials before any
+        # PR-controlled audit/check subprocess is started.
+        client.token = None
+        token = None
+
+        publisher = None
+        pending_publications = []
+        results = []
+        aggregate = "passed"
+        for candidate, worktree, prepare_error in prepared_candidates:
+            if prepare_error is not None or worktree is None:
+                results.append({
+                    "pull_request": asdict(candidate),
+                    "status": "blocked",
+                    "error": prepare_error or "PR worktree preparation returned no worktree",
+                })
+                aggregate = "blocked"
+                continue
+            try:
                 audit = run_trusted_readonly_audit(
                     worktree=worktree.path,
                     trusted_auditor_root=trusted_root,
@@ -232,7 +255,7 @@ def main(argv: list[str] | None = None) -> int:
 
                 if args.publish_report and audit_consistent and audit.report is not None:
                     pending_publications.append((item, candidate, audit.report, devtools_result))
-            except (PrWorktreeError, PrAuditError, OSError, ValueError) as exc:
+            except (PrAuditError, OSError, ValueError) as exc:
                 item = {
                     "pull_request": asdict(candidate),
                     "status": "blocked",

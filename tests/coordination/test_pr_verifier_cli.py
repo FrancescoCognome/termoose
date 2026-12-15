@@ -69,7 +69,7 @@ class PrVerifierCliTests(unittest.TestCase):
     def invoke(self, *, snapshot=None, audit=None, max_prs="1",
                publish=False, publication=None, check_profile=None,
                execute_checks=False, execution_gate=False, publisher_token_error=False,
-               devtools=None, preflight=None):
+               worktrees=None, devtools=None, preflight=None):
         output = io.StringIO()
         env_home = os.environ.get("HOME")
         os.environ["HOME"] = str(self.home)
@@ -93,6 +93,8 @@ class PrVerifierCliTests(unittest.TestCase):
                 self.client_type = client_type
                 client_type.return_value.list_ready.return_value = snapshot or self.snapshot
                 manager_type.return_value.prepare.return_value = self.worktree
+                if worktrees is not None:
+                    manager_type.return_value.prepare.side_effect = worktrees
                 audit_call.return_value = audit or PrAuditResult(
                     status="completed", exit_code=0, duration_ms=20,
                     output_bytes=100,
@@ -216,6 +218,45 @@ class PrVerifierCliTests(unittest.TestCase):
         manager_type.assert_not_called()
         audit_call.assert_not_called()
         devtools_call.assert_not_called()
+        publisher_type.assert_not_called()
+
+    def test_multiple_candidates_use_fresh_fetch_manager_and_clear_read_token(self):
+        second = ReadyPullRequest(
+            number=13,
+            title="Second feature",
+            url="https://github.com/FrancescoCognome/termoose/pull/13",
+            head_ref="feat/chatgpt/second-feature",
+            head_sha="c" * 40,
+            base_ref="main",
+            base_sha="b" * 40,
+            labels=("tab:ready",),
+        )
+        second_worktree = PreparedPrWorktree(
+            number=13,
+            path=self.home / ".local/share/termoose/tab/worktrees/pr-13-cccccccccccc",
+            head_sha="c" * 40,
+            base_sha="b" * 40,
+            head_ref=second.head_ref,
+            base_ref="main",
+        )
+        snapshot = PrQueueSnapshot(
+            repository="FrancescoCognome/termoose",
+            candidates=(self.candidate, second),
+            scanned=2,
+            truncated=False,
+        )
+        status, result, manager_type, audit_call, _, publisher_type = self.invoke(
+            snapshot=snapshot, max_prs="2", worktrees=[self.worktree, second_worktree],
+        )
+        self.assertEqual(status, 0)
+        self.assertEqual(result["candidate_count"], 2)
+        self.assertEqual(manager_type.call_count, 2)
+        self.assertEqual(manager_type.call_args_list[0].kwargs["fetch_token"], "secret-token")
+        self.assertEqual(manager_type.call_args_list[1].kwargs["fetch_token"], "secret-token")
+        self.assertEqual(manager_type.return_value.prepare.call_count, 2)
+        self.assertEqual(audit_call.call_count, 2)
+        self.assertIsNone(self.client_type.return_value.token)
+        self.assertEqual(self.token_reader.call_count, 1)
         publisher_type.assert_not_called()
 
     def test_check_profile_requires_explicit_execution_flag(self):
