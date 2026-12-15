@@ -3,7 +3,7 @@
   "version": "2026.12.14-r3.5.4",
   "source_repository": "FrancescoCognome/termoose",
   "source_commit": "6b9979381d39c89e597b767893f9f033dd3450eb",
-  "package_tree_git_sha1": "0311cacc186d886c3dc36b63880d523c410b8b0e",
+  "package_tree_git_sha1": "13d210babc7ae74638bdbf6f9b6151796802709e",
   "hash_algorithm": "git-object-sha1",
   "python_minimum": "3.10",
   "entrypoint": "python -m coordination.worker.readonly_auditor",

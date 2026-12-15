@@ -382,6 +382,24 @@ def run_trusted_readonly_audit(
             output_bytes=output_size, report=None,
             error="trusted auditor returned invalid bounded JSON",
         )
+    if not isinstance(report, dict):
+        return PrAuditResult(
+            status="blocked", exit_code=2,
+            duration_ms=int((time.monotonic() - started) * 1000),
+            output_bytes=output_size, report=None,
+            error="trusted auditor returned a non-object JSON report",
+        )
+    if operation == "audit" and base_sha is not None and (
+        not isinstance(report.get("checks"), list)
+        or not isinstance(report.get("findings"), list)
+        or not isinstance(report.get("repository"), dict)
+    ):
+        return PrAuditResult(
+            status="blocked", exit_code=2,
+            duration_ms=int((time.monotonic() - started) * 1000),
+            output_bytes=output_size, report=None,
+            error="trusted auditor report lacks the required PR audit fields",
+        )
     if operation == "audit" and base_sha is not None and report.get("status") in {"passed", "findings"}:
         whitespace_passed = _check_committed_pr_whitespace(
             repo_path, base_sha, timeout_seconds=timeout_seconds,
