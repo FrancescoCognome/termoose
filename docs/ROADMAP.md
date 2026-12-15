@@ -2,11 +2,35 @@
 
 ## Piano esecutivo corrente
 
-La sequenza operativa aggiornata, con priorità, dipendenze, checklist e criteri di accettazione, è in [EXECUTION_ROADMAP_2026-11-27.md](EXECUTION_ROADMAP_2026-11-27.md). Questo documento conserva la roadmap architetturale per fasi; il piano esecutivo ha precedenza nell'ordinamento del lavoro e distingue i gate documentali, CI e runtime.
+La priorità operativa corrente è definita nella sezione seguente di questo documento. [EXECUTION_ROADMAP_2026-11-27.md](EXECUTION_ROADMAP_2026-11-27.md) conserva il piano storico del 27 novembre e non governa più l'ordine del lavoro. I documenti TAB tematici descrivono i singoli componenti, ma non possono invertire la priorità del ciclo GitHub–Termux–GitHub.
+
+## Priorità operativa corrente — 15 dicembre 2026
+
+**P0 — ciclo GitHub → Termux → GitHub.** La priorità non è l'auditor isolato né l'integrazione Goose: è un bridge di esecuzione locale deterministico che recupera il codice al commit GitHub esatto, invoca operazioni locali allowlisted e restituisce risultati/artefatti su GitHub. La PR draft è l'unità di lavoro del primo alpha.
+
+**Stato osservato del codice candidato:**
+- PR intake GraphQL per PR draft `tab:ready`, validazione repository/base/head SHA e worktree detached: implementati nel branch, non verificati live su Termux in questo audit.
+- Auditor read-only trusted installato separatamente e invocato dal verifier: codice presente; la documentazione PR #157 dichiara R3.5.4 installato con doctor/self-test audit-only superati, ma non attivato e non eseguito su un checkout reale.
+- Profili fissi repo-validation/router/TAB tests: codice presente ma ora hard-disabled da un kill switch locale statico; i flag CLI da soli non possono aprire il gate. Dopo l'apertura eseguiranno codice del commit PR sotto lo stesso UID Termux; ambiente ridotto e worktree non sono sandbox OS, e l'egress generale deve essere isolato.
+- Publisher: commento redatto e label sulla PR; il PAT publisher è distinto da quello read/fetch ed è caricato soltanto con `--publish-report`; non carica ancora file/artefatti generati localmente.
+- Android companion bridge: solo operazioni fixed-purpose `status` e `isolated_probe`; non è l'execution bridge GitHub–Termux.
+- Goose: facoltativo e differito; i gate legacy restano separati e chiusi.
+
+**Sequenza di consegna:**
+1. Riconciliare la baseline, ridurre sovrapposizioni e definire un unico percorso PR-driven.
+2. Completare il dispatcher locale trusted e il contratto operation ID/parametri, collegandoli al codice versionato sul commit esatto.
+3. Collegare un profilo non distruttivo e ripetibile al verifier; distinguere audit, test/build e manutenzione.
+4. Completare il ritorno di receipt/output e artefatti consentiti su GitHub, con redazione e idempotenza.
+5. Preparare una prova end-to-end sintetica. L'attivazione su Termux richiede i gate e l'autorizzazione separata; nessun polling/dispatch reale implicito.
+6. Dopo la prova sintetica, valutare un incarico reale circoscritto con autorizzazione one-shot.
+
+**Gate minimi non negoziabili:** task e codice PR non sono autorizzazioni; schema/SHA/policy/scope verificati; operation ID allowlisted; nessuna shell/argv/script arbitrari remoti; credenziali non ereditate dai processi figli; timeout/output cap; report minimizzati; publisher separato; nessun merge, push a `main`, deployment o modifica dispositivo automatica.
+
+La [roadmap del Read-Only Auditor](TAB_READ_ONLY_AUDITOR_ROADMAP_2026-12-10.md) resta valida per il solo componente auditor e i suoi gate; non governa più da sola la priorità complessiva TAB. Goose resta opzionale e differito.
 
 ## Regola
 
-La roadmap è una sequenza di fasi con gate di verifica. Non implica che le fasi precedenti siano concluse in runtime. La priorità corrente è strutturare il repository e preparare il ciclo sviluppo/deployment; l'audit dei flussi dati e Rizzo-PII vengono dopo le fondazioni.
+La roadmap è una sequenza di fasi con gate di verifica. Non implica che una fase sia conclusa in runtime. Il ciclo GitHub–Termux–GitHub resta P0; gli altri workstream possono procedere soltanto se non ritardano il percorso minimo, la sua affidabilità e la prova end-to-end.
 
 ## Fase -1 — Fondazioni del repository
 

@@ -1,0 +1,50 @@
+{
+  "schema_version": "1.0",
+  "task_id": "TAB-20261128-001",
+  "status": "pending",
+  "created_at": "2026-11-28T12:00:00+01:00",
+  "created_by": "chatgpt",
+  "assigned_to": "goose",
+  "priority": "normal",
+  "title": "Esempio: documentare un componente",
+  "objective": "Aggiornare la documentazione del componente indicato, verificando prima i file canonici e senza modificare il runtime.",
+  "context": [
+    "Leggere README principale, workflow di sviluppo e documentazione del componente."
+  ],
+  "source_refs": [
+    "docs/development/DEVELOPMENT_WORKFLOW.md"
+  ],
+  "scope": {
+    "include": [
+      "docs/example-component.md"
+    ],
+    "exclude": [
+      "config/local/",
+      "data/",
+      "logs/"
+    ]
+  },
+  "acceptance_criteria": [
+    "La documentazione descrive solo comportamenti verificati o etichetta chiaramente le proposte.",
+    "Il validator repository termina con esito positivo."
+  ],
+  "constraints": [
+    "Non modificare Termux, Goose installato, processi, porte, modelli o dati personali.",
+    "Non introdurre dipendenze senza motivazione e approvazione.",
+    "Non modificare policy TAB o ampliare i permessi."
+  ],
+  "requested_checks": [
+    "python-syntax",
+    "json-syntax"
+  ],
+  "documentation_targets": [
+    "docs/README.md"
+  ],
+  "base_ref": "main",
+  "publication": "pull_request",
+  "runtime_changes": false,
+  "requires_human_decision": false,
+  "metadata": {
+    "workstream": "documentation"
+  }
+}

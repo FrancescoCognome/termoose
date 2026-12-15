@@ -17,6 +17,14 @@ from pathlib import Path
 from typing import Any, Callable, Mapping
 
 
+# Minimal Termux runtime environment for local model backends. In particular,
+# never inherit KAI_ROUTER_KEY, GROQ_API_KEY or unrelated agent credentials.
+PROCESS_ENV_ALLOWLIST = frozenset({
+    "PATH", "HOME", "TMPDIR", "TMP", "TEMP", "PREFIX",
+    "ANDROID_DATA", "ANDROID_ROOT", "LANG", "LC_ALL", "TERM",
+})
+
+
 @dataclass(frozen=True)
 class ProcessSpec:
     route: str
@@ -142,7 +150,12 @@ class ProcessSupervisor:
                 process = None
 
             if process is None:
-                env = os.environ.copy()
+                env = {
+                    key: value for key, value in os.environ.items()
+                    if key in PROCESS_ENV_ALLOWLIST
+                }
+                # ProcessSpec is trusted local configuration; its explicit
+                # values override the small inherited runtime allowlist.
                 env.update(dict(spec.env))
                 stdout: Any = subprocess.DEVNULL
                 log_handle = None
