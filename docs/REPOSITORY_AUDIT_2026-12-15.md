@@ -51,7 +51,7 @@ La rilevazione iniziale era di **93 PR aperte, tutte draft**. Dopo la creazione 
 | #159 | Riconciliazione documentale e inventario | Draft, 13 file, +497 / -26; base #157; mergeable true. Non modifica `main` |
 | #160 | Kill switch statico per l'esecuzione di codice PR | Draft, 8 file; base #159; mergeable true. Il gate resta `False`; test aggiunti ma non eseguiti |
 | #161 | Separazione credenziali read/fetch e publisher | Draft, 10 file; base #160; worktree prefetch e token clearing prima dei check; test aggiunti ma non eseguiti |
-| #162 | Allowlist ambiente dei processi router | Draft, 2 file; base #161; test aggiunto ma non eseguito |
+| #162 | Allowlist ambiente dei processi router | Draft, 3 file; base #161; test aggiunto ma non eseguito |
 
 Altri rilievi sulla catena:
 - #151 e #152 sono branch fratelli sulla stessa base e implementano modifiche sovrapposte allo stesso flusso di autenticazione Git HTTPS con PAT Basic. Occorre confrontare i diff finali e consolidare una sola soluzione prima di qualunque integrazione.
