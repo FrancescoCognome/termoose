@@ -2,9 +2,9 @@
 
 ## Purpose
 
-TAB needs a repository-scoped credential to read the PR queue, fetch the exact PR commit, publish a redacted audit comment, and remove only the `tab:ready` label after a verified report. It must not be able to push source code.
+TAB uses two repository-scoped credentials with separate purposes: a read/fetch PAT for PR intake and exact-commit fetch, and a publisher PAT loaded only when `--publish-report` is explicitly supplied. The publisher credential is not passed to the queue, Git fetch or test/build processes. Neither token can push source code.
 
-Use a **fine-grained Personal Access Token (PAT)**, not a browser cookie or session cookie.
+Create two **fine-grained Personal Access Tokens (PATs)**, not browser cookies or session cookies.
 
 ## Create the token
 
@@ -15,16 +15,25 @@ In GitHub:
 3. Set the resource owner to the account that owns Termoose.
 4. Set repository access to **Only select repositories** and select `FrancescoCognome/termoose`.
 5. Choose an expiration of 30 days for the initial trial (or the shortest duration you can comfortably renew).
-6. Grant only these repository permissions:
+6. Configure the two tokens independently:
+
+**Read/fetch PAT**
 
 | Permission | Access | Reason |
 |---|---|---|
-| Metadata | Read-only | Required repository metadata |
-| Contents | Read-only | Fetch the PR commit over HTTPS |
-| Pull requests | Read-only | Read open draft PRs and current head/base |
-| Issues | Read and write | Read PR comments, publish the audit comment, remove `tab:ready` |
+| Metadata | Read-only | Repository metadata |
+| Contents | Read-only | Fetch the exact PR commit over HTTPS |
+| Pull requests | Read-only | Read the bounded draft PR queue and head/base refs |
 
-Do **not** grant Contents write, Actions, Workflows, Administration, Secrets, Deployments, or any other permission.
+**Publisher PAT**
+
+| Permission | Access | Reason |
+|---|---|---|
+| Metadata | Read-only | Repository metadata |
+| Pull requests | Read-only | Re-check PR head/base before publication |
+| Issues | Read and write | Publish the redacted comment and remove only `tab:ready` |
+
+Do **not** grant Contents write, Actions, Workflows, Administration, Secrets, Deployments, or any other permission. The publisher PAT does not need Contents access.
 
 The token is repository-scoped, but it is not branch-scoped. The local worker independently pins the repository and refuses source pushes; GitHub branch protection remains recommended.
 
@@ -34,27 +43,25 @@ Do not paste the token into ChatGPT, a task description, a repository file, a sh
 
 The setup CLI is present on the draft TAB PR branch. For the initial alpha, it may be invoked from the dedicated cache clone only after that clone has been checked out at the exact CI-validated commit recorded in the deployment notes, and `git status --short` is empty. Do not run it from `~/termoose` or from an unverified PR worktree. This is a temporary bootstrap path; a versioned local runtime bundle remains the preferred deployment form. The prompt will be hidden; paste the token only into that local prompt.
 
-The setup command:
-- stores it at `$HOME/.config/termoose/github-pr-verifier.token`;
-- creates private directories with mode 0700 and the token file with mode 0600;
-- refuses symlinks, unsafe permissions, and overwriting an existing token;
-- never prints the token and performs no network request.
-
-The same trusted installed module will provide a non-interactive `--check` operation for later verification.
+The setup command supports two purposes:
+- `python -m coordination.worker.pr_token_setup --purpose read` stores the read/fetch PAT at `$HOME/.config/termoose/github-pr-verifier.token`;
+- `python -m coordination.worker.pr_token_setup --purpose publisher` stores the publisher PAT at `$HOME/.config/termoose/github-pr-publisher.token`;
+- append `--check` with the same `--purpose` to verify either file without prompting or changing it;
+- both files use mode 0600 under private 0700 directories, reject symlinks/unsafe permissions and refuse overwrites;
+- neither token is printed and setup performs no network request.
 The setup command is not yet installed in the active Termux worker. Interim bootstrap is allowed only from the clean cache clone at the exact CI-validated SHA, not from the primary checkout or any other PR worktree.
 
 ## Credential handling
 
-- GitHub REST API requests use the token in memory.
-- Only the fixed HTTPS Git fetch process receives the token, through Git's environment-based `Authorization: Basic` extra-header (`x-access-token:<PAT>`, Base64-encoded); it is not placed in argv or logs. GitHub's HTTPS Git authentication requires a username plus the PAT as the password; a REST-style `Bearer` header is not the documented Git-over-HTTPS credential flow.
-- The manager clears its fetch-token reference after fetch.
-- The trusted auditor, Goose, test/build processes, task payloads, workspace MCP, comments and reports never receive the token.
-- No Contents write permission is granted; Termux cannot push code with this token.
+- The read/fetch PAT is used in memory for GraphQL intake and is passed only to the fixed Git HTTPS fetch subprocess through the environment-based `Authorization: Basic` extra-header (`x-access-token:<PAT>`, Base64-encoded). It is never placed in argv or logs.
+- The publisher PAT is read only when `--publish-report` is explicit and is passed only to the publisher module; it is not used for PR intake, Git fetch, auditor or test/build.
+- The manager clears its fetch-token reference after fetch. Test/build subprocesses receive neither token.
+- No Contents write permission is granted; Termux cannot push source code.
 - If exposed, revoke it immediately in GitHub Settings and create a replacement with the same restricted permissions.
 
 ## Current status
 
-The setup CLI and its tests are implemented on the TAB PR branch. No token has been created, requested, or installed by this repository change. No Termux operation has been performed.
+The setup CLI supports distinct read/fetch and publisher files. The verifier loads the publisher credential only for explicit report publication. No token has been created, requested, or installed by this repository change. No Termux operation has been performed.
 
 
 ## Interim source pin for the first Termux bootstrap

@@ -34,7 +34,10 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--repository", required=True, help="allowlisted owner/name")
     parser.add_argument("--token-file", required=True, type=Path,
-                        help="private fine-grained PAT file below HOME")
+                        help="private read-only fine-grained PAT file for queue and Git fetch")
+    parser.add_argument("--publisher-token-file", type=Path,
+                        default=Path("~/.config/termoose/github-pr-publisher.token"),
+                        help="separate least-privilege PAT file; read only with --publish-report")
     parser.add_argument("--base-ref", action="append", dest="base_refs",
                         help="allowlisted PR base branch; may be repeated (default: main)")
     parser.add_argument("--max-prs", type=int, default=1)
@@ -78,6 +81,9 @@ def main(argv: list[str] | None = None) -> int:
 
         base_refs = tuple(args.base_refs or ["main"])
         token = read_dedicated_token(args.token_file)
+        publisher_token = (
+            read_dedicated_token(args.publisher_token_file) if args.publish_report else None
+        )
         client = GitHubPrQueueClient(
             owner=owner, repo=repo, token=token,
             timeout_seconds=args.api_timeout_seconds,
@@ -145,7 +151,7 @@ def main(argv: list[str] | None = None) -> int:
                 "github_mutations": "none",
             }, 2)
         publisher = GitHubPrReportPublisher(
-            owner=owner, repo=repo, token=token,
+            owner=owner, repo=repo, token=publisher_token,
             timeout_seconds=args.api_timeout_seconds,
         ) if args.publish_report else None
         manager = PrWorktreeManager(

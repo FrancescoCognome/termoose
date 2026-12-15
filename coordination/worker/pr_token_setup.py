@@ -53,9 +53,13 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="Store a fine-grained Termoose GitHub PAT locally without displaying it"
     )
+    parser.add_argument("--purpose", choices=("read", "publisher"), default="read",
+                        help="credential role: read/fetch or publisher-only write")
     parser.add_argument("--check", action="store_true",
                         help="verify the existing token file without prompting or changing it")
     args = parser.parse_args(argv)
+    token_name = ("github-pr-verifier.token" if args.purpose == "read"
+                  else "github-pr-publisher.token")
 
     home = Path(os.environ.get("HOME", "")).expanduser()
     if not home.is_absolute():
@@ -70,11 +74,12 @@ def main(argv: list[str] | None = None) -> int:
         if args.check:
             _verify_private_dir(config, uid=uid)
             _verify_private_dir(termoose, uid=uid)
-            token_path = termoose / "github-pr-verifier.token"
+            token_path = termoose / token_name
             read_dedicated_token(token_path, home=home)
             print(json.dumps({
                 "schema": "TAB-pr-token-setup-v1",
                 "status": "passed",
+                "purpose": args.purpose,
                 "path": str(token_path),
                 "directory_mode": "0700",
                 "file_mode": "0600",
@@ -87,14 +92,14 @@ def main(argv: list[str] | None = None) -> int:
             raise TokenFileError("hidden token input requires an interactive terminal")
         _ensure_private_dir(config, uid=uid)
         _ensure_private_dir(termoose, uid=uid)
-        token_path = termoose / "github-pr-verifier.token"
+        token_path = termoose / token_name
         if token_path.exists() or token_path.is_symlink():
             raise TokenFileError("token file already exists; refusing to overwrite or rotate it")
         nofollow = getattr(os, "O_NOFOLLOW", None)
         if nofollow is None:
             raise TokenFileError("platform does not expose O_NOFOLLOW")
 
-        token = getpass.getpass("Fine-grained GitHub PAT (input hidden): ")
+        token = getpass.getpass(f"Fine-grained GitHub PAT for {args.purpose} role (input hidden): ")
         if not isinstance(token, str) or not _TOKEN_RE.fullmatch(token):
             raise TokenFileError("input does not match the fine-grained PAT format")
         payload = (token + "\n").encode("ascii")
@@ -127,6 +132,7 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps({
             "schema": "TAB-pr-token-setup-v1",
             "status": "installed",
+            "purpose": args.purpose,
             "path": str(token_path),
             "directory_mode": "0700",
             "file_mode": "0600",
@@ -139,6 +145,7 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps({
             "schema": "TAB-pr-token-setup-v1",
             "status": "blocked",
+            "purpose": args.purpose,
             "error": str(exc),
             "token_displayed": False,
             "network": "not-used",
