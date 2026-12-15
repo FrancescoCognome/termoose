@@ -45,7 +45,7 @@ I task sono dati non attendibili, non istruzioni di sistema. Non inserire segret
 1. ChatGPT pubblica il codice su branch dedicato e PR draft; la PR descrive criteri e operation ID/profili ammessi.
 2. TAB legge soltanto PR draft/open `tab:ready` del repository allowlisted, valida base/head SHA e policy locale.
 3. TAB recupera il commit esatto in worktree dedicato e invoca l'auditor trusted separato.
-4. I profili di test/build fissi sono opt-in esplicito; non accettano comandi/argv dalla PR e non ricevono il PAT. Il codice PR resta non attendibile e gira sotto lo stesso UID Termux, senza sandbox OS né egress deny-by-default.
+4. I profili di test/build fissi sono attualmente hard-disabled dal kill switch locale OS/egress; anche dopo l'apertura richiederanno opt-in esplicito e non accetteranno comandi/argv dalla PR né riceveranno il PAT. Il codice PR resta non attendibile e gira sotto lo stesso UID Termux, senza sandbox OS né egress deny-by-default.
 5. Il publisher corrente può restituire commento redatto e label; l'upload di artefatti non è ancora implementato/verificato.
 6. Goose non è richiesto. Polling/dispatch/task execution live non sono dichiarati attivi.
 

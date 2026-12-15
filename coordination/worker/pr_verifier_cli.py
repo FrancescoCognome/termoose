@@ -14,7 +14,8 @@ from .pr_audit import (PrAuditError, report_exit_code_matches,
 from .pr_queue import GitHubPrQueueClient, PrQueueError, read_dedicated_token
 from .pr_worktree import PrWorktreeError, PrWorktreeManager
 from .pr_report_publisher import GitHubPrReportPublisher
-from .tab_devtools import DevtoolsError, available_profiles, run_profile
+from .tab_devtools import (TAB_DEVTOOLS_EXECUTION_GATE_PASSED, DevtoolsError,
+                           available_profiles, run_profile)
 
 
 _TRUSTED_AUDITOR_VERSIONS = ("2026.12.13-r3.5.3", "2026.12.14-r3.5.4")
@@ -29,7 +30,7 @@ def _emit(value: dict[str, Any], exit_code: int) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="One-shot TAB PR verifier; task code and Goose are never invoked; report publication is explicit opt-in"
+        description="One-shot TAB PR verifier; read-only by default; fixed PR-code checks require a separate local OS/egress gate and explicit opt-in"
     )
     parser.add_argument("--repository", required=True, help="allowlisted owner/name")
     parser.add_argument("--token-file", required=True, type=Path,
@@ -43,7 +44,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--check-profile", choices=tuple(available_profiles()),
                         help="optional fixed test profile; requires --execute-checks")
     parser.add_argument("--execute-checks", action="store_true",
-                        help="explicitly authorize repository test/build code execution under the Termux UID")
+                        help="request fixed-profile execution; also requires the static local OS/egress gate to be open")
     parser.add_argument("--publish-report", action="store_true",
                         help="explicitly publish a redacted report comment and remove tab:ready")
     parser.add_argument("--auditor-version", choices=_TRUSTED_AUDITOR_VERSIONS,
@@ -62,6 +63,10 @@ def main(argv: list[str] | None = None) -> int:
             raise PrQueueError("--check-profile requires explicit --execute-checks")
         if args.execute_checks and not args.check_profile:
             raise PrQueueError("--execute-checks requires a fixed --check-profile")
+        if args.execute_checks and TAB_DEVTOOLS_EXECUTION_GATE_PASSED is not True:
+            raise PrQueueError(
+                "fixed PR-code execution is hard-disabled until OS isolation and egress are verified and authorized"
+            )
         if type(args.max_prs) is not int or not 1 <= args.max_prs <= _MAX_PR_COUNT:
             raise PrQueueError(f"max-prs must be in 1..{_MAX_PR_COUNT}")
         if type(args.api_timeout_seconds) is not int or not 1 <= args.api_timeout_seconds <= 30:

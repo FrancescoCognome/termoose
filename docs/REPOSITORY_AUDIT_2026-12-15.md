@@ -9,6 +9,8 @@
 
 Il repository non è privo di valore né composto soltanto da codice inutile. Ha però un debito organizzativo elevato: `main` è indietro, il lavoro TAB vive in una catena molto lunga di PR draft, alcune architetture storiche restano presentate come correnti e l'inventario dei sorgenti non copre tutti i file presenti nei branch di sviluppo.
 
+La cronologia decisionale recuperata e verificata nelle fonti del progetto è: 7 dicembre, pipeline TAB Git-only supervisionata; 11 dicembre, D-026 stabilisce la PR draft come unità di lavoro; 12 dicembre, l'architettura ibrida distingue execution bridge GitHub–Termux e Android companion e rinvia Goose; 15 dicembre, D-027 mette il ciclo GitHub–Termux al primo posto e D-028 chiarisce che il bridge deve eseguire il codice pubblicato al commit SHA esatto e riportarne l'output su GitHub. Le decisioni più recenti prevalgono sulla precedente direzione Goose/inbox.
+
 La priorità architetturale attuale è il ciclo **GitHub → Termux → GitHub**:
 - PR draft come unità di lavoro;
 - fetch del commit esatto pubblicato;
@@ -34,7 +36,7 @@ La distinzione tra codice disponibile e capacità operativa è essenziale: il br
 
 ### Pull request
 
-La ricerca live ha restituito **93 PR aperte; tutte 93 sono draft**. Non c'è una PR non-draft pronta per l'integrazione. Le PR sono distribuite su molte basi stacked e rami paralleli.
+La prima rilevazione, prima dell'apertura delle PR di riordino #159 e #160, ha restituito **93 PR aperte, tutte draft**. Dopo la creazione di #159 e #160, la rilevazione live è salita a **95 PR aperte, tutte draft**. Non c'è una PR non-draft pronta per l'integrazione. Le PR sono distribuite su molte basi stacked e rami paralleli.
 
 | PR | Stato e contenuto | Valutazione |
 |---|---|---|
@@ -45,7 +47,9 @@ La ricerca live ha restituito **93 PR aperte; tutte 93 sono draft**. Non c'è un
 | #148 | Auditor PR-driven e integrazione con #146 | PR draft; workflow failure senza dettagli step/log disponibili, quindi causa non classificata |
 | #149–#155 | Intake PR, autenticazione Git fetch, publisher diagnostics, secret scanner e bundle R3.5.4 | Catena di miglioramenti dell'auditor/verifier; #155 non ha una run CI privata osservata |
 | #157 | Documentazione installazione/preflight R3.5.4 | PR draft su #155; nessuna CI privata avviata |
-| #158 | Prompt e priorità automazione | Branch parallelo basato su #124; workflow failure senza dettagli step/log. Il contenuto documentale utile è stato incorporato selettivamente in questo riordino |
+| #158 | Prompt e priorità automazione | Branch parallelo basato su #124; workflow failure senza dettagli step/log. Il contenuto documentale utile è stato incorporato selettivamente in #159 |
+| #159 | Riconciliazione documentale e inventario | Draft, 13 file, +497 / -26; base #157; mergeable true. Non modifica `main` |
+| #160 | Kill switch statico per l'esecuzione di codice PR | Draft, 9 file; base #159; mergeable true. Il gate resta `False`; test aggiunti ma non eseguiti |
 
 Altri rilievi sulla catena:
 - #151 e #152 sono branch fratelli sulla stessa base e implementano modifiche sovrapposte allo stesso flusso di autenticazione Git HTTPS con PAT Basic. Occorre confrontare i diff finali e consolidare una sola soluzione prima di qualunque integrazione.
@@ -53,13 +57,24 @@ Altri rilievi sulla catena:
 - #157 è basata sulla head corrente #155; #158 è una linea parallela basata sulla #124. I contenuti non vanno sommati automaticamente.
 - Il fatto che #124/#146 risultino mergeable rispetto alle rispettive basi non rende integrabile l'intera catena: #123 è non-mergeable e tutte le PR restano draft.
 
+### Linee e dipendenze delle PR
+
+- **Radici su `main`:** #43 (TAB), #81 (regole ignore/security), #82 (diagnostica Goose) e #89 (Bearer auth del router legacy).
+- **TAB storico:** #43 → #44 → #45 → #46; #48–#74 continuano la linea V1-E–V1-AA (policy, workspace, check statici, publisher e orchestrazione inbox). #90–#122 proseguono con polling, recovery, Goose/provider e relativi hardening.
+- **Orchestrator Git-only:** #123 → #124. Sulla base #124 sono parallele #125 (Goose synthetic smoke), #143 (readiness), #144 (poll stop), #146 (Android bridge + profilo Goose dormiente), #147 (recovery tests) e #158 (prompt). Queste PR non sono tutte prerequisiti del percorso PR-driven.
+- **Android isolated bridge spike:** #140 → (#141, #142); issue #145 segue l'integrazione del protocollo read-only. È un percorso separato dall'execution bridge GitHub–Termux.
+- **PR verifier/auditor:** #146 → #148 → #149 → #150 → (#151, #152) → #153 → #154 → #155 → (#156, #157) → #159 → #160. #151 è un ramo fratello non incluso nella catena di #153; #156 è stale/non-mergeable, mentre #157 è la base della pulizia attuale.
+- Le PR #126–#139 sono una linea di provider/Goose e Android isolated-process. Restano fuori dal primo alpha e non vanno confuse con il bridge di esecuzione.
+
+La lista live delle issue aperte è di 5: #47 (priorità TAB), #145 (Android bridge read-only), #92 (startup router legacy), #13 e #11 (Liara). Solo #47 e #145 sono direttamente collegate alla linea TAB attuale; le altre restano workstream separati.
+
 ### CI osservata
 
 - #124: workflow Repository validation success sulla head `1c40921...`.
 - #146: workflow Repository validation success sulla head `b5e7f747...`.
 - #148: workflow failure; il job disponibile non espone step né log, quindi non è possibile attribuire il fallimento al codice.
 - #158: workflow failure; anche qui non sono disponibili step/log per classificare la causa.
-- #155 e #157: nessuna run privata osservata sulle head controllate; la documentazione di progetto indica che la CI privata non viene avviata per questa linea.
+- #155, #157, #159 e #160: nessuna run privata osservata sulle head controllate; la documentazione di progetto indica che la CI privata non viene avviata per questa linea.
 - Nessuna CI è stata avviata durante questo audit.
 
 Le CI Linux, anche quando verdi, non certificano Termux, isolamento OS o sicurezza runtime.
@@ -72,7 +87,7 @@ Le CI Linux, anche quando verdi, non certificano Termux, isolamento OS o sicurez
 | Verifica identità | Repository, base/head ref e SHA validati | Implementato nel branch |
 | Fetch del commit | `pr_worktree.py`, mirror bare e worktree detached exact-SHA | Implementato nel branch |
 | Audit | `pr_audit.py` invoca un auditor trusted installato separatamente | Implementato; R3.5.4 è documentato come installato e con doctor/self-test superati, ma inattivo e non eseguito su un checkout reale |
-| Test/build | `tab_devtools.py` offre profili fissi repo-validation, router regression, TAB worker regression e CI-all | Implementato con opt-in esplicito; esegue codice della PR sotto lo stesso UID Termux |
+| Test/build | `tab_devtools.py` offre profili fissi repo-validation, router regression, TAB worker regression e CI-all | Nel branch auditato richiedeva soltanto flag espliciti e non aveva un kill switch OS/egress statico: finding di sicurezza. La PR di follow-up aggiunge il gate locale hard-disabled; anche dopo l'apertura eseguirà codice PR sotto lo stesso UID Termux |
 | Isolamento | Ambiente ridotto, timeout, output cap, process group cleanup e worktree | Non è sandbox OS; l'egress generale non è bloccato dal codice mostrato |
 | Pubblicazione report | `pr_report_publisher.py` commento redatto e label | Implementato nel branch; non carica ancora file/artefatti generati |
 | Polling live | Il verifier è invocabile da CLI; nessuna attivazione persistente provata | Non attivo/verificato |
@@ -90,24 +105,25 @@ La PR draft è il task envelope del primo alpha. Il codice viene eseguito così 
 
 ### Contraddizioni e documenti storici
 
-- Il README su `main` presenta Goose come agente operativo corrente. Il README nel branch di sviluppo conserva ancora questa formulazione, nonostante i documenti D-026 e l'architettura del 12 dicembre definiscano Goose opzionale.
-- `DECISIONS.md` contiene D-001/D-022 Goose-centered e D-026 PR-driven, ma manca ancora D-027 sulla priorità automazione e non registra la chiarificazione del 15 dicembre sul codice GitHub eseguito e il ritorno dell'output.
-- `ROADMAP.md` dà precedenza al Read-Only Auditor; l'auditor è un componente, non l'obiettivo finale del bridge.
-- `coordination/README.md` e `coordination/worker/README.md` contengono snapshot del 7 dicembre e descrizioni Goose/inbox non sufficientemente separate dal percorso corrente.
-- `coordination/PROTOCOL.md` descrive task JSON e stati Goose; contiene un addendum D-026 che lo definisce legacy, ma il titolo non lo segnala.
-- `TERMOOSE_AGENT_BRIDGE_DESIGN.md` e `TAB_AUTOMATION_GAPS_AND_NEXT_STEPS_2026-12-07.md` sono documenti storici Goose-centered senza un avviso iniziale sufficientemente visibile.
-- `docs/README.md` contiene un anchor non valido verso la scheda R3.5.3: il titolo produce `termux-verification-refresh-13-december-2026`, mentre il link usava un doppio trattino.
+All'audit baseline (#157) i seguenti disallineamenti erano presenti; le correzioni documentali sono state avviate in #159, senza modificare `main`:
+- Il README su `main` e quello nel branch #157 presentavano Goose come agente operativo corrente. #159 aggiorna il README nel ramo di sviluppo; `main` resta invariato fino a un eventuale merge autorizzato.
+- `DECISIONS.md` conteneva D-001/D-022 Goose-centered e D-026 PR-driven, ma non D-027/D-028. #159 aggiunge le due decisioni e chiarisce il loro ambito.
+- `ROADMAP.md` dava precedenza al Read-Only Auditor. #159 riporta il ciclo GitHub–Termux–GitHub a P0 e mantiene l'auditor come componente.
+- `coordination/README.md`, `coordination/worker/README.md` e `coordination/PROTOCOL.md` mescolavano snapshot legacy Goose/inbox con il percorso PR-driven. #159 separa esplicitamente le due linee.
+- `TERMOOSE_AGENT_BRIDGE_DESIGN.md` e `TAB_AUTOMATION_GAPS_AND_NEXT_STEPS_2026-12-07.md` non segnalavano con sufficiente evidenza la loro natura storica. #159 aggiunge banner di superamento senza cancellare contenuti.
+- `docs/README.md` conteneva un anchor R3.5.3 errato; #159 lo corregge.
 
 ### Manifest
 
 Sul branch #157:
-- `docs/manifest.json` ha `baseline_date=2026-11-27`.
-- Tutti i documenti Markdown sotto `docs/` risultano indicizzati.
-- Mancano dall'array `application_code` **9 file Python attivi/tooling**: i tre moduli Android bridge, i due moduli Goose preflight/smoke, `publisher.py`, `workspace_mcp.py`, `scripts/tab_auditor_install.py` e `scripts/validate_repo.py`.
-- Mancano dall'array `test_code` **19 test Python**: 6 test TAB/bridge e 13 test router.
-- `scripts/validate_repo.py` controlla che i percorsi dichiarati esistano e che i documenti Markdown siano tutti indicizzati, ma non confronta l'inventario `application_code`/`test_code` con tutti i sorgenti/test effettivamente tracciati. Perciò queste omissioni non vengono rilevate dalla validazione attuale.
+- `docs/manifest.json` aveva `baseline_date=2026-11-27`.
+- Tutti i documenti Markdown sotto `docs/` risultavano indicizzati.
+- Mancavano dall'array `application_code` **9 file Python attivi/tooling** e dall'array `test_code` **19 test Python**.
+- `scripts/validate_repo.py` controlla che i percorsi dichiarati esistano e che i documenti Markdown siano tutti indicizzati, ma non confronta l'inventario con tutti i sorgenti/test tracciati.
 
-Queste omissioni sono problemi di tracciabilità/inventario; non dimostrano che i file mancanti siano codice errato.
+**Correzione in #159:** il manifest passa a `baseline_date=2026-12-15`, aggiunge tutti i 9 file e i 19 test mancanti e registra i nuovi documenti. La copertura verificata sul branch #159 è 56 file application/tooling, 49 test e tutti i 103 documenti Markdown sotto `docs/`; nessun percorso dichiarato mancante. Resta aperto il miglioramento del validatore affinché in futuro controlli anche la completezza degli inventari, non soltanto l'esistenza dei percorsi.
+
+Queste omissioni erano problemi di tracciabilità/inventario; non dimostravano che i file mancanti fossero codice errato.
 
 ## 5. Repository pubblico e CI
 
@@ -138,9 +154,10 @@ R3.5.4 e le modifiche private successive non vanno copiate nel pubblico senza al
 4. Completare la pubblicazione degli output e degli artefatti consentiti; il publisher attuale pubblica soltanto commenti/label.
 5. Dimostrare una prova end-to-end sintetica e ripetibile su Termux, poi un incarico reale strettamente circoscritto.
 6. Prima di attivare polling/dispatch/task execution reali, superare e autorizzare i gate OS-isolation/egress previsti. Worktree, environment ridotto e process group non sono sandbox.
+7. Il gate OS/egress deve essere applicato nel codice trusted, non soltanto nella documentazione o tramite un flag CLI. La PR #160 introduce `TAB_DEVTOOLS_EXECUTION_GATE_PASSED = False` sia nel runner sia nel verifier CLI; i test lo aprono soltanto tramite patch in-process su fixture sintetiche. #160 è ancora draft e non è stata integrata né installata su Termux.
 
 **Debito organizzativo**
-- 93 PR draft aperte;
+- 95 PR draft aperte (93 prima delle due PR di riordino #159/#160);
 - catene stacked lunghe e basi divergenti;
 - almeno due linee parallele per modifiche documentali/auth;
 - documentazione corrente mescolata a snapshot storici;
@@ -148,16 +165,17 @@ R3.5.4 e le modifiche private successive non vanno copiate nel pubblico senza al
 
 ## 7. Pulizia avviata in questa tranche
 
-Questa PR propone soltanto una prima riconciliazione documentale e di inventario:
-- chiarisce la priorità GitHub–Termux–GitHub e il ruolo differito di Goose;
+Le PR #159 e #160 avviano una prima riconciliazione non distruttiva:
+- #159 chiarisce la priorità GitHub–Termux–GitHub e il ruolo differito di Goose;
 - distingue execution bridge e Android companion bridge;
 - marca i documenti Goose/inbox precedenti come storici;
 - porta nel branch i prompt breve/esteso aggiornati;
 - corregge il link Markdown rotto;
 - completa gli elenchi del manifest per sorgenti e test;
-- registra l'audit e la baseline corrente.
+- registra l'audit e la baseline corrente;
+- #160 aggiunge il kill switch OS/egress per impedire che i flag CLI da soli eseguano codice PR.
 
-Non sono stati eliminati file, chiusi PR, modificati branch esistenti, effettuati merge, avviati workflow o modificato il dispositivo. La consolidazione del codice e la potatura delle PR richiedono una tranche separata, dopo review dei diff e test.
+Non sono stati eliminati file, chiusi PR, effettuati merge, avviati workflow o modificato il dispositivo. Sono stati creati soltanto branch/PR draft dedicati; `main`, Termux e il repository pubblico non sono stati modificati. La consolidazione del codice e la potatura delle PR richiedono una tranche separata, dopo review dei diff e test.
 
 ## 8. Passi successivi
 

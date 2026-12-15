@@ -29,8 +29,15 @@ class TabDevtoolsTests(unittest.TestCase):
         self.worktree.mkdir(mode=0o700)
         self.old_home = os.environ.get("HOME")
         os.environ["HOME"] = str(self.home)
+        # Unit tests explicitly open the in-process gate to exercise the bounded
+        # runner with synthetic commands; production defaults remain hard-disabled.
+        self.execution_gate_patch = patch.object(
+            tab_devtools, "TAB_DEVTOOLS_EXECUTION_GATE_PASSED", True
+        )
+        self.execution_gate_patch.start()
 
     def tearDown(self):
+        self.execution_gate_patch.stop()
         if self.old_home is None:
             os.environ.pop("HOME", None)
         else:
@@ -173,6 +180,14 @@ class TabDevtoolsTests(unittest.TestCase):
                 profile_id="repo-validation", execution_authorized=True,
             )
         self.assertEqual(result.status, "blocked")
+
+    def test_execution_is_hard_disabled_until_os_and_egress_gate_pass(self):
+        with patch.object(tab_devtools, "TAB_DEVTOOLS_EXECUTION_GATE_PASSED", False):
+            with self.assertRaisesRegex(tab_devtools.DevtoolsError, "OS isolation and egress"):
+                tab_devtools.run_profile(
+                    worktree=self.worktree, expected_head_sha="a" * 40,
+                    profile_id="repo-validation", execution_authorized=True,
+                )
 
     def test_execution_is_blocked_without_explicit_authorization(self):
         with self.assertRaisesRegex(tab_devtools.DevtoolsError, "explicit authorization"):
