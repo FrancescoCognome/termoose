@@ -1,0 +1,105 @@
+from __future__ import annotations
+import json
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+from coordination.worker.git_adapter import GitAdapterError, GitTransport
+
+
+def run(*args, cwd):
+    return subprocess.run(args, cwd=cwd, check=True, capture_output=True, text=True).stdout.strip()
+
+
+def task():
+    return {
+        "schema_version":"1.0","task_id":"TAB-20261128-007","status":"pending",
+        "created_at":"2026-11-28T15:00:00+01:00","created_by":"chatgpt","assigned_to":"goose",
+        "priority":"normal","title":"Task Git adapter test",
+        "objective":"Verificare il trasporto Git su un remote bare sintetico.",
+        "scope":{"include":["docs/example.md"],"exclude":[]},
+        "acceptance_criteria":["Claim esclusivo sul remote"],"constraints":[],
+        "requested_checks":[],"publication":"pull_request","runtime_changes":False
+    }
+
+
+class GitAdapterTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        root = Path(self.tmp.name)
+        self.remote = root/"remote.git"
+        self.seed = root/"seed"
+        self.worker = root/"worker"
+        self.worker2 = root/"worker2"
+        self.remote.mkdir()
+        run("git","init","--bare","--initial-branch=main",str(self.remote),cwd=root)
+        run("git","init","--initial-branch=main",str(self.seed),cwd=root)
+        run("git","config","user.name","TAB tests",cwd=self.seed)
+        run("git","config","user.email","tab-tests@localhost",cwd=self.seed)
+        (self.seed/"coordination/inbox").mkdir(parents=True)
+        (self.seed/"coordination/inbox/TAB-20261128-007.json").write_text(json.dumps(task()),encoding="utf-8")
+        run("git","add",".",cwd=self.seed)
+        run("git","commit","-m","fixture",cwd=self.seed)
+        run("git","remote","add","origin",str(self.remote),cwd=self.seed)
+        run("git","push","origin","main",cwd=self.seed)
+        run("git","clone",str(self.remote),str(self.worker),cwd=root)
+        run("git","clone",str(self.remote),str(self.worker2),cwd=root)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_fetch_and_validate_inbox(self):
+        items = GitTransport(self.worker).fetch_tasks("main")
+        self.assertEqual([x.task["task_id"] for x in items],["TAB-20261128-007"])
+        self.assertEqual(len(items[0].sha256),64)
+
+    def test_claim_creates_unique_remote_ref(self):
+        commit = GitTransport(self.worker).claim("TAB-20261128-007","main",self.worker/".tab-state")
+        refs = run("git","ls-remote","--heads",str(self.remote),"refs/heads/tab/claims/TAB-20261128-007",cwd=self.worker)
+        self.assertTrue(refs.startswith(commit))
+
+    def test_second_worker_cannot_take_existing_claim(self):
+        GitTransport(self.worker).claim("TAB-20261128-007","main",self.worker/".tab-state")
+        with self.assertRaises(GitAdapterError):
+            GitTransport(self.worker2).claim("TAB-20261128-007","main",self.worker2/".tab-state")
+
+    def test_embedded_https_credentials_rejected(self):
+        run("git","remote","set-url","origin","https://user:secret@example.invalid/repo.git",cwd=self.worker)
+        with self.assertRaises(GitAdapterError):
+            GitTransport(self.worker)
+
+    def test_invalid_task_fails_closed(self):
+        bad = self.seed/"coordination/inbox/TAB-20261128-007.json"
+        bad.write_text('{"unknown":true}',encoding="utf-8")
+        run("git","add",".",cwd=self.seed); run("git","commit","-m","bad task",cwd=self.seed)
+        run("git","push","origin","main",cwd=self.seed)
+        with self.assertRaises(GitAdapterError):
+            GitTransport(self.worker).fetch_tasks("main")
+
+    def test_duplicate_json_keys_fail_closed(self):
+        bad = self.seed/"coordination/inbox/TAB-20261128-007.json"
+        bad.write_text('{"schema_version":"1.0","schema_version":"1.0"}',encoding="utf-8")
+        run("git","add",".",cwd=self.seed); run("git","commit","-m","duplicate keys",cwd=self.seed)
+        run("git","push","origin","main",cwd=self.seed)
+        with self.assertRaises(GitAdapterError):
+            GitTransport(self.worker).fetch_tasks("main")
+
+    def test_oversized_blob_rejected_before_read(self):
+        bad = self.seed/"coordination/inbox/TAB-20261128-007.json"
+        bad.write_bytes(b" "*(65536+1))
+        run("git","add",".",cwd=self.seed); run("git","commit","-m","oversized task",cwd=self.seed)
+        run("git","push","origin","main",cwd=self.seed)
+        with self.assertRaises(GitAdapterError):
+            GitTransport(self.worker).fetch_tasks("main")
+
+    def test_preexisting_ancestor_claim_ref_is_not_overwritten(self):
+        original = run("git","rev-parse","main",cwd=self.seed)
+        run("git","push","origin",f"{original}:refs/heads/tab/claims/TAB-20261128-007",cwd=self.seed)
+        with self.assertRaises(GitAdapterError):
+            GitTransport(self.worker).claim("TAB-20261128-007","main",self.worker/".tab-state")
+        current = run("git","ls-remote","--heads",str(self.remote),"refs/heads/tab/claims/TAB-20261128-007",cwd=self.worker)
+        self.assertTrue(current.startswith(original))
+
+
+if __name__ == "__main__":
+    unittest.main()
