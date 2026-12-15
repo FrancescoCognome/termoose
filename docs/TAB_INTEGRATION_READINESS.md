@@ -403,3 +403,10 @@ Il gate `docs/TAB_GOOSE_SECURITY_GATE.md` resta bloccante. La presenza del codic
 `docs/README.md` già collega `TAB_INTEGRATION_READINESS.md` e `TAB_GOOSE_SECURITY_GATE.md`; `docs/manifest.json` contiene entrambi. Non sono stati aggiunti nuovi documenti, quindi non occorre modificare gli indici o il manifest.
 
 Questa modifica è documentazione soltanto e usa il marcatore `[skip ci]` per non avviare la CI privata, che non è il canale di validazione previsto per questo repository. Non è stato eseguito un checkout locale, il repository validator, `git diff --check` o test Termux. La patch va considerata non CI-verificata sulla nuova head.
+
+
+---
+
+## Correzione del perimetro dello snapshot — 15 dicembre 2026
+
+La tabella e il confronto della sezione precedente fotografano i ref letti **prima** della prima scrittura documentale: in quel momento la head #46 era `b0e5fcca40879e8fdcc229e1ef0adf1dfafeeecf`. La prima scrittura ha creato `88ffd2a4c618fb5020eb1a6df4dba7f30bd566d5`; una correzione di etichetta/snapshot è stata poi registrata nel commit `e4549c69153a35ef9e60a640031379d4992dfd83`. Entrambi i commit documentali usano `[skip ci]` e non hanno run push/pull_request associate. La head #46 successiva alla correzione deve essere letta dai metadati PR live; non è coperta da CI, validator locale o test Termux in questa sessione.
