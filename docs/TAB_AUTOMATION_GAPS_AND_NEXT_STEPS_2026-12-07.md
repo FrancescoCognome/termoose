@@ -52,3 +52,18 @@ La head `6c8bab2b2d50ed5a4b2ed70187e28b40e1ffb0a1` ha completato la workflow pus
 
 
 **Stato del claim:** prima di riprovare TAB-20261203-001 eseguire inspect-recovery in sola lettura; non reclamare di nuovo e non fare takeover automatico.
+
+
+## Addendum prioritario — automazione come priorità assoluta (15 dicembre 2026)
+
+Questa decisione utente aggiorna l'ordine del lavoro e prevale sulle precedenti formulazioni che potevano far apparire l'hardening completo come prerequisito generale per iniziare l'automazione.
+
+**Priorità assoluta:** completare il ciclo GitHub → Termux → GitHub con il percorso minimo supervisionato e ripetibile. L'assistente prepara task/codice su un branch GitHub; il worker locale valida e svolge l'operazione autorizzata; report/receipt minimizzato torna su GitHub; l'assistente legge l'esito e continua. Primo criterio di accettazione: prova sintetica end-to-end verificata; poi incarico reale circoscritto con autorizzazione specifica.
+
+**Hardening approfondito: seconda priorità.** Isolamento OS/egress, supply chain e difese ulteriori devono essere sviluppati dopo o in parallelo soltanto se non ritardano il percorso minimo. Non attendere una sandbox perfetta per costruire il trasporto, il dispatcher e le operazioni locali ristrette. Non dichiarare però il rischio same-UID come isolamento.
+
+**Minimo obbligatorio da subito:** task non attendibili; operation ID fissi e parametri tipizzati; policy locale esterna e non modificabile dal task; pin/schema/integrità/scope verificati; limiti e timeout; nessuna shell remota arbitraria; nessuna credenziale nei payload/report/log; workspace e branch dedicati; pubblicazione separata e supervisionata; autorizzazione esplicita per modifiche Termux/Android. I gate Goose invocation/execution e publication restano distinti e non si aprono automaticamente con questa decisione.
+
+**Metodo:** riusare i componenti TAB già presenti; individuare il singolo blocco che impedisce il ciclo completo; implementare la correzione minima con test e prova sul dispositivo quando autorizzata. Se Goose è bloccato, continuare sulle parti Git-only e sulle operazioni deterministiche che non lo richiedono. Evitare audit o perfezionamenti non bloccanti prima del primo ciclo.
+
+Il system prompt canonico è in [CHATGPT_SYSTEM_PROMPT.md](CHATGPT_SYSTEM_PROMPT.md); la versione compatta per le istruzioni ChatGPT è in [CHATGPT_PROJECT_INSTRUCTIONS.md](CHATGPT_PROJECT_INSTRUCTIONS.md).
