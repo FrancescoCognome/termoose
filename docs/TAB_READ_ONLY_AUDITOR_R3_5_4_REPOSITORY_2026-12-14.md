@@ -2,7 +2,7 @@
 
 ## Scopo e perimetro
 
-R3.5.4 è la revisione del bundle trusted read-only che incorpora lo scanner strutturale aggiornato della PR privata #154. Questa tranche resta repository-only: nessuna installazione, attivazione o esecuzione del bundle su Termux.
+R3.5.4 è la revisione del bundle trusted read-only che incorpora lo scanner strutturale aggiornato della PR privata #154. Il bundle è stato preparato nel repository e successivamente installato su Termux in una directory privata versionata. L'installazione, il doctor e il self-test sono verificati; il bundle resta inattivo e non è stato ancora eseguito su un checkout reale.
 
 - Manifest: `deployment/TAB_READ_ONLY_AUDITOR_BUNDLE_2026-12-14-r3.5.4.json`
 - Versione: `2026.12.14-r3.5.4`
@@ -29,7 +29,7 @@ Il totale passa da 150.609 a 152.485 byte. Il tree pin riguarda l'intera directo
 - Nessun fetch di rete durante il dry-run.
 - Esclusi polling, publisher, PR report publication, Goose, Android bridge, task lifecycle e workspace MCP.
 
-Il dry-run non installa né modifica il bundle R3.5.3 già presente sul dispositivo. Non autorizza installazione, attivazione, polling, publisher, Goose o esecuzione di codice PR.
+Il dry-run è non scrivente e distinto dall'installazione esplicita R3.5.4 eseguita successivamente. Non autorizza attivazione, polling, publisher, Goose o esecuzione di codice PR.
 
 ## Verifiche confermate su Termux
 
@@ -77,11 +77,68 @@ Il diff è stato esaminato. La correzione del default publisher e la regressione
 
 ## Stato e gate successivi
 
-R3.5.4 è **verificato a livello di test locali e dry-run**, ma resta **non installato e non attivato**.
+R3.5.4 è **installato e verificato con inventory/hash, doctor e self-test audit-only**; resta **non attivato**. Un audit su checkout reale è ancora un gate separato.
 
 1. Completati: suite Termux 38/38 e dry-run esatto non scrivente.
 2. Completato: controllo live della PR #155, dei relativi status CI e delle review; nessuna CI privata né review presente.
 3. Da completare: revisione umana della PR e riconciliazione documentale delle note storiche.
-4. Separato e non autorizzato: installazione, doctor/self-test sul bundle installato e nuovo audit read-only.
+4. Separato e non ancora autorizzato: un singolo audit read-only su un checkout scelto esplicitamente, senza persistenza del report.
 
-Nessun audit live, publisher live, polling, Goose, task execution, Android bridge operation o modifica al runtime Termux è stato eseguito.
+Nessun audit live, publisher live, polling, Goose, task execution o Android bridge operation è stato eseguito. L'installazione versionata e i preflight descritti nell'addendum seguente sono le sole modifiche/verifiche device di questa tranche.
+
+
+## Addendum Termux — installazione e preflight R3.5.4 (15 dicembre 2026)
+
+### Installazione e integrità
+
+Installazione esplicitamente autorizzata dall'utente nella directory:
+
+`$HOME/.local/opt/termoose-auditor/2026.12.14-r3.5.4`
+
+Output verificato dell'installer:
+- `status=installed`, versione `2026.12.14-r3.5.4`.
+- Source commit `d094b8abb1d50a9a4992a8163b064770124da88d`.
+- Worker tree `0311cacc186d886c3dc36b63880d523c410b8b0e`.
+- 9 file / 152.485 byte; directory `0700`, file `0600`.
+- `activation=not-performed`, `execution=not-performed`, `network=not-used`, `goose=not-invoked`, `repository_mutations=none`.
+
+Verifica indipendente successiva:
+- `status=passed`, manifest verificato.
+- 9 file e 152.485 byte verificati.
+- 0 file extra, 0 symlink.
+- Directory `0700`, file `0600`.
+
+### Doctor
+
+Eseguito con profilo `audit-only`; esito `status=passed`. Nove controlli superati:
+- Python 3.14; Git 2.56.1.
+- `fs-nofollow`, `fs-directory_open`, `fs-dir_fd_open`, `fs-scandir_fd`, `fs-stat_nofollow`, `fs-nanosecond_file_times`, `fs-process_groups`.
+
+Invarianti: `execution=not-performed`, `goose=not-invoked`, `network=not-used`, `repository_mutations=none`.
+
+### Self-test
+
+Eseguito con profilo `audit-only`; esito `status=passed`. Controlli:
+- `synthetic-git-init`
+- `python-json-syntax`
+- `secret-scan`
+- `read-only-repeat`
+- `head-index-source-unchanged`
+
+La fixture Git era sintetica e temporanea, rimossa al completamento. Nessuna modifica al repository, rete o invocazione Goose.
+
+### Correzione dell'entrypoint
+
+Il primo tentativo di avvio diretto del file `readonly_auditor.py` ha restituito `ImportError: attempted relative import with no known parent package`. È un errore del metodo di invocazione: il manifest dichiara l'entrypoint come modulo Python. L'esecuzione corretta è stata:
+
+```bash
+cd "$HOME/.local/opt/termoose-auditor/2026.12.14-r3.5.4" && PYTHONPATH="$HOME/.local/opt/termoose-auditor/2026.12.14-r3.5.4" python -m coordination.worker.readonly_auditor --doctor --profile audit-only
+```
+
+Lo stesso entrypoint con `--self-test --profile audit-only` ha superato il test.
+
+### Stato e gate
+
+R3.5.4 è installato e i preflight locali sono superati, ma il bundle resta inattivo. Non è stato eseguito alcun audit di `~/termoose` o di altro checkout reale. Non sono stati abilitati report persistenti, polling, publisher, Goose, task execution o bridge Android. La CI privata non è stata avviata.
+
+Il prossimo gate richiede autorizzazione esplicita per un singolo audit read-only del checkout scelto, con report su stdout e senza `--persist-report`. L'esito potrà essere `passed`, `findings` o `blocked`; un self-test superato non anticipa né garantisce un audit pulito.
