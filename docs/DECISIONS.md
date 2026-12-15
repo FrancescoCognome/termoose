@@ -30,6 +30,7 @@
 | D-022 | Goose resta l'esecutore locale su Termux, anche per gli audit; servizi esistenti non vengono ricollocati, accesso per capacità e task | Approvata come direzione architetturale; gate di sicurezza TAB ancora aperto |
 | D-024 | Percorso TAB/Goose nel profilo Android secondario (user 10), con grant locale separato; nessuna pretesa di sandbox interna a Termux | **Sospesa:** bootstrap ufficiale Termux non completabile nel profilo 10; nessun deployment o invocazione autorizzati |
 | D-025 | Termux principale come executor early-alpha TAB, con rischio same-UID accettato e gate distinti | Approvata come destinazione operativa; non autorizza invocazioni o task reali |
+| D-027 | Automazione end-to-end GitHub ↔ Termux ↔ GitHub come priorità assoluta; hardening approfondito successivo al primo ciclo utile | Decisione utente, 15-12-2026; protezioni minime mantenute |
 
 ## TermSearch come sottoprogetto
 
@@ -127,3 +128,14 @@ Questa decisione descrive la collocazione operativa e l'accettazione del rischio
 Il 3 dicembre 2026 l'autorizzazione one-shot fornita dall'utente riguardava il solo task sintetico TAB-20261203-001 sul profilo principale, senza pubblicazione. Il tentativo si è fermato al preflight prima dell'avvio di Goose; lo stato riportato era claimed e goose_execution_status assente. Prima di ogni nuovo tentativo è richiesta ispezione read-only del claim. Quell'autorizzazione non si estende a task reali, invocazioni successive, polling esecutivo o pubblicazione.
 
 L'early alpha resta one-shot e supervisionata: niente daemon che esegua task, niente retry/takeover automatico, niente accesso a dati personali/ADB/rish/Shevery, niente merge o push a main. Riferimento: [TAB automation gaps](TAB_AUTOMATION_GAPS_AND_NEXT_STEPS_2026-12-07.md).
+
+
+## D-027 — Automazione prima, hardening approfondito dopo (15 dicembre 2026)
+
+L'utente stabilisce che la priorità assoluta di Termoose è mettere a punto quanto prima il ciclo automatizzato GitHub → Termux → GitHub: l'assistente prepara codice/task su GitHub, il worker locale riceve e valida, esegue le capacità autorizzate e restituisce un report/receipt verificabile; l'assistente usa il risultato per il ciclo successivo. Il traguardo iniziale è una prova end-to-end sintetica e ripetibile, seguita da un incarico reale strettamente circoscritto. Nel tempo il workflow deve diventare uno strumento interno con cui Termoose coordina e fa evolvere il progetto.
+
+L'hardening approfondito (isolamento OS/egress, supply chain, scansioni e difese ulteriori) è subordinato, nell'ordine di sviluppo, al raggiungimento del primo ciclo utile. Non deve essere usato come prerequisito indefinito per bloccare il percorso minimo. Restano obbligatorie fin dall'inizio le protezioni minime: operation ID allowlistati e parametri tipizzati, policy locale fidata e non modificabile dal task, verifica di schema/pin/integrità/scope, limiti e timeout, assenza di shell remota arbitraria, protezione delle credenziali, workspace/branch dedicati, report minimizzati e autorizzazione esplicita per modifiche al dispositivo.
+
+La decisione non apre automaticamente i gate Goose né autorizza task reali, polling esecutivo persistente, deployment, accesso a dati personali o pubblicazione. I gate d'invocazione, esecuzione e pubblicazione restano distinti e soggetti alle rispettive autorizzazioni. Il rischio same-UID early-alpha è documentato e non viene chiamato sandbox OS. La priorità si applica al piano di sviluppo e alla scelta del prossimo blocco da rimuovere; non consente di disabilitare le protezioni minime.
+
+Riferimenti: [system prompt esteso](CHATGPT_SYSTEM_PROMPT.md), [istruzioni brevi](CHATGPT_PROJECT_INSTRUCTIONS.md), [lacune e prossimi passi TAB](TAB_AUTOMATION_GAPS_AND_NEXT_STEPS_2026-12-07.md).
