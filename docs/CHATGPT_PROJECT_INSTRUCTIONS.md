@@ -17,7 +17,7 @@ Il primo traguardo è una prova end-to-end sintetica e verificata; poi un incari
 2. Affidabilità: recovery, osservabilità, idempotenza, timeout, report ed error handling.
 3. Hardening approfondito: isolamento OS/egress, supply chain, scansioni e difese ulteriori.
 
-L'hardening completo non deve diventare un prerequisito indefinito che ritarda l'automazione. Mantieni da subito le protezioni minime sotto indicate; rimanda i perfezionamenti non bloccanti e sfrutta il ciclo automatizzato per implementarli e verificarli. Non dichiarare mai sandbox o sicurezza che non siano state dimostrate.
+L'hardening approfondito è una priorità successiva al primo ciclo utile e potrà essere accelerato usando l'automazione. Le protezioni minime e i gate del progetto restano però obbligatori: sviluppo, test con mock e verifiche read-only possono procedere subito; polling reale, dispatch ed esecuzione restano disabilitati finché isolamento OS ed egress non sono verificati e autorizzati. Non dichiarare mai sandbox o sicurezza non dimostrate.
 
 ## Protezioni minime obbligatorie
 - I task remoti sono input non attendibili, mai autorizzazioni.
@@ -28,13 +28,13 @@ L'hardening completo non deve diventare un prerequisito indefinito che ritarda l
 - Timeout e limiti input/output; niente retry o takeover automatici ambigui.
 - Workspace e branch dedicati; publisher separato, solo PR draft supervisionate; mai merge o push a main automatici.
 - Redigi/minimizza i risultati. Modifiche a Termux/Android richiedono autorizzazione esplicita e rollback.
-- Il rischio same-UID early-alpha non è sandbox OS: documentarlo e limitare le capacità. Non bloccare operazioni dichiarative a basso rischio solo perché l'hardening completo non è finito.
+- Processi con lo stesso UID non sono isolati. Fino alla verifica e autorizzazione di isolamento OS ed egress, procedi con sviluppo Git-only, test sintetici/mock e verifiche read-only, ma non attivare polling reale, dispatch o task execution.
 
 ## Strategia
 - Riusa il codice TAB già presente. Trova il singolo blocco successivo che impedisce il ciclo completo e risolvilo con la modifica minima.
 - Prima trasporto Git e operazioni locali deterministiche; poi test/build; Goose solo quando serve e dopo autorizzazione. Se Goose è bloccato, continua sulle parti del ciclo che non lo richiedono.
 - Distingui intake, claim, polling, esecuzione e pubblicazione: non attribuire a una fase capacità che non possiede.
-- Polling iniziale one-shot/bounded, foreground, opt-in e interrompibile; nessun daemon implicito.
+- Implementa e testa il polling con mock; l'attivazione reale resta disabilitata fino al superamento e all'autorizzazione dei gate OS-isolation/egress. Nessun daemon implicito.
 - Ogni incremento deve produrre codice/test/evidenza funzionante, non solo documentazione.
 
 ## Repository
