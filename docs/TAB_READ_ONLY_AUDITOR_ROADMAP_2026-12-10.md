@@ -664,3 +664,19 @@ R3.5.4 è la versione corrente preparata nel repository privato, ma resta non in
 La suite Termux dei tre moduli deploy/verifier/publisher, eseguita sul pre-fix HEAD #155 `d61b87cb298fb4a35113cbedac222165f082a26b`, ha prodotto 32/38 test superati, 4 failure e 2 errori. Cinque esiti publisher erano dovuti al default non allineato tra builder R3.5.4 e `publish()` R3.5.3; il default e il test del marker POST effettivo sono stati consolidati nella PR #155. Il secondo errore era dovuto all'assenza del source commit `d094b8a` nel clone Git shallow e richiede il fetch selettivo dell'oggetto prima della ripetizione.
 
 Nessuna CI privata è stata avviata; sulle head verificate non risultavano run pull_request né status. Nessuna installazione, attivazione, audit live, publisher live, polling, Goose o modifica runtime è stata eseguita. Il gate immediato è ripetere i tre moduli autorizzati sulla head aggiornata con la history Git necessaria, quindi verificare il dry-run non scrivente e revisionare il diff.
+
+
+## R3.5.4 — installazione e preflight Termux (15 dicembre 2026)
+
+Addendum che aggiorna lo stato repository-only riportato nelle sezioni precedenti.
+
+- Installazione autorizzata e verificata in `$HOME/.local/opt/termoose-auditor/2026.12.14-r3.5.4`.
+- Versione `2026.12.14-r3.5.4`; source commit `d094b8abb1d50a9a4992a8163b064770124da88d`; worker tree `0311cacc186d886c3dc36b63880d523c410b8b0e`.
+- Inventory indipendente: 9/9 file, 152.485 byte, manifest verificato, nessun file extra e nessun symlink; directory 0700 e file 0600.
+- Doctor `audit-only`: passed, 9/9 controlli.
+- Self-test `audit-only`: passed, 5/5 controlli; fixture Git sintetica temporanea rimossa.
+- Nessuna attivazione, audit su checkout reale, persistenza report, rete, Goose, polling, publisher o modifica al repository.
+
+Il primo avvio diretto del file Python ha fallito per import relativi senza package parent. L'entrypoint dichiarato dal manifest è `python -m coordination.worker.readonly_auditor`; l'avvio come modulo con `PYTHONPATH` impostato sulla root installata ha superato doctor e self-test.
+
+**Stato:** bundle installato, integrità verificata, doctor/self-test superati, ma inattivo. Il gate successivo è un singolo audit read-only su un checkout scelto esplicitamente, senza `--persist-report`; richiede autorizzazione separata. Il risultato non è anticipabile dal self-test e non va dichiarato clean prima dell'output effettivo.
