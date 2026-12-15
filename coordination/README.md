@@ -3,7 +3,7 @@
 TAB coordina incarichi asincroni tra ChatGPT e un worker di sviluppo usando il repository Git come coda persistente, registro degli stati e canale di report.
 
 **Configurazione adottata:** autonomia `supervised`; ogni risultato pubblicabile passa da branch dedicato e draft Pull Request.  
-**Stato corrente (4 dicembre 2026):** V1-Z pipeline one-shot, V1-Y publisher supervisionato, V1-AB test end-to-end sintetico, V1-AC polling one-shot e V1-AD adapter Goose hard-disabled sono nella catena stacked #90/#91/#93. Le PR #94–#105 aggiungono diagnostica e hardening di inbox, workspace, preflight e configurazione Goose; la PR #106, stacked su #105, aggiunge l'ispezione read-only dei claim orfani e degli esiti incerti. Le PR TAB #90, #91 e #93–#106 restano open/draft/non-merged. La catena iniziale #43→#46 è ancora draft: #43 è diverged da main (26 ahead/11 behind), mentre #44–#46 sono lineari rispetto alla rispettiva base stacked. La head #106 `ff31fe8cec76574426244f12ae9fea9a9a68d18e` ha CI push #945 e pull_request #946 success (router 102/102, TAB 192/192). Il kill switch Goose resta chiuso; nessun task remoto o invocazione Goose reale è stata eseguita da TAB.
+**Stato corrente (4 dicembre 2026):** V1-Z pipeline one-shot, V1-Y publisher supervisionato, V1-AB test end-to-end sintetico, V1-AC polling one-shot e V1-AD adapter Goose hard-disabled sono nella catena stacked #90/#91/#93. Le PR #94–#105 aggiungono diagnostica e hardening di inbox, workspace, preflight e configurazione Goose; la PR #106, stacked su #105, aggiunge l'ispezione read-only dei claim orfani e degli esiti incerti. Le PR TAB #90, #91 e #93–#106 restano open/draft/non-merged. La catena iniziale #43→#46 è ancora draft: #43 è diverged da main (26 ahead/11 behind), mentre #44–#46 sono lineari rispetto alla rispettiva base stacked. La head #106 `e19edbe552200836cc7a5ac6d2c7472db32e003c` ha CI push #951 e pull_request #952 success (router 102/102, TAB 192/192). Il kill switch Goose resta chiuso; nessun task remoto o invocazione Goose reale è stata eseguita da TAB.
 
 ## Documenti
 
@@ -57,7 +57,8 @@ La pubblicazione mutante è distinta dalla preparazione e dall'esecuzione. Nessu
 - `poll-once` non è un servizio. `poll-bounded` è foreground, opt-in e limitato; non effettua claim/prepare, non rimane in background e termina per max-cycles, budget, stop file o Ctrl+C.
 - Goose non può essere invocato da TAB: il kill switch statico è chiuso. Il processo same-UID non è una sandbox. L'accettazione informata del 3 dicembre riguarda soltanto un eventuale test sintetico controllato, non task reali o uso continuativo.
 - Il profilo Android secondario ID 10 è abbandonato: il bootstrap Termux ufficiale non è supportato.
-- Le PR #90/#91/#93–#98 sono draft stacked e non mergeate. Il publisher reale non è stato provato contro un remote di produzione; il test end-to-end usa solo un bare remote temporaneo e un provider fake. Le PR #96–#98 hanno CI push/pull_request verde; #96, #97 e #98 hanno anche test Termux su clone separati.
+- La PR #106 aggiunge `inspect-recovery TASK_ID`, comando read-only che confronta la receipt locale con il ref claim remoto; anomalie richiedono revisione umana e non attivano recovery, retry o takeover.
+- Le PR #90/#91/#93–#107 sono draft stacked e non mergeate. Il publisher reale non è stato provato contro un remote di produzione; il test end-to-end usa solo un bare remote temporaneo e un provider fake. Le PR #103–#105 hanno CI push/pull_request verde (rispettivamente #912/#913, #927/#928 e #932–#934). Le PR #96–#98 hanno anche test Termux su clone separati; le PR #103–#105 sono state verificate con suite Termux complete su clone separati.
 
 ## Verifiche
 
