@@ -1,8 +1,8 @@
-# TAB Read-Only Auditor R3.5.4 — preparazione repository (14 dicembre 2026)
+# TAB Read-Only Auditor R3.5.4 — preparazione e verifica repository (15 dicembre 2026)
 
 ## Scopo e perimetro
 
-R3.5.4 è una nuova revisione del bundle trusted read-only, preparata per includere la logica aggiornata del secret scanner della PR privata #154. È una tranche **solo repository**: non installa, non attiva e non esegue il bundle su Termux.
+R3.5.4 è la revisione del bundle trusted read-only che incorpora lo scanner strutturale aggiornato della PR privata #154. Questa tranche resta repository-only: nessuna installazione, attivazione o esecuzione del bundle su Termux.
 
 - Manifest: `deployment/TAB_READ_ONLY_AUDITOR_BUNDLE_2026-12-14-r3.5.4.json`
 - Versione: `2026.12.14-r3.5.4`
@@ -18,33 +18,70 @@ R3.5.4 mantiene la stessa chiusura runtime di nove moduli di R3.5.3. Otto blob e
 - Blob precedente: `5d6cb4ec9c44e3371e9954a8335339bb29ad3adc`, 26.295 byte.
 - Blob R3.5.4: `daa4dd20487fbb2f931d796a3f07b3e98b69d070`, 28.171 byte.
 
-Il totale passa da 150.609 a 152.485 byte. Il tree pin riguarda l'intera directory `coordination/worker`, non soltanto i nove file installati. Nel confronto tra il source commit R3.5.3 e il source commit R3.5.4 risultano sette percorsi modificati sotto `coordination/worker`: README, scanner e cinque moduli del PR verifier. Il nuovo tree è stato costruito a partire dal tree R3.5.3 applicando i blob correnti di tutti e sette i percorsi; i moduli PR verifier restano fuori dall'allowlist runtime.
+Il totale passa da 150.609 a 152.485 byte. Il tree pin riguarda l'intera directory `coordination/worker`, non soltanto i nove file installati. Il confronto tra i source commit R3.5.3 e R3.5.4 identifica sette percorsi modificati sotto `coordination/worker`; i moduli PR verifier restano fuori dall'allowlist runtime.
 
 ## Confini di sicurezza mantenuti
 
-Il manifest mantiene i gate R3.5.3:
+- Doctor e self-test obbligatori, entrambi con profilo `audit-only`.
+- Persistenza report disabilitata nel preflight.
+- Dry-run obbligatorio.
+- Installazione esplicita in directory versionata, senza sovrascrittura o attivazione automatica.
+- Nessun fetch di rete durante il dry-run.
+- Esclusi polling, publisher, PR report publication, Goose, Android bridge, task lifecycle e workspace MCP.
 
-- doctor e self-test obbligatori, entrambi con profilo `audit-only`;
-- persistenza report disabilitata nel preflight;
-- dry-run obbligatorio;
-- installazione esplicita, in directory versionata, senza sovrascrittura o attivazione automatica;
-- nessun fetch di rete durante il dry-run;
-- esclusi polling, publisher, PR report publication, Goose, Android bridge, task lifecycle e workspace MCP.
+Il dry-run non installa né modifica il bundle R3.5.3 già presente sul dispositivo. Non autorizza installazione, attivazione, polling, publisher, Goose o esecuzione di codice PR.
 
-La nuova versione non modifica la directory R3.5.3 già presente su Termux e non autorizza installazione, attivazione, polling, publisher, Goose o esecuzione di codice PR.
+## Verifiche confermate su Termux
 
-## Verifiche disponibili
+### Suite deploy/verifier/publisher
 
-- I moduli `tests.coordination.test_readonly_auditor` e `tests.coordination.test_static_checks` sono stati eseguiti su Termux sulla HEAD della PR #154 `f2f488707b3648f4f10d90d9bdb77cc2fba3a975`: 51/51 test superati (`Ran 51 tests in 8.218s — OK`).
-- Il pin blob di ciascuno dei nove file runtime è stato letto da GitHub; otto corrispondono a R3.5.3 e il nono è il nuovo scanner.
-- Il tree pin `0311cacc186d886c3dc36b63880d523c410b8b0e` è quello dichiarato dal manifest aggiornato; il test repository-wide deve confermarlo usando la history Git completa. Il dry-run locale R3.5.4 deve ancora essere ripetuto.
-- Nessuna CI privata è stata avviata. La CI pubblica non valida questo bundle privato.
+Sulla worktree della PR #155 aggiornata al commit `ed08c2acca62bfc7efdfe2bc9abaea2ebcbe26a2` è stato eseguito:
 
-## Gate successivi
+```bash
+python -m unittest tests.coordination.test_tab_auditor_deploy tests.coordination.test_pr_verifier_cli tests.coordination.test_pr_report_publisher -v
+```
 
-1. Eseguire il test `tests.coordination.test_tab_auditor_deploy` sul branch di questa tranche e verificare che il manifest R3.5.4 produca un dry-run esatto, non scrivente e con tutti i pin coerenti.
-2. **Implementato nel branch di preparazione:** il PR verifier accetta sia R3.5.3 sia R3.5.4, ma usa R3.5.4 come default; il publisher usa R3.5.4 come versione predefinita nei metadati. Se R3.5.4 non è installato, il preflight deve bloccarsi senza fallback automatico a R3.5.3.
-3. Sul pre-fix HEAD `d61b87cb298fb4a35113cbedac222165f082a26b`, la suite Termux dei tre moduli ha prodotto 32/38 test superati, 4 failure e 2 errori. Cinque esiti publisher derivavano dal default discordante R3.5.3/R3.5.4 tra `publish()` e `build_redacted_report_comment()`; l'altro errore era il commit sorgente `d094b8a` assente dal clone shallow. Il default publisher e il test del marker sono ora allineati in questa tranche; il recupero del commit e la ripetizione della suite restano da eseguire.
-4. Solo dopo revisione e autorizzazione esplicita, valutare separatamente installazione, doctor/self-test e nuovo audit read-only.
+Esito comunicato dal terminale: `Ran 38 tests — OK` (38/38 superati).
 
-R3.5.4 è preparato ma **non verificato tramite dry-run, non installato e non attivato**. Il default del PR verifier punta già a R3.5.4: finché il bundle non sarà installato, una sua invocazione deve restare bloccata dal preflight trusted.
+La suite include la regressione del publisher che decodifica il body della richiesta POST mockata e verifica il marker R3.5.4 effettivamente inviato. Non è stato eseguito un publisher live.
+
+### Manifest e dry-run R3.5.4
+
+Il test repository-wide dei manifest, incluso nella suite sopra, ha superato la verifica dei source commit, tree pin, blob e dimensioni dichiarate.
+
+È stato inoltre eseguito il planner esplicitamente in modalità dry-run sul manifest R3.5.4. Output verificato:
+
+- `status=passed`
+- `write_performed=false`
+- `repository_mutations=none`
+- `network=not-used`
+- `goose=not-invoked`
+- `execution=not-performed`
+- 9 file / 152.485 byte
+- source commit e tree pin uguali a quelli del manifest.
+
+La destinazione indicata era `~/.local/share/termoose/tab/preflight-only/2026.12.14-r3.5.4`; il planner non l'ha creata.
+
+## Stato GitHub della PR #155
+
+Verifica live successiva ai test:
+
+- PR #155: aperta, draft, non merged e riportata mergeable da GitHub.
+- Branch: `feat/tab-auditor-r3.5.4-secret-scan-20261214`.
+- HEAD verificata al momento del controllo: `ed08c2acca62bfc7efdfe2bc9abaea2ebcbe26a2`.
+- Base: `fix/tab-secret-scan-context-triage-20261214`, base SHA `8f0000f62a4c2d7666613643522d0e3fe0de8fc2`.
+- Nessuna review submission o inline review thread rilevata.
+- Nessun workflow `pull_request` e nessuno status CI rilevato sul commit HEAD. La CI privata non è stata avviata per policy.
+
+Il diff è stato esaminato. La correzione del default publisher e la regressione sul marker POST sono incluse nella PR #155; la PR #156 contiene una tranche superseduta e resta aperta/draft, non mergeable, senza essere stata modificata o chiusa.
+
+## Stato e gate successivi
+
+R3.5.4 è **verificato a livello di test locali e dry-run**, ma resta **non installato e non attivato**.
+
+1. Completati: suite Termux 38/38 e dry-run esatto non scrivente.
+2. Completato: controllo live della PR #155, dei relativi status CI e delle review; nessuna CI privata né review presente.
+3. Da completare: revisione umana della PR e riconciliazione documentale delle note storiche.
+4. Separato e non autorizzato: installazione, doctor/self-test sul bundle installato e nuovo audit read-only.
+
+Nessun audit live, publisher live, polling, Goose, task execution, Android bridge operation o modifica al runtime Termux è stato eseguito.
