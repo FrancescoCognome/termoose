@@ -1,6 +1,8 @@
 # Registro decisioni
 
-**Baseline aggiornata:** 27 novembre 2026. La base storica runtime resta riferita al 22 novembre. Le decisioni più recenti prevalgono sulle note storiche, ma i conflitti vanno esplicitati.
+**Baseline storica:** 27 novembre 2026; la base runtime catturata resta riferita al 22 novembre. Le decisioni più recenti prevalgono sulle note storiche.
+
+**Interpretazione operativa corrente (15 dicembre 2026):** per il primo alpha TAB prevalgono D-026, D-027 e D-028 e i documenti `TAB_CHATGPT_GITHUB_TERMUX_EXECUTION_LOOP_2026-12-11.md` e `CHATGPT_TERMOose_TERMUX_HYBRID_2026-12-12.md`. D-021 e D-022 descrivono la precedente direzione Goose/inbox e restano riferimenti storici o per eventuali usi manuali/futuri di Goose; non definiscono il runner standard del bridge attuale. D-024 è sospesa. D-025 identifica Termux principale come target, ma non apre da sola polling, dispatch, task execution o pubblicazione.
 
 ## Decisioni architetturali
 
@@ -141,3 +143,22 @@ Il PAT Termux iniziale è fine-grained e limitato al solo repository: Metadata r
 Il polling si implementa per gradi: one-shot, foreground bounded, poi trigger Android verificato. Nessun merge, force-push, release o deployment automatico. I gate Goose invocation/execution restano chiusi; questa decisione non autorizza installazioni, task reali o operazioni su Termux.
 
 Fonte operativa e criteri di accettazione: [TAB ChatGPT → GitHub → Termux execution loop](TAB_CHATGPT_GITHUB_TERMUX_EXECUTION_LOOP_2026-12-11.md).
+
+
+## D-027 — Automazione GitHub–Termux come priorità assoluta (15 dicembre 2026)
+
+La priorità immediata è completare il ciclo supervisionato GitHub → Termux → GitHub prima degli altri workstream. L'obiettivo iniziale è una prova end-to-end sintetica e ripetibile, seguita da un incarico reale strettamente circoscritto. L'affidabilità operativa viene subito dopo; l'hardening approfondito (supply chain, scansioni estese, difese ulteriori) viene dopo o in parallelo soltanto se non ritarda il percorso minimo.
+
+Questo ordine **non rimuove i gate minimi**: input remoti non attendibili, operation ID e parametri tipizzati, policy locale esterna e non ampliabile dal task, verifica di schema/identità/SHA/integrità/scope, limiti e timeout, segreti esclusi dai processi figli, report redatti, publisher separato e autorizzazioni esplicite per modifiche al dispositivo. Polling reale, dispatch ed esecuzione remota restano disabilitati finché i relativi gate OS-isolation/egress non sono verificati e autorizzati.
+
+Metodo: riusare i componenti TAB, trovare il blocco concreto successivo, applicare la modifica minima con test mirati e non fermare il lavoro Git-only per l'integrazione Goose. Goose è facoltativo e differito.
+
+## D-028 — Execution bridge: eseguire il codice pubblicato, Goose differito (15 dicembre 2026)
+
+L'utente chiarisce che il bridge GitHub–Termux non deve fermarsi alla lettura dei metadati o al solo audit read-only: il suo obiettivo è recuperare il codice dal commit GitHub esatto e far eseguire su Termux le operazioni autorizzate su quel codice, quindi restituire output, report e artefatti consentiti su GitHub. Il codice sottoposto a test/build deve corrispondere al contenuto effettivamente pubblicato al SHA approvato, senza riscritture implicite.
+
+La richiesta remota non è un comando: la PR draft è l'unità di lavoro del primo alpha e identifica l'operazione tramite ID predefiniti e parametri tipizzati. Un dispatcher locale trusted risolve l'ID in entrypoint/profili versionati e approvati dalla policy locale. Non sono ammessi shell command, argv, script inline o percorsi arbitrari forniti da GitHub. La pubblicazione dei risultati è separata dall'esecuzione e deve essere idempotente, minimizzata e riferita allo SHA effettivamente eseguito.
+
+**Goose non fa parte del percorso standard** e non è necessario per realizzare il bridge. Resta un'integrazione futura, separata e subordinata ai propri gate. Il bridge GitHub–Termux è distinto dall'Android companion/RunCommand bridge, che resta fixed-purpose.
+
+Questa decisione definisce l'obiettivo architetturale, non dichiara che il ciclo sia già operativo e non autorizza da sola polling, dispatch, esecuzione su Termux, pubblicazione live o modifiche al dispositivo.

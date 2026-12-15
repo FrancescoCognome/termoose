@@ -8,16 +8,23 @@ Questo indice è il punto di ingresso per la documentazione mantenuta in `docs/`
 |---|---|---|
 | Visione e architettura | [VISION.md](VISION.md), [ARCHITECTURE.md](ARCHITECTURE.md), [REPOSITORY_STRUCTURE.md](REPOSITORY_STRUCTURE.md) | Scopo, componenti, confini modulari e struttura target |
 | Decisioni | [DECISIONS.md](DECISIONS.md) | Registro delle decisioni adottate; le proposte non approvate restano nei documenti di design |
-| Piano di lavoro | [EXECUTION_ROADMAP_2026-11-27.md](EXECUTION_ROADMAP_2026-11-27.md) | Backlog operativo corrente e gate per workstream |
+| Piano di lavoro | [ROADMAP.md](ROADMAP.md) | Priorità operative correnti e gate del ciclo GitHub–Termux–GitHub |
+| Baseline storica | [EXECUTION_ROADMAP_2026-11-27.md](EXECUTION_ROADMAP_2026-11-27.md) | Piano e priorità storiche del 27 novembre, conservate per provenienza |
+| Audit repository | [REPOSITORY_AUDIT_2026-12-15.md](REPOSITORY_AUDIT_2026-12-15.md) | Stato live di main/PR, inventario, divergenze e pulizia proposta |
 | Stato storico e ricostruzione | [RECONSTRUCTION_STATUS.md](RECONSTRUCTION_STATUS.md), audit datati elencati sotto | Evidenze storiche, limiti e stato al momento della cattura |
 | Contratti | [CONTRACTS.md](CONTRACTS.md) e `packages/contracts/v1/` | Schemi versionati; restano proposte finché producer e consumer indipendenti non li validano |
 | Fonti e provenienza | [SOURCE_REGISTER.md](SOURCE_REGISTER.md), [SOURCE_INVENTORY.md](SOURCE_INVENTORY.md), [manifest.json](manifest.json) | Fonti, hash, destinazioni, file locali e provenienza esterna |
 
-Quando due documenti si sovrappongono, prevale la responsabilità indicata qui: la roadmap governa le priorità; DECISIONS registra le scelte; i documenti tematici descrivono design e dominio; gli audit datati conservano le evidenze e non sostituiscono automaticamente la fonte canonica.
+Quando due documenti si sovrappongono, prevale la responsabilità indicata qui: `ROADMAP.md` governa le priorità correnti; `DECISIONS.md` registra le scelte; i documenti tematici descrivono design e dominio; gli audit datati conservano le evidenze e non sostituiscono automaticamente la fonte canonica. `EXECUTION_ROADMAP_2026-11-27.md` è una baseline storica, non il piano operativo attuale.
 
 ## Architettura e sistemi
 
-- [Termoose Agent Bridge (TAB)](TERMOOSE_AGENT_BRIDGE_DESIGN.md) — orchestrazione Git-only supervisionata; adapter Goose hard-disabled; la PR draft #124 porta pipeline Git-only, publisher supervisionato e polling bounded read-only nella catena #43–#46.
+- [Audit completo del repository — 15 dicembre 2026](REPOSITORY_AUDIT_2026-12-15.md) — stato live, capacità implementate, lacune e piano di riordino.
+- [System prompt canonico](CHATGPT_SYSTEM_PROMPT.md) e [istruzioni brevi](CHATGPT_PROJECT_INSTRUCTIONS.md) — priorità, protocollo PR-driven e limiti operativi aggiornati.
+
+- [Termoose Agent Bridge (TAB)](TERMOOSE_AGENT_BRIDGE_DESIGN.md) — design iniziale Goose/inbox, mantenuto come storico; non è il percorso operativo del primo alpha.
+- [Ciclo PR-driven ChatGPT → GitHub → Termux](TAB_CHATGPT_GITHUB_TERMUX_EXECUTION_LOOP_2026-12-11.md) — PR draft come unità di lavoro, SHA esatto, dispatcher locale e operation ID/profili allowlisted.
+- [Architettura ibrida ChatGPT ↔ Termoose ↔ Termux](CHATGPT_TERMOose_TERMUX_HYBRID_2026-12-12.md) — execution bridge GitHub–Termux, bridge Android distinto, report e gate.
 - [TAB coordination protocol](../coordination/README.md) — stati, schema task, claim, report e policy del worker.
 - [TAB worker Git-only e recovery supervisionato](../coordination/worker/README.md) — core, orchestratore, polling one-shot, publisher supervisionato e ispezione read-only dei claim.
 - [TAB V1-C Git adapter](TAB_GIT_ADAPTER_V1-C.md) — fetch inbox e claim esclusivi; publisher legacy disabilitato, nessuna invocazione Goose.
@@ -41,10 +48,10 @@ Quando due documenti si sovrappongono, prevale la responsabilità indicata qui: 
 - [TAB Read-Only Auditor R3.5.2 — compatibilità Termux](TAB_READ_ONLY_AUDITOR_R3_5_2_TERMUX_2026-12-11.md) — rilevamento esplicito dell'assenza di `os.link`, comportamento fail-closed e nuovo bundle versionato.
 - [TAB Read-Only Auditor R3.5.3 — preparazione repository](TAB_READ_ONLY_AUDITOR_R3_5_3_REPOSITORY_2026-12-12.md) — pin esatti del bundle, preflight audit-only del PR verifier e gate device ancora separati.
 - [TAB Read-Only Auditor R3.5.4 — preparazione repository](TAB_READ_ONLY_AUDITOR_R3_5_4_REPOSITORY_2026-12-14.md) — bundle privato con scanner aggiornato, allowlist runtime invariata e gate di dry-run/installazione ancora aperti.
-- [TAB Read-Only Auditor R3.5.3 — verifica Termux e stato bridge](TAB_READ_ONLY_AUDITOR_R3_5_3_REPOSITORY_2026-12-12.md#termux-verification-refresh--13-december-2026) — nove moduli verificati, doctor/self-test superati, diagnostica planner ancora aperta e PR verifier non ancora provisionato.
+- [TAB Read-Only Auditor R3.5.3 — verifica Termux e stato bridge](TAB_READ_ONLY_AUDITOR_R3_5_3_REPOSITORY_2026-12-12.md#termux-verification-refresh-13-december-2026) — nove moduli verificati, doctor/self-test superati, diagnostica planner ancora aperta e PR verifier non ancora provisionato.
 - [TAB Read-Only Auditor R3.5.3 — installer Termux](TAB_READ_ONLY_AUDITOR_R3_5_3_INSTALLER_2026-12-12.md) — installazione esplicita, staging privato, verifica blob e gate doctor/self-test; non attiva il bundle.
 - [TAB Read-Only Auditor R5 — persistenza privata](TAB_READ_ONLY_AUDITOR_R5_REPORT_PERSISTENCE_DESIGN_2026-12-11.md) — design e piano di test per storage locale atomico, permessi privati, consultazione e cleanup espliciti.
-- [TAB automation gaps and next steps](TAB_AUTOMATION_GAPS_AND_NEXT_STEPS_2026-12-07.md) — cosa è già automatizzato, cosa manca per l'early alpha e il prossimo passaggio richiesto sul dispositivo.
+- [TAB automation gaps and next steps — storico, superato](TAB_AUTOMATION_GAPS_AND_NEXT_STEPS_2026-12-07.md) — conserva la diagnosi del 7 dicembre; le priorità successive prevalgono.
 
 - [ARCHITECTURE.md](ARCHITECTURE.md) — architettura complessiva.
 - [AGENTIC_SYSTEM.md](AGENTIC_SYSTEM.md) — Goose, agenti e strumenti.

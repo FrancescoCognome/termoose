@@ -4,9 +4,29 @@
 
 La sequenza operativa aggiornata, con priorità, dipendenze, checklist e criteri di accettazione, è in [EXECUTION_ROADMAP_2026-11-27.md](EXECUTION_ROADMAP_2026-11-27.md). Questo documento conserva la roadmap architetturale per fasi; il piano esecutivo ha precedenza nell'ordinamento del lavoro e distingue i gate documentali, CI e runtime.
 
-## Priorità operativa TAB — 10 dicembre 2026
+## Priorità operativa corrente — 15 dicembre 2026
 
-La roadmap specifica per TAB Read-Only Auditor è in [TAB_READ_ONLY_AUDITOR_ROADMAP_2026-12-10.md](TAB_READ_ONLY_AUDITOR_ROADMAP_2026-12-10.md). Le tranche R0–R6 hanno precedenza per il workstream TAB: auditor indipendente dal task lifecycle, controlli trusted, pre-validazione deployment, prova Termux autorizzata, report privati e solo in seguito devtools controllati. Goose invocation/execution restano gate separati e chiusi.
+**P0 — ciclo GitHub → Termux → GitHub.** La priorità non è l'auditor isolato né l'integrazione Goose: è un bridge di esecuzione locale deterministico che recupera il codice al commit GitHub esatto, invoca operazioni locali allowlisted e restituisce risultati/artefatti su GitHub. La PR draft è l'unità di lavoro del primo alpha.
+
+**Stato osservato del codice candidato:**
+- PR intake GraphQL per PR draft `tab:ready`, validazione repository/base/head SHA e worktree detached: implementati nel branch, non verificati live su Termux in questo audit.
+- Auditor read-only trusted installato separatamente e invocato dal verifier: codice presente; la documentazione PR #157 dichiara R3.5.4 installato con doctor/self-test audit-only superati, ma non attivato e non eseguito su un checkout reale.
+- Profili fissi repo-validation/router/TAB tests: codice presente e invocabile solo con flag espliciti. Eseguono codice del commit PR sotto lo stesso UID Termux; ambiente ridotto e worktree non sono sandbox OS, e l'egress generale non è isolato.
+- Publisher: commento redatto e label sulla PR; non carica ancora file/artefatti generati localmente.
+- Android companion bridge: solo operazioni fixed-purpose `status` e `isolated_probe`; non è l'execution bridge GitHub–Termux.
+- Goose: facoltativo e differito; i gate legacy restano separati e chiusi.
+
+**Sequenza di consegna:**
+1. Riconciliare la baseline, ridurre sovrapposizioni e definire un unico percorso PR-driven.
+2. Completare il dispatcher locale trusted e il contratto operation ID/parametri, collegandoli al codice versionato sul commit esatto.
+3. Collegare un profilo non distruttivo e ripetibile al verifier; distinguere audit, test/build e manutenzione.
+4. Completare il ritorno di receipt/output e artefatti consentiti su GitHub, con redazione e idempotenza.
+5. Preparare una prova end-to-end sintetica. L'attivazione su Termux richiede i gate e l'autorizzazione separata; nessun polling/dispatch reale implicito.
+6. Dopo la prova sintetica, valutare un incarico reale circoscritto con autorizzazione one-shot.
+
+**Gate minimi non negoziabili:** task e codice PR non sono autorizzazioni; schema/SHA/policy/scope verificati; operation ID allowlisted; nessuna shell/argv/script arbitrari remoti; credenziali non ereditate dai processi figli; timeout/output cap; report minimizzati; publisher separato; nessun merge, push a `main`, deployment o modifica dispositivo automatica.
+
+La [roadmap del Read-Only Auditor](TAB_READ_ONLY_AUDITOR_ROADMAP_2026-12-10.md) resta valida per il solo componente auditor e i suoi gate; non governa più da sola la priorità complessiva TAB. Goose resta opzionale e differito.
 
 ## Regola
 
