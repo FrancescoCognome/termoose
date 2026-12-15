@@ -176,6 +176,9 @@ class PublisherTests(unittest.TestCase):
             base_ref=BASE_REF, base_sha=BASE_SHA, report=report(),
         )
         self.assertEqual(result.status, "published")
+        posted_body = json.loads(opener.requests[2].data.decode("utf-8"))["body"]
+        self.assertEqual(posted_body.split("\\n", 1)[0], body.split("\\n", 1)[0])
+        self.assertIn("auditor=2026.12.14-r3.5.4", posted_body.split("\\n", 1)[0])
         self.assertTrue(result.ready_label_removed)
         self.assertEqual(result.comment_url, comment_url)
         methods = [request.get_method() for request in opener.requests]
