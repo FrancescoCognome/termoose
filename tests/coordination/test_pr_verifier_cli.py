@@ -68,7 +68,7 @@ class PrVerifierCliTests(unittest.TestCase):
 
     def invoke(self, *, snapshot=None, audit=None, max_prs="1",
                publish=False, publication=None, check_profile=None,
-               execute_checks=False, devtools=None, preflight=None):
+               execute_checks=False, execution_gate=False, devtools=None, preflight=None):
         output = io.StringIO()
         env_home = os.environ.get("HOME")
         os.environ["HOME"] = str(self.home)
@@ -79,6 +79,7 @@ class PrVerifierCliTests(unittest.TestCase):
                  patch.object(pr_verifier_cli, "run_trusted_readonly_audit") as audit_call, \
                  patch.object(pr_verifier_cli, "run_trusted_auditor_preflight") as preflight_call, \
                  patch.object(pr_verifier_cli, "run_profile") as devtools_call, \
+                 patch.object(pr_verifier_cli, "TAB_DEVTOOLS_EXECUTION_GATE_PASSED", execution_gate), \
                  patch.object(pr_verifier_cli, "GitHubPrReportPublisher") as publisher_type, \
                  redirect_stdout(output):
                 client_type.return_value.list_ready.return_value = snapshot or self.snapshot
@@ -179,6 +180,18 @@ class PrVerifierCliTests(unittest.TestCase):
         devtools_call.assert_not_called()
         publisher_type.assert_not_called()
 
+    def test_static_execution_gate_blocks_before_github_intake(self):
+        status, result, manager_type, audit_call, devtools_call, publisher_type = self.invoke(
+            check_profile="ci-all", execute_checks=True, execution_gate=False,
+        )
+        self.assertEqual(status, 2)
+        self.assertEqual(result["status"], "blocked")
+        self.assertIn("OS isolation and egress", result["error"])
+        manager_type.assert_not_called()
+        audit_call.assert_not_called()
+        devtools_call.assert_not_called()
+        publisher_type.assert_not_called()
+
     def test_check_profile_requires_explicit_execution_flag(self):
         status, result, manager_type, audit_call, devtools_call, publisher_type = self.invoke(
             check_profile="ci-all",
@@ -192,7 +205,7 @@ class PrVerifierCliTests(unittest.TestCase):
 
     def test_explicit_check_profile_runs_and_publishes_redacted_summary(self):
         status, result, _, _, devtools_call, publisher_type = self.invoke(
-            publish=True, check_profile="ci-all", execute_checks=True,
+            publish=True, check_profile="ci-all", execute_checks=True, execution_gate=True,
         )
         self.assertEqual(status, 0)
         self.assertEqual(result["execution"], "audit-and-fixed-checks")
@@ -237,7 +250,7 @@ class PrVerifierCliTests(unittest.TestCase):
             output_bytes=0, report=None, error="timeout",
         )
         status, result, _, _, devtools_call, publisher_type = self.invoke(
-            audit=audit, publish=True, check_profile="ci-all", execute_checks=True,
+            audit=audit, publish=True, check_profile="ci-all", execute_checks=True, execution_gate=True,
         )
         self.assertEqual(status, 1)
         self.assertEqual(result["status"], "blocked")
@@ -301,6 +314,7 @@ class PrVerifierCliTests(unittest.TestCase):
             publish=True,
             check_profile="ci-all",
             execute_checks=True,
+            execution_gate=True,
         )
         self.assertEqual(status, 1)
         self.assertEqual(result["status"], "blocked")

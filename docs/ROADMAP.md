@@ -11,7 +11,7 @@ La priorità operativa corrente è definita nella sezione seguente di questo doc
 **Stato osservato del codice candidato:**
 - PR intake GraphQL per PR draft `tab:ready`, validazione repository/base/head SHA e worktree detached: implementati nel branch, non verificati live su Termux in questo audit.
 - Auditor read-only trusted installato separatamente e invocato dal verifier: codice presente; la documentazione PR #157 dichiara R3.5.4 installato con doctor/self-test audit-only superati, ma non attivato e non eseguito su un checkout reale.
-- Profili fissi repo-validation/router/TAB tests: codice presente e invocabile solo con flag espliciti. Eseguono codice del commit PR sotto lo stesso UID Termux; ambiente ridotto e worktree non sono sandbox OS, e l'egress generale non è isolato.
+- Profili fissi repo-validation/router/TAB tests: codice presente ma ora hard-disabled da un kill switch locale statico; i flag CLI da soli non possono aprire il gate. Dopo l'apertura eseguiranno codice del commit PR sotto lo stesso UID Termux; ambiente ridotto e worktree non sono sandbox OS, e l'egress generale deve essere isolato.
 - Publisher: commento redatto e label sulla PR; non carica ancora file/artefatti generati localmente.
 - Android companion bridge: solo operazioni fixed-purpose `status` e `isolated_probe`; non è l'execution bridge GitHub–Termux.
 - Goose: facoltativo e differito; i gate legacy restano separati e chiusi.

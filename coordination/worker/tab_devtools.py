@@ -27,6 +27,11 @@ _MAX_OUTPUT_BYTES = 2 * 1024 * 1024
 _READ_CHUNK = 64 * 1024
 _MAX_TIMEOUT_SECONDS = 600
 
+# Static kill switch: do not execute PR-controlled code on Termux until OS
+# isolation and egress controls are evidenced and explicitly authorized.
+# Open only in a separate reviewed change after those gates have passed.
+TAB_DEVTOOLS_EXECUTION_GATE_PASSED = False
+
 
 @dataclass(frozen=True)
 class CheckSpec:
@@ -281,6 +286,10 @@ def run_profile(
     execution_authorized: bool = False,
 ) -> DevtoolsResult:
     """Run one allowlisted profile against a verified clean PR worktree."""
+    if TAB_DEVTOOLS_EXECUTION_GATE_PASSED is not True:
+        raise DevtoolsError(
+            "TAB repository-code execution is hard-disabled until OS isolation and egress are verified and authorized"
+        )
     if not execution_authorized:
         raise DevtoolsError("repository test execution requires explicit authorization")
     if profile_id not in available_profiles():
