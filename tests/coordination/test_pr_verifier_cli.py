@@ -176,14 +176,17 @@ class PrVerifierCliTests(unittest.TestCase):
             devtools_result=None,
         )
 
-    def test_missing_publisher_token_blocks_before_github_intake(self):
-        status, result, _, _, _, publisher_type = self.invoke(
+    def test_missing_publisher_token_blocks_publication_after_checks(self):
+        status, result, _, audit_call, _, publisher_type = self.invoke(
             publish=True, publisher_token_error=True,
         )
-        self.assertEqual(status, 2)
+        self.assertEqual(status, 1)
         self.assertEqual(result["status"], "blocked")
-        self.assertIn("publisher token unavailable", result["error"])
-        self.client_type.assert_not_called()
+        self.assertEqual(result["results"][0]["publication"]["status"], "blocked")
+        self.assertIn("publisher token unavailable", result["results"][0]["publication"]["error"])
+        self.client_type.assert_called_once()
+        audit_call.assert_called_once()
+        self.assertEqual(self.token_reader.call_count, 2)
         publisher_type.assert_not_called()
 
     def test_failed_auditor_preflight_blocks_before_worktree_or_audit(self):
@@ -277,6 +280,7 @@ class PrVerifierCliTests(unittest.TestCase):
         )
         self.assertEqual(status, 1)
         self.assertEqual(result["status"], "blocked")
+        self.assertEqual(self.token_reader.call_count, 1)
         devtools_call.assert_not_called()
         publisher_type.return_value.publish.assert_not_called()
 
@@ -342,6 +346,7 @@ class PrVerifierCliTests(unittest.TestCase):
         self.assertEqual(status, 1)
         self.assertEqual(result["status"], "blocked")
         self.assertEqual(result["results"][0]["audit"]["exit_code"], 1)
+        self.assertEqual(self.token_reader.call_count, 1)
         devtools_call.assert_not_called()
         publisher_type.return_value.publish.assert_not_called()
 
