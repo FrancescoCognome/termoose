@@ -367,14 +367,14 @@ Questa appendice aggiorna lo stato operativo dopo una nuova lettura dei ref GitH
 
 Main è ancora a `e4c8ce4d47c96c21d97e1c28a2661d9b9d58588b`.
 
-| PR | Base | Head corrente | Compare base → head | CI pull_request sulla head | Review |
+| PR | Base | Head rilevata prima della prima scrittura dell'appendice | Compare base → head | CI pull_request sulla head rilevata | Review |
 |---|---|---|---:|---|---|
 | #43 | main `e4c8ce4d47c96c21d97e1c28a2661d9b9d58588b` | `24c509c0e191836d68222278430c38309555f8ae` | 27/0 | run #47470810015, success | 0 submission, 0 thread |
 | #44 | #43 `24c509c0e191836d68222278430c38309555f8ae` | `2fd60ce651fb18a9993b04d8aee043c334853cb8` | 20/0 | run #47470956998, success | 0 submission, 0 thread |
 | #45 | #44 `2fd60ce651fb18a9993b04d8aee043c334853cb8` | `3aa559f773855de6b66ba4d8eb99989e1da1bfe2` | 36/0 | run #47471086598, success | 1 COMMENTED, 0 thread |
 | #46 | #45 `3aa559f773855de6b66ba4d8eb99989e1da1bfe2` | `b0e5fcca40879e8fdcc229e1ef0adf1dfafeeecf` | 66/0 | nessuna run push o pull_request trovata sulla head corrente | 1 COMMENTED, 0 thread |
 
-I quattro confronti sono stati ricalcolati contro gli SHA esatti; ogni merge-base coincide con la base dichiarata. Tutte le PR restano open, draft, non merged e segnalate mergeable da GitHub. La head corrente di #46 è successiva alla head code/documentation `26ef3dea3410fdb2c3397f523b0ae70e65202659` coperta dalla run #1021; la run #2617, già descritta sopra, è un failure senza step su una head documentale precedente. Nessuno di questi risultati certifica la head corrente #46.
+I quattro confronti sono stati ricalcolati contro gli SHA esatti immediatamente prima della prima scrittura di questa appendice; ogni merge-base coincide con la base dichiarata. Tutte le PR restano open, draft, non merged e segnalate mergeable da GitHub. La head #46 rilevata prima della scrittura era `b0e5fcca40879e8fdcc229e1ef0adf1dfafeeecf`; la prima scrittura documentale ha poi creato il commit `88ffd2a4c618fb5020eb1a6df4dba7f30bd566d5`. Né la head rilevata né il nuovo commit documentale hanno una CI riuscita sulla head corrente. La run #1021 copre soltanto la precedente head `26ef3dea3410fdb2c3397f523b0ae70e65202659`; la run #2617, già descritta sopra, è un failure senza step su una head documentale precedente.
 
 Le review non sono approvazioni:
 - #45 conserva il finding COMMENTED del 30 novembre: il comando legacy `git_cli publish` non lega da solo il push a LocalPolicy, report verificato, base attesa e scope del task.
