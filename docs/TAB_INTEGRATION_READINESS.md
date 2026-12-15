@@ -424,3 +424,48 @@ Il finding inline è su `coordination/worker/core.py:63`:
 - `coordination/worker/cli.py::main` cattura soltanto `OSError` e `TaskValidationError`, quindi il caso esce dal percorso deterministico `INVALID` con un'eccezione non gestita.
 
 Correzione richiesta: verificare esplicitamente che i due campi siano stringhe prima del membership test (o normalizzare tutte le shape error a `TaskValidationError`) e aggiungere regressioni per valori array/object. La review non modifica il codice e non autorizza merge. La tabella precedente descrive correttamente lo stato review di #44 prima di questo commento; questa sezione ne aggiorna lo stato corrente.
+
+
+---
+
+## V1-B type-validation fix and stacked-chain reconciliation — 15 dicembre 2026
+
+Questa sezione supersede lo stato precedente della review V1-B e dei ref #44–#46. Gli SHA sono stati verificati sui branch dopo la correzione; nessuna base PR è stata retargettata.
+
+### Correzione implementata su #44
+
+La review COMMENTED inviata il 15 dicembre alle 02:58:46 sulla precedente head #44 `2fd60ce651fb18a9993b04d8aee043c334853cb8` ha rilevato che `created_by` e `priority` potevano essere array/object JSON non hashable, causando `TypeError` non catturato dalla CLI.
+
+La correzione è ora presente sulla head #44 `f40e3ee3cef9c498df3984d60af2661555f395b7`:
+- `validate_task` verifica che `created_by` sia stringa prima del membership test;
+- `validate_task` verifica che `priority` sia stringa prima del membership test;
+- `tests/coordination/test_worker.py` aggiunge regressioni per valori array e object in entrambi i campi.
+
+La review inline resta non risolta e outdated sulla vecchia riga/head; il finding è coperto dal nuovo codice/test, ma non viene dichiarato chiuso senza verifica CI e successiva conferma di review. Nessuna APPROVED review è stata inviata.
+
+### Catena stacked riallineata con merge commit non-forzati
+
+| PR | Base corrente | Head corrente | Compare | Merge-base | Stato |
+|---|---|---|---:|---|---|
+| #43 | main `e4c8ce4d47c96c21d97e1c28a2661d9b9d58588b` | `24c509c0e191836d68222278430c38309555f8ae` | 27/0 | main | open/draft |
+| #44 | #43 `24c509c0e191836d68222278430c38309555f8ae` | `f40e3ee3cef9c498df3984d60af2661555f395b7` | 22/0 | #43 head | open/draft |
+| #45 | #44 `f40e3ee3cef9c498df3984d60af2661555f395b7` | `27f3ab74fd1473deb1d8ef4c8a325ea86006403f` | 38/0 | #44 head | open/draft |
+| #46 | #45 `27f3ab74fd1473deb1d8ef4c8a325ea86006403f` | `fc66ac28adb91b662db6de1c62433f0492b80844` | 72/0 | #45 head | open/draft |
+
+Tutte e quattro le PR risultano non merged e mergeable. #45 e #46 sono state aggiornate con normali merge commit a due genitori, preservando la storia; non è stato usato force-push e le basi dichiarate sono rimaste invariate. #45 ora include la head completa #44 (compreso il commit dei test); #46 include la nuova head #45.
+
+### CI sulle nuove head
+
+| PR | Head | Run pull_request | Job | Steps | Log |
+|---|---|---:|---|---:|---|
+| #44 | `f40e3ee3cef9c498df3984d60af2661555f395b7` | #49451338770 | failure | 0 | 404 |
+| #45 | `27f3ab74fd1473deb1d8ef4c8a325ea86006403f` | #49451457497 | failure | 0 | 404 |
+| #46 | `fc66ac28adb91b662db6de1c62433f0492b80844` | #49451466021 | failure | 0 | 404 |
+
+I tre job `Static validation` sono terminati prima di eseguire step; il recupero dei log restituisce 404. Questo non prova un errore del codice, ma neppure un esito positivo del validator o dei test. Non è stato eseguito un rerun. Le CI verdi precedenti (#43 run #47470810015, #44 #47470956998 sulla vecchia head, #45 #47471086598 sulla vecchia head, #46 #1021 sulla vecchia head) non certificano le nuove head.
+
+### Limiti e gate
+
+Non è disponibile un checkout locale in questa sessione: nessun repository validator, suite locale o `git diff --check` è stato eseguito. Nessun test Termux è stato eseguito. La correzione è implementata e pubblicata, ma non è ancora test-CI-verified.
+
+Il gate Goose resta chiuso; nessun adapter Goose, task remoto, polling, publisher live, claim, takeover, deployment o modifica Android/Termux è stato eseguito. Main resta invariato a `e4c8ce4d47c96c21d97e1c28a2661d9b9d58588b`. Il documento readiness e il gate Goose sono già registrati in docs/README.md e docs/manifest.json; gli indici non richiedono modifiche.
