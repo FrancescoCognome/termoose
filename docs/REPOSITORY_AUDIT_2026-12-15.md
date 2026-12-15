@@ -50,7 +50,7 @@ La prima rilevazione, prima dell'apertura delle PR di riordino #159 e #160, ha r
 | #158 | Prompt e priorità automazione | Branch parallelo basato su #124; workflow failure senza dettagli step/log. Il contenuto documentale utile è stato incorporato selettivamente in #159 |
 | #159 | Riconciliazione documentale e inventario | Draft, 13 file, +497 / -26; base #157; mergeable true. Non modifica `main` |
 | #160 | Kill switch statico per l'esecuzione di codice PR | Draft, 9 file; base #159; mergeable true. Il gate resta `False`; test aggiunti ma non eseguiti |
-| #161 | Separazione credenziali read/fetch e publisher | Draft, 9 file; base #160; test aggiunti ma non eseguiti |
+| #161 | Separazione credenziali read/fetch e publisher | Draft, 10 file; base #160; worktree prefetch e token clearing prima dei check; test aggiunti ma non eseguiti |
 
 Altri rilievi sulla catena:
 - #151 e #152 sono branch fratelli sulla stessa base e implementano modifiche sovrapposte allo stesso flusso di autenticazione Git HTTPS con PAT Basic. Occorre confrontare i diff finali e consolidare una sola soluzione prima di qualunque integrazione.
@@ -90,7 +90,7 @@ Le CI Linux, anche quando verdi, non certificano Termux, isolamento OS o sicurez
 | Audit | `pr_audit.py` invoca un auditor trusted installato separatamente | Implementato; R3.5.4 è documentato come installato e con doctor/self-test superati, ma inattivo e non eseguito su un checkout reale |
 | Test/build | `tab_devtools.py` offre profili fissi repo-validation, router regression, TAB worker regression e CI-all | Nel branch auditato richiedeva soltanto flag espliciti e non aveva un kill switch OS/egress statico: finding di sicurezza. La PR di follow-up aggiunge il gate locale hard-disabled; anche dopo l'apertura eseguirà codice PR sotto lo stesso UID Termux |
 | Isolamento | Ambiente ridotto, timeout, output cap, process group cleanup e worktree | Non è sandbox OS; l'egress generale non è bloccato dal codice mostrato |
-| Pubblicazione report | `pr_report_publisher.py` commento redatto e label | Implementato nel branch; non carica ancora file/artefatti. La baseline #160 usava lo stesso PAT per intake/fetch e publisher; PR #161 introduce credenziali distinte e carica il publisher PAT solo dopo audit/check, immediatamente prima della pubblicazione esplicitamente richiesta |
+| Pubblicazione report | `pr_report_publisher.py` commento redatto e label | Implementato nel branch; non carica ancora file/artefatti. La baseline #160 usava lo stesso PAT per intake/fetch e publisher; PR #161 introduce credenziali distinte, prepara tutti i worktree prima dei check e azzera i riferimenti al read PAT prima di avviare subprocess; carica il publisher PAT solo dopo audit/check, immediatamente prima della pubblicazione esplicitamente richiesta |
 | Polling live | Il verifier è invocabile da CLI; nessuna attivazione persistente provata | Non attivo/verificato |
 | Android companion | `android_bridge.py` e transport consentono solo `status` e `isolated_probe`; rifiutano `execute` e campi shell | Bridge metadata/probe fixed-purpose, non execution bridge |
 | Goose | Adapter e orchestratore legacy presenti, gate statici chiusi | Facoltativo, differito, non prerequisito |

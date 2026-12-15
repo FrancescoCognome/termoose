@@ -54,6 +54,7 @@ The setup command is not yet installed in the active Termux worker. Interim boot
 ## Credential handling
 
 - The read/fetch PAT is used in memory for GraphQL intake and is passed only to the fixed Git HTTPS fetch subprocess through the environment-based `Authorization: Basic` extra-header (`x-access-token:<PAT>`, Base64-encoded). It is never placed in argv or logs.
+- The verifier prepares all selected PR worktrees first using a fresh manager per PR, then clears the queue client's token and local token reference before starting any audit/check subprocess.
 - The publisher PAT is read only when `--publish-report` is explicit, immediately before publication after all audit/check subprocesses have completed. It is passed only to the publisher module; it is not used for PR intake, Git fetch, auditor or test/build.
 - The manager clears its fetch-token reference after fetch. Test/build subprocesses receive neither token.
 - No Contents write permission is granted; Termux cannot push source code.
