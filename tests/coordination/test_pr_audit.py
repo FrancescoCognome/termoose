@@ -243,18 +243,18 @@ class PrAuditRunnerTests(unittest.TestCase):
         git("config", "user.name", "TAB synthetic test")
         git("config", "user.email", "tab-test@example.invalid")
         source = self.worktree / "committed.py"
-        source.write_text("value = 1\\n", encoding="utf-8")
+        source.write_text("value = 1\n", encoding="utf-8")
         git("add", "committed.py")
         git("commit", "-qm", "base")
         base_sha = git("rev-parse", "HEAD").stdout.decode().strip()
-        source.write_text("value = 1  \\n", encoding="utf-8")
+        source.write_text("value = 1  \n", encoding="utf-8")
         git("add", "committed.py")
         git("commit", "-qm", "introduce trailing whitespace")
 
         self._write_module(
-            "import json\\n"
+            "import json\n"
             "print(json.dumps({'schema':'TAB-repository-audit-v1','status':'passed',"
-            "'repository':{'head':'synthetic-head'},'checks':[],'findings':[]}))\\n"
+            "'repository':{'head':'synthetic-head'},'checks':[],'findings':[]}))\n"
         )
         result = run_trusted_readonly_audit(
             worktree=self.worktree,
