@@ -8,12 +8,17 @@ Questo indice è il punto di ingresso per la documentazione mantenuta in `docs/`
 |---|---|---|
 | Visione e architettura | [VISION.md](VISION.md), [ARCHITECTURE.md](ARCHITECTURE.md), [REPOSITORY_STRUCTURE.md](REPOSITORY_STRUCTURE.md) | Scopo, componenti, confini modulari e struttura target |
 | Decisioni | [DECISIONS.md](DECISIONS.md) | Registro delle decisioni adottate; le proposte non approvate restano nei documenti di design |
-| Piano di lavoro | [EXECUTION_ROADMAP_2026-11-27.md](EXECUTION_ROADMAP_2026-11-27.md) | Backlog operativo corrente e gate per workstream |
+| Piano di lavoro | [EXECUTION_ROADMAP_2026-11-27.md](EXECUTION_ROADMAP_2026-11-27.md) e [TAB_AUTOMATION_GAPS_AND_NEXT_STEPS_2026-12-07.md](TAB_AUTOMATION_GAPS_AND_NEXT_STEPS_2026-12-07.md) | Backlog operativo e priorità assoluta del ciclo GitHub ↔ Termux ↔ GitHub |
 | Stato storico e ricostruzione | [RECONSTRUCTION_STATUS.md](RECONSTRUCTION_STATUS.md), audit datati elencati sotto | Evidenze storiche, limiti e stato al momento della cattura |
 | Contratti | [CONTRACTS.md](CONTRACTS.md) e `packages/contracts/v1/` | Schemi versionati; restano proposte finché producer e consumer indipendenti non li validano |
 | Fonti e provenienza | [SOURCE_REGISTER.md](SOURCE_REGISTER.md), [SOURCE_INVENTORY.md](SOURCE_INVENTORY.md), [manifest.json](manifest.json) | Fonti, hash, destinazioni, file locali e provenienza esterna |
 
 Quando due documenti si sovrappongono, prevale la responsabilità indicata qui: la roadmap governa le priorità; DECISIONS registra le scelte; i documenti tematici descrivono design e dominio; gli audit datati conservano le evidenze e non sostituiscono automaticamente la fonte canonica.
+
+## Istruzioni dell'assistente
+
+- [CHATGPT_SYSTEM_PROMPT.md](CHATGPT_SYSTEM_PROMPT.md) — system prompt canonico esteso: automazione GitHub ↔ Termux come priorità assoluta; hardening approfondito dopo il primo ciclo utile.
+- [CHATGPT_PROJECT_INSTRUCTIONS.md](CHATGPT_PROJECT_INSTRUCTIONS.md) — versione compatta da usare nelle istruzioni del progetto ChatGPT (inferiore a 8.000 caratteri).
 
 ## Architettura e sistemi
 
