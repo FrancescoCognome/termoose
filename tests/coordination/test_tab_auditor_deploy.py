@@ -75,6 +75,13 @@ class AuditorDeploymentDryRunTests(unittest.TestCase):
         self.assertFalse(result["write_performed"])
         self.assertFalse(destination.exists())
 
+    def test_manifest_rejects_incorrect_total_byte_count(self):
+        self.value["files_total_bytes"] += 1
+        self.write_manifest()
+        destination = self.base / "versions" / "test-r3-1"
+        with self.assertRaisesRegex(DeploymentPlanError, "size total does not match"):
+            build_dry_run(self.repo, self.manifest, destination)
+        self.assertFalse(destination.exists())
 
     def test_checked_in_bundle_manifests_match_their_pinned_source_trees(self):
         repository = Path(__file__).resolve().parents[2]
@@ -127,7 +134,6 @@ class AuditorDeploymentDryRunTests(unittest.TestCase):
         self.write_manifest()
         with self.assertRaises(DeploymentPlanError):
             build_dry_run(self.repo, self.manifest, self.base / "versions" / "test-r3-1")
-
 
     def test_git_output_limit_is_hard_bounded(self):
         from unittest.mock import patch
