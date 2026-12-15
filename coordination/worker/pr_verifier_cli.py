@@ -34,7 +34,10 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--repository", required=True, help="allowlisted owner/name")
     parser.add_argument("--token-file", required=True, type=Path,
-                        help="private fine-grained PAT file below HOME")
+                        help="private read-only fine-grained PAT file for queue and Git fetch")
+    parser.add_argument("--publisher-token-file", type=Path,
+                        default=Path("~/.config/termoose/github-pr-publisher.token"),
+                        help="separate least-privilege PAT file; read only with --publish-report")
     parser.add_argument("--base-ref", action="append", dest="base_refs",
                         help="allowlisted PR base branch; may be repeated (default: main)")
     parser.add_argument("--max-prs", type=int, default=1)
@@ -144,22 +147,18 @@ def main(argv: list[str] | None = None) -> int:
                 "goose": "not-invoked",
                 "github_mutations": "none",
             }, 2)
-        publisher = GitHubPrReportPublisher(
-            owner=owner, repo=repo, token=token,
-            timeout_seconds=args.api_timeout_seconds,
-        ) if args.publish_report else None
-        manager = PrWorktreeManager(
-            home=home,
-            owner=owner,
-            repo=repo,
-            timeout_seconds=args.git_timeout_seconds,
-            allowed_base_refs=base_refs,
-            fetch_token=token,
-        )
-        results = []
-        aggregate = "passed"
+        prepared_candidates = []
         for candidate in queue.candidates:
+            manager = None
             try:
+                manager = PrWorktreeManager(
+                    home=home,
+                    owner=owner,
+                    repo=repo,
+                    timeout_seconds=args.git_timeout_seconds,
+                    allowed_base_refs=base_refs,
+                    fetch_token=token,
+                )
                 worktree = manager.prepare(
                     number=candidate.number,
                     head_ref=candidate.head_ref,
@@ -167,6 +166,31 @@ def main(argv: list[str] | None = None) -> int:
                     base_ref=candidate.base_ref,
                     base_sha=candidate.base_sha,
                 )
+                prepared_candidates.append((candidate, worktree, None))
+            except (PrWorktreeError, OSError, ValueError) as exc:
+                prepared_candidates.append((candidate, None, str(exc)))
+            finally:
+                manager = None
+
+        # All Git fetches are complete. Drop read credentials before any
+        # PR-controlled audit/check subprocess is started.
+        client.token = None
+        token = None
+
+        publisher = None
+        pending_publications = []
+        results = []
+        aggregate = "passed"
+        for candidate, worktree, prepare_error in prepared_candidates:
+            if prepare_error is not None or worktree is None:
+                results.append({
+                    "pull_request": asdict(candidate),
+                    "status": "blocked",
+                    "error": prepare_error or "PR worktree preparation returned no worktree",
+                })
+                aggregate = "blocked"
+                continue
+            try:
                 audit = run_trusted_readonly_audit(
                     worktree=worktree.path,
                     trusted_auditor_root=trusted_root,
@@ -229,14 +253,39 @@ def main(argv: list[str] | None = None) -> int:
                         "reason": "read-only audit did not complete or report/exit-code consistency check failed",
                     }
 
-                if publisher is not None and audit_consistent and audit.report is not None:
+                if args.publish_report and audit_consistent and audit.report is not None:
+                    pending_publications.append((item, candidate, audit.report, devtools_result))
+            except (PrAuditError, OSError, ValueError) as exc:
+                item = {
+                    "pull_request": asdict(candidate),
+                    "status": "blocked",
+                    "error": str(exc),
+                }
+                aggregate = "blocked"
+            results.append(item)
+
+        if args.publish_report and pending_publications:
+            try:
+                # Load the write-capable credential only after all PR-controlled
+                # audit/check subprocesses have completed.
+                publisher_token = read_dedicated_token(args.publisher_token_file)
+            except PrQueueError as exc:
+                aggregate = "blocked"
+                for item, _candidate, _report, _devtools in pending_publications:
+                    item["publication"] = {"status": "blocked", "error": str(exc)}
+            else:
+                publisher = GitHubPrReportPublisher(
+                    owner=owner, repo=repo, token=publisher_token,
+                    timeout_seconds=args.api_timeout_seconds,
+                )
+                for item, candidate, report, devtools_result in pending_publications:
                     publication = publisher.publish(
                         number=candidate.number,
                         head_ref=candidate.head_ref,
                         head_sha=candidate.head_sha,
                         base_ref=candidate.base_ref,
                         base_sha=candidate.base_sha,
-                        report=audit.report,
+                        report=report,
                         auditor_version=args.auditor_version,
                         devtools_result=(
                             asdict(devtools_result) if devtools_result is not None
@@ -246,14 +295,6 @@ def main(argv: list[str] | None = None) -> int:
                     item["publication"] = asdict(publication)
                     if publication.status not in {"published", "already_published"} or not publication.ready_label_removed:
                         aggregate = "blocked"
-            except (PrWorktreeError, PrAuditError, OSError, ValueError) as exc:
-                item = {
-                    "pull_request": asdict(candidate),
-                    "status": "blocked",
-                    "error": str(exc),
-                }
-                aggregate = "blocked"
-            results.append(item)
 
         return _emit({
             "schema": "TAB-pr-verifier-v1",

@@ -68,12 +68,19 @@ class PrVerifierCliTests(unittest.TestCase):
 
     def invoke(self, *, snapshot=None, audit=None, max_prs="1",
                publish=False, publication=None, check_profile=None,
-               execute_checks=False, execution_gate=False, devtools=None, preflight=None):
+               execute_checks=False, execution_gate=False, publisher_token_error=False,
+               worktrees=None, devtools=None, preflight=None):
         output = io.StringIO()
         env_home = os.environ.get("HOME")
         os.environ["HOME"] = str(self.home)
         try:
-            with patch.object(pr_verifier_cli, "read_dedicated_token", return_value="secret-token"), \
+            def read_token(path):
+                if Path(path).name == "github-pr-publisher.token":
+                    if publisher_token_error:
+                        raise pr_verifier_cli.PrQueueError("publisher token unavailable")
+                    return "publisher-token"
+                return "secret-token"
+            with patch.object(pr_verifier_cli, "read_dedicated_token", side_effect=read_token) as token_reader, \
                  patch.object(pr_verifier_cli, "GitHubPrQueueClient") as client_type, \
                  patch.object(pr_verifier_cli, "PrWorktreeManager") as manager_type, \
                  patch.object(pr_verifier_cli, "run_trusted_readonly_audit") as audit_call, \
@@ -82,8 +89,12 @@ class PrVerifierCliTests(unittest.TestCase):
                  patch.object(pr_verifier_cli, "TAB_DEVTOOLS_EXECUTION_GATE_PASSED", execution_gate), \
                  patch.object(pr_verifier_cli, "GitHubPrReportPublisher") as publisher_type, \
                  redirect_stdout(output):
+                self.token_reader = token_reader
+                self.client_type = client_type
                 client_type.return_value.list_ready.return_value = snapshot or self.snapshot
                 manager_type.return_value.prepare.return_value = self.worktree
+                if worktrees is not None:
+                    manager_type.return_value.prepare.side_effect = worktrees
                 audit_call.return_value = audit or PrAuditResult(
                     status="completed", exit_code=0, duration_ms=20,
                     output_bytes=100,
@@ -141,6 +152,7 @@ class PrVerifierCliTests(unittest.TestCase):
         audit_call.assert_called_once()
         devtools_call.assert_not_called()
         publisher_type.assert_not_called()
+        self.assertEqual(self.token_reader.call_count, 1)
 
     def test_explicit_publish_flag_posts_report_and_removes_ready_label(self):
         status, result, _, _, _, publisher_type = self.invoke(publish=True)
@@ -150,8 +162,11 @@ class PrVerifierCliTests(unittest.TestCase):
         self.assertEqual(result["results"][0]["publication"]["status"], "published")
         publisher_type.assert_called_once_with(
             owner="FrancescoCognome", repo="termoose",
-            token="secret-token", timeout_seconds=10,
+            token="publisher-token", timeout_seconds=10,
         )
+        self.assertEqual(self.token_reader.call_count, 2)
+        self.assertEqual(Path(self.token_reader.call_args_list[0].args[0]).name, "token")
+        self.assertEqual(Path(self.token_reader.call_args_list[1].args[0]).name, "github-pr-publisher.token")
         publisher_type.return_value.publish.assert_called_once_with(
             number=12,
             head_ref=self.candidate.head_ref,
@@ -162,6 +177,19 @@ class PrVerifierCliTests(unittest.TestCase):
             auditor_version="2026.12.14-r3.5.4",
             devtools_result=None,
         )
+
+    def test_missing_publisher_token_blocks_publication_after_checks(self):
+        status, result, _, audit_call, _, publisher_type = self.invoke(
+            publish=True, publisher_token_error=True,
+        )
+        self.assertEqual(status, 1)
+        self.assertEqual(result["status"], "blocked")
+        self.assertEqual(result["results"][0]["publication"]["status"], "blocked")
+        self.assertIn("publisher token unavailable", result["results"][0]["publication"]["error"])
+        self.client_type.assert_called_once()
+        audit_call.assert_called_once()
+        self.assertEqual(self.token_reader.call_count, 2)
+        publisher_type.assert_not_called()
 
     def test_failed_auditor_preflight_blocks_before_worktree_or_audit(self):
         failed = AuditorPreflightResult(
@@ -190,6 +218,45 @@ class PrVerifierCliTests(unittest.TestCase):
         manager_type.assert_not_called()
         audit_call.assert_not_called()
         devtools_call.assert_not_called()
+        publisher_type.assert_not_called()
+
+    def test_multiple_candidates_use_fresh_fetch_manager_and_clear_read_token(self):
+        second = ReadyPullRequest(
+            number=13,
+            title="Second feature",
+            url="https://github.com/FrancescoCognome/termoose/pull/13",
+            head_ref="feat/chatgpt/second-feature",
+            head_sha="c" * 40,
+            base_ref="main",
+            base_sha="b" * 40,
+            labels=("tab:ready",),
+        )
+        second_worktree = PreparedPrWorktree(
+            number=13,
+            path=self.home / ".local/share/termoose/tab/worktrees/pr-13-cccccccccccc",
+            head_sha="c" * 40,
+            base_sha="b" * 40,
+            head_ref=second.head_ref,
+            base_ref="main",
+        )
+        snapshot = PrQueueSnapshot(
+            repository="FrancescoCognome/termoose",
+            candidates=(self.candidate, second),
+            scanned=2,
+            truncated=False,
+        )
+        status, result, manager_type, audit_call, _, publisher_type = self.invoke(
+            snapshot=snapshot, max_prs="2", worktrees=[self.worktree, second_worktree],
+        )
+        self.assertEqual(status, 0)
+        self.assertEqual(result["candidate_count"], 2)
+        self.assertEqual(manager_type.call_count, 2)
+        self.assertEqual(manager_type.call_args_list[0].kwargs["fetch_token"], "secret-token")
+        self.assertEqual(manager_type.call_args_list[1].kwargs["fetch_token"], "secret-token")
+        self.assertEqual(manager_type.return_value.prepare.call_count, 2)
+        self.assertEqual(audit_call.call_count, 2)
+        self.assertIsNone(self.client_type.return_value.token)
+        self.assertEqual(self.token_reader.call_count, 1)
         publisher_type.assert_not_called()
 
     def test_check_profile_requires_explicit_execution_flag(self):
@@ -254,6 +321,7 @@ class PrVerifierCliTests(unittest.TestCase):
         )
         self.assertEqual(status, 1)
         self.assertEqual(result["status"], "blocked")
+        self.assertEqual(self.token_reader.call_count, 1)
         devtools_call.assert_not_called()
         publisher_type.return_value.publish.assert_not_called()
 
@@ -319,6 +387,7 @@ class PrVerifierCliTests(unittest.TestCase):
         self.assertEqual(status, 1)
         self.assertEqual(result["status"], "blocked")
         self.assertEqual(result["results"][0]["audit"]["exit_code"], 1)
+        self.assertEqual(self.token_reader.call_count, 1)
         devtools_call.assert_not_called()
         publisher_type.return_value.publish.assert_not_called()
 

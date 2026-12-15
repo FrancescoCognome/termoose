@@ -54,6 +54,20 @@ class PrTokenSetupTests(unittest.TestCase):
         self.assertEqual(token_path.parent.parent.stat().st_mode & 0o777, 0o700)
         prompt.assert_called_once()
 
+    def test_publisher_purpose_uses_distinct_private_file_and_check_mode(self):
+        status, result, prompt = self.run_cli("--purpose", "publisher")
+        token_path = self.home / ".config" / "termoose" / "github-pr-publisher.token"
+        self.assertEqual(status, 0)
+        self.assertEqual(result["status"], "installed")
+        self.assertEqual(result["purpose"], "publisher")
+        self.assertEqual(token_path.read_text(encoding="ascii"), TOKEN + "\\n")
+        self.assertEqual(token_path.stat().st_mode & 0o777, 0o600)
+        prompt.assert_called_once()
+        status, checked, check_prompt = self.run_cli("--check", "--purpose", "publisher")
+        self.assertEqual(status, 0)
+        self.assertEqual(checked["purpose"], "publisher")
+        check_prompt.assert_not_called()
+
     def test_refuses_to_overwrite_existing_token(self):
         first, _, _ = self.run_cli()
         self.assertEqual(first, 0)
