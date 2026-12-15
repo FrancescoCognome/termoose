@@ -2262,3 +2262,25 @@ The publisher default and a regression assertion over the actual POSTed marker a
 4. Review the final diff and reconcile/close the superseded #156 draft only after the combined branch is verified.
 
 No private CI, install, activation, live audit, live publisher, polling, Goose invocation, task execution, Android bridge operation or runtime mutation was performed. R3.5.4 remains repository-only and not installed/activated.
+
+
+## R3.5.4 — aggiornamento live Termux e GitHub (15 dicembre 2026)
+
+### Termux
+
+- Bundle `2026.12.14-r3.5.4` installato in `$HOME/.local/opt/termoose-auditor/2026.12.14-r3.5.4`.
+- Inventory/hash verificati: 9 file / 152.485 byte; manifest valido; 0 file extra e 0 symlink; directory 0700, file 0600.
+- Doctor `audit-only`: passed, nove controlli.
+- Self-test `audit-only`: passed, cinque controlli; fixture sintetica rimossa.
+- Bundle non attivato; nessun audit di checkout reale, report persistente, publisher, polling, Goose o bridge eseguito.
+
+### GitHub — verifica live
+
+- PR #155: open/draft/non-merged, mergeable; branch `feat/tab-auditor-r3.5.4-secret-scan-20261214`, HEAD `1567b333efe3f754373a625eebdcc03b6644b900`; base PR #154, SHA `8f0000f62a4c2d7666613643522d0e3fe0de8fc2`.
+- PR #154: open/draft/non-merged, mergeable; HEAD `8f0000f62a4c2d7666613643522d0e3fe0de8fc2`, base SHA `ef010e789b4d1d15375c3834703389394f02ff8a`.
+- PR #155 e #154: nessun workflow `pull_request`, status CI, review submission o thread inline rilevato sulla HEAD controllata. CI privata non avviata.
+- PR #156: open/draft/non-merged, non-mergeable; HEAD `0046bf8d8dd67828150320add51b6bce5032aaaf`, ancora basata sulla vecchia HEAD #155 `3328a520ae3a3ae2477de2f8c06be9fd60478abc`. Non modificata e non chiusa.
+
+### Gate
+
+L'installazione e i preflight non attivano l'auditor. Rimane necessaria un'autorizzazione separata per un audit read-only one-shot su un checkout esplicitamente scelto. L'esecuzione dovrà omettere `--persist-report`; l'output va esaminato prima di qualsiasi decisione. Nessuna CI privata, merge, chiusura PR o modifica a `main` è stata eseguita.
