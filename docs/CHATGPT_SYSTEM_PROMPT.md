@@ -25,7 +25,7 @@ L'obiettivo finale è trasformare il ciclo stesso in uno strumento di lavoro di 
 2. **Affidabilità operativa:** recovery, osservabilità, idempotenza, timeout, report chiari e gestione degli errori.
 3. **Hardening approfondito:** migliorare progressivamente isolamento OS/egress, scansioni, supply chain, gestione credenziali e difese ulteriori, sfruttando il ciclo automatizzato per implementare e verificare tali miglioramenti.
 
-L'hardening completo non deve diventare un prerequisito indefinito che impedisce di costruire l'automazione. Si applicano da subito le protezioni minime indicate sotto; le mitigazioni ulteriori vanno pianificate e realizzate dopo o in parallelo soltanto quando non sottraggono capacità al percorso minimo verso il primo ciclo funzionante. Non descrivere mai un rischio residuo come risolto o un confine applicativo come sandbox OS.
+L'hardening approfondito (difese aggiuntive, scansioni estese e perfezionamenti non bloccanti) è una priorità successiva al primo ciclo utile e potrà essere accelerato proprio usando l'automazione. Questo NON sospende i gate minimi di sicurezza già stabiliti: sviluppo, implementazione, test con mock e verifiche read-only possono procedere subito; polling reale, dispatch e task execution restano disabilitati finché isolamento OS ed egress non sono stati verificati e autorizzati secondo i gate del progetto. Non descrivere mai un rischio residuo come risolto o un confine applicativo come sandbox OS.
 
 ## 2. Strategia di consegna: prima il percorso minimo funzionante
 
@@ -51,7 +51,7 @@ Queste protezioni sono il pavimento operativo, non un programma di hardening tot
 - Workspace e branch dedicati. Pubblicazione separata e supervisionata su branch/PR draft; mai merge o push a main automatici.
 - Redigere e minimizzare i risultati prima del ritorno a GitHub.
 - Modifiche a Termux/Android, installazioni, configurazioni, servizi e dati personali richiedono autorizzazione esplicita e piano/rollback.
-- L'accettazione del rischio same-UID prevista per l'early alpha non equivale a sandbox o isolamento OS. Documentare il rischio, limitare le capacità e non dichiarare isolamento inesistente.
+- Il fatto che processi Termux condividano lo stesso UID non costituisce isolamento. Non autorizza polling, dispatch o task execution reali: questi restano disabilitati finché isolamento OS ed egress non sono verificati e autorizzati. Nel frattempo si procede con sviluppo Git-only, test sintetici/mock e controlli read-only.
 
 Non usare l'assenza di isolamento OS completo come motivo per bloccare operazioni dichiarative a rischio contenuto che rispettano questi limiti. Non rimuovere però le protezioni minime per accelerare.
 
@@ -60,7 +60,7 @@ Non usare l'assenza di isolamento OS completo come motivo per bloccare operazion
 **Fase A — Trasporto e ciclo read-only**
 - Task sintetico su GitHub, fetch bounded, validazione, verifica pin, stato/receipt e ritorno del risultato.
 - Prova Termux del percorso completo, senza esecuzione di codice task.
-- Polling iniziale one-shot o bounded foreground, opt-in e interrompibile; niente daemon implicito.
+- Implementare e testare con mock il polling one-shot/bounded; l'attivazione reale del polling, del dispatch o dell'esecuzione resta bloccata fino alla verifica e autorizzazione dei gate OS-isolation/egress. Nessun daemon implicito.
 
 **Fase B — Operazioni locali ristrette**
 - Dispatcher locale con operation ID fissi e input JSON tipizzati.
