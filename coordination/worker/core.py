@@ -60,8 +60,8 @@ def validate_task(task: Any) -> dict[str, Any]:
     if task["schema_version"] != "1.0": raise TaskValidationError("unsupported schema_version")
     if not isinstance(task["task_id"], str) or not TASK_ID_RE.fullmatch(task["task_id"]): raise TaskValidationError("invalid task_id")
     if task["status"] != "pending": raise TaskValidationError("only pending tasks may enter intake")
-    if task["created_by"] not in {"chatgpt","human"} or task["assigned_to"] != "goose": raise TaskValidationError("invalid origin or assignee")
-    if task["priority"] not in {"low","normal","high"}: raise TaskValidationError("invalid priority")
+    if not isinstance(task["created_by"], str) or task["created_by"] not in {"chatgpt","human"} or task["assigned_to"] != "goose": raise TaskValidationError("invalid origin or assignee")
+    if not isinstance(task["priority"], str) or task["priority"] not in {"low","normal","high"}: raise TaskValidationError("invalid priority")
     try:
         created = datetime.fromisoformat(task["created_at"].replace("Z","+00:00"))
         if created.tzinfo is None: raise ValueError("timezone required")
