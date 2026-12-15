@@ -355,3 +355,51 @@ Questa nota supersede la frase precedente secondo cui non esisteva una run sulla
 Dopo il commit documentale b938d19fec3d84fbae82a4680c1fb140fa4c3c19 GitHub ha avviato automaticamente la pull_request workflow run [#2617](https://github.com/FrancescoCognome/termoose/actions/runs/49198150755). Il job Static validation è terminato failure senza eseguire alcuno step; il recupero dei log restituisce 404. L'evidenza non consente di diagnosticare un errore del codice né di dichiarare test superati. Non è stato richiesto un rerun.
 
 Per evitare altri avvii automatici della workflow privata durante le sole correzioni documentali, questo commit usa il marcatore GitHub [skip ci]. La nuova head documentale non avrà una CI privata associata; il codice/CI head #46 resta 26ef3dea3410fdb2c3397f523b0ae70e65202659 con run #1021 success. Non interpretare il fallimento senza step come validazione del nuovo contenuto.
+
+
+---
+
+## Riconciliazione live — 15 dicembre 2026
+
+Questa appendice aggiorna lo stato operativo dopo una nuova lettura dei ref GitHub. Supersede le sole conclusioni precedenti che riguardano gli SHA, i confronti e gli stati qui riportati; gli snapshot storici restano conservati. La verifica è repository-only: non sono stati eseguiti comandi su Termux.
+
+### Catena primaria #43 → #44 → #45 → #46
+
+Main è ancora a `e4c8ce4d47c96c21d97e1c28a2661d9b9d58588b`.
+
+| PR | Base | Head corrente | Compare base → head | CI pull_request sulla head | Review |
+|---|---|---|---:|---|---|
+| #43 | main `e4c8ce4d47c96c21d97e1c28a2661d9b9d58588b` | `24c509c0e191836d68222278430c38309555f8ae` | 27/0 | run #47470810015, success | 0 submission, 0 thread |
+| #44 | #43 `24c509c0e191836d68222278430c38309555f8ae` | `2fd60ce651fb18a9993b04d8aee043c334853cb8` | 20/0 | run #47470956998, success | 0 submission, 0 thread |
+| #45 | #44 `2fd60ce651fb18a9993b04d8aee043c334853cb8` | `3aa559f773855de6b66ba4d8eb99989e1da1bfe2` | 36/0 | run #47471086598, success | 1 COMMENTED, 0 thread |
+| #46 | #45 `3aa559f773855de6b66ba4d8eb99989e1da1bfe2` | `b0e5fcca40879e8fdcc229e1ef0adf1dfafeeecf` | 66/0 | nessuna run push o pull_request trovata sulla head corrente | 1 COMMENTED, 0 thread |
+
+I quattro confronti sono stati ricalcolati contro gli SHA esatti; ogni merge-base coincide con la base dichiarata. Tutte le PR restano open, draft, non merged e segnalate mergeable da GitHub. La head corrente di #46 è successiva alla head code/documentation `26ef3dea3410fdb2c3397f523b0ae70e65202659` coperta dalla run #1021; la run #2617, già descritta sopra, è un failure senza step su una head documentale precedente. Nessuno di questi risultati certifica la head corrente #46.
+
+Le review non sono approvazioni:
+- #45 conserva il finding COMMENTED del 30 novembre: il comando legacy `git_cli publish` non lega da solo il push a LocalPolicy, report verificato, base attesa e scope del task.
+- #46 conserva il finding COMMENTED del 30 novembre: include/exclude passati dal chiamante non sono una policy indipendente; il controllo del solo diff finale non dimostra l'assenza di contenuti sensibili nei commit intermedi.
+- #43 e #44 non hanno ancora submission di review né thread inline.
+
+Le mitigazioni presenti nelle PR successive, inclusa la disabilitazione del publisher legacy e il vincolo single-snapshot, sono evidenze separate: non chiudono automaticamente i finding sulle PR originali. Nessuna review APPROVED o merge è stata effettuata.
+
+### Orchestratore Git-only e stack successivo
+
+- **PR #124 — V1-Z / orchestratore one-shot:** base `security/tab-publish-guardrails-20261207` a `eb75c9d234194b26fd9c09af8911bc8e8c5b705e`; head `automation/tab-git-only-orchestrator-20261207` a `1c40921eb5cb8f9bccf690bfeda4851c92e31a38`; open/draft; CI pull_request #48269895571 success sulla head esatta. La documentazione V1-Z descrive intake, LocalPolicy locale, prepare/claim legato a commit e digest, workspace, controlli statici trusted e publication preflight. Il comando `orchestrator_cli run TASK_ID` termina senza eseguire codice del task, invocare Goose, avviare polling, creare commit, fare push o aprire PR. Può creare claim/workspace/report locali e quindi resta un comando deliberato, non uno scheduler.
+- **PR #147:** base #124 `1c40921eb5cb8f9bccf690bfeda4851c92e31a38`; head `27757a3fd5716157f714ae043437e638735ce0d1`; open/draft. La run pull_request #49058259268 è failure; non è una validazione riuscita della nuova head. Nessun test locale/Termux sulla head finale è stato eseguito in questa verifica.
+- **PR #149 → #150:** #149 head `c4c15526bdb685386403a785be5a8755885dcf67`; #150 head `dcc5fc45903c3c9e7fb333b56c0c9bb3eee9b75d`. Il confronto aggiornato #149 → #150 è ora **38 avanti / 0 indietro**, merge-base `c4c15526bdb685386403a785be5a8755885dcf67`. Questo supersede il precedente snapshot 14 dicembre che descriveva #150 come diverged 18/6.
+- **PR #151 e #152:** due branch alternativi per l'autenticazione Git HTTPS con PAT Basic, entrambi basati sul commit #150 `dcc5fc45903c3c9e7fb333b56c0c9bb3eee9b75d`. Il confronto #151 → #152 è diverged 5/4: non sono una singola catena lineare. #153 è invece stacked sulla head #152 `c724f8f0ac3732837ded39a89c8d03d04a068eec`; non integra automaticamente #151.
+- **PR #154 → #155 → #156:** catena attualmente allineata per gli SHA dichiarati. #154 head `8f0000f62a4c2d7666613643522d0e3fe0de8fc2`; #155 base #154 e head `3328a520ae3a3ae2477de2f8c06be9fd60478abc`; #156 base #155 e head `0046bf8d8dd67828150320add51b6bce5032aaaf`. Tutte open/draft; nessuna submission di review o thread inline e nessuna run push/pull_request trovata sulle tre head correnti.
+  - #154 descrive la riduzione dei falsi positivi strutturali del secret scanner. La descrizione PR riporta 51/51 test Termux sul commit codice `f2f488707b3648f4f10d90d9bdb77cc2fba3a975`; non è una CI e non è stata ripetuta in questa verifica.
+  - #155 prepara il bundle trusted R3.5.4 con allowlist runtime invariata a nove moduli. La descrizione dichiara ancora da eseguire i test del dry-run del manifest e dei moduli verifier/publisher sul bundle R3.5.4.
+  - #156 allinea il default di `GitHubPrReportPublisher.publish()` a `2026.12.14-r3.5.4` e aggiunge un'asserzione sul marker effettivamente pubblicato. Il test non è stato eseguito in questa sessione; la PR dichiara che i test Termux sul branch non sono ancora stati eseguiti.
+
+### Gate, autorizzazioni e deployment
+
+Il gate `docs/TAB_GOOSE_SECURITY_GATE.md` resta bloccante. La presenza del codice V1-Z e del bundle R3.5.4 non prova un isolamento OS, un'installazione o un'esecuzione sul dispositivo. Goose resta non invocato; task code execution, publisher live, polling, takeover, deployment e modifiche Android/Termux non sono autorizzati né eseguiti.
+
+### Indici e verifiche
+
+`docs/README.md` già collega `TAB_INTEGRATION_READINESS.md` e `TAB_GOOSE_SECURITY_GATE.md`; `docs/manifest.json` contiene entrambi. Non sono stati aggiunti nuovi documenti, quindi non occorre modificare gli indici o il manifest.
+
+Questa modifica è documentazione soltanto e usa il marcatore `[skip ci]` per non avviare la CI privata, che non è il canale di validazione previsto per questo repository. Non è stato eseguito un checkout locale, il repository validator, `git diff --check` o test Termux. La patch va considerata non CI-verificata sulla nuova head.
