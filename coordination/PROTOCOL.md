@@ -1,4 +1,8 @@
-# TAB — protocollo Git v1
+# TAB — protocollo Git v1 (legacy)
+
+**Stato:** protocollo storico inbox JSON / claim, nato per il percorso Goose-centered. Non è il task envelope del primo alpha PR-driven. La decisione D-026 e i documenti `docs/TAB_CHATGPT_GITHUB_TERMUX_EXECUTION_LOOP_2026-12-11.md` e `docs/CHATGPT_TERMOose_TERMUX_HYBRID_2026-12-12.md` prevalgono per il percorso corrente: la PR draft identifica il lavoro e il commit SHA; TAB usa operation ID/profili locali allowlisted. Goose resta facoltativo e differito.
+
+Il protocollo seguente è conservato per compatibilità, audit storico e riuso selettivo. Non attiva task execution, polling o Goose.
 
 ## 1. Formato e naming
 

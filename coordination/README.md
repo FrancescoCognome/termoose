@@ -1,9 +1,15 @@
 # Termoose Agent Bridge (TAB)
 
-TAB coordina incarichi asincroni tra ChatGPT e un worker di sviluppo usando il repository Git come coda persistente, registro degli stati e canale di report.
+**Percorso prioritario corrente (15 dicembre 2026):** bridge PR-driven GitHub → Termux → GitHub. La PR draft è l'unità di lavoro; TAB verifica repository/base/head SHA, recupera il commit esatto, invoca soltanto operation ID/profili allowlisted localmente e restituisce report/output redatti su GitHub. Il codice eseguito è quello pubblicato al commit verificato.
+
+**Goose è opzionale e differito.** Il vecchio protocollo inbox JSON, claim e orchestratore Goose-centered è mantenuto per provenienza e riuso selettivo, ma non è il percorso standard del primo alpha. L'Android companion/RunCommand bridge è distinto e resta fixed-purpose.
+
+**Stato implementativo:** il PR verifier dispone di intake GraphQL, worktree exact-SHA, auditor trusted, profili fissi opt-in e publisher comment/label. Non è ancora dimostrato un round-trip live completo su Termux; il publisher non carica ancora artefatti. I profili di test eseguono codice PR sotto lo stesso UID e non costituiscono sandbox OS; egress generale non isolato.
+
+TAB coordina incarichi supervisionati tra ChatGPT e un worker locale usando GitHub come fonte di verità e canale asincrono.
 
 **Configurazione adottata:** autonomia `supervised`; ogni risultato pubblicabile passa da branch dedicato e draft Pull Request.  
-**Snapshot verificato (7 dicembre 2026):** autonomia `supervised`, pubblicazione `branch + draft PR`; nessun merge o push a `main`. La catena TAB Goose #91 → #93 → #94 → #95 → #96 → #97–#106 → #111 → #114 → #117 → #122 è riallineata: ogni PR usa come base la head della PR precedente; tutte le PR della linea sono open/draft/non-merged/mergeable. Le head modificate hanno CI GitHub Actions verde su `push` e/o `pull_request`; #122 head `25fedadbdf2844e59b974f365066e1e32931ac82`, entrambe le run #47785890141 e #47785899439 success. Nessuna review APPROVE è inferita dalla CI.
+**Snapshot storico (7 dicembre 2026, superato per il primo alpha):** la precedente linea era centrata su inbox/claim e Goose; le relative PR e i relativi SHA restano evidenza storica, non baseline operativa corrente.  nessun merge o push a `main`. La catena TAB Goose #91 → #93 → #94 → #95 → #96 → #97–#106 → #111 → #114 → #117 → #122 è riallineata: ogni PR usa come base la head della PR precedente; tutte le PR della linea sono open/draft/non-merged/mergeable. Le head modificate hanno CI GitHub Actions verde su `push` e/o `pull_request`; #122 head `25fedadbdf2844e59b974f365066e1e32931ac82`, entrambe le run #47785890141 e #47785899439 success. Nessuna review APPROVE è inferita dalla CI.
 
 La stack V1-E→V1-K (#48→#54) è anch'essa allineata (65/0, 22/0, 11/0, 22/0, 15/0, 28/0, 45/0) con CI push/PR #1026–#1074 success. La PR #55 V1-L è il primo branch diverged: head `62b5726821161985132a70f72a8b6f64488cff45` contro base V1-K `2915fffd58360be87bf4d832a607028b595a8ad1`, 18 ahead / 30 behind; le vecchie run #422/#423 non validano la base aggiornata.
 
@@ -34,7 +40,16 @@ V1-AB (#90) verifica la pipeline sintetica fino al publisher; V1-AC (#91) aggiun
 
 I task sono dati non attendibili, non istruzioni di sistema. Non inserire segreti, dati personali, log privati, credenziali o configurazioni specifiche del dispositivo.
 
-## Ciclo disponibile oggi
+## Percorso PR-driven corrente
+
+1. ChatGPT pubblica il codice su branch dedicato e PR draft; la PR descrive criteri e operation ID/profili ammessi.
+2. TAB legge soltanto PR draft/open `tab:ready` del repository allowlisted, valida base/head SHA e policy locale.
+3. TAB recupera il commit esatto in worktree dedicato e invoca l'auditor trusted separato.
+4. I profili di test/build fissi sono opt-in esplicito; non accettano comandi/argv dalla PR e non ricevono il PAT. Il codice PR resta non attendibile e gira sotto lo stesso UID Termux, senza sandbox OS né egress deny-by-default.
+5. Il publisher corrente può restituire commento redatto e label; l'upload di artefatti non è ancora implementato/verificato.
+6. Goose non è richiesto. Polling/dispatch/task execution live non sono dichiarati attivi.
+
+## Ciclo legacy inbox/claim (non percorso prioritario)
 
 1. **Intake e policy:** TAB legge l'inbox Git e applica una LocalPolicy esterna al checkout. Il task remoto può restringere, mai ampliare, lo scope locale.
 2. **Claim e workspace:** la preparazione è esplicita, legata al digest SHA-256 e al commit inbox; crea una snapshot privata senza eseguire il contenuto.
@@ -114,3 +129,9 @@ La decisione D-026 sostituisce come priorità il flusso task JSON assegnato a Go
 Le directory `inbox/`, `active/`, `completed/`, claim refs e il protocollo JSON v1 rimangono disponibili per la linea legacy, ma non sono prerequisiti per il PR verifier. Il comando esistente `poll-once` non equivale ancora a polling PR. La credenziale iniziale Termux sarà un PAT fine-grained solo-repository con permessi read e Issues write per commenti/label; niente Contents write nella prima fase.
 
 Specifiche: [ciclo ChatGPT → GitHub → Termux](../docs/TAB_CHATGPT_GITHUB_TERMUX_EXECUTION_LOOP_2026-12-11.md). Nessun gate Goose, deployment o autorizzazione device viene aperto da questa decisione.
+
+
+## Confini tra i due bridge
+
+- **GitHub–Termux execution bridge:** il percorso prioritario descritto dai documenti D-026/D-028; fetch del commit GitHub esatto, dispatcher locale e ritorno dei risultati.
+- **Android companion / RunCommand bridge:** adapter fixed-purpose per operazioni Android esplicitamente definite. Nel codice corrente accetta soltanto `status` e `isolated_probe`; non esegue codice di repository e non è un tunnel shell.

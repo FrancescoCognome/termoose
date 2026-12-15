@@ -1,5 +1,7 @@
 # TAB — analisi delle lacune per l'automazione
 
+> **Snapshot storico del 7 dicembre, superato nelle priorità.** Le indicazioni Goose-centered e il task inbox/claim qui riportati sono stati superati dalla decisione D-026 dell'11 dicembre, dall'architettura ibrida del 12 dicembre e dalle decisioni D-027/D-028 del 15 dicembre. Il documento resta utile per la provenienza delle tranche e per i finding storici; non governa più il percorso corrente.
+
 **Data:** 7 dicembre 2026  
 **Stato:** piano operativo e codice Git-only portati nella PR draft #124; non mergeati, non distribuiti su Termux e non eseguiti sul dispositivo.
 

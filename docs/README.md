@@ -8,43 +8,52 @@ Questo indice è il punto di ingresso per la documentazione mantenuta in `docs/`
 |---|---|---|
 | Visione e architettura | [VISION.md](VISION.md), [ARCHITECTURE.md](ARCHITECTURE.md), [REPOSITORY_STRUCTURE.md](REPOSITORY_STRUCTURE.md) | Scopo, componenti, confini modulari e struttura target |
 | Decisioni | [DECISIONS.md](DECISIONS.md) | Registro delle decisioni adottate; le proposte non approvate restano nei documenti di design |
-| Piano di lavoro | [EXECUTION_ROADMAP_2026-11-27.md](EXECUTION_ROADMAP_2026-11-27.md) | Backlog operativo corrente e gate per workstream |
+| Piano di lavoro | [ROADMAP.md](ROADMAP.md) | Priorità operative correnti e gate del ciclo GitHub–Termux–GitHub |
+| Baseline storica | [EXECUTION_ROADMAP_2026-11-27.md](EXECUTION_ROADMAP_2026-11-27.md) | Piano e priorità storiche del 27 novembre, conservate per provenienza |
+| Audit repository | [REPOSITORY_AUDIT_2026-12-15.md](REPOSITORY_AUDIT_2026-12-15.md) | Stato live di main/PR, inventario, divergenze e pulizia proposta |
 | Stato storico e ricostruzione | [RECONSTRUCTION_STATUS.md](RECONSTRUCTION_STATUS.md), audit datati elencati sotto | Evidenze storiche, limiti e stato al momento della cattura |
 | Contratti | [CONTRACTS.md](CONTRACTS.md) e `packages/contracts/v1/` | Schemi versionati; restano proposte finché producer e consumer indipendenti non li validano |
 | Fonti e provenienza | [SOURCE_REGISTER.md](SOURCE_REGISTER.md), [SOURCE_INVENTORY.md](SOURCE_INVENTORY.md), [manifest.json](manifest.json) | Fonti, hash, destinazioni, file locali e provenienza esterna |
 
-Quando due documenti si sovrappongono, prevale la responsabilità indicata qui: la roadmap governa le priorità; DECISIONS registra le scelte; i documenti tematici descrivono design e dominio; gli audit datati conservano le evidenze e non sostituiscono automaticamente la fonte canonica.
+Quando due documenti si sovrappongono, prevale la responsabilità indicata qui: `ROADMAP.md` governa le priorità correnti; `DECISIONS.md` registra le scelte; i documenti tematici descrivono design e dominio; gli audit datati conservano le evidenze e non sostituiscono automaticamente la fonte canonica. `EXECUTION_ROADMAP_2026-11-27.md` è una baseline storica, non il piano operativo attuale.
+
+## Istruzioni dell'assistente
+
+- [CHATGPT_SYSTEM_PROMPT.md](CHATGPT_SYSTEM_PROMPT.md) — system prompt canonico esteso: automazione GitHub ↔ Termux come priorità assoluta; Goose differito e hardening approfondito dopo il primo ciclo utile.
+- [CHATGPT_PROJECT_INSTRUCTIONS.md](CHATGPT_PROJECT_INSTRUCTIONS.md) — versione compatta per le istruzioni del progetto ChatGPT.
 
 ## Architettura e sistemi
 
-- [Termoose Agent Bridge (TAB)](TERMOOSE_AGENT_BRIDGE_DESIGN.md) — orchestrazione Git-only supervisionata; adapter Goose hard-disabled; la PR draft #124 porta pipeline Git-only, publisher supervisionato e polling bounded read-only nella catena #43–#46.
-- [TAB coordination protocol](../coordination/README.md) — stati, schema task, claim, report e policy del worker.
-- [TAB worker Git-only e recovery supervisionato](../coordination/worker/README.md) — core, orchestratore, polling one-shot, publisher supervisionato e ispezione read-only dei claim.
-- [TAB V1-C Git adapter](TAB_GIT_ADAPTER_V1-C.md) — fetch inbox e claim esclusivi; publisher legacy disabilitato, nessuna invocazione Goose.
-- [TAB V1-E policy e planning](../coordination/worker/ORCHESTRATOR_V1E.md) — prima tranche dell'orchestratore Git-only, con policy locale indipendente e scope non ampliabile dal task.
-- [TAB V1-Z orchestratore one-shot](TAB_ORCHESTRATOR_V1Z.md) — pipeline esplicita intake → prepare/claim → controlli statici → publication preflight; nessun runner, Goose, polling o push/PR.
-- [TAB Goose security gate](TAB_GOOSE_SECURITY_GATE.md) — gate aperto; kill switch d'invocazione e d'esecuzione separati, entrambi chiusi.
-- [TAB Goose executor su Termux principale](TAB_GOOSE_PRIMARY_TERMUX_EXECUTOR.md) — adapter presente nella PR draft #122; nessuna invocazione automatica autorizzata.
-- [Goose come esecutore locale su Termux](GOOSE_TERMUX_EXECUTOR_ARCHITECTURE.md) — decisione D-022, audit e accesso per capacità.
-- [TAB execution trust model](TAB_EXECUTION_TRUST_MODEL.md) — modalità Git-only, Goose manuale e Goose automatico, requisiti e roadmap dell'executor.
+- [Audit completo del repository — 15 dicembre 2026](REPOSITORY_AUDIT_2026-12-15.md) — stato live, capacità implementate, lacune e piano di riordino.
+
+- [Termoose Agent Bridge (TAB)](TERMOOSE_AGENT_BRIDGE_DESIGN.md) — design iniziale Goose/inbox, mantenuto come storico; non è il percorso operativo del primo alpha.
+- [Ciclo PR-driven ChatGPT → GitHub → Termux](TAB_CHATGPT_GITHUB_TERMUX_EXECUTION_LOOP_2026-12-11.md) — PR draft come unità di lavoro, SHA esatto, dispatcher locale e operation ID/profili allowlisted.
+- [Architettura ibrida ChatGPT ↔ Termoose ↔ Termux](CHATGPT_TERMOose_TERMUX_HYBRID_2026-12-12.md) — execution bridge GitHub–Termux, bridge Android distinto, report e gate.
+- [TAB coordination protocol](../coordination/README.md) — documentazione del protocollo inbox/claim legacy; il percorso corrente usa PR draft e SHA esatto.
+- [TAB worker](../coordination/worker/README.md) — verifier PR-driven, auditor trusted, profili fissi e publisher report; componenti inbox/Goose precedenti sono legacy e inattivi.
+- [TAB V1-C Git adapter](TAB_GIT_ADAPTER_V1-C.md) — adapter storico del task inbox/claim; non è il protocollo del primo alpha PR-driven.
+- [TAB V1-E policy e planning](../coordination/worker/ORCHESTRATOR_V1E.md) — tranche storica dell'orchestratore inbox; policy e scope sono riferimenti riutilizzabili previa review.
+- [TAB V1-Z orchestratore one-shot](TAB_ORCHESTRATOR_V1Z.md) — pipeline storica inbox/claim e publication preflight; non è l'execution bridge PR-driven.
+- [TAB Goose security gate](TAB_GOOSE_SECURITY_GATE.md) — gate legacy; kill switch d'invocazione ed esecuzione restano chiusi. Goose è differito e non richiesto dal bridge.
+- [TAB Goose executor su Termux principale](TAB_GOOSE_PRIMARY_TERMUX_EXECUTOR.md) — integrazione futura/dormiente; non fa parte del percorso standard e non è autorizzata all'invocazione.
+- [Goose come esecutore locale su Termux](GOOSE_TERMUX_EXECUTOR_ARCHITECTURE.md) — direzione storica D-022; Goose resta opzionale e differito per il primo alpha.
+- [TAB execution trust model](TAB_EXECUTION_TRUST_MODEL.md) — design storico delle modalità Git-only/Goose; verificare contro D-026–D-028 prima di riutilizzarlo.
 - [TAB Goose executor su utente Android secondario](TAB_GOOSE_SECONDARY_USER_EXECUTOR.md) — percorso D-024, ora sospeso perché il bootstrap ufficiale Termux nel profilo 10 non è completabile.
 - [Blocco bootstrap Termux su utente Android secondario](TAB_TERMUX_ANDROID_SECONDARY_USER_BOOTSTRAP_BLOCKER.md) — evidenza, cause, limiti e alternative; il profilo 10 non è un executor TAB disponibile.
 - [TAB executor options assessment — 29 novembre](TAB_EXECUTOR_OPTIONS_ASSESSMENT_2026-11-29.md) — confronto preliminare tra utente Android secondario, work profile e runner GitHub-hosted effimero; la scelta D-024 per il profilo secondario è ora sospesa per il blocco del bootstrap Termux.
-- [TAB integration readiness](TAB_INTEGRATION_READINESS.md) — head/CI correnti, dipendenze stacked, finding di review e gate ancora aperti.
-- [Architettura ibrida ChatGPT ↔ Termoose ↔ Termux](CHATGPT_TERMOose_TERMUX_HYBRID_2026-12-12.md) — scelta C, responsabilità dei componenti, PR come task envelope, permessi, confini di fiducia e gate runtime.
-- [TAB ChatGPT → GitHub → Termux execution loop](TAB_CHATGPT_GITHUB_TERMUX_EXECUTION_LOOP_2026-12-11.md) — decisione architetturale corrente: ChatGPT progetta e scrive il codice; TAB/Termux eseguono, GitHub è il canale di scambio, Goose è opzionale. Include task protocol, PAT dedicato e fasi di accettazione.
-- [TAB Read-Only Auditor roadmap](TAB_READ_ONLY_AUDITOR_ROADMAP_2026-12-10.md) — fasi R0–R6, contratto V1 e deployment/rollback; R3.5.4 installato su Termux, doctor/self-test audit-only superati, inattivo; audit reale ancora da autorizzare.
-- [TAB secret triage — Termux](TAB_SECRET_TRIAGE_2026-12-10.md) — evidenze redatte del triage R4; audit ancora bloccato, nessuna allowlist automatica.
-- [TAB secret triage — PR verifier snapshot (14 dicembre)](TAB_SECRET_TRIAGE_2026-12-14.md) — triage storico #149, audit read-only #154 con scanner trusted R3.5.3 precedente, correzione della fixture e gate per il nuovo bundle.
-- [TAB Read-Only Auditor R3.4 — verifica Termux](TAB_READ_ONLY_AUDITOR_R3_4_TERMUX_2026-12-11.md) — installazione/rollback, doctor/self-test post-rollback e accettazione esplicita del rischio residuo; audit non clean.
-- [TAB Read-Only Auditor R3.5.1 — riconciliazione Termux](TAB_READ_ONLY_AUDITOR_R3_5_1_TERMUX_2026-12-11.md) — differenza tra il bundle installato e il manifest corrente, nuova versione corretta e limiti della verifica dispositivo.
-- [TAB Read-Only Auditor R3.5.2 — compatibilità Termux](TAB_READ_ONLY_AUDITOR_R3_5_2_TERMUX_2026-12-11.md) — rilevamento esplicito dell'assenza di `os.link`, comportamento fail-closed e nuovo bundle versionato.
-- [TAB Read-Only Auditor R3.5.3 — preparazione repository](TAB_READ_ONLY_AUDITOR_R3_5_3_REPOSITORY_2026-12-12.md) — pin esatti del bundle, preflight audit-only del PR verifier e gate device ancora separati.
-- [TAB Read-Only Auditor R3.5.4 — preparazione repository](TAB_READ_ONLY_AUDITOR_R3_5_4_REPOSITORY_2026-12-14.md) — bundle privato con scanner aggiornato, allowlist runtime invariata e gate di dry-run/installazione ancora aperti.
-- [TAB Read-Only Auditor R3.5.3 — verifica Termux e stato bridge](TAB_READ_ONLY_AUDITOR_R3_5_3_REPOSITORY_2026-12-12.md#termux-verification-refresh--13-december-2026) — nove moduli verificati, doctor/self-test superati, diagnostica planner ancora aperta e PR verifier non ancora provisionato.
-- [TAB Read-Only Auditor R3.5.3 — installer Termux](TAB_READ_ONLY_AUDITOR_R3_5_3_INSTALLER_2026-12-12.md) — installazione esplicita, staging privato, verifica blob e gate doctor/self-test; non attiva il bundle.
-- [TAB Read-Only Auditor R5 — persistenza privata](TAB_READ_ONLY_AUDITOR_R5_REPORT_PERSISTENCE_DESIGN_2026-12-11.md) — design e piano di test per storage locale atomico, permessi privati, consultazione e cleanup espliciti.
-- [TAB automation gaps and next steps](TAB_AUTOMATION_GAPS_AND_NEXT_STEPS_2026-12-07.md) — cosa è già automatizzato, cosa manca per l'early alpha e il prossimo passaggio richiesto sul dispositivo.
+- [TAB integration readiness](TAB_INTEGRATION_READINESS.md) — snapshot datato della linea auditor/verifier; non sostituisce la verifica live delle PR né la roadmap corrente.
+- [TAB Read-Only Auditor roadmap](TAB_READ_ONLY_AUDITOR_ROADMAP_2026-12-10.md) — roadmap del solo auditor R0–R6, non priorità generale Termoose; R3.5.4 installato, doctor/self-test audit-only superati, inattivo; audit reale ancora da autorizzare.
+- [TAB secret triage — Termux](TAB_SECRET_TRIAGE_2026-12-10.md) — snapshot storico del triage R4; non descrive lo stato live attuale.
+- [TAB secret triage — PR verifier snapshot (14 dicembre)](TAB_SECRET_TRIAGE_2026-12-14.md) — snapshot storico #149/#154 basato sullo scanner R3.5.3, precedente al bundle R3.5.4.
+- [TAB Read-Only Auditor R3.4 — verifica Termux](TAB_READ_ONLY_AUDITOR_R3_4_TERMUX_2026-12-11.md) — snapshot storico di installazione/rollback R3.4; superato da R3.5.x.
+- [TAB Read-Only Auditor R3.5.1 — riconciliazione Termux](TAB_READ_ONLY_AUDITOR_R3_5_1_TERMUX_2026-12-11.md) — snapshot storico di riconciliazione, superato da R3.5.4.
+- [TAB Read-Only Auditor R3.5.2 — compatibilità Termux](TAB_READ_ONLY_AUDITOR_R3_5_2_TERMUX_2026-12-11.md) — snapshot storico della compatibilità Termux, superato da R3.5.4.
+- [TAB Read-Only Auditor R3.5.3 — preparazione repository](TAB_READ_ONLY_AUDITOR_R3_5_3_REPOSITORY_2026-12-12.md) — snapshot storico del bundle R3.5.3, superato da R3.5.4.
+- [TAB Read-Only Auditor R3.5.4 — preparazione repository](TAB_READ_ONLY_AUDITOR_R3_5_4_REPOSITORY_2026-12-14.md) — documento di preparazione aggiornato dall'addendum Termux del 15 dicembre: installato e verificato, ma inattivo.
+- [TAB Read-Only Auditor R3.5.3 — verifica Termux e stato bridge](TAB_READ_ONLY_AUDITOR_R3_5_3_REPOSITORY_2026-12-12.md#termux-verification-refresh-13-december-2026) — snapshot storico R3.5.3; non prova lo stato del bridge attuale.
+- [TAB Read-Only Auditor R3.5.3 — installer Termux](TAB_READ_ONLY_AUDITOR_R3_5_3_INSTALLER_2026-12-12.md) — procedura storica di installazione R3.5.3, superata da R3.5.4.
+- [TAB Read-Only Auditor R5 — persistenza privata](TAB_READ_ONLY_AUDITOR_R5_REPORT_PERSISTENCE_DESIGN_2026-12-11.md) — design proposto, non implementazione o capacità attiva.
+- [TAB automation gaps and next steps — storico, superato](TAB_AUTOMATION_GAPS_AND_NEXT_STEPS_2026-12-07.md) — conserva la diagnosi del 7 dicembre; le priorità successive prevalgono.
 
 - [ARCHITECTURE.md](ARCHITECTURE.md) — architettura complessiva.
 - [AGENTIC_SYSTEM.md](AGENTIC_SYSTEM.md) — Goose, agenti e strumenti.
@@ -99,7 +108,7 @@ Gli audit sono fotografie con data e perimetro dichiarati. Non vanno trattati co
 
 ## Collaborazione ChatGPT e doppio repository
 
-- [CHATGPT_SYSTEM_PROMPT_DUAL_REPOSITORY_2026-12-12.md](CHATGPT_SYSTEM_PROMPT_DUAL_REPOSITORY_2026-12-12.md) — istruzioni operative per mantenere separati repository privato e pubblicazione pubblica selettiva.
+- [CHATGPT_SYSTEM_PROMPT_DUAL_REPOSITORY_2026-12-12.md](CHATGPT_SYSTEM_PROMPT_DUAL_REPOSITORY_2026-12-12.md) — prompt storico del 12 dicembre; le istruzioni correnti sono in `CHATGPT_SYSTEM_PROMPT.md` e `CHATGPT_PROJECT_INSTRUCTIONS.md`.
 
 ## Decisioni e roadmap
 
