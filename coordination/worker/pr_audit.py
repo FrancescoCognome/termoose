@@ -9,6 +9,8 @@ from dataclasses import dataclass
 import json
 import os
 from pathlib import Path
+import re
+import shutil
 import selectors
 import signal
 import stat
@@ -174,11 +176,63 @@ def _terminate_process_group(process: subprocess.Popen[bytes]) -> None:
         pass
 
 
+def _check_committed_pr_whitespace(
+    worktree: Path, base_sha: str, *, timeout_seconds: int,
+) -> bool:
+    """Check committed PR changes, not merely the clean worktree/index diff."""
+    if not re.fullmatch(r"[0-9a-f]{40,64}", base_sha):
+        raise PrAuditError("PR base SHA is malformed")
+    git = shutil.which("git")
+    if git is None:
+        raise PrAuditError("Git is unavailable for the committed PR diff check")
+    git = str(Path(git).resolve(strict=True))
+    env = {
+        "PATH": str(Path(git).parent) + os.pathsep + os.defpath,
+        "GIT_CONFIG_NOSYSTEM": "1",
+        "GIT_CONFIG_GLOBAL": os.devnull,
+        "GIT_TERMINAL_PROMPT": "0",
+        "GIT_OPTIONAL_LOCKS": "0",
+        "GIT_PAGER": "cat",
+        "GIT_ALLOW_PROTOCOL": "",
+        "LC_ALL": "C",
+        "LANG": "C",
+    }
+    prefix = [
+        git, "-c", "core.hooksPath=" + os.devnull,
+        "-c", "core.fsmonitor=false",
+        "-c", "core.untrackedCache=false",
+        "-C", str(worktree),
+    ]
+    timeout = min(timeout_seconds, 30)
+    try:
+        ancestor = subprocess.run(
+            [*prefix, "merge-base", "--is-ancestor", base_sha, "HEAD"],
+            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL, env=env, timeout=timeout,
+            check=False, shell=False,
+        )
+        if ancestor.returncode != 0:
+            raise PrAuditError("verified PR base SHA is not an ancestor of the worktree HEAD")
+        diff = subprocess.run(
+            [*prefix, "diff", "--no-ext-diff", "--no-textconv", "--check",
+             f"{base_sha}...HEAD"],
+            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL, env=env, timeout=timeout,
+            check=False, shell=False,
+        )
+    except subprocess.TimeoutExpired as exc:
+        raise PrAuditError("committed PR whitespace check timed out") from exc
+    except OSError as exc:
+        raise PrAuditError("committed PR whitespace check could not run") from exc
+    return diff.returncode == 0
+
+
 def run_trusted_readonly_audit(
     *,
     worktree: str | Path | None,
     trusted_auditor_root: str | Path,
     operation: str = "audit",
+    base_sha: str | None = None,
     timeout_seconds: int = 300,
     max_output_bytes: int = _MAX_AUDIT_OUTPUT,
 ) -> PrAuditResult:
@@ -187,6 +241,8 @@ def run_trusted_readonly_audit(
     trusted_root = Path(trusted_auditor_root).expanduser()
     if operation not in {"audit", "doctor", "self-test"}:
         raise PrAuditError("unsupported trusted auditor operation")
+    if base_sha is not None and operation != "audit":
+        raise PrAuditError("base_sha is valid only for repository audit")
     if not trusted_root.is_absolute() or (operation == "audit" and (repo_path is None or not repo_path.is_absolute())):
         raise PrAuditError("worktree and trusted auditor paths must be absolute")
     if type(timeout_seconds) is not int or not 1 <= timeout_seconds <= 600:
@@ -326,6 +382,34 @@ def run_trusted_readonly_audit(
             output_bytes=output_size, report=None,
             error="trusted auditor returned invalid bounded JSON",
         )
+    if operation == "audit" and base_sha is not None and report.get("status") in {"passed", "findings"}:
+        whitespace_passed = _check_committed_pr_whitespace(
+            repo_path, base_sha, timeout_seconds=timeout_seconds,
+        )
+        report.setdefault("checks", []).append({
+            "check_id": "pr-diff-check",
+            "status": "passed" if whitespace_passed else "failed",
+            "detail": "git diff --check <verified-base>...HEAD",
+        })
+        report["pr_diff"] = {
+            "base_sha": base_sha,
+            "head_sha": report.get("repository", {}).get("head"),
+            "whitespace_check": "passed" if whitespace_passed else "failed",
+        }
+        if not whitespace_passed:
+            report.setdefault("findings", []).append({
+                "check_id": "pr-diff-check",
+                "status": "failed",
+                "rule_id": "committed-whitespace",
+                "detail": "committed PR diff contains whitespace errors",
+            })
+            if report.get("status") == "passed":
+                report["status"] = "findings"
+        if report.get("status") == "findings":
+            exit_code = 1
+        elif report.get("status") == "passed":
+            exit_code = 0
+
     expected_schemas = {
         "audit": "TAB-repository-audit-v1",
         "doctor": "TAB-auditor-doctor-v1",

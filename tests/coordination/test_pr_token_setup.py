@@ -60,7 +60,7 @@ class PrTokenSetupTests(unittest.TestCase):
         self.assertEqual(status, 0)
         self.assertEqual(result["status"], "installed")
         self.assertEqual(result["purpose"], "publisher")
-        self.assertEqual(token_path.read_text(encoding="ascii"), TOKEN + "\\n")
+        self.assertEqual(token_path.read_text(encoding="ascii"), TOKEN + "\n")
         self.assertEqual(token_path.stat().st_mode & 0o777, 0o600)
         prompt.assert_called_once()
         status, checked, check_prompt = self.run_cli("--check", "--purpose", "publisher")

@@ -194,6 +194,7 @@ def main(argv: list[str] | None = None) -> int:
                 audit = run_trusted_readonly_audit(
                     worktree=worktree.path,
                     trusted_auditor_root=trusted_root,
+                    base_sha=candidate.base_sha,
                     timeout_seconds=args.audit_timeout_seconds,
                 )
                 item = {

@@ -231,5 +231,45 @@ class PrAuditRunnerTests(unittest.TestCase):
                 self.assertIn("exit code does not match", result.error)
 
 
+    def test_committed_pr_whitespace_check_uses_verified_base_sha(self):
+        def git(*args):
+            return subprocess.run(
+                ["git", "-C", str(self.worktree), *args],
+                stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE, check=True,
+            )
+
+        git("init", "-q")
+        git("config", "user.name", "TAB synthetic test")
+        git("config", "user.email", "tab-test@example.invalid")
+        source = self.worktree / "committed.py"
+        source.write_text("value = 1\\n", encoding="utf-8")
+        git("add", "committed.py")
+        git("commit", "-qm", "base")
+        base_sha = git("rev-parse", "HEAD").stdout.decode().strip()
+        source.write_text("value = 1  \\n", encoding="utf-8")
+        git("add", "committed.py")
+        git("commit", "-qm", "introduce trailing whitespace")
+
+        self._write_module(
+            "import json\\n"
+            "print(json.dumps({'schema':'TAB-repository-audit-v1','status':'passed',"
+            "'repository':{'head':'synthetic-head'},'checks':[],'findings':[]}))\\n"
+        )
+        result = run_trusted_readonly_audit(
+            worktree=self.worktree,
+            trusted_auditor_root=self.trusted,
+            base_sha=base_sha,
+            timeout_seconds=10,
+        )
+        self.assertEqual(result.status, "completed")
+        self.assertEqual(result.exit_code, 1)
+        self.assertEqual(result.report["status"], "findings")
+        check = next(item for item in result.report["checks"]
+                     if item["check_id"] == "pr-diff-check")
+        self.assertEqual(check["status"], "failed")
+        self.assertEqual(result.report["pr_diff"]["base_sha"], base_sha)
+
+
 if __name__ == "__main__":
     unittest.main()

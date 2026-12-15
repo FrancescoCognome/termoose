@@ -2,7 +2,7 @@
   "schema": "TAB-auditor-deployment-manifest-v1",
   "version": "2026.12.14-r3.5.4",
   "source_repository": "FrancescoCognome/termoose",
-  "source_commit": "d094b8abb1d50a9a4992a8163b064770124da88d",
+  "source_commit": "6b9979381d39c89e597b767893f9f033dd3450eb",
   "package_tree_git_sha1": "0311cacc186d886c3dc36b63880d523c410b8b0e",
   "hash_algorithm": "git-object-sha1",
   "python_minimum": "3.10",

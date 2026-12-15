@@ -149,7 +149,12 @@ class PrVerifierCliTests(unittest.TestCase):
         self.assertTrue(result["local_worktrees_retained"])
         self.assertNotIn("secret-token", json.dumps(result))
         manager_type.return_value.prepare.assert_called_once()
-        audit_call.assert_called_once()
+        audit_call.assert_called_once_with(
+            worktree=self.worktree.path,
+            trusted_auditor_root=self.home / ".local" / "opt" / "termoose-auditor" / "2026.12.14-r3.5.4",
+            base_sha=self.candidate.base_sha,
+            timeout_seconds=300,
+        )
         devtools_call.assert_not_called()
         publisher_type.assert_not_called()
         self.assertEqual(self.token_reader.call_count, 1)
