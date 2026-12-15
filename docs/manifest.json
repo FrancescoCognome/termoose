@@ -64,7 +64,10 @@
     "development/README.md",
     "TERMOOSE_AGENT_BRIDGE_DESIGN.md",
     "TAB_GIT_ADAPTER_V1-C.md",
-    "TAB_GOOSE_SECURITY_GATE.md"
+    "TAB_GOOSE_SECURITY_GATE.md",
+    "TERMUX_GIT_AND_ISOLATION_PREFLIGHT_2026-11-28.md",
+    "GOOSE_TERMUX_EXECUTOR_ARCHITECTURE.md",
+    "TAB_INTEGRATION_READINESS.md"
   ],
   "configuration": [
     "../config/models.yaml",

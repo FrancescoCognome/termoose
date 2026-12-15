@@ -27,6 +27,7 @@
 | D-019 | Rizzo-PII: microservizio Python separato; implementazione differita (dettagli nella sezione D-019) | Decisione tecnica utente; servizio standalone testato storicamente, router non integrato |
 | D-020 | Goose: renderer Markdown nativo in tempo reale, estetica ibrida (dettagli nella sezione D-020) | Design approvato dall'utente; non implementato |
 | D-021 | Termoose Agent Bridge: coordinamento Git-native ChatGPT ↔ Goose, autonomia supervised e pubblicazione via PR | Approvata per progettazione V1-A; worker non implementato |
+| D-022 | Goose resta l'esecutore locale su Termux, anche per gli audit; servizi esistenti non vengono ricollocati, accesso per capacità e task | Approvata come direzione architetturale; gate di sicurezza TAB ancora aperto |
 
 ## TermSearch come sottoprogetto
 
@@ -69,3 +70,14 @@ Il 28 novembre 2026 l'utente ha approvato la progettazione di TAB con **autonomi
 La V1 è suddivisa in tranche: specifica/contratti; worker locale offline; Git adapter; adapter Goose; eventuale deployment rehearsal. Il worker non può modificare la propria policy, fare merge o push su `main`, né effettuare modifiche runtime. Ogni task è input non attendibile e non costituisce un'autorizzazione. Claim ambigui, errori e stati incoerenti sono fail-closed; nessun takeover automatico di claim orfani.
 
 La prima tranche V1-A contiene design, protocollo, schema JSON e policy. Non introduce codice eseguibile, non installa servizi e non modifica Termux o Goose. Le fasi successive richiedono PR, test, revisione e autorizzazione distinta per qualunque attività sul dispositivo. Riferimento: [design TAB](TERMOOSE_AGENT_BRIDGE_DESIGN.md) e [protocollo](../coordination/PROTOCOL.md).
+
+
+## D-022 — Goose come esecutore locale su Termux
+
+Il 28 novembre 2026 l'utente ha confermato che Goose deve restare il braccio esecutivo locale di Termoose su Termux e svolgere materialmente il lavoro delegato e gli audit. Non si trasferisce l'intero agente su un host esterno e non si ricollocano i servizi Termux già distribuiti per introdurre TAB.
+
+L'accesso di Goose viene progettato per capacità e per singolo incarico: repository in branch dedicato; audit runtime inizialmente read-only; accesso ai servizi tramite adapter/API locali allowlist; operazioni mutative, dispositivo, rish/ADB e dati personali richiedono scope e autorizzazioni distinte. Gli audit producono evidenze minimizzate e non applicano automaticamente remediation.
+
+Questa decisione definisce il ruolo e la collocazione di Goose, ma non autorizza accesso illimitato né esecuzione automatica non confinata di task remoti. Il gate di sicurezza Goose resta obbligatorio: versione/configurazione da verificare, profilo TAB separato, confine OS dimostrato oppure TAB Git-only, dry-run e test avversariali. L'accettazione del rischio non confinato richiede una decisione informata separata. Nessun deployment o cambiamento runtime è autorizzato.
+
+Riferimento: [architettura Goose esecutore Termux](GOOSE_TERMUX_EXECUTOR_ARCHITECTURE.md).

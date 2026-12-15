@@ -3,8 +3,9 @@ import json
 import subprocess
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
-from coordination.worker.git_adapter import GitAdapterError, GitTransport
+from coordination.worker.git_adapter import GitAdapterError, GitTransport, _controlled_env
 
 
 def run(*args, cwd):
@@ -48,6 +49,72 @@ class GitAdapterTests(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
+
+    def _make_task_branch(self, path="docs/example.md", content="safe change\n"):
+        base = run("git", "rev-parse", "HEAD", cwd=self.worker)
+        branch = "agent/goose/TAB-20261128-007"
+        run("git", "checkout", "-b", branch, cwd=self.worker)
+        run("git", "config", "user.name", "TAB tests", cwd=self.worker)
+        run("git", "config", "user.email", "tab-tests@localhost", cwd=self.worker)
+        target = self.worker/path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(content, encoding="utf-8")
+        run("git", "add", path, cwd=self.worker)
+        run("git", "commit", "-m", "task change", cwd=self.worker)
+        return base, branch
+
+    def test_subprocess_environment_is_allowlisted(self):
+        with patch.dict("os.environ", {
+            "PATH": "/usr/bin", "HOME": "/tmp/home", "SSH_AUTH_SOCK": "/tmp/agent.sock",
+            "GIT_DIR": "/attacker/repo", "GIT_CONFIG_COUNT": "1",
+            "GH_TOKEN": "must-not-leak", "GIT_TRACE": "1",
+        }, clear=True):
+            env = _controlled_env(github_cli=True)
+        self.assertEqual(env["PATH"], "/usr/bin")
+        self.assertEqual(env["SSH_AUTH_SOCK"], "/tmp/agent.sock")
+        self.assertNotIn("GIT_DIR", env)
+        self.assertNotIn("GIT_CONFIG_COUNT", env)
+        self.assertNotIn("GH_TOKEN", env)
+        self.assertNotIn("GIT_TRACE", env)
+        self.assertEqual(env["GIT_CONFIG_NOSYSTEM"], "1")
+        self.assertEqual(env["GH_PROMPT_DISABLED"], "1")
+
+    def test_publish_requires_clean_scoped_branch_and_pushes(self):
+        base, branch = self._make_task_branch()
+        published = GitTransport(self.worker).push_task_branch(
+            branch, base, ["docs/example.md"], []
+        )
+        self.assertEqual(published, run("git", "rev-parse", branch, cwd=self.worker))
+        refs = run("git", "ls-remote", "--heads", str(self.remote), branch, cwd=self.worker)
+        self.assertTrue(refs.startswith(published))
+
+    def test_publish_rejects_out_of_scope_path(self):
+        base, branch = self._make_task_branch(path="src/outside.py")
+        with self.assertRaises(GitAdapterError):
+            GitTransport(self.worker).push_task_branch(branch, base, ["docs/**"], [])
+        refs = run("git", "ls-remote", "--heads", str(self.remote), branch, cwd=self.worker)
+        self.assertEqual(refs, "")
+
+    def test_publish_rejects_excluded_path(self):
+        base, branch = self._make_task_branch()
+        with self.assertRaises(GitAdapterError):
+            GitTransport(self.worker).push_task_branch(
+                branch, base, ["docs/**"], ["docs/example.md"]
+            )
+
+    def test_publish_rejects_secret_patterns(self):
+        base, branch = self._make_task_branch(
+            content="-----BEGIN PRIVATE KEY-----\nfake\n"
+        )
+        with self.assertRaises(GitAdapterError):
+            GitTransport(self.worker).push_task_branch(branch, base, ["docs/**"], [])
+
+    def test_publish_rejects_dirty_checkout(self):
+        base, branch = self._make_task_branch()
+        (self.worker/"untracked.txt").write_text("untracked", encoding="utf-8")
+        with self.assertRaises(GitAdapterError):
+            GitTransport(self.worker).push_task_branch(branch, base, ["docs/**"], [])
+
     def test_fetch_and_validate_inbox(self):
         items = GitTransport(self.worker).fetch_tasks("main")
         self.assertEqual([x.task["task_id"] for x in items],["TAB-20261128-007"])
@@ -62,6 +129,11 @@ class GitAdapterTests(unittest.TestCase):
         GitTransport(self.worker).claim("TAB-20261128-007","main",self.worker/".tab-state")
         with self.assertRaises(GitAdapterError):
             GitTransport(self.worker2).claim("TAB-20261128-007","main",self.worker2/".tab-state")
+
+    def test_unsupported_remote_protocol_rejected(self):
+        run("git", "remote", "set-url", "origin", "ext::sh -c 'echo unsafe'", cwd=self.worker)
+        with self.assertRaises(GitAdapterError):
+            GitTransport(self.worker)
 
     def test_embedded_https_credentials_rejected(self):
         run("git","remote","set-url","origin","https://user:secret@example.invalid/repo.git",cwd=self.worker)

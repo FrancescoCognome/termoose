@@ -18,6 +18,9 @@ def main(argv: list[str] | None = None) -> int:
     claim.add_argument("task_id")
     publish = sub.add_parser("publish", help="push an existing task branch and open a draft PR")
     publish.add_argument("branch")
+    publish.add_argument("--expected-base", required=True, help="full base commit SHA verified for this task")
+    publish.add_argument("--include", action="append", required=True, help="locally approved scope pattern; repeat as needed")
+    publish.add_argument("--exclude", action="append", default=[], help="locally approved exclusion pattern; repeat as needed")
     publish.add_argument("--base", default="main")
     publish.add_argument("--title", required=True)
     publish.add_argument("--body-file", required=True, type=Path)
@@ -33,7 +36,7 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps({"task_id":args.task_id,"claim_commit":commit,"goose":"not-invoked"}, indent=2))
         else:
             body = args.body_file.read_text(encoding="utf-8")
-            transport.push_task_branch(args.branch)
+            transport.push_task_branch(args.branch, args.expected_base, args.include, args.exclude)
             url = GitHubCliPullRequestProvider(args.repo).create_draft(args.branch,args.base,args.title,body)
             print(json.dumps({"branch":args.branch,"pull_request":url,"draft":True,"merge":"not-performed","goose":"not-invoked"}, indent=2))
         return 0

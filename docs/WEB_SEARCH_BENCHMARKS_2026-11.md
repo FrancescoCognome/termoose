@@ -1,8 +1,8 @@
 # TermSearch — revisione e benchmark della pipeline crawling/scraping
 
-**Data revisione:** 28 novembre 2026  
-**Ambito:** candidati locali, primitive, browser e provider remoti già registrati in `docs/WEB_SEARCH.md`.  
-**Dispositivo target:** Android / Termux / ARM64, OnePlus Nord 4, senza root.  
+**Data revisione:** 28 novembre 2026
+**Ambito:** candidati locali, primitive, browser e provider remoti già registrati in `docs/WEB_SEARCH.md`.
+**Dispositivo target:** Android / Termux / ARM64, OnePlus Nord 4, senza root.
 **Stato:** revisione documentale completata; benchmark comparativo sul dispositivo **non ancora eseguito**.
 
 ## 1. Come leggere i risultati
@@ -42,7 +42,7 @@ Trafilatura pubblica una valutazione su corpus di documenti editoriali, con segm
 
 **Interpretazione:** il progetto mostra un vantaggio significativo sull'estrazione di contenuto principale rispetto al raw HTML e a diverse alternative, con un compromesso tra velocità e precisione. Questi numeri sono storici, dipendono da corpus e versione e non vanno trasferiti al telefono. Non misurano download, crawling, JS, RAM o installabilità Termux.
 
-Fonti: https://trafilatura.readthedocs.io/en/latest/evaluation.html  
+Fonti: https://trafilatura.readthedocs.io/en/latest/evaluation.html
 https://trafilatura.readthedocs.io/en/latest/crawls.html
 
 ### 3.2 CRW — scraping multi-provider
@@ -59,8 +59,8 @@ Il report è pubblicato dal progetto CRW e va trattato come **benchmark del vend
 
 CRW dichiara inoltre una modalità Fast e una Recall con profili di rendering differenti. La distribuzione cambia radicalmente il risultato: il single binary standalone non avvia il backend di ricerca e non include un renderer JS; il Docker Compose aggiunge sidecar di ricerca e Lightpanda, mentre il profilo heavy può usare Chrome. Per Termux va valutato esclusivamente il single binary senza Docker.
 
-Fonti: https://docs.fastcrw.com/  
-https://docs.fastcrw.com/self-hosting/  
+Fonti: https://docs.fastcrw.com/
+https://docs.fastcrw.com/self-hosting/
 https://github.com/fastcrw/crw/blob/main/BENCHMARKS.md
 
 ### 3.3 Lightpanda — costo del browser
