@@ -72,7 +72,7 @@ The curated baseline is in [docs/](docs/):
 - [Hybrid ChatGPT ↔ Termoose ↔ Termux architecture](docs/CHATGPT_TERMOose_TERMUX_HYBRID_2026-12-12.md) — explicit execution bridge, two distinct bridges, capabilities and gates.
 - [Canonical assistant system prompt](docs/CHATGPT_SYSTEM_PROMPT.md) and [short project instructions](docs/CHATGPT_PROJECT_INSTRUCTIONS.md) — current operational rules.
 - [Termoose Agent Bridge (TAB)](docs/TERMOOSE_AGENT_BRIDGE_DESIGN.md) — design iniziale Goose/inbox, mantenuto come storico; non è il percorso operativo del primo alpha.
-- [TAB integration readiness](docs/TAB_INTEGRATION_READINESS.md) — stato dell'integrazione, rilievi di review e checklist per Termux.
+- [TAB integration readiness](docs/TAB_INTEGRATION_READINESS.md) — snapshot datato della linea auditor/verifier; non sostituisce lo stato live delle PR né la roadmap corrente.
 - [TAB Read-Only Auditor roadmap](docs/TAB_READ_ONLY_AUDITOR_ROADMAP_2026-12-10.md) — percorso R0–R6; bundle R3.5.4 installato in directory versionata su Termux, doctor/self-test audit-only superati, versione inattiva; audit di un checkout reale ancora da autorizzare.
 - [TAB GitHub credential setup](docs/TAB_GITHUB_PAT_SETUP_2026-12-11.md) — PAT fine-grained least-privilege e bootstrap locale; nessun token nel repository o in chat.
 - [Goose come esecutore locale su Termux](docs/GOOSE_TERMUX_EXECUTOR_ARCHITECTURE.md) — ruolo operativo, audit, accesso per capacità e gate di sicurezza.

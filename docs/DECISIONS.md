@@ -32,6 +32,8 @@
 | D-022 | Goose resta l'esecutore locale su Termux, anche per gli audit; servizi esistenti non vengono ricollocati, accesso per capacità e task | Approvata come direzione architetturale; gate di sicurezza TAB ancora aperto |
 | D-024 | Percorso TAB/Goose nel profilo Android secondario (user 10), con grant locale separato; nessuna pretesa di sandbox interna a Termux | **Sospesa:** bootstrap ufficiale Termux non completabile nel profilo 10; nessun deployment o invocazione autorizzati |
 | D-025 | Termux principale come executor early-alpha TAB, con rischio same-UID accettato e gate distinti | Approvata come destinazione operativa; non autorizza invocazioni o task reali |
+| D-027 | Automazione end-to-end GitHub ↔ Termux ↔ GitHub come priorità assoluta; hardening approfondito successivo al primo ciclo utile | Decisione utente, 15-12-2026; protezioni minime mantenute |
+| D-028 | Execution bridge esegue il codice pubblicato al commit SHA esatto e restituisce output su GitHub; Goose differito | Decisione utente, 15-12-2026; non autorizza da sola attivazione o task execution |
 
 ## TermSearch come sottoprogetto
 
