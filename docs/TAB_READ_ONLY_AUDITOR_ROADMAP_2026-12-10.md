@@ -649,3 +649,18 @@ Sulla head pubblica corretta `9f2e6310ac9b374ff152932a3af7d87ff5b03048`:
 - Nessuna GitHub Actions/CI privata è stata avviata.
 
 Questa CI convalida la tranche pubblica e il codice identico dei nove moduli runtime; non sostituisce la verifica del manifest privato, il dry-run sul clone Termux o doctor/self-test sul bundle installato. R3.5.3 resta non installata e inattiva.
+
+## R3.5.4 — aggiornamento bundle e stato di verifica (15 dicembre 2026)
+
+R3.5.4 è la versione corrente preparata nel repository privato, ma resta non installata e non attivata su Termux.
+
+- Manifest: `deployment/TAB_READ_ONLY_AUDITOR_BUNDLE_2026-12-14-r3.5.4.json`.
+- Source commit: `d094b8abb1d50a9a4992a8163b064770124da88d`.
+- Worker tree: `0311cacc186d886c3dc36b63880d523c410b8b0e`.
+- Allowlist runtime: 9 moduli / 152.485 byte; `static_checks.py` è l'unico blob runtime diverso rispetto a R3.5.3.
+- Doctor/self-test restano `audit-only`; dry-run obbligatorio; nessun overwrite, attivazione automatica o fetch di rete.
+- Il PR verifier e il publisher usano R3.5.4 come default senza fallback automatico a R3.5.3.
+
+La suite Termux dei tre moduli deploy/verifier/publisher, eseguita sul pre-fix HEAD #155 `d61b87cb298fb4a35113cbedac222165f082a26b`, ha prodotto 32/38 test superati, 4 failure e 2 errori. Cinque esiti publisher erano dovuti al default non allineato tra builder R3.5.4 e `publish()` R3.5.3; il default e il test del marker POST effettivo sono stati consolidati nella PR #155. Il secondo errore era dovuto all'assenza del source commit `d094b8a` nel clone Git shallow e richiede il fetch selettivo dell'oggetto prima della ripetizione.
+
+Nessuna CI privata è stata avviata; sulle head verificate non risultavano run pull_request né status. Nessuna installazione, attivazione, audit live, publisher live, polling, Goose o modifica runtime è stata eseguita. Il gate immediato è ripetere i tre moduli autorizzati sulla head aggiornata con la history Git necessaria, quindi verificare il dry-run non scrivente e revisionare il diff.

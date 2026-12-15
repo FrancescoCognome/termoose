@@ -158,7 +158,7 @@ class PrVerifierCliTests(unittest.TestCase):
             base_ref="main",
             base_sha=self.candidate.base_sha,
             report={"schema": "TAB-repository-audit-v1", "status": "passed"},
-            auditor_version="2026.12.13-r3.5.3",
+            auditor_version="2026.12.14-r3.5.4",
             devtools_result=None,
         )
 
