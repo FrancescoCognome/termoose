@@ -2,7 +2,7 @@
 
 ## Piano esecutivo corrente
 
-La sequenza operativa aggiornata, con priorità, dipendenze, checklist e criteri di accettazione, è in [EXECUTION_ROADMAP_2026-11-27.md](EXECUTION_ROADMAP_2026-11-27.md). Questo documento conserva la roadmap architetturale per fasi; il piano esecutivo ha precedenza nell'ordinamento del lavoro e distingue i gate documentali, CI e runtime.
+La priorità operativa corrente è definita nella sezione seguente di questo documento. [EXECUTION_ROADMAP_2026-11-27.md](EXECUTION_ROADMAP_2026-11-27.md) conserva il piano storico del 27 novembre e non governa più l'ordine del lavoro. I documenti TAB tematici descrivono i singoli componenti, ma non possono invertire la priorità del ciclo GitHub–Termux–GitHub.
 
 ## Priorità operativa corrente — 15 dicembre 2026
 
@@ -30,7 +30,7 @@ La [roadmap del Read-Only Auditor](TAB_READ_ONLY_AUDITOR_ROADMAP_2026-12-10.md) 
 
 ## Regola
 
-La roadmap è una sequenza di fasi con gate di verifica. Non implica che le fasi precedenti siano concluse in runtime. La priorità corrente è strutturare il repository e preparare il ciclo sviluppo/deployment; l'audit dei flussi dati e Rizzo-PII vengono dopo le fondazioni.
+La roadmap è una sequenza di fasi con gate di verifica. Non implica che una fase sia conclusa in runtime. Il ciclo GitHub–Termux–GitHub resta P0; gli altri workstream possono procedere soltanto se non ritardano il percorso minimo, la sua affidabilità e la prova end-to-end.
 
 ## Fase -1 — Fondazioni del repository
 
