@@ -3,7 +3,7 @@
 **Repository privato:** `FrancescoCognome/termoose`  
 **Repository pubblico CI:** `FrancescoCognome/termoose-public`  
 **Tipo:** audit read-only di GitHub, documentazione, PR, struttura e sorgenti selezionate.  
-**Non eseguito:** test locali, CI privata, comandi Termux, modifiche al dispositivo, polling, dispatch, task execution, publisher live, merge o chiusura PR.
+**Non eseguito:** test locali, CI privata, comandi Termux, modifiche al dispositivo, polling, dispatch, task execution, publisher live o merge. È stata chiusa solo la PR #158 come superseded, senza cancellarne il branch.
 
 ## 1. Sintesi esecutiva
 
@@ -36,7 +36,7 @@ La distinzione tra codice disponibile e capacità operativa è essenziale: il br
 
 ### Pull request
 
-La rilevazione iniziale era di **93 PR aperte, tutte draft**. Dopo la creazione di #159, #160 e #161 e la chiusura non-merged della #158 come superseded da #159, il totale corrente è **95 PR aperte, tutte draft**. Non c'è una PR non-draft pronta per l'integrazione. Le PR sono distribuite su molte basi stacked e rami paralleli.
+La rilevazione iniziale era di **93 PR aperte, tutte draft**. Dopo la creazione di #159, #160, #161 e #162 e la chiusura non-merged della #158 come superseded da #159, il totale corrente è **96 PR aperte, tutte draft**. Non c'è una PR non-draft pronta per l'integrazione. Le PR sono distribuite su molte basi stacked e rami paralleli.
 
 | PR | Stato e contenuto | Valutazione |
 |---|---|---|
@@ -51,6 +51,7 @@ La rilevazione iniziale era di **93 PR aperte, tutte draft**. Dopo la creazione 
 | #159 | Riconciliazione documentale e inventario | Draft, 13 file, +497 / -26; base #157; mergeable true. Non modifica `main` |
 | #160 | Kill switch statico per l'esecuzione di codice PR | Draft, 8 file; base #159; mergeable true. Il gate resta `False`; test aggiunti ma non eseguiti |
 | #161 | Separazione credenziali read/fetch e publisher | Draft, 10 file; base #160; worktree prefetch e token clearing prima dei check; test aggiunti ma non eseguiti |
+| #162 | Allowlist ambiente dei processi router | Draft, 2 file; base #161; test aggiunto ma non eseguito |
 
 Altri rilievi sulla catena:
 - #151 e #152 sono branch fratelli sulla stessa base e implementano modifiche sovrapposte allo stesso flusso di autenticazione Git HTTPS con PAT Basic. Occorre confrontare i diff finali e consolidare una sola soluzione prima di qualunque integrazione.
@@ -65,6 +66,7 @@ Altri rilievi sulla catena:
 - **Orchestrator Git-only:** #123 → #124. Sulla base #124 sono parallele #125 (Goose synthetic smoke), #143 (readiness), #144 (poll stop), #146 (Android bridge + profilo Goose dormiente) e #147 (recovery tests). #158 (prompt) è stata chiusa come superseded da #159. Queste PR non sono tutte prerequisiti del percorso PR-driven.
 - **Android isolated bridge spike:** #140 → (#141, #142); issue #145 segue l'integrazione del protocollo read-only. È un percorso separato dall'execution bridge GitHub–Termux.
 - **PR verifier/auditor:** #146 → #148 → #149 → #150 → (#151, #152) → #153 → #154 → #155 → (#156, #157) → #159 → #160 → #161. #151 è un ramo fratello non incluso nella catena di #153; #156 è stale/non-mergeable, mentre #157 è la base della pulizia attuale. #158 è chiusa come superseded da #159.
+- **Router child-process environment:** #162 è una correzione separata basata su #161; limita le variabili ereditate dai processi llama-server e non entra nel percorso PR verifier.
 - Le PR #126–#139 sono una linea di provider/Goose e Android isolated-process. Restano fuori dal primo alpha e non vanno confuse con il bridge di esecuzione.
 
 La lista live delle issue aperte è di 5: #47 (priorità TAB), #145 (Android bridge read-only), #92 (startup router legacy), #13 e #11 (Liara). Solo #47 e #145 sono direttamente collegate alla linea TAB attuale; le altre restano workstream separati.
@@ -75,7 +77,7 @@ La lista live delle issue aperte è di 5: #47 (priorità TAB), #145 (Android bri
 - #146: workflow Repository validation success sulla head `b5e7f747...`.
 - #148: workflow failure; il job disponibile non espone step né log, quindi non è possibile attribuire il fallimento al codice.
 - #158: workflow failure senza step/log disponibili; PR successivamente chiusa come superseded da #159, non per il fallimento CI.
-- #155, #157, #159, #160 e #161: nessuna run privata osservata sulle head controllate; la documentazione di progetto indica che la CI privata non viene avviata per questa linea.
+- #155, #157, #159, #160, #161 e #162: nessuna run privata osservata sulle head controllate; la documentazione di progetto indica che la CI privata non viene avviata per questa linea.
 - Nessuna CI è stata avviata durante questo audit.
 
 Le CI Linux, anche quando verdi, non certificano Termux, isolamento OS o sicurezza runtime.
@@ -94,6 +96,9 @@ Le CI Linux, anche quando verdi, non certificano Termux, isolamento OS o sicurez
 | Polling live PR-driven | Il verifier è invocabile da CLI; nessuna attivazione persistente provata | Solo invocazione manuale one-shot osservata nel codice; non attivo/verificato |
 | Legacy inbox polling | `orchestrator_cli.py` espone `poll-once` e `poll-bounded`; quest'ultimo richiede `--enable-scheduler`, è foreground, limitato a 10 cicli e read-only. `poll-once` può preparare un task solo con `--prepare-task-id` esplicito | Codice legacy presente, nessun servizio/attivazione osservato; non è il percorso PR-driven. Non ha un kill switch OS/egress statico: non attivarlo senza decisione e gate separati |
 | Android companion | `android_bridge.py` e transport consentono solo `status` e `isolated_probe`; rifiutano `execute` e campi shell | Bridge metadata/probe fixed-purpose, non execution bridge |
+| Legacy task publisher | `publisher.py` può pubblicare branch snapshot e draft PR dopo check e LocalPolicy grant | Percorso inbox legacy, distinto dal publisher report PR-driven; non usato nel primo alpha |
+| Goose invocation/execution | `goose_executor.py` richiede due static gate, entrambi `False`; `execute_task_once` richiede anche autorizzazioni one-shot e LocalPolicy | Hard-disabled; nessuna invocazione |
+| Workspace MCP | `workspace_mcp.py` espone operazioni file limitate a scope, inclusi write/delete, usate dal profilo Goose | Codice legacy non collegato al PR verifier; inattivo con Goose hard-disabled |
 | Goose | Adapter e orchestratore legacy presenti, gate statici chiusi | Facoltativo, differito, non prerequisito |
 | Round-trip completo | Nessuna prova osservata di PR → esecuzione codice al commit → output/artefatto su GitHub → nuova iterazione | **Non verificato** |
 
@@ -140,6 +145,17 @@ R3.5.4 e le modifiche private successive non vanno copiate nel pubblico senza al
 
 ## 6. Valutazione tecnica
 
+### Router mantenuto — workstream separato dal P0 TAB
+
+La review mirata dei 16 moduli `apps/router/` rileva una base modulare, ma non un runtime Termux verificato:
+- Bearer auth fail-closed sulle API, `/status` pubblico e bind loopback imposto da `RouterRuntimeConfig`.
+- Cloud disabilitato per default; l'opt-in richiede `GROQ_API_KEY`.
+- Limiti su body/response/SSE, redazione degli errori, allowlist tool e guardia delle risposte non-streaming e streaming.
+- La guardia distruttiva usa pattern euristici, non un parser shell. `ApprovalRegistry` è un primitivo in memoria e non è collegato al flusso HTTP: oggi le chiamate riconosciute vengono bloccate, non sottoposte a una conferma effettiva.
+- `termux_specs.py` definisce solo Agenda e Coding; il lifecycle Chat e d1 resta escluso. I path/modelli derivano da una cattura storica e richiedono verifica sul dispositivo.
+- **Finding:** `ProcessSupervisor` ereditava l'intero `os.environ` nei processi llama-server, includendo inutilmente `KAI_ROUTER_KEY` e `GROQ_API_KEY`. La PR #162 sostituisce l'ereditarietà completa con una allowlist di variabili Termux e un test sintetico; la modifica è ancora draft e non installata.
+- Nessuna verifica CI/router prova il comportamento su Termux o autorizza la migrazione del servizio live.
+
 **Punti recuperabili**
 - PR intake e validazione SHA;
 - mirror/worktree detached;
@@ -159,7 +175,7 @@ R3.5.4 e le modifiche private successive non vanno copiate nel pubblico senza al
 7. Il gate OS/egress deve essere applicato nel codice trusted, non soltanto nella documentazione o tramite un flag CLI. La PR #160 introduce `TAB_DEVTOOLS_EXECUTION_GATE_PASSED = False` sia nel runner sia nel verifier CLI; i test lo aprono soltanto tramite patch in-process su fixture sintetiche. #160 è ancora draft e non è stata integrata né installata su Termux.
 
 **Debito organizzativo**
-- 95 PR draft aperte (93 iniziali; #159/#160/#161 aggiunte, #158 chiusa come superseded);
+- 96 PR draft aperte (93 iniziali; #159/#160/#161/#162 aggiunte, #158 chiusa come superseded);
 - catene stacked lunghe e basi divergenti;
 - almeno due linee parallele per modifiche documentali/auth;
 - documentazione corrente mescolata a snapshot storici;
@@ -167,7 +183,7 @@ R3.5.4 e le modifiche private successive non vanno copiate nel pubblico senza al
 
 ## 7. Pulizia avviata in questa tranche
 
-Le PR #159, #160 e #161 avviano una prima riconciliazione non distruttiva:
+Le PR #159, #160, #161 e #162 avviano una prima riconciliazione non distruttiva:
 - #159 chiarisce la priorità GitHub–Termux–GitHub e il ruolo differito di Goose;
 - distingue execution bridge e Android companion bridge;
 - marca i documenti Goose/inbox precedenti come storici;
@@ -176,7 +192,8 @@ Le PR #159, #160 e #161 avviano una prima riconciliazione non distruttiva:
 - completa gli elenchi del manifest per sorgenti e test;
 - registra l'audit e la baseline corrente;
 - #160 aggiunge il kill switch OS/egress per impedire che i flag CLI da soli eseguano codice PR;
-- #161 separa i PAT, prefetch tutti i worktree e azzera il read token prima dei subprocess; carica il publisher token solo dopo audit/check, immediatamente prima della pubblicazione richiesta.
+- #161 separa i PAT, prefetch tutti i worktree e azzera il read token prima dei subprocess; carica il publisher token solo dopo audit/check, immediatamente prima della pubblicazione richiesta;
+- #162 limita l'ambiente ereditato dai processi router, escludendo credenziali non necessarie.
 
 Non sono stati eliminati file né effettuati merge. È stata chiusa soltanto la PR #158 come superseded da #159, senza cancellarne il branch. Non sono stati avviati workflow o modificato il dispositivo; `main`, Termux e il repository pubblico restano invariati. La consolidazione del codice e la potatura delle PR richiedono una tranche separata, dopo review dei diff e test.
 
