@@ -56,7 +56,7 @@
       "size_bytes": 35252
     }
   ],
-  "files_total_bytes": 168485,
+  "files_total_bytes": 152485,
   "features": [
     "explicit opt-in private audit report persistence",
     "atomic no-overwrite storage under HOME",
