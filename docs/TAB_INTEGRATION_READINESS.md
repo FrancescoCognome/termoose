@@ -2238,3 +2238,27 @@ L'utente ha confermato l'opzione C. La specifica è in [CHATGPT_TERMOose_TERMUX_
 - Queste verifiche sono repository/CI-only. Non dimostrano integrazione live, autenticazione PAT, esecuzione su Termux o pubblicazione di report dal dispositivo.
 
 **Prossimo gate con intervento utente:** creazione di un fine-grained PAT con i permessi minimi descritti in [TAB_GITHUB_PAT_SETUP_2026-12-11.md](TAB_GITHUB_PAT_SETUP_2026-12-11.md), provisioning esclusivamente nel prompt locale nascosto su Termux e autorizzazione one-shot per il bootstrap read-only. Il token non va incollato in ChatGPT né in GitHub repository content. Prima del comando operativo va verificato il percorso esatto del clone cache, la sua pulizia e il pin di commit indicato nella guida. Nessuna autorizzazione per test/build di codice PR, polling persistente, Goose, router o deployment è inclusa.
+
+## R3.5.4 publisher stack reconciliation — 15 dicembre 2026
+
+Verifica live del repository privato `FrancescoCognome/termoose`:
+
+- PR #155: open/draft/non-merged; base `fix/tab-secret-scan-context-triage-20261214` at `8f0000f62a4c2d7666613643522d0e3fe0de8fc2`; pre-fix head `d61b87cb298fb4a35113cbedac222165f082a26b`.
+- PR #156: open/draft/non-merged; head `0046bf8d8dd67828150320add51b6bce5032aaaf`, still based on the old #155 head `3328a520ae3a3ae2477de2f8c06be9fd60478abc`; GitHub reported `mergeable=false`. Its publisher-default fix is being consolidated into #155 rather than retargeting a divergent branch.
+- No review submissions or inline review threads were present on either PR at this check.
+- No pull_request workflow runs or commit statuses were present on either recorded head. Private Actions/CI was not started.
+
+### Termux test diagnosis
+
+On the pre-fix #155 head `d61b87cb298fb4a35113cbedac222165f082a26b`, the three authorized unittest modules ran 38 tests: 32 passed, 4 failed and 2 errored. Five publisher outcomes (four failures and one error) shared one cause: the report builder default had moved to R3.5.4 while `GitHubPrReportPublisher.publish()` still defaulted to R3.5.3. The other error occurred because source commit `d094b8abb1d50a9a4992a8163b064770124da88d` was absent from the local shallow Git object database during manifest verification; this is a missing-object prerequisite, not evidence that the manifest pin is invalid.
+
+The publisher default and a regression assertion over the actual POSTed marker are now consolidated in PR #155. The R3.5.4 repository document is corrected to match the checked-in manifest: source commit `d094b8abb1d50a9a4992a8163b064770124da88d`, worker tree `0311cacc186d886c3dc36b63880d523c410b8b0e`, and 152,485 runtime bytes.
+
+### Remaining gates
+
+1. Fetch the exact source commit into the existing Termux Git mirror/worktree without changing the device runtime.
+2. Re-run only the three previously authorized unittest modules on the updated #155 head.
+3. Confirm the repository-wide manifest test and exact non-writing R3.5.4 dry-run.
+4. Review the final diff and reconcile/close the superseded #156 draft only after the combined branch is verified.
+
+No private CI, install, activation, live audit, live publisher, polling, Goose invocation, task execution, Android bridge operation or runtime mutation was performed. R3.5.4 remains repository-only and not installed/activated.
