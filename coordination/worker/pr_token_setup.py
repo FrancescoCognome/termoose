@@ -1,4 +1,4 @@
-"""Create a private, non-overwriting file for the dedicated GitHub fine-grained PAT."""
+"""Create a private, non-overwriting file for a role-specific GitHub fine-grained PAT."""
 from __future__ import annotations
 
 import argparse

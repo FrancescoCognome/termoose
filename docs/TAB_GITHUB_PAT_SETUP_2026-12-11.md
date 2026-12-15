@@ -35,7 +35,7 @@ In GitHub:
 
 Do **not** grant Contents write, Actions, Workflows, Administration, Secrets, Deployments, or any other permission. The publisher PAT does not need Contents access.
 
-The token is repository-scoped, but it is not branch-scoped. The local worker independently pins the repository and refuses source pushes; GitHub branch protection remains recommended.
+Both tokens are repository-scoped, not branch-scoped. The read/fetch token has no write permission; the publisher token has only the issue-comment/label write permission required by this workflow. The local worker independently pins the repository and refuses source pushes; GitHub branch protection remains recommended.
 
 ## Store it locally on Termux
 
@@ -73,13 +73,15 @@ The setup CLI supports distinct read/fetch and publisher files. The verifier loa
 
 ## Bootstrap pin status refresh — 13 dicembre 2026
 
+> **Historical snapshot.** The source pins and bootstrap status below describe the 13 December state. Do not use them as current pins or setup instructions. The current two-token roles and paths are defined in the sections above; both tokens remain unprovisioned.
+
 The interim source pin recorded above (`aa97b8b70aae1f9473434f49ee42830cac822dbb`) is historical and must not be used for credential setup or verifier execution.
 
 - Current private PR #148 head: `ac457cb85c8f67bdb17723574fb0147b7cec76ab`.
 - Follow-up PR #149 is stacked on that exact base; current PR #149 head after the exit-code fix and documentation updates: `7f255c19ee749a26e18583fc08423b98a371c464`.
 - The two targeted Termux unit-test modules passed 21/21 on code commit `50cde1e7a3e993b18ccde3c97792d00c0daf6f82`; the later commits on #149 are documentation-only.
 - Private GitHub Actions/CI is intentionally not used. These local tests do not amount to a full-suite or end-to-end bridge validation.
-- The dedicated fine-grained PAT remains unprovisioned. Before bootstrap, reconcile the local cache clone against the reviewed source commit, inspect the exact diff, confirm a clean working tree and complete the available local checks. Do not use the historical `aa97b8b` pin, the primary `~/termoose` checkout, or an unverified PR worktree.
+- Both the read/fetch PAT and publisher PAT remain unprovisioned. Before bootstrap, reconcile the local cache clone against the reviewed source commit, inspect the exact diff, confirm a clean working tree and complete the available local checks. Do not use the historical `aa97b8b` pin, the primary `~/termoose` checkout, or an unverified PR worktree.
 - Do not invoke the setup CLI or PR verifier until the cache clone and trusted auditor path have been verified against the current reviewed source. The token must be entered only into the hidden local Termux prompt, never into ChatGPT.
 
 
