@@ -122,18 +122,21 @@ class PrWorktreeManagerTests(unittest.TestCase):
         )
         self.assertEqual(shallow_before.stdout.strip(), b"true")
 
-        original_git = self.manager._git
+        original_run = subprocess.run
         failed = False
 
         def fail_first_fetch(*args, **kwargs):
             nonlocal failed
-            if args and args[0] == "fetch" and kwargs.get("include_fetch_token"):
-                if not failed:
-                    failed = True
-                    raise PrWorktreeError("simulated bounded fetch failure")
-            return original_git(*args, **kwargs)
+            command = args[0] if args else []
+            if isinstance(command, (list, tuple)) and "fetch" in command and not failed:
+                failed = True
+                return SimpleNamespace(returncode=1, stdout=b"")
+            return original_run(*args, **kwargs)
 
-        with patch.object(self.manager, "_git", side_effect=fail_first_fetch):
+        with patch(
+            "coordination.worker.pr_worktree.subprocess.run",
+            side_effect=fail_first_fetch,
+        ):
             with self.assertRaises(PrWorktreeError):
                 self.prepare()
 
