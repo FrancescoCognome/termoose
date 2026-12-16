@@ -112,6 +112,63 @@ class PrWorktreeManagerTests(unittest.TestCase):
         )
         self.assertEqual(shallow_after.stdout.strip(), b"false")
 
+    def test_unshallow_fetch_failure_fails_closed_and_can_retry(self):
+        self.git(
+            self.manager.mirror, "fetch", "--quiet", "--no-tags", "--depth=1",
+            "origin", "+refs/pull/12/head:refs/tab/pulls/12",
+        )
+        shallow_before = self.git(
+            self.manager.mirror, "rev-parse", "--is-shallow-repository",
+        )
+        self.assertEqual(shallow_before.stdout.strip(), b"true")
+
+        original_git = self.manager._git
+        failed = False
+
+        def fail_first_fetch(*args, **kwargs):
+            nonlocal failed
+            if args and args[0] == "fetch" and kwargs.get("include_fetch_token"):
+                if not failed:
+                    failed = True
+                    raise PrWorktreeError("simulated bounded fetch failure")
+            return original_git(*args, **kwargs)
+
+        with patch.object(self.manager, "_git", side_effect=fail_first_fetch):
+            with self.assertRaises(PrWorktreeError):
+                self.prepare()
+
+        self.assertTrue(failed)
+        self.assertFalse(
+            (self.manager.worktrees / f"pr-12-{self.head_sha[:12]}").exists()
+        )
+        shallow_after_failure = self.git(
+            self.manager.mirror, "rev-parse", "--is-shallow-repository",
+        )
+        self.assertEqual(shallow_after_failure.stdout.strip(), b"true")
+
+        result = self.prepare()
+        self.git(result.path, "merge-base", "--is-ancestor", self.base_sha, "HEAD")
+        shallow_after_retry = self.git(
+            self.manager.mirror, "rev-parse", "--is-shallow-repository",
+        )
+        self.assertEqual(shallow_after_retry.stdout.strip(), b"false")
+
+    def test_full_mirror_fetch_does_not_use_unshallow(self):
+        original_git = self.manager._git
+        fetch_commands = []
+
+        def record_fetch(*args, **kwargs):
+            if args and args[0] == "fetch":
+                fetch_commands.append(args)
+            return original_git(*args, **kwargs)
+
+        with patch.object(self.manager, "_git", side_effect=record_fetch):
+            self.prepare()
+
+        self.assertEqual(len(fetch_commands), 1)
+        self.assertNotIn("--unshallow", fetch_commands[0])
+        self.assertNotIn("--depth=1", fetch_commands[0])
+
     def test_rejects_head_sha_mismatch_before_creating_worktree(self):
         with self.assertRaises(PrWorktreeError):
             self.prepare(head_sha="f" * 40)
