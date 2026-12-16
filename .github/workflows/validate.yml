@@ -30,7 +30,8 @@ jobs:
           # be able to inspect those exact commits and trees.
           fetch-depth: 0
       - name: Set up Python
-              with:
+        uses: actions/setup-python@v5
+        with:
           python-version: "3.12"
       - name: Install validation dependencies
         run: python -m pip install --disable-pip-version-check PyYAML jsonschema
