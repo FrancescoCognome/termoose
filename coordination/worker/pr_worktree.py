@@ -263,7 +263,7 @@ class PrWorktreeManager:
             shallow = self._git("rev-parse", "--is-shallow-repository").strip() == b"true"
             self._git(
                 "fetch", "--quiet", "--no-tags",
-                *( ["--unshallow"] if shallow else [] ), "origin",
+                *(["--unshallow"] if shallow else []), "origin",
                 f"+refs/pull/{number}/head:{head_target}",
                 f"+refs/heads/{base_ref}:{base_target}",
                 include_fetch_token=True,
