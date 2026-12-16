@@ -4,7 +4,11 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
+    # Validate the current stacked TAB PR chain as well as PRs to main.
+    branches:
+      - main
+      - integration/tab-pr-driven-alpha-20261215
+      - fix/pr-audit-test-clean-20261216
   workflow_dispatch:
 
 permissions:
@@ -26,8 +30,7 @@ jobs:
           # be able to inspect those exact commits and trees.
           fetch-depth: 0
       - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
+              with:
           python-version: "3.12"
       - name: Install validation dependencies
         run: python -m pip install --disable-pip-version-check PyYAML jsonschema
