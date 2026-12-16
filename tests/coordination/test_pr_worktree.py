@@ -88,6 +88,30 @@ class PrWorktreeManagerTests(unittest.TestCase):
         self.assertEqual(result.path.stat().st_mode & 0o777, 0o700)
         self.assertEqual((result.path / "sample.txt").read_text(encoding="utf-8"), "head\n")
 
+    def test_new_mirror_fetch_preserves_full_history_for_base_ancestry(self):
+        result = self.prepare()
+        self.git(result.path, "merge-base", "--is-ancestor", self.base_sha, "HEAD")
+        shallow = self.git(self.manager.mirror, "rev-parse", "--is-shallow-repository")
+        self.assertEqual(shallow.stdout.strip(), b"false")
+
+    def test_existing_shallow_mirror_is_unshallowed_before_prepare(self):
+        self.git(
+            self.manager.mirror, "fetch", "--quiet", "--no-tags", "--depth=1",
+            "origin", "+refs/pull/12/head:refs/tab/pulls/12",
+        )
+        shallow_before = self.git(
+            self.manager.mirror, "rev-parse", "--is-shallow-repository",
+        )
+        self.assertEqual(shallow_before.stdout.strip(), b"true")
+
+        result = self.prepare()
+
+        self.git(result.path, "merge-base", "--is-ancestor", self.base_sha, "HEAD")
+        shallow_after = self.git(
+            self.manager.mirror, "rev-parse", "--is-shallow-repository",
+        )
+        self.assertEqual(shallow_after.stdout.strip(), b"false")
+
     def test_rejects_head_sha_mismatch_before_creating_worktree(self):
         with self.assertRaises(PrWorktreeError):
             self.prepare(head_sha="f" * 40)
