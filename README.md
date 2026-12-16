@@ -128,4 +128,6 @@ The maintained router under `apps/router/` now has an HTTP application compositi
 
 The `termoose` repository is the source of truth for code developed directly for Termoose. External projects such as Goose and TermSearch remain separate dependencies and are integrated through adapters. The target modular-monolith layout and migration rules are defined in [docs/REPOSITORY_STRUCTURE.md](docs/REPOSITORY_STRUCTURE.md); the initial directory skeleton does not imply that archived components have been promoted. Contract schemas in [docs/CONTRACTS.md](docs/CONTRACTS.md) are proposals until real adapters and independent consumers validate them.
 
-GitHub is the initial remote. The repository should remain portable to a future Gitea/Forgejo instance; avoid GitHub-only assumptions in project structure and documentation unless a feature explicitly requires them.
+GitHub is the initial remote. The repository should remain portable to a future Gitea/Forgejo instance; avoid GitHub-only assumptions in project structure or documentation unless a feature explicitly requires them.
+
+<!-- TAB read-only queue smoke test; intentionally no operational effect. -->
