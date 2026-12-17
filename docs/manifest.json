@@ -121,7 +121,9 @@
     "TERMSEARCH/EXTRACTION.md",
     "TERMSEARCH/AI_AGGREGATION.md",
     "TERMSEARCH/SECURITY.md",
-    "TERMSEARCH/BENCHMARKS.md"
+    "TERMSEARCH/BENCHMARKS.md",
+    "TERMSEARCH/CRAWLING_EXTRACTION.md",
+    "TERMSEARCH/AI_PIPELINE.md"
   ],
   "configuration": [
     "../config/models.yaml",
