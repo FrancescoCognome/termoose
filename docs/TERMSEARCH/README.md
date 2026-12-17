@@ -12,7 +12,7 @@ Questa directory sostituisce `docs/WEB_SEARCH.md` come punto di ingresso operati
 - **CONFERMATO — upstream:** TermSearch è un'applicazione Node.js/Express separata, con ricerca multi-provider, cache L1/L2, fetch documentale, protezione SSRF, summary AI in due fasi e API SSE.
 - **OSSERVATO — codice upstream:** il branch `main` è al commit indicato sopra; il repository dichiara `pushed_at` 12 giugno 2026. Non risultano commit più recenti nel branch esaminato.
 - **DA VERIFICARE — dispositivo:** versione e working tree realmente installati in Termux, configurazione locale, processi, endpoint e budget Qwen attivi. Le prove storiche non attestano lo stato corrente del telefono.
-- **DA VERIFICARE — README upstream:** descrive toggle di web scrapers e `POST /api/scan`, ma il `src/api/routes.js` verificato non registra quella route. Esiste `scanSitePages` come helper in `src/fetch/document.js`; non è dimostrata un'API HTTP di crawling collegata.
+- **OSSERVATO — distinzione README/codice:** i toggle «Web Scrapers» del frontend controllano provider di ricerca HTML (tra cui Yandex, Ahmia e Marginalia), non un crawler di siti. Il README descrive `POST /api/scan`, ma il `src/api/routes.js` verificato non registra quella route. Esiste `scanSitePages` come helper in `src/fetch/document.js`; non è dimostrata un'API HTTP di crawling collegata.
 - **DECISO MA NON INTEGRATO — Termoose:** aggregatore hybrid, priorità Balanced, ruoli d1/AILO/Obsessive/Qwen, schema JSON 1.0, modalità Quick/Balanced/Deep ed escalation.
 - **PROPOSTA — pipeline acquisizione:** livelli L0–L5 con fetch locale, estrazione, crawl controllato, rendering JS on-demand e fallback cloud autorizzato. Nessun crawler esterno è selezionato o installato sulla base della sola documentazione.
 
