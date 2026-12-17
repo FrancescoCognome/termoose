@@ -83,8 +83,8 @@ The curated baseline is in [docs/](docs/):
 - [Agenda, Android calendar and Mindwtr](docs/AGENDA.md)
 - [Agenda adapter static review](docs/AGENDA_REVIEW.md)
 - [Knowledge base](docs/KNOWLEDGE_BASE.md)
-- [Web search / TermSearch](docs/WEB_SEARCH.md)
-- [Crawling/scraping review and benchmarks](docs/WEB_SEARCH_BENCHMARKS_2026-11.md)
+- [TermSearch — documentazione corrente](docs/TERMSEARCH/README.md) — schede canoniche per architettura, provider, crawling, scraping, estrazione, AI, sicurezza e benchmark.
+- [WEB_SEARCH.md](docs/WEB_SEARCH.md) e [benchmark 28 novembre](docs/WEB_SEARCH_BENCHMARKS_2026-11.md) — fonti storiche conservate per provenienza.
 - [Language policy](docs/LANGUAGE.md)
 - [Prompt engineering](docs/PROMPT_ENGINEERING.md)
 - [Conversation Manager and Council](docs/CONVERSATION_AND_COUNCIL.md)
