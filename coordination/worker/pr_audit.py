@@ -193,18 +193,22 @@ def run_trusted_readonly_audit(
     else:
         operation_args = ["--self-test", "--profile", "audit-only"]
     bootstrap = (
-        "import importlib.util,os,runpy,sys;"
+        "import importlib,os,sys;"
         "trusted_root=os.path.realpath(sys.argv[1]);operation_args=sys.argv[2:];"
         "sys.path.insert(0,trusted_root);"
         "sys.modules.pop('coordination.worker.readonly_auditor',None);"
         "sys.modules.pop('coordination.worker',None);"
         "sys.modules.pop('coordination',None);"
-        "spec=importlib.util.find_spec('coordination.worker.readonly_auditor');"
-        "expected=os.path.realpath(os.path.join(trusted_root,'coordination','worker','readonly_auditor.py'));"
-        "actual=os.path.realpath(spec.origin) if spec and spec.origin else '';"
-        "assert actual==expected;"
+        "coordination=importlib.import_module('coordination');"
+        "worker=importlib.import_module('coordination.worker');"
+        "expected_coordination=os.path.realpath(os.path.join(trusted_root,'coordination'));"
+        "expected_worker=os.path.realpath(os.path.join(expected_coordination,'worker'));"
+        "assert os.path.realpath(list(coordination.__path__)[0])==expected_coordination;"
+        "assert os.path.realpath(list(worker.__path__)[0])==expected_worker;"
+        "module_path=os.path.join(expected_worker,'readonly_auditor.py');"
         "sys.argv=['readonly_auditor']+operation_args;"
-        "runpy.run_module('coordination.worker.readonly_auditor',run_name='__main__')"
+        "exec(compile(open(module_path,'rb').read(),module_path,'exec'),"
+        "{'__name__':'__main__','__package__':'coordination.worker','__file__':module_path})"
     )
     command = [interpreter, "-I", "-c", bootstrap, str(trusted_root), *operation_args]
     env = {"HOME": os.environ.get("HOME", str(trusted_root.parent)),
