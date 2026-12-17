@@ -35,7 +35,8 @@ Start with the [central documentation index](docs/README.md), which defines cano
 
 The curated baseline is in [docs/](docs/):
 
-- [Current execution roadmap](docs/ROADMAP.md) — priorities and acceptance gates as of 15 December 2026
+- [Current execution roadmap](docs/ROADMAP.md) — priorities and acceptance gates as of 17 December 2026
+- [Threat model](docs/THREAT_MODEL.md) — prevention of operational errors, containment, authorization levels and residual risks
 - [Repository audit — 15 December](docs/REPOSITORY_AUDIT_2026-12-15.md) — live GitHub structure, PR stack, code boundaries and cleanup findings
 - [Historical execution roadmap — 27 November](docs/EXECUTION_ROADMAP_2026-11-27.md) — preserved baseline and historical workstream plan
 - [Termux lean export v3 audit — 27 November](docs/TERMUX_EXPORT_V3_AUDIT_2026-11-27.md) — source integrity, router/Agenda provenance, PII source acquisition and TermSearch working tree
