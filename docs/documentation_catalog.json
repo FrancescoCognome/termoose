@@ -8,7 +8,10 @@
   "content_review_complete": false,
   "content_review_vocabulary": [
     "classification_only_content_review_pending",
-    "reviewed_or_written_2026-12-17"
+    "content_reviewed_2026-12-17",
+    "authored_or_reconciled_2026-12-17",
+    "distilled_2026-12-17",
+    "superseded_by_canonical_2026-12-17"
   ],
   "coverage": {
     "manifest_document_count": 120,
@@ -20,10 +23,11 @@
     "registry_entries": 4,
     "proposal_entries": 6,
     "content_review_pending_entries": 98,
-    "content_reviewed_entries": 22,
+    "content_reviewed_entries": 2,
     "unclassified_entries": 0,
-    "content_review_pending_entries": 98,
-    "content_reviewed_entries": 22
+    "authored_or_reconciled_entries": 4,
+    "distilled_entries": 14,
+    "superseded_entries": 2
   },
   "status_vocabulary": [
     "CANONICO",
@@ -76,7 +80,7 @@
       "distillation_status": "reviewed_2026-12-17",
       "canonical_source": "docs/ARCHITECTURE.md",
       "classified_at": "2026-12-17",
-      "content_review_status": "reviewed_or_written_2026-12-17"
+      "content_review_status": "content_reviewed_2026-12-17"
     },
     {
       "path": "docs/CHATGPT_PROJECT_INSTRUCTIONS.md",
@@ -179,7 +183,7 @@
       "distillation_status": "reviewed_2026-12-17",
       "canonical_source": "docs/DECISIONS.md",
       "classified_at": "2026-12-17",
-      "content_review_status": "reviewed_or_written_2026-12-17"
+      "content_review_status": "content_reviewed_2026-12-17"
     },
     {
       "path": "docs/DEPENDENCIES.md",
@@ -189,7 +193,7 @@
       "distillation_status": "maintain",
       "canonical_source": "docs/DEPENDENCIES.md",
       "classified_at": "2026-12-17",
-      "content_review_status": "reviewed_or_written_2026-12-17"
+      "content_review_status": "authored_or_reconciled_2026-12-17"
     },
     {
       "path": "docs/EXECUTION_ROADMAP_2026-11-27.md",
@@ -433,7 +437,7 @@
       "distillation_status": "maintain",
       "canonical_source": "docs/README.md",
       "classified_at": "2026-12-17",
-      "content_review_status": "reviewed_or_written_2026-12-17"
+      "content_review_status": "authored_or_reconciled_2026-12-17"
     },
     {
       "path": "docs/RECONSTRUCTION_STATUS.md",
@@ -475,7 +479,7 @@
       "canonical_source": "docs/REPOSITORY_HYGIENE_PLAN.md",
       "note": "piano operativo H0-H5 e ciclo continuativo; stato aggiornato nella PR corrente",
       "classified_at": "2026-12-17",
-      "content_review_status": "reviewed_or_written_2026-12-17"
+      "content_review_status": "authored_or_reconciled_2026-12-17"
     },
     {
       "path": "docs/REPOSITORY_STRUCTURE.md",
@@ -569,7 +573,7 @@
       "distillation_status": "maintain",
       "canonical_source": "docs/SOURCE_REGISTER.md",
       "classified_at": "2026-12-17",
-      "content_review_status": "reviewed_or_written_2026-12-17"
+      "content_review_status": "authored_or_reconciled_2026-12-17"
     },
     {
       "path": "docs/TAB/ANDROID_COMPANION.md",
@@ -579,7 +583,7 @@
       "distillation_status": "distilled_2026-12-17",
       "canonical_source": "docs/TAB/ANDROID_COMPANION.md",
       "classified_at": "2026-12-17",
-      "content_review_status": "reviewed_or_written_2026-12-17"
+      "content_review_status": "distilled_2026-12-17"
     },
     {
       "path": "docs/TAB/AUDITOR.md",
@@ -589,7 +593,7 @@
       "distillation_status": "distilled_2026-12-17",
       "canonical_source": "docs/TAB/AUDITOR.md",
       "classified_at": "2026-12-17",
-      "content_review_status": "reviewed_or_written_2026-12-17"
+      "content_review_status": "distilled_2026-12-17"
     },
     {
       "path": "docs/TAB/BRIDGE.md",
@@ -599,7 +603,7 @@
       "distillation_status": "distilled_2026-12-17",
       "canonical_source": "docs/TAB/BRIDGE.md",
       "classified_at": "2026-12-17",
-      "content_review_status": "reviewed_or_written_2026-12-17"
+      "content_review_status": "distilled_2026-12-17"
     },
     {
       "path": "docs/TAB/README.md",
@@ -609,7 +613,7 @@
       "distillation_status": "distilled_2026-12-17",
       "canonical_source": "docs/TAB/README.md",
       "classified_at": "2026-12-17",
-      "content_review_status": "reviewed_or_written_2026-12-17"
+      "content_review_status": "distilled_2026-12-17"
     },
     {
       "path": "docs/TAB/SECURITY.md",
@@ -619,7 +623,7 @@
       "distillation_status": "distilled_2026-12-17",
       "canonical_source": "docs/TAB/SECURITY.md",
       "classified_at": "2026-12-17",
-      "content_review_status": "reviewed_or_written_2026-12-17"
+      "content_review_status": "distilled_2026-12-17"
     },
     {
       "path": "docs/TAB_ANDROID_ACTIVITY_COMPONENT_FIX_2026-12-09.md",
@@ -1043,7 +1047,7 @@
       "distillation_status": "distilled_2026-12-17",
       "canonical_source": "docs/TERMSEARCH/AI_AGGREGATION.md",
       "classified_at": "2026-12-17",
-      "content_review_status": "reviewed_or_written_2026-12-17"
+      "content_review_status": "distilled_2026-12-17"
     },
     {
       "path": "docs/TERMSEARCH/ARCHITECTURE.md",
@@ -1053,7 +1057,7 @@
       "distillation_status": "distilled_2026-12-17",
       "canonical_source": "docs/TERMSEARCH/ARCHITECTURE.md",
       "classified_at": "2026-12-17",
-      "content_review_status": "reviewed_or_written_2026-12-17"
+      "content_review_status": "distilled_2026-12-17"
     },
     {
       "path": "docs/TERMSEARCH/BENCHMARKS.md",
@@ -1063,7 +1067,7 @@
       "distillation_status": "distilled_2026-12-17",
       "canonical_source": "docs/TERMSEARCH/BENCHMARKS.md",
       "classified_at": "2026-12-17",
-      "content_review_status": "reviewed_or_written_2026-12-17"
+      "content_review_status": "distilled_2026-12-17"
     },
     {
       "path": "docs/TERMSEARCH/CRAWLING.md",
@@ -1073,7 +1077,7 @@
       "distillation_status": "distilled_2026-12-17",
       "canonical_source": "docs/TERMSEARCH/CRAWLING.md",
       "classified_at": "2026-12-17",
-      "content_review_status": "reviewed_or_written_2026-12-17"
+      "content_review_status": "distilled_2026-12-17"
     },
     {
       "path": "docs/TERMSEARCH/EXTRACTION.md",
@@ -1083,7 +1087,7 @@
       "distillation_status": "distilled_2026-12-17",
       "canonical_source": "docs/TERMSEARCH/EXTRACTION.md",
       "classified_at": "2026-12-17",
-      "content_review_status": "reviewed_or_written_2026-12-17"
+      "content_review_status": "distilled_2026-12-17"
     },
     {
       "path": "docs/TERMSEARCH/README.md",
@@ -1094,7 +1098,7 @@
       "canonical_source": "docs/TERMSEARCH/README.md",
       "source_ref": "DioNanos/termsearch@21d9758e253f1ff9d7c5943e1935b453e5e61cf3",
       "classified_at": "2026-12-17",
-      "content_review_status": "reviewed_or_written_2026-12-17"
+      "content_review_status": "distilled_2026-12-17"
     },
     {
       "path": "docs/TERMSEARCH/SCRAPING.md",
@@ -1104,7 +1108,7 @@
       "distillation_status": "distilled_2026-12-17",
       "canonical_source": "docs/TERMSEARCH/SCRAPING.md",
       "classified_at": "2026-12-17",
-      "content_review_status": "reviewed_or_written_2026-12-17"
+      "content_review_status": "distilled_2026-12-17"
     },
     {
       "path": "docs/TERMSEARCH/SEARCH_PROVIDERS.md",
@@ -1114,7 +1118,7 @@
       "distillation_status": "distilled_2026-12-17",
       "canonical_source": "docs/TERMSEARCH/SEARCH_PROVIDERS.md",
       "classified_at": "2026-12-17",
-      "content_review_status": "reviewed_or_written_2026-12-17"
+      "content_review_status": "distilled_2026-12-17"
     },
     {
       "path": "docs/TERMSEARCH/SECURITY.md",
@@ -1124,7 +1128,7 @@
       "distillation_status": "distilled_2026-12-17",
       "canonical_source": "docs/TERMSEARCH/SECURITY.md",
       "classified_at": "2026-12-17",
-      "content_review_status": "reviewed_or_written_2026-12-17"
+      "content_review_status": "distilled_2026-12-17"
     },
     {
       "path": "docs/TERMSEARCH_QWEN_REASONING_2026-11-25.md",
@@ -1285,7 +1289,7 @@
       "canonical_source": "docs/TERMSEARCH/CRAWLING.md",
       "note": "bozza transitoria sostituita dalle schede canoniche CRAWLING.md, SCRAPING.md ed EXTRACTION.md; conservata per traccia del processo",
       "classified_at": "2026-12-17",
-      "content_review_status": "reviewed_or_written_2026-12-17"
+      "content_review_status": "superseded_by_canonical_2026-12-17"
     },
     {
       "path": "docs/TERMSEARCH/AI_PIPELINE.md",
@@ -1296,7 +1300,7 @@
       "canonical_source": "docs/TERMSEARCH/AI_AGGREGATION.md",
       "note": "bozza transitoria sostituita dalla scheda canonica AI_AGGREGATION.md; conservata per traccia del processo",
       "classified_at": "2026-12-17",
-      "content_review_status": "reviewed_or_written_2026-12-17"
+      "content_review_status": "superseded_by_canonical_2026-12-17"
     }
   ],
   "notes": "Il catalogo contiene 120 record: tutte le voci hanno una classificazione nominale (nominal_classification_complete=true). 98 voci richiedono ancora una review sostanziale di contenuto e dipendenze; 22 sono marcate reviewed_or_written_2026-12-17. content_review_complete=false. coverage.unclassified_entries=0 indica che non restano record DA_CLASSIFICARE; i conteggi della review sostanziale sono distinti e validati separatamente. Catalogo manuale: la CI verifica struttura, conteggi e copertura, non la correttezza semantica delle classificazioni."
