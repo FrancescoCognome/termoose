@@ -53,7 +53,7 @@ Questo schema è architettura target, non descrizione di componenti già tutti i
 3. d1 valuta intento e opzioni strutturate, solo per capacità validate.
 4. Router seleziona modello, preset, lingua, strumenti e budget.
 5. Se utile, Conversation Manager crea fork e Council Manager coordina partecipanti.
-6. Modello o Goose produce piano/azione.
+6. Il modello propone piano e opzioni; l'eventuale esecuzione passa esclusivamente da capability locali autorizzate. Goose non è invocato dal flusso standard.
 7. Le capability locali eseguono soltanto operazioni allowlisted e autorizzate; i controlli deterministici verificano gli esiti. Goose non è invocato dal percorso standard.
 8. Se necessario, d1 sceglie retry, cambio strategia, escalation o stop.
 9. Risposta consolidata.
