@@ -35,7 +35,7 @@ I repository Hugging Face citati nelle conversazioni sono elencati separatamente
 
 ## Sottoprogetto TermSearch
 
-TermSearch è un **sottoprogetto di Termoose**. Repository: [DioNanos/termsearch](https://github.com/DioNanos/termsearch), versione 0.3.16, Apache-2.0, Node.js >=18, Express come unica dipendenza npm diretta. Il codice contiene già provider multipli, Brave, SearXNG, client OpenAI-compatible e orchestratore AI a due fasi. La parte Termoose (d1, AILO, Obsessive, Qwen e Quick/Balanced/Deep) è da integrare nel progetto esistente.
+TermSearch è un **sottoprogetto di Termoose**. Repository: [DioNanos/termsearch](https://github.com/DioNanos/termsearch), package 0.3.16, Apache-2.0, Node.js >=18, Express come unica dipendenza npm diretta. Il branch upstream `main` è stato verificato al commit `21d9758e253f1ff9d7c5943e1935b453e5e61cf3` (11 giugno 2026); il checkout locale `~/termsearch` e le sue modifiche non committate restano da verificare. Il codice include provider DDG, Wikipedia, Startpage, Qwant, Ecosia, Brave, Mojeek, SearXNG, GitHub, Yandex, Ahmia e Marginalia; il fetcher documentale ha SSRF guard e helper di scansione superficiale. Il README upstream descrive `/api/scan` e toggle scraper, ma la route non compare nel `src/api/routes.js` ispezionato. Tavily, Exa, Jina, Firecrawl e CRW non sono integrati nel ref esaminato. La parte Termoose (d1, AILO, Obsessive, Qwen e Quick/Balanced/Deep) è da integrare nel progetto esistente, non è implementata.
 
 - Qwen3.5-0.8B Q4_0: endpoint locale storico 127.0.0.1:8093, contesto 8192, GPU offload 99, reasoning attivo; dettagli in docs/WEB_SEARCH.md.
 - AILO-152M-v2-ITA e Obsessive-1.7B erano ancora da scaricare/installare nella verifica del 25 novembre.
