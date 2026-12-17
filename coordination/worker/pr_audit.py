@@ -365,10 +365,10 @@ def run_trusted_auditor_preflight(
             worktree=None, trusted_auditor_root=trusted_auditor_root,
             operation="self-test", timeout_seconds=timeout_seconds,
         )
-    except (PrAuditError, OSError, ValueError):
+    except (PrAuditError, OSError, ValueError) as exc:
         self_test = PrAuditResult(status="blocked", exit_code=2, duration_ms=0,
                                   output_bytes=0, report=None,
-                                  error="trusted auditor self-test preflight could not run")
+                                  error=f"trusted auditor self-test preflight could not run ({type(exc).__name__})")
     passed = (self_test.status == "completed" and self_test.exit_code == 0
               and self_test.report is not None and self_test.report.get("status") == "passed")
     return AuditorPreflightResult(status="passed" if passed else "blocked",
