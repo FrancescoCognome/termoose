@@ -114,6 +114,8 @@ class PrAuditRunnerTests(unittest.TestCase):
             else:
                 os.environ["HOME"] = env_home
         self.assertEqual(result.status, "passed")
+        self.assertEqual(result.doctor.report["schema"], "TAB-auditor-doctor-v1")
+        self.assertEqual(result.self_test.report["schema"], "TAB-auditor-self-test-v1")
         self.assertEqual(result.doctor.report["profile"], "audit-only")
         self.assertEqual(result.self_test.report["profile"], "audit-only")
 
