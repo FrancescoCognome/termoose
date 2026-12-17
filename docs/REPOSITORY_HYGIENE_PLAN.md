@@ -1,0 +1,109 @@
+# Piano di pulizia del repository
+
+**Stato:** piano operativo approvato come direzione di lavoro; le singole tranche richiedono review e verifica.  
+**Aggiornato:** 17 dicembre 2026.
+
+## Obiettivo
+
+Ridurre progressivamente rumore, ambiguità e rischio nel repository senza perdere provenienza o cancellare evidenze utili. La pulizia non è cosmetica: migliora verificabilità del codice, qualità delle review, manutenzione e sicurezza della catena GitHub–Termux.
+
+La pulizia cresce di priorità insieme all'hardening. Non deve però ritardare i gate minimi del bridge né diventare una giustificazione per grandi riscritture non verificabili.
+
+## Regole
+
+1. **Nessuna cancellazione massiva.** Prima inventario, classificazione, destinazione e motivazione; poi modifica in tranche piccole.
+2. **Conservare la provenienza.** Audit, report e snapshot datati restano disponibili quando documentano decisioni o verifiche. Si spostano in archivio solo dopo aver verificato link, riferimenti e dipendenze.
+3. **Una fonte canonica per argomento.** README e indici devono indirizzare alla fonte autorevole; le copie storiche devono dichiararsi storiche e non competere con la fonte corrente.
+4. **Stato sempre qualificato.** Distinguere implementato, testato, verificato live, installato, attivato e proposto. Una CI verde non equivale a prova Termux.
+5. **Nessuna promozione automatica al repository pubblico.** Ogni pubblicazione richiede allowlist, revisione di tutti i file e controllo di segreti, dati personali, percorsi locali e dipendenze private.
+6. **Nessuna modifica al dispositivo.** La pulizia del repository non autorizza modifiche a Termux, Android o dati locali.
+7. **Tranche autonome.** Ogni PR deve avere scope limitato, criteri di accettazione, controlli automatici applicabili e riepilogo delle evidenze.
+
+## Tracce di lavoro
+
+### H0 — Riconciliazione delle fonti canoniche
+
+- Aggiornare README principale, indice documentale, roadmap e README dei sottosistemi.
+- Correggere affermazioni superate sullo stato del bridge, mantenendo espliciti i limiti delle prove.
+- Rendere evidente quali documenti sono canonici, storici, snapshot datati o proposte.
+- Eliminare duplicazioni solo dopo aver trasferito eventuali informazioni uniche.
+
+**Criterio:** i punti di ingresso non contraddicono le evidenze GitHub verificate e ogni dominio ha una fonte canonica identificabile.
+
+### H1 — Inventario e classificazione
+
+- Inventariare file e directory per dominio, ruolo, proprietario, stato e destinazione.
+- Classificare codice attivo, test, fixture, generati, archivi, recuperati, prototipi, documentazione e artefatti.
+- Identificare file orfani, duplicati, nomi incoerenti, directory vuote, riferimenti rotti e dipendenze incrociate.
+- Mantenere separati inventario del repository e inventario del dispositivo.
+
+**Criterio:** ogni area significativa ha una classificazione e le anomalie sono registrate con priorità e proposta d'intervento.
+
+### H2 — Consolidamento documentale
+
+- Ridurre cronologie operative duplicate nei README.
+- Spostare gli snapshot superati in un archivio coerente solo dopo aver verificato link entranti e valore storico.
+- Aggiornare docs/README.md, docs/manifest.json, registri e indici quando cambiano percorsi o responsabilità.
+- Rendere date e commit di riferimento espliciti negli audit che devono restare immutabili.
+
+**Criterio:** documenti correnti brevi e coerenti; gli audit storici sono conservati ma non sembrano istruzioni attuali.
+
+### H3 — Igiene del codice e dei test
+
+- Cercare moduli duplicati, funzioni non raggiungibili, interfacce obsolete e compatibilità mantenute senza consumer.
+- Verificare che test e fixture non siano inclusi nei bundle runtime o manifest di deployment per errore.
+- Distinguere codice sorgente, generato, vendorizzato e recuperato.
+- Non rimuovere codice legacy finché non sono verificati i consumer e la copertura di test.
+
+**Criterio:** ogni rimozione o consolidamento è supportato da ricerca dei riferimenti, test e motivazione registrata.
+
+### H4 — Igiene repository e privacy
+
+- Riesaminare .gitignore, file tracciati, dimensioni anomale e formati che possono contenere dati sensibili.
+- Controllare segreti, token, log, dump, database, backup, dati personali, percorsi locali e configurazioni runtime.
+- Mantenere fixture sintetiche e output sanitizzati nei test.
+- Verificare separatamente il repository pubblico e le sue CI: nessun trasferimento automatico dal privato.
+
+**Criterio:** scansioni e controlli documentati; ogni finding è risolto o motivato senza indebolire la detection.
+
+### H5 — Struttura, build e manutenzione
+
+- Verificare convenzioni di naming, layout, package boundaries, dipendenze e script di manutenzione.
+- Consolidare validator e manifest senza includere accidentalmente archivi, fixture o file generati.
+- Ridurre configurazioni e workflow duplicati solo dopo averne confrontato gli effetti.
+- Evitare refactor ampi durante il consolidamento del bridge.
+
+**Criterio:** struttura leggibile e validata, con manifest e CI coerenti con il perimetro effettivo.
+
+## Priorità e modalità
+
+La pulizia documentale H0 è avviata con la prima tranche di riconciliazione dei README e della roadmap. H1–H5 sono ancora da eseguire, salvo verifiche puntuali già presenti negli audit.
+
+Ordine raccomandato:
+
+1. H0 — correggere le contraddizioni che possono indurre decisioni operative errate.
+2. H1 — inventario e classificazione del repository.
+3. H4 — privacy e contenuti sensibili, in parallelo alle prime tranche H2.
+4. H2 — archiviazione e consolidamento documentale.
+5. H3/H5 — refactor e manutenzione strutturale dopo la mappa dei consumer.
+
+Hardening e pulizia procedono come workstream paralleli: prima si eliminano ambiguità e rischi immediati; poi si affrontano isolamento, autorizzazioni, egress, credenziali e recovery. Nessuna fase autorizza polling, dispatch o esecuzione remota.
+
+## Stato iniziale osservato
+
+- Il README principale dichiarava main come snapshot storico del 30 novembre e affermava che il round-trip non fosse dimostrato: formulazioni non più coerenti con le evidenze disponibili al 17 dicembre.
+- coordination/README.md conteneva una cronologia estesa della vecchia linea Goose/inbox e affermava che il round-trip non fosse dimostrato, nonostante la receipt della prova ristretta PR #173.
+- docs/TERMOOSE_AGENT_BRIDGE_DESIGN.md è già marcato come storico/superato in apertura; il corpo conserva snapshot e stati PR del 3–7 dicembre. Va mantenuto per provenienza, ma non usato come stato operativo.
+- docs/README.md identifica già ROADMAP.md come fonte canonica delle priorità e gli audit datati come evidenze storiche; occorre estendere questa disciplina agli altri README e al manifest.
+- La completezza del manifest non è dimostrata dalla sola validazione dei percorsi esistenti: ogni estensione deve definire inclusioni ed esclusioni.
+
+Questa lista è una baseline di lavoro, non un inventario completo. Le tranche successive devono verificarla contro il contenuto live del repository.
+
+## Fuori ambito
+
+- Cancellazioni o riscritture massive non precedute da inventario.
+- Modifiche a Termux/Android, installazioni, servizi, processi o dati personali.
+- Apertura di gate Goose, polling, webhook, dispatch o task execution.
+- Trasferimenti automatici tra repository privato e pubblico.
+- Modifiche ai permessi o alla visibilità del repository.
+- Merge automatico o promozione di PR senza autorizzazione esplicita.
