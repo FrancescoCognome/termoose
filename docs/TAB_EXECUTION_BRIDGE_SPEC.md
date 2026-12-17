@@ -529,3 +529,181 @@ Ogni variazione a queste assunzioni richiede una decisione registrata e aggiorna
 Prima di ogni fase creare una issue/PR con: scope, file, prerequisiti, gate, test, rollback, autorizzazione richiesta e definizione di completamento. Le fasi non si attivano per il solo fatto che la precedente abbia CI verde. Il passaggio richiede evidenza specifica dell'ambiente e approvazione del relativo gate.
 
 La specifica deve essere aggiornata quando un'implementazione reale dimostra che un'assunzione è falsa o incompleta; non si devono anticipare risultati runtime nella documentazione.
+
+
+## Appendice A — Contratto request v1, forma normativa
+
+Questa appendice rende esplicita la forma minima del manifest. È una specifica progettuale, non ancora un file schema adottato. Il futuro file JSON Schema deve usare Draft 2020-12, `additionalProperties: false` a ogni livello e testare gli esempi validi/invalidi.
+
+### A.1 Campi e semantica
+
+| Campo | Tipo | Obbligo | Regola |
+|---|---|---:|---|
+| schema | stringa | sì | valore esatto `termoose.tab.request` |
+| schema_version | intero | sì | valore esatto `1` |
+| request_id | UUID string | sì | UUID canonico lowercase |
+| intent | enum | sì | `verify` soltanto nella v1 |
+| operations | array | sì | esattamente 1 elemento nel profilo alpha |
+| operations[].operation_id | stringa | sì | ID registry locale |
+| operations[].operation_version | intero | sì | versione handler supportata |
+| operations[].parameters | object | sì | schema specifico dell'operation ID |
+| operations[].required | boolean | sì | false consente solo skip esplicito, non fallback |
+| acceptance.required_result | enum | sì | `passed` o `passed_with_findings` |
+| acceptance.allow_findings | boolean | sì | deve essere coerente con required_result |
+| requested_limits.timeout_seconds | intero | sì | 1..600; policy può imporre meno |
+| requested_limits.max_report_bytes | intero | sì | 1024..32768; policy può imporre meno |
+
+Nella v1 alpha `operations` deve contenere un solo elemento e `required` deve essere true. Non si supportano dipendenze tra operation, condizioni, espressioni, template, variabili o output-to-input. Il supporto multi-operation è una futura estensione compatibile solo se vengono definite semantiche di transazione e recovery.
+
+### A.2 Regole semantiche aggiuntive
+
+- `intent=verify` è l'unico intento ammesso; non esiste un intent generico `execute`.
+- `required_result=passed_with_findings` è valido soltanto con `allow_findings=true`.
+- `required_result=passed` richiede `allow_findings=false`.
+- L'assenza di un'operazione opzionale non viene interpretata come successo.
+- `parameters` non può contenere chiavi riservate come `command`, `argv`, `shell`, `cwd`, `path`, `env`, `url`, `token`, `executable`; gli schemi operation-specific devono inoltre rifiutare ogni proprietà non dichiarata.
+- I limiti richiesti sono un tetto dichiarato dall'autore, non un diritto: il worker calcola `effective_limit = min(requested_limit, local_policy_limit)`.
+- Il manifest non può scegliere la piattaforma, il device ID, il PAT, il worker version, il registry digest o il path della policy.
+
+## Appendice B — Receipt v1 e journal
+
+### B.1 Receipt pubblicabile
+
+La receipt pubblicabile è un riepilogo derivato dal journal locale e costruito tramite allowlist di campi. Non deve essere la serializzazione del journal completo.
+
+Campi normativi proposti:
+
+| Campo | Tipo | Descrizione |
+|---|---|---|
+| schema | string | `termoose.tab.receipt` |
+| schema_version | integer | `1` |
+| request_id | UUID | richiesta logica |
+| run_id | UUID | singolo tentativo |
+| execution_key | SHA-256 hex | identità canonica della run |
+| repository | object | id numerico e full_name allowlisted |
+| pull_request | object | number, base_ref/base_sha, head_ref/head_sha |
+| request | object | path fisso, Git blob SHA, SHA-256 byte digest |
+| worker | object | versione, registry_version, policy_digest |
+| operation | object | operation_id/versione, classe R/M/D |
+| result | object | status, started, completed, verified, exit_code |
+| timing | object | started_at, completed_at, duration_ms |
+| limits | object | timeout_seconds, max_output_bytes, report_bytes |
+| evidence | object | report_digest, checks summary, findings summary |
+| publication | object | status, comment_id/url se verificati |
+| limitations | array[string] | ciò che non è stato eseguito/verificato |
+
+Vincoli:
+- Timestamp RFC 3339 UTC con suffisso Z.
+- SHA e digest lowercase esadecimali a lunghezza fissa.
+- `exit_code` può essere null soltanto se il processo non è stato avviato.
+- `completed=true` non implica `verified=true`.
+- `publication.status` enum: `not_requested`, `pending`, `published`, `uncertain`, `failed`.
+- `result.status` enum: `passed`, `passed_with_findings`, `failed`, `blocked`, `rejected`, `stale`, `uncertain`, `cancelled`.
+- La receipt pubblica non include parametri sensibili o contenuti arbitrari. Per i parametri, pubblicare solo un sottoinsieme dichiarato nel registry o il digest canonico.
+- `comment_id` e URL sono valorizzati solo dopo read-back remoto che confermi marker e contenuto.
+
+### B.2 Journal locale
+
+Il journal locale è più dettagliato ma non è sincronizzato integralmente su GitHub. Ogni evento è append-only e contiene:
+
+- sequence monotona per run;
+- run_id ed execution_key;
+- fase precedente e successiva;
+- event code stabile;
+- timestamp UTC e monotonic elapsed;
+- digest dei dati d'ingresso/uscita;
+- riferimenti relativi a log privati;
+- stato di pubblicazione e read-back;
+- versione worker/registry/policy.
+
+Il journal non contiene token, contenuti personali, env completo, output grezzo o path assoluti. I riferimenti ai log sono ID interni; la risoluzione in path avviene soltanto localmente.
+
+### B.3 Canonicalizzazione e digest
+
+Per calcolare execution_key:
+1. validare il manifest;
+2. normalizzare esclusivamente secondo una regola versionata: JSON UTF-8, chiavi object ordinate lessicograficamente, nessuno spazio non significativo, numeri interi soltanto per i limiti, stringhe Unicode mantenute senza normalizzazione implicita;
+3. calcolare SHA-256 dei byte canonici dei soli campi di identità;
+4. concatenare i digest con un encoding length-prefixed/versionato, mai con separatori ambigui;
+5. registrare l'algoritmo come `tab-execution-key-v1`.
+
+Non usare `repr()`, serializzazione dipendente dal runtime o hash Python. Una futura implementazione deve avere fixture canoniche condivise e risultati identici tra Python e Node.js.
+
+## Appendice C — Modello dati della LocalPolicy
+
+La policy è installata localmente, fuori da checkout/worktree e scrivibile soltanto dall'utente Termux. La struttura logica minima è:
+
+```json
+{
+  "schema": "termoose.tab.local-policy",
+  "schema_version": 1,
+  "policy_id": "termux-primary-alpha",
+  "enabled": true,
+  "repository_allowlist": [
+    {
+      "repository_id": 1473002773,
+      "full_name": "FrancescoCognome/termoose",
+      "base_refs": ["main"],
+      "allowed_head_repository_id": 1473002773
+    }
+  ],
+  "operation_grants": {
+    "tab.audit.repository@1": {
+      "enabled": true,
+      "max_timeout_seconds": 180,
+      "max_report_bytes": 32768,
+      "requires_one_shot_authorization": true
+    }
+  },
+  "runtime": {
+    "max_concurrent_runs": 1,
+    "max_total_seconds": 600,
+    "allow_background": false,
+    "allow_multi_device": false
+  },
+  "publication": {
+    "enabled": false,
+    "allow_comment": false,
+    "allow_labels": false,
+    "allow_artifacts": false
+  }
+}
+```
+
+Questo è un esempio illustrativo, non una configurazione da installare. La policy effettiva deve avere schema rigoroso, digest, backup e test di caricamento fail-closed. I valori `enabled` e i grant dell'esempio non autorizzano alcuna attività reale.
+
+La policy non deve contenere token in chiaro. La posizione del token è un riferimento locale fisso al credential store; il manifest non può selezionarlo. La policy non può essere caricata dalla worktree PR né aggiornata da un task.
+
+## Appendice D — Errori e retry policy
+
+| Codice | Fase | Stato | Retry automatico |
+|---|---|---|---|
+| REQUEST_INVALID | parse/validate | rejected | no |
+| SCHEMA_UNSUPPORTED | parse/validate | rejected | no |
+| OPERATION_UNKNOWN | registry | rejected | no |
+| POLICY_DENIED | authorize | blocked | no |
+| REPOSITORY_MISMATCH | intake | blocked | no |
+| BASE_DRIFT / HEAD_DRIFT | preflight | stale | solo nuova run dopo nuova lettura |
+| MANIFEST_MISMATCH | fetch | blocked | no |
+| WORKTREE_FAILED | fetch | failed/uncertain | no se checkout parziale non riconciliato |
+| TIMEOUT_BEFORE_EFFECT | operation | failed | nuova run solo dopo verifica che nessun effetto è iniziato |
+| TIMEOUT_AFTER_EFFECT_START | operation | uncertain | no |
+| OUTPUT_LIMIT | operation | failed/uncertain | no se non è provato che l'effetto non sia iniziato |
+| JOURNAL_INVALID | recovery | blocked | no |
+| PUBLISH_PERMISSION_DENIED | publish | failed | nessuna ripetizione automatica |
+| PUBLISH_RESPONSE_LOST | publish | uncertain | read-back; mai ripetere POST prima della riconciliazione |
+| REPORT_REDACTION_FAILED | report | blocked | no |
+
+La retryability è sempre subordinata a una prova che l'effetto precedente non sia iniziato. Un codice errore non può da solo autorizzare il retry.
+
+## Appendice E — Decisioni da congelare prima dell'implementazione
+
+1. Confermare il percorso fisso del manifest e il fatto che il body PR sia solo descrittivo.
+2. Confermare una sola operazione per run nel primo alpha.
+3. Definire il set esatto di operation ID read-only e i parametri di ciascuno.
+4. Scegliere se la prima receipt resta soltanto locale o se il publisher viene verificato con una PR sintetica separata.
+5. Definire il credential store Termux effettivo e verificare la separazione read/publisher senza chiedere token in chat.
+6. Definire il formato del journal e la procedura manuale di recovery.
+7. Definire l'unico dispositivo runner e la procedura per revocarlo/sostituirlo.
+8. Definire se il primo round-trip è interamente manuale e foreground (raccomandato).
+9. Mantenere chiusi i gate test/build PR, polling, artifact upload, Goose e mutazioni.
