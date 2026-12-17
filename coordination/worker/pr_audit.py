@@ -193,9 +193,16 @@ def run_trusted_readonly_audit(
     else:
         operation_args = ["--self-test", "--profile", "audit-only"]
     bootstrap = (
-        "import runpy,sys;"
-        "trusted_root=sys.argv[1];operation_args=sys.argv[2:];"
+        "import importlib.util,os,runpy,sys;"
+        "trusted_root=os.path.realpath(sys.argv[1]);operation_args=sys.argv[2:];"
         "sys.path.insert(0,trusted_root);"
+        "sys.modules.pop('coordination.worker.readonly_auditor',None);"
+        "sys.modules.pop('coordination.worker',None);"
+        "sys.modules.pop('coordination',None);"
+        "spec=importlib.util.find_spec('coordination.worker.readonly_auditor');"
+        "expected=os.path.realpath(os.path.join(trusted_root,'coordination','worker','readonly_auditor.py'));"
+        "actual=os.path.realpath(spec.origin) if spec and spec.origin else '';"
+        "if actual!=expected: raise SystemExit(126);"
         "sys.argv=['readonly_auditor']+operation_args;"
         "runpy.run_module('coordination.worker.readonly_auditor',run_name='__main__')"
     )
