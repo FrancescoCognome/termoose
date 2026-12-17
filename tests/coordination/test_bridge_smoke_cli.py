@@ -4,6 +4,7 @@ import os
 import subprocess
 import sys
 import tempfile
+from pathlib import Path
 import unittest
 from contextlib import redirect_stdout
 from io import StringIO
@@ -359,18 +360,18 @@ class SmokeMainCliTests(unittest.TestCase):
 
     def test_local_reservation_serializes_concurrent_attempts(self):
         with smoke.reserve_smoke_attempt(
-            __import__("pathlib").Path(self.home),
+            Path(self.home),
             number=12, head_sha=HEAD, base_sha=BASE,
         ):
             with self.assertRaisesRegex(smoke.SmokeError, "already in progress"):
                 with smoke.reserve_smoke_attempt(
-                    __import__("pathlib").Path(self.home),
+                    Path(self.home),
                     number=12, head_sha=HEAD, base_sha=BASE,
                 ):
                     self.fail("concurrent reservation unexpectedly succeeded")
 
     def test_local_reservation_survives_process_exit(self):
-        home = __import__("pathlib").Path(self.home)
+        home = Path(self.home)
         with smoke.reserve_smoke_attempt(
             home, number=12, head_sha=HEAD, base_sha=BASE,
         ):
