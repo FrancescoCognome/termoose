@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import re
+import secrets
 import subprocess
 import sys
 import tempfile
@@ -51,7 +52,7 @@ def read_approved_smoke_blob(manager: PrWorktreeManager, head_sha: str) -> bytes
 
 def _runtime_platform() -> str:
     prefix = os.environ.get("PREFIX", "").lower()
-    if os.environ.get("ANDROID_ROOT") or "com.termux" in prefix:
+    if sys.platform == "android" or os.environ.get("ANDROID_ROOT") or "com.termux" in prefix:
         return "android"
     if sys.platform == "linux":
         return "linux"
@@ -203,6 +204,21 @@ def main(argv: list[str] | None = None) -> int:
         candidate = matches[0]
         if (candidate.head_sha != args.head_sha or candidate.base_ref != "main"):
             raise SmokeError("selected PR head/base does not match the explicit request")
+        read_publisher = GitHubPrReportPublisher(owner=owner, repo=repo, token=token)
+        ready = read_publisher._verify_current_pr(
+            number=candidate.number, head_ref=candidate.head_ref,
+            head_sha=candidate.head_sha, base_ref=candidate.base_ref,
+            base_sha=candidate.base_sha,
+        )
+        if not ready:
+            raise SmokeError("selected PR is no longer marked tab:ready")
+        marker = (
+            f"<!-- termoose-tab-smoke-v1 pr={candidate.number} "
+            f"head={candidate.head_sha} base={candidate.base_sha} -->"
+        )
+        prior_state, _ = read_publisher._find_comment(candidate.number, marker, "")
+        if prior_state != "missing":
+            raise SmokeError("a smoke receipt already exists or its marker conflicts")
         manager = PrWorktreeManager(
             home=home, owner=owner, repo=repo, timeout_seconds=30,
             allowed_base_refs=("main",), fetch_token=token,
@@ -216,7 +232,7 @@ def main(argv: list[str] | None = None) -> int:
         client.token = None
         token = None
         content = read_approved_smoke_blob(manager, candidate.head_sha)
-        nonce = __import__("secrets").token_hex(16)
+        nonce = secrets.token_hex(16)
         smoke = run_approved_smoke(content, nonce=nonce)
         publisher_token = read_dedicated_token(args.publisher_token_file)
         publisher = GitHubPrReportPublisher(
