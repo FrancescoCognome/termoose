@@ -11,7 +11,7 @@ from coordination.worker import bridge_smoke_cli as smoke
 from coordination.worker.pr_worktree import PrWorktreeError
 
 
-APPROVED = b'import sys\\nprint("TERMOOSE_SMOKE_OK", sys.argv[1], sys.platform)\\n'
+APPROVED = b'import sys\nprint("TERMOOSE_SMOKE_OK", sys.argv[1], sys.platform)\n'
 NONCE = "a" * 32
 HEAD = "b" * 40
 
@@ -33,7 +33,7 @@ class ApprovedSmokeBlobTests(unittest.TestCase):
         self.assertEqual(manager.calls, [("show", f"{HEAD}:tests/bridge_smoke/smoke.py")])
 
     def test_modified_blob_is_rejected(self):
-        manager = FakeManager(APPROVED + b"# changed\\n")
+        manager = FakeManager(APPROVED + b"# changed\n")
         with self.assertRaisesRegex(smoke.SmokeError, "approved bytes"):
             smoke.read_approved_smoke_blob(manager, HEAD)
 
@@ -49,7 +49,7 @@ class SmokeExecutionTests(unittest.TestCase):
         return SimpleNamespace(stdout=stdout, stderr=stderr, returncode=returncode)
 
     def test_executes_exact_bytes_with_isolated_python_and_no_credentials(self):
-        expected = f"TERMOOSE_SMOKE_OK {NONCE} {sys.platform}\\n".encode("ascii")
+        expected = f"TERMOOSE_SMOKE_OK {NONCE} {sys.platform}\n".encode("ascii")
         with patch.object(smoke.subprocess, "run", return_value=self._result(expected)) as run:
             result = smoke.run_approved_smoke(APPROVED, nonce=NONCE)
         self.assertEqual(result["status"], "passed")
@@ -67,7 +67,7 @@ class SmokeExecutionTests(unittest.TestCase):
     def test_altered_bytes_never_reach_subprocess(self):
         with patch.object(smoke.subprocess, "run") as run:
             with self.assertRaisesRegex(smoke.SmokeError, "outside the approved"):
-                smoke.run_approved_smoke(APPROVED + b"# changed\\n", nonce=NONCE)
+                smoke.run_approved_smoke(APPROVED + b"# changed\n", nonce=NONCE)
         run.assert_not_called()
 
     def test_timeout_is_blocked(self):
@@ -81,13 +81,13 @@ class SmokeExecutionTests(unittest.TestCase):
     def test_unexpected_output_is_blocked(self):
         with patch.object(
             smoke.subprocess, "run",
-            return_value=self._result(b"unexpected\\n"),
+            return_value=self._result(b"unexpected\n"),
         ):
             with self.assertRaisesRegex(smoke.SmokeError, "exact nonce/platform"):
                 smoke.run_approved_smoke(APPROVED, nonce=NONCE)
 
     def test_nonzero_exit_or_stderr_is_blocked(self):
-        expected = f"TERMOOSE_SMOKE_OK {NONCE} {sys.platform}\\n".encode("ascii")
+        expected = f"TERMOOSE_SMOKE_OK {NONCE} {sys.platform}\n".encode("ascii")
         with patch.object(
             smoke.subprocess, "run",
             return_value=self._result(expected, returncode=1),
