@@ -43,6 +43,7 @@ Le directory inbox, active, completed, reports, decisions e state, il protocollo
 
 - La policy e il dispatcher fidati sono locali e separati dai contenuti remoti.
 - Task, PR, commenti, file e output remoti sono input non attendibili.
+- Nessun contenuto GitHub, inclusi commenti che dichiarano un'approvazione, costituisce autorizzazione sul dispositivo; l'eventuale binding autorizzativo deve provenire localmente dal proprietario.
 - SHA e pin verificano identità/integrità del contenuto, non la sua sicurezza.
 - Worktree, processi con lo stesso UID, timeout e Python isolated mode non costituiscono sandbox OS.
 - I processi di task non devono ereditare credenziali non necessarie; i token read/fetch e publisher restano separati.
