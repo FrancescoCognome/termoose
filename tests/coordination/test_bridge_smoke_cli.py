@@ -358,17 +358,27 @@ class SmokeMainCliTests(unittest.TestCase):
         result["run_smoke"].assert_not_called()
         result["publish"].assert_not_called()
 
-    def test_local_reservation_serializes_concurrent_attempts(self):
+    def test_local_reservation_serializes_concurrent_processes(self):
+        script = "\\n".join([
+            "from pathlib import Path",
+            "import sys",
+            "from coordination.worker.bridge_smoke_cli import reserve_smoke_attempt, SmokeError",
+            "try:",
+            "    with reserve_smoke_attempt(Path(sys.argv[1]), number=12, head_sha=sys.argv[2], base_sha=sys.argv[3]):",
+            "        raise SystemExit(0)",
+            "except SmokeError as exc:",
+            "    print(str(exc))",
+            "    raise SystemExit(2)",
+        ])
         with smoke.reserve_smoke_attempt(
-            Path(self.home),
-            number=12, head_sha=HEAD, base_sha=BASE,
+            Path(self.home), number=12, head_sha=HEAD, base_sha=BASE,
         ):
-            with self.assertRaisesRegex(smoke.SmokeError, "already in progress"):
-                with smoke.reserve_smoke_attempt(
-                    Path(self.home),
-                    number=12, head_sha=HEAD, base_sha=BASE,
-                ):
-                    self.fail("concurrent reservation unexpectedly succeeded")
+            result = subprocess.run(
+                [sys.executable, "-c", script, self.home, HEAD, BASE],
+                capture_output=True, text=True, timeout=5,
+            )
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("already in progress", result.stdout)
 
     def test_local_reservation_survives_process_exit(self):
         home = Path(self.home)
