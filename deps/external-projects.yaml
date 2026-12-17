@@ -51,7 +51,7 @@ repositories:
     pin: "21d9758e253f1ff9d7c5943e1935b453e5e61cf3"
     pin_status: "remote main HEAD rechecked 2026-12-17 at 21d9758e253f1ff9d7c5943e1935b453e5e61cf3 (commit 2026-06-11); local checkout commit and working-tree diff not live-verified"
     local_state_note: "Conversation reports a local orchestrator.js max_tokens adjustment and a successful node --check; these changes may not be present on remote main."
-    integration: "Repository-side inspection at main 21d9758e253f1ff9d7c5943e1935b453e5e61cf3 confirms Node.js/Express 0.3.16, provider fan-out, Brave/Mojeek/SearXNG adapters, fetch/SSRF guard and two-phase AI summary. Tavily, Exa, Jina, Firecrawl and CRW are not integrated in this ref. README mentions web-scraper toggles and POST /api/scan, but the inspected routes.js does not register /api/scan; scanSitePages exists as a helper. Local Termux checkout and configuration remain unverified. Termoose-specific d1/AILO/Obsessive/Qwen roles are architectural decisions, not implementation."
+    integration: "Repository-side inspection at main 21d9758e253f1ff9d7c5943e1935b453e5e61cf3 confirms Node.js/Express 0.3.16, provider fan-out, Brave/Mojeek/SearXNG adapters, fetch/SSRF guard and two-phase AI summary. Tavily, Exa, Jina, Firecrawl and CRW are not integrated in this ref. Frontend Web Scrapers toggles control HTML search providers (not a site crawler). README mentions POST /api/scan, but inspected routes.js does not register it; scanSitePages exists as a helper. Local Termux checkout and configuration remain unverified. Termoose-specific d1/AILO/Obsessive/Qwen roles are architectural decisions, not implementation."
 
   - name: "SiYuan"
     role: "Personal knowledge management and structured notes"
