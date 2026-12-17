@@ -1,0 +1,1101 @@
+{
+  "schema_version": 1,
+  "updated_at": "2026-12-17",
+  "baseline_repository": "FrancescoCognome/termoose",
+  "baseline_commit": "5253d54e89f94676f5a09c75c7450254cd121b00",
+  "purpose": "Catalogo machine-readable della documentazione; i record DA_CLASSIFICARE restano esplicitamente incompleti e non sono promossi a canonici.",
+  "classification_complete": false,
+  "coverage": {
+    "manifest_document_count": 109,
+    "tracked_entries": 118,
+    "canonical_entries": 35,
+    "pending_entries": 32,
+    "historical_entries": 46
+  },
+  "status_vocabulary": [
+    "CANONICO",
+    "REGISTRO",
+    "SPECIFICA",
+    "PROPOSTA",
+    "EVIDENZA_STORICA",
+    "SUPERATO_O_STORICO",
+    "DA_CLASSIFICARE"
+  ],
+  "entries": [
+    {
+      "path": "docs/AGENDA.md",
+      "domain": "project_core",
+      "role": "canonical_or_register",
+      "status": "CANONICO",
+      "distillation_status": "maintain",
+      "canonical_source": "docs/AGENDA.md",
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/AGENDA_REVIEW.md",
+      "domain": "general",
+      "role": "reference_or_specification",
+      "status": "DA_CLASSIFICARE",
+      "distillation_status": "needs_content_review",
+      "canonical_source": null,
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/AGENTIC_SYSTEM.md",
+      "domain": "general",
+      "role": "reference_or_specification",
+      "status": "DA_CLASSIFICARE",
+      "distillation_status": "needs_content_review",
+      "canonical_source": null,
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/ARCHITECTURE.md",
+      "domain": "project_core",
+      "role": "canonical_or_register",
+      "status": "CANONICO",
+      "distillation_status": "maintain",
+      "canonical_source": "docs/ARCHITECTURE.md",
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/CHATGPT_PROJECT_INSTRUCTIONS.md",
+      "domain": "general",
+      "role": "reference_or_specification",
+      "status": "DA_CLASSIFICARE",
+      "distillation_status": "needs_content_review",
+      "canonical_source": null,
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/CHATGPT_SYSTEM_PROMPT.md",
+      "domain": "general",
+      "role": "reference_or_specification",
+      "status": "DA_CLASSIFICARE",
+      "distillation_status": "needs_content_review",
+      "canonical_source": null,
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/CHATGPT_SYSTEM_PROMPT_DUAL_REPOSITORY_2026-12-12.md",
+      "domain": "historical_evidence",
+      "role": "dated_audit_or_snapshot",
+      "status": "EVIDENZA_STORICA",
+      "distillation_status": "pending_review",
+      "canonical_source": null,
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/CHATGPT_TERMOose_TERMUX_HYBRID_2026-12-12.md",
+      "domain": "historical_evidence",
+      "role": "dated_audit_or_snapshot",
+      "status": "EVIDENZA_STORICA",
+      "distillation_status": "pending_review",
+      "canonical_source": null,
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/CHAT_CHRONOLOGY_AUDIT_2026-11-27.md",
+      "domain": "historical_evidence",
+      "role": "dated_audit_or_snapshot",
+      "status": "EVIDENZA_STORICA",
+      "distillation_status": "pending_review",
+      "canonical_source": null,
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/CHAT_EXPORT_AUDIT_2026-11-27.md",
+      "domain": "historical_evidence",
+      "role": "dated_audit_or_snapshot",
+      "status": "EVIDENZA_STORICA",
+      "distillation_status": "pending_review",
+      "canonical_source": null,
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/CODE_MIGRATION_INVENTORY_2026-11-28.md",
+      "domain": "historical_evidence",
+      "role": "dated_audit_or_snapshot",
+      "status": "EVIDENZA_STORICA",
+      "distillation_status": "pending_review",
+      "canonical_source": null,
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/CONTRACTS.md",
+      "domain": "project_core",
+      "role": "canonical_or_register",
+      "status": "CANONICO",
+      "distillation_status": "maintain",
+      "canonical_source": "docs/CONTRACTS.md",
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/CONVERSATION_AND_COUNCIL.md",
+      "domain": "general",
+      "role": "reference_or_specification",
+      "status": "DA_CLASSIFICARE",
+      "distillation_status": "needs_content_review",
+      "canonical_source": null,
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/DECISIONS.md",
+      "domain": "project_core",
+      "role": "canonical_or_register",
+      "status": "CANONICO",
+      "distillation_status": "maintain",
+      "canonical_source": "docs/DECISIONS.md",
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/DEPENDENCIES.md",
+      "domain": "project_core",
+      "role": "canonical_or_register",
+      "status": "CANONICO",
+      "distillation_status": "maintain",
+      "canonical_source": "docs/DEPENDENCIES.md",
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/EXECUTION_ROADMAP_2026-11-27.md",
+      "domain": "historical_evidence",
+      "role": "dated_audit_or_snapshot",
+      "status": "EVIDENZA_STORICA",
+      "distillation_status": "pending_review",
+      "canonical_source": null,
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/EXPERIMENTS.md",
+      "domain": "project_core",
+      "role": "canonical_or_register",
+      "status": "CANONICO",
+      "distillation_status": "maintain",
+      "canonical_source": "docs/EXPERIMENTS.md",
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/GOOSE_MARKDOWN_RENDERER_DESIGN_2026-11-25.md",
+      "domain": "historical_evidence",
+      "role": "dated_audit_or_snapshot",
+      "status": "EVIDENZA_STORICA",
+      "distillation_status": "pending_review",
+      "canonical_source": null,
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/GOOSE_ROUTER_INTEGRATION.md",
+      "domain": "Goose",
+      "role": "reference_or_specification",
+      "status": "DA_CLASSIFICARE",
+      "distillation_status": "needs_content_review",
+      "canonical_source": null,
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/GOOSE_TERMUX_EXECUTOR_ARCHITECTURE.md",
+      "domain": "Goose",
+      "role": "reference_or_specification",
+      "status": "DA_CLASSIFICARE",
+      "distillation_status": "needs_content_review",
+      "canonical_source": null,
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/INFRASTRUCTURE.md",
+      "domain": "project_core",
+      "role": "canonical_or_register",
+      "status": "CANONICO",
+      "distillation_status": "maintain",
+      "canonical_source": "docs/INFRASTRUCTURE.md",
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/KNOWLEDGE_BASE.md",
+      "domain": "project_core",
+      "role": "canonical_or_register",
+      "status": "CANONICO",
+      "distillation_status": "maintain",
+      "canonical_source": "docs/KNOWLEDGE_BASE.md",
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/KNOWLEDGE_BASE_AUDIT_2026-11-26.md",
+      "domain": "historical_evidence",
+      "role": "dated_audit_or_snapshot",
+      "status": "EVIDENZA_STORICA",
+      "distillation_status": "pending_review",
+      "canonical_source": null,
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/KNOWLEDGE_BASE_AUDIT_2026-11-27.md",
+      "domain": "historical_evidence",
+      "role": "dated_audit_or_snapshot",
+      "status": "EVIDENZA_STORICA",
+      "distillation_status": "pending_review",
+      "canonical_source": null,
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/LANGUAGE.md",
+      "domain": "project_core",
+      "role": "canonical_or_register",
+      "status": "CANONICO",
+      "distillation_status": "maintain",
+      "canonical_source": "docs/LANGUAGE.md",
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/LANGUAGETOOL.md",
+      "domain": "integration_or_architecture",
+      "role": "proposal",
+      "status": "PROPOSTA",
+      "distillation_status": "reviewed_pending_decision",
+      "canonical_source": null,
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/LIARA_FAILURE_ANALYSIS.md",
+      "domain": "general",
+      "role": "reference_or_specification",
+      "status": "DA_CLASSIFICARE",
+      "distillation_status": "needs_content_review",
+      "canonical_source": null,
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/LIARA_INTEGRATION_PROPOSAL.md",
+      "domain": "integration_or_architecture",
+      "role": "proposal",
+      "status": "PROPOSTA",
+      "distillation_status": "reviewed_pending_decision",
+      "canonical_source": null,
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/LIARA_TEST_PLAN.md",
+      "domain": "integration_or_architecture",
+      "role": "proposal",
+      "status": "PROPOSTA",
+      "distillation_status": "reviewed_pending_decision",
+      "canonical_source": null,
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/LIARA_THEORETICAL_DESIGN.md",
+      "domain": "integration_or_architecture",
+      "role": "proposal",
+      "status": "PROPOSTA",
+      "distillation_status": "reviewed_pending_decision",
+      "canonical_source": null,
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/MODELS.md",
+      "domain": "project_core",
+      "role": "canonical_or_register",
+      "status": "CANONICO",
+      "distillation_status": "maintain",
+      "canonical_source": "docs/MODELS.md",
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/MODEL_CANDIDATES_AND_LIKES_2026-11-26.md",
+      "domain": "historical_evidence",
+      "role": "dated_audit_or_snapshot",
+      "status": "EVIDENZA_STORICA",
+      "distillation_status": "pending_review",
+      "canonical_source": null,
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/MODEL_INVENTORY_AUDIT_2026-11-27.md",
+      "domain": "historical_evidence",
+      "role": "dated_audit_or_snapshot",
+      "status": "EVIDENZA_STORICA",
+      "distillation_status": "pending_review",
+      "canonical_source": null,
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/MODEL_SOURCES.md",
+      "domain": "project_core",
+      "role": "canonical_or_register",
+      "status": "CANONICO",
+      "distillation_status": "maintain",
+      "canonical_source": "docs/MODEL_SOURCES.md",
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/PII_PIPELINE_AUDIT_2026-11-27.md",
+      "domain": "historical_evidence",
+      "role": "dated_audit_or_snapshot",
+      "status": "EVIDENZA_STORICA",
+      "distillation_status": "pending_review",
+      "canonical_source": null,
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/PORTS.md",
+      "domain": "project_core",
+      "role": "canonical_or_register",
+      "status": "CANONICO",
+      "distillation_status": "maintain",
+      "canonical_source": "docs/PORTS.md",
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/PROMPT_ENGINEERING.md",
+      "domain": "project_core",
+      "role": "canonical_or_register",
+      "status": "CANONICO",
+      "distillation_status": "maintain",
+      "canonical_source": "docs/PROMPT_ENGINEERING.md",
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/RAG_ARCHITECTURE_DECISION_2026-11-26.md",
+      "domain": "integration_or_architecture",
+      "role": "proposal",
+      "status": "PROPOSTA",
+      "distillation_status": "reviewed_pending_decision",
+      "canonical_source": null,
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/README.md",
+      "domain": "project_core",
+      "role": "canonical_or_register",
+      "status": "CANONICO",
+      "distillation_status": "maintain",
+      "canonical_source": "docs/README.md",
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/RECONSTRUCTION_STATUS.md",
+      "domain": "general",
+      "role": "reference_or_specification",
+      "status": "DA_CLASSIFICARE",
+      "distillation_status": "needs_content_review",
+      "canonical_source": null,
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/REPOSITORY_AUDIT_2026-12-15.md",
+      "domain": "historical_evidence",
+      "role": "dated_audit_or_snapshot",
+      "status": "EVIDENZA_STORICA",
+      "distillation_status": "pending_review",
+      "canonical_source": null,
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/REPOSITORY_DOCUMENTATION_COVERAGE_AUDIT_2026-11-27.md",
+      "domain": "historical_evidence",
+      "role": "dated_audit_or_snapshot",
+      "status": "EVIDENZA_STORICA",
+      "distillation_status": "pending_review",
+      "canonical_source": null,
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/REPOSITORY_HYGIENE_PLAN.md",
+      "domain": "general",
+      "role": "reference_or_specification",
+      "status": "DA_CLASSIFICARE",
+      "distillation_status": "needs_content_review",
+      "canonical_source": null,
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/REPOSITORY_STRUCTURE.md",
+      "domain": "project_core",
+      "role": "canonical_or_register",
+      "status": "CANONICO",
+      "distillation_status": "maintain",
+      "canonical_source": "docs/REPOSITORY_STRUCTURE.md",
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/ROADMAP.md",
+      "domain": "project_core",
+      "role": "canonical_or_register",
+      "status": "CANONICO",
+      "distillation_status": "maintain",
+      "canonical_source": "docs/ROADMAP.md",
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/ROUTER_AUDIT_2026-11-26.md",
+      "domain": "historical_evidence",
+      "role": "dated_audit_or_snapshot",
+      "status": "EVIDENZA_STORICA",
+      "distillation_status": "pending_review",
+      "canonical_source": null,
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/ROUTER_PATCH_HISTORY.md",
+      "domain": "router",
+      "role": "reference_or_specification",
+      "status": "DA_CLASSIFICARE",
+      "distillation_status": "needs_content_review",
+      "canonical_source": null,
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/ROUTER_RECONSTRUCTION.md",
+      "domain": "router",
+      "role": "reference_or_specification",
+      "status": "DA_CLASSIFICARE",
+      "distillation_status": "needs_content_review",
+      "canonical_source": null,
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/ROUTER_REVIEW.md",
+      "domain": "router",
+      "role": "reference_or_specification",
+      "status": "DA_CLASSIFICARE",
+      "distillation_status": "needs_content_review",
+      "canonical_source": null,
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/ROUTING.md",
+      "domain": "general",
+      "role": "reference_or_specification",
+      "status": "DA_CLASSIFICARE",
+      "distillation_status": "needs_content_review",
+      "canonical_source": null,
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/SOURCE_INVENTORY.md",
+      "domain": "project_core",
+      "role": "canonical_or_register",
+      "status": "CANONICO",
+      "distillation_status": "maintain",
+      "canonical_source": "docs/SOURCE_INVENTORY.md",
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/SOURCE_REGISTER.md",
+      "domain": "project_core",
+      "role": "canonical_or_register",
+      "status": "CANONICO",
+      "distillation_status": "maintain",
+      "canonical_source": "docs/SOURCE_REGISTER.md",
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/TAB/ANDROID_COMPANION.md",
+      "domain": "TAB",
+      "role": "canonical_specification",
+      "status": "CANONICO",
+      "distillation_status": "distilled_2026-12-17",
+      "canonical_source": "docs/TAB/ANDROID_COMPANION.md",
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/TAB/AUDITOR.md",
+      "domain": "TAB",
+      "role": "canonical_specification",
+      "status": "CANONICO",
+      "distillation_status": "distilled_2026-12-17",
+      "canonical_source": "docs/TAB/AUDITOR.md",
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/TAB/BRIDGE.md",
+      "domain": "TAB",
+      "role": "canonical_specification",
+      "status": "CANONICO",
+      "distillation_status": "distilled_2026-12-17",
+      "canonical_source": "docs/TAB/BRIDGE.md",
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/TAB/README.md",
+      "domain": "TAB",
+      "role": "canonical_index",
+      "status": "CANONICO",
+      "distillation_status": "distilled_2026-12-17",
+      "canonical_source": "docs/TAB/README.md",
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/TAB/SECURITY.md",
+      "domain": "TAB",
+      "role": "canonical_specification",
+      "status": "CANONICO",
+      "distillation_status": "distilled_2026-12-17",
+      "canonical_source": "docs/TAB/SECURITY.md",
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/TAB_ANDROID_ACTIVITY_COMPONENT_FIX_2026-12-09.md",
+      "domain": "TAB",
+      "role": "dated_audit_or_snapshot",
+      "status": "EVIDENZA_STORICA",
+      "distillation_status": "pending_review",
+      "canonical_source": null,
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/TAB_ANDROID_ACTIVITY_LAUNCH_BLOCKER_2026-12-09.md",
+      "domain": "TAB",
+      "role": "dated_audit_or_snapshot",
+      "status": "EVIDENZA_STORICA",
+      "distillation_status": "pending_review",
+      "canonical_source": null,
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/TAB_ANDROID_NAMESPACE_PREFLIGHT_2026-11-29.md",
+      "domain": "TAB",
+      "role": "dated_audit_or_snapshot",
+      "status": "EVIDENZA_STORICA",
+      "distillation_status": "pending_review",
+      "canonical_source": null,
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/TAB_ANDROID_NAMESPACE_RESULTS_2026-11-29.md",
+      "domain": "TAB",
+      "role": "dated_audit_or_snapshot",
+      "status": "EVIDENZA_STORICA",
+      "distillation_status": "pending_review",
+      "canonical_source": null,
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/TAB_ANDROID_TERMUX_AM_FIX_2026-12-09.md",
+      "domain": "TAB",
+      "role": "historical_source",
+      "status": "SUPERATO_O_STORICO",
+      "distillation_status": "distilled_or_referenced",
+      "canonical_source": null,
+      "last_reviewed": "2026-12-17",
+      "distilled_into": "docs/TAB/ANDROID_COMPANION.md"
+    },
+    {
+      "path": "docs/TAB_AUTOMATION_GAPS_AND_NEXT_STEPS_2026-12-07.md",
+      "domain": "TAB",
+      "role": "historical_source",
+      "status": "SUPERATO_O_STORICO",
+      "distillation_status": "distilled_or_referenced",
+      "canonical_source": null,
+      "last_reviewed": "2026-12-17",
+      "distilled_into": "docs/TAB/README.md"
+    },
+    {
+      "path": "docs/TAB_CHATGPT_GITHUB_TERMUX_EXECUTION_LOOP_2026-12-11.md",
+      "domain": "TAB",
+      "role": "dated_audit_or_snapshot",
+      "status": "EVIDENZA_STORICA",
+      "distillation_status": "pending_review",
+      "canonical_source": null,
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/TAB_CHECK_COMMAND_V1L.md",
+      "domain": "TAB",
+      "role": "reference_or_specification",
+      "status": "DA_CLASSIFICARE",
+      "distillation_status": "needs_content_review",
+      "canonical_source": null,
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/TAB_EXECUTION_TRUST_MODEL.md",
+      "domain": "TAB",
+      "role": "reference_or_specification",
+      "status": "DA_CLASSIFICARE",
+      "distillation_status": "needs_content_review",
+      "canonical_source": null,
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/TAB_EXECUTOR_OPTIONS_ASSESSMENT_2026-11-29.md",
+      "domain": "TAB",
+      "role": "dated_audit_or_snapshot",
+      "status": "EVIDENZA_STORICA",
+      "distillation_status": "pending_review",
+      "canonical_source": null,
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/TAB_GITHUB_PAT_SETUP_2026-12-11.md",
+      "domain": "TAB",
+      "role": "dated_audit_or_snapshot",
+      "status": "EVIDENZA_STORICA",
+      "distillation_status": "pending_review",
+      "canonical_source": null,
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/TAB_GIT_ADAPTER_V1-C.md",
+      "domain": "TAB",
+      "role": "reference_or_specification",
+      "status": "DA_CLASSIFICARE",
+      "distillation_status": "needs_content_review",
+      "canonical_source": null,
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/TAB_GOOSE_PRIMARY_TERMUX_EXECUTOR.md",
+      "domain": "TAB",
+      "role": "reference_or_specification",
+      "status": "DA_CLASSIFICARE",
+      "distillation_status": "needs_content_review",
+      "canonical_source": null,
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/TAB_GOOSE_SECONDARY_USER_EXECUTOR.md",
+      "domain": "TAB",
+      "role": "reference_or_specification",
+      "status": "DA_CLASSIFICARE",
+      "distillation_status": "needs_content_review",
+      "canonical_source": null,
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/TAB_GOOSE_SECURITY_GATE.md",
+      "domain": "TAB",
+      "role": "historical_source",
+      "status": "SUPERATO_O_STORICO",
+      "distillation_status": "distilled_or_referenced",
+      "canonical_source": null,
+      "last_reviewed": "2026-12-17",
+      "distilled_into": "docs/TAB/SECURITY.md"
+    },
+    {
+      "path": "docs/TAB_INTEGRATION_READINESS.md",
+      "domain": "TAB",
+      "role": "historical_source",
+      "status": "SUPERATO_O_STORICO",
+      "distillation_status": "distilled_or_referenced",
+      "canonical_source": null,
+      "last_reviewed": "2026-12-17",
+      "distilled_into": "docs/TAB/README.md"
+    },
+    {
+      "path": "docs/TAB_ORCHESTRATOR_V1F.md",
+      "domain": "TAB",
+      "role": "reference_or_specification",
+      "status": "DA_CLASSIFICARE",
+      "distillation_status": "needs_content_review",
+      "canonical_source": null,
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/TAB_ORCHESTRATOR_V1G.md",
+      "domain": "TAB",
+      "role": "reference_or_specification",
+      "status": "DA_CLASSIFICARE",
+      "distillation_status": "needs_content_review",
+      "canonical_source": null,
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/TAB_ORCHESTRATOR_V1Z.md",
+      "domain": "TAB",
+      "role": "reference_or_specification",
+      "status": "DA_CLASSIFICARE",
+      "distillation_status": "needs_content_review",
+      "canonical_source": null,
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/TAB_PREPARATION_V1K.md",
+      "domain": "TAB",
+      "role": "reference_or_specification",
+      "status": "DA_CLASSIFICARE",
+      "distillation_status": "needs_content_review",
+      "canonical_source": null,
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/TAB_PUBLICATION_PREFLIGHT_V1N.md",
+      "domain": "TAB",
+      "role": "dated_audit_or_snapshot",
+      "status": "EVIDENZA_STORICA",
+      "distillation_status": "pending_review",
+      "canonical_source": null,
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/TAB_READ_ONLY_AUDITOR_R3_4_TERMUX_2026-12-11.md",
+      "domain": "TAB",
+      "role": "dated_audit_or_snapshot",
+      "status": "EVIDENZA_STORICA",
+      "distillation_status": "pending_review",
+      "canonical_source": null,
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/TAB_READ_ONLY_AUDITOR_R3_5_1_TERMUX_2026-12-11.md",
+      "domain": "TAB",
+      "role": "dated_audit_or_snapshot",
+      "status": "EVIDENZA_STORICA",
+      "distillation_status": "pending_review",
+      "canonical_source": null,
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/TAB_READ_ONLY_AUDITOR_R3_5_2_TERMUX_2026-12-11.md",
+      "domain": "TAB",
+      "role": "dated_audit_or_snapshot",
+      "status": "EVIDENZA_STORICA",
+      "distillation_status": "pending_review",
+      "canonical_source": null,
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/TAB_READ_ONLY_AUDITOR_R3_5_3_INSTALLER_2026-12-12.md",
+      "domain": "TAB",
+      "role": "dated_audit_or_snapshot",
+      "status": "EVIDENZA_STORICA",
+      "distillation_status": "pending_review",
+      "canonical_source": null,
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/TAB_READ_ONLY_AUDITOR_R3_5_3_REPOSITORY_2026-12-12.md",
+      "domain": "TAB",
+      "role": "dated_audit_or_snapshot",
+      "status": "EVIDENZA_STORICA",
+      "distillation_status": "pending_review",
+      "canonical_source": null,
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/TAB_READ_ONLY_AUDITOR_R3_5_4_REPOSITORY_2026-12-14.md",
+      "domain": "TAB",
+      "role": "dated_audit_or_snapshot",
+      "status": "EVIDENZA_STORICA",
+      "distillation_status": "pending_review",
+      "canonical_source": null,
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/TAB_READ_ONLY_AUDITOR_R5_REPORT_PERSISTENCE_DESIGN_2026-12-11.md",
+      "domain": "TAB",
+      "role": "dated_audit_or_snapshot",
+      "status": "EVIDENZA_STORICA",
+      "distillation_status": "pending_review",
+      "canonical_source": null,
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/TAB_READ_ONLY_AUDITOR_ROADMAP_2026-12-10.md",
+      "domain": "TAB",
+      "role": "historical_source",
+      "status": "SUPERATO_O_STORICO",
+      "distillation_status": "distilled_or_referenced",
+      "canonical_source": null,
+      "last_reviewed": "2026-12-17",
+      "distilled_into": "docs/TAB/AUDITOR.md"
+    },
+    {
+      "path": "docs/TAB_SECRET_SCAN_V1M.md",
+      "domain": "TAB",
+      "role": "reference_or_specification",
+      "status": "DA_CLASSIFICARE",
+      "distillation_status": "needs_content_review",
+      "canonical_source": null,
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/TAB_SECRET_TRIAGE_2026-12-10.md",
+      "domain": "TAB",
+      "role": "dated_audit_or_snapshot",
+      "status": "EVIDENZA_STORICA",
+      "distillation_status": "pending_review",
+      "canonical_source": null,
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/TAB_SECRET_TRIAGE_2026-12-14.md",
+      "domain": "TAB",
+      "role": "dated_audit_or_snapshot",
+      "status": "EVIDENZA_STORICA",
+      "distillation_status": "pending_review",
+      "canonical_source": null,
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/TAB_SECRET_TRIAGE_R3_3_2026-12-11.md",
+      "domain": "TAB",
+      "role": "dated_audit_or_snapshot",
+      "status": "EVIDENZA_STORICA",
+      "distillation_status": "pending_review",
+      "canonical_source": null,
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/TAB_STATIC_CHECKS_V1J.md",
+      "domain": "TAB",
+      "role": "reference_or_specification",
+      "status": "DA_CLASSIFICARE",
+      "distillation_status": "needs_content_review",
+      "canonical_source": null,
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/TAB_TERMUX_ANDROID_SECONDARY_USER_BOOTSTRAP_BLOCKER.md",
+      "domain": "TAB",
+      "role": "reference_or_specification",
+      "status": "DA_CLASSIFICARE",
+      "distillation_status": "needs_content_review",
+      "canonical_source": null,
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/TAB_WORKSPACE_V1H.md",
+      "domain": "TAB",
+      "role": "reference_or_specification",
+      "status": "DA_CLASSIFICARE",
+      "distillation_status": "needs_content_review",
+      "canonical_source": null,
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/TAB_WORKSPACE_V1I.md",
+      "domain": "TAB",
+      "role": "reference_or_specification",
+      "status": "DA_CLASSIFICARE",
+      "distillation_status": "needs_content_review",
+      "canonical_source": null,
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/TERMOOSE_AGENT_BRIDGE_DESIGN.md",
+      "domain": "TAB",
+      "role": "historical_source",
+      "status": "SUPERATO_O_STORICO",
+      "distillation_status": "distilled_or_referenced",
+      "canonical_source": null,
+      "last_reviewed": "2026-12-17",
+      "distilled_into": "docs/TAB/README.md"
+    },
+    {
+      "path": "docs/TERMSEARCH/AI_AGGREGATION.md",
+      "domain": "TermSearch",
+      "role": "canonical_specification",
+      "status": "CANONICO",
+      "distillation_status": "distilled_2026-12-17",
+      "canonical_source": "docs/TERMSEARCH/AI_AGGREGATION.md",
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/TERMSEARCH/ARCHITECTURE.md",
+      "domain": "TermSearch",
+      "role": "canonical_specification",
+      "status": "CANONICO",
+      "distillation_status": "distilled_2026-12-17",
+      "canonical_source": "docs/TERMSEARCH/ARCHITECTURE.md",
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/TERMSEARCH/BENCHMARKS.md",
+      "domain": "TermSearch",
+      "role": "canonical_specification",
+      "status": "CANONICO",
+      "distillation_status": "distilled_2026-12-17",
+      "canonical_source": "docs/TERMSEARCH/BENCHMARKS.md",
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/TERMSEARCH/CRAWLING.md",
+      "domain": "TermSearch",
+      "role": "canonical_specification",
+      "status": "CANONICO",
+      "distillation_status": "distilled_2026-12-17",
+      "canonical_source": "docs/TERMSEARCH/CRAWLING.md",
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/TERMSEARCH/EXTRACTION.md",
+      "domain": "TermSearch",
+      "role": "canonical_specification",
+      "status": "CANONICO",
+      "distillation_status": "distilled_2026-12-17",
+      "canonical_source": "docs/TERMSEARCH/EXTRACTION.md",
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/TERMSEARCH/README.md",
+      "domain": "TermSearch",
+      "role": "canonical_index",
+      "status": "CANONICO",
+      "distillation_status": "distilled_2026-12-17",
+      "canonical_source": "docs/TERMSEARCH/README.md",
+      "last_reviewed": "2026-12-17",
+      "source_ref": "DioNanos/termsearch@21d9758e253f1ff9d7c5943e1935b453e5e61cf3"
+    },
+    {
+      "path": "docs/TERMSEARCH/SCRAPING.md",
+      "domain": "TermSearch",
+      "role": "canonical_specification",
+      "status": "CANONICO",
+      "distillation_status": "distilled_2026-12-17",
+      "canonical_source": "docs/TERMSEARCH/SCRAPING.md",
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/TERMSEARCH/SEARCH_PROVIDERS.md",
+      "domain": "TermSearch",
+      "role": "canonical_specification",
+      "status": "CANONICO",
+      "distillation_status": "distilled_2026-12-17",
+      "canonical_source": "docs/TERMSEARCH/SEARCH_PROVIDERS.md",
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/TERMSEARCH/SECURITY.md",
+      "domain": "TermSearch",
+      "role": "canonical_specification",
+      "status": "CANONICO",
+      "distillation_status": "distilled_2026-12-17",
+      "canonical_source": "docs/TERMSEARCH/SECURITY.md",
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/TERMSEARCH_QWEN_REASONING_2026-11-25.md",
+      "domain": "TermSearch",
+      "role": "historical_source",
+      "status": "SUPERATO_O_STORICO",
+      "distillation_status": "distilled_or_referenced",
+      "canonical_source": null,
+      "last_reviewed": "2026-12-17",
+      "distilled_into": "docs/TERMSEARCH/AI_AGGREGATION.md",
+      "note": "Evidenza storica: budget 512 testato; 1536 approvato ma non verificato come attivo."
+    },
+    {
+      "path": "docs/TERMUX_BASELINE.md",
+      "domain": "historical_evidence",
+      "role": "dated_audit_or_snapshot",
+      "status": "EVIDENZA_STORICA",
+      "distillation_status": "pending_review",
+      "canonical_source": null,
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/TERMUX_EXPORT_V3_AUDIT_2026-11-27.md",
+      "domain": "historical_evidence",
+      "role": "dated_audit_or_snapshot",
+      "status": "EVIDENZA_STORICA",
+      "distillation_status": "pending_review",
+      "canonical_source": null,
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/TERMUX_GIT_AND_ISOLATION_PREFLIGHT_2026-11-28.md",
+      "domain": "historical_evidence",
+      "role": "dated_audit_or_snapshot",
+      "status": "EVIDENZA_STORICA",
+      "distillation_status": "pending_review",
+      "canonical_source": null,
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/TERMUX_ROUTER_RUNTIME_AUDIT_2026-11-30.md",
+      "domain": "historical_evidence",
+      "role": "dated_audit_or_snapshot",
+      "status": "EVIDENZA_STORICA",
+      "distillation_status": "pending_review",
+      "canonical_source": null,
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/VISION.md",
+      "domain": "project_core",
+      "role": "canonical_or_register",
+      "status": "CANONICO",
+      "distillation_status": "maintain",
+      "canonical_source": "docs/VISION.md",
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/WEB_SEARCH.md",
+      "domain": "TermSearch",
+      "role": "historical_source",
+      "status": "SUPERATO_O_STORICO",
+      "distillation_status": "distilled_or_referenced",
+      "canonical_source": null,
+      "last_reviewed": "2026-12-17",
+      "distilled_into": "docs/TERMSEARCH/README.md",
+      "note": "Originale conservato intatto; contiene snapshot storici e requisiti confluiti nelle schede TermSearch."
+    },
+    {
+      "path": "docs/WEB_SEARCH_BENCHMARKS_2026-11.md",
+      "domain": "TermSearch",
+      "role": "historical_source",
+      "status": "SUPERATO_O_STORICO",
+      "distillation_status": "distilled_or_referenced",
+      "canonical_source": null,
+      "last_reviewed": "2026-12-17",
+      "distilled_into": "docs/TERMSEARCH/BENCHMARKS.md",
+      "note": "Benchmark upstream storico; nessuna prova comparativa sul dispositivo."
+    },
+    {
+      "path": "docs/architecture/README.md",
+      "domain": "general",
+      "role": "reference_or_specification",
+      "status": "DA_CLASSIFICARE",
+      "distillation_status": "needs_content_review",
+      "canonical_source": null,
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/decisions/README.md",
+      "domain": "general",
+      "role": "reference_or_specification",
+      "status": "DA_CLASSIFICARE",
+      "distillation_status": "needs_content_review",
+      "canonical_source": null,
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/deployment/README.md",
+      "domain": "general",
+      "role": "reference_or_specification",
+      "status": "DA_CLASSIFICARE",
+      "distillation_status": "needs_content_review",
+      "canonical_source": null,
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/deployment/TERMUX_DEPLOYMENT_DESIGN.md",
+      "domain": "deployment",
+      "role": "canonical_or_register",
+      "status": "CANONICO",
+      "distillation_status": "maintain",
+      "canonical_source": "docs/deployment/TERMUX_DEPLOYMENT_DESIGN.md",
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/development/DEVELOPMENT_WORKFLOW.md",
+      "domain": "development",
+      "role": "canonical_or_register",
+      "status": "CANONICO",
+      "distillation_status": "maintain",
+      "canonical_source": "docs/development/DEVELOPMENT_WORKFLOW.md",
+      "last_reviewed": "2026-12-17"
+    },
+    {
+      "path": "docs/development/README.md",
+      "domain": "general",
+      "role": "reference_or_specification",
+      "status": "DA_CLASSIFICARE",
+      "distillation_status": "needs_content_review",
+      "canonical_source": null,
+      "last_reviewed": "2026-12-17"
+    }
+  ]
+}
