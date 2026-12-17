@@ -202,7 +202,7 @@ def run_trusted_readonly_audit(
         "spec=importlib.util.find_spec('coordination.worker.readonly_auditor');"
         "expected=os.path.realpath(os.path.join(trusted_root,'coordination','worker','readonly_auditor.py'));"
         "actual=os.path.realpath(spec.origin) if spec and spec.origin else '';"
-        "if actual!=expected: raise SystemExit(126);"
+        "assert actual==expected;"
         "sys.argv=['readonly_auditor']+operation_args;"
         "runpy.run_module('coordination.worker.readonly_auditor',run_name='__main__')"
     )
