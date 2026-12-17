@@ -316,6 +316,8 @@ def main(argv: list[str] | None = None) -> int:
         prior_state, _ = read_publisher._find_comment(candidate.number, marker, "")
         if prior_state != "missing":
             raise SmokeError("a smoke receipt already exists or its marker conflicts")
+        # This client is no longer needed; release the read PAT before the smoke.
+        read_publisher.token = None
         # Validate both credentials before reserving or executing anything.
         publisher_token = read_dedicated_token(args.publisher_token_file)
         publisher = GitHubPrReportPublisher(
