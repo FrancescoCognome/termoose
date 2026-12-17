@@ -295,6 +295,8 @@ def validate_documentation_catalog() -> None:
             counts["content_review_pending_entries"] += 1
         elif review_status == "reviewed_or_written_2026-12-17":
             counts["content_reviewed_entries"] += 1
+        else:
+            fail(f"{prefix}.content_review_status has no coverage counter")
 
         classified_at = entry.get("classified_at")
         if isinstance(classified_at, str) and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", classified_at):
