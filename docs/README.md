@@ -17,20 +17,21 @@ Quando due documenti si sovrappongono, prevale la responsabilità indicata qui: 
 
 ## Architettura e sistemi
 
-- [Termoose Agent Bridge (TAB)](TERMOOSE_AGENT_BRIDGE_DESIGN.md) — orchestrazione Git-only supervisionata; adapter Goose hard-disabled; la PR draft #124 porta pipeline Git-only, publisher supervisionato e polling bounded read-only nella catena #43–#46.
+- [Termoose Agent Bridge (TAB)](TERMOOSE_AGENT_BRIDGE_DESIGN.md) — design architetturale, protocollo e confini dell'integrazione; lo stato delle tranche implementative correnti è registrato nella readiness e nel riepilogo live.
 - [TAB coordination protocol](../coordination/README.md) — stati, schema task, claim, report e policy del worker.
 - [TAB worker Git-only e recovery supervisionato](../coordination/worker/README.md) — core, orchestratore, polling one-shot, publisher supervisionato e ispezione read-only dei claim.
 - [TAB V1-C Git adapter](TAB_GIT_ADAPTER_V1-C.md) — fetch inbox e claim esclusivi; publisher legacy disabilitato, nessuna invocazione Goose.
 - [TAB V1-E policy e planning](../coordination/worker/ORCHESTRATOR_V1E.md) — prima tranche dell'orchestratore Git-only, con policy locale indipendente e scope non ampliabile dal task.
 - [TAB V1-Z orchestratore one-shot](TAB_ORCHESTRATOR_V1Z.md) — pipeline esplicita intake → prepare/claim → controlli statici → publication preflight; nessun runner, Goose, polling o push/PR.
 - [TAB Goose security gate](TAB_GOOSE_SECURITY_GATE.md) — gate aperto; kill switch d'invocazione e d'esecuzione separati, entrambi chiusi.
-- [TAB Goose executor su Termux principale](TAB_GOOSE_PRIMARY_TERMUX_EXECUTOR.md) — adapter presente nella PR draft #122; nessuna invocazione automatica autorizzata.
+- [TAB Goose executor su Termux principale](TAB_GOOSE_PRIMARY_TERMUX_EXECUTOR.md) — design dell'adapter per Termux principale; l'invocazione automatica resta subordinata ai gate correnti.
 - [Goose come esecutore locale su Termux](GOOSE_TERMUX_EXECUTOR_ARCHITECTURE.md) — decisione D-022, audit e accesso per capacità.
 - [TAB execution trust model](TAB_EXECUTION_TRUST_MODEL.md) — modalità Git-only, Goose manuale e Goose automatico, requisiti e roadmap dell'executor.
 - [TAB Goose executor su utente Android secondario](TAB_GOOSE_SECONDARY_USER_EXECUTOR.md) — percorso D-024, ora sospeso perché il bootstrap ufficiale Termux nel profilo 10 non è completabile.
 - [Blocco bootstrap Termux su utente Android secondario](TAB_TERMUX_ANDROID_SECONDARY_USER_BOOTSTRAP_BLOCKER.md) — evidenza, cause, limiti e alternative; il profilo 10 non è un executor TAB disponibile.
 - [TAB executor options assessment — 29 novembre](TAB_EXECUTOR_OPTIONS_ASSESSMENT_2026-11-29.md) — confronto preliminare tra utente Android secondario, work profile e runner GitHub-hosted effimero; la scelta D-024 per il profilo secondario è ora sospesa per il blocco del bootstrap Termux.
 - [TAB integration readiness](TAB_INTEGRATION_READINESS.md) — head/CI correnti, dipendenze stacked, finding di review e gate ancora aperti.
+- [TAB current status — 8 December 2026](TAB_CURRENT_STATUS_2026-12-08.md) — riepilogo live delle PR #130–#140, CI verificata, gate e prossimo intervento richiesto.
 - [TAB automation gaps and next steps](TAB_AUTOMATION_GAPS_AND_NEXT_STEPS_2026-12-07.md) — cosa è già automatizzato, cosa manca per l'early alpha e il prossimo passaggio richiesto sul dispositivo.
 
 - [ARCHITECTURE.md](ARCHITECTURE.md) — architettura complessiva.
