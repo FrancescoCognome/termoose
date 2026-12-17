@@ -20,7 +20,7 @@ Quando due documenti si sovrappongono, prevale la responsabilità indicata qui: 
 
 ## Istruzioni dell'assistente
 
-- [CHATGPT_SYSTEM_PROMPT.md](CHATGPT_SYSTEM_PROMPT.md) — system prompt canonico esteso: automazione GitHub ↔ Termux come priorità assoluta; Goose differito e hardening approfondito dopo il primo ciclo utile.
+- [CHATGPT_SYSTEM_PROMPT.md](CHATGPT_SYSTEM_PROMPT.md) — system prompt canonico esteso: bridge GitHub ↔ Termux, hardening e pulizia del repository come priorità coordinate; Goose differito.
 - [CHATGPT_PROJECT_INSTRUCTIONS.md](CHATGPT_PROJECT_INSTRUCTIONS.md) — versione compatta per le istruzioni del progetto ChatGPT.
 
 ## Architettura e sistemi
