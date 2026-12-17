@@ -6,11 +6,11 @@
   "purpose": "Catalogo machine-readable della documentazione; i record DA_CLASSIFICARE restano esplicitamente incompleti e non sono promossi a canonici.",
   "classification_complete": false,
   "coverage": {
-    "manifest_document_count": 118,
-    "tracked_entries": 118,
+    "manifest_document_count": 120,
+    "tracked_entries": 120,
     "canonical_entries": 38,
     "pending_entries": 0,
-    "historical_entries": 70,
+    "historical_entries": 72,
     "catalog_self_excluded": true,
     "registry_entries": 4,
     "proposal_entries": 6
@@ -1265,6 +1265,28 @@
       "note": "indice placeholder; DEVELOPMENT_WORKFLOW.md resta la fonte corrente",
       "classified_at": "2026-12-17",
       "content_review_status": "classification_only_content_review_pending"
+    },
+    {
+      "path": "docs/TERMSEARCH/CRAWLING_EXTRACTION.md",
+      "domain": "termsearch",
+      "role": "historical_evidence_or_specification",
+      "status": "SUPERATO_O_STORICO",
+      "distillation_status": "superseded_by_canonical",
+      "canonical_source": "docs/TERMSEARCH/CRAWLING.md",
+      "note": "bozza transitoria sostituita dalle schede canoniche CRAWLING.md, SCRAPING.md ed EXTRACTION.md; conservata per traccia del processo",
+      "classified_at": "2026-12-17",
+      "content_review_status": "reviewed_or_written_2026-12-17"
+    },
+    {
+      "path": "docs/TERMSEARCH/AI_PIPELINE.md",
+      "domain": "termsearch",
+      "role": "historical_evidence_or_specification",
+      "status": "SUPERATO_O_STORICO",
+      "distillation_status": "superseded_by_canonical",
+      "canonical_source": "docs/TERMSEARCH/AI_AGGREGATION.md",
+      "note": "bozza transitoria sostituita dalla scheda canonica AI_AGGREGATION.md; conservata per traccia del processo",
+      "classified_at": "2026-12-17",
+      "content_review_status": "reviewed_or_written_2026-12-17"
     }
   ],
   "notes": "Tutte le 118 voci hanno una classificazione nominale. La data classified_at non equivale a una revisione integrale del contenuto: le voci non esplicitamente marcate reviewed_or_written_2026-12-17 richiedono ancora review sostanziale. Catalogo manuale, non validato da CI."
