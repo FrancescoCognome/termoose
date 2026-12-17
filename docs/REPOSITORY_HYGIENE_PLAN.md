@@ -91,6 +91,43 @@ Ordine raccomandato:
 
 Hardening e pulizia procedono come workstream paralleli: prima si eliminano ambiguità e rischi immediati; poi si affrontano isolamento, autorizzazioni, egress, credenziali e recovery. Nessuna fase autorizza polling, dispatch o esecuzione remota.
 
+
+## Ciclo di manutenzione continuativo
+
+La manutenzione documentale è un processo ricorrente, non una tranche una tantum. Il ciclo standard è:
+
+1. **Rilevare il cambiamento:** nuova decisione, modifica di comportamento/interfaccia, merge di una PR, cambiamento di stato CI, prova Termux, installazione, attivazione, modifica di un gate o variazione di dipendenze.
+2. **Identificare le fonti:** leggere codice e test pertinenti, PR/diff/commit/CI e, per fatti locali, l'evidenza Termux fornita dal proprietario. Memorie e snapshot datati non sostituiscono la verifica live.
+3. **Distillare:** aggiornare la scheda canonica più vicina al componente; evitare di aggiungere cronologie cumulative ai README. Le proposte restano proposte e le prove storiche restano datate.
+4. **Registrare la provenienza:** associare le affermazioni importanti a percorso/file, commit o PR, run CI e data; distinguere `CONFERMATO`, `OSSERVATO`, `DICHIARATO`, `PROPOSTA`, `DA VERIFICARE` e `SUPERATO`.
+5. **Riconciliare gli indici:** aggiornare indice, manifest e, quando disponibile, catalogo documentale; controllare link interni e riferimenti entranti prima di spostare file.
+6. **Validare:** eseguire i controlli documentali e di repository disponibili; distinguere sempre CI, review, verifica locale, installazione e attivazione.
+7. **Archiviare solo alla fine:** spostare un documento storico soltanto dopo aver trasferito le informazioni uniche, verificato i collegamenti e conservato la provenienza.
+
+### Frequenza e trigger
+
+- **A ogni modifica sostanziale:** la PR deve indicare quali documenti sono stati aggiornati oppure motivare perché non è necessario aggiornarli.
+- **Prima di ogni decisione operativa:** verificare che la scheda usata non sia uno snapshot superato e che il suo stato sia coerente con codice e risorse live.
+- **Revisione mensile:** controllare fonti canoniche, stato delle PR aperte rilevanti, link, documenti senza data di verifica e contraddizioni note.
+- **Revisione a ogni milestone:** rivalutare architettura, decisioni, roadmap, inventari e documenti da archiviare.
+
+La cadenza mensile è una procedura manuale prevista; **non** è attualmente implementata come automazione o promemoria schedulato.
+
+### Catalogo e automazione futura
+
+Durante H1 verrà definito un catalogo machine-readable con almeno: percorso, dominio, ruolo, stato, fonte canonica, data di revisione, provenienza, documenti sostituiti e dipendenze. Durante H5 si valuterà un validatore che controlli copertura del catalogo, manifest, indici, link e riferimenti a documenti archiviati. Le inclusioni/esclusioni dovranno essere esplicite per non classificare erroneamente fixture, file generati, codice vendorizzato o archivi.
+
+Fino all'implementazione e alla CI di questi controlli, il catalogo e la cadenza non vanno descritti come automatizzati.
+
+### Criterio di completamento di ogni ciclo
+
+Un ciclo è concluso soltanto quando:
+- le affermazioni correnti hanno una fonte identificabile e una data;
+- le contraddizioni sono risolte o registrate come `DA VERIFICARE`;
+- indice e manifest sono coerenti;
+- i documenti storici mantengono provenienza e non si presentano come istruzioni correnti;
+- le verifiche eseguite e quelle non eseguite sono esplicitamente distinte.
+
 ## Stato iniziale osservato
 
 - Il README principale dichiarava main come snapshot storico del 30 novembre e affermava che il round-trip non fosse dimostrato: formulazioni non più coerenti con le evidenze disponibili al 17 dicembre.
