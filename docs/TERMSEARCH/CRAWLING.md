@@ -27,7 +27,7 @@ Questa è una scansione superficiale e limitata, non un crawler general-purpose:
 
 ## Incongruenza API da non nascondere
 
-Il README upstream descrive `POST /api/scan` come «site crawl». Nel `src/api/routes.js` del ref ispezionato non è registrata una route `/api/scan`; il file espone invece `POST /api/fetch` per recupero di documenti. La funzione `scanSitePages` è presente come helper, ma il collegamento a un endpoint HTTP non è dimostrato dal codice verificato. Anche i toggle dei «web scrapers» descritti dal README non sono riconciliati con un registry/API dedicato nel tree esaminato.
+Il README upstream descrive `POST /api/scan` come «site crawl». Nel `src/api/routes.js` del ref ispezionato non è registrata una route `/api/scan`; il file espone invece `POST /api/fetch` per recupero di documenti. La funzione `scanSitePages` è presente come helper, ma il collegamento a un endpoint HTTP non è dimostrato dal codice verificato. I toggle «Web Scrapers» nel frontend sono invece riconciliabili con i provider di ricerca HTML registrati nel motore (ad esempio Yandex, Ahmia e Marginalia): sono sorgenti di search, non controlli di crawling. La route `/api/scan` resta assente.
 
 Perciò: **helper di scansione presente; API pubblica di crawl non confermata**. Prima di fare affidamento su `/api/scan`, verificare un ref upstream successivo o una build diversa.
 
