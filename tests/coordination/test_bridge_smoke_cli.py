@@ -359,7 +359,7 @@ class SmokeMainCliTests(unittest.TestCase):
         result["publish"].assert_not_called()
 
     def test_local_reservation_serializes_concurrent_processes(self):
-        script = "\\n".join([
+        script = "\n".join([
             "from pathlib import Path",
             "import sys",
             "from coordination.worker.bridge_smoke_cli import reserve_smoke_attempt, SmokeError",
