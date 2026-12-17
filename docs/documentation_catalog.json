@@ -8,10 +8,12 @@
   "coverage": {
     "manifest_document_count": 119,
     "tracked_entries": 118,
-    "canonical_entries": 35,
-    "pending_entries": 32,
-    "historical_entries": 46,
-    "catalog_self_excluded": true
+    "canonical_entries": 38,
+    "pending_entries": 0,
+    "historical_entries": 70,
+    "catalog_self_excluded": true,
+    "registry_entries": 4,
+    "proposal_entries": 6
   },
   "status_vocabulary": [
     "CANONICO",
@@ -20,7 +22,8 @@
     "PROPOSTA",
     "EVIDENZA_STORICA",
     "SUPERATO_O_STORICO",
-    "DA_CLASSIFICARE"
+    "DA_CLASSIFICARE",
+    "DA_VERIFICARE"
   ],
   "entries": [
     {
@@ -34,21 +37,23 @@
     },
     {
       "path": "docs/AGENDA_REVIEW.md",
-      "domain": "general",
-      "role": "reference_or_specification",
-      "status": "DA_CLASSIFICARE",
-      "distillation_status": "needs_content_review",
+      "domain": "agenda",
+      "role": "historical_evidence_or_specification",
+      "status": "EVIDENZA_STORICA",
+      "distillation_status": "reviewed_historical",
       "canonical_source": null,
-      "last_reviewed": "2026-12-17"
+      "last_reviewed": "2026-12-17",
+      "note": "audit statico dello snapshot agenda-v2; non approvato per promozione operativa"
     },
     {
       "path": "docs/AGENTIC_SYSTEM.md",
-      "domain": "general",
-      "role": "reference_or_specification",
-      "status": "DA_CLASSIFICARE",
-      "distillation_status": "needs_content_review",
+      "domain": "agentic_runtime",
+      "role": "historical_evidence_or_specification",
+      "status": "SUPERATO_O_STORICO",
+      "distillation_status": "reviewed_historical",
       "canonical_source": null,
-      "last_reviewed": "2026-12-17"
+      "last_reviewed": "2026-12-17",
+      "note": "fotografia Goose/router del 22 novembre; non descrive il percorso TAB corrente"
     },
     {
       "path": "docs/ARCHITECTURE.md",
@@ -61,21 +66,23 @@
     },
     {
       "path": "docs/CHATGPT_PROJECT_INSTRUCTIONS.md",
-      "domain": "general",
-      "role": "reference_or_specification",
-      "status": "DA_CLASSIFICARE",
-      "distillation_status": "needs_content_review",
+      "domain": "assistant_operations",
+      "role": "canonical_instruction_or_plan",
+      "status": "CANONICO",
+      "distillation_status": "maintain",
       "canonical_source": null,
-      "last_reviewed": "2026-12-17"
+      "last_reviewed": "2026-12-17",
+      "note": "istruzioni operative brevi; da mantenere allineate al prompt di progetto attivo"
     },
     {
       "path": "docs/CHATGPT_SYSTEM_PROMPT.md",
-      "domain": "general",
-      "role": "reference_or_specification",
-      "status": "DA_CLASSIFICARE",
-      "distillation_status": "needs_content_review",
+      "domain": "assistant_operations",
+      "role": "canonical_instruction_or_plan",
+      "status": "CANONICO",
+      "distillation_status": "maintain",
       "canonical_source": null,
-      "last_reviewed": "2026-12-17"
+      "last_reviewed": "2026-12-17",
+      "note": "prompt esteso canonico del repository; verificare allineamento con le istruzioni attive a ogni revisione"
     },
     {
       "path": "docs/CHATGPT_SYSTEM_PROMPT_DUAL_REPOSITORY_2026-12-12.md",
@@ -133,12 +140,13 @@
     },
     {
       "path": "docs/CONVERSATION_AND_COUNCIL.md",
-      "domain": "general",
-      "role": "reference_or_specification",
-      "status": "DA_CLASSIFICARE",
-      "distillation_status": "needs_content_review",
+      "domain": "conversation_orchestration",
+      "role": "proposal",
+      "status": "PROPOSTA",
+      "distillation_status": "decision_pending",
       "canonical_source": null,
-      "last_reviewed": "2026-12-17"
+      "last_reviewed": "2026-12-17",
+      "note": "architettura concordata ma non implementata nella baseline descritta"
     },
     {
       "path": "docs/DECISIONS.md",
@@ -187,21 +195,24 @@
     },
     {
       "path": "docs/GOOSE_ROUTER_INTEGRATION.md",
-      "domain": "Goose",
-      "role": "reference_or_specification",
-      "status": "DA_CLASSIFICARE",
-      "distillation_status": "needs_content_review",
+      "domain": "router_goose",
+      "role": "historical_evidence_or_specification",
+      "status": "EVIDENZA_STORICA",
+      "distillation_status": "reviewed_historical",
       "canonical_source": null,
-      "last_reviewed": "2026-12-17"
+      "last_reviewed": "2026-12-17",
+      "note": "configurazione runtime acquisita nel novembre 2026; non assumere stato attuale"
     },
     {
       "path": "docs/GOOSE_TERMUX_EXECUTOR_ARCHITECTURE.md",
-      "domain": "Goose",
-      "role": "reference_or_specification",
-      "status": "DA_CLASSIFICARE",
-      "distillation_status": "needs_content_review",
+      "domain": "TAB_Goose",
+      "role": "historical_evidence_or_specification",
+      "status": "SUPERATO_O_STORICO",
+      "distillation_status": "reviewed_historical",
       "canonical_source": null,
-      "last_reviewed": "2026-12-17"
+      "last_reviewed": "2026-12-17",
+      "note": "design Goose su Termux; gate OS non superato, Goose hard-disabled",
+      "distilled_into": "docs/TAB/README.md"
     },
     {
       "path": "docs/INFRASTRUCTURE.md",
@@ -259,12 +270,13 @@
     },
     {
       "path": "docs/LIARA_FAILURE_ANALYSIS.md",
-      "domain": "general",
-      "role": "reference_or_specification",
-      "status": "DA_CLASSIFICARE",
-      "distillation_status": "needs_content_review",
+      "domain": "Liara",
+      "role": "historical_evidence_or_specification",
+      "status": "EVIDENZA_STORICA",
+      "distillation_status": "reviewed_historical",
       "canonical_source": null,
-      "last_reviewed": "2026-12-17"
+      "last_reviewed": "2026-12-17",
+      "note": "analisi e ipotesi di recupero; nessun fix runtime implementato nella fonte"
     },
     {
       "path": "docs/LIARA_INTEGRATION_PROPOSAL.md",
@@ -376,12 +388,13 @@
     },
     {
       "path": "docs/RECONSTRUCTION_STATUS.md",
-      "domain": "general",
-      "role": "reference_or_specification",
-      "status": "DA_CLASSIFICARE",
-      "distillation_status": "needs_content_review",
+      "domain": "reconstruction",
+      "role": "historical_evidence_or_specification",
+      "status": "EVIDENZA_STORICA",
+      "distillation_status": "reviewed_historical",
       "canonical_source": null,
-      "last_reviewed": "2026-12-17"
+      "last_reviewed": "2026-12-17",
+      "note": "snapshot del 26 novembre, superato da registri e verifiche successive"
     },
     {
       "path": "docs/REPOSITORY_AUDIT_2026-12-15.md",
@@ -403,12 +416,13 @@
     },
     {
       "path": "docs/REPOSITORY_HYGIENE_PLAN.md",
-      "domain": "general",
-      "role": "reference_or_specification",
-      "status": "DA_CLASSIFICARE",
-      "distillation_status": "needs_content_review",
-      "canonical_source": null,
-      "last_reviewed": "2026-12-17"
+      "domain": "repository_maintenance",
+      "role": "canonical_instruction_or_plan",
+      "status": "CANONICO",
+      "distillation_status": "maintain",
+      "canonical_source": "docs/REPOSITORY_HYGIENE_PLAN.md",
+      "last_reviewed": "2026-12-17",
+      "note": "piano operativo H0-H5 e ciclo continuativo; stato aggiornato nella PR corrente"
     },
     {
       "path": "docs/REPOSITORY_STRUCTURE.md",
@@ -440,38 +454,42 @@
     {
       "path": "docs/ROUTER_PATCH_HISTORY.md",
       "domain": "router",
-      "role": "reference_or_specification",
-      "status": "DA_CLASSIFICARE",
-      "distillation_status": "needs_content_review",
+      "role": "historical_evidence_or_specification",
+      "status": "EVIDENZA_STORICA",
+      "distillation_status": "reviewed_historical",
       "canonical_source": null,
-      "last_reviewed": "2026-12-17"
+      "last_reviewed": "2026-12-17",
+      "note": "cronologia ricostruita da conversazioni; non è verifica runtime"
     },
     {
       "path": "docs/ROUTER_RECONSTRUCTION.md",
       "domain": "router",
-      "role": "reference_or_specification",
-      "status": "DA_CLASSIFICARE",
-      "distillation_status": "needs_content_review",
+      "role": "historical_evidence_or_specification",
+      "status": "EVIDENZA_STORICA",
+      "distillation_status": "reviewed_historical",
       "canonical_source": null,
-      "last_reviewed": "2026-12-17"
+      "last_reviewed": "2026-12-17",
+      "note": "ricostruzione congelata e controlli statici; nessuna prova runtime corrente"
     },
     {
       "path": "docs/ROUTER_REVIEW.md",
       "domain": "router",
-      "role": "reference_or_specification",
-      "status": "DA_CLASSIFICARE",
-      "distillation_status": "needs_content_review",
+      "role": "historical_evidence_or_specification",
+      "status": "EVIDENZA_STORICA",
+      "distillation_status": "reviewed_historical",
       "canonical_source": null,
-      "last_reviewed": "2026-12-17"
+      "last_reviewed": "2026-12-17",
+      "note": "review statica del solo snapshot v4"
     },
     {
       "path": "docs/ROUTING.md",
-      "domain": "general",
-      "role": "reference_or_specification",
-      "status": "DA_CLASSIFICARE",
-      "distillation_status": "needs_content_review",
+      "domain": "router",
+      "role": "historical_evidence_or_specification",
+      "status": "SUPERATO_O_STORICO",
+      "distillation_status": "reviewed_historical",
       "canonical_source": null,
-      "last_reviewed": "2026-12-17"
+      "last_reviewed": "2026-12-17",
+      "note": "architettura del router storico; non sostituisce apps/router e documentazione architetturale corrente"
     },
     {
       "path": "docs/SOURCE_INVENTORY.md",
@@ -603,21 +621,25 @@
     },
     {
       "path": "docs/TAB_CHECK_COMMAND_V1L.md",
-      "domain": "TAB",
-      "role": "reference_or_specification",
-      "status": "DA_CLASSIFICARE",
-      "distillation_status": "needs_content_review",
+      "domain": "TAB_legacy",
+      "role": "historical_evidence_or_specification",
+      "status": "SUPERATO_O_STORICO",
+      "distillation_status": "reviewed_historical",
       "canonical_source": null,
-      "last_reviewed": "2026-12-17"
+      "last_reviewed": "2026-12-17",
+      "note": "CLI del vecchio lifecycle inbox/claim; non è il comando bridge PR-driven",
+      "distilled_into": "docs/TAB/README.md"
     },
     {
       "path": "docs/TAB_EXECUTION_TRUST_MODEL.md",
-      "domain": "TAB",
-      "role": "reference_or_specification",
-      "status": "DA_CLASSIFICARE",
-      "distillation_status": "needs_content_review",
+      "domain": "TAB_legacy_security",
+      "role": "historical_evidence_or_specification",
+      "status": "SUPERATO_O_STORICO",
+      "distillation_status": "reviewed_historical",
       "canonical_source": null,
-      "last_reviewed": "2026-12-17"
+      "last_reviewed": "2026-12-17",
+      "note": "proposta storica di fiducia/Goose; concetti applicabili distillati in docs/TAB/SECURITY.md",
+      "distilled_into": "docs/TAB/README.md"
     },
     {
       "path": "docs/TAB_EXECUTOR_OPTIONS_ASSESSMENT_2026-11-29.md",
@@ -639,30 +661,36 @@
     },
     {
       "path": "docs/TAB_GIT_ADAPTER_V1-C.md",
-      "domain": "TAB",
-      "role": "reference_or_specification",
-      "status": "DA_CLASSIFICARE",
-      "distillation_status": "needs_content_review",
+      "domain": "TAB_legacy",
+      "role": "historical_evidence_or_specification",
+      "status": "SUPERATO_O_STORICO",
+      "distillation_status": "reviewed_historical",
       "canonical_source": null,
-      "last_reviewed": "2026-12-17"
+      "last_reviewed": "2026-12-17",
+      "note": "adapter Git del protocollo inbox/claim, non il bridge PR-driven attuale",
+      "distilled_into": "docs/TAB/README.md"
     },
     {
       "path": "docs/TAB_GOOSE_PRIMARY_TERMUX_EXECUTOR.md",
-      "domain": "TAB",
-      "role": "reference_or_specification",
-      "status": "DA_CLASSIFICARE",
-      "distillation_status": "needs_content_review",
+      "domain": "TAB_Goose",
+      "role": "historical_evidence_or_specification",
+      "status": "SUPERATO_O_STORICO",
+      "distillation_status": "reviewed_historical",
       "canonical_source": null,
-      "last_reviewed": "2026-12-17"
+      "last_reviewed": "2026-12-17",
+      "note": "design/codice dormiente; gate Goose chiusi e nessuna invocazione automatica",
+      "distilled_into": "docs/TAB/README.md"
     },
     {
       "path": "docs/TAB_GOOSE_SECONDARY_USER_EXECUTOR.md",
-      "domain": "TAB",
-      "role": "reference_or_specification",
-      "status": "DA_CLASSIFICARE",
-      "distillation_status": "needs_content_review",
+      "domain": "TAB_Goose",
+      "role": "historical_evidence_or_specification",
+      "status": "SUPERATO_O_STORICO",
+      "distillation_status": "reviewed_historical",
       "canonical_source": null,
-      "last_reviewed": "2026-12-17"
+      "last_reviewed": "2026-12-17",
+      "note": "piano superato; Termux nel profilo Android secondario non è un executor disponibile",
+      "distilled_into": "docs/TAB/README.md"
     },
     {
       "path": "docs/TAB_GOOSE_SECURITY_GATE.md",
@@ -686,39 +714,47 @@
     },
     {
       "path": "docs/TAB_ORCHESTRATOR_V1F.md",
-      "domain": "TAB",
-      "role": "reference_or_specification",
-      "status": "DA_CLASSIFICARE",
-      "distillation_status": "needs_content_review",
+      "domain": "TAB_legacy",
+      "role": "historical_evidence_or_specification",
+      "status": "SUPERATO_O_STORICO",
+      "distillation_status": "reviewed_historical",
       "canonical_source": null,
-      "last_reviewed": "2026-12-17"
+      "last_reviewed": "2026-12-17",
+      "note": "primitive report del vecchio orchestratore inbox/claim",
+      "distilled_into": "docs/TAB/README.md"
     },
     {
       "path": "docs/TAB_ORCHESTRATOR_V1G.md",
-      "domain": "TAB",
-      "role": "reference_or_specification",
-      "status": "DA_CLASSIFICARE",
-      "distillation_status": "needs_content_review",
+      "domain": "TAB_legacy",
+      "role": "historical_evidence_or_specification",
+      "status": "SUPERATO_O_STORICO",
+      "distillation_status": "reviewed_historical",
       "canonical_source": null,
-      "last_reviewed": "2026-12-17"
+      "last_reviewed": "2026-12-17",
+      "note": "persistenza report del vecchio orchestratore inbox/claim",
+      "distilled_into": "docs/TAB/README.md"
     },
     {
       "path": "docs/TAB_ORCHESTRATOR_V1Z.md",
-      "domain": "TAB",
-      "role": "reference_or_specification",
-      "status": "DA_CLASSIFICARE",
-      "distillation_status": "needs_content_review",
+      "domain": "TAB_legacy",
+      "role": "historical_evidence_or_specification",
+      "status": "SUPERATO_O_STORICO",
+      "distillation_status": "reviewed_historical",
       "canonical_source": null,
-      "last_reviewed": "2026-12-17"
+      "last_reviewed": "2026-12-17",
+      "note": "orchestratore one-shot inbox/claim; non esegue task code e non è il bridge PR-driven",
+      "distilled_into": "docs/TAB/README.md"
     },
     {
       "path": "docs/TAB_PREPARATION_V1K.md",
-      "domain": "TAB",
-      "role": "reference_or_specification",
-      "status": "DA_CLASSIFICARE",
-      "distillation_status": "needs_content_review",
+      "domain": "TAB_legacy",
+      "role": "historical_evidence_or_specification",
+      "status": "SUPERATO_O_STORICO",
+      "distillation_status": "reviewed_historical",
       "canonical_source": null,
-      "last_reviewed": "2026-12-17"
+      "last_reviewed": "2026-12-17",
+      "note": "prepare/claim workspace del vecchio lifecycle inbox",
+      "distilled_into": "docs/TAB/README.md"
     },
     {
       "path": "docs/TAB_PUBLICATION_PREFLIGHT_V1N.md",
@@ -804,12 +840,14 @@
     },
     {
       "path": "docs/TAB_SECRET_SCAN_V1M.md",
-      "domain": "TAB",
-      "role": "reference_or_specification",
-      "status": "DA_CLASSIFICARE",
-      "distillation_status": "needs_content_review",
+      "domain": "TAB_legacy_security",
+      "role": "historical_evidence_or_specification",
+      "status": "EVIDENZA_STORICA",
+      "distillation_status": "reviewed_historical",
       "canonical_source": null,
-      "last_reviewed": "2026-12-17"
+      "last_reviewed": "2026-12-17",
+      "note": "scanner storico V1-M; non confondere con il bundle auditor R3.5.4",
+      "distilled_into": "docs/TAB/README.md"
     },
     {
       "path": "docs/TAB_SECRET_TRIAGE_2026-12-10.md",
@@ -840,39 +878,47 @@
     },
     {
       "path": "docs/TAB_STATIC_CHECKS_V1J.md",
-      "domain": "TAB",
-      "role": "reference_or_specification",
-      "status": "DA_CLASSIFICARE",
-      "distillation_status": "needs_content_review",
+      "domain": "TAB_legacy_security",
+      "role": "historical_evidence_or_specification",
+      "status": "SUPERATO_O_STORICO",
+      "distillation_status": "reviewed_historical",
       "canonical_source": null,
-      "last_reviewed": "2026-12-17"
+      "last_reviewed": "2026-12-17",
+      "note": "registry di controlli statici del vecchio lifecycle; non prova il gate runtime attuale",
+      "distilled_into": "docs/TAB/README.md"
     },
     {
       "path": "docs/TAB_TERMUX_ANDROID_SECONDARY_USER_BOOTSTRAP_BLOCKER.md",
-      "domain": "TAB",
-      "role": "reference_or_specification",
-      "status": "DA_CLASSIFICARE",
-      "distillation_status": "needs_content_review",
+      "domain": "TAB_Android",
+      "role": "historical_evidence_or_specification",
+      "status": "EVIDENZA_STORICA",
+      "distillation_status": "reviewed_historical",
       "canonical_source": null,
-      "last_reviewed": "2026-12-17"
+      "last_reviewed": "2026-12-17",
+      "note": "prova device-specific del 30 novembre; decisione di non usare user 10 resta registrata",
+      "distilled_into": "docs/TAB/README.md"
     },
     {
       "path": "docs/TAB_WORKSPACE_V1H.md",
-      "domain": "TAB",
-      "role": "reference_or_specification",
-      "status": "DA_CLASSIFICARE",
-      "distillation_status": "needs_content_review",
+      "domain": "TAB_legacy",
+      "role": "historical_evidence_or_specification",
+      "status": "SUPERATO_O_STORICO",
+      "distillation_status": "reviewed_historical",
       "canonical_source": null,
-      "last_reviewed": "2026-12-17"
+      "last_reviewed": "2026-12-17",
+      "note": "workspace snapshot del vecchio lifecycle inbox/claim",
+      "distilled_into": "docs/TAB/README.md"
     },
     {
       "path": "docs/TAB_WORKSPACE_V1I.md",
-      "domain": "TAB",
-      "role": "reference_or_specification",
-      "status": "DA_CLASSIFICARE",
-      "distillation_status": "needs_content_review",
+      "domain": "TAB_legacy",
+      "role": "historical_evidence_or_specification",
+      "status": "SUPERATO_O_STORICO",
+      "distillation_status": "reviewed_historical",
       "canonical_source": null,
-      "last_reviewed": "2026-12-17"
+      "last_reviewed": "2026-12-17",
+      "note": "manifest/diff workspace del vecchio lifecycle inbox/claim",
+      "distilled_into": "docs/TAB/README.md"
     },
     {
       "path": "docs/TERMOOSE_AGENT_BRIDGE_DESIGN.md",
@@ -1046,30 +1092,33 @@
     },
     {
       "path": "docs/architecture/README.md",
-      "domain": "general",
-      "role": "reference_or_specification",
-      "status": "DA_CLASSIFICARE",
-      "distillation_status": "needs_content_review",
+      "domain": "architecture_index",
+      "role": "index",
+      "status": "REGISTRO",
+      "distillation_status": "maintain",
       "canonical_source": null,
-      "last_reviewed": "2026-12-17"
+      "last_reviewed": "2026-12-17",
+      "note": "indice placeholder; ARCHITECTURE.md resta la fonte introduttiva"
     },
     {
       "path": "docs/decisions/README.md",
-      "domain": "general",
-      "role": "reference_or_specification",
-      "status": "DA_CLASSIFICARE",
-      "distillation_status": "needs_content_review",
+      "domain": "decision_index",
+      "role": "index",
+      "status": "REGISTRO",
+      "distillation_status": "maintain",
       "canonical_source": null,
-      "last_reviewed": "2026-12-17"
+      "last_reviewed": "2026-12-17",
+      "note": "indice placeholder; DECISIONS.md resta il registro corrente"
     },
     {
       "path": "docs/deployment/README.md",
-      "domain": "general",
-      "role": "reference_or_specification",
-      "status": "DA_CLASSIFICARE",
-      "distillation_status": "needs_content_review",
+      "domain": "deployment_index",
+      "role": "index",
+      "status": "REGISTRO",
+      "distillation_status": "maintain",
       "canonical_source": null,
-      "last_reviewed": "2026-12-17"
+      "last_reviewed": "2026-12-17",
+      "note": "indice placeholder; non contiene procedure operative autonome"
     },
     {
       "path": "docs/deployment/TERMUX_DEPLOYMENT_DESIGN.md",
@@ -1091,12 +1140,14 @@
     },
     {
       "path": "docs/development/README.md",
-      "domain": "general",
-      "role": "reference_or_specification",
-      "status": "DA_CLASSIFICARE",
-      "distillation_status": "needs_content_review",
+      "domain": "development_index",
+      "role": "index",
+      "status": "REGISTRO",
+      "distillation_status": "maintain",
       "canonical_source": null,
-      "last_reviewed": "2026-12-17"
+      "last_reviewed": "2026-12-17",
+      "note": "indice placeholder; DEVELOPMENT_WORKFLOW.md resta la fonte corrente"
     }
-  ]
+  ],
+  "notes": "Classificazione nominale completata per le voci precedentemente DA_CLASSIFICARE; alcuni contenuti richiedono ancora distillazione/allineamento. Il catalogo è manuale e non validato da CI."
 }
