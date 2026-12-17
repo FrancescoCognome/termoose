@@ -49,7 +49,7 @@ class DocumentationCatalogValidationTests(unittest.TestCase):
                     "status": "CANONICO",
                     "distillation_status": "maintain",
                     "classified_at": "2026-12-17",
-                    "content_review_status": "reviewed",
+                    "content_review_status": "reviewed_or_written_2026-12-17",
                     "canonical_source": "docs/guide.md",
                 }
             ],
