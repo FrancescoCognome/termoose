@@ -164,3 +164,8 @@ La richiesta remota non è un comando: la PR draft è l'unità di lavoro del pri
 **Goose non fa parte del percorso standard** e non è necessario per realizzare il bridge. Resta un'integrazione futura, separata e subordinata ai propri gate. Il bridge GitHub–Termux è distinto dall'Android companion/RunCommand bridge, che resta fixed-purpose.
 
 Questa decisione definisce l'obiettivo architetturale, non dichiara che il ciclo sia già operativo e non autorizza da sola polling, dispatch, esecuzione su Termux, pubblicazione live o modifiche al dispositivo.
+
+
+## D-029 — TAB approved smoke execution (17 dicembre 2026)
+
+È approvato un solo comando manuale che, per una PR draft `tab:ready` selezionata esplicitamente, legge dal commit esatto esclusivamente `tests/bridge_smoke/smoke.py` e ne esegue i byte soltanto se il Git blob SHA coincide con `f42fc4630badf6df64906644c733737524ac0e88`; usa Python `-I -S`, cwd temporanea, ambiente minimo, nonce, timeout 5 s e output massimo 256 byte, poi pubblica un receipt redatto. La deroga riguarda solo quei byte approvati: `TAB_DEVTOOLS_EXECUTION_GATE_PASSED` e i gate Goose restano `False`; nessun polling, dispatch generale, shell arbitraria o esecuzione di altro codice è autorizzato.
