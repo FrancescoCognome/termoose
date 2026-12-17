@@ -160,10 +160,12 @@ def publish_smoke_result(
                 or not isinstance(payload.get("html_url"), str)
                 or not payload["html_url"].startswith(expected_prefix)):
             raise SmokeError("GitHub smoke receipt could not be verified")
-        publisher._verify_current_pr(
+        still_ready = publisher._verify_current_pr(
             number=number, head_ref=head_ref, head_sha=head_sha,
             base_ref=base_ref, base_sha=base_sha,
         )
+        if not still_ready:
+            raise SmokeError("PR lost its tab:ready label after smoke receipt publication")
         return payload["html_url"]
     except PrQueueError as exc:
         raise SmokeError("smoke receipt publication failed closed") from exc
