@@ -6,8 +6,8 @@
 
 - **Round-trip ristretto dimostrato:** la prova manuale associata alla PR #173 ha eseguito su Termux/Android i byte approvati e ha pubblicato una receipt GitHub con esito passed. La receipt è nel [commento #7803402564](https://github.com/FrancescoCognome/termoose/pull/173#issuecomment-7803402564). Questa evidenza riguarda un singolo smoke test fixed-purpose e byte/pin specifici; **non** dimostra esecuzione sicura di codice PR arbitrario, polling, dispatch generale o isolamento OS.
 - **Comando smoke approvato:** introdotto nella PR #172 e integrato in main. È manuale, limitato a una PR e a uno SHA esplicitamente selezionati, legge un singolo file dal commit esatto e ne verifica il blob SHA approvato. La pubblicazione produce una receipt redatta e blocca una seconda esecuzione per la stessa coppia PR/base/head.
-- **Test automatici del ciclo CLI/publisher:** PR [#174](https://github.com/FrancescoCognome/termoose/pull/174) è aperta e draft. La CI sulla head verificata ha completato con successo: 111 test router e 477 test TAB. Sono test mock/offline; non provano chiamate GitHub live del publisher né una nuova esecuzione Termux.
-- **Auditor R3.5.4:** installato e verificato su Termux con inventory/hash, doctor e self-test audit-only secondo le evidenze documentate. Resta inattivo; un audit di checkout reale è un gate distinto.
+- **Test automatici del ciclo CLI/publisher:** PR [#174](https://github.com/FrancescoCognome/termoose/pull/174) è aperta e draft. La CI sulla head verificata ha completato con successo: 111 test router e 477 test TAB. Sono test mock/offline; non provano chiamate GitHub live del publisher né una nuova esecuzione Termux. La review deve ancora valutare il controllo post-POST, il caricamento tardivo del publisher token e la concorrenza del controllo receipt/POST.
+- **Auditor R3.5.4:** installato e verificato su Termux con inventory/hash, doctor 9/9 e self-test 5/5. M1 è stata poi eseguita una volta su Termux contro la PR #167: report `findings` (8 pass, 1 fail, 3 finding), pubblicato su GitHub; i tre finding sono stati classificati come falsi positivi dopo spot-check. Non è un audit `clean` né un servizio continuo.
 - **Publisher:** il verifier può pubblicare commenti/label redatti nei percorsi esplicitamente abilitati. L'upload di artefatti non è implementato/verificato.
 - **Goose:** opzionale e hard-disabled. I gate d'invocazione/esecuzione non sono aperti.
 - **Polling e dispatch generali:** non attivi. Nessun webhook, timer, autorizzazione persistente o automazione continua è stato attivato.
@@ -17,6 +17,7 @@ Questa sezione descrive evidenze specifiche, non un inventario live del disposit
 
 ## Documenti canonici e componenti
 
+- [Documentazione TAB corrente](../docs/TAB/README.md) — schede canoniche per bridge, auditor, sicurezza e Android companion.
 - [Roadmap generale](../docs/ROADMAP.md) — priorità, pulizia repository e gate di hardening.
 - [Piano di pulizia repository](../docs/REPOSITORY_HYGIENE_PLAN.md) — metodo, tranche e criteri di completamento.
 - [Ciclo PR-driven ChatGPT → GitHub → Termux](../docs/TAB_CHATGPT_GITHUB_TERMUX_EXECUTION_LOOP_2026-12-11.md).
