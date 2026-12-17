@@ -21,8 +21,13 @@ class DocumentationCatalogValidationTests(unittest.TestCase):
             "documentation_catalog": "documentation_catalog.json",
         }
         self.catalog = {
-            "classification_complete": True,
+            "nominal_classification_complete": True,
+            "content_review_complete": True,
             "status_vocabulary": ["CANONICO", "DA_CLASSIFICARE"],
+            "content_review_vocabulary": [
+                "classification_only_content_review_pending",
+                "reviewed_or_written_2026-12-17",
+            ],
             "coverage": {
                 "manifest_document_count": 1,
                 "tracked_entries": 1,
@@ -31,6 +36,9 @@ class DocumentationCatalogValidationTests(unittest.TestCase):
                 "historical_entries": 0,
                 "registry_entries": 0,
                 "proposal_entries": 0,
+                "unclassified_entries": 0,
+                "content_review_pending_entries": 0,
+                "content_reviewed_entries": 1,
                 "catalog_self_excluded": True,
             },
             "entries": [
@@ -110,6 +118,30 @@ class DocumentationCatalogValidationTests(unittest.TestCase):
         self._write()
         errors = self._validate()
         self.assertTrue(any("coverage.canonical_entries" in error for error in errors))
+
+    def test_content_review_counts_must_match_entries(self) -> None:
+        self.catalog["coverage"]["content_reviewed_entries"] = 0
+        self._write()
+        errors = self._validate()
+        self.assertTrue(any("coverage.content_reviewed_entries" in error for error in errors))
+
+    def test_unknown_content_review_status_is_reported(self) -> None:
+        self.catalog["entries"][0]["content_review_status"] = "MAGIC"
+        self._write()
+        errors = self._validate()
+        self.assertTrue(any("content_review_status is not in content_review_vocabulary" in error for error in errors))
+
+    def test_nominal_classification_flag_matches_unclassified_count(self) -> None:
+        self.catalog["nominal_classification_complete"] = False
+        self._write()
+        errors = self._validate()
+        self.assertTrue(any("nominal_classification_complete does not match" in error for error in errors))
+
+    def test_content_review_flag_matches_pending_count(self) -> None:
+        self.catalog["content_review_complete"] = False
+        self._write()
+        errors = self._validate()
+        self.assertTrue(any("content_review_complete does not match" in error for error in errors))
 
 
 if __name__ == "__main__":
