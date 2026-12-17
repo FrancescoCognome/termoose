@@ -1,6 +1,6 @@
 {
   "title": "Termoose documentation and source baseline",
-  "baseline_date": "2026-12-15",
+  "baseline_date": "2026-12-17",
   "language": "it",
   "project_name": "Termoose",
   "documentation": [
@@ -107,7 +107,12 @@
     "REPOSITORY_AUDIT_2026-12-15.md",
     "REPOSITORY_HYGIENE_PLAN.md",
     "CHATGPT_SYSTEM_PROMPT.md",
-    "CHATGPT_PROJECT_INSTRUCTIONS.md"
+    "CHATGPT_PROJECT_INSTRUCTIONS.md",
+    "TAB/README.md",
+    "TAB/BRIDGE.md",
+    "TAB/AUDITOR.md",
+    "TAB/SECURITY.md",
+    "TAB/ANDROID_COMPANION.md"
   ],
   "configuration": [
     "../config/models.yaml",
