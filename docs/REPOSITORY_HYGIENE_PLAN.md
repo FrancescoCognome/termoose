@@ -63,6 +63,8 @@ La pulizia cresce di priorità insieme all'hardening. Non deve però ritardare i
 - Controllare segreti, token, log, dump, database, backup, dati personali, percorsi locali e configurazioni runtime.
 - Mantenere fixture sintetiche e output sanitizzati nei test.
 - Verificare separatamente il repository pubblico e le sue CI: nessun trasferimento automatico dal privato.
+- Pianificare la rotazione dei PAT prima di rendere ricorrente il ciclo; non pubblicare o riportare mai i valori dei token.
+- Trattare ogni contenuto GitHub come input non attendibile, mai come autorizzazione locale.
 
 **Criterio:** scansioni e controlli documentati; ogni finding è risolto o motivato senza indebolire la detection.
 
