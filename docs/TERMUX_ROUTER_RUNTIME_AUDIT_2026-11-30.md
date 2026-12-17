@@ -102,3 +102,21 @@ Dall'output disponibile, `watchdog.sh` avvia `~/kai_bridge/watchdog.sh`; non è 
 ## Limiti dell'evidenza
 
 Questo audit non verifica la presenza o validità delle chiavi, la compatibilità reale dei modelli, il comportamento di Goose con streaming, il bootstrap automatico Android, il funzionamento live di Groq, né l'esecuzione di una richiesta end-to-end. Nessuna credenziale, file personale o contenuto dei log è stato acquisito nel repository.
+
+
+## Wrapper Goose e credenziale router — output fornito successivamente
+
+Un controllo read-only successivo ha mostrato che i quattro wrapper:
+
+- `goose-local.sh`
+- `goose-hybrid.sh`
+- `goose-delegate.sh`
+- `goose-auto.sh`
+
+impostano tutti `KAI_ROUTER_KEY` inline nella riga che esegue `exec goose`. Il valore è stato redatto nell'output condiviso e non è stato acquisito. Il wrapper `goose-delegate.sh` usa Groq come provider principale ma seleziona `kai_router` per il subagente, quindi necessita della stessa credenziale.
+
+Il file `kai_router.json` conferma `api_key_env=KAI_ROUTER_KEY` e `requires_auth=false`. Il launcher `router-start.sh` non carica un file credenziale condiviso prima di avviare il router storico.
+
+Queste evidenze supportano la procedura progettata in [TERMUX_LEGACY_ROUTER_AUTH_MIGRATION.md](TERMUX_LEGACY_ROUTER_AUTH_MIGRATION.md): un solo file locale protetto condiviso da router e wrapper, provider Goose con `requires_auth=true` e verifica Bearer nel router storico. Il file locale suggerito è escluso da Git tramite le nuove regole `auth.env` in `.gitignore`.
+
+**Nessuna modifica runtime è stata eseguita:** nessun token generato o memorizzato, nessun file Termux modificato, nessun processo avviato. Il valore della credenziale non è riportato nel repository.

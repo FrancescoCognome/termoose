@@ -1,6 +1,6 @@
 # Integrazione Goose ↔ Kai Router
 
-**Stato:** configurazione attiva acquisita in sola lettura il 26 novembre 2026; protocollo dichiarato OpenAI-compatible; compatibilità end-to-end ancora da testare.
+**Stato:** integrazione end-to-end verificata sul dispositivo il 1 dicembre 2026 per il wrapper `goose-local.sh`, con il router storico protetto da Bearer auth. Gli altri tre wrapper non sono stati provati singolarmente.
 
 ## Configurazione attiva osservata
 
@@ -13,10 +13,10 @@ File provider: `~/goose-xdg/goose/custom_providers/kai_router.json`.
 | `name` | `kai_router` | ID provider personalizzato |
 | `engine` | `openai` | Provider OpenAI-compatible |
 | `base_url` | `http://127.0.0.1:8080/v1/chat/completions` | Endpoint Chat Completions completo |
-| `requires_auth` | `false` | Stato runtime acquisito il 30 novembre: il provider attivo non invia un token al router |
+| `requires_auth` | `true` | Configurazione aggiornata il 1 dicembre 2026 per il router storico autenticato |
 | `models[0].name` | `kai-router` | ID modello esposto a Goose |
 | `models[0].context_limit` | `16384` | Limite dichiarato al client Goose, non misura del contesto effettivo di ogni backend |
-| `api_key_env` | `KAI_ROUTER_KEY` | Goose legge la API key da questa variabile d'ambiente; nel wrapper storico il valore era il placeholder `local` |
+| `api_key_env` | `KAI_ROUTER_KEY` | I wrapper caricano il file locale condiviso `~/.config/kai-router/auth.env` ed esportano la variabile; Goose legge la variabile d'ambiente. Il valore non è versionato né riportato qui |
 | `supports_streaming` | assente | Il file non dichiara esplicitamente il supporto streaming |
 
 Il file `config.yaml` attivo riporta inoltre:
@@ -37,7 +37,7 @@ Il file `config.yaml` attivo riporta inoltre:
 2. Il router deve gestire richieste con strumenti Goose e restituire risposte Chat Completions compatibili, incluse le risposte con tool calls.
 3. Il server storico implementa un percorso SSE, ma la configurazione Goose osservata non contiene `supports_streaming`. Non presumere che Goose usi o disabiliti lo streaming: verificarlo contro la versione installata di Goose e con fixture di protocollo.
 4. `context_limit=16384` è metadata lato Goose. Non autorizza a trattare 16.384 token come capacità garantita per ciascun modello selezionato dal router.
-5. `requires_auth=false` descrive la configurazione corrente, non una scelta di sicurezza da copiare automaticamente in ogni deployment. Il router storico ascolta su loopback e non implementa autenticazione applicativa; il rischio per processi locali resta aperto.
+5. Il router storico ora richiede Bearer auth su `/v1/models` e `/v1/chat/completions`; resta il limite che processi locali con lo stesso UID possono potenzialmente leggere il token o l'ambiente del processo.
 6. La configurazione e gli eventuali segreti restano esterni al repository. Nel repository si registrano solo schema, nomi logici e valori non sensibili.
 
 ## Contratto di test dell'adattatore
@@ -68,7 +68,7 @@ La versione mantenuta del router richiede un Bearer token su `GET /v1/models` e 
 
 Per una configurazione Goose collegata al router mantenuto, il custom provider deve dichiarare `requires_auth: true` e mantenere `api_key_env: KAI_ROUTER_KEY`. Riutilizzare questo nome evita di divergere dal provider già acquisito. Il valore `local` usato in precedenza era una chiave fittizia, non un segreto e non è più accettabile quando l'autenticazione è attiva. Il processo router e Goose devono ricevere lo stesso token tramite iniezione runtime esterna al repository; non inserirlo in YAML/JSON versionati, prompt, report o log.
 
-**Importante:** la cattura runtime descritta sopra continua a riportare `requires_auth=false` per il provider attualmente installato. Questa modifica riguarda soltanto il codice mantenuto nel repository: non aggiorna la configurazione Goose sul dispositivo e non attiva autenticazione sul router live. La protezione non è una sandbox contro processi locali con lo stesso UID, che possono potenzialmente leggere il token o la memoria del processo.
+**Stato aggiornato al 1 dicembre 2026:** il provider XDG sul dispositivo è stato portato a `requires_auth=true`; il router storico live è stato modificato per applicare Bearer auth. I test HTTP hanno confermato 200 su `/status`, 401 su `/v1/models` senza token e con token errato, 200 con token corretto, 401 su `POST /v1/chat/completions` senza token. Una richiesta `goose-local.sh run --no-session` ha restituito `OK`. La procedura e i limiti sono documentati in [TERMUX_LEGACY_ROUTER_AUTH_MIGRATION.md](TERMUX_LEGACY_ROUTER_AUTH_MIGRATION.md). La protezione non è una sandbox contro processi locali con lo stesso UID.
 
 
 ## Bootstrap dell'applicazione mantenuta
@@ -91,3 +91,14 @@ L'utente ha specificato che il telefono era stato riavviato prima dell'audit. Di
 Il nuovo entrypoint mantenuto non è ancora pronto a sostituire il servizio storico: il percorso standard `serve.py` non passa ProcessSpec al composition root; le specifiche Termux versionate coprono soltanto Agenda e Coding, mentre d1 e Chat+proxy richiedono lifecycle ancora da implementare. Non avviare il nuovo router sulla porta 8080 prima di aver completato questa parità.
 
 Dettagli, hash parziali delle sorgenti e limiti dell'audit: [TERMUX_ROUTER_RUNTIME_AUDIT_2026-11-30.md](TERMUX_ROUTER_RUNTIME_AUDIT_2026-11-30.md).
+
+
+## Credenziale condivisa per il runtime storico — applicata
+
+Il 1 dicembre 2026 la migrazione è stata applicata al router storico Termux. I quattro wrapper `goose-local.sh`, `goose-hybrid.sh`, `goose-delegate.sh` e `goose-auto.sh` caricano la credenziale da `$HOME/.config/kai-router/auth.env`; il launcher storico carica lo stesso file prima di avviare il router. Le assegnazioni inline precedenti sono state rimosse e il provider XDG ora dichiara `requires_auth=true`.
+
+Il router storico protegge `GET /v1/models` e `POST /v1/chat/completions` con Bearer auth. La verifica HTTP ha confermato il comportamento atteso per token assente, errato e corretto; `/status` resta pubblico. Una richiesta end-to-end con `goose-local.sh` ha restituito `OK`.
+
+Durante il primo avvio è stato corretto l'ordine dello shebang in tutti e cinque gli script. La sintassi Bash è stata verificata dopo la correzione; il launcher corretto non è ancora stato riavviato. Gli altri tre wrapper non sono stati provati singolarmente.
+
+La procedura dettagliata, i risultati, i limiti e il rollback sono in [TERMUX_LEGACY_ROUTER_AUTH_MIGRATION.md](TERMUX_LEGACY_ROUTER_AUTH_MIGRATION.md). Il token e il backup restano sul dispositivo, fuori da Git. La protezione applicativa non isola processi con lo stesso UID; `POST /route` resta non autenticato e deve restare limitato al loopback.
