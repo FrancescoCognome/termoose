@@ -25,6 +25,8 @@ Quando due documenti si sovrappongono, prevale la responsabilità indicata qui: 
 
 ## Architettura e sistemi
 
+- [TAB — documentazione operativa corrente](TAB/README.md) — indice delle schede canoniche su bridge, auditor, sicurezza e Android companion; gli snapshot estesi restano fonti storiche.
+- [TAB bridge GitHub–Termux](TAB/BRIDGE.md) · [Auditor read-only](TAB/AUDITOR.md) · [Modello di sicurezza](TAB/SECURITY.md) · [Android companion](TAB/ANDROID_COMPANION.md).
 - [TAB GitHub credential setup](TAB_GITHUB_PAT_SETUP_2026-12-11.md) — due PAT distinti read/fetch e publisher, permessi minimi e bootstrap locale; nessun token nel repository o in chat.
 - [Audit completo del repository — 15 dicembre 2026](REPOSITORY_AUDIT_2026-12-15.md) — fotografia datata, non inventario live.
 - [Piano di pulizia del repository](REPOSITORY_HYGIENE_PLAN.md) — tranche H0–H5 e criteri di completamento.
@@ -45,7 +47,7 @@ Quando due documenti si sovrappongono, prevale la responsabilità indicata qui: 
 - [Blocco bootstrap Termux su utente Android secondario](TAB_TERMUX_ANDROID_SECONDARY_USER_BOOTSTRAP_BLOCKER.md) — evidenza, cause, limiti e alternative; il profilo 10 non è un executor TAB disponibile.
 - [TAB executor options assessment — 29 novembre](TAB_EXECUTOR_OPTIONS_ASSESSMENT_2026-11-29.md) — confronto preliminare tra utente Android secondario, work profile e runner GitHub-hosted effimero; la scelta D-024 per il profilo secondario è ora sospesa per il blocco del bootstrap Termux.
 - [TAB integration readiness](TAB_INTEGRATION_READINESS.md) — snapshot datato della linea auditor/verifier; non sostituisce la verifica live delle PR né la roadmap corrente.
-- [TAB Read-Only Auditor roadmap](TAB_READ_ONLY_AUDITOR_ROADMAP_2026-12-10.md) — roadmap del solo auditor R0–R6, non priorità generale Termoose; R3.5.4 installato, doctor/self-test audit-only superati, inattivo; audit reale ancora da autorizzare.
+- [TAB Read-Only Auditor roadmap](TAB_READ_ONLY_AUDITOR_ROADMAP_2026-12-10.md) — fonte storica del workstream R0–R6; per lo stato attuale del bundle e dell'audit M1 consultare [TAB/AUDITOR.md](TAB/AUDITOR.md). R3.5.4 è stato installato e sottoposto a doctor/self-test; M1 è poi stata eseguita una volta con esito `findings`, non `clean`.
 - [TAB secret triage — Termux](TAB_SECRET_TRIAGE_2026-12-10.md) — snapshot storico del triage R4; non descrive lo stato live attuale.
 - [TAB secret triage — PR verifier snapshot (14 dicembre)](TAB_SECRET_TRIAGE_2026-12-14.md) — snapshot storico #149/#154 basato sullo scanner R3.5.3, precedente al bundle R3.5.4.
 - [TAB Read-Only Auditor R3.4 — verifica Termux](TAB_READ_ONLY_AUDITOR_R3_4_TERMUX_2026-12-11.md) — snapshot storico di installazione/rollback R3.4; superato da R3.5.x.
@@ -117,7 +119,7 @@ Gli audit sono fotografie con data e perimetro dichiarati. Non vanno trattati co
 
 - [DECISIONS.md](DECISIONS.md) è il registro delle decisioni approvate.
 - [ROADMAP.md](ROADMAP.md) conserva la roadmap strategica sintetica.
-- [EXECUTION_ROADMAP_2026-11-27.md](EXECUTION_ROADMAP_2026-11-27.md) è la roadmap esecutiva dettagliata e prevale per stato/priorità operative.
+- [ROADMAP.md](ROADMAP.md) è la fonte canonica delle priorità correnti. [EXECUTION_ROADMAP_2026-11-27.md](EXECUTION_ROADMAP_2026-11-27.md) è una baseline storica e non prevale sul piano operativo attuale.
 
 ## Registri e inventari
 
