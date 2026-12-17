@@ -25,7 +25,7 @@ Il modello completo è l'obiettivo architetturale, non una capacità già attiva
 - **Implementato in main:** comando manuale approved smoke introdotto dalla PR [#172](https://github.com/FrancescoCognome/termoose/pull/172), integrata nel commit `5253d54e…`.
 - **Prova ristretta:** il proprietario ha riferito l'esecuzione manuale su Termux della PR #173; la receipt GitHub riporta `passed`, piattaforma Android e nonce corrispondente ([receipt](https://github.com/FrancescoCognome/termoose/pull/173#issuecomment-7803402564)). La PR #173 è stata chiusa senza merge. La prova riguarda esclusivamente i byte approvati dal blob SHA `f42fc4630badf6df64906644c733737524ac0e88`.
 - **Non dimostrato:** esecuzione sicura di codice PR arbitrario, dispatcher generale, polling, dispatch automatico, autorizzazione persistente, isolamento OS o egress controllato.
-- **Test del comando:** la PR draft [#174](https://github.com/FrancescoCognome/termoose/pull/174) aggiunge test mock/offline per CLI e pubblicazione. La CI sulla head `6bbd90b2cf000354deab72fb00ed8eac43b4a3b3` ([run #2682](https://github.com/FrancescoCognome/termoose/actions/runs/50099522143)) è SUCCESS: 111 test router e 480 test TAB. La PR non è integrata e non ha review formale registrata.
+- **Test del comando:** la PR draft [#174](https://github.com/FrancescoCognome/termoose/pull/174) aggiunge test mock/offline per CLI e pubblicazione. La CI sulla head `56224170e56dff0878ee6dd16a03fce251c557e2` ([run #50124073378](https://github.com/FrancescoCognome/termoose/actions/runs/50124073378)) è SUCCESS: 111 test router e 480 test TAB. La PR non è integrata e non ha review formale registrata.
 - **Publisher:** commenti e receipt redatti; upload generale di artefatti non implementato/verificato.
 
 ### Auditor read-only
