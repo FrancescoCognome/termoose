@@ -331,6 +331,16 @@ class SmokeMainCliTests(unittest.TestCase):
         result["run_smoke"].assert_not_called()
         result["publish"].assert_not_called()
 
+    def test_main_blocks_repeated_attempt_after_prior_process_exit(self):
+        first = self.invoke()
+        self.assertEqual(first["status"], 0)
+        second = self.invoke()
+        self.assertEqual(second["status"], 2)
+        self.assertIn("already has a reserved smoke attempt", second["result"]["error"])
+        second["manager_type"].assert_not_called()
+        second["run_smoke"].assert_not_called()
+        second["publish"].assert_not_called()
+
     def test_main_blocks_truncated_pr_queue(self):
         result = self.invoke(truncated=True)
         self.assertEqual(result["status"], 2)
@@ -343,7 +353,33 @@ class SmokeMainCliTests(unittest.TestCase):
         self.assertEqual(result["status"], 2)
         self.assertEqual(result["result"]["status"], "blocked")
         self.assertEqual(result["result"]["publication"] if "publication" in result["result"] else "not-reported", "not-reported")
+        result["manager_type"].assert_not_called()
+        result["run_smoke"].assert_not_called()
         result["publish"].assert_not_called()
+
+    def test_local_reservation_serializes_concurrent_attempts(self):
+        with smoke.reserve_smoke_attempt(
+            __import__("pathlib").Path(self.home),
+            number=12, head_sha=HEAD, base_sha=BASE,
+        ):
+            with self.assertRaisesRegex(smoke.SmokeError, "already in progress"):
+                with smoke.reserve_smoke_attempt(
+                    __import__("pathlib").Path(self.home),
+                    number=12, head_sha=HEAD, base_sha=BASE,
+                ):
+                    self.fail("concurrent reservation unexpectedly succeeded")
+
+    def test_local_reservation_survives_process_exit(self):
+        home = __import__("pathlib").Path(self.home)
+        with smoke.reserve_smoke_attempt(
+            home, number=12, head_sha=HEAD, base_sha=BASE,
+        ):
+            pass
+        with self.assertRaisesRegex(smoke.SmokeError, "already has a reserved smoke attempt"):
+            with smoke.reserve_smoke_attempt(
+                home, number=12, head_sha=HEAD, base_sha=BASE,
+            ):
+                self.fail("persistent reservation unexpectedly allowed a retry")
 
 
 if __name__ == "__main__":
