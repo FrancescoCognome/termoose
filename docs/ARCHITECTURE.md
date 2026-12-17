@@ -2,7 +2,7 @@
 
 ## Vista d'insieme
 
-L'ecosistema comprende interazione/orchestrazione, livello decisionale, servizi trasversali, runtime modelli, strumenti esecutivi e knowledge base. TermSearch è un sottoprogetto dedicato alla ricerca web, con un confine applicativo distinto dal router operativo Goose.
+L'ecosistema comprende interazione/orchestrazione, livello decisionale, servizi trasversali, runtime modelli, strumenti esecutivi e knowledge base. TermSearch è un sottoprogetto dedicato alla ricerca web. Il bridge GitHub–Termux e TermSearch sono distinti; Goose non è il dispatcher standard del bridge e resta opzionale e hard-disabled.
 
 ```text
 Utente / interfaccia
@@ -15,14 +15,14 @@ d1 Decision Engine ----- routing / budget / strategia / escalation
        |
 Model & Tool Runtime
    |          |             |
-modelli    specialisti    Goose / shell / API / agenda
+modelli    specialisti    adapter e capability autorizzate
        |
 Verifiche deterministiche + osservabilità
        |
 Knowledge Base / log / decisioni / procedure
 
 Termoose
-  +-- Goose execution/router
+  +-- Goose (integrazione futura opzionale; hard-disabled)
   +-- agenda, device adapters, memory and knowledge
   +-- TermSearch subproject
         +-- hybrid search providers
@@ -38,8 +38,8 @@ Questo schema è architettura target, non descrizione di componenti già tutti i
 ## Ruoli
 
 - **Interfaccia utente:** acquisisce richieste e presenta risultati. Kai è una possibile interfaccia separata, non implementata nel runtime Termoose descritto.
-- **Goose:** agente operativo in Termux, con accesso agli strumenti configurati.
-- **Router Goose:** endpoint compatibile OpenAI che instrada richieste agentiche e gestisce backend locali/remoti.
+- **Goose:** integrazione opzionale futura. È hard-disabled nel percorso operativo corrente: i gate di invocazione ed esecuzione restano chiusi e nessun task remoto può attivarlo.
+- **Router Goose:** componente storico/progettato per il routing agentico; la sua presenza nell'architettura target non implica che Goose sia attivo o autorizzato nel runtime corrente.
 - **TermSearch:** sottoprogetto di Termoose (repository DioNanos/termsearch) per la ricerca web ibrida, l'aggregazione di risultati e la conservazione della provenienza. La sua architettura assegna a d1-omni-600M le decisioni, ad AILO la preparazione query italiane/Quick, a Obsessive la ricerca fattuale inglese e a Qwen3.5-0.8B l'estrazione/confronto/sintesi. Non esegue i task shell di Goose.
 - **d1:** modello decisionale per classificazioni e scelte strutturate; non generatore conversazionale generalista.
 - **Modelli specialistici:** coding, ragionamento, agenda, traduzione, embedding, ricerca, matematica e visione.
@@ -54,7 +54,7 @@ Questo schema è architettura target, non descrizione di componenti già tutti i
 4. Router seleziona modello, preset, lingua, strumenti e budget.
 5. Se utile, Conversation Manager crea fork e Council Manager coordina partecipanti.
 6. Modello o Goose produce piano/azione.
-7. I tool eseguono; controlli deterministici verificano gli esiti.
+7. Le capability locali eseguono soltanto operazioni allowlisted e autorizzate; i controlli deterministici verificano gli esiti. Goose non è invocato dal percorso standard.
 8. Se necessario, d1 sceglie retry, cambio strategia, escalation o stop.
 9. Risposta consolidata.
 10. Log, metriche e soluzioni riutilizzabili aggiornano la knowledge base.
@@ -70,7 +70,7 @@ Questo schema è architettura target, non descrizione di componenti già tutti i
 7. Qwen3.5-0.8B estrae, confronta e sintetizza le evidenze in italiano.
 8. Ogni affermazione deve mantenere riferimenti alle fonti.
 
-TermSearch usa Quick, Balanced e Deep con escalation decisa da d1. I dettagli, i limiti e i componenti ancora non implementati sono in docs/WEB_SEARCH.md.
+TermSearch usa Quick, Balanced e Deep con escalation decisa da d1. I dettagli, i limiti e i componenti ancora non implementati sono nelle schede canoniche di [docs/TERMSEARCH/](TERMSEARCH/README.md).
 
 ## Confini
 
@@ -79,7 +79,7 @@ TermSearch usa Quick, Balanced e Deep con escalation decisa da d1. I dettagli, i
 - Language Manager seleziona lingua; non altera identificatori o dati strutturati.
 - Council Manager coordina; la maggioranza non è prova di correttezza.
 - Conversation Manager non propaga tutto il contesto indiscriminatamente.
-- Goose esegue solo strumenti disponibili e autorizzati.
+- Le capability locali eseguono solo operazioni disponibili, allowlisted e autorizzate. Goose resta hard-disabled e non è un'autorità di sicurezza.
 - TermSearch tratta le pagine web come input non attendibili e non esegue istruzioni contenute nei risultati.
 - Verifiche basate su exit code, file riletti, test, schema JSON e altre evidenze osservabili.
 
