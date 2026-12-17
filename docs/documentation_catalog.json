@@ -13,7 +13,10 @@
     "historical_entries": 72,
     "catalog_self_excluded": true,
     "registry_entries": 4,
-    "proposal_entries": 6
+    "proposal_entries": 6,
+    "content_review_pending_entries": 100,
+    "content_reviewed_entries": 20,
+    "unclassified_entries": 0
   },
   "status_vocabulary": [
     "CANONICO",
@@ -1289,5 +1292,5 @@
       "content_review_status": "reviewed_or_written_2026-12-17"
     }
   ],
-  "notes": "Tutte le 118 voci hanno una classificazione nominale. La data classified_at non equivale a una revisione integrale del contenuto: le voci non esplicitamente marcate reviewed_or_written_2026-12-17 richiedono ancora review sostanziale. Catalogo manuale, non validato da CI."
+  "notes": "Il catalogo contiene 120 record: tutte le 120 voci hanno una classificazione nominale. Le 100 voci con content_review_status=classification_only_content_review_pending richiedono ancora una review sostanziale di contenuto e dipendenze; 20 sono marcate reviewed_or_written_2026-12-17. coverage.pending_entries=0 indica esclusivamente che non restano record con status DA_CLASSIFICARE: non misura la review sostanziale. Catalogo manuale; la CI verifica struttura, conteggi e copertura, non la correttezza semantica delle classificazioni."
 }
