@@ -81,7 +81,7 @@ La pulizia cresce di priorità insieme all'hardening. Non deve però ritardare i
 
 ## Priorità e modalità
 
-H0 è parzialmente attuato nella PR corrente: riconciliazione README/roadmap, schede TAB e indice TermSearch. H1 è avviato con un catalogo iniziale di 118 record (35 canonici, 46 storici, 32 ancora da classificare); la copertura non è completa e il catalogo non è ancora validato dalla CI. H2 è avviato con la distillazione TermSearch in nove schede canoniche. Nessun originale è stato archiviato o cancellato. H3–H5 restano da eseguire, salvo verifiche puntuali già presenti negli audit.
+H0 è parzialmente attuato nella PR corrente: riconciliazione README/roadmap, schede TAB e indice TermSearch. H1 è avviato con un catalogo di 118 record: 38 canonici, 70 storici, 4 registri/indici, 6 proposte e 0 voci prive di classificazione. La revisione sostanziale dei contenuti non è completa e il catalogo non è ancora validato dalla CI. H2 è avviato con la distillazione TermSearch in nove schede canoniche. Nessun originale è stato archiviato o cancellato. H3–H5 restano da eseguire, salvo verifiche puntuali già presenti negli audit.
 
 Ordine raccomandato:
 
@@ -117,7 +117,7 @@ La cadenza mensile è una procedura manuale prevista; **non** è attualmente imp
 
 ### Catalogo e automazione futura
 
-Il catalogo iniziale `docs/documentation_catalog.json` contiene 118 record escluso il catalogo stesso e traccia percorso, dominio, ruolo, stato, distillazione, fonte canonica e data di revisione. 32 record sono ancora `DA_CLASSIFICARE`; la copertura è quindi dichiaratamente incompleta. Durante H1 si completeranno classificazione, dipendenze, provenienza e documenti sostituiti. Durante H5 si valuterà un validatore che controlli copertura del catalogo, manifest, indici, link e riferimenti a documenti archiviati. Le inclusioni/esclusioni dovranno essere esplicite per non classificare erroneamente fixture, file generati, codice vendorizzato o archivi.
+Il catalogo `docs/documentation_catalog.json` contiene 118 record escluso il catalogo stesso e traccia percorso, dominio, ruolo, stato, distillazione, fonte canonica e data di revisione. Tutte le voci hanno una classificazione nominale; 32 record che inizialmente risultavano `DA_CLASSIFICARE` sono stati assegnati a una categoria, ma restano da verificare nei contenuti e nelle dipendenze. `classification_complete` resta quindi `false`. Durante H1 si completeranno la review sostanziale, le dipendenze, la provenienza e i documenti sostituiti. Durante H5 si valuterà un validatore che controlli copertura del catalogo, manifest, indici, link e riferimenti a documenti archiviati. Le inclusioni/esclusioni dovranno essere esplicite per non classificare erroneamente fixture, file generati, codice vendorizzato o archivi.
 
 Il catalogo è un file statico mantenuto manualmente; non è ancora controllato da un validatore dedicato né dalla CI. La cadenza mensile resta manuale e non è implementata come automazione o promemoria.
 
