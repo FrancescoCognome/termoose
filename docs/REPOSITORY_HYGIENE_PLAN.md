@@ -33,6 +33,7 @@ La pulizia cresce di priorità insieme all'hardening. Non deve però ritardare i
 ### H1 — Inventario e classificazione
 
 - Inventariare file e directory per dominio, ruolo, proprietario, stato e destinazione.
+- Mantenere `docs/documentation_catalog.json` come catalogo machine-readable, allineato al manifest e con le voci non ancora classificate esplicitamente marcate.
 - Classificare codice attivo, test, fixture, generati, archivi, recuperati, prototipi, documentazione e artefatti.
 - Identificare file orfani, duplicati, nomi incoerenti, directory vuote, riferimenti rotti e dipendenze incrociate.
 - Mantenere separati inventario del repository e inventario del dispositivo.
@@ -42,6 +43,7 @@ La pulizia cresce di priorità insieme all'hardening. Non deve però ritardare i
 ### H2 — Consolidamento documentale
 
 - Ridurre cronologie operative duplicate nei README.
+- Distillare i maxidocumenti in schede canoniche per dominio, conservando gli originali e la provenienza fino alla verifica di copertura.
 - Spostare gli snapshot superati in un archivio coerente solo dopo aver verificato link entranti e valore storico.
 - Aggiornare docs/README.md, docs/manifest.json, registri e indici quando cambiano percorsi o responsabilità.
 - Rendere date e commit di riferimento espliciti negli audit che devono restare immutabili.
@@ -79,7 +81,7 @@ La pulizia cresce di priorità insieme all'hardening. Non deve però ritardare i
 
 ## Priorità e modalità
 
-La pulizia documentale H0 è avviata con la prima tranche di riconciliazione dei README e della roadmap. H1–H5 sono ancora da eseguire, salvo verifiche puntuali già presenti negli audit.
+H0 è parzialmente attuato nella PR corrente: riconciliazione README/roadmap, schede TAB e indice TermSearch. H1 è avviato con un catalogo iniziale di 118 record (35 canonici, 46 storici, 32 ancora da classificare); la copertura non è completa e il catalogo non è ancora validato dalla CI. H2 è avviato con la distillazione TermSearch in nove schede canoniche. Nessun originale è stato archiviato o cancellato. H3–H5 restano da eseguire, salvo verifiche puntuali già presenti negli audit.
 
 Ordine raccomandato:
 
@@ -115,9 +117,9 @@ La cadenza mensile è una procedura manuale prevista; **non** è attualmente imp
 
 ### Catalogo e automazione futura
 
-Durante H1 verrà definito un catalogo machine-readable con almeno: percorso, dominio, ruolo, stato, fonte canonica, data di revisione, provenienza, documenti sostituiti e dipendenze. Durante H5 si valuterà un validatore che controlli copertura del catalogo, manifest, indici, link e riferimenti a documenti archiviati. Le inclusioni/esclusioni dovranno essere esplicite per non classificare erroneamente fixture, file generati, codice vendorizzato o archivi.
+Il catalogo iniziale `docs/documentation_catalog.json` contiene 118 record escluso il catalogo stesso e traccia percorso, dominio, ruolo, stato, distillazione, fonte canonica e data di revisione. 32 record sono ancora `DA_CLASSIFICARE`; la copertura è quindi dichiaratamente incompleta. Durante H1 si completeranno classificazione, dipendenze, provenienza e documenti sostituiti. Durante H5 si valuterà un validatore che controlli copertura del catalogo, manifest, indici, link e riferimenti a documenti archiviati. Le inclusioni/esclusioni dovranno essere esplicite per non classificare erroneamente fixture, file generati, codice vendorizzato o archivi.
 
-Fino all'implementazione e alla CI di questi controlli, il catalogo e la cadenza non vanno descritti come automatizzati.
+Il catalogo è un file statico mantenuto manualmente; non è ancora controllato da un validatore dedicato né dalla CI. La cadenza mensile resta manuale e non è implementata come automazione o promemoria.
 
 ### Criterio di completamento di ogni ciclo
 
