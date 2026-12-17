@@ -221,6 +221,13 @@ def validate_documentation_catalog() -> None:
         fail("docs/documentation_catalog.json: status_vocabulary must be a non-empty string array")
         vocabulary = []
 
+    review_vocabulary = catalog.get("content_review_vocabulary")
+    if not isinstance(review_vocabulary, list) or not review_vocabulary or any(
+        not isinstance(item, str) or not item for item in review_vocabulary
+    ):
+        fail("docs/documentation_catalog.json: content_review_vocabulary must be a non-empty string array")
+        review_vocabulary = []
+
     entries = catalog.get("entries")
     if not isinstance(entries, list):
         fail("docs/documentation_catalog.json: entries must be an array")
@@ -234,6 +241,9 @@ def validate_documentation_catalog() -> None:
         "historical_entries": 0,
         "registry_entries": 0,
         "proposal_entries": 0,
+        "unclassified_entries": 0,
+        "content_review_pending_entries": 0,
+        "content_reviewed_entries": 0,
     }
     for index, entry in enumerate(entries):
         prefix = f"docs/documentation_catalog.json: entries[{index}]"
@@ -266,6 +276,7 @@ def validate_documentation_catalog() -> None:
                 fail(f"{prefix}: CANONICO entries require canonical_source")
         elif status == "DA_CLASSIFICARE":
             counts["pending_entries"] += 1
+            counts["unclassified_entries"] += 1
         elif status in {"EVIDENZA_STORICA", "SUPERATO_O_STORICO"}:
             counts["historical_entries"] += 1
         elif status == "REGISTRO":
@@ -277,6 +288,14 @@ def validate_documentation_catalog() -> None:
             value = entry.get(field)
             if not isinstance(value, str) or not value.strip():
                 fail(f"{prefix}.{field} must be non-empty text")
+        review_status = entry.get("content_review_status")
+        if not isinstance(review_status, str) or review_status not in review_vocabulary:
+            fail(f"{prefix}.content_review_status is not in content_review_vocabulary")
+        elif review_status == "classification_only_content_review_pending":
+            counts["content_review_pending_entries"] += 1
+        elif review_status == "reviewed_or_written_2026-12-17":
+            counts["content_reviewed_entries"] += 1
+
         classified_at = entry.get("classified_at")
         if isinstance(classified_at, str) and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", classified_at):
             fail(f"{prefix}.classified_at must use YYYY-MM-DD")
@@ -315,11 +334,17 @@ def validate_documentation_catalog() -> None:
     if coverage.get("catalog_self_excluded") is not True:
         fail("docs/documentation_catalog.json: coverage.catalog_self_excluded must be true")
 
-    complete = catalog.get("classification_complete")
-    if type(complete) is not bool:
-        fail("docs/documentation_catalog.json: classification_complete must be boolean")
-    elif complete and counts["pending_entries"]:
-        fail("docs/documentation_catalog.json: classification_complete cannot be true with unclassified entries")
+    nominal_complete = catalog.get("nominal_classification_complete")
+    if type(nominal_complete) is not bool:
+        fail("docs/documentation_catalog.json: nominal_classification_complete must be boolean")
+    elif nominal_complete != (counts["pending_entries"] == 0):
+        fail("docs/documentation_catalog.json: nominal_classification_complete does not match unclassified entry count")
+
+    content_complete = catalog.get("content_review_complete")
+    if type(content_complete) is not bool:
+        fail("docs/documentation_catalog.json: content_review_complete must be boolean")
+    elif content_complete != (counts["content_review_pending_entries"] == 0):
+        fail("docs/documentation_catalog.json: content_review_complete does not match pending content review count")
 
 
 def markdown_heading_anchors(text: str) -> set[str]:
