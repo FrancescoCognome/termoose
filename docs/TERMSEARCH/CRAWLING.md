@@ -25,11 +25,18 @@ Queste capacità non sono intercambiabili e non vanno aggregate sotto l'etichett
 
 Questa è una scansione superficiale e limitata, non un crawler general-purpose: non dimostra sitemap/feed discovery, paginazione robusta, profondità ricorsiva, frontier persistente, ripresa dopo crash, scheduling, gestione robots, rendering JavaScript o browser interaction.
 
-## Incongruenza API da non nascondere
+## Endpoint HTTP di scansione
 
-Il README upstream descrive `POST /api/scan` come «site crawl». Nel `src/api/routes.js` del ref ispezionato non è registrata una route `/api/scan`; il file espone invece `POST /api/fetch` per recupero di documenti. La funzione `scanSitePages` è presente come helper, ma il collegamento a un endpoint HTTP non è dimostrato dal codice verificato. I toggle «Web Scrapers» nel frontend sono invece riconciliabili con i provider di ricerca HTML registrati nel motore (ad esempio Yandex, Ahmia e Marginalia): sono sorgenti di search, non controlli di crawling. La route `/api/scan` resta assente.
+Nel ref esaminato `src/api/routes.js` registra effettivamente `POST /api/scan`. La route:
+- applica il rate limit generale;
+- richiede `url` e `query`;
+- limita `max_pages` a un massimo di 8;
+- richiama `scanSitePages()`;
+- restituisce URL, titolo e contenuto troncato a 3.000 caratteri per pagina.
 
-Perciò: **helper di scansione presente; API pubblica di crawl non confermata**. Prima di fare affidamento su `/api/scan`, verificare un ref upstream successivo o una build diversa.
+La route è quindi presente e collegata all'helper. La capacità resta una scansione superficiale, non un crawler general-purpose. I toggle «Web Scrapers» del frontend sono invece provider di ricerca HTML (ad esempio Yandex, Ahmia e Marginalia), non controlli del site scan.
+
+**Correzione di provenienza:** la precedente affermazione di assenza della route era errata. Il codice `src/api/routes.js` al ref `21d9758e253f1ff9d7c5943e1935b453e5e61cf3` contiene la registrazione e l'handler della route, rispettivamente intorno alle righe 271, 684–693.
 
 ## Architettura di destinazione
 
