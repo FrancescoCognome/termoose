@@ -74,7 +74,9 @@ Quando due documenti si sovrappongono, prevale la responsabilità indicata qui: 
 
 - [AGENDA.md](AGENDA.md) — calendario, task e Mindwtr.
 - [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.md) — knowledge base e gestione della conoscenza.
-- [WEB_SEARCH.md](WEB_SEARCH.md) — ricerca web e TermSearch.
+- [TermSearch — documentazione corrente](TERMSEARCH/README.md) — architettura, provider, crawling, scraping, estrazione, aggregazione AI, sicurezza e benchmark.
+- [WEB_SEARCH.md](WEB_SEARCH.md) — specifica cumulativa storica, conservata per provenienza e superata come punto d'ingresso operativo.
+- [WEB_SEARCH_BENCHMARKS_2026-11.md](WEB_SEARCH_BENCHMARKS_2026-11.md) — benchmark documentali del 28 novembre; nessun benchmark comparativo sul dispositivo.
 - [LANGUAGE.md](LANGUAGE.md) — policy linguistica.
 - [PROMPT_ENGINEERING.md](PROMPT_ENGINEERING.md) — prompt.
 - [MODELS.md](MODELS.md) e [MODEL_SOURCES.md](MODEL_SOURCES.md) — catalogo e provenienza dei modelli.
@@ -126,6 +128,7 @@ Gli audit sono fotografie con data e perimetro dichiarati. Non vanno trattati co
 - [SOURCE_REGISTER.md](SOURCE_REGISTER.md) — registro narrativo delle fonti e delle loro destinazioni.
 - [SOURCE_INVENTORY.md](SOURCE_INVENTORY.md) — inventario operativo di sorgenti e artefatti.
 - [CODE_MIGRATION_INVENTORY_2026-11-28.md](CODE_MIGRATION_INVENTORY_2026-11-28.md) — stato per componente: migrazione sorgente, integrazione, nuova implementazione, dipendenze esterne e runtime.
+- [documentation_catalog.json](documentation_catalog.json) — classificazione machine-readable iniziale; voci ancora da classificare e catalogo non ancora validato dalla CI.
 - [manifest.json](manifest.json) — manifest machine-readable; i riferimenti esterni non implicano che gli originali siano versionati.
 - [MODELS.md](MODELS.md), [MODEL_SOURCES.md](MODEL_SOURCES.md), [DEPENDENCIES.md](DEPENDENCIES.md), [PORTS.md](PORTS.md) — registri specifici di dominio.
 
