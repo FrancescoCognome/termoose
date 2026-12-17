@@ -32,7 +32,7 @@ class SmokeError(RuntimeError):
 
 
 def _git_blob_sha(content: bytes) -> str:
-    header = f"blob {len(content)}\\0".encode("ascii")
+    header = f"blob {len(content)}\0".encode("ascii")
     return hashlib.sha1(header + content).hexdigest()
 
 
@@ -76,7 +76,6 @@ def run_approved_smoke(content: bytes, *, nonce: str) -> dict[str, Any]:
             result = subprocess.run(
                 [sys.executable, "-I", "-S", "-", nonce],
                 input=content,
-                stdin=subprocess.PIPE,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,
                 cwd=cwd,
@@ -88,7 +87,7 @@ def run_approved_smoke(content: bytes, *, nonce: str) -> dict[str, Any]:
             raise SmokeError("approved smoke process exceeded its five-second timeout") from None
         except OSError:
             raise SmokeError("approved smoke process could not be started") from None
-    expected = f"TERMOOSE_SMOKE_OK {nonce} {sys.platform}\\n".encode("ascii")
+    expected = f"TERMOOSE_SMOKE_OK {nonce} {sys.platform}\n".encode("ascii")
     if (result.returncode != 0 or len(result.stdout) > _MAX_OUTPUT_BYTES
             or result.stderr or result.stdout != expected):
         raise SmokeError("approved smoke output did not match the exact nonce/platform contract")
