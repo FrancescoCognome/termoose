@@ -30,7 +30,7 @@ Il comando approved smoke è un'eccezione fissa, manuale e limitata ai byte con 
 
 Il percorso PR verifier separa il PAT read/fetch dal PAT publisher. Il read token è usato per intake/fetch e viene rimosso dal riferimento del client prima dei controlli. Il publisher token è letto soltanto quando la pubblicazione è richiesta.
 
-Il comando approved smoke è un percorso distinto: il token publisher viene caricato dopo l'esecuzione dei byte approvati. Questo evita di passarlo al processo figlio, ma comporta che l'operazione possa essere stata eseguita senza riuscire a pubblicare una receipt se il token manca o non è leggibile. Il processo figlio dello smoke riceve un ambiente minimo e non riceve token.
+Il comando approved smoke è un percorso distinto: il token publisher viene caricato dopo l'esecuzione dei byte approvati. Questo evita di passarlo al processo figlio, ma comporta che l'operazione possa essere stata eseguita senza riuscire a pubblicare una receipt se il token manca o non è leggibile. Il processo figlio dello smoke riceve un ambiente minimo e non riceve token. Nel branch di review #174, dopo il preflight vengono azzerati i riferimenti principali al read token, ma l'oggetto `read_publisher` conserva ancora il riferimento al token nel processo genitore: è un hardening residuo da correggere o accettare esplicitamente.
 
 Prima di rendere ricorrente il ciclo va pianificata la rotazione dei PAT e verificato che ciascuna credenziale abbia soltanto i permessi necessari. Non riportare mai valori o contenuti dei token.
 
