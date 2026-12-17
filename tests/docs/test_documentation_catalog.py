@@ -26,7 +26,7 @@ class DocumentationCatalogValidationTests(unittest.TestCase):
             "status_vocabulary": ["CANONICO", "DA_CLASSIFICARE"],
             "content_review_vocabulary": [
                 "classification_only_content_review_pending",
-                "reviewed_or_written_2026-12-17",
+                "content_reviewed_2026-12-17",
             ],
             "coverage": {
                 "manifest_document_count": 1,
@@ -39,6 +39,9 @@ class DocumentationCatalogValidationTests(unittest.TestCase):
                 "unclassified_entries": 0,
                 "content_review_pending_entries": 0,
                 "content_reviewed_entries": 1,
+                "authored_or_reconciled_entries": 0,
+                "distilled_entries": 0,
+                "superseded_entries": 0,
                 "catalog_self_excluded": True,
             },
             "entries": [
@@ -49,7 +52,7 @@ class DocumentationCatalogValidationTests(unittest.TestCase):
                     "status": "CANONICO",
                     "distillation_status": "maintain",
                     "classified_at": "2026-12-17",
-                    "content_review_status": "reviewed_or_written_2026-12-17",
+                    "content_review_status": "content_reviewed_2026-12-17",
                     "canonical_source": "docs/guide.md",
                 }
             ],
@@ -124,6 +127,18 @@ class DocumentationCatalogValidationTests(unittest.TestCase):
         self._write()
         errors = self._validate()
         self.assertTrue(any("coverage.content_reviewed_entries" in error for error in errors))
+
+    def test_duplicate_json_keys_are_rejected(self) -> None:
+        path = self.root / "docs/documentation_catalog.json"
+        text = path.read_text(encoding="utf-8")
+        text = text.replace(
+            '"coverage": {',
+            '"coverage": {"canonical_entries": 1,',
+            1,
+        )
+        path.write_text(text, encoding="utf-8")
+        errors = self._validate()
+        self.assertTrue(any("duplicate JSON key" in error for error in errors))
 
     def test_unknown_content_review_status_is_reported(self) -> None:
         self.catalog["entries"][0]["content_review_status"] = "MAGIC"
