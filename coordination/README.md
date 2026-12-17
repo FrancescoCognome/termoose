@@ -1,6 +1,6 @@
 # Termoose Agent Bridge (TAB)
 
-**Percorso prioritario corrente (15 dicembre 2026):** bridge PR-driven GitHub → Termux → GitHub. La PR draft è l'unità di lavoro; TAB verifica repository/base/head SHA, recupera il commit esatto, invoca soltanto operation ID/profili allowlisted localmente e restituisce report/output redatti su GitHub. Il codice eseguito è quello pubblicato al commit verificato.
+**Percorso prioritario corrente (17 dicembre 2026):** bridge PR-driven GitHub → Termux → GitHub. La PR draft è l'unità di lavoro; TAB verifica repository/base/head SHA, recupera il commit esatto, invoca soltanto operation ID/profili allowlisted localmente e restituisce report/output redatti su GitHub. Il codice eseguito è quello pubblicato al commit verificato.
 
 **Goose è opzionale e differito.** Il vecchio protocollo inbox JSON, claim e orchestratore Goose-centered è mantenuto per provenienza e riuso selettivo, ma non è il percorso standard del primo alpha. L'Android companion/RunCommand bridge è distinto e resta fixed-purpose.
 
