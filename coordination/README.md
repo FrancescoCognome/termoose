@@ -4,7 +4,7 @@
 
 **Goose è opzionale e differito.** Il vecchio protocollo inbox JSON, claim e orchestratore Goose-centered è mantenuto per provenienza e riuso selettivo, ma non è il percorso standard del primo alpha. L'Android companion/RunCommand bridge è distinto e resta fixed-purpose.
 
-**Stato implementativo:** il PR verifier dispone di intake GraphQL, worktree exact-SHA, auditor trusted, profili fissi opt-in e publisher comment/label. Non è ancora dimostrato un round-trip live completo su Termux; il publisher non carica ancora artefatti; il codice separa il PAT read/fetch dal PAT publisher; prepara prima tutti i worktree e azzera il read token prima dei check, poi carica il publisher PAT solo immediatamente prima della pubblicazione con `--publish-report`. I profili di test eseguono codice PR sotto lo stesso UID e non costituiscono sandbox OS; egress generale non isolato.
+**Stato implementativo:** il PR verifier dispone di intake GraphQL, worktree exact-SHA, auditor trusted, profili fissi opt-in e publisher comment/label. Un round-trip ristretto è stato dimostrato con lo smoke manuale fixed-byte della PR #173: esecuzione dei soli byte approvati su Termux e receipt GitHub. Non sono dimostrati il round-trip del verifier generale, test/build di codice PR, polling o dispatch; il publisher non carica ancora artefatti. Il codice separa il PAT read/fetch dal PAT publisher. I profili generali, se autorizzati, eseguirebbero codice PR sotto lo stesso UID e non costituirebbero sandbox OS; egress generale non isolato.
 
 TAB coordina incarichi supervisionati tra ChatGPT e un worker locale usando GitHub come fonte di verità e canale asincrono.
 
