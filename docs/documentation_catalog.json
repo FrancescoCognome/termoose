@@ -6,7 +6,7 @@
   "purpose": "Catalogo machine-readable della documentazione; i record DA_CLASSIFICARE restano esplicitamente incompleti e non sono promossi a canonici.",
   "classification_complete": false,
   "coverage": {
-    "manifest_document_count": 119,
+    "manifest_document_count": 118,
     "tracked_entries": 118,
     "canonical_entries": 38,
     "pending_entries": 0,
