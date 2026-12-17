@@ -300,7 +300,11 @@ class SmokeMainCliTests(unittest.TestCase):
         self.assertEqual(result["result"]["publication"], "published")
         result["manager_type"].return_value.prepare.assert_called_once()
         result["read_blob"].assert_called_once()
-        result["run_smoke"].assert_called_once_with(APPROVED, nonce=NONCE)
+        result["run_smoke"].assert_called_once()
+        smoke_args, smoke_kwargs = result["run_smoke"].call_args
+        self.assertEqual(smoke_args, (APPROVED,))
+        self.assertRegex(smoke_kwargs["nonce"], r"^[0-9a-f]{32}$")
+        self.assertEqual(result["result"]["nonce"], smoke_kwargs["nonce"])
         result["publish"].assert_called_once()
         self.assertEqual(len(result["token_reads"]), 2)
 
