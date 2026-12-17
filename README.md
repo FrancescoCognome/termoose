@@ -18,7 +18,7 @@ Cross-cutting services include routing, privacy/PII protection, mathematics, tra
 
 ## Current framing
 
-- **Priority: the supervised GitHub → Termux → GitHub execution loop.** GitHub is the source of truth for the exact code commit and the coordination channel; TAB on Termux is the deterministic local dispatcher and execution layer.
+- **Priority: the supervised GitHub → Termux → GitHub execution loop.** GitHub is the source of truth for the exact code commit and the coordination channel; TAB is designed to provide a deterministic local dispatcher and execution layer on Termux. The general dispatcher is not yet verified as an operational end-to-end capability.
 - The first alpha uses a dedicated draft PR as the work envelope. TAB must fetch the exact approved SHA and invoke only locally allowlisted operation IDs/profiles. The code being tested or built is the code published at that SHA; the PR cannot provide arbitrary shell commands, argv, scripts or paths.
 - Results and redacted receipts must be tied to the exact executed SHA. A narrow manual round-trip was demonstrated by the approved fixed-byte smoke associated with PR #173 (Android/Termux execution and GitHub receipt, status passed). This does not demonstrate arbitrary PR-code execution, a general dispatcher, polling, persistent authorization or OS isolation.
 - **Goose is optional and deferred** for this workflow. The legacy Goose executor remains separate and hard-disabled; it is not required for audit, test, build or the bridge's first end-to-end cycle.
