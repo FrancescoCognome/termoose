@@ -31,16 +31,17 @@ La PR di prova [#173](https://github.com/FrancescoCognome/termoose/pull/173) con
 
 ## Test e correzioni ancora in review
 
-La PR draft [#174](https://github.com/FrancescoCognome/termoose/pull/174) aggiunge copertura mock/offline per `main()` e publisher. La CI sulla head `8d460ccaf059b43329ef31e466aa09ff216a636d` è SUCCESS: 111 test router e 477 test TAB. La PR è aperta, non integrata e senza review formale registrata.
+La PR draft [#174](https://github.com/FrancescoCognome/termoose/pull/174) aggiunge copertura mock/offline per `main()` e publisher e hardening del ciclo manuale. La CI sulla head `6bbd90b2cf000354deab72fb00ed8eac43b4a3b3` ([run #2682](https://github.com/FrancescoCognome/termoose/actions/runs/50099522143)) è SUCCESS: 111 test router e 480 test TAB. La PR è aperta, non integrata e senza review formale registrata.
 
-La review del diff ha evidenziato tre punti da tenere distinti:
+La revisione aggiornata distingue i punti risolti da quelli ancora aperti:
 
-1. **Verifica post-pubblicazione:** in `main` il valore booleano restituito dalla seconda `_verify_current_pr()` non viene controllato. La PR #174 aggiunge il controllo e il test per il caso in cui la PR perda `tab:ready` dopo il POST. Finché #174 non è integrata, la correzione non va descritta come presente in `main`.
-2. **Token publisher caricato dopo lo smoke:** il comando legge il publisher token soltanto dopo l'esecuzione dei byte approvati. Se il file/token manca, lo smoke può essere già stato eseguito ma non può essere pubblicata la receipt. Il processo figlio non riceve credenziali; resta da valutare una soluzione che verifichi in anticipo la disponibilità del publisher senza esporre il token al processo eseguito.
-3. **Credenziale read in memoria:** dopo il preflight, il codice azzera `token`, `client.token` e `manager.fetch_token`, ma l'oggetto `read_publisher` creato con lo stesso read PAT resta in scope fino al termine del comando. Il token non viene passato al processo figlio; è comunque opportuno azzerare anche quel riferimento dopo l'ultimo uso.
-4. **Idempotenza non atomica:** il controllo di una receipt esistente e il successivo POST sono due operazioni separate. Due invocazioni simultanee potrebbero superare entrambe il controllo iniziale. I test presenti coprono la receipt già esistente, non una gara concorrente; non si deve quindi promettere idempotenza atomica.
+1. **Verifica post-pubblicazione — corretta nella PR #174:** il risultato della verifica successiva al POST viene controllato; se la PR perde `tab:ready`, il comando non restituisce successo. La correzione non è ancora presente in `main` finché #174 resta non integrata.
+2. **Preflight publisher — migliorato, non conclusivo:** entrambi i token vengono letti e validati prima della worktree e dello smoke. Il controllo verifica file, ownership, permessi e formato, ma non dimostra che il PAT abbia `issues:write`. Un token formalmente valido ma privo del permesso può quindi far fallire la receipt dopo lo smoke; il marker persistente blocca il retry automatico e richiede riconciliazione manuale.
+3. **Durata del read token in memoria — da riesaminare:** dopo il fetch e il controllo della receipt, il riferimento `read_publisher` potrebbe conservare il PAT read fino alla fine del comando, anche se il processo smoke non riceve credenziali. È opportuno rilasciare quel riferimento prima di eseguire i byte approvati e aggiungere una regressione mirata.
+4. **Concorrenza locale — coperta, con limiti:** la PR #174 aggiunge lock esclusivo e marker persistente per PR/base/head. Il lock coordina processi che condividono lo stesso HOME; il marker sopravvive a errori e crash e blocca retry automatici. Entrambi richiedono riconciliazione manuale in caso di esito incerto.
+5. **Concorrenza cross-device — non risolta:** il controllo remoto receipt (`GET` commenti seguito da `POST`) non è atomico. Due dispositivi potrebbero superare contemporaneamente il controllo e avviare lo smoke. Non invocare la stessa revisione PR da dispositivi diversi; questa implementazione non garantisce exactly-once distribuito.
 
-Questi punti non autorizzano ad ampliare il perimetro del comando. Richiedono una review e, se necessario, una modifica separata con test mirati.
+Questi limiti non autorizzano ad ampliare il perimetro del comando. La CI resta mock/offline e non sostituisce la verifica Termux.
 
 ## Limiti attuali
 
