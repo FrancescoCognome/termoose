@@ -3,17 +3,23 @@ from __future__ import annotations
 import os
 import subprocess
 import sys
+import tempfile
 import unittest
+from contextlib import redirect_stdout
+from io import StringIO
 from types import SimpleNamespace
 from unittest.mock import patch
 
 from coordination.worker import bridge_smoke_cli as smoke
+from coordination.worker.pr_queue import PrQueueError, PrQueueSnapshot, ReadyPullRequest
 from coordination.worker.pr_worktree import PrWorktreeError
 
 
 APPROVED = b'import sys\nprint("TERMOOSE_SMOKE_OK", sys.argv[1], sys.platform)\n'
 NONCE = "a" * 32
 HEAD = "b" * 40
+BASE = "c" * 40
+COMMENT_URL = "https://github.com/FrancescoCognome/termoose/pull/12#issuecomment-99"
 
 
 class FakeManager:
@@ -24,6 +30,37 @@ class FakeManager:
     def _git(self, *args):
         self.calls.append(args)
         return self.content
+
+
+class FakePublisher:
+    def __init__(self, *, verifications=(True, True), comment_state=("missing", None)):
+        self.owner = "FrancescoCognome"
+        self.repo = "termoose"
+        self.verifications = list(verifications)
+        self.comment_state = comment_state
+        self.verify_calls = []
+        self.find_calls = []
+        self.requests = []
+
+    def _verify_current_pr(self, **kwargs):
+        self.verify_calls.append(kwargs)
+        value = self.verifications.pop(0)
+        if isinstance(value, Exception):
+            raise value
+        return value
+
+    def _find_comment(self, number, marker, expected_body):
+        self.find_calls.append((number, marker, expected_body))
+        return self.comment_state
+
+    def _request(self, method, path, payload=None):
+        self.requests.append((method, path, payload))
+        body = payload["body"]
+        return {
+            "id": 99,
+            "body": body,
+            "html_url": f"https://github.com/FrancescoCognome/termoose/pull/12#issuecomment-99",
+        }, {}
 
 
 class ApprovedSmokeBlobTests(unittest.TestCase):
@@ -108,6 +145,201 @@ class SmokeExecutionTests(unittest.TestCase):
         ):
             with self.assertRaises(smoke.SmokeError):
                 smoke.run_approved_smoke(APPROVED, nonce=NONCE)
+
+
+class SmokePublicationTests(unittest.TestCase):
+    def _publish(self, publisher):
+        return smoke.publish_smoke_result(
+            publisher,
+            number=12,
+            head_ref="feat/approved-smoke",
+            head_sha=HEAD,
+            base_ref="main",
+            base_sha=BASE,
+            smoke={
+                "status": "passed",
+                "platform": "android",
+                "nonce": NONCE,
+                "output_bytes": 64,
+            },
+        )
+
+    def test_publishes_one_receipt_bound_to_exact_pr_and_shas(self):
+        publisher = FakePublisher()
+        self.assertEqual(self._publish(publisher), COMMENT_URL)
+        self.assertEqual(len(publisher.requests), 1)
+        method, path, payload = publisher.requests[0]
+        self.assertEqual(method, "POST")
+        self.assertEqual(path, "/repos/FrancescoCognome/termoose/issues/12/comments")
+        body = payload["body"]
+        self.assertIn(f"pr=12 head={HEAD} base={BASE}", body)
+        self.assertIn("f42fc4630badf6df64906644c733737524ac0e88", body)
+        self.assertIn("Run nonce: " + NONCE, body)
+        self.assertEqual(len(publisher.verify_calls), 2)
+
+    def test_changed_pr_sha_blocks_publication_before_post(self):
+        publisher = FakePublisher(verifications=(PrQueueError("PR head changed"),))
+        with self.assertRaisesRegex(smoke.SmokeError, "publication failed closed"):
+            self._publish(publisher)
+        self.assertEqual(publisher.requests, [])
+
+    def test_existing_receipt_blocks_a_second_publication(self):
+        publisher = FakePublisher(comment_state=("found", COMMENT_URL))
+        with self.assertRaisesRegex(smoke.SmokeError, "already exists"):
+            self._publish(publisher)
+        self.assertEqual(publisher.requests, [])
+
+    def test_conflicting_receipt_marker_blocks_publication(self):
+        publisher = FakePublisher(comment_state=("conflict", None))
+        with self.assertRaisesRegex(smoke.SmokeError, "already exists"):
+            self._publish(publisher)
+        self.assertEqual(publisher.requests, [])
+
+    def test_pr_change_after_post_does_not_return_success(self):
+        publisher = FakePublisher(
+            verifications=(True, PrQueueError("PR head changed after POST")),
+        )
+        with self.assertRaisesRegex(smoke.SmokeError, "publication failed closed"):
+            self._publish(publisher)
+        self.assertEqual(len(publisher.requests), 1)
+
+    def test_lost_ready_label_after_post_does_not_return_success(self):
+        publisher = FakePublisher(verifications=(True, False))
+        with self.assertRaisesRegex(smoke.SmokeError, "lost its tab:ready label"):
+            self._publish(publisher)
+        self.assertEqual(len(publisher.requests), 1)
+
+
+class SmokeMainCliTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.home = self.temp.name
+        self.candidate = ReadyPullRequest(
+            number=12,
+            title="Approved smoke fixture",
+            url="https://github.com/FrancescoCognome/termoose/pull/12",
+            head_ref="feat/approved-smoke",
+            head_sha=HEAD,
+            base_ref="main",
+            base_sha=BASE,
+            labels=("tab:ready",),
+        )
+        self.snapshot = PrQueueSnapshot(
+            repository="FrancescoCognome/termoose",
+            candidates=(self.candidate,),
+            scanned=1,
+            truncated=False,
+        )
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def invoke(self, *, candidate=None, requested_sha=HEAD, truncated=False,
+               comment_state=("missing", None), current_pr_ready=True,
+               publisher_token_error=False):
+        candidate = candidate or self.candidate
+        snapshot = PrQueueSnapshot(
+            repository="FrancescoCognome/termoose",
+            candidates=(candidate,),
+            scanned=1,
+            truncated=truncated,
+        )
+        read_publisher = FakePublisher(comment_state=comment_state)
+        read_publisher._verify_current_pr = lambda **kwargs: current_pr_ready
+        write_publisher = FakePublisher()
+        output = StringIO()
+        token_reads = []
+
+        def read_token(path):
+            token_reads.append(str(path))
+            if len(token_reads) == 1:
+                return "read-token"
+            if publisher_token_error:
+                raise PrQueueError("publisher token unavailable")
+            return "publisher-token"
+
+        with patch.dict(os.environ, {"HOME": self.home}), \
+             patch.object(smoke, "read_dedicated_token", side_effect=read_token), \
+             patch.object(smoke, "GitHubPrQueueClient") as client_type, \
+             patch.object(smoke, "GitHubPrReportPublisher", side_effect=[read_publisher, write_publisher]) as publisher_type, \
+             patch.object(smoke, "PrWorktreeManager") as manager_type, \
+             patch.object(smoke, "read_approved_smoke_blob", return_value=APPROVED) as read_blob, \
+             patch.object(smoke, "run_approved_smoke", return_value={
+                 "status": "passed", "platform": "android", "nonce": NONCE, "output_bytes": 64,
+             }) as run_smoke, \
+             patch.object(smoke, "publish_smoke_result", return_value=COMMENT_URL) as publish, \
+             redirect_stdout(output):
+            client_type.return_value.list_ready.return_value = snapshot
+            args = [
+                "--repository", "FrancescoCognome/termoose",
+                "--pr-number", "12",
+                "--head-sha", requested_sha,
+                "--token-file", str(self.home + "/read.token"),
+                "--publisher-token-file", str(self.home + "/publisher.token"),
+            ]
+            status = smoke.main(args)
+
+        import json
+        return {
+            "status": status,
+            "result": json.loads(output.getvalue()),
+            "client_type": client_type,
+            "publisher_type": publisher_type,
+            "manager_type": manager_type,
+            "read_blob": read_blob,
+            "run_smoke": run_smoke,
+            "publish": publish,
+            "token_reads": token_reads,
+        }
+
+    def test_main_runs_only_selected_sha_and_publishes_receipt(self):
+        result = self.invoke()
+        self.assertEqual(result["status"], 0)
+        self.assertEqual(result["result"]["status"], "passed")
+        self.assertEqual(result["result"]["head_sha"], HEAD)
+        self.assertEqual(result["result"]["publication"], "published")
+        result["manager_type"].return_value.prepare.assert_called_once()
+        result["read_blob"].assert_called_once()
+        result["run_smoke"].assert_called_once_with(APPROVED, nonce=NONCE)
+        result["publish"].assert_called_once()
+        self.assertEqual(len(result["token_reads"]), 2)
+
+    def test_main_rejects_different_requested_head_sha_before_worktree(self):
+        result = self.invoke(requested_sha="d" * 40)
+        self.assertEqual(result["status"], 2)
+        self.assertEqual(result["result"]["status"], "blocked")
+        result["manager_type"].assert_not_called()
+        result["run_smoke"].assert_not_called()
+        result["publish"].assert_not_called()
+
+    def test_main_rechecks_current_pr_before_execution(self):
+        result = self.invoke(current_pr_ready=False)
+        self.assertEqual(result["status"], 2)
+        result["manager_type"].assert_not_called()
+        result["run_smoke"].assert_not_called()
+        result["publish"].assert_not_called()
+
+    def test_main_blocks_a_second_run_when_receipt_already_exists(self):
+        result = self.invoke(comment_state=("found", COMMENT_URL))
+        self.assertEqual(result["status"], 2)
+        self.assertIn("already exists", result["result"]["error"])
+        result["manager_type"].assert_not_called()
+        result["run_smoke"].assert_not_called()
+        result["publish"].assert_not_called()
+
+    def test_main_blocks_truncated_pr_queue(self):
+        result = self.invoke(truncated=True)
+        self.assertEqual(result["status"], 2)
+        result["manager_type"].assert_not_called()
+        result["run_smoke"].assert_not_called()
+        result["publish"].assert_not_called()
+
+    def test_missing_publisher_token_does_not_claim_publication(self):
+        result = self.invoke(publisher_token_error=True)
+        self.assertEqual(result["status"], 2)
+        self.assertEqual(result["result"]["status"], "blocked")
+        self.assertEqual(result["result"]["publication"] if "publication" in result["result"] else "not-reported", "not-reported")
+        result["publish"].assert_not_called()
 
 
 if __name__ == "__main__":
