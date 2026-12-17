@@ -44,7 +44,7 @@ repositories:
   - name: "TermSearch"
     role: "Termoose web-search subproject: hybrid search aggregation, source-preserving evidence dossier and synthesis"
     upstream: "https://github.com/DioNanos/termsearch"
-    status: "adopted_local_checkout"
+    status: "user_reported_local_checkout_not_live_verified"
     local_path: "~/termsearch"
     version: "0.3.16"
     license: "Apache-2.0"
