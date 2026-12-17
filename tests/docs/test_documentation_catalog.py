@@ -27,6 +27,9 @@ class DocumentationCatalogValidationTests(unittest.TestCase):
             "content_review_vocabulary": [
                 "classification_only_content_review_pending",
                 "content_reviewed_2026-12-17",
+                "authored_or_reconciled_2026-12-17",
+                "distilled_2026-12-17",
+                "superseded_by_canonical_2026-12-17",
             ],
             "coverage": {
                 "manifest_document_count": 1,
@@ -139,6 +142,25 @@ class DocumentationCatalogValidationTests(unittest.TestCase):
         path.write_text(text, encoding="utf-8")
         errors = self._validate()
         self.assertTrue(any("duplicate JSON key" in error for error in errors))
+
+    def test_authored_distilled_and_superseded_are_not_counted_as_reviewed(self) -> None:
+        cases = {
+            "authored_or_reconciled_2026-12-17": "authored_or_reconciled_entries",
+            "distilled_2026-12-17": "distilled_entries",
+            "superseded_by_canonical_2026-12-17": "superseded_entries",
+        }
+        for status, counter in cases.items():
+            with self.subTest(status=status):
+                self.catalog["entries"][0]["content_review_status"] = status
+                for key in (
+                    "content_reviewed_entries",
+                    "authored_or_reconciled_entries",
+                    "distilled_entries",
+                    "superseded_entries",
+                ):
+                    self.catalog["coverage"][key] = int(key == counter)
+                self._write()
+                self.assertEqual(self._validate(), [])
 
     def test_unknown_content_review_status_is_reported(self) -> None:
         self.catalog["entries"][0]["content_review_status"] = "MAGIC"
