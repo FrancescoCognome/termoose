@@ -4,7 +4,7 @@
 
 Termoose is a personal project to coordinate local and remote language models, Goose, deterministic scripts, specialized services and a progressively evolving knowledge base on Android/Termux.
 
-> **Documentation baseline: 27 November 2026.** This repository starts from a curated historical documentation snapshot. It is not a live inventory of the phone. Runtime details, ports, paths, installed models and provider configuration must be checked before operational changes.
+> **Documentation and repository audit baseline: 15 December 2026.** `main` remains a historical snapshot from 30 November; current TAB development is still in draft PR branches and is not merged into `main`. This repository is not a live inventory of the phone. Runtime details, ports, paths, installed models and provider configuration must be checked before operational changes.
 
 ## Project scope
 
@@ -18,7 +18,11 @@ Cross-cutting services include routing, privacy/PII protection, mathematics, tra
 
 ## Current framing
 
-- **Goose** is the operational agent running in Termux; it executes through configured tools.
+- **Priority: the supervised GitHub → Termux → GitHub execution loop.** GitHub is the source of truth for the exact code commit and the coordination channel; TAB on Termux is the deterministic local dispatcher and execution layer.
+- The first alpha uses a dedicated draft PR as the work envelope. TAB must fetch the exact approved SHA and invoke only locally allowlisted operation IDs/profiles. The code being tested or built is the code published at that SHA; the PR cannot provide arbitrary shell commands, argv, scripts or paths.
+- Results, redacted logs and permitted artifacts must return to GitHub and be tied to the exact executed SHA. The full live round-trip is not yet verified.
+- **Goose is optional and deferred** for this workflow. The legacy Goose executor remains separate and hard-disabled; it is not required for audit, test, build or the bridge's first end-to-end cycle.
+- The Android companion/RunCommand bridge is a separate fixed-purpose adapter, not the GitHub–Termux execution bridge.
 - Local and remote models are selected according to task, quality, latency and resource constraints.
 - Deterministic scripts and checks should perform and verify repeatable operations.
 - **TermSearch is a subproject of Termoose**, with its own repository and development lifecycle ([DioNanos/termsearch](https://github.com/DioNanos/termsearch)). It handles hybrid web-search aggregation and evidence-preserving synthesis; it is not the Goose execution router.
@@ -31,7 +35,9 @@ Start with the [central documentation index](docs/README.md), which defines cano
 
 The curated baseline is in [docs/](docs/):
 
-- [Execution roadmap and backlog — 27 November](docs/EXECUTION_ROADMAP_2026-11-27.md) — priorities, dependencies, workstreams and acceptance gates
+- [Current execution roadmap](docs/ROADMAP.md) — priorities and acceptance gates as of 15 December 2026
+- [Repository audit — 15 December](docs/REPOSITORY_AUDIT_2026-12-15.md) — live GitHub structure, PR stack, code boundaries and cleanup findings
+- [Historical execution roadmap — 27 November](docs/EXECUTION_ROADMAP_2026-11-27.md) — preserved baseline and historical workstream plan
 - [Termux lean export v3 audit — 27 November](docs/TERMUX_EXPORT_V3_AUDIT_2026-11-27.md) — source integrity, router/Agenda provenance, PII source acquisition and TermSearch working tree
 - [Knowledge-base convergence audit — 27 November](docs/KNOWLEDGE_BASE_AUDIT_2026-11-27.md) — updated source coverage, provenance, conflicts and remaining gaps
 - [Repository documentation coverage audit — 27 November](docs/REPOSITORY_DOCUMENTATION_COVERAGE_AUDIT_2026-11-27.md) — source-to-canonical-document mapping and criteria for declaring the migration complete
@@ -62,6 +68,14 @@ The curated baseline is in [docs/](docs/):
 - [External dependency inventory](docs/DEPENDENCIES.md) — roles, status and provenance
 - [scripts/](scripts/README.md) and [archive/recovered-2026-11-22/](archive/recovered-2026-11-22/README.md) — code layout and recovered historical snapshots
 - [Agentic system and Goose](docs/AGENTIC_SYSTEM.md)
+- [TAB ChatGPT → GitHub → Termux execution loop](docs/TAB_CHATGPT_GITHUB_TERMUX_EXECUTION_LOOP_2026-12-11.md) — PR draft as work envelope, exact SHA, trusted local dispatcher and Goose deferred.
+- [Hybrid ChatGPT ↔ Termoose ↔ Termux architecture](docs/CHATGPT_TERMOose_TERMUX_HYBRID_2026-12-12.md) — explicit execution bridge, two distinct bridges, capabilities and gates.
+- [Canonical assistant system prompt](docs/CHATGPT_SYSTEM_PROMPT.md) and [short project instructions](docs/CHATGPT_PROJECT_INSTRUCTIONS.md) — current operational rules.
+- [Termoose Agent Bridge (TAB)](docs/TERMOOSE_AGENT_BRIDGE_DESIGN.md) — design iniziale Goose/inbox, mantenuto come storico; non è il percorso operativo del primo alpha.
+- [TAB integration readiness](docs/TAB_INTEGRATION_READINESS.md) — snapshot datato della linea auditor/verifier; non sostituisce lo stato live delle PR né la roadmap corrente.
+- [TAB Read-Only Auditor roadmap](docs/TAB_READ_ONLY_AUDITOR_ROADMAP_2026-12-10.md) — percorso R0–R6; bundle R3.5.4 installato in directory versionata su Termux, doctor/self-test audit-only superati, versione inattiva; audit di un checkout reale ancora da autorizzare.
+- [TAB GitHub credential setup](docs/TAB_GITHUB_PAT_SETUP_2026-12-11.md) — PAT fine-grained least-privilege e bootstrap locale; nessun token nel repository o in chat.
+- [Goose come esecutore locale su Termux](docs/GOOSE_TERMUX_EXECUTOR_ARCHITECTURE.md) — ruolo operativo, audit, accesso per capacità e gate di sicurezza.
 - [Liara-inspired integration proposals](docs/LIARA_INTEGRATION_PROPOSAL.md) — tool runtime, Android/Mindwtr, filesystem, memory, MCP, email, RAG and vision (STT/TTS excluded)
 - [Liara theoretical design](docs/LIARA_THEORETICAL_DESIGN.md)
 - [Liara test plan](docs/LIARA_TEST_PLAN.md) — staged protocol, semantic-integrity, safety and Termux benchmark plan; not an execution report
@@ -110,6 +124,8 @@ Do not infer that a service is running because an old note lists a port, or that
 Commit source code, scripts, prompts, schemas, examples and curated documentation. Do **not** commit model weights (GGUF), API keys, credentials, personal databases, Mindwtr snapshots, calendar/task exports, private logs or backups. See .gitignore.
 
 ## Near-term starting point
+
+The immediate engineering priority is TAB's PR-driven execution bridge, not the Goose integration. The current development branches contain PR intake, exact-SHA worktree preparation, a separately trusted auditor, opt-in fixed test profiles and a comment/label publisher. They do not yet demonstrate a live end-to-end execution/output round-trip on Termux; artifact upload and real polling/dispatch remain separate gates.
 
 The maintained router under `apps/router/` now has an HTTP application composition root, request-level dispatcher, d1 classifier client, local/Groq provider transports, fail-closed tool policies, bounded request/response handling, an owned-process supervisor and Bearer authentication on its public API. The `python -m apps.router` entrypoint accepts the token through `KAI_ROUTER_KEY`; a matching Goose custom-provider example is in `config/providers/kai_router.example.json`. CI includes unit tests and loopback end-to-end HTTP authentication tests. The 26 November launcher capture has now been translated into configuration-only ProcessSpecs for Agenda (8090) and Coding (8086) in `apps/router/termux_specs.py`. Chat (upstream 8097 + proxy 8087) and the d1 classifier (8083) are intentionally not specified yet because their multi-process/independent lifecycle needs explicit modelling. No Termux deployment or runtime change has occurred. The new entrypoint is not yet a drop-in replacement for the historical `~/kai-ecosystem/scripts/router.py`; live backend, cloud-secret and PII integration must be audited before migration.
 

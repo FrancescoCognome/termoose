@@ -1,8 +1,10 @@
 """Offline tests for safe process supervision using fake processes."""
 from __future__ import annotations
 
+import os
 import subprocess
 import unittest
+from unittest.mock import patch
 
 from apps.router.processes import ProcessSpec, ProcessSupervisor
 
@@ -83,6 +85,51 @@ class ProcessSupervisorTests(unittest.TestCase):
         self.assertFalse(kwargs["shell"])
         self.assertTrue(kwargs["start_new_session"])
         self.assertEqual(kwargs["stderr"], subprocess.STDOUT)
+
+    def test_child_process_receives_only_allowlisted_environment(self) -> None:
+        clock = FakeClock()
+        calls = []
+        checks = iter((False, False, True))
+
+        def health(_url):
+            return next(checks, True)
+
+        def popen(command, **kwargs):
+            calls.append((command, kwargs))
+            return FakeProcess()
+
+        process_spec = ProcessSpec(
+            route="coding",
+            command=("/usr/bin/llama-server", "--port", "8086"),
+            health_url="http://127.0.0.1:8086/health",
+            env={"LD_LIBRARY_PATH": "/vendor/lib64"},
+            startup_timeout=3.0,
+            poll_interval=1.0,
+        )
+        parent_env = {
+            "PATH": "/system/bin",
+            "HOME": "/data/user/0/com.termux/files/home",
+            "TMPDIR": "/tmp",
+            "KAI_ROUTER_KEY": "router-secret",
+            "GROQ_API_KEY": "groq-secret",
+            "GOOSE_PROVIDER": "unrelated-agent-setting",
+        }
+        with patch.dict(os.environ, parent_env, clear=True):
+            supervisor = ProcessSupervisor(
+                {"coding": process_spec}, health_check=health,
+                popen_factory=popen, clock=clock, sleeper=clock.sleep,
+            )
+            self.assertTrue(supervisor.ensure("coding"))
+
+        child_env = calls[0][1]["env"]
+        self.assertEqual(child_env["PATH"], "/system/bin")
+        self.assertEqual(child_env["HOME"], parent_env["HOME"])
+        self.assertEqual(child_env["TMPDIR"], "/tmp")
+        self.assertEqual(child_env["LD_LIBRARY_PATH"], "/vendor/lib64")
+        self.assertNotIn("KAI_ROUTER_KEY", child_env)
+        self.assertNotIn("GROQ_API_KEY", child_env)
+        self.assertNotIn("GOOSE_PROVIDER", child_env)
+        self.assertEqual(set(child_env), {"PATH", "HOME", "TMPDIR", "LD_LIBRARY_PATH"})
 
     def test_refuses_to_start_when_another_unmanaged_route_is_healthy(self) -> None:
         calls = []

@@ -32,3 +32,11 @@ Esecuzione locale dalla radice del repository:
 python -m pip install PyYAML jsonschema
 python scripts/validate_repo.py
 ```
+
+
+## TAB Read-Only Auditor deployment
+
+- `tab_auditor_deploy.py`: verifica read-only dei pin Git e stampa il piano dry-run; non installa.
+- `tab_auditor_install.py`: installa esplicitamente il bundle manifestato in una nuova directory versionata sotto `$HOME`, con directory 0700, file 0600, verifica dei Git blob prima e dopo la scrittura e rifiuto dell'overwrite.
+- L'installer non attiva la versione, non modifica configurazioni o checkout, non invoca Goose e non esegue task.
+- Il manifest e gli strumenti di deployment sono sul branch di lavoro; il commit indicato da `source_commit` contiene invece i soli moduli runtime pin-nati. Per il dry-run/install occorre quindi usare un clone sul branch che contiene manifest e script, senza fare checkout del commit runtime pin-nato.
