@@ -25,6 +25,16 @@ def tracked_files() -> list[Path]:
     return [ROOT / line for line in result.stdout.splitlines() if line]
 
 
+def reject_duplicate_json_keys(pairs):
+    """Reject duplicate keys instead of silently accepting the last JSON value."""
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"duplicate JSON key: {key!r}")
+        result[key] = value
+    return result
+
+
 def validate_json_and_yaml(files: list[Path]) -> None:
     import yaml
     from jsonschema import Draft202012Validator
@@ -34,7 +44,7 @@ def validate_json_and_yaml(files: list[Path]) -> None:
         try:
             text = path.read_text(encoding="utf-8")
             if path.suffix == ".json":
-                data = json.loads(text)
+                data = json.loads(text, object_pairs_hook=reject_duplicate_json_keys)
                 if path.name.endswith(".schema.json"):
                     Draft202012Validator.check_schema(data)
             elif path.suffix in {".yaml", ".yml"}:
@@ -56,7 +66,7 @@ def validate_contract_examples() -> None:
         schema_count += 1
         stem = schema_path.name.removesuffix("-v1.schema.json")
         try:
-            schema = json.loads(schema_path.read_text(encoding="utf-8"))
+            schema = json.loads(schema_path.read_text(encoding="utf-8"), object_pairs_hook=reject_duplicate_json_keys)
             validator = Draft202012Validator(schema, format_checker=FormatChecker())
         except Exception as exc:
             fail(f"{schema_path.relative_to(ROOT)}: cannot initialize validator: {exc}")
@@ -68,7 +78,7 @@ def validate_contract_examples() -> None:
                 fail(f"{example_path.relative_to(ROOT)}: required {kind} example missing")
                 continue
             try:
-                example = json.loads(example_path.read_text(encoding="utf-8"))
+                example = json.loads(example_path.read_text(encoding="utf-8"), object_pairs_hook=reject_duplicate_json_keys)
                 validator.validate(example)
                 passed = True
             except ValidationError as exc:
@@ -94,7 +104,7 @@ def validate_manifest() -> None:
         fail("docs/manifest.json: missing")
         return
     try:
-        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"), object_pairs_hook=reject_duplicate_json_keys)
     except Exception as exc:
         fail(f"docs/manifest.json: {exc}")
         return
@@ -140,7 +150,7 @@ def validate_manifest() -> None:
 def validate_manifest_coverage(files: list[Path]) -> None:
     manifest_path = ROOT / "docs/manifest.json"
     try:
-        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"), object_pairs_hook=reject_duplicate_json_keys)
     except Exception:
         return  # validate_manifest reports the parse/read failure
 
@@ -191,8 +201,8 @@ def validate_documentation_catalog() -> None:
         fail("docs/documentation_catalog.json: missing")
         return
     try:
-        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-        catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"), object_pairs_hook=reject_duplicate_json_keys)
+        catalog = json.loads(catalog_path.read_text(encoding="utf-8"), object_pairs_hook=reject_duplicate_json_keys)
     except Exception as exc:
         fail(f"docs/documentation_catalog.json: cannot read catalog/manifest: {exc}")
         return
@@ -244,6 +254,9 @@ def validate_documentation_catalog() -> None:
         "unclassified_entries": 0,
         "content_review_pending_entries": 0,
         "content_reviewed_entries": 0,
+        "authored_or_reconciled_entries": 0,
+        "distilled_entries": 0,
+        "superseded_entries": 0,
     }
     for index, entry in enumerate(entries):
         prefix = f"docs/documentation_catalog.json: entries[{index}]"
@@ -293,8 +306,14 @@ def validate_documentation_catalog() -> None:
             fail(f"{prefix}.content_review_status is not in content_review_vocabulary")
         elif review_status == "classification_only_content_review_pending":
             counts["content_review_pending_entries"] += 1
-        elif review_status == "reviewed_or_written_2026-12-17":
+        elif review_status == "content_reviewed_2026-12-17":
             counts["content_reviewed_entries"] += 1
+        elif review_status == "authored_or_reconciled_2026-12-17":
+            counts["authored_or_reconciled_entries"] += 1
+        elif review_status == "distilled_2026-12-17":
+            counts["distilled_entries"] += 1
+        elif review_status == "superseded_by_canonical_2026-12-17":
+            counts["superseded_entries"] += 1
         else:
             fail(f"{prefix}.content_review_status has no coverage counter")
 
