@@ -74,7 +74,7 @@
       "role": "canonical_instruction_or_plan",
       "status": "CANONICO",
       "distillation_status": "maintain",
-      "canonical_source": null,
+      "canonical_source": "docs/CHATGPT_PROJECT_INSTRUCTIONS.md",
       "note": "istruzioni operative brevi; da mantenere allineate al prompt di progetto attivo",
       "classified_at": "2026-12-17",
       "content_review_status": "classification_only_content_review_pending"
@@ -85,7 +85,7 @@
       "role": "canonical_instruction_or_plan",
       "status": "CANONICO",
       "distillation_status": "maintain",
-      "canonical_source": null,
+      "canonical_source": "docs/CHATGPT_SYSTEM_PROMPT.md",
       "note": "prompt esteso canonico del repository; verificare allineamento con le istruzioni attive a ogni revisione",
       "classified_at": "2026-12-17",
       "content_review_status": "classification_only_content_review_pending"

@@ -44,3 +44,8 @@ La baseline documentale non è un audit live di Termux. Non certifica file runti
 ## Ispezione repository TermSearch — 17 dicembre 2026
 
 Il repository pubblico [DioNanos/termsearch](https://github.com/DioNanos/termsearch) è stato verificato in sola lettura tramite GitHub API. `main` punta a `21d9758e253f1ff9d7c5943e1935b453e5e61cf3` (commit 11 giugno 2026), `package.json` dichiara 0.3.16, Apache-2.0, Node.js >=18 ed Express come unica dipendenza diretta. Sono stati letti `src/search/engine.js`, `src/fetch/document.js`, `src/fetch/ssrf-guard.js`, `src/api/routes.js`, `src/config/defaults.js` e `src/ai/orchestrator.js`. Il tree contiene solo i test `host-guard` e `ssrf-guard`; non è presente una suite specifica per crawling, extraction o AI orchestration. La scheda canonica è in `TERMSEARCH/`; nessun file upstream o checkout locale è stato modificato.
+
+
+## Validazione del catalogo documentale — 17 dicembre 2026
+
+La prima validazione automatica del catalogo è stata aggiunta a `scripts/validate_repo.py`. Il controllo confronta esattamente i percorsi Markdown del manifest con quelli del catalogo, verifica unicità, target esistenti, vocabolario degli stati, fonti canoniche, destinazioni di distillazione e conteggi dichiarati. I test sintetici sono in `tests/docs/test_documentation_catalog.py`; la CI esegue la suite dedicata. Il controllo non certifica la correttezza semantica della classificazione, che resta soggetta a review umana.
