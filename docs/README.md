@@ -129,7 +129,7 @@ Gli audit sono fotografie con data e perimetro dichiarati. Non vanno trattati co
 - [SOURCE_REGISTER.md](SOURCE_REGISTER.md) — registro narrativo delle fonti e delle loro destinazioni.
 - [SOURCE_INVENTORY.md](SOURCE_INVENTORY.md) — inventario operativo di sorgenti e artefatti.
 - [CODE_MIGRATION_INVENTORY_2026-11-28.md](CODE_MIGRATION_INVENTORY_2026-11-28.md) — stato per componente: migrazione sorgente, integrazione, nuova implementazione, dipendenze esterne e runtime.
-- [documentation_catalog.json](documentation_catalog.json) — 120 record; struttura e copertura manifest/catalog sono validate dalla CI. 32 record richiedono ancora review sostanziale dei contenuti e delle dipendenze.
+- [documentation_catalog.json](documentation_catalog.json) — 120 record; struttura e copertura manifest/catalog sono validate dalla CI. 100 record restano in attesa di review sostanziale; 32 di questi erano inizialmente privi di classificazione nominale.
 - [manifest.json](manifest.json) — manifest machine-readable; i riferimenti esterni non implicano che gli originali siano versionati.
 - [MODELS.md](MODELS.md), [MODEL_SOURCES.md](MODEL_SOURCES.md), [DEPENDENCIES.md](DEPENDENCIES.md), [PORTS.md](PORTS.md) — registri specifici di dominio.
 
