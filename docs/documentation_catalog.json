@@ -4,7 +4,12 @@
   "baseline_repository": "FrancescoCognome/termoose",
   "baseline_commit": "5253d54e89f94676f5a09c75c7450254cd121b00",
   "purpose": "Catalogo machine-readable della documentazione; i record DA_CLASSIFICARE restano esplicitamente incompleti e non sono promossi a canonici.",
-  "classification_complete": false,
+  "nominal_classification_complete": true,
+  "content_review_complete": false,
+  "content_review_vocabulary": [
+    "classification_only_content_review_pending",
+    "reviewed_or_written_2026-12-17"
+  ],
   "coverage": {
     "manifest_document_count": 120,
     "tracked_entries": 120,
@@ -16,7 +21,9 @@
     "proposal_entries": 6,
     "content_review_pending_entries": 98,
     "content_reviewed_entries": 22,
-    "unclassified_entries": 0
+    "unclassified_entries": 0,
+    "content_review_pending_entries": 98,
+    "content_reviewed_entries": 22
   },
   "status_vocabulary": [
     "CANONICO",
@@ -1292,5 +1299,5 @@
       "content_review_status": "reviewed_or_written_2026-12-17"
     }
   ],
-  "notes": "Il catalogo contiene 120 record: tutte le voci hanno una classificazione nominale. 98 voci richiedono ancora una review sostanziale di contenuto e dipendenze; 22 sono marcate reviewed_or_written_2026-12-17. coverage.pending_entries=0 indica esclusivamente che non restano record con status DA_CLASSIFICARE: non misura la review sostanziale. Catalogo manuale; la CI verifica struttura, conteggi e copertura, non la correttezza semantica delle classificazioni."
+  "notes": "Il catalogo contiene 120 record: tutte le voci hanno una classificazione nominale (nominal_classification_complete=true). 98 voci richiedono ancora una review sostanziale di contenuto e dipendenze; 22 sono marcate reviewed_or_written_2026-12-17. content_review_complete=false. coverage.unclassified_entries=0 indica che non restano record DA_CLASSIFICARE; i conteggi della review sostanziale sono distinti e validati separatamente. Catalogo manuale: la CI verifica struttura, conteggi e copertura, non la correttezza semantica delle classificazioni."
 }
