@@ -1,0 +1,116 @@
+from __future__ import annotations
+
+import json
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+
+from scripts import validate_repo
+
+
+class DocumentationCatalogValidationTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name)
+        docs = self.root / "docs"
+        docs.mkdir()
+        (docs / "guide.md").write_text("# Guide\n", encoding="utf-8")
+        self.manifest = {
+            "documentation": ["guide.md"],
+            "documentation_catalog": "documentation_catalog.json",
+        }
+        self.catalog = {
+            "classification_complete": True,
+            "status_vocabulary": ["CANONICO", "DA_CLASSIFICARE"],
+            "coverage": {
+                "manifest_document_count": 1,
+                "tracked_entries": 1,
+                "canonical_entries": 1,
+                "pending_entries": 0,
+                "historical_entries": 0,
+                "registry_entries": 0,
+                "proposal_entries": 0,
+                "catalog_self_excluded": True,
+            },
+            "entries": [
+                {
+                    "path": "docs/guide.md",
+                    "domain": "test",
+                    "role": "canonical_specification",
+                    "status": "CANONICO",
+                    "distillation_status": "maintain",
+                    "classified_at": "2026-12-17",
+                    "content_review_status": "reviewed",
+                    "canonical_source": "docs/guide.md",
+                }
+            ],
+        }
+        self._write()
+        self.errors: list[str] = []
+        self.root_patch = patch.object(validate_repo, "ROOT", self.root)
+        self.errors_patch = patch.object(validate_repo, "ERRORS", self.errors)
+        self.root_patch.start()
+        self.errors_patch.start()
+
+    def tearDown(self) -> None:
+        self.errors_patch.stop()
+        self.root_patch.stop()
+        self.temp.cleanup()
+
+    def _write(self) -> None:
+        (self.root / "docs/manifest.json").write_text(
+            json.dumps(self.manifest), encoding="utf-8"
+        )
+        (self.root / "docs/documentation_catalog.json").write_text(
+            json.dumps(self.catalog), encoding="utf-8"
+        )
+
+    def _validate(self) -> list[str]:
+        self.errors.clear()
+        validate_repo.validate_documentation_catalog()
+        return list(self.errors)
+
+    def test_valid_catalog_matches_markdown_manifest(self) -> None:
+        self.assertEqual(self._validate(), [])
+
+    def test_missing_manifest_entry_is_reported(self) -> None:
+        self.manifest["documentation"] = ["guide.md", "missing.md"]
+        self._write()
+        errors = self._validate()
+        self.assertTrue(any("missing from catalog" in error for error in errors))
+
+    def test_duplicate_catalog_path_is_reported(self) -> None:
+        self.catalog["entries"].append(dict(self.catalog["entries"][0]))
+        self.catalog["coverage"]["tracked_entries"] = 2
+        self._write()
+        errors = self._validate()
+        self.assertTrue(any("duplicate catalog path" in error for error in errors))
+
+    def test_unknown_status_is_reported(self) -> None:
+        self.catalog["entries"][0]["status"] = "MAGIC"
+        self._write()
+        errors = self._validate()
+        self.assertTrue(any("status_vocabulary" in error for error in errors))
+
+    def test_canonical_entry_requires_source(self) -> None:
+        self.catalog["entries"][0]["canonical_source"] = None
+        self._write()
+        errors = self._validate()
+        self.assertTrue(any("require canonical_source" in error for error in errors))
+
+    def test_catalog_paths_cannot_escape_docs(self) -> None:
+        self.catalog["entries"][0]["path"] = "docs/../README.md"
+        self._write()
+        errors = self._validate()
+        self.assertTrue(any("safe repository-relative path" in error for error in errors))
+
+    def test_coverage_counts_must_match_entries(self) -> None:
+        self.catalog["coverage"]["canonical_entries"] = 7
+        self._write()
+        errors = self._validate()
+        self.assertTrue(any("coverage.canonical_entries" in error for error in errors))
+
+
+if __name__ == "__main__":
+    unittest.main()
