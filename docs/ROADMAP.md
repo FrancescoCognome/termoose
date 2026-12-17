@@ -2,35 +2,40 @@
 
 ## Piano esecutivo corrente
 
-La priorità operativa corrente è definita nella sezione seguente di questo documento. [EXECUTION_ROADMAP_2026-11-27.md](EXECUTION_ROADMAP_2026-11-27.md) conserva il piano storico del 27 novembre e non governa più l'ordine del lavoro. I documenti TAB tematici descrivono i singoli componenti, ma non possono invertire la priorità del ciclo GitHub–Termux–GitHub.
+Questa sezione governa le priorità e i gate correnti. Gli audit e le roadmap datate conservano la provenienza storica e non prevalgono sullo stato live. Il [modello di rischio](THREAT_MODEL.md) definisce la priorità di prevenzione degli errori; non apre gate runtime.
 
-## Priorità operativa corrente — 15 dicembre 2026
+## Priorità operative correnti — 17 dicembre 2026
 
-**P0 — ciclo GitHub → Termux → GitHub.** La priorità non è l'auditor isolato né l'integrazione Goose: è un bridge di esecuzione locale deterministico che recupera il codice al commit GitHub esatto, invoca operazioni locali allowlisted e restituisce risultati/artefatti su GitHub. La PR draft è l'unità di lavoro del primo alpha.
+**P0 — affidabilità del bridge supervisionato GitHub → Termux → GitHub.** La prova manuale fixed-byte della PR #173 dimostra un round-trip ristretto con receipt; non dimostra il verifier generale, un dispatcher general-purpose, polling o esecuzione arbitraria. L'obiettivo immediato è un percorso limitato, osservabile, recuperabile e legato agli SHA esatti.
 
-**Stato osservato del codice candidato:**
-- PR intake GraphQL per PR draft `tab:ready`, validazione repository/base/head SHA e worktree detached: implementati nel branch, non verificati live su Termux in questo audit.
-- Auditor read-only trusted installato separatamente e invocato dal verifier: codice presente; la documentazione PR #157 dichiara R3.5.4 installato con doctor/self-test audit-only superati, ma non attivato e non eseguito su un checkout reale.
-- Profili fissi repo-validation/router/TAB tests: codice presente ma ora hard-disabled da un kill switch locale statico; i flag CLI da soli non possono aprire il gate. Dopo l'apertura eseguiranno codice del commit PR sotto lo stesso UID Termux; ambiente ridotto e worktree non sono sandbox OS, e l'egress generale deve essere isolato.
-- Publisher: commento redatto e label sulla PR; il PAT publisher è distinto da quello read/fetch ed è caricato soltanto con `--publish-report`; non carica ancora file/artefatti generati localmente.
-- Android companion bridge: solo operazioni fixed-purpose `status` e `isolated_probe`; non è l'execution bridge GitHub–Termux.
-- Goose: facoltativo e differito; i gate legacy restano separati e chiusi.
+**P0 — threat model e contenimento degli errori.** Classificare le operazioni per rischio, introdurre preflight, dry-run, conferme graduate, backup/rollback, idempotenza, recovery e limiti. La resistenza a un attaccante determinato same-UID non è il requisito primario, ma il rischio residuo resta dichiarato e gli input esterni restano non attendibili.
+
+**Stato verificato e limiti:**
+- PR #174: draft aperta, non integrata; CI sulla head corrente superata. Restano da risolvere/verificare permessi publisher `issues:write`, concorrenza cross-device e recovery del marker; nessuna prova Termux sulla head corrente.
+- PR #175: draft aperta, non integrata; CI sulla head corrente superata. Catalogo nominalmente classificato, ma la review sostanziale dei contenuti non è completa.
+- Smoke manuale fixed-byte PR #173: prova reale circoscritta con receipt GitHub; non abilita altri byte, operazioni o gate.
+- Auditor read-only R3.5.4: installato e verificato con doctor/self-test audit-only secondo evidenze documentate; inattivo e non autorizzato su checkout reale.
+- Dispatcher generale: non considerarlo pronto finché il contratto operation ID/parametri, le capability locali e il recovery non sono implementati e verificati.
+- Goose: facoltativo, hard-disabled e non necessario al primo ciclo.
 
 **Sequenza di consegna:**
-1. Riconciliare la baseline, ridurre sovrapposizioni e definire un unico percorso PR-driven.
-2. Completare il dispatcher locale trusted e il contratto operation ID/parametri, collegandoli al codice versionato sul commit esatto.
-3. Collegare un profilo non distruttivo e ripetibile al verifier; distinguere audit, test/build e manutenzione.
-4. Completare il ritorno di receipt/output e artefatti consentiti su GitHub, con redazione e idempotenza.
-5. Preparare una prova end-to-end sintetica. L'attivazione su Termux richiede i gate e l'autorizzazione separata; nessun polling/dispatch reale implicito.
-6. Dopo la prova sintetica, valutare un incarico reale circoscritto con autorizzazione one-shot.
+1. Formalizzare e revisionare il threat model basato su error containment.
+2. Ottenere la review indipendente di #174 e #175; correggere i finding dimostrati senza ampliare le capability.
+3. Chiudere le incoerenze documentali sullo stato reale delle prove e mantenere il catalogo con distinzione tra classificazione e review sostanziale.
+4. Consolidare il contratto delle operazioni: ID, schema, classe di rischio, target, precondizioni, effetti, autorizzazione, timeout e risultato.
+5. Rendere affidabili receipt e recovery: idempotenza, esiti incerti, marker, permessi publisher e riconciliazione.
+6. Completare il percorso read-only one-shot e verificarlo su Termux con autorizzazione esplicita; non eseguire codice PR arbitrario.
+7. Solo dopo criteri e autorizzazioni separati, valutare operazioni locali circoscritte e reversibili.
+8. In una fase successiva, rendere Termoose autonomo dal trasporto: task store locale, memoria/stato persistente, dispatcher indipendente dal provider, funzionamento offline e sincronizzazione senza duplicazioni.
+9. Scollegare GitHub soltanto dopo prove offline e di recovery; GitHub diventa un connettore opzionale, non una dipendenza del motore operativo.
 
-**Gate minimi non negoziabili:** task e codice PR non sono autorizzazioni; schema/SHA/policy/scope verificati; operation ID allowlisted; nessuna shell/argv/script arbitrari remoti; credenziali non ereditate dai processi figli; timeout/output cap; report minimizzati; publisher separato; nessun merge, push a `main`, deployment o modifica dispositivo automatica.
+**Gate invariati:** nessun task remoto costituisce autorizzazione; operation ID allowlisted e parametri tipizzati; nessuna shell/argv/script arbitrari remoti; policy locale non modificabile dal task; segreti non ereditati dai processi figli; timeout/output cap; report minimizzati; publisher separato. Polling, webhook, scheduler, dispatch generale, esecuzione automatica di codice PR, Goose e modifiche al dispositivo restano disabilitati finché i rispettivi gate e autorizzazioni non sono verificati.
 
-La [roadmap del Read-Only Auditor](TAB_READ_ONLY_AUDITOR_ROADMAP_2026-12-10.md) resta valida per il solo componente auditor e i suoi gate; non governa più da sola la priorità complessiva TAB. Goose resta opzionale e differito.
+La pulizia documentale procede per tranche e non deve diventare un refactor generalizzato. La CI Linux verifica soltanto il contenuto pubblicato e non certifica Termux, Android, isolamento OS o comportamento runtime.
 
 ## Regola
 
-La roadmap è una sequenza di fasi con gate di verifica. Non implica che una fase sia conclusa in runtime. Il ciclo GitHub–Termux–GitHub resta P0; gli altri workstream possono procedere soltanto se non ritardano il percorso minimo, la sua affidabilità e la prova end-to-end.
+La roadmap descrive una sequenza di risultati verificabili, non una previsione percentuale. Ogni fase richiede criteri di accettazione, evidenze, limiti noti e rollback. La riduzione del requisito di isolamento contro attaccanti intenzionali non rimuove i controlli contro errori, input remoti errati o perdita accidentale di dati.
 
 ## Fase -1 — Fondazioni del repository
 
