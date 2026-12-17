@@ -37,7 +37,8 @@ La review del diff ha evidenziato tre punti da tenere distinti:
 
 1. **Verifica post-pubblicazione:** in `main` il valore booleano restituito dalla seconda `_verify_current_pr()` non viene controllato. La PR #174 aggiunge il controllo e il test per il caso in cui la PR perda `tab:ready` dopo il POST. Finché #174 non è integrata, la correzione non va descritta come presente in `main`.
 2. **Token publisher caricato dopo lo smoke:** il comando legge il publisher token soltanto dopo l'esecuzione dei byte approvati. Se il file/token manca, lo smoke può essere già stato eseguito ma non può essere pubblicata la receipt. Il processo figlio non riceve credenziali; resta da valutare una soluzione che verifichi in anticipo la disponibilità del publisher senza esporre il token al processo eseguito.
-3. **Idempotenza non atomica:** il controllo di una receipt esistente e il successivo POST sono due operazioni separate. Due invocazioni simultanee potrebbero superare entrambe il controllo iniziale. I test presenti coprono la receipt già esistente, non una gara concorrente; non si deve quindi promettere idempotenza atomica.
+3. **Credenziale read in memoria:** dopo il preflight, il codice azzera `token`, `client.token` e `manager.fetch_token`, ma l'oggetto `read_publisher` creato con lo stesso read PAT resta in scope fino al termine del comando. Il token non viene passato al processo figlio; è comunque opportuno azzerare anche quel riferimento dopo l'ultimo uso.
+4. **Idempotenza non atomica:** il controllo di una receipt esistente e il successivo POST sono due operazioni separate. Due invocazioni simultanee potrebbero superare entrambe il controllo iniziale. I test presenti coprono la receipt già esistente, non una gara concorrente; non si deve quindi promettere idempotenza atomica.
 
 Questi punti non autorizzano ad ampliare il perimetro del comando. Richiedono una review e, se necessario, una modifica separata con test mirati.
 
