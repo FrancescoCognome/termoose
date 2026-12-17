@@ -69,7 +69,7 @@ def reserve_smoke_attempt(
     state_dir = home / ".config"
     for path in (state_dir, state_dir / "termoose", state_dir / "termoose" / "smoke-attempts"):
         _ensure_private_directory(path, owner_uid=owner_uid)
-    identity = f"{_REPOSITORY}\\n{number}\\n{head_sha}\\n{base_sha}".encode("ascii")
+    identity = f"{_REPOSITORY}\n{number}\n{head_sha}\n{base_sha}".encode("ascii")
     key = hashlib.sha256(identity).hexdigest()
     lock_path = state_dir / "termoose" / "smoke-attempts" / f"{key}.lock"
     marker_path = state_dir / "termoose" / "smoke-attempts" / f"{key}.started.json"
