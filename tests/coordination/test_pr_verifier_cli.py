@@ -290,5 +290,24 @@ class PrVerifierCliTests(unittest.TestCase):
         publisher_type.assert_not_called()
 
 
+    def test_report_exit_code_mismatch_blocks_checks_and_publication(self):
+        mismatched = PrAuditResult(
+            status="completed", exit_code=1, duration_ms=10,
+            output_bytes=50,
+            report={"schema": "TAB-repository-audit-v1", "status": "passed"},
+        )
+        status, result, _, _, devtools_call, publisher_type = self.invoke(
+            audit=mismatched,
+            publish=True,
+            check_profile="ci-all",
+            execute_checks=True,
+        )
+        self.assertEqual(status, 1)
+        self.assertEqual(result["status"], "blocked")
+        self.assertEqual(result["results"][0]["audit"]["exit_code"], 1)
+        devtools_call.assert_not_called()
+        publisher_type.return_value.publish.assert_not_called()
+
+
 if __name__ == "__main__":
     unittest.main()

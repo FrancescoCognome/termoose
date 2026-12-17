@@ -216,3 +216,32 @@ Non ancora realizzato/verificato: polling PR continuo/bounded, deduplicazione pe
 ### Primo intervento richiesto all'utente
 
 Prima di installare o autenticare TAB serve un inventario read-only del clone cache Termoose previsto per il bootstrap: percorso, branch/HEAD, stato Git sintetico, disponibilità di Python/Git e spazio libero. Non leggere né mostrare credenziali o configurazioni. Dopo aver verificato il clone e il pin, il passo successivo sarà il PAT fine-grained descritto in [TAB GitHub credential setup](TAB_GITHUB_PAT_SETUP_2026-12-11.md); il token va inserito soltanto nel prompt locale nascosto di Termux, mai in ChatGPT.
+
+## Aggiornamento tecnico — 13 dicembre 2026: coerenza degli esiti
+
+Questa nota aggiorna lo stato del codice del PR verifier; non dichiara completato o verificato il bridge su Termux.
+
+Il runner `pr_audit.py` deve associare in modo deterministico lo stato del report all'exit code:
+- audit: `passed=0`, `findings=1`, `blocked=2`;
+- doctor e self-test: `passed=0`, `findings/blocked=2`.
+
+Un report JSON valido accompagnato da un exit code incoerente viene classificato `blocked`; il report non viene restituito come risultato utilizzabile. `pr_verifier_cli.py` ripete il controllo e impedisce in caso di mismatch l'avvio dei profili di test e la pubblicazione. Le regressioni coprono mismatch per audit/doctor/self-test e il blocco degli effetti successivi.
+
+La correzione è nella PR privata #149, branch `fix/tab-pr-audit-exit-status-20261213`, basata sull'HEAD verificato della PR #148. HEAD verificato dopo la correzione: `50cde1e7a3e993b18ccde3c97792d00c0daf6f82`. Il 13 dicembre 2026 sono stati eseguiti in Termux i soli test mirati `tests.coordination.test_pr_audit` e `tests.coordination.test_pr_verifier_cli`: 21/21 superati. Il primo tentativo ha individuato la creazione di `__pycache__` nel package trusted; il bootstrap è stato corretto impostando `sys.dont_write_bytecode = True` prima dell'importazione. Nessuna CI privata è stata avviata. Il bridge non è ancora attivato e non è stata eseguita una verifica PR reale tramite il verifier.
+
+### Priorità successive del bridge
+
+1. Ottenere l'intervento dell'utente per il bootstrap/authentication locale quando richiesto; il PAT resta soltanto su Termux.
+2. Eseguire la prima verifica one-shot di una PR reale, con base-ref esplicito quando diverso da `main`.
+3. Verificare la pubblicazione opt-in del report sulla stessa PR e il read-back da GitHub.
+4. Implementare polling PR: prima one-shot, poi foreground bounded con checkpoint/deduplicazione; in seguito trigger Android o loop supervisionato. Il polling è parte dell'obiettivo e non è stato escluso.
+5. Estendere progressivamente il dispatcher deterministico a profili/entrypoint dichiarativi e autorizzati, poi alla pubblicazione degli artefatti consentiti.
+
+Il risultato atteso resta il ciclo ChatGPT → GitHub PR → Termux → report/artefatti su GitHub → ChatGPT. Il passaggio da una fase alla successiva dipende da evidenze reali; codice presente, test configurati, installazione, attivazione e funzionamento end-to-end restano stati distinti.
+
+
+## Aggiornamento tecnico — cache bytecode del package trusted
+
+Il preflight si bloccava quando Python aveva già creato `__pycache__` nell'installazione R3.5.3: la validazione ammetteva soltanto moduli `.py`. La correzione nella PR privata #149 consente esclusivamente directory `__pycache__` nei due livelli del package, verificandone tipo, owner e permessi; non considera attendibile il contenuto. Il processo figlio imposta `sys.pycache_prefix = os.devnull` prima degli import, così le cache locali non vengono consultate, e mantiene `sys.dont_write_bytecode = True` per non crearne di nuove.
+
+È stato aggiunto un test che costruisce un `.pyc` timestamp-based valido ma riferito a sorgente diverso, con dimensione e timestamp coincidenti, e verifica che venga eseguito il sorgente verificato. Il test e la correzione sono presenti nel branch `fix/tab-pr-audit-exit-status-20261213`; **non sono ancora stati eseguiti su Termux**. Nessuna cache dell'installazione reale è stata cancellata o modificata e nessun verifier live è stato rilanciato.

@@ -9,8 +9,8 @@ from pathlib import Path
 import sys
 from typing import Any
 
-from .pr_audit import (PrAuditError, run_trusted_auditor_preflight,
-                       run_trusted_readonly_audit)
+from .pr_audit import (PrAuditError, report_exit_code_matches,
+                       run_trusted_auditor_preflight, run_trusted_readonly_audit)
 from .pr_queue import GitHubPrQueueClient, PrQueueError, read_dedicated_token
 from .pr_worktree import PrWorktreeError, PrWorktreeManager
 from .pr_report_publisher import GitHubPrReportPublisher
@@ -181,12 +181,17 @@ def main(argv: list[str] | None = None) -> int:
                     },
                 }
                 report_status = audit.report.get("status") if audit.report is not None else None
-                if audit.status != "completed" or report_status == "blocked" or audit.report is None:
+                audit_consistent = (
+                    audit.status == "completed"
+                    and audit.report is not None
+                    and report_exit_code_matches("audit", report_status, audit.exit_code)
+                )
+                if not audit_consistent or report_status == "blocked":
                     aggregate = "blocked"
                 elif report_status != "passed" and aggregate != "blocked":
                     aggregate = "findings"
                 devtools_result = None
-                if args.check_profile and audit.status == "completed" and report_status != "blocked":
+                if args.check_profile and audit_consistent and report_status != "blocked":
                     try:
                         devtools_result = run_profile(
                             worktree=worktree.path,
@@ -216,10 +221,10 @@ def main(argv: list[str] | None = None) -> int:
                         "schema": "TAB-devtools-v1",
                         "status": "not-run",
                         "profile_id": args.check_profile,
-                        "reason": "read-only audit did not complete",
+                        "reason": "read-only audit did not complete or report/exit-code consistency check failed",
                     }
 
-                if publisher is not None and audit.status == "completed" and audit.report is not None:
+                if publisher is not None and audit_consistent and audit.report is not None:
                     publication = publisher.publish(
                         number=candidate.number,
                         head_ref=candidate.head_ref,

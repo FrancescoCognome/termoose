@@ -1,10 +1,13 @@
 from __future__ import annotations
 
+import importlib.util
 import json
 import os
 from pathlib import Path
+import py_compile
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from coordination.worker.pr_audit import (PrAuditError, run_trusted_auditor_preflight,
                                             run_trusted_readonly_audit)
@@ -93,6 +96,28 @@ class PrAuditRunnerTests(unittest.TestCase):
         self.assertEqual(result.status, "completed")
         self.assertEqual(result.report["source"], "trusted")
 
+    def test_ignores_preexisting_bytecode_cache_and_executes_checked_source(self):
+        trusted_source = self.module.read_text(encoding="utf-8")
+        cached_source = trusted_source.replace("'trusted'", "'cached '")
+        self.assertEqual(len(cached_source), len(trusted_source))
+
+        self.module.write_text(cached_source, encoding="utf-8")
+        self.module.chmod(0o600)
+        coordination_cache = self.trusted / "coordination" / "__pycache__"
+        coordination_cache.mkdir(mode=0o700)
+        cache_path = Path(importlib.util.cache_from_source(str(self.module)))
+        py_compile.compile(str(self.module), cfile=str(cache_path), doraise=True)
+        source_stat = self.module.stat()
+
+        self.module.write_text(trusted_source, encoding="utf-8")
+        self.module.chmod(0o600)
+        os.utime(self.module, ns=(source_stat.st_atime_ns, source_stat.st_mtime_ns))
+        self._private_files(self.trusted)
+
+        result = self.run_audit()
+        self.assertEqual(result.status, "completed")
+        self.assertEqual(result.report["source"], "trusted")
+
     def test_preflight_runs_doctor_and_self_test_with_audit_only_profile(self):
         self._write_module(
             "import json,sys\n"
@@ -171,6 +196,39 @@ class PrAuditRunnerTests(unittest.TestCase):
         self.module.symlink_to(external)
         with self.assertRaises(PrAuditError):
             self.run_audit()
+
+
+    def test_exit_code_must_match_report_status_for_every_operation(self):
+        cases = (
+            ("audit", "passed", 1, "TAB-repository-audit-v1"),
+            ("audit", "findings", 0, "TAB-repository-audit-v1"),
+            ("audit", "blocked", 1, "TAB-repository-audit-v1"),
+            ("doctor", "passed", 2, "TAB-auditor-doctor-v1"),
+            ("doctor", "findings", 0, "TAB-auditor-doctor-v1"),
+            ("self-test", "passed", 2, "TAB-auditor-self-test-v1"),
+            ("self-test", "blocked", 0, "TAB-auditor-self-test-v1"),
+        )
+        for operation, report_status, exit_code, schema in cases:
+            with self.subTest(operation=operation, status=report_status, exit_code=exit_code):
+                self._write_module(
+                    "import json,sys\n"
+                    "args=sys.argv[1:]\n"
+                    f"report={{'schema':'{schema}','status':'{report_status}'}}\n"
+                    "if args and args[0] != '--repo':\n"
+                    " report['profile']='audit-only'\n"
+                    "print(json.dumps(report))\n"
+                    f"raise SystemExit({exit_code})\n"
+                )
+                with patch.dict(os.environ, {"HOME": str(self.home)}):
+                    result = run_trusted_readonly_audit(
+                        worktree=self.worktree if operation == "audit" else None,
+                        trusted_auditor_root=self.trusted,
+                        operation=operation,
+                    )
+                self.assertEqual(result.status, "blocked")
+                self.assertEqual(result.exit_code, exit_code)
+                self.assertIsNone(result.report)
+                self.assertIn("exit code does not match", result.error)
 
 
 if __name__ == "__main__":

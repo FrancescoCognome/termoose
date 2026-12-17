@@ -21,6 +21,18 @@ from typing import Any
 _MAX_AUDIT_OUTPUT = 2 * 1024 * 1024
 _READ_CHUNK = 64 * 1024
 
+_EXPECTED_EXIT_CODES = {
+    "audit": {"passed": 0, "findings": 1, "blocked": 2},
+    "doctor": {"passed": 0, "findings": 2, "blocked": 2},
+    "self-test": {"passed": 0, "findings": 2, "blocked": 2},
+}
+
+
+def report_exit_code_matches(operation: str, report_status: str | None, exit_code: int) -> bool:
+    """Return whether a trusted report status has its required process exit code."""
+    expected = _EXPECTED_EXIT_CODES.get(operation, {}).get(report_status)
+    return type(exit_code) is int and expected is not None and exit_code == expected
+
 
 class PrAuditError(RuntimeError):
     """Trusted read-only audit could not complete safely."""
@@ -78,8 +90,10 @@ def _verify_trusted_package(root: Path, *, owner_uid: int) -> Path:
             coordination_names = {entry.name for entry in iterator}
     except OSError as exc:
         raise PrAuditError("trusted coordination package could not be enumerated") from exc
-    if not coordination_names.issubset({"worker", "__init__.py"}) or "worker" not in coordination_names:
+    if not coordination_names.issubset({"worker", "__init__.py", "__pycache__"}) or "worker" not in coordination_names:
         raise PrAuditError("trusted coordination package contains unexpected entries")
+    if "__pycache__" in coordination_names:
+        _verify_private_directory(coordination / "__pycache__", owner_uid=owner_uid)
     total_bytes = 0
     file_count = 0
     package_files = [worker / "__init__.py"]
@@ -112,6 +126,13 @@ def _verify_trusted_package(root: Path, *, owner_uid: int) -> Path:
             info = entry.stat(follow_symlinks=False)
         except OSError as exc:
             raise PrAuditError("trusted auditor package entry could not be inspected") from exc
+        if entry.name == "__pycache__":
+            # Existing bytecode is never trusted or loaded: the child interpreter
+            # redirects its cache prefix to os.devnull before importing this package.
+            if (not stat.S_ISDIR(info.st_mode) or stat.S_ISLNK(info.st_mode)
+                    or info.st_uid != owner_uid or info.st_mode & 0o077):
+                raise PrAuditError("trusted auditor bytecode cache directory failed validation")
+            continue
         if (not stat.S_ISREG(info.st_mode) or stat.S_ISLNK(info.st_mode)
                 or not entry.name.endswith(".py") or info.st_uid != owner_uid
                 or info.st_mode & 0o077 or info.st_nlink != 1
@@ -193,7 +214,7 @@ def run_trusted_readonly_audit(
     else:
         operation_args = ["--self-test", "--profile", "audit-only"]
     bootstrap = (
-        "import runpy,sys;"
+        "import os,runpy,sys;sys.pycache_prefix=os.devnull;sys.dont_write_bytecode=True;"
         "trusted_root=sys.argv[1];operation_args=sys.argv[2:];"
         "sys.path.insert(0,trusted_root);"
         "sys.argv=['readonly_auditor']+operation_args;"
@@ -318,6 +339,15 @@ def run_trusted_readonly_audit(
             duration_ms=int((time.monotonic() - started) * 1000),
             output_bytes=output_size, report=None,
             error="trusted auditor returned an unexpected report schema or profile",
+        )
+    if not report_exit_code_matches(operation, report["status"], exit_code):
+        return PrAuditResult(
+            status="blocked",
+            exit_code=exit_code,
+            duration_ms=int((time.monotonic() - started) * 1000),
+            output_bytes=output_size,
+            report=None,
+            error="trusted auditor exit code does not match report status",
         )
     return PrAuditResult(
         status="completed",
