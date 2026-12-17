@@ -246,6 +246,7 @@ class SmokeMainCliTests(unittest.TestCase):
             truncated=truncated,
         )
         read_publisher = FakePublisher(comment_state=comment_state)
+        read_publisher.token = "read-token"
         read_publisher._verify_current_pr = lambda **kwargs: current_pr_ready
         write_publisher = FakePublisher()
         output = StringIO()
@@ -259,15 +260,22 @@ class SmokeMainCliTests(unittest.TestCase):
                 raise PrQueueError("publisher token unavailable")
             return "publisher-token"
 
+        smoke_result = {
+            "status": "passed", "platform": "android", "nonce": NONCE, "output_bytes": 64,
+        }
+
+        def run_smoke(*args, **kwargs):
+            if read_publisher.token is not None:
+                raise AssertionError("read PAT reference remained available during smoke")
+            return smoke_result
+
         with patch.dict(os.environ, {"HOME": self.home}), \
              patch.object(smoke, "read_dedicated_token", side_effect=read_token), \
              patch.object(smoke, "GitHubPrQueueClient") as client_type, \
              patch.object(smoke, "GitHubPrReportPublisher", side_effect=[read_publisher, write_publisher]) as publisher_type, \
              patch.object(smoke, "PrWorktreeManager") as manager_type, \
              patch.object(smoke, "read_approved_smoke_blob", return_value=APPROVED) as read_blob, \
-             patch.object(smoke, "run_approved_smoke", return_value={
-                 "status": "passed", "platform": "android", "nonce": NONCE, "output_bytes": 64,
-             }) as run_smoke, \
+             patch.object(smoke, "run_approved_smoke", side_effect=run_smoke) as run_smoke, \
              patch.object(smoke, "publish_smoke_result", return_value=COMMENT_URL) as publish, \
              redirect_stdout(output):
             client_type.return_value.list_ready.return_value = snapshot
@@ -291,6 +299,7 @@ class SmokeMainCliTests(unittest.TestCase):
             "run_smoke": run_smoke,
             "publish": publish,
             "token_reads": token_reads,
+            "read_publisher": read_publisher,
         }
 
     def test_main_runs_only_selected_sha_and_publishes_receipt(self):
@@ -308,6 +317,7 @@ class SmokeMainCliTests(unittest.TestCase):
         self.assertEqual(result["result"]["nonce"], smoke_kwargs["nonce"])
         result["publish"].assert_called_once()
         self.assertEqual(len(result["token_reads"]), 2)
+        self.assertIsNone(result["read_publisher"].token)
 
     def test_main_rejects_different_requested_head_sha_before_worktree(self):
         result = self.invoke(requested_sha="d" * 40)
