@@ -279,9 +279,11 @@ class LifecycleTests(unittest.TestCase):
             transport, policy=static_policy(), task_id="TAB-20261129-001"
         )
         token = "ghp_" + "A" * 36
+        pem_header = "-" * 5 + "BEGIN PRIVATE KEY" + "-" * 5
+        pem_footer = "-" * 5 + "END PRIVATE KEY" + "-" * 5
         changed = Path(prepared.workspace.path) / "docs" / "base.md"
         changed.write_text(
-            f'TOKEN = "{token}"\nPRIVATE = "-----BEGIN PRIVATE KEY-----"\n',
+            f'TOKEN = "{token}"\n' + pem_header + "\n" + "A" * 40 + "\n" + pem_footer + "\n",
             encoding="utf-8",
         )
         os.chmod(changed, 0o600)
@@ -293,7 +295,7 @@ class LifecycleTests(unittest.TestCase):
         self.assertTrue(any(item.rule_id == "private-key" for item in checked.secret_findings))
         report_text = Path(checked.report_path).read_text(encoding="utf-8")
         self.assertNotIn(token, report_text)
-        self.assertNotIn("-----BEGIN PRIVATE KEY-----", report_text)
+        self.assertNotIn(pem_header, report_text)
         state = json.loads(Path(prepared.claim.state_path).read_text(encoding="utf-8"))
         self.assertEqual(state["secret_findings_count"], len(checked.secret_findings))
         self.assertEqual(state["status"], "checks-failed")

@@ -127,3 +127,17 @@ Questa decisione descrive la collocazione operativa e l'accettazione del rischio
 Il 3 dicembre 2026 l'autorizzazione one-shot fornita dall'utente riguardava il solo task sintetico TAB-20261203-001 sul profilo principale, senza pubblicazione. Il tentativo si è fermato al preflight prima dell'avvio di Goose; lo stato riportato era claimed e goose_execution_status assente. Prima di ogni nuovo tentativo è richiesta ispezione read-only del claim. Quell'autorizzazione non si estende a task reali, invocazioni successive, polling esecutivo o pubblicazione.
 
 L'early alpha resta one-shot e supervisionata: niente daemon che esegua task, niente retry/takeover automatico, niente accesso a dati personali/ADB/rish/Shevery, niente merge o push a main. Riferimento: [TAB automation gaps](TAB_AUTOMATION_GAPS_AND_NEXT_STEPS_2026-12-07.md).
+
+
+
+## D-026 — ChatGPT-led PR verification loop (11 dicembre 2026)
+
+L'utente approva una divisione semplice delle responsabilità: ChatGPT è l'autorità di progettazione e sviluppo e scrive il codice; GitHub è la fonte di verità e il canale asincrono; TAB/Termux sono esecutori locali; Goose è un esecutore ausiliario opzionale e non decide requisiti o architettura.
+
+Per il primo alpha, la Pull Request draft è l'unità di lavoro: ChatGPT crea/aggiorna branch e codice, aggiunge `tab:ready`; TAB interroga GitHub, valida repository/base/head SHA, prepara un worktree dedicato, esegue audit e profili fissi e pubblica report/label sulla stessa PR. Ogni nuovo head SHA genera una nuova verifica. Questo sostituisce come priorità il task JSON inbox + claim + Goose-centered execution del vecchio TAB V1; i componenti V1 restano legacy/riutilizzabili previa review, non sono dichiarati operativi.
+
+Il PAT Termux iniziale è fine-grained e limitato al solo repository: Metadata read, Contents read, Pull requests read, Issues write per commenti/label; niente Contents write o Actions write. Token privato, mai passato a Goose o ai processi di test/build. Cookie di sessione esclusi. Un futuro upload di file generati localmente richiederà una capability Contents write separata e una nuova valutazione. Il PAT repository-scoped non è branch-scoped: il divieto di scrivere su `main` resta applicato dal worker e, dove possibile, da ruleset/branch protection.
+
+Il polling si implementa per gradi: one-shot, foreground bounded, poi trigger Android verificato. Nessun merge, force-push, release o deployment automatico. I gate Goose invocation/execution restano chiusi; questa decisione non autorizza installazioni, task reali o operazioni su Termux.
+
+Fonte operativa e criteri di accettazione: [TAB ChatGPT → GitHub → Termux execution loop](TAB_CHATGPT_GITHUB_TERMUX_EXECUTION_LOOP_2026-12-11.md).

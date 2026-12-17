@@ -104,3 +104,13 @@ PR [#122](https://github.com/FrancescoCognome/termoose/pull/122), head `ff6dafb4
 La catena upstream resta bloccata dalla divergenza #93 rispetto alla head corrente #91 (60 ahead / 12 behind) e presenta conflitti a tre vie in quattro file. Compare diretto `main` → head #122: 876 ahead / 11 behind, diverged. #122 non è una PR autonoma verso `main`; nessun merge è stato eseguito. Le PR #112, #113, #115, #116, #118, #119, #120 e #121 sono chiuse senza merge dopo il consolidamento dei contenuti applicabili; #117 resta aperta/draft come base della #122.
 
 `GOOSE_INVOCATION_GATE_PASSED = False` e `GOOSE_EXECUTION_GATE_PASSED = False` restano distinti e chiusi. Nessuna invocazione Goose, task remoto, deployment o modifica runtime Termux/Android è stata eseguita.
+
+
+
+## Direzione alpha corrente — PR-driven ChatGPT-led
+
+La decisione D-026 sostituisce come priorità il flusso task JSON assegnato a Goose. Nel primo alpha la PR draft è l'unità di lavoro: ChatGPT progetta e scrive il codice; TAB legge PR con label `tab:ready`, verifica il commit SHA esatto su worktree dedicato ed esegue audit/test consentiti; il report viene pubblicato come commento/label sulla PR. Goose è opzionale e resta gate-closed.
+
+Le directory `inbox/`, `active/`, `completed/`, claim refs e il protocollo JSON v1 rimangono disponibili per la linea legacy, ma non sono prerequisiti per il PR verifier. Il comando esistente `poll-once` non equivale ancora a polling PR. La credenziale iniziale Termux sarà un PAT fine-grained solo-repository con permessi read e Issues write per commenti/label; niente Contents write nella prima fase.
+
+Specifiche: [ciclo ChatGPT → GitHub → Termux](../docs/TAB_CHATGPT_GITHUB_TERMUX_EXECUTION_LOOP_2026-12-11.md). Nessun gate Goose, deployment o autorizzazione device viene aperto da questa decisione.

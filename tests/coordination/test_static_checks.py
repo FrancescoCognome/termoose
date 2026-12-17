@@ -9,7 +9,9 @@ import unittest
 
 from coordination.worker.orchestrator import plan_task
 from coordination.worker.policy import LocalPolicy
-from coordination.worker.static_checks import StaticCheckError, run_static_checks
+from coordination.worker.static_checks import (
+    StaticCheckError, run_static_checks, triage_high_entropy_payloads,
+)
 from coordination.worker.workspace import create_workspace
 
 
@@ -160,21 +162,29 @@ class StaticCheckTests(unittest.TestCase):
 
     def test_secret_scan_redacts_detected_values(self):
         token = "ghp_" + "A" * 36
+        pem_header = "-" * 5 + "BEGIN PRIVATE KEY" + "-" * 5
+        pem_footer = "-" * 5 + "END PRIVATE KEY" + "-" * 5
         (self.root_path / "src" / "main.py").write_text(
-            f'TOKEN = "{token}"\nKEY = "-----BEGIN PRIVATE KEY-----"\n',
+            f'TOKEN = "{token}"\n',
             encoding="utf-8",
         )
+        pem_file = self.root_path / "src" / "key.txt"
+        pem_file.write_text(
+            pem_header + "\n" + "A" * 40 + "\n" + pem_footer + "\n",
+            encoding="ascii",
+        )
+        pem_file.chmod(0o600)
         result = run_static_checks(
             self.repo, self.workspace, plan=self.plan, policy=self.policy,
             task=self.task, task_commit=self.base,
         )
         findings = {(item.path, item.rule_id) for item in result.secret_findings}
         self.assertIn(("src/main.py", "github-token"), findings)
-        self.assertIn(("src/main.py", "private-key"), findings)
+        self.assertIn(("src/key.txt", "private-key"), findings)
         self.assertEqual(result.report.status, "failed")
         serialized = json.dumps(result.report.to_dict())
         self.assertNotIn(token, serialized)
-        self.assertNotIn("-----BEGIN PRIVATE KEY-----", serialized)
+        self.assertNotIn(pem_header, serialized)
 
     def test_secret_scan_ignores_placeholder_credentials(self):
         (self.root_path / "src" / "main.py").write_text(
@@ -187,6 +197,25 @@ class StaticCheckTests(unittest.TestCase):
         )
         self.assertEqual(result.report.status, "passed")
         self.assertEqual(result.secret_findings, ())
+
+    def test_secret_triage_reports_only_redacted_context_metadata(self):
+        credential = "aB3dE5fG7hJ9kL2mN4pQ6rS8tU0vW1xY3zA5bC7dE9fG"
+        documentation = "Z8yX6wV4uT2sR0qP9nM7kJ5hG3fD1cB8aE6iL4oQ2pW"
+        payloads = [
+            ("config.py", f'API_TOKEN = "{credential}"\n'.encode("ascii")),
+            ("docs.txt", f'sample_digest = "{documentation}"\n'.encode("ascii")),
+        ]
+        candidates = triage_high_entropy_payloads(payloads)
+        self.assertEqual(len(candidates), 2)
+        self.assertEqual(candidates[0].classification, "credential-context")
+        self.assertTrue(candidates[0].credential_context)
+        self.assertEqual(candidates[1].classification, "documentation-or-fixture-context")
+        self.assertTrue(candidates[1].documentation_context)
+        serialized = repr(candidates)
+        self.assertNotIn(credential, serialized)
+        self.assertNotIn(documentation, serialized)
+        self.assertEqual(candidates[0].length, len(credential))
+        self.assertGreaterEqual(candidates[0].entropy_bits, 4.3)
 
     def test_policy_must_require_mandatory_workspace_checks(self):
         policy = LocalPolicy(

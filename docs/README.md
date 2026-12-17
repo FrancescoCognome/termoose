@@ -31,6 +31,17 @@ Quando due documenti si sovrappongono, prevale la responsabilità indicata qui: 
 - [Blocco bootstrap Termux su utente Android secondario](TAB_TERMUX_ANDROID_SECONDARY_USER_BOOTSTRAP_BLOCKER.md) — evidenza, cause, limiti e alternative; il profilo 10 non è un executor TAB disponibile.
 - [TAB executor options assessment — 29 novembre](TAB_EXECUTOR_OPTIONS_ASSESSMENT_2026-11-29.md) — confronto preliminare tra utente Android secondario, work profile e runner GitHub-hosted effimero; la scelta D-024 per il profilo secondario è ora sospesa per il blocco del bootstrap Termux.
 - [TAB integration readiness](TAB_INTEGRATION_READINESS.md) — head/CI correnti, dipendenze stacked, finding di review e gate ancora aperti.
+- [Architettura ibrida ChatGPT ↔ Termoose ↔ Termux](CHATGPT_TERMOose_TERMUX_HYBRID_2026-12-12.md) — scelta C, responsabilità dei componenti, PR come task envelope, permessi, confini di fiducia e gate runtime.
+- [TAB ChatGPT → GitHub → Termux execution loop](TAB_CHATGPT_GITHUB_TERMUX_EXECUTION_LOOP_2026-12-11.md) — decisione architetturale corrente: ChatGPT progetta e scrive il codice; TAB/Termux eseguono, GitHub è il canale di scambio, Goose è opzionale. Include task protocol, PAT dedicato e fasi di accettazione.
+- [TAB Read-Only Auditor roadmap](TAB_READ_ONLY_AUDITOR_ROADMAP_2026-12-10.md) — fasi R0–R6, contratto V1, criteri di pre-validazione e deployment/rollback; bundle fino a R3.5.3 (repository-only).
+- [TAB secret triage — Termux](TAB_SECRET_TRIAGE_2026-12-10.md) — evidenze redatte del triage R4; audit ancora bloccato, nessuna allowlist automatica.
+- [TAB Read-Only Auditor R3.4 — verifica Termux](TAB_READ_ONLY_AUDITOR_R3_4_TERMUX_2026-12-11.md) — installazione/rollback, doctor/self-test post-rollback e accettazione esplicita del rischio residuo; audit non clean.
+- [TAB Read-Only Auditor R3.5.1 — riconciliazione Termux](TAB_READ_ONLY_AUDITOR_R3_5_1_TERMUX_2026-12-11.md) — differenza tra il bundle installato e il manifest corrente, nuova versione corretta e limiti della verifica dispositivo.
+- [TAB Read-Only Auditor R3.5.2 — compatibilità Termux](TAB_READ_ONLY_AUDITOR_R3_5_2_TERMUX_2026-12-11.md) — rilevamento esplicito dell'assenza di `os.link`, comportamento fail-closed e nuovo bundle versionato.
+- [TAB Read-Only Auditor R3.5.3 — preparazione repository](TAB_READ_ONLY_AUDITOR_R3_5_3_REPOSITORY_2026-12-12.md) — pin esatti del bundle, preflight audit-only del PR verifier e gate device ancora separati.
+- [TAB Read-Only Auditor R3.5.3 — verifica Termux e stato bridge](TAB_READ_ONLY_AUDITOR_R3_5_3_REPOSITORY_2026-12-12.md#termux-verification-refresh-13-december-2026) — nove moduli verificati, doctor/self-test superati, diagnostica planner ancora aperta e PR verifier non ancora provisionato.
+- [TAB Read-Only Auditor R3.5.3 — installer Termux](TAB_READ_ONLY_AUDITOR_R3_5_3_INSTALLER_2026-12-12.md) — installazione esplicita, staging privato, verifica blob e gate doctor/self-test; non attiva il bundle.
+- [TAB Read-Only Auditor R5 — persistenza privata](TAB_READ_ONLY_AUDITOR_R5_REPORT_PERSISTENCE_DESIGN_2026-12-11.md) — design e piano di test per storage locale atomico, permessi privati, consultazione e cleanup espliciti.
 - [TAB automation gaps and next steps](TAB_AUTOMATION_GAPS_AND_NEXT_STEPS_2026-12-07.md) — cosa è già automatizzato, cosa manca per l'early alpha e il prossimo passaggio richiesto sul dispositivo.
 
 - [ARCHITECTURE.md](ARCHITECTURE.md) — architettura complessiva.
@@ -83,6 +94,10 @@ Gli audit sono fotografie con data e perimetro dichiarati. Non vanno trattati co
 - [MODEL_INVENTORY_AUDIT_2026-11-27.md](MODEL_INVENTORY_AUDIT_2026-11-27.md) — inventario probatorio modelli.
 - [ROUTER_AUDIT_2026-11-26.md](ROUTER_AUDIT_2026-11-26.md) — audit sorgente router.
 - [AGENDA_REVIEW.md](AGENDA_REVIEW.md), [ROUTER_REVIEW.md](ROUTER_REVIEW.md) — review statiche dei componenti.
+
+## Collaborazione ChatGPT e doppio repository
+
+- [CHATGPT_SYSTEM_PROMPT_DUAL_REPOSITORY_2026-12-12.md](CHATGPT_SYSTEM_PROMPT_DUAL_REPOSITORY_2026-12-12.md) — istruzioni operative per mantenere separati repository privato e pubblicazione pubblica selettiva.
 
 ## Decisioni e roadmap
 

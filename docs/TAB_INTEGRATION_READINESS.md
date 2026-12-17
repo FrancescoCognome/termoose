@@ -2224,3 +2224,17 @@ References: [Goose custom providers](https://goose-docs.ai/docs/getting-started/
 Repository validation [run #1820](https://github.com/FrancescoCognome/termoose/actions/runs/48445640230), head esatta `fa95c18e1bfeeb8f8357ef1d47d3e6620ffbe06d`: **completed / success**. Static validation e router baseline regression superati; TAB worker **281/281 test superati**, inclusi MCP stdio, scope filesystem, mutation ceilings, provider descriptor, autenticazione anti-legacy e preflight prima del claim.
 
 La CI non avvia Goose, non interroga il router live, non verifica il dispositivo e non apre i gate. La head PR #146 resta draft/open/non-merged sulla base invariata `automation/tab-git-only-orchestrator-20261207`.
+
+## Opzione ibrida ChatGPT/GitHub/Termux — verifica documentale e CI (12 dicembre 2026)
+
+L'utente ha confermato l'opzione C. La specifica è in [CHATGPT_TERMOose_TERMUX_HYBRID_2026-12-12.md](CHATGPT_TERMOose_TERMUX_HYBRID_2026-12-12.md); il ciclo operativo preesistente è aggiornato in [TAB_CHATGPT_GITHUB_TERMUX_EXECUTION_LOOP_2026-12-11.md](TAB_CHATGPT_GITHUB_TERMUX_EXECUTION_LOOP_2026-12-11.md).
+
+- PR #148 resta draft/open/non-merged, base #146 invariata `feat/tab-android-readonly-protocol-20261209`.
+- Head verificata: `648a16f18784cd388b5f9513af7ddb06b4c3f8d6`.
+- Push CI #2430 e pull_request CI #2431: SUCCESS sulla stessa head.
+- Repository validation: 286 file tracciati, 108 file Python, 8 shell; manifest, link, schemi e sintassi superati.
+- Router baseline regression: 110 test superati.
+- TAB worker suite: 419 test superati.
+- Queste verifiche sono repository/CI-only. Non dimostrano integrazione live, autenticazione PAT, esecuzione su Termux o pubblicazione di report dal dispositivo.
+
+**Prossimo gate con intervento utente:** creazione di un fine-grained PAT con i permessi minimi descritti in [TAB_GITHUB_PAT_SETUP_2026-12-11.md](TAB_GITHUB_PAT_SETUP_2026-12-11.md), provisioning esclusivamente nel prompt locale nascosto su Termux e autorizzazione one-shot per il bootstrap read-only. Il token non va incollato in ChatGPT né in GitHub repository content. Prima del comando operativo va verificato il percorso esatto del clone cache, la sua pulizia e il pin di commit indicato nella guida. Nessuna autorizzazione per test/build di codice PR, polling persistente, Goose, router o deployment è inclusa.

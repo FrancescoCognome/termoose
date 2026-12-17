@@ -4,6 +4,10 @@
 
 La sequenza operativa aggiornata, con priorità, dipendenze, checklist e criteri di accettazione, è in [EXECUTION_ROADMAP_2026-11-27.md](EXECUTION_ROADMAP_2026-11-27.md). Questo documento conserva la roadmap architetturale per fasi; il piano esecutivo ha precedenza nell'ordinamento del lavoro e distingue i gate documentali, CI e runtime.
 
+## Priorità operativa TAB — 10 dicembre 2026
+
+La roadmap specifica per TAB Read-Only Auditor è in [TAB_READ_ONLY_AUDITOR_ROADMAP_2026-12-10.md](TAB_READ_ONLY_AUDITOR_ROADMAP_2026-12-10.md). Le tranche R0–R6 hanno precedenza per il workstream TAB: auditor indipendente dal task lifecycle, controlli trusted, pre-validazione deployment, prova Termux autorizzata, report privati e solo in seguito devtools controllati. Goose invocation/execution restano gate separati e chiusi.
+
 ## Regola
 
 La roadmap è una sequenza di fasi con gate di verifica. Non implica che le fasi precedenti siano concluse in runtime. La priorità corrente è strutturare il repository e preparare il ciclo sviluppo/deployment; l'audit dei flussi dati e Rizzo-PII vengono dopo le fondazioni.

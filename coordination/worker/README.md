@@ -1,6 +1,6 @@
 # TAB worker — V1-B–V1-AD
 
-**Stato:** componenti Git-only V1-B–V1-AC e adapter Goose V1-AD sviluppati in branch stacked e ancora in revisione. La linea Goose corrente è consolidata nella PR draft #122, basata su #117; il percorso d'invocazione resta hard-disabled da `GOOSE_INVOCATION_GATE_PASSED = False`, e l'esecuzione task da `GOOSE_EXECUTION_GATE_PASSED = False`. LocalPolicy e flag CLI non possono aprire i gate.
+**Stato:** componenti Git-only V1-B–V1-AC e adapter Goose V1-AD sviluppati in branch stacked e ancora in revisione. Il nuovo alpha prioritario è il PR verifier ChatGPT-led: `pr_queue.py` e `pr_queue_cli.py` aggiungono intake GitHub REST read-only per PR draft `tab:ready`; il token fine-grained è letto da file privato sotto HOME; viene usato nel client API e passato soltanto al processo Git fetch autenticato via environment config, mai in argv/log. Il fetch è l'unico subprocess che riceve il PAT; auditor, test/build e Goose non lo ricevono. `pr_worktree.py` prepara inoltre un worktree detached sul commit PR esatto in mirror bare privato; `pr_audit.py` invoca l'auditor installato e verificato separatamente, mai il codice auditor contenuto nella PR, con output/timeout bounded e cleanup del process group. Prima di elaborare candidati, `pr_verifier_cli.py` esegue dal bundle trusted separato `--doctor --profile audit-only` e `--self-test --profile audit-only`; se uno dei due non passa, si blocca prima di creare worktree o avviare audit/test/pubblicazione. `pr_verifier_cli.py` collega intake → worktree → audit in una sola invocazione read-only; `pr_report_publisher.py` pubblica un commento sintetico redatto, idempotente per PR+SHA, verifica nuovamente head/base prima della pubblicazione e rimuove soltanto la label `tab:ready` dopo read-back; se rileva un head race dopo la rimozione tenta di riaccodare la PR. Il publisher non esegue push di codice. `pr_verifier_cli.py` invoca il publisher soltanto con l'opzione esplicita `--publish-report`; per default resta read-only lato GitHub. `tab_devtools.py`/`tab_devtools_cli.py` offrono profili fissi repo-validation, router regression, TAB worker regression e CI-all; l'esecuzione richiede esplicitamente `--execute-checks`, usa ambiente ridotto senza credenziali, timeout/output cap e log privati. `pr_verifier_cli.py` può invocarli soltanto con `--check-profile <profilo> --execute-checks`; per default non esegue codice della PR. I test eseguono codice della PR sotto lo stesso Android UID: non è una sandbox OS. La linea Goose corrente è consolidata nella PR draft #122, basata su #117; il percorso d'invocazione resta hard-disabled da `GOOSE_INVOCATION_GATE_PASSED = False`, e l'esecuzione task da `GOOSE_EXECUTION_GATE_PASSED = False`. LocalPolicy e flag CLI non possono aprire i gate.
 
 ## Componenti
 
@@ -42,6 +42,33 @@ Esempio di verifica locale:
 
     python -m coordination.worker.cli validate coordination/templates/task-template.json
     python -m unittest discover -s tests/coordination -p 'test_*.py' -v
+
+### Preflight e bundle R3
+
+- `python -m coordination.worker.readonly_auditor --doctor`: verifica read-only di Python, Git e primitive filesystem richieste.
+- `python -m coordination.worker.readonly_auditor --self-test`: crea un repository sintetico temporaneo, esegue due audit e verifica che HEAD, index e fixture restino invariati; la directory temporanea viene rimossa.
+- `python scripts/tab_auditor_deploy.py --repo /percorso/assoluto/checkout --destination /percorso/esterno/2026.12.10-r3.1 --dry-run`: verifica commit/tree/blob pin e stampa il piano esatto, senza copiare o installare file.
+- Il bundle è pin-nato nel manifest `deployment/TAB_READ_ONLY_AUDITOR_BUNDLE_2026-12-10.json`; usa Git object SHA-1 e commit/tree pin. Il tool di deployment esiste solo in modalità dry-run: installazione, attivazione e rollback operativo non sono implementati.
+- R3.5.3 è il bundle previsto per il PR verifier: manifest `deployment/TAB_READ_ONLY_AUDITOR_BUNDLE_2026-12-12-r3.5.3.json`, source commit `d75d1c2ccbf0a1fabaa5038170ea328faccd365e`, worker tree `fb0e3cec1e4bb1342e812471b9a285c8eb4eb5ed`, 28 moduli / 393.905 byte. Il manifest richiede doctor/self-test `audit-only` e persistenza report disabilitata. La regressione dry-run controlla commit, tree, blob e dimensioni; il bundle resta repository-only fino a una distinta autorizzazione Termux.
+
+### Auditor locale indipendente
+
+Il nuovo modulo `coordination.worker.readonly_auditor` è separato dal lifecycle task e non invoca Goose:
+
+    python -m coordination.worker.readonly_auditor --repo /percorso/assoluto/checkout
+
+Emette un singolo report JSON su stdout: exit code 0 = passed, 1 = findings, 2 = blocked. Il comportamento predefinito non persiste report e non scrive nel checkout. Non usa inbox, claim, polling, task workspace, MCP write o rete applicativa. I controlli includono Git status/diff/log read-only, inventory bounded, policy check sui path sensibili senza attraversare directory credential-shaped né aprire file credential-shaped, sintassi Python/JSON e secret scan V1-M redatto. Il modulo riusa le funzioni pure V1-J/V1-M esposte da `static_checks.py`, senza costruire task, receipt o policy. I file binari o oltre il limite vengono marcati skipped/blocked, non clean. La scansione secret è euristica; il parser non ha hard CPU timeout e non costituisce isolamento OS.
+
+### Persistenza privata R5 — opt-in
+
+La tranche R5 aggiunge il modulo `audit_report_store.py` e mantiene stdout-only come default. La persistenza richiede `--persist-report` insieme a `--repo` o `--triage-secrets`; usa soltanto `$HOME/.termoose/audits/`, directory 0700 e report 0600, no-follow, limiti di dimensione/conteggio e pubblicazione atomica senza overwrite. Lo storage deve essere disgiunto dal checkout. Consultazione e cleanup sono comandi espliciti:
+
+    python -m coordination.worker.readonly_auditor --list-reports
+    python -m coordination.worker.readonly_auditor --show-report REPORT_ID
+    python -m coordination.worker.readonly_auditor --delete-report REPORT_ID
+    python -m coordination.worker.readonly_auditor --prune-reports --retention-days 90
+
+Il prune è manuale e limitato ai report più vecchi della retention indicata; nessuna cancellazione automatica all'avvio. Non vengono caricati report o dati su servizi remoti. Design e matrice test: `docs/TAB_READ_ONLY_AUDITOR_R5_REPORT_PERSISTENCE_DESIGN_2026-12-11.md`. CI sulla head `9c868f525787a19082ff45090e9a638cc05e00b7` superata: push #2127 e pull_request #2128 SUCCESS, inclusa la regressione dry-run del bundle R3.5. Non è stato installato o attivato su Termux.
 
 ## Limiti
 
@@ -157,3 +184,19 @@ Il preflight verifica autenticazione e modello, non la configurazione live `KAI_
 Il router mantenuto richiede un token di almeno 32 caratteri ASCII senza spazi; la configurazione live storica acquisita in precedenza non soddisfa questo contratto. Serve una separata attività autorizzata di deployment/configurazione e token provisioning. Nessuna modifica runtime è stata eseguita.
 
 `GOOSE_INVOCATION_GATE_PASSED = False` e `GOOSE_EXECUTION_GATE_PASSED = False` restano chiusi. Nessun metadata preflight, synthetic smoke, Goose, task remoto, pubblicazione o deployment è stato eseguito in questa tranche.
+
+
+### Bundle R3.5 — R5 private report storage
+
+Il bundle pin-nato per la tranche R5 è `deployment/TAB_READ_ONLY_AUDITOR_BUNDLE_2026-12-11-r3.5.json`: source commit `21624cc8e4eb9c5b5f360943da97e8d394fc1c14`, worker tree `7c790bfa4c97ca9656bfc8a73a9b85d3ed9d9388`, 28 moduli Python / 392.110 byte. Include `audit_report_store.py` e la CLI aggiornata; doctor verifica le primitive dir_fd/fsync richieste e self-test esegue un round-trip sintetico save/list/load/delete in HOME temporanea. La CI include un dry-run del manifest R3.5 contro i pin Git. Il bundle è preparato nel repository; non è installato né attivato su Termux.
+
+
+### Profili runtime auditor — R3.5.3 in preparazione
+
+Il doctor e il self-test distinguono ora due profili, senza fallback tra le capability:
+
+- `--doctor --profile audit-only` controlla Python/Git, no-follow, apertura directory, open relativo a directory descriptor, scandir su descriptor, metadata no-follow, timestamp nanosecondi e cleanup dei process group. Non richiede le primitive usate esclusivamente dallo store R5.
+- `--self-test --profile audit-only` crea un repository Git sintetico temporaneo, esegue due audit, verifica HEAD/index/fixture invariati e rimuove la fixture. Non crea né usa HOME report-store e non salva, elenca, carica, elimina o ripulisce report.
+- `--doctor --profile full` e `--self-test --profile full` restano i default e mantengono tutti i controlli R5, incluso hard-link atomico no-overwrite. Su Termux dove manca `os.link(..., dir_fd=...)` il profilo full deve restare `blocked`.
+
+Il profilo audit-only non certifica la persistenza R5. Il manifest R3.5.3 è stato aggiunto con pin esatti e dichiara `doctor_profile=audit-only`, `self_test_profile=audit-only` e `report_persistence=disabled`. Il PR verifier usa quel bundle trusted e richiede entrambi i preflight prima di preparare una worktree. Il profilo full/report-store resta invariato e fail-closed in assenza di hard-link dir_fd. La CI sulla head corrente non è ancora verificabile perché GitHub restituisce job failure senza step o log disponibili. R3.5.3 non è installato né attivato; il bundle R3.5.2 già presente non è stato modificato.
