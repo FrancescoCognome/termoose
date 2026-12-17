@@ -121,8 +121,7 @@
     "TERMSEARCH/EXTRACTION.md",
     "TERMSEARCH/AI_AGGREGATION.md",
     "TERMSEARCH/SECURITY.md",
-    "TERMSEARCH/BENCHMARKS.md",
-    "documentation_catalog.json"
+    "TERMSEARCH/BENCHMARKS.md"
   ],
   "configuration": [
     "../config/models.yaml",
@@ -294,5 +293,6 @@
     "code_migration": "Partial only for migration of pre-existing source code into maintained monorepo components. It excludes new feature implementation, adoption of external dependencies and adapter integration of separately maintained projects; see docs/CODE_MIGRATION_INVENTORY_2026-11-28.md.",
     "implementation": "Partial; documented designs and decisions are not evidence of implementation.",
     "runtime_execution": "Not verified by this documentation audit; live Termux checks belong to runtime workstreams."
-  }
+  },
+  "documentation_catalog": "documentation_catalog.json"
 }
