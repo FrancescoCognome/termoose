@@ -104,6 +104,22 @@ class SmokePublicationPreflightTests(unittest.TestCase):
         self.assertEqual(len(publisher.find_calls), 2)
         self.assertEqual(publisher.find_calls[-1][2], publisher.requests[0][2]["body"])
 
+    def test_ambiguous_receipt_post_is_reconciled_without_retry(self):
+        class LostPostPublisher(FakePublisher):
+            def _request(inner_self, method, path, payload=None):
+                inner_self.requests.append((method, path, payload))
+                if method == "POST":
+                    inner_self.comment_state = ("found", COMMENT_URL)
+                    raise PrQueueError("POST response timed out after server commit")
+                raise AssertionError("unexpected mutation or retry")
+
+        publisher = LostPostPublisher()
+        result = self._publish(publisher)
+        self.assertEqual(result["comment_url"], COMMENT_URL)
+        self.assertEqual(result["label_removal"]["status"], "already_absent")
+        self.assertEqual([item[0] for item in publisher.requests], ["POST"])
+        self.assertEqual(len(publisher.find_calls), 2)
+
     def test_changed_pr_sha_blocks_publication_before_post(self):
         publisher = FakePublisher(verifications=(PrQueueError("PR head changed"),))
         with self.assertRaisesRegex(smoke.SmokeError, "publication failed closed"):
@@ -709,6 +725,48 @@ class SmokeMainCliTests(unittest.TestCase):
                 home, number=12, head_sha=HEAD, base_sha=BASE,
             ):
                 self.fail("persistent reservation unexpectedly allowed a retry")
+
+
+    def test_local_reservation_rejects_insecure_home_permissions(self):
+        home = Path(self.home)
+        home.chmod(0o777)
+        with self.assertRaisesRegex(smoke.SmokeError, "HOME is not a private directory"):
+            with smoke.reserve_smoke_attempt(home, number=12, head_sha=HEAD, base_sha=BASE):
+                self.fail("insecure HOME unexpectedly accepted")
+
+    def test_local_reservation_rejects_symlink_attempt_directory(self):
+        home = Path(self.home)
+        config = home / ".config"
+        config.mkdir(mode=0o700)
+        termoose_dir = config / "termoose"
+        termoose_dir.mkdir(mode=0o700)
+        target = home / "outside"
+        target.mkdir(mode=0o700)
+        (termoose_dir / "smoke-attempts").symlink_to(target, target_is_directory=True)
+        with self.assertRaisesRegex(smoke.SmokeError, "state directory is not private"):
+            with smoke.reserve_smoke_attempt(home, number=12, head_sha=HEAD, base_sha=BASE):
+                self.fail("symlink attempt directory unexpectedly accepted")
+
+    def test_partial_marker_write_fails_closed_and_keeps_retry_blocked(self):
+        home = Path(self.home)
+        original_write = smoke.os.write
+        calls = 0
+
+        def partial_then_fail(fd, data):
+            nonlocal calls
+            calls += 1
+            if calls == 1:
+                return original_write(fd, data[:5])
+            raise OSError("synthetic interrupted marker write")
+
+        with patch.object(smoke.os, "write", side_effect=partial_then_fail):
+            with self.assertRaisesRegex(smoke.SmokeError, "reserved smoke attempt"):
+                with smoke.reserve_smoke_attempt(home, number=12, head_sha=HEAD, base_sha=BASE):
+                    self.fail("partial marker write unexpectedly reached execution")
+        with self.assertRaisesRegex(smoke.SmokeError, "already has a reserved smoke attempt"):
+            with smoke.reserve_smoke_attempt(home, number=12, head_sha=HEAD, base_sha=BASE):
+                self.fail("partial marker unexpectedly allowed retry")
+
 
 
 if __name__ == "__main__":
