@@ -383,6 +383,21 @@ class PublisherApiAllowlistTests(unittest.TestCase):
                     publisher(opener)._request(method, path, payload)
                 self.assertEqual(opener.requests, [])
 
+    def test_rejects_unsupported_method_get_payload_and_oversized_comment(self):
+        cases = [
+            ("PATCH", f"/repos/{OWNER}/{REPO}/pulls/12", None),
+            ("GET", f"/repos/{OWNER}/{REPO}/pulls/12", {"unexpected": True}),
+            ("POST", f"/repos/{OWNER}/{REPO}/issues/12/comments", {"body": ""}),
+            ("POST", f"/repos/{OWNER}/{REPO}/issues/12/comments",
+             {"body": "x" * (16 * 1024 + 1)}),
+        ]
+        for method, path, payload in cases:
+            with self.subTest(method=method, path=path):
+                opener = FakeOpener([])
+                with self.assertRaises(PrQueueError):
+                    publisher(opener)._request(method, path, payload)
+                self.assertEqual(opener.requests, [])
+
     def test_allows_only_tab_ready_requeue_payload(self):
         path = f"/repos/{OWNER}/{REPO}/issues/12/labels"
         opener = FakeOpener([json_response([{"name": "tab:ready"}])])
