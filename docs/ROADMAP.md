@@ -2,11 +2,13 @@
 
 ## Piano esecutivo corrente
 
-La priorità operativa corrente è definita nella sezione seguente di questo documento. [EXECUTION_ROADMAP_2026-11-27.md](EXECUTION_ROADMAP_2026-11-27.md) conserva il piano storico del 27 novembre e non governa più l'ordine del lavoro. I documenti TAB tematici descrivono i singoli componenti, ma non possono invertire la priorità del ciclo GitHub–Termux–GitHub.
+Questa sezione governa le priorità e i gate correnti. Gli audit e le roadmap datate conservano la provenienza storica e non prevalgono sullo stato live. Il [modello di rischio](THREAT_MODEL.md) definisce la priorità di prevenzione degli errori; non apre gate runtime.
 
 ## Priorità operative correnti — 18 dicembre 2026
 
 **P0 — ciclo GitHub → Termux → GitHub e hardening.** Proseguire il bridge deterministico sul commit GitHub esatto, con operazioni locali allowlisted e risultati legati agli SHA. Il round-trip è dimostrato soltanto per lo smoke manuale fixed-byte della PR #173; non equivale a esecuzione arbitraria o dispatch generale.
+
+**P0 parallelo — contenimento degli errori operativi.** Prevenire operazioni non volute, target o parametri errati, duplicazioni, stati parziali, perdita di dati ed effetti collaterali. Applicare preflight, dry-run, autorizzazioni graduate, conferme per le operazioni distruttive, backup/rollback, idempotenza, recovery, timeout e audit. La difesa contro un attaccante determinato same-UID non è il requisito primario, ma il rischio residuo resta esplicito; input remoti e dipendenze restano non attendibili. Il modello canonico è [THREAT_MODEL.md](THREAT_MODEL.md).
 
 **P0 parallelo — pulizia del repository.** Riconciliare le fonti canoniche, inventariare e classificare codice/documenti, ridurre duplicazioni e verificare privacy/manifest. La pulizia cresce di priorità insieme all'hardening: non è un'attività cosmetica né un motivo per introdurre refactor estesi senza prove. Il piano operativo è [REPOSITORY_HYGIENE_PLAN.md](REPOSITORY_HYGIENE_PLAN.md).
 
