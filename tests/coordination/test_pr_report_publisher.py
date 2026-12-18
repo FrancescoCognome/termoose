@@ -167,6 +167,7 @@ class PublisherTests(unittest.TestCase):
             json_response(current_pr()),
             json_response([]),
             json_response({"id": 99, "html_url": comment_url, "body": body}),
+            json_response([{"body": body, "html_url": comment_url}]),
             json_response(current_pr()),
             FakeResponse(b""),
             json_response(current_pr(labels=())),
@@ -182,7 +183,7 @@ class PublisherTests(unittest.TestCase):
         self.assertTrue(result.ready_label_removed)
         self.assertEqual(result.comment_url, comment_url)
         methods = [request.get_method() for request in opener.requests]
-        self.assertEqual(methods, ["GET", "GET", "POST", "GET", "DELETE", "GET"])
+        self.assertEqual(methods, ["GET", "GET", "POST", "GET", "GET", "DELETE", "GET"])
         self.assertNotIn(TOKEN, str(opener.requests))
         self.assertIn("/issues/12/comments", opener.requests[2].full_url)
         self.assertIn("tab%3Aready", opener.requests[4].full_url)
@@ -230,6 +231,7 @@ class PublisherTests(unittest.TestCase):
             json_response(current_pr()),
             json_response([]),
             json_response({"id": 99, "html_url": comment_url, "body": body}),
+            json_response([{"body": body, "html_url": comment_url}]),
             json_response(current_pr(head_sha="d" * 40)),
         ])
         result = publisher(opener).publish(
@@ -251,8 +253,10 @@ class PublisherTests(unittest.TestCase):
             json_response(current_pr()),
             json_response([]),
             json_response({"id": 99, "html_url": comment_url, "body": body}),
+            json_response([{"body": body, "html_url": comment_url}]),
             json_response(current_pr()),
             FakeResponse(b""),
+            json_response(current_pr(head_sha="d" * 40, labels=())),
             json_response(current_pr(head_sha="d" * 40, labels=())),
             json_response([{"name": "tab:ready"}]),
         ])
@@ -263,7 +267,7 @@ class PublisherTests(unittest.TestCase):
         self.assertEqual(result.status, "partial")
         self.assertFalse(result.ready_label_removed)
         self.assertEqual([r.get_method() for r in opener.requests],
-                         ["GET", "GET", "POST", "GET", "DELETE", "GET", "POST"])
+                         ["GET", "GET", "POST", "GET", "GET", "DELETE", "GET", "GET", "POST"])
 
     def test_conflicting_existing_marker_is_uncertain(self):
         body = build_redacted_report_comment(
@@ -296,6 +300,7 @@ class PublisherTests(unittest.TestCase):
                     "message": "Resource not accessible by personal access token"
                 }).encode("utf-8")),
             ),
+            json_response([]),
         ])
         result = publisher(opener).publish(
             number=NUMBER, head_ref=HEAD_REF, head_sha=HEAD_SHA,
@@ -307,7 +312,7 @@ class PublisherTests(unittest.TestCase):
         self.assertIn("REQ-403-EXAMPLE", result.error)
         self.assertIn("Resource not accessible by personal access token", result.error)
         self.assertNotIn(TOKEN, result.error)
-        self.assertEqual([r.get_method() for r in opener.requests], ["GET", "GET", "POST"])
+        self.assertEqual([r.get_method() for r in opener.requests], ["GET", "GET", "POST", "GET"])
 
     def test_http_error_message_redacts_token_and_never_exposes_raw_body(self):
         secret_echo = f"synthetic {TOKEN} and github_pat_" + ("Z" * 36)
@@ -354,6 +359,7 @@ class PublisherTests(unittest.TestCase):
             json_response(current_pr()),
             json_response([]),
             HTTPError("https://api.github.com", 502, "failure", {}, None),
+            json_response([]),
         ])
         result = publisher(opener).publish(
             number=NUMBER, head_ref=HEAD_REF, head_sha=HEAD_SHA,
@@ -361,7 +367,83 @@ class PublisherTests(unittest.TestCase):
         )
         self.assertEqual(result.status, "uncertain")
         self.assertFalse(result.ready_label_removed)
-        self.assertEqual([r.get_method() for r in opener.requests], ["GET", "GET", "POST"])
+        self.assertEqual([r.get_method() for r in opener.requests], ["GET", "GET", "POST", "GET"])
+
+
+    def test_ambiguous_post_is_reconciled_by_exact_comment_readback(self):
+        body = build_redacted_report_comment(
+            owner=OWNER, repo=REPO, number=NUMBER,
+            head_ref=HEAD_REF, head_sha=HEAD_SHA,
+            base_ref=BASE_REF, base_sha=BASE_SHA, report=report(),
+        )
+        comment_url = f"https://github.com/{OWNER}/{REPO}/pull/{NUMBER}#issuecomment-99"
+        opener = FakeOpener([
+            json_response(current_pr()), json_response([]),
+            HTTPError("https://api.github.com", 502, "lost response", {}, None),
+            json_response([{"body": body, "html_url": comment_url}]),
+            json_response(current_pr()), FakeResponse(b""),
+            json_response(current_pr(labels=())),
+        ])
+        result = publisher(opener).publish(
+            number=NUMBER, head_ref=HEAD_REF, head_sha=HEAD_SHA,
+            base_ref=BASE_REF, base_sha=BASE_SHA, report=report(),
+        )
+        self.assertEqual(result.status, "published")
+        self.assertEqual(result.comment_url, comment_url)
+        self.assertEqual([r.get_method() for r in opener.requests],
+                         ["GET", "GET", "POST", "GET", "GET", "DELETE", "GET"])
+
+    def test_report_requeue_does_not_restore_label_for_ineligible_pr(self):
+        body = build_redacted_report_comment(
+            owner=OWNER, repo=REPO, number=NUMBER,
+            head_ref=HEAD_REF, head_sha=HEAD_SHA,
+            base_ref=BASE_REF, base_sha=BASE_SHA, report=report(),
+        )
+        comment_url = f"https://github.com/{OWNER}/{REPO}/pull/{NUMBER}#issuecomment-99"
+        closed = current_pr(head_sha="d" * 40, labels=())
+        closed["state"] = "closed"
+        opener = FakeOpener([
+            json_response(current_pr()), json_response([]),
+            json_response({"id": 99, "html_url": comment_url, "body": body}),
+            json_response([{"body": body, "html_url": comment_url}]),
+            json_response(current_pr()), FakeResponse(b""),
+            json_response(closed),
+            json_response(closed),
+        ])
+        result = publisher(opener).publish(
+            number=NUMBER, head_ref=HEAD_REF, head_sha=HEAD_SHA,
+            base_ref=BASE_REF, base_sha=BASE_SHA, report=report(),
+        )
+        self.assertEqual(result.status, "partial")
+        self.assertFalse(result.ready_label_removed)
+        self.assertIn("no longer an eligible queue item", result.error)
+        self.assertEqual([r.get_method() for r in opener.requests],
+                         ["GET", "GET", "POST", "GET", "GET", "DELETE", "GET", "GET"])
+
+    def test_report_requeue_is_limited_to_same_open_draft_repository_and_base(self):
+        body = build_redacted_report_comment(
+            owner=OWNER, repo=REPO, number=NUMBER,
+            head_ref=HEAD_REF, head_sha=HEAD_SHA,
+            base_ref=BASE_REF, base_sha=BASE_SHA, report=report(),
+        )
+        comment_url = f"https://github.com/{OWNER}/{REPO}/pull/{NUMBER}#issuecomment-99"
+        new_head = current_pr(head_sha="d" * 40, labels=())
+        opener = FakeOpener([
+            json_response(current_pr()), json_response([]),
+            json_response({"id": 99, "html_url": comment_url, "body": body}),
+            json_response([{"body": body, "html_url": comment_url}]),
+            json_response(current_pr()), FakeResponse(b""),
+            json_response(new_head), json_response([{"name": "tab:ready"}]),
+        ])
+        result = publisher(opener).publish(
+            number=NUMBER, head_ref=HEAD_REF, head_sha=HEAD_SHA,
+            base_ref=BASE_REF, base_sha=BASE_SHA, report=report(),
+        )
+        self.assertEqual(result.status, "partial")
+        self.assertFalse(result.ready_label_removed)
+        self.assertEqual([r.get_method() for r in opener.requests],
+                         ["GET", "GET", "POST", "GET", "GET", "DELETE", "GET", "POST"])
+
 
 
 class PublisherApiAllowlistTests(unittest.TestCase):
