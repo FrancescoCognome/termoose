@@ -58,6 +58,7 @@ Quando due documenti si sovrappongono, prevale la responsabilità indicata qui: 
 
 - [ARCHITECTURE.md](ARCHITECTURE.md) — architettura complessiva.
 - [AGENTIC_SYSTEM.md](AGENTIC_SYSTEM.md) — Goose, agenti e strumenti.
+- [MERCURY_AGENT.md](MERCURY_AGENT.md) — adozione di Mercury Agent come agente personale complementare a Goose: ruolo, requisiti Termux, sicurezza, integrazione e criteri di verifica.
 - [ROUTING.md](ROUTING.md) — routing e decision engine.
 - [GOOSE_ROUTER_INTEGRATION.md](GOOSE_ROUTER_INTEGRATION.md) — confine Goose/router.
 - [CONVERSATION_AND_COUNCIL.md](CONVERSATION_AND_COUNCIL.md) — gestione conversazioni e Council.
