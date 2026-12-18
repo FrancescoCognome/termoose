@@ -120,9 +120,9 @@ Gli audit sono fotografie con data e perimetro dichiarati. Non vanno trattati co
 
 ## Decisioni e roadmap
 
+- [THREAT_MODEL.md](THREAT_MODEL.md) — modello di rischio orientato alla prevenzione degli errori, contenimento, autorizzazioni e percorso verso l'indipendenza dal trasporto GitHub.
 - [DECISIONS.md](DECISIONS.md) è il registro delle decisioni approvate.
-- [ROADMAP.md](ROADMAP.md) conserva la roadmap strategica sintetica.
-- [ROADMAP.md](ROADMAP.md) è la fonte canonica delle priorità correnti. [EXECUTION_ROADMAP_2026-11-27.md](EXECUTION_ROADMAP_2026-11-27.md) è una baseline storica e non prevale sul piano operativo attuale.
+- [ROADMAP.md](ROADMAP.md) è la fonte canonica delle priorità operative correnti. [EXECUTION_ROADMAP_2026-11-27.md](EXECUTION_ROADMAP_2026-11-27.md) è una baseline storica e non prevale sul piano operativo attuale.
 
 ## Registri e inventari
 
