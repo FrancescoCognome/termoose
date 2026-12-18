@@ -177,3 +177,18 @@ Per il primo round-trip GitHub → Termux → GitHub, inizialmente read-only, **
 La decisione rinvia manifest, schema e versionamento a una fase successiva, quando l'introduzione di più operazioni o di un innesco remoto li renda necessari e il relativo contratto sia revisionato. Il primo round-trip non esegue codice della PR: i controlli trusted trattano il contenuto remoto come dati.
 
 Questa decisione approva soltanto la forma del contratto iniziale. Non approva la specifica estesa della PR #177, non definisce i permessi del publisher (D-E), non risolve il lifecycle di `tab:ready` e non autorizza polling, dispatch, test/build, pubblicazione live, modifiche a Termux o attivazione Goose. Resta subordinata alla coerenza con le decisioni e i documenti dipendenti, inclusa la PR #176.
+
+## D-032 — Separazione dei permessi read e publisher TAB (18 dicembre 2026)
+
+Per il primo round-trip TAB si mantengono **due fine-grained Personal Access Token distinti**, entrambi limitati al solo repository `FrancescoCognome/termoose`, con scadenza esplicita e rinnovo manuale:
+
+- **Read/fetch PAT:** `Metadata: read` (obbligatorio), `Contents: read` e `Pull requests: read`. Serve all'intake/verifica PR e al fetch del commit esatto. Non concede scritture.
+- **Publisher PAT:** `Metadata: read` (obbligatorio), `Pull requests: read` e `Issues: write`. Serve a leggere e ricontrollare la PR, leggere i commenti, creare la receipt/report e rimuovere o riaggiungere esclusivamente la label operativa `tab:ready` nei flussi che lo prevedono.
+
+La scelta di `Issues: write` per il publisher è intenzionale: gli endpoint condivisi per commenti e label su una pull request sono esposti dalle Issues REST API; la documentazione GitHub ammette per tali operazioni permessi Issues o Pull requests in scrittura. Si sceglie Issues per evitare di concedere il più ampio permesso Pull requests in scrittura, che abilita anche operazioni proprie delle PR (ad esempio aggiornamento branch e gestione review). Il publisher non riceve `Contents: write`, `Actions: write`, `Administration` o `Workflows`.
+
+Il publisher è un componente separato: il read/fetch PAT non viene usato per scrivere; il publisher PAT non viene passato a Git fetch, auditor, test/build o altri processi figli. I processi che eseguono contenuto della PR non ereditano nessuno dei due token. Entrambi i token restano fuori da prompt, task, workspace, argv, log e report.
+
+La verifica dei permessi effettivi non è sostituita dal controllo del formato del PAT. Prima di considerare provata la pubblicazione live, occorre una prova controllata su una PR sintetica: letture richieste, creazione di un singolo commento redatto e gestione della sola label prevista, con read-back e controllo dei permessi/risposte API. Un eventuale errore di autorizzazione deve bloccare il flusso; nessun retry cieco o ampliamento automatico dei permessi.
+
+Questa decisione definisce il modello dei permessi, ma non autorizza provisioning dei token, operazioni sul dispositivo, polling, dispatch, test/build automatici, pubblicazione live, merge o attivazione Goose. Le prove Termux e i gate runtime restano separati.
