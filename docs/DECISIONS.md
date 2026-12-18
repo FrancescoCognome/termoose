@@ -169,3 +169,11 @@ Questa decisione definisce l'obiettivo architetturale, non dichiara che il ciclo
 ## D-029 — TAB approved smoke execution (17 dicembre 2026)
 
 È approvato un solo comando manuale che, per una PR draft `tab:ready` selezionata esplicitamente, legge dal commit esatto esclusivamente `tests/bridge_smoke/smoke.py` e ne esegue i byte soltanto se il Git blob SHA coincide con `f42fc4630badf6df64906644c733737524ac0e88`; usa Python `-I -S`, cwd temporanea, ambiente minimo, nonce, timeout 5 s e output massimo 256 byte, poi pubblica un receipt redatto. La deroga riguarda solo quei byte approvati: `TAB_DEVTOOLS_EXECUTION_GATE_PASSED` e i gate Goose restano `False`; nessun polling, dispatch generale, shell arbitraria o esecuzione di altro codice è autorizzato.
+
+## D-031 — Contratto minimale del primo round-trip TAB (18 dicembre 2026)
+
+Per il primo round-trip GitHub → Termux → GitHub, inizialmente read-only, **non si introduce un manifest JSON remoto versionato**. Il contratto iniziale resta fisso e minimale: la PR draft selezionata e i suoi metadati GitHub identificano il lavoro; repository, PR, base e head SHA vengono verificati; il worker locale usa esclusivamente operazioni e parametri definiti dal registry e dalla policy locali. Nessun testo libero, comando, script, argv o percorso remoto diventa un'istruzione eseguibile.
+
+La decisione rinvia manifest, schema e versionamento a una fase successiva, quando l'introduzione di più operazioni o di un innesco remoto li renda necessari e il relativo contratto sia revisionato. Il primo round-trip non esegue codice della PR: i controlli trusted trattano il contenuto remoto come dati.
+
+Questa decisione approva soltanto la forma del contratto iniziale. Non approva la specifica estesa della PR #177, non definisce i permessi del publisher (D-E), non risolve il lifecycle di `tab:ready` e non autorizza polling, dispatch, test/build, pubblicazione live, modifiche a Termux o attivazione Goose. Resta subordinata alla coerenza con le decisioni e i documenti dipendenti, inclusa la PR #176.
