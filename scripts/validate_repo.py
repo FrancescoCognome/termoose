@@ -331,7 +331,7 @@ def validate_documentation_catalog() -> None:
         if review_status == "classification_only_content_review_pending":
             if status_recorded_at is not None:
                 fail(f"{prefix}.content_status_recorded_at must be null while content review is pending")
-        elif not isinstance(status_recorded_at, str) or not re.fullmatch(r"\\d{4}-\\d{2}-\\d{2}", status_recorded_at):
+        elif not isinstance(status_recorded_at, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", status_recorded_at):
             fail(f"{prefix}.content_status_recorded_at must use YYYY-MM-DD for completed content status")
 
         classified_at = entry.get("classified_at")
