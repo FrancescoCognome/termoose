@@ -433,7 +433,7 @@ class PublisherTests(unittest.TestCase):
             json_response({"id": 99, "html_url": comment_url, "body": body}),
             json_response([{"body": body, "html_url": comment_url}]),
             json_response(current_pr()), FakeResponse(b""),
-            json_response(new_head), json_response([{"name": "tab:ready"}]),
+            json_response(new_head), json_response(new_head), json_response([{"name": "tab:ready"}]),
         ])
         result = publisher(opener).publish(
             number=NUMBER, head_ref=HEAD_REF, head_sha=HEAD_SHA,
@@ -442,7 +442,7 @@ class PublisherTests(unittest.TestCase):
         self.assertEqual(result.status, "partial")
         self.assertFalse(result.ready_label_removed)
         self.assertEqual([r.get_method() for r in opener.requests],
-                         ["GET", "GET", "POST", "GET", "GET", "DELETE", "GET", "POST"])
+                         ["GET", "GET", "POST", "GET", "GET", "DELETE", "GET", "GET", "POST"])
 
 
 
