@@ -107,6 +107,16 @@ class DocumentationCatalogValidationTests(unittest.TestCase):
         errors = self._validate()
         self.assertTrue(any("status_vocabulary" in error for error in errors))
 
+    def test_status_without_coverage_counter_is_rejected(self) -> None:
+        for status in ("SPECIFICA", "DA_VERIFICARE"):
+            with self.subTest(status=status):
+                self.catalog["status_vocabulary"].append(status)
+                self.catalog["entries"][0]["status"] = status
+                self._write()
+                errors = self._validate()
+                self.assertTrue(any("status has no coverage counter" in error for error in errors))
+                self.catalog["status_vocabulary"].remove(status)
+                self.catalog["entries"][0]["status"] = "CANONICO"
     def test_canonical_entry_requires_source(self) -> None:
         self.catalog["entries"][0]["canonical_source"] = None
         self._write()
