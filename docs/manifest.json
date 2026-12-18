@@ -128,7 +128,8 @@
     "TAB_EXECUTION_BRIDGE_SPEC.md",
     "SECOND_BRAIN_ARCHITECTURE.md",
     "SECOND_BRAIN/README.md",
-    "SECOND_BRAIN/RAG/ARCHITECTURE.md"
+    "SECOND_BRAIN/RAG/ARCHITECTURE.md",
+    "MERCURY_AGENT.md"
   ],
   "configuration": [
     "../config/models.yaml",

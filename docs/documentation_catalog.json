@@ -14,15 +14,15 @@
     "superseded_by_canonical"
   ],
   "coverage": {
-    "manifest_document_count": 125,
-    "tracked_entries": 125,
+    "manifest_document_count": 126,
+    "tracked_entries": 126,
     "canonical_entries": 38,
     "pending_entries": 0,
     "historical_entries": 73,
     "catalog_self_excluded": true,
-    "registry_entries": 5,
+    "registry_entries": 6,
     "proposal_entries": 9,
-    "content_review_pending_entries": 103,
+    "content_review_pending_entries": 104,
     "content_reviewed_entries": 2,
     "unclassified_entries": 0,
     "authored_or_reconciled_entries": 4,
@@ -1480,7 +1480,19 @@
       "classified_at": "2026-12-18",
       "content_review_status": "classification_only_content_review_pending",
       "content_status_recorded_at": null
+    },
+    {
+      "path": "docs/MERCURY_AGENT.md",
+      "domain": "agentic_system",
+      "role": "dependency_profile",
+      "status": "REGISTRO",
+      "distillation_status": "maintain",
+      "canonical_source": null,
+      "note": "Profilo documentale della dipendenza Mercury Agent, adottata come componente complementare ma non installata né attivata.",
+      "classified_at": "2026-12-18",
+      "content_review_status": "classification_only_content_review_pending",
+      "content_status_recorded_at": null
     }
   ],
-  "notes": "Il catalogo contiene 125 record: tutte le voci hanno una classificazione nominale (nominal_classification_complete=true). 103 voci richiedono ancora una review sostanziale di contenuto e dipendenze; le altre 22 sono suddivise in 2 content_reviewed, 4 authored_or_reconciled, 14 distilled e 2 superseded_by_canonical. Le categorie sono stabili e indipendenti dalla data; content_status_recorded_at registra la data YYYY-MM-DD per gli stati completati ed è null per le voci ancora in attesa. content_review_complete=false. coverage.unclassified_entries=0 indica che non restano record DA_CLASSIFICARE; i conteggi della review sostanziale sono distinti e validati separatamente. Catalogo manuale: la CI verifica struttura, conteggi e copertura, non la correttezza semantica delle classificazioni."
+  "notes": "Il catalogo contiene 126 record: tutte le voci hanno una classificazione nominale (nominal_classification_complete=true). 104 voci richiedono ancora una review sostanziale di contenuto e dipendenze; le altre 22 sono suddivise in 2 content_reviewed, 4 authored_or_reconciled, 14 distilled e 2 superseded_by_canonical. Le categorie sono stabili e indipendenti dalla data; content_status_recorded_at registra la data YYYY-MM-DD per gli stati completati ed è null per le voci ancora in attesa. content_review_complete=false. coverage.unclassified_entries=0 indica che non restano record DA_CLASSIFICARE; i conteggi della review sostanziale sono distinti e validati separatamente. Catalogo manuale: la CI verifica struttura, conteggi e copertura, non la correttezza semantica delle classificazioni."
 }

@@ -190,7 +190,7 @@ Per il primo round-trip GitHub → Termux → GitHub, inizialmente read-only, **
 
 La decisione rinvia manifest, schema e versionamento a una fase successiva, quando l'introduzione di più operazioni o di un innesco remoto li renda necessari e il relativo contratto sia revisionato. Il primo round-trip non esegue codice della PR: i controlli trusted trattano il contenuto remoto come dati. Resta distinta l'eccezione D-029: comando manuale one-shot limitato ai soli byte SHA-pinned di `tests/bridge_smoke/smoke.py`, già approvati per la receipt fixed-purpose; non autorizza altri file o codice della PR.
 
-Questa decisione approva soltanto la forma del contratto iniziale. Non approva la specifica estesa della PR #177, non definisce i permessi del publisher (D-032), non risolve il lifecycle di `tab:ready` e non autorizza polling, dispatch, test/build, pubblicazione live, modifiche a Termux o attivazione Goose. Resta subordinata alla coerenza con le decisioni e i documenti dipendenti, inclusa la PR #176.
+Questa decisione approva soltanto la forma del contratto iniziale. Non approva automaticamente la specifica estesa della PR #188, non definisce i permessi del publisher (D-032), non risolve il lifecycle di `tab:ready` e non autorizza polling, dispatch, test/build, pubblicazione live, modifiche a Termux o attivazione Goose. Resta subordinata alla coerenza con le decisioni e i documenti dipendenti, inclusa la PR #187.
 
 ## D-032 — Separazione dei permessi read e publisher TAB (18 dicembre 2026)
 
@@ -208,3 +208,18 @@ La verifica dei permessi effettivi non è sostituita dal controllo del formato d
 Questa decisione definisce il modello dei permessi, ma non autorizza provisioning dei token, operazioni sul dispositivo, polling, dispatch, test/build automatici, pubblicazione live, merge o attivazione Goose. Le prove Termux e i gate runtime restano separati.
 
 **Limite della granularità del PAT.** `Issues: write` è un permesso a livello di risorsa/repository, non una ACL limitata ai soli endpoint commenti e label: il token può autorizzare anche altre operazioni Issues in scrittura. La riduzione ai soli metodi e percorsi necessari è quindi applicata dal publisher trusted tramite allowlist interna e test; non è una restrizione crittografica del PAT. Il rischio residuo è accettato per il primo alpha in quanto il token non ha `Contents: write` né `Pull requests: write`, resta separato dal read/fetch token e non viene ereditato dai processi che eseguono contenuto PR. Questa limitazione deve comparire nella documentazione operativa e nella revisione di sicurezza prima del provisioning live. L'allowlist applicativa è presente nella candidata #181, ancora non integrata; fino all'integrazione non va considerata una garanzia già disponibile in `main`.
+
+
+## D-033 — Mercury Agent come agente personale complementare a Goose (18 dicembre 2026)
+
+L'utente decide di adottare [Mercury Agent](https://github.com/cosmicstack-labs/mercury-agent) come nuova componente dell'ecosistema Termoose, con un ruolo distinto e complementare a Goose. Il modello d'uso è quello di due agenti autonomi scelti in base al compito: Goose per il lavoro operativo/tecnico e Mercury per l'assistenza personale persistente, la memoria e i canali/automazioni che verranno autorizzati.
+
+Mercury non sostituisce Goose, non è un plugin Goose e non è subordinato a Goose. Non viene introdotta una gerarchia, un coordinamento automatico o una condivisione implicita di memoria, credenziali, workspace e permessi. Termoose resta il progetto che ospita e documenta entrambi i componenti.
+
+L'upstream dichiara supporto Android/Termux. Il package manifest letto il 18 dicembre 2026 riportava `@cosmicstack/mercury-agent` versione `1.5.5`, licenza MIT e Node.js `>=22.0.0` per l'installazione npm; la dipendenza opzionale `better-sqlite3` richiede una verifica specifica su Termux. La versione osservata non costituisce un pin approvato né prova di installazione.
+
+L'adozione è **documentale e architetturale**: non autorizza installazione, avvio di daemon, configurazione di canali, accesso alla home, attivazione di scheduler/heartbeat/bots, installazione di plugin/MCP o uso di credenziali. Prima dell'uso servono verifica di release/provenienza, modalità d'installazione, dipendenze native, permessi, consumo risorse, backup e rimozione.
+
+La modalità Ask Me deve restare attiva; Allow All e approvazioni persistenti generalizzate non sono ammesse nella configurazione iniziale. I permessi applicativi Mercury non sono una sandbox OS e non riducono i privilegi same-UID di Termux. I gate Goose e TAB restano indipendenti e invariati: Mercury non riceve task GitHub e non può invocare il dispatcher TAB.
+
+La documentazione tecnica e i criteri di accettazione sono in [MERCURY_AGENT.md](MERCURY_AGENT.md); il registro machine-readable è in [deps/external-projects.yaml](../deps/external-projects.yaml).
