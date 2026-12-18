@@ -75,6 +75,7 @@ Quando due documenti si sovrappongono, prevale la responsabilità indicata qui: 
 
 - [AGENDA.md](AGENDA.md) — calendario, task e Mindwtr.
 - [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.md) — knowledge base e gestione della conoscenza.
+- [SECOND_BRAIN_ARCHITECTURE.md](SECOND_BRAIN_ARCHITECTURE.md) — proposta architetturale complessiva SB/KB basata su ICM.
 - [TermSearch — documentazione corrente](TERMSEARCH/README.md) — architettura, provider, crawling, scraping, estrazione, aggregazione AI, sicurezza e benchmark.
 - [Note transitorie TermSearch](TERMSEARCH/CRAWLING_EXTRACTION.md) e [pipeline AI iniziale](TERMSEARCH/AI_PIPELINE.md) — bozze superate dalle schede canoniche; conservate per provenienza.
 - [WEB_SEARCH.md](WEB_SEARCH.md) — specifica cumulativa storica, conservata per provenienza e superata come punto d'ingresso operativo.
@@ -85,7 +86,9 @@ Quando due documenti si sovrappongono, prevale la responsabilità indicata qui: 
 - [DEPENDENCIES.md](DEPENDENCIES.md) — dipendenze esterne e relativi stati.
 - [LANGUAGETOOL.md](LANGUAGETOOL.md) — valutazione e piano documentale LanguageTool.
 - [LIARA_THEORETICAL_DESIGN.md](LIARA_THEORETICAL_DESIGN.md), [LIARA_INTEGRATION_PROPOSAL.md](LIARA_INTEGRATION_PROPOSAL.md), [LIARA_TEST_PLAN.md](LIARA_TEST_PLAN.md), [LIARA_FAILURE_ANALYSIS.md](LIARA_FAILURE_ANALYSIS.md) — design, proposta, test plan e failure analysis Liara.
-- [RAG_ARCHITECTURE_DECISION_2026-11-26.md](RAG_ARCHITECTURE_DECISION_2026-11-26.md) — proposta architetturale RAG.
+- [Second Brain — indice dei sottosistemi](SECOND_BRAIN/README.md) — navigazione tra architettura generale e specifiche subordinate.
+- [RAG Engine — architettura e specifica progettuale](SECOND_BRAIN/RAG/ARCHITECTURE.md) — specifica corrente proposta del sottosistema RAG.
+- [Baseline RAG del 26 novembre](RAG_ARCHITECTURE_DECISION_2026-11-26.md) — proposta storica conservata per provenienza e superata dalla specifica corrente.
 - [GOOSE_MARKDOWN_RENDERER_DESIGN_2026-11-25.md](GOOSE_MARKDOWN_RENDERER_DESIGN_2026-11-25.md) — design renderer Markdown Goose.
 
 ## Sviluppo e deployment

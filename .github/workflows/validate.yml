@@ -12,6 +12,7 @@ on:
       - docs/repository-hygiene-reconciliation-20261217
       - docs/threat-model-error-containment-rebased-20261218
       - docs/tab-execution-bridge-spec-rebased-20261218-v2
+      - docs/second-brain-rag-consolidated-20261218
   workflow_dispatch:
 
 permissions:

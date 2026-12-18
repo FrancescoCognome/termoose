@@ -14,15 +14,15 @@
     "superseded_by_canonical"
   ],
   "coverage": {
-    "manifest_document_count": 122,
-    "tracked_entries": 122,
+    "manifest_document_count": 125,
+    "tracked_entries": 125,
     "canonical_entries": 38,
     "pending_entries": 0,
-    "historical_entries": 72,
+    "historical_entries": 73,
     "catalog_self_excluded": true,
-    "registry_entries": 4,
-    "proposal_entries": 8,
-    "content_review_pending_entries": 100,
+    "registry_entries": 5,
+    "proposal_entries": 9,
+    "content_review_pending_entries": 103,
     "content_reviewed_entries": 2,
     "unclassified_entries": 0,
     "authored_or_reconciled_entries": 4,
@@ -456,14 +456,15 @@
     },
     {
       "path": "docs/RAG_ARCHITECTURE_DECISION_2026-11-26.md",
-      "domain": "integration_or_architecture",
-      "role": "proposal",
-      "status": "PROPOSTA",
-      "distillation_status": "reviewed_pending_decision",
-      "canonical_source": null,
-      "classified_at": "2026-12-17",
+      "domain": "knowledge_management",
+      "role": "historical_evidence_or_specification",
+      "status": "SUPERATO_O_STORICO",
+      "distillation_status": "superseded_by_canonical",
+      "canonical_source": "docs/SECOND_BRAIN/RAG/ARCHITECTURE.md",
+      "classified_at": "2026-12-18",
       "content_review_status": "classification_only_content_review_pending",
-      "content_status_recorded_at": null
+      "content_status_recorded_at": null,
+      "note": "Proposta RAG del 26 novembre conservata per provenienza; i candidati tecnologici e il riferimento a Embedding Gemma 2 sono storici e superati dalla specifica corrente."
     },
     {
       "path": "docs/README.md",
@@ -1443,7 +1444,43 @@
       "classified_at": "2026-12-18",
       "content_review_status": "classification_only_content_review_pending",
       "content_status_recorded_at": null
+    },
+    {
+      "path": "docs/SECOND_BRAIN_ARCHITECTURE.md",
+      "domain": "knowledge_management",
+      "role": "architecture_proposal",
+      "status": "PROPOSTA",
+      "distillation_status": "decision_pending",
+      "canonical_source": null,
+      "note": "Specificazione complessiva proposta SB/KB basata su ICM; non è implementazione.",
+      "classified_at": "2026-12-18",
+      "content_review_status": "classification_only_content_review_pending",
+      "content_status_recorded_at": null
+    },
+    {
+      "path": "docs/SECOND_BRAIN/README.md",
+      "domain": "knowledge_management",
+      "role": "index",
+      "status": "REGISTRO",
+      "distillation_status": "maintain",
+      "canonical_source": null,
+      "note": "Indice dei documenti Second Brain e dei sottosistemi; non duplica la specifica generale.",
+      "classified_at": "2026-12-18",
+      "content_review_status": "classification_only_content_review_pending",
+      "content_status_recorded_at": null
+    },
+    {
+      "path": "docs/SECOND_BRAIN/RAG/ARCHITECTURE.md",
+      "domain": "knowledge_management_rag",
+      "role": "architecture_proposal",
+      "status": "PROPOSTA",
+      "distillation_status": "decision_pending",
+      "canonical_source": null,
+      "note": "Specifica tecnica proposta del RAG come sottosistema della Knowledge Base/Second Brain; non attesta implementazione.",
+      "classified_at": "2026-12-18",
+      "content_review_status": "classification_only_content_review_pending",
+      "content_status_recorded_at": null
     }
   ],
-  "notes": "Il catalogo contiene 122 record: tutte le voci hanno una classificazione nominale (nominal_classification_complete=true). 100 voci richiedono ancora una review sostanziale di contenuto e dipendenze; le altre 22 sono suddivise in 2 content_reviewed, 4 authored_or_reconciled, 14 distilled e 2 superseded_by_canonical. Le categorie sono stabili e indipendenti dalla data; content_status_recorded_at registra la data YYYY-MM-DD per gli stati completati ed è null per le voci ancora in attesa. content_review_complete=false. coverage.unclassified_entries=0 indica che non restano record DA_CLASSIFICARE; i conteggi della review sostanziale sono distinti e validati separatamente. Catalogo manuale: la CI verifica struttura, conteggi e copertura, non la correttezza semantica delle classificazioni."
+  "notes": "Il catalogo contiene 125 record: tutte le voci hanno una classificazione nominale (nominal_classification_complete=true). 103 voci richiedono ancora una review sostanziale di contenuto e dipendenze; le altre 22 sono suddivise in 2 content_reviewed, 4 authored_or_reconciled, 14 distilled e 2 superseded_by_canonical. Le categorie sono stabili e indipendenti dalla data; content_status_recorded_at registra la data YYYY-MM-DD per gli stati completati ed è null per le voci ancora in attesa. content_review_complete=false. coverage.unclassified_entries=0 indica che non restano record DA_CLASSIFICARE; i conteggi della review sostanziale sono distinti e validati separatamente. Catalogo manuale: la CI verifica struttura, conteggi e copertura, non la correttezza semantica delle classificazioni."
 }
