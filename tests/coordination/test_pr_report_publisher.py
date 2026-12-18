@@ -364,5 +364,34 @@ class PublisherTests(unittest.TestCase):
         self.assertEqual([r.get_method() for r in opener.requests], ["GET", "GET", "POST"])
 
 
+class PublisherApiAllowlistTests(unittest.TestCase):
+    def test_rejects_unapproved_methods_paths_queries_and_payloads(self):
+        cases = [
+            ("POST", f"/repos/{OWNER}/{REPO}/pulls/12", {"body": "not allowed"}),
+            ("POST", f"/repos/{OWNER}/{REPO}/issues/12", {"title": "not allowed"}),
+            ("DELETE", f"/repos/{OWNER}/{REPO}/issues/12/labels/bug", None),
+            ("POST", f"/repos/{OWNER}/{REPO}/issues/12/labels", {"labels": ["bug"]}),
+            ("GET", f"/repos/{OWNER}/{REPO}/issues/12/comments?per_page=100&page=6", None),
+            ("GET", f"/repos/{OWNER}/{REPO}/issues/12/comments?per_page=100&page=1&extra=1", None),
+            ("GET", "/repos/another-owner/another-repo/pulls/12", None),
+            ("POST", f"/repos/{OWNER}/{REPO}/issues/12/comments", {"body": "ok", "title": "extra"}),
+        ]
+        for method, path, payload in cases:
+            with self.subTest(method=method, path=path):
+                opener = FakeOpener([])
+                with self.assertRaises(PrQueueError):
+                    publisher(opener)._request(method, path, payload)
+                self.assertEqual(opener.requests, [])
+
+    def test_allows_only_tab_ready_requeue_payload(self):
+        path = f"/repos/{OWNER}/{REPO}/issues/12/labels"
+        opener = FakeOpener([json_response([{"name": "tab:ready"}])])
+        payload, _ = publisher(opener)._request(
+            "POST", path, {"labels": ["tab:ready"]},
+        )
+        self.assertEqual(payload, [{"name": "tab:ready"}])
+        self.assertEqual(len(opener.requests), 1)
+
+
 if __name__ == "__main__":
     unittest.main()
