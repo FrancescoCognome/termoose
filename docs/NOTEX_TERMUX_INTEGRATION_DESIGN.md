@@ -30,7 +30,22 @@ Notex è una dipendenza esterna autonoma, non un sottoprogetto di TermSearch e n
 | Container | Nessun Docker/PRoot nel percorso scelto |
 | Porta | Non assegnata; verificare socket live prima di prenotarla |
 
-## 3. Ispezione upstream e blocchi
+## 3. Preflight del dispositivo Termux — 18 dicembre 2026
+
+Evidenza riportata dall'utente dal terminale Termux principale; raccolta in sola lettura, senza installazioni o modifiche:
+
+| Controllo | Osservazione | Interpretazione |
+|---|---|---|
+| Architettura | `aarch64` | Ambiente Android ARM64 |
+| Go | Comando `go` assente | Toolchain non installata; build locale non eseguita |
+| Storage | 458 GB totali, 415 GB usati, 42 GB disponibili (91%) | Spazio disponibile, ma evitare installazioni non prioritarie e verificare il margine prima del build |
+| Socket TCP | `ss -ltnp` restituisce `Cannot open netlink socket: Permission denied` | Inventario delle porte non disponibile con i permessi correnti; non equivale a una scansione vuota |
+
+Il preflight non assegna una porta a Notex e non dimostra l'assenza di conflitti. La verifica delle porte resta un gate futuro, da eseguire con un metodo compatibile con i permessi Termux. L'assenza di Go non è un blocco progettuale: l'installazione della toolchain è rinviata fino alla decisione di avviare il pilot.
+
+**Priorità corrente:** consolidamento documentale e progettazione. Nessuna installazione di Go/Notex, clone upstream, build o modifica al dispositivo è autorizzata o richiesta da questo preflight. Il checkout principale `$HOME/termoose` resta intatto.
+
+## 4. Ispezione upstream e blocchi
 
 L'ispezione del repository `smallnest/notex` ha evidenziato:
 
