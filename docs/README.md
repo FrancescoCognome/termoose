@@ -85,7 +85,9 @@ Quando due documenti si sovrappongono, prevale la responsabilità indicata qui: 
 - [DEPENDENCIES.md](DEPENDENCIES.md) — dipendenze esterne e relativi stati.
 - [LANGUAGETOOL.md](LANGUAGETOOL.md) — valutazione e piano documentale LanguageTool.
 - [LIARA_THEORETICAL_DESIGN.md](LIARA_THEORETICAL_DESIGN.md), [LIARA_INTEGRATION_PROPOSAL.md](LIARA_INTEGRATION_PROPOSAL.md), [LIARA_TEST_PLAN.md](LIARA_TEST_PLAN.md), [LIARA_FAILURE_ANALYSIS.md](LIARA_FAILURE_ANALYSIS.md) — design, proposta, test plan e failure analysis Liara.
-- [RAG_ARCHITECTURE_DECISION_2026-11-26.md](RAG_ARCHITECTURE_DECISION_2026-11-26.md) — proposta architetturale RAG.
+- [Second Brain — indice dei sottosistemi](SECOND_BRAIN/README.md) — navigazione tra architettura generale e specifiche subordinate.
+- [RAG Engine — architettura e specifica progettuale](SECOND_BRAIN/RAG/ARCHITECTURE.md) — specifica corrente proposta del sottosistema RAG.
+- [Baseline RAG del 26 novembre](RAG_ARCHITECTURE_DECISION_2026-11-26.md) — proposta storica conservata per provenienza e superata dalla specifica corrente.
 - [GOOSE_MARKDOWN_RENDERER_DESIGN_2026-11-25.md](GOOSE_MARKDOWN_RENDERER_DESIGN_2026-11-25.md) — design renderer Markdown Goose.
 
 ## Sviluppo e deployment
