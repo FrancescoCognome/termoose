@@ -298,7 +298,7 @@ L'integrazione dovrà chiarire:
 - come si evita la duplicazione non necessaria degli indici;
 - come si gestiscono aggiornamenti, cancellazioni e risultati obsoleti.
 
-La proposta RAG local-first del 26 novembre resta una base storica utile per i principi di funzionamento locale, backend intercambiabili, retrieval ibrido e provenienza. Le scelte tecniche e i componenti di quella proposta non sono automaticamente decisioni correnti: il workstream RAG dedicato ne governa l'aggiornamento. Questo documento non prescrive modelli, vector store o reranker.
+La proposta RAG local-first del 26 novembre resta una base storica utile per i principi di funzionamento locale, backend intercambiabili, retrieval ibrido e provenienza. Le scelte tecniche e i componenti di quella proposta non sono automaticamente decisioni correnti: il workstream RAG dedicato, la cui specifica tecnica è in [SECOND_BRAIN/RAG/ARCHITECTURE.md](SECOND_BRAIN/RAG/ARCHITECTURE.md), ne governa l'aggiornamento. Questo documento non prescrive modelli, vector store o reranker.
 
 ### 9.2 Retrieval, Wiki e File Search
 
