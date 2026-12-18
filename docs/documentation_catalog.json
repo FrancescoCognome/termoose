@@ -32,12 +32,10 @@
   "status_vocabulary": [
     "CANONICO",
     "REGISTRO",
-    "SPECIFICA",
     "PROPOSTA",
     "EVIDENZA_STORICA",
     "SUPERATO_O_STORICO",
-    "DA_CLASSIFICARE",
-    "DA_VERIFICARE"
+    "DA_CLASSIFICARE"
   ],
   "entries": [
     {
