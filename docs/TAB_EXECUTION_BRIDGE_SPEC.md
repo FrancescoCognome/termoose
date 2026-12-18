@@ -15,7 +15,9 @@ Il primo round-trip:
 - verifica repository, PR, base e head SHA e recupera esclusivamente il commit esatto;
 - esegue un'operazione read-only locale già registrata, trattando il contenuto PR come dati;
 - produce una receipt minimizzata riferita agli SHA verificati;
-- non esegue codice, test, build o script della PR.
+- non esegue codice, test, build o script arbitrari della PR.
+
+**Eccezione separata D-029:** resta approvata soltanto l'esecuzione manuale one-shot dei byte esatti `tests/bridge_smoke/smoke.py`, verificati tramite il blob SHA approvato localmente, per produrre la receipt fixed-purpose. Questa eccezione non amplia il registry generale e non autorizza altri file, codice PR, test o build. Il relativo comando e lifecycle sono descritti separatamente; non vanno confusi con il primo round-trip read-only qui definito.
 
 La receipt GitHub è una scrittura separata, affidata al publisher e subordinata al relativo gate. Read-only descrive l'operazione sul contenuto del repository, non la pubblicazione della receipt.
 
@@ -50,7 +52,7 @@ Un manifest, uno schema remoto e il relativo versionamento potranno essere valut
 
 La capability effettiva è l'intersezione tra operazione richiesta localmente, registry, policy, gate corrente e autorizzazione one-shot. Se un requisito manca o è ambiguo, il worker si arresta.
 
-Worktree, ambiente Python ridotto, process group e policy applicative non sono sandbox OS. Un processo con lo stesso UID Termux può conservare accesso alle risorse dell'utente; l'egress non è confinato senza un controllo OS verificato. Il primo round-trip evita questo rischio non eseguendo codice PR.
+Worktree, ambiente Python ridotto, process group e policy applicative non sono sandbox OS. Un processo con lo stesso UID Termux può conservare accesso alle risorse dell'utente; l'egress non è confinato senza un controllo OS verificato. Il flusso read-only evita questo rischio non eseguendo codice PR arbitrario. L'eccezione D-029 resta limitata ai byte fissi già approvati e non dimostra isolamento OS.
 
 ## 4. Sequenza one-shot ed evidenze
 
