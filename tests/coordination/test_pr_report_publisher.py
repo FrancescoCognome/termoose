@@ -186,7 +186,7 @@ class PublisherTests(unittest.TestCase):
         self.assertEqual(methods, ["GET", "GET", "POST", "GET", "GET", "DELETE", "GET"])
         self.assertNotIn(TOKEN, str(opener.requests))
         self.assertIn("/issues/12/comments", opener.requests[2].full_url)
-        self.assertIn("tab%3Aready", opener.requests[4].full_url)
+        self.assertIn("tab%3Aready", opener.requests[5].full_url)
 
     def test_existing_exact_comment_is_idempotent(self):
         body = build_redacted_report_comment(
