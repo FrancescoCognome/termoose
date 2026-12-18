@@ -132,7 +132,7 @@ class SmokePublicationTests(unittest.TestCase):
                 return {
                     "id": 123,
                     "body": payload["body"],
-                    "html_url": f"https://github.com/FrancescoCognome/termoose/pull/{number}#issuecomment-123",
+                    "html_url": "https://github.com/FrancescoCognome/termoose/pull/12#issuecomment-123",
                 }, {}
             if method == "DELETE" and self.delete_error is not None:
                 raise self.delete_error
