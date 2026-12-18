@@ -11,6 +11,7 @@ on:
       - fix/pr-audit-test-clean-20261216
       - docs/repository-hygiene-reconciliation-20261217
       - docs/second-brain-icm-architecture-rebased-20261218
+      - docs/rag-second-brain-architecture-rebased-20261218
   workflow_dispatch:
 
 permissions:
