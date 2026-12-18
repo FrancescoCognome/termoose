@@ -1,7 +1,7 @@
 # TAB — documentazione operativa
 
 **Ruolo:** indice della documentazione corrente del Termoose Agent Bridge (TAB).  
-**Ultima verifica delle fonti GitHub:** 17 dicembre 2026.  
+**Ultima verifica delle fonti GitHub:** 18 dicembre 2026.  
 **Baseline verificata:** `main` a `5253d54e89f94676f5a09c75c7450254cd121b00`.
 
 Questa documentazione distilla le specifiche e gli audit TAB precedenti. Gli originali datati restano conservati come evidenza storica finché la copertura non sarà verificata; non sono stati spostati né cancellati in questa tranche.
@@ -18,14 +18,14 @@ TAB collega GitHub e Termux in un ciclo supervisionato:
 
 Il modello completo è l'obiettivo architetturale, non una capacità già attiva. Le richieste GitHub non sono autorizzazioni locali.
 
-## Stato verificato al 17 dicembre 2026
+## Stato verificato al 18 dicembre 2026
 
 ### Bridge GitHub–Termux
 
 - **Implementato in main:** comando manuale approved smoke introdotto dalla PR [#172](https://github.com/FrancescoCognome/termoose/pull/172), integrata nel commit `5253d54e…`.
 - **Prova ristretta:** il proprietario ha riferito l'esecuzione manuale su Termux della PR #173; la receipt GitHub riporta `passed`, piattaforma Android e nonce corrispondente ([receipt](https://github.com/FrancescoCognome/termoose/pull/173#issuecomment-7803402564)). La PR #173 è stata chiusa senza merge. La prova riguarda esclusivamente i byte approvati dal blob SHA `f42fc4630badf6df64906644c733737524ac0e88`.
 - **Non dimostrato:** esecuzione sicura di codice PR arbitrario, dispatcher generale, polling, dispatch automatico, autorizzazione persistente, isolamento OS o egress controllato.
-- **Test del comando:** la PR draft [#174](https://github.com/FrancescoCognome/termoose/pull/174) aggiunge test mock/offline per CLI e pubblicazione. La CI sulla head `56224170e56dff0878ee6dd16a03fce251c557e2` ([run #50124073378](https://github.com/FrancescoCognome/termoose/actions/runs/50124073378)) è SUCCESS: 111 test router e 480 test TAB. La PR non è integrata e non ha review formale registrata.
+- **Consolidamento in review:** la PR draft [#181](https://github.com/FrancescoCognome/termoose/pull/181) integra il lock/marker e il preflight token di #174 con il cleanup post-receipt `tab:ready` di #179. La head `9f6729d18d872a84b59fa8c25ab8f2e8ad753f5b` ha CI Linux/offline SUCCESS: router 111/111 e TAB 488/488. Codex ha completato la review senza finding maggiori; la richiesta tecnica a GLM è ancora in attesa. #181 resta draft, aperta e non integrata; #174 e #179 restano aperte come PR sorgente e non vanno unite separatamente.
 - **Publisher:** commenti e receipt redatti; upload generale di artefatti non implementato/verificato.
 
 ### Auditor read-only
