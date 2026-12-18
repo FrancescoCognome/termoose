@@ -183,7 +183,7 @@ Non è definita una fase di dispatch automatico GitHub→Mercury. TAB resta un p
 | Consumo risorse | Pressione RAM, CPU, batteria e processi concorrenti | Limiti conservativi e misurazioni sul dispositivo |
 | Canali remoti | Accesso non autorizzato o esposizione dati | Un solo canale, pairing e autenticazione verificati |
 | Skill/plugin/MCP | Esecuzione di codice o accesso a servizi esterni | Revisione puntuale e permessi minimi |
-| Incoerenza SECURITY.md | Ambiguità sulle release supportate | Chiarimento upstream prima dell'affidamento operativo |
+| Versione/security policy discordanti | `package.json` dichiara 1.5.5, mentre `SECURITY.md` indica 1.3.x come ultima linea supportata | Non assumere che 1.5.5 sia coperta dalla policy pubblicata; chiedere chiarimento upstream e riverificare la release prima dell'installazione |
 
 ## 9. Criteri di accettazione per dichiarare Mercury operativo
 
