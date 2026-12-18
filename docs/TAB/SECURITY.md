@@ -57,3 +57,11 @@ Webhook, Worker/relay Cloudflare, Durable Object, polling persistente e trasport
 - Separare credenziali di lettura, esecuzione e pubblicazione.
 - Registrare l'intento prima di ogni operazione monouso; in caso di crash o esito incerto non effettuare retry automatici.
 - Ottenere autorizzazione esplicita per ogni modifica al dispositivo o apertura di gate.
+
+## Audit privacy del repository — 18 dicembre 2026
+
+**DICHIARATO da Claude, non certificato autonomamente dalla CI:** la scansione del clone completo avrebbe coperto 339 riferimenti (branch, tag e `refs/pull/*`), 2.982 commit e 3.083 blob unici, includendo il GZIP decompresso. Il report non rileva PAT GitHub, chiavi API, JWT, materiale di chiave privata, URL con credenziali, IP privati o email personali nei contenuti dei file; le assegnazioni e gli URL sospetti identificati sono attribuiti a codice e fixture sintetiche. Il GZIP è dichiarato ispezionato e pulito.
+
+La stessa scansione dichiara un riscontro distinto nei **metadati Git**: 5–6 commit storici, presenti su circa 210 branch e riferimenti PR ma non in `main`, contengono un indirizzo email personale come autore/committer. Nessun indirizzo viene riprodotto qui. Un nuovo commit non elimina i metadati storici; non sono state autorizzate riscritture della cronologia, cancellazioni di branch o richieste a GitHub Support. Il dettaglio dichiarato è registrato nella PR [#178](https://github.com/FrancescoCognome/termoose/pull/178) e nel documento storico `docs/TAB_GOOSE_SECURITY_GATE.md`.
+
+Questa evidenza va letta con il suo perimetro: assenza di segreti nei blob analizzati non equivale ad assenza di dati personali nei metadati Git, né a certificazione indipendente dell'intera cronologia.
