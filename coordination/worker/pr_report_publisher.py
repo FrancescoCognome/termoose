@@ -559,7 +559,26 @@ class GitHubPrReportPublisher:
         try:
             self._request("DELETE", label_path)
         except PrQueueError as exc:
-            return PrPublishResult("partial", comment_url, False, str(exc))
+            # DELETE may have succeeded even when its response was lost. Reconcile
+            # before returning, using the same eligibility checks as the smoke path.
+            reconciliation = reconcile_ambiguous_label_delete(
+                self, number=number, head_ref=head_ref, head_sha=head_sha,
+                base_ref=base_ref, base_sha=base_sha,
+            )
+            if reconciliation["status"] == "removed":
+                return PrPublishResult(
+                    "published" if state == "missing" else "already_published",
+                    comment_url, True,
+                )
+            if reconciliation["status"] == "requeued":
+                return PrPublishResult(
+                    "partial", comment_url, False,
+                    "tab:ready was restored for the new eligible head after an ambiguous DELETE",
+                )
+            return PrPublishResult(
+                "partial", comment_url, False,
+                reconciliation.get("error", str(exc)),
+            )
         try:
             ready_after_delete = self._verify_current_pr(
                 number=number, head_ref=head_ref, head_sha=head_sha,

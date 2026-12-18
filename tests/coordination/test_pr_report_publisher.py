@@ -476,6 +476,84 @@ class PublisherTests(unittest.TestCase):
 
 
 
+    def test_ambiguous_report_delete_after_effect_is_reconciled_as_removed(self):
+        body = build_redacted_report_comment(
+            owner=OWNER, repo=REPO, number=NUMBER,
+            head_ref=HEAD_REF, head_sha=HEAD_SHA,
+            base_ref=BASE_REF, base_sha=BASE_SHA, report=report(),
+        )
+        comment_url = f"https://github.com/{OWNER}/{REPO}/pull/{NUMBER}#issuecomment-99"
+        opener = FakeOpener([
+            json_response(current_pr()), json_response([]),
+            json_response({"id": 99, "html_url": comment_url, "body": body}),
+            json_response([{"body": body, "html_url": comment_url}]),
+            json_response(current_pr()),
+            HTTPError("https://api.github.com", 502, "lost DELETE response", {}, None),
+            json_response(current_pr(labels=())),
+        ])
+        result = publisher(opener).publish(
+            number=NUMBER, head_ref=HEAD_REF, head_sha=HEAD_SHA,
+            base_ref=BASE_REF, base_sha=BASE_SHA, report=report(),
+        )
+        self.assertEqual(result.status, "published")
+        self.assertTrue(result.ready_label_removed)
+        self.assertEqual([r.get_method() for r in opener.requests],
+                         ["GET", "GET", "POST", "GET", "GET", "DELETE", "GET"])
+
+    def test_ambiguous_report_delete_requeues_only_an_eligible_new_head(self):
+        body = build_redacted_report_comment(
+            owner=OWNER, repo=REPO, number=NUMBER,
+            head_ref=HEAD_REF, head_sha=HEAD_SHA,
+            base_ref=BASE_REF, base_sha=BASE_SHA, report=report(),
+        )
+        comment_url = f"https://github.com/{OWNER}/{REPO}/pull/{NUMBER}#issuecomment-99"
+        new_head = current_pr(head_sha="d" * 40, labels=())
+        opener = FakeOpener([
+            json_response(current_pr()), json_response([]),
+            json_response({"id": 99, "html_url": comment_url, "body": body}),
+            json_response([{"body": body, "html_url": comment_url}]),
+            json_response(current_pr()),
+            HTTPError("https://api.github.com", 502, "lost DELETE response", {}, None),
+            json_response(new_head),
+            json_response([{"name": "tab:ready"}]),
+        ])
+        result = publisher(opener).publish(
+            number=NUMBER, head_ref=HEAD_REF, head_sha=HEAD_SHA,
+            base_ref=BASE_REF, base_sha=BASE_SHA, report=report(),
+        )
+        self.assertEqual(result.status, "partial")
+        self.assertFalse(result.ready_label_removed)
+        self.assertIn("restored for the new eligible head", result.error)
+        self.assertEqual([r.get_method() for r in opener.requests],
+                         ["GET", "GET", "POST", "GET", "GET", "DELETE", "GET", "POST"])
+
+    def test_ambiguous_report_delete_does_not_claim_removal_when_label_remains(self):
+        body = build_redacted_report_comment(
+            owner=OWNER, repo=REPO, number=NUMBER,
+            head_ref=HEAD_REF, head_sha=HEAD_SHA,
+            base_ref=BASE_REF, base_sha=BASE_SHA, report=report(),
+        )
+        comment_url = f"https://github.com/{OWNER}/{REPO}/pull/{NUMBER}#issuecomment-99"
+        opener = FakeOpener([
+            json_response(current_pr()), json_response([]),
+            json_response({"id": 99, "html_url": comment_url, "body": body}),
+            json_response([{"body": body, "html_url": comment_url}]),
+            json_response(current_pr()),
+            HTTPError("https://api.github.com", 502, "lost DELETE response", {}, None),
+            json_response(current_pr()),
+        ])
+        result = publisher(opener).publish(
+            number=NUMBER, head_ref=HEAD_REF, head_sha=HEAD_SHA,
+            base_ref=BASE_REF, base_sha=BASE_SHA, report=report(),
+        )
+        self.assertEqual(result.status, "partial")
+        self.assertFalse(result.ready_label_removed)
+        self.assertIn("tab:ready remains present", result.error)
+        self.assertEqual([r.get_method() for r in opener.requests],
+                         ["GET", "GET", "POST", "GET", "GET", "DELETE", "GET"])
+
+
+
 class PublisherApiAllowlistTests(unittest.TestCase):
     def test_rejects_unapproved_methods_paths_queries_and_payloads(self):
         cases = [
