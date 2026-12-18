@@ -176,7 +176,7 @@ Per il primo round-trip GitHub → Termux → GitHub, inizialmente read-only, **
 
 La decisione rinvia manifest, schema e versionamento a una fase successiva, quando l'introduzione di più operazioni o di un innesco remoto li renda necessari e il relativo contratto sia revisionato. Il primo round-trip non esegue codice della PR: i controlli trusted trattano il contenuto remoto come dati.
 
-Questa decisione approva soltanto la forma del contratto iniziale. Non approva la specifica estesa della PR #177, non definisce i permessi del publisher (D-E), non risolve il lifecycle di `tab:ready` e non autorizza polling, dispatch, test/build, pubblicazione live, modifiche a Termux o attivazione Goose. Resta subordinata alla coerenza con le decisioni e i documenti dipendenti, inclusa la PR #176.
+Questa decisione approva soltanto la forma del contratto iniziale. Non approva la specifica estesa della PR #177, non definisce i permessi del publisher (D-032), non risolve il lifecycle di `tab:ready` e non autorizza polling, dispatch, test/build, pubblicazione live, modifiche a Termux o attivazione Goose. Resta subordinata alla coerenza con le decisioni e i documenti dipendenti, inclusa la PR #176.
 
 ## D-032 — Separazione dei permessi read e publisher TAB (18 dicembre 2026)
 
