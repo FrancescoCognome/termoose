@@ -160,11 +160,32 @@ def publish_smoke_result(
                 or not isinstance(payload.get("html_url"), str)
                 or not payload["html_url"].startswith(expected_prefix)):
             raise SmokeError("GitHub smoke receipt could not be verified")
-        publisher._verify_current_pr(
+        still_ready = publisher._verify_current_pr(
             number=number, head_ref=head_ref, head_sha=head_sha,
             base_ref=base_ref, base_sha=base_sha,
         )
-        return payload["html_url"]
+        label_removal: dict[str, str] = {"status": "already_absent"}
+        if still_ready:
+            label_path = (
+                f"/repos/{quote(publisher.owner, safe='')}/{quote(publisher.repo, safe='')}"
+                f"/issues/{number}/labels/{quote('tab:ready', safe='')}"
+            )
+            try:
+                publisher._request("DELETE", label_path)
+                ready_after_delete = publisher._verify_current_pr(
+                    number=number, head_ref=head_ref, head_sha=head_sha,
+                    base_ref=base_ref, base_sha=base_sha,
+                )
+                if ready_after_delete:
+                    label_removal = {
+                        "status": "failed",
+                        "error": "tab:ready remained present after the removal request",
+                    }
+                else:
+                    label_removal = {"status": "removed"}
+            except PrQueueError as exc:
+                label_removal = {"status": "failed", "error": str(exc)}
+        return {"comment_url": payload["html_url"], "label_removal": label_removal}
     except PrQueueError as exc:
         raise SmokeError("smoke receipt publication failed closed") from exc
 
@@ -238,7 +259,7 @@ def main(argv: list[str] | None = None) -> int:
         publisher = GitHubPrReportPublisher(
             owner=owner, repo=repo, token=publisher_token,
         )
-        comment_url = publish_smoke_result(
+        publication = publish_smoke_result(
             publisher, number=candidate.number, head_ref=candidate.head_ref,
             head_sha=candidate.head_sha, base_ref=candidate.base_ref,
             base_sha=candidate.base_sha, smoke=smoke,
@@ -251,7 +272,8 @@ def main(argv: list[str] | None = None) -> int:
             "platform": smoke["platform"],
             "nonce": nonce,
             "publication": "published",
-            "comment_url": comment_url,
+            "comment_url": publication["comment_url"],
+            "label_removal": publication["label_removal"],
             "general_execution_gate": "closed",
             "goose": "not-invoked",
         }, ensure_ascii=False, sort_keys=True))
