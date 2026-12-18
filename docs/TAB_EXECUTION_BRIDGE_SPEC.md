@@ -114,4 +114,4 @@ La CI Linux e i test mock non dimostrano compatibilità Termux, isolamento OS, e
 
 ## 9. Stato effettivo
 
-Questa specifica è una proposta ridotta, non un'implementazione. D-031 e D-032 sono decisioni registrate, ma non autorizzano provisioning dei PAT o prova mutante. La PR #181 è la candidata di consolidamento di #174 e #179, ancora in review e non integrata; le PR sorgente restano aperte. La PR #176 è una dipendenza documentale ancora non integrata. Non sono autorizzati polling, dispatch, test/build automatici, Goose o modifiche al dispositivo.
+Questa specifica è una proposta ridotta, non un'implementazione. D-031 e D-032 sono decisioni registrate, ma non autorizzano provisioning dei PAT o prova mutante. La PR #181 è la candidata di consolidamento di #174 e #179, ancora in review e non integrata; le PR sorgente restano aperte. La PR #187 è la dipendenza documentale sul threat model/error containment, ancora non integrata. Non sono autorizzati polling, dispatch, test/build automatici, Goose o modifiche al dispositivo.
