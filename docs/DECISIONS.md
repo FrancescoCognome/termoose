@@ -169,3 +169,18 @@ Questa decisione definisce l'obiettivo architetturale, non dichiara che il ciclo
 ## D-029 — TAB approved smoke execution (17 dicembre 2026)
 
 È approvato un solo comando manuale che, per una PR draft `tab:ready` selezionata esplicitamente, legge dal commit esatto esclusivamente `tests/bridge_smoke/smoke.py` e ne esegue i byte soltanto se il Git blob SHA coincide con `f42fc4630badf6df64906644c733737524ac0e88`; usa Python `-I -S`, cwd temporanea, ambiente minimo, nonce, timeout 5 s e output massimo 256 byte, poi pubblica un receipt redatto. La deroga riguarda solo quei byte approvati: `TAB_DEVTOOLS_EXECUTION_GATE_PASSED` e i gate Goose restano `False`; nessun polling, dispatch generale, shell arbitraria o esecuzione di altro codice è autorizzato.
+
+
+## D-030 — Mercury Agent come agente personale complementare a Goose (18 dicembre 2026)
+
+L'utente decide di adottare [Mercury Agent](https://github.com/cosmicstack-labs/mercury-agent) come nuova componente dell'ecosistema Termoose, con un ruolo distinto e complementare a Goose. Il modello d'uso è quello di due agenti autonomi scelti in base al compito: Goose per il lavoro operativo/tecnico e Mercury per l'assistenza personale persistente, la memoria e i canali/automazioni che verranno autorizzati.
+
+Mercury non sostituisce Goose, non è un plugin Goose e non è subordinato a Goose. Non viene introdotta una gerarchia, un coordinamento automatico o una condivisione implicita di memoria, credenziali, workspace e permessi. Termoose resta il progetto che ospita e documenta entrambi i componenti.
+
+L'upstream dichiara supporto Android/Termux. Il package manifest letto il 18 dicembre 2026 riportava `@cosmicstack/mercury-agent` versione `1.5.5`, licenza MIT e Node.js `>=22.0.0` per l'installazione npm; la dipendenza opzionale `better-sqlite3` richiede una verifica specifica su Termux. La versione osservata non costituisce un pin approvato né prova di installazione.
+
+L'adozione è **documentale e architetturale**: non autorizza installazione, avvio di daemon, configurazione di canali, accesso alla home, attivazione di scheduler/heartbeat/bots, installazione di plugin/MCP o uso di credenziali. Prima dell'uso servono verifica di release/provenienza, modalità d'installazione, dipendenze native, permessi, consumo risorse, backup e rimozione.
+
+La modalità Ask Me deve restare attiva; Allow All e approvazioni persistenti generalizzate non sono ammesse nella configurazione iniziale. I permessi applicativi Mercury non sono una sandbox OS e non riducono i privilegi same-UID di Termux. I gate Goose e TAB restano indipendenti e invariati: Mercury non riceve task GitHub e non può invocare il dispatcher TAB.
+
+La documentazione tecnica e i criteri di accettazione sono in [MERCURY_AGENT.md](MERCURY_AGENT.md); il registro machine-readable è in [deps/external-projects.yaml](../deps/external-projects.yaml).
