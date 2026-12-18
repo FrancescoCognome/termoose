@@ -172,17 +172,35 @@ def publish_smoke_result(
             )
             try:
                 publisher._request("DELETE", label_path)
-                ready_after_delete = publisher._verify_current_pr(
-                    number=number, head_ref=head_ref, head_sha=head_sha,
-                    base_ref=base_ref, base_sha=base_sha,
-                )
-                if ready_after_delete:
-                    label_removal = {
-                        "status": "failed",
-                        "error": "tab:ready remained present after the removal request",
-                    }
+                try:
+                    ready_after_delete = publisher._verify_current_pr(
+                        number=number, head_ref=head_ref, head_sha=head_sha,
+                        base_ref=base_ref, base_sha=base_sha,
+                    )
+                except PrQueueError:
+                    # A new head may have appeared between the final pre-delete
+                    # check and DELETE. Re-queue the PR so the new commit is not lost.
+                    requeue_path = (
+                        f"/repos/{quote(publisher.owner, safe='')}/{quote(publisher.repo, safe='')}"
+                        f"/issues/{number}/labels"
+                    )
+                    requeued, _ = publisher._request(
+                        "POST", requeue_path, {"labels": ["tab:ready"]},
+                    )
+                    if not isinstance(requeued, list) or not any(
+                        isinstance(item, dict) and item.get("name") == "tab:ready"
+                        for item in requeued
+                    ):
+                        raise PrQueueError("new PR head could not be re-queued")
+                    label_removal = {"status": "requeued"}
                 else:
-                    label_removal = {"status": "removed"}
+                    if ready_after_delete:
+                        label_removal = {
+                            "status": "failed",
+                            "error": "tab:ready remained present after the removal request",
+                        }
+                    else:
+                        label_removal = {"status": "removed"}
             except PrQueueError as exc:
                 label_removal = {"status": "failed", "error": str(exc)}
         return {"comment_url": payload["html_url"], "label_removal": label_removal}
