@@ -60,7 +60,7 @@ repositories:
     license: "Apache-2.0"
     integration: "Selected for native Termux deployment as an independent service. Termoose owns model/provider selection and credentials; Notex must use the Termoose OpenAI-compatible router after API compatibility is proven. Upstream is Go, declares go 1.25.0 in go.mod (README badge says Go 1.23+), and has a non-portable replace directive github.com/smallnest/langgraphgo => ../../. Upstream vector.go currently stores chunks in process memory and performs keyword/character matching; persistent semantic embeddings are not demonstrated by the inspected implementation. API v1 uses HashID authentication; local single-user service-token auth requires a reviewed upstream patch or maintained patch set. No checkout, build, port, or device deployment is verified."
     pin: null
-    pin_status: "pin exact upstream commit after compatibility, build and security audit"
+    pin_status: "candidate master HEAD be5469be6974376df9e9b24793b61407e1ec318a observed 2026-12-18; not an approved pin until compatibility, build and security audit"
     deployment: "native Termux; loopback only; independent process"
     model_policy: "Termoose-managed router/provider; no independent provider credentials"
 
