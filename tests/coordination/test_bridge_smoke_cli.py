@@ -774,7 +774,7 @@ class SmokeMainCliTests(unittest.TestCase):
         home = Path(self.home)
         attempts = home / ".config" / "termoose" / "smoke-attempts"
         attempts.mkdir(parents=True, mode=0o700)
-        identity = f"{smoke._REPOSITORY}\n12\\n{HEAD}\\n{BASE}".encode("ascii")
+        identity = f"{smoke._REPOSITORY}\n12\n{HEAD}\n{BASE}".encode("ascii")
         key = hashlib.sha256(identity).hexdigest()
         lock = attempts / f"{key}.lock"
         lock.write_text("", encoding="ascii")
