@@ -131,9 +131,15 @@ def reserve_smoke_attempt(
                 "state": "reserved",
             }, sort_keys=True).encode("ascii")
             written = 0
-            while written < len(record):
-                written += os.write(marker_fd, record[written:])
-            os.fsync(marker_fd)
+            try:
+                while written < len(record):
+                    count = os.write(marker_fd, record[written:])
+                    if count <= 0:
+                        raise OSError("marker write made no progress")
+                    written += count
+                os.fsync(marker_fd)
+            except OSError:
+                raise SmokeError("smoke attempt marker could not be persisted; manual review is required") from None
         finally:
             os.close(marker_fd)
         _fsync_directory(marker_path.parent)
