@@ -64,6 +64,66 @@ class FakePublisher:
         }, {}
 
 
+class SmokePublicationPreflightTests(unittest.TestCase):
+    def _publish(self, publisher):
+        return smoke.publish_smoke_result(
+            publisher,
+            number=12,
+            head_ref="feat/approved-smoke",
+            head_sha=HEAD,
+            base_ref="main",
+            base_sha=BASE,
+            smoke={
+                "status": "passed",
+                "platform": "android",
+                "nonce": NONCE,
+                "output_bytes": 64,
+            },
+        )
+
+    def test_receipt_is_bound_to_exact_pr_and_shas(self):
+        publisher = FakePublisher(verifications=(True, False))
+        result = self._publish(publisher)
+        self.assertEqual(result["comment_url"], COMMENT_URL)
+        self.assertEqual(result["label_removal"], {"status": "already_absent"})
+        self.assertEqual(len(publisher.requests), 1)
+        method, path, payload = publisher.requests[0]
+        self.assertEqual(method, "POST")
+        self.assertEqual(path, "/repos/FrancescoCognome/termoose/issues/12/comments")
+        body = payload["body"]
+        self.assertIn(f"pr=12 head={HEAD} base={BASE}", body)
+        self.assertIn("f42fc4630badf6df64906644c733737524ac0e88", body)
+        self.assertIn("Run nonce: " + NONCE, body)
+        self.assertEqual(len(publisher.verify_calls), 2)
+
+    def test_changed_pr_sha_blocks_publication_before_post(self):
+        publisher = FakePublisher(verifications=(PrQueueError("PR head changed"),))
+        with self.assertRaisesRegex(smoke.SmokeError, "publication failed closed"):
+            self._publish(publisher)
+        self.assertEqual(publisher.requests, [])
+
+    def test_existing_receipt_blocks_a_second_publication(self):
+        publisher = FakePublisher(comment_state=("found", COMMENT_URL))
+        with self.assertRaisesRegex(smoke.SmokeError, "already exists"):
+            self._publish(publisher)
+        self.assertEqual(publisher.requests, [])
+
+    def test_conflicting_receipt_marker_blocks_publication(self):
+        publisher = FakePublisher(comment_state=("conflict", None))
+        with self.assertRaisesRegex(smoke.SmokeError, "already exists"):
+            self._publish(publisher)
+        self.assertEqual(publisher.requests, [])
+
+    def test_pr_drift_after_receipt_is_reported_without_invalidating_receipt(self):
+        publisher = FakePublisher(
+            verifications=(True, PrQueueError("PR head changed after POST")),
+        )
+        result = self._publish(publisher)
+        self.assertEqual(result["comment_url"], COMMENT_URL)
+        self.assertEqual(result["label_removal"]["status"], "failed")
+        self.assertEqual(len(publisher.requests), 1)
+
+
 class ApprovedSmokeBlobTests(unittest.TestCase):
     def test_reads_only_fixed_path_from_exact_commit_and_checks_git_blob_sha(self):
         manager = FakeManager(APPROVED)
