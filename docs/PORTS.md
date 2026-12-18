@@ -57,7 +57,7 @@ Questi componenti compaiono nel catalogo o nelle decisioni, ma **non hanno un en
 | AILO-152M-v2-ITA | Preparazione query italiane e supporto Quick per TermSearch | Pianificato, non installato alla baseline 25/11 | **Non assegnata** |
 | Obsessive-1.7B | Ricerca fattuale in inglese per TermSearch | Pianificato, non installato alla baseline 25/11 | **Non assegnata** |
 | SearXNG locale | Provider di ricerca per TermSearch | Guida di installazione individuata; non installato/testato | **Non assegnata** |
-| Freebuff / freebuff-gateway | Estensione dell'ecosistema agentico | Interesse/proposta discussa; nessuna integrazione runtime confermata in questa baseline | **Non assegnata** |
+| Notex HTTP API | Notebook documentali locale | Selezionato; deployment non implementato | **Non assegnata** | Bind previsto `127.0.0.1`; assegnare porta soltanto dopo controllo live delle socket e prova Termux. |\n| Freebuff / freebuff-gateway | Estensione dell'ecosistema agentico | Interesse/proposta discussa; nessuna integrazione runtime confermata in questa baseline | **Non assegnata** |
 | Server HTTP dell'app TermSearch | API web dell'applicazione Node/Express | Applicazione esterna con checkout separato; nessuna porta locale confermata nel registro Termoose | **Non assegnata in questo registro** |
 
 Brave Search e Tavily sono provider API remoti pianificati, non server locali: non richiedono una porta locale dedicata. L'eventuale porta di un'istanza SearXNG o del server web TermSearch andrà registrata solo dopo aver scelto la configurazione e verificato il bind effettivo.
