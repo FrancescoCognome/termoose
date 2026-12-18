@@ -90,7 +90,7 @@ La label è un segnale operativo, non un lock distribuito né un'autorizzazione.
 
 La PR #179 propone che lo smoke rimuova `tab:ready` soltanto dopo la verifica della receipt. Un errore di cleanup deve essere riportato separatamente e non annullare una receipt già verificata. Se i riferimenti cambiano prima della DELETE, il cleanup non deve mutare la label. Se il cambio head viene rilevato dopo la DELETE, il riaccodamento è ammesso soltanto dopo una nuova lettura che confermi la stessa PR, ancora aperta e draft, sullo stesso repository e sulla stessa base, con il solo head SHA cambiato. Ogni altro drift blocca il riaccodamento. La sequenza GET→POST non è atomica: una mutazione concorrente dopo la lettura di eleggibilità resta una race residua; il cleanup non è un lock distribuito né garantisce exactly-once.
 
-Questo lifecycle resta da consolidare con il lock e il marker persistente della PR #174. Le due modifiche non sono ancora integrate e non devono essere considerate una sequenza merge-ready.
+Questo lifecycle è stato portato in una PR candidata di consolidamento #181 su `main`, che combina lock/marker di #174 e cleanup di #179. La #181 è ancora in review e non è integrata; le PR sorgente #174 e #179 non devono essere unite separatamente.
 
 ## 7. Errori, concorrenza e recovery
 
@@ -112,4 +112,4 @@ La CI Linux e i test mock non dimostrano compatibilità Termux, isolamento OS, e
 
 ## 9. Stato effettivo
 
-Questa specifica è una proposta ridotta, non un'implementazione. D-031 e D-032 sono decisioni registrate, ma non autorizzano provisioning dei PAT o prova mutante. Le PR #174 e #179 richiedono consolidamento; la PR #176 è una dipendenza documentale ancora non integrata. Non sono autorizzati polling, dispatch, test/build automatici, Goose o modifiche al dispositivo.
+Questa specifica è una proposta ridotta, non un'implementazione. D-031 e D-032 sono decisioni registrate, ma non autorizzano provisioning dei PAT o prova mutante. La PR #181 è la candidata di consolidamento di #174 e #179, ancora in review e non integrata; le PR sorgente restano aperte. La PR #176 è una dipendenza documentale ancora non integrata. Non sono autorizzati polling, dispatch, test/build automatici, Goose o modifiche al dispositivo.
