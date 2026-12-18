@@ -1,7 +1,9 @@
-# Architettura RAG local-first — proposta del 26 novembre 2026
+# Baseline storica RAG local-first — proposta del 26 novembre 2026 [SUPERATA]
 
-**Stato:** [PROPOSTA] — discussione architetturale; nessun componente RAG implementato o verificato.  
+**Stato:** [SUPERATO] — proposta storica conservata per provenienza; la specifica corrente è [SECOND_BRAIN/RAG/ARCHITECTURE.md](SECOND_BRAIN/RAG/ARCHITECTURE.md). Nessun componente RAG è dichiarato implementato o verificato.  
 **Fonte:** conversazione «Creare un sistema RAG», 26-11-2026.
+
+> **Nota di storicizzazione:** le scelte tecnologiche e i candidati riportati qui fotografano la discussione del 26 novembre. Non sono decisioni correnti né vincoli per il nuovo design. In particolare, il riferimento a Embedding Gemma 2 è superato. Per responsabilità, confini, pipeline e orientamenti aggiornati fare riferimento alla specifica RAG corrente.
 
 ## Obiettivo
 
@@ -62,3 +64,8 @@ I dati personali o le conversazioni private non devono essere caricati su Atlas 
 7. Definire policy privacy e retention prima di sincronizzare documenti su Atlas.
 
 **Conclusione:** la direzione proposta è un RAG local-first con SQLite e backend Atlas intercambiabile. Non è una decisione di adozione di MongoDB Atlas e non descrive un sistema già operativo.
+
+
+---
+
+Questa baseline è mantenuta esclusivamente per tracciabilità storica. In caso di conflitto prevale la specifica corrente in [SECOND_BRAIN/RAG/ARCHITECTURE.md](SECOND_BRAIN/RAG/ARCHITECTURE.md).
