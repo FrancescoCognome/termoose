@@ -280,6 +280,8 @@ def reconcile_ambiguous_label_delete(
             and isinstance(after["base"].get("repo"), dict)
             and after["base"]["repo"].get("full_name") == repository
             and isinstance(after_head, dict) and after_head.get("ref") == head_ref
+            and isinstance(after_head.get("sha"), str)
+            and _SHA_RE.fullmatch(after_head["sha"])
             and after_head.get("sha") != head_sha
             and isinstance(after_head.get("repo"), dict)
             and after_head["repo"].get("full_name") == repository
