@@ -40,7 +40,7 @@ Questo schema è architettura target, non descrizione di componenti già tutti i
 - **Interfaccia utente:** acquisisce richieste e presenta risultati. Kai è una possibile interfaccia separata, non implementata nel runtime Termoose descritto.
 - **Goose:** agente operativo in Termux, con accesso agli strumenti configurati.
 - **Router Goose:** endpoint compatibile OpenAI che instrada richieste agentiche e gestisce backend locali/remoti.
-- **TermSearch:** dipendenza esterna indipendente (repository DioNanos/termsearch) per ricerca web ibrida, aggregazione e provenienza delle evidenze. Non esegue i task shell di Goose.
+- **TermSearch:** dipendenza esterna indipendente (repository DioNanos/termsearch) per ricerca web ibrida, aggregazione e provenienza delle evidenze. Non esegue i task shell di Goose.\n- **Notex:** dipendenza esterna indipendente (repository smallnest/notex) per notebook documentali e interrogazione delle fonti. Deployment previsto come servizio locale Termux; provider e modelli sono governati da Termoose.
 - **d1:** modello decisionale per classificazioni e scelte strutturate; non generatore conversazionale generalista.
 - **Modelli specialistici:** coding, ragionamento, agenda, traduzione, embedding, ricerca, matematica e visione.
 - **Script/API:** esecuzione ripetibile e verificabile.
