@@ -240,7 +240,7 @@ class PublisherTests(unittest.TestCase):
         )
         self.assertEqual(result.status, "partial")
         self.assertFalse(result.ready_label_removed)
-        self.assertEqual([r.get_method() for r in opener.requests], ["GET", "GET", "POST", "GET"])
+        self.assertEqual([r.get_method() for r in opener.requests], ["GET", "GET", "POST", "GET", "GET"])
 
     def test_head_change_after_label_delete_requeues_pr(self):
         body = build_redacted_report_comment(
