@@ -342,6 +342,24 @@ class SmokePublicationTests(unittest.TestCase):
         self.assertEqual(result["label_removal"], {"status": "requeued"})
         self.assertEqual([item[0] for item in publisher.requests], ["POST", "DELETE", "GET"])
 
+    def test_post_delete_readback_error_reconciles_same_head(self):
+        from coordination.worker.pr_queue import PrQueueError
+        current_pr = {
+            "state": "open", "draft": True,
+            "base": {"ref": "main", "sha": "c" * 40,
+                     "repo": {"full_name": "FrancescoCognome/termoose"}},
+            "head": {"ref": "feature/smoke", "sha": HEAD,
+                     "repo": {"full_name": "FrancescoCognome/termoose"}},
+            "labels": [],
+        }
+        publisher = self.FakePublisher(
+            [True, True, PrQueueError("post-delete read timed out")],
+            current_pr=current_pr,
+        )
+        result = self._publish(publisher)
+        self.assertEqual(result["label_removal"], {"status": "removed"})
+        self.assertEqual([item[0] for item in publisher.requests], ["POST", "DELETE", "GET"])
+
     def test_new_head_after_delete_is_requeued(self):
         from coordination.worker.pr_queue import PrQueueError
         publisher = self.FakePublisher([True, True, PrQueueError("head changed")])
