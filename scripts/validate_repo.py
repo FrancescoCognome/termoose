@@ -296,6 +296,8 @@ def validate_documentation_catalog() -> None:
             counts["registry_entries"] += 1
         elif status == "PROPOSTA":
             counts["proposal_entries"] += 1
+        else:
+            fail(f"{prefix}.status has no coverage counter")
 
         for field in ("domain", "role", "distillation_status", "classified_at", "content_review_status"):
             value = entry.get(field)
