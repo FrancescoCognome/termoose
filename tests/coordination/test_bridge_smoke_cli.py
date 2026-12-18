@@ -309,6 +309,40 @@ class SmokePublicationTests(unittest.TestCase):
         self.assertEqual(result["label_removal"]["status"], "failed")
         self.assertEqual([item[0] for item in publisher.requests], ["POST", "DELETE", "GET"])
 
+    def test_non_draft_pr_is_not_requeued_after_head_race(self):
+        from coordination.worker.pr_queue import PrQueueError
+        ready_pr = {
+            "state": "open", "draft": False,
+            "base": {"ref": "main", "sha": "c" * 40,
+                     "repo": {"full_name": "FrancescoCognome/termoose"}},
+            "head": {"ref": "feature/smoke", "sha": "d" * 40,
+                     "repo": {"full_name": "FrancescoCognome/termoose"}},
+            "labels": [],
+        }
+        publisher = self.FakePublisher(
+            [True, True, PrQueueError("head changed")], current_pr=ready_pr,
+        )
+        result = self._publish(publisher)
+        self.assertEqual(result["label_removal"]["status"], "failed")
+        self.assertEqual([item[0] for item in publisher.requests], ["POST", "DELETE", "GET"])
+
+    def test_forked_head_is_not_requeued_after_head_race(self):
+        from coordination.worker.pr_queue import PrQueueError
+        forked_pr = {
+            "state": "open", "draft": True,
+            "base": {"ref": "main", "sha": "c" * 40,
+                     "repo": {"full_name": "FrancescoCognome/termoose"}},
+            "head": {"ref": "feature/smoke", "sha": "d" * 40,
+                     "repo": {"full_name": "attacker/termoose-fork"}},
+            "labels": [],
+        }
+        publisher = self.FakePublisher(
+            [True, True, PrQueueError("head changed")], current_pr=forked_pr,
+        )
+        result = self._publish(publisher)
+        self.assertEqual(result["label_removal"]["status"], "failed")
+        self.assertEqual([item[0] for item in publisher.requests], ["POST", "DELETE", "GET"])
+
     def test_closed_pr_is_not_requeued_after_head_race(self):
         from coordination.worker.pr_queue import PrQueueError
         closed_pr = {
