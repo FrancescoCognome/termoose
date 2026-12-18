@@ -10,6 +10,7 @@
 - `go.mod`: `go 1.25.0`
 - README badge/prerequisiti: Go 1.23+ (incoerenza da risolvere)
 - Ultimo push osservato: 2026-03-23
+- Candidate master HEAD osservato il 2026-12-18: `be5469be6974376df9e9b24793b61407e1ec318a` (solo riferimento di audit, non pin approvato).
 - Pin: non assegnato; fissare commit esatto dopo audit e build indipendente.
 
 Notex è una dipendenza esterna autonoma, non un sottoprogetto di TermSearch e non codice vendorizzato in Termoose. Termoose contiene solo configurazione non segreta, adapter, contratti, test e procedure di deployment.
