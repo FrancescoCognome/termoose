@@ -205,6 +205,99 @@ def _safe_github_error_message(exc: HTTPError, token: str) -> str:
     return message[:240] or "no structured GitHub error message"
 
 
+def reconcile_ambiguous_label_delete(
+    publisher: "GitHubPrReportPublisher",
+    *,
+    number: int,
+    head_ref: str,
+    head_sha: str,
+    base_ref: str,
+    base_sha: str,
+) -> dict[str, str]:
+    """Reconcile uncertain label deletion and requeue only an eligible new head."""
+    current_path = (
+        f"/repos/{quote(publisher.owner, safe='')}/{quote(publisher.repo, safe='')}"
+        f"/pulls/{number}"
+    )
+    try:
+        current, _ = publisher._request("GET", current_path)
+    except PrQueueError:
+        return {"status": "failed", "error": "label delete outcome is uncertain; PR state could not be reconciled"}
+
+    base = current.get("base") if isinstance(current, dict) else None
+    head = current.get("head") if isinstance(current, dict) else None
+    labels = current.get("labels") if isinstance(current, dict) else None
+    eligible = (
+        isinstance(current, dict)
+        and current.get("state") == "open"
+        and current.get("draft") is True
+        and isinstance(base, dict)
+        and isinstance(head, dict)
+        and isinstance(base.get("repo"), dict)
+        and base["repo"].get("full_name") == publisher.repository
+        and isinstance(head.get("repo"), dict)
+        and head["repo"].get("full_name") == publisher.repository
+        and base.get("ref") == base_ref
+        and base.get("sha") == base_sha
+        and head.get("ref") == head_ref
+        and isinstance(head.get("sha"), str)
+        and _SHA_RE.fullmatch(head["sha"])
+        and isinstance(labels, list)
+    )
+    if not eligible:
+        return {"status": "failed", "error": "label delete outcome is uncertain; PR is no longer an eligible queue item"}
+    has_ready = any(
+        isinstance(label, dict) and label.get("name") == "tab:ready"
+        for label in labels
+    )
+    current_head_sha = head["sha"]
+    if current_head_sha == head_sha:
+        if has_ready:
+            return {"status": "failed", "error": "label delete outcome is uncertain; tab:ready remains present"}
+        return {"status": "removed"}
+
+    if has_ready:
+        return {"status": "requeued"}
+
+    requeue_path = (
+        f"/repos/{quote(publisher.owner, safe='')}/{quote(publisher.repo, safe='')}"
+        f"/issues/{number}/labels"
+    )
+    try:
+        requeued, _ = publisher._request("POST", requeue_path, {"labels": ["tab:ready"]})
+    except PrQueueError:
+        try:
+            after, _ = publisher._request("GET", current_path)
+        except PrQueueError:
+            return {"status": "failed", "error": "new PR head is eligible but label restoration could not be reconciled"}
+        after_head = after.get("head") if isinstance(after, dict) else None
+        after_labels = after.get("labels") if isinstance(after, dict) else None
+        still_eligible = (
+            isinstance(after, dict) and after.get("state") == "open" and after.get("draft") is True
+            and isinstance(after.get("base"), dict)
+            and after["base"].get("ref") == base_ref and after["base"].get("sha") == base_sha
+            and isinstance(after["base"].get("repo"), dict)
+            and after["base"]["repo"].get("full_name") == publisher.repository
+            and isinstance(after_head, dict) and after_head.get("ref") == head_ref
+            and after_head.get("sha") != head_sha
+            and isinstance(after_head.get("repo"), dict)
+            and after_head["repo"].get("full_name") == publisher.repository
+            and isinstance(after_labels, list)
+        )
+        restored = still_eligible and any(
+            isinstance(label, dict) and label.get("name") == "tab:ready"
+            for label in after_labels
+        )
+        if restored:
+            return {"status": "requeued"}
+        return {"status": "failed", "error": "new PR head is eligible but tab:ready restoration was not confirmed"}
+    if not isinstance(requeued, list) or not any(
+        isinstance(item, dict) and item.get("name") == "tab:ready" for item in requeued
+    ):
+        return {"status": "failed", "error": "new PR head is eligible but tab:ready restoration was not verified"}
+    return {"status": "requeued"}
+
+
 class GitHubPrReportPublisher:
     """Publish a redacted PR audit comment, then remove only tab:ready."""
 
@@ -419,17 +512,26 @@ class GitHubPrReportPublisher:
             if not ready_label_present:
                 return PrPublishResult("uncertain", None, False, "PR is not marked tab:ready")
             path = f"/repos/{quote(self.owner, safe='')}/{quote(self.repo, safe='')}/issues/{number}/comments"
+            post_error = None
             try:
                 payload, _ = self._request("POST", path, {"body": body})
             except PrQueueError as exc:
-                return PrPublishResult("uncertain", None, False, str(exc))
+                post_error = str(exc)
+                payload = None
+            # A POST response can be lost after GitHub has stored the comment.
+            # Read back the exact marker/body; never retry an uncertain POST.
+            try:
+                receipt_state, receipt_url = self._find_comment(number, marker, body)
+            except PrQueueError as exc:
+                detail = post_error or str(exc)
+                return PrPublishResult("uncertain", None, False, f"report comment publication could not be reconciled: {detail}")
+            if receipt_state != "found" or receipt_url is None:
+                detail = post_error or "GitHub report comment was not found exactly once after publication"
+                return PrPublishResult("uncertain", None, False, detail)
             expected_prefix = f"https://github.com/{self.repository}/pull/{number}#issuecomment-"
-            if (not isinstance(payload, dict) or type(payload.get("id")) is not int
-                    or payload["id"] < 1 or payload.get("body") != body
-                    or not isinstance(payload.get("html_url"), str)
-                    or not payload["html_url"].startswith(expected_prefix)):
-                return PrPublishResult("uncertain", None, False, "GitHub comment response could not be verified")
-            comment_url = payload["html_url"]
+            if not receipt_url.startswith(expected_prefix):
+                return PrPublishResult("uncertain", None, False, "GitHub report comment read-back URL could not be verified")
+            comment_url = receipt_url
 
         try:
             still_ready = self._verify_current_pr(
@@ -461,21 +563,19 @@ class GitHubPrReportPublisher:
                 base_ref=base_ref, base_sha=base_sha,
             )
         except PrQueueError as exc:
-            # A new head may have appeared between the final pre-delete check and DELETE.
-            # Re-queue the PR so the new commit is not silently lost.
-            try:
-                requeue_path = (
-                    f"/repos/{quote(self.owner, safe='')}/{quote(self.repo, safe='')}"
-                    f"/issues/{number}/labels"
+            reconciliation = reconcile_ambiguous_label_delete(
+                self, number=number, head_ref=head_ref, head_sha=head_sha,
+                base_ref=base_ref, base_sha=base_sha,
+            )
+            if reconciliation["status"] == "removed":
+                return PrPublishResult(
+                    "published" if state == "missing" else "already_published",
+                    comment_url, True,
                 )
-                requeued, _ = self._request("POST", requeue_path, {"labels": ["tab:ready"]})
-                if not isinstance(requeued, list) or not any(
-                    isinstance(item, dict) and item.get("name") == "tab:ready" for item in requeued
-                ):
-                    raise PrQueueError("re-queued PR label could not be verified")
-            except PrQueueError as requeue_error:
-                return PrPublishResult("partial", comment_url, True, str(requeue_error))
-            return PrPublishResult("partial", comment_url, False, str(exc))
+            return PrPublishResult(
+                "partial", comment_url, False,
+                reconciliation.get("error", str(exc)),
+            )
         if ready_after_delete:
             return PrPublishResult("partial", comment_url, False, "tab:ready label could not be removed")
         return PrPublishResult(
