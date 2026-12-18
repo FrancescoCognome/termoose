@@ -101,6 +101,12 @@ class DocumentationCatalogValidationTests(unittest.TestCase):
         errors = self._validate()
         self.assertTrue(any("duplicate catalog path" in error for error in errors))
 
+    def test_vocabulary_cannot_advertise_unimplemented_statuses(self) -> None:
+        self.catalog["status_vocabulary"].extend(["SPECIFICA", "DA_VERIFICARE"])
+        self._write()
+        errors = self._validate()
+        self.assertTrue(any("unsupported status in status_vocabulary" in error for error in errors))
+
     def test_unknown_status_is_reported(self) -> None:
         self.catalog["entries"][0]["status"] = "MAGIC"
         self._write()
