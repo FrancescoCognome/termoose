@@ -73,7 +73,8 @@ Quando due documenti si sovrappongono, prevale la responsabilità indicata qui: 
 ## Domini funzionali
 
 - [AGENDA.md](AGENDA.md) — calendario, task e Mindwtr.
-- [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.md) — knowledge base e gestione della conoscenza.
+- [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.md) — panoramica del dominio Knowledge Base.
+- [SECOND_BRAIN_ARCHITECTURE.md](SECOND_BRAIN_ARCHITECTURE.md) — proposta architetturale complessiva SB/KB basata su ICM.
 - [TermSearch — documentazione corrente](TERMSEARCH/README.md) — architettura, provider, crawling, scraping, estrazione, aggregazione AI, sicurezza e benchmark.
 - [Note transitorie TermSearch](TERMSEARCH/CRAWLING_EXTRACTION.md) e [pipeline AI iniziale](TERMSEARCH/AI_PIPELINE.md) — bozze superate dalle schede canoniche; conservate per provenienza.
 - [WEB_SEARCH.md](WEB_SEARCH.md) — specifica cumulativa storica, conservata per provenienza e superata come punto d'ingresso operativo.

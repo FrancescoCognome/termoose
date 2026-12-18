@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-17",
+  "updated_at": "2026-12-18",
   "baseline_repository": "FrancescoCognome/termoose",
   "baseline_commit": "5253d54e89f94676f5a09c75c7450254cd121b00",
   "purpose": "Catalogo machine-readable della documentazione; i record DA_CLASSIFICARE restano esplicitamente incompleti e non sono promossi a canonici.",
@@ -14,15 +14,15 @@
     "superseded_by_canonical_2026-12-17"
   ],
   "coverage": {
-    "manifest_document_count": 120,
-    "tracked_entries": 120,
+    "manifest_document_count": 121,
+    "tracked_entries": 121,
     "canonical_entries": 38,
     "pending_entries": 0,
     "historical_entries": 72,
     "catalog_self_excluded": true,
     "registry_entries": 4,
-    "proposal_entries": 6,
-    "content_review_pending_entries": 98,
+    "proposal_entries": 7,
+    "content_review_pending_entries": 99,
     "content_reviewed_entries": 2,
     "unclassified_entries": 0,
     "authored_or_reconciled_entries": 4,
@@ -39,16 +39,6 @@
   ],
   "entries": [
     {
-      "path": "docs/AGENDA.md",
-      "domain": "project_core",
-      "role": "canonical_or_register",
-      "status": "CANONICO",
-      "distillation_status": "maintain",
-      "canonical_source": "docs/AGENDA.md",
-      "classified_at": "2026-12-17",
-      "content_review_status": "classification_only_content_review_pending"
-    },
-    {
       "path": "docs/AGENDA_REVIEW.md",
       "domain": "agenda",
       "role": "historical_evidence_or_specification",
@@ -56,6 +46,16 @@
       "distillation_status": "reviewed_historical",
       "canonical_source": null,
       "note": "audit statico dello snapshot agenda-v2; non approvato per promozione operativa",
+      "classified_at": "2026-12-17",
+      "content_review_status": "classification_only_content_review_pending"
+    },
+    {
+      "path": "docs/AGENDA.md",
+      "domain": "project_core",
+      "role": "canonical_or_register",
+      "status": "CANONICO",
+      "distillation_status": "maintain",
+      "canonical_source": "docs/AGENDA.md",
       "classified_at": "2026-12-17",
       "content_review_status": "classification_only_content_review_pending"
     },
@@ -81,44 +81,13 @@
       "content_review_status": "content_reviewed_2026-12-17"
     },
     {
-      "path": "docs/CHATGPT_PROJECT_INSTRUCTIONS.md",
-      "domain": "assistant_operations",
-      "role": "canonical_instruction_or_plan",
-      "status": "CANONICO",
+      "path": "docs/architecture/README.md",
+      "domain": "architecture_index",
+      "role": "index",
+      "status": "REGISTRO",
       "distillation_status": "maintain",
-      "canonical_source": "docs/CHATGPT_PROJECT_INSTRUCTIONS.md",
-      "note": "istruzioni operative brevi; da mantenere allineate al prompt di progetto attivo",
-      "classified_at": "2026-12-17",
-      "content_review_status": "classification_only_content_review_pending"
-    },
-    {
-      "path": "docs/CHATGPT_SYSTEM_PROMPT.md",
-      "domain": "assistant_operations",
-      "role": "canonical_instruction_or_plan",
-      "status": "CANONICO",
-      "distillation_status": "maintain",
-      "canonical_source": "docs/CHATGPT_SYSTEM_PROMPT.md",
-      "note": "prompt esteso canonico del repository; verificare allineamento con le istruzioni attive a ogni revisione",
-      "classified_at": "2026-12-17",
-      "content_review_status": "classification_only_content_review_pending"
-    },
-    {
-      "path": "docs/CHATGPT_SYSTEM_PROMPT_DUAL_REPOSITORY_2026-12-12.md",
-      "domain": "historical_evidence",
-      "role": "dated_audit_or_snapshot",
-      "status": "EVIDENZA_STORICA",
-      "distillation_status": "pending_review",
       "canonical_source": null,
-      "classified_at": "2026-12-17",
-      "content_review_status": "classification_only_content_review_pending"
-    },
-    {
-      "path": "docs/CHATGPT_TERMOose_TERMUX_HYBRID_2026-12-12.md",
-      "domain": "historical_evidence",
-      "role": "dated_audit_or_snapshot",
-      "status": "EVIDENZA_STORICA",
-      "distillation_status": "pending_review",
-      "canonical_source": null,
+      "note": "indice placeholder; ARCHITECTURE.md resta la fonte introduttiva",
       "classified_at": "2026-12-17",
       "content_review_status": "classification_only_content_review_pending"
     },
@@ -134,6 +103,48 @@
     },
     {
       "path": "docs/CHAT_EXPORT_AUDIT_2026-11-27.md",
+      "domain": "historical_evidence",
+      "role": "dated_audit_or_snapshot",
+      "status": "EVIDENZA_STORICA",
+      "distillation_status": "pending_review",
+      "canonical_source": null,
+      "classified_at": "2026-12-17",
+      "content_review_status": "classification_only_content_review_pending"
+    },
+    {
+      "path": "docs/CHATGPT_PROJECT_INSTRUCTIONS.md",
+      "domain": "assistant_operations",
+      "role": "canonical_instruction_or_plan",
+      "status": "CANONICO",
+      "distillation_status": "maintain",
+      "canonical_source": "docs/CHATGPT_PROJECT_INSTRUCTIONS.md",
+      "note": "istruzioni operative brevi; da mantenere allineate al prompt di progetto attivo",
+      "classified_at": "2026-12-17",
+      "content_review_status": "classification_only_content_review_pending"
+    },
+    {
+      "path": "docs/CHATGPT_SYSTEM_PROMPT_DUAL_REPOSITORY_2026-12-12.md",
+      "domain": "historical_evidence",
+      "role": "dated_audit_or_snapshot",
+      "status": "EVIDENZA_STORICA",
+      "distillation_status": "pending_review",
+      "canonical_source": null,
+      "classified_at": "2026-12-17",
+      "content_review_status": "classification_only_content_review_pending"
+    },
+    {
+      "path": "docs/CHATGPT_SYSTEM_PROMPT.md",
+      "domain": "assistant_operations",
+      "role": "canonical_instruction_or_plan",
+      "status": "CANONICO",
+      "distillation_status": "maintain",
+      "canonical_source": "docs/CHATGPT_SYSTEM_PROMPT.md",
+      "note": "prompt esteso canonico del repository; verificare allineamento con le istruzioni attive a ogni revisione",
+      "classified_at": "2026-12-17",
+      "content_review_status": "classification_only_content_review_pending"
+    },
+    {
+      "path": "docs/CHATGPT_TERMOose_TERMUX_HYBRID_2026-12-12.md",
       "domain": "historical_evidence",
       "role": "dated_audit_or_snapshot",
       "status": "EVIDENZA_STORICA",
@@ -184,6 +195,17 @@
       "content_review_status": "content_reviewed_2026-12-17"
     },
     {
+      "path": "docs/decisions/README.md",
+      "domain": "decision_index",
+      "role": "index",
+      "status": "REGISTRO",
+      "distillation_status": "maintain",
+      "canonical_source": null,
+      "note": "indice placeholder; DECISIONS.md resta il registro corrente",
+      "classified_at": "2026-12-17",
+      "content_review_status": "classification_only_content_review_pending"
+    },
+    {
       "path": "docs/DEPENDENCIES.md",
       "domain": "project_core",
       "role": "canonical_or_register",
@@ -192,6 +214,48 @@
       "canonical_source": "docs/DEPENDENCIES.md",
       "classified_at": "2026-12-17",
       "content_review_status": "authored_or_reconciled_2026-12-17"
+    },
+    {
+      "path": "docs/deployment/README.md",
+      "domain": "deployment_index",
+      "role": "index",
+      "status": "REGISTRO",
+      "distillation_status": "maintain",
+      "canonical_source": null,
+      "note": "indice placeholder; non contiene procedure operative autonome",
+      "classified_at": "2026-12-17",
+      "content_review_status": "classification_only_content_review_pending"
+    },
+    {
+      "path": "docs/deployment/TERMUX_DEPLOYMENT_DESIGN.md",
+      "domain": "deployment",
+      "role": "canonical_or_register",
+      "status": "CANONICO",
+      "distillation_status": "maintain",
+      "canonical_source": "docs/deployment/TERMUX_DEPLOYMENT_DESIGN.md",
+      "classified_at": "2026-12-17",
+      "content_review_status": "classification_only_content_review_pending"
+    },
+    {
+      "path": "docs/development/DEVELOPMENT_WORKFLOW.md",
+      "domain": "development",
+      "role": "canonical_or_register",
+      "status": "CANONICO",
+      "distillation_status": "maintain",
+      "canonical_source": "docs/development/DEVELOPMENT_WORKFLOW.md",
+      "classified_at": "2026-12-17",
+      "content_review_status": "classification_only_content_review_pending"
+    },
+    {
+      "path": "docs/development/README.md",
+      "domain": "development_index",
+      "role": "index",
+      "status": "REGISTRO",
+      "distillation_status": "maintain",
+      "canonical_source": null,
+      "note": "indice placeholder; DEVELOPMENT_WORKFLOW.md resta la fonte corrente",
+      "classified_at": "2026-12-17",
+      "content_review_status": "classification_only_content_review_pending"
     },
     {
       "path": "docs/EXECUTION_ROADMAP_2026-11-27.md",
@@ -257,16 +321,6 @@
       "content_review_status": "classification_only_content_review_pending"
     },
     {
-      "path": "docs/KNOWLEDGE_BASE.md",
-      "domain": "project_core",
-      "role": "canonical_or_register",
-      "status": "CANONICO",
-      "distillation_status": "maintain",
-      "canonical_source": "docs/KNOWLEDGE_BASE.md",
-      "classified_at": "2026-12-17",
-      "content_review_status": "classification_only_content_review_pending"
-    },
-    {
       "path": "docs/KNOWLEDGE_BASE_AUDIT_2026-11-26.md",
       "domain": "historical_evidence",
       "role": "dated_audit_or_snapshot",
@@ -283,6 +337,16 @@
       "status": "EVIDENZA_STORICA",
       "distillation_status": "pending_review",
       "canonical_source": null,
+      "classified_at": "2026-12-17",
+      "content_review_status": "classification_only_content_review_pending"
+    },
+    {
+      "path": "docs/KNOWLEDGE_BASE.md",
+      "domain": "project_core",
+      "role": "canonical_or_register",
+      "status": "CANONICO",
+      "distillation_status": "maintain",
+      "canonical_source": "docs/KNOWLEDGE_BASE.md",
       "classified_at": "2026-12-17",
       "content_review_status": "classification_only_content_review_pending"
     },
@@ -348,16 +412,6 @@
       "content_review_status": "classification_only_content_review_pending"
     },
     {
-      "path": "docs/MODELS.md",
-      "domain": "project_core",
-      "role": "canonical_or_register",
-      "status": "CANONICO",
-      "distillation_status": "maintain",
-      "canonical_source": "docs/MODELS.md",
-      "classified_at": "2026-12-17",
-      "content_review_status": "classification_only_content_review_pending"
-    },
-    {
       "path": "docs/MODEL_CANDIDATES_AND_LIKES_2026-11-26.md",
       "domain": "historical_evidence",
       "role": "dated_audit_or_snapshot",
@@ -384,6 +438,16 @@
       "status": "CANONICO",
       "distillation_status": "maintain",
       "canonical_source": "docs/MODEL_SOURCES.md",
+      "classified_at": "2026-12-17",
+      "content_review_status": "classification_only_content_review_pending"
+    },
+    {
+      "path": "docs/MODELS.md",
+      "domain": "project_core",
+      "role": "canonical_or_register",
+      "status": "CANONICO",
+      "distillation_status": "maintain",
+      "canonical_source": "docs/MODELS.md",
       "classified_at": "2026-12-17",
       "content_review_status": "classification_only_content_review_pending"
     },
@@ -554,6 +618,17 @@
       "content_review_status": "classification_only_content_review_pending"
     },
     {
+      "path": "docs/SECOND_BRAIN_ARCHITECTURE.md",
+      "domain": "knowledge_management",
+      "role": "architecture_proposal",
+      "status": "PROPOSTA",
+      "distillation_status": "decision_pending",
+      "canonical_source": null,
+      "note": "specifica complessiva SB/KB basata su ICM; architettura proposta, non implementazione",
+      "classified_at": "2026-12-18",
+      "content_review_status": "classification_only_content_review_pending"
+    },
+    {
       "path": "docs/SOURCE_INVENTORY.md",
       "domain": "project_core",
       "role": "canonical_or_register",
@@ -572,56 +647,6 @@
       "canonical_source": "docs/SOURCE_REGISTER.md",
       "classified_at": "2026-12-17",
       "content_review_status": "authored_or_reconciled_2026-12-17"
-    },
-    {
-      "path": "docs/TAB/ANDROID_COMPANION.md",
-      "domain": "TAB",
-      "role": "canonical_specification",
-      "status": "CANONICO",
-      "distillation_status": "distilled_2026-12-17",
-      "canonical_source": "docs/TAB/ANDROID_COMPANION.md",
-      "classified_at": "2026-12-17",
-      "content_review_status": "distilled_2026-12-17"
-    },
-    {
-      "path": "docs/TAB/AUDITOR.md",
-      "domain": "TAB",
-      "role": "canonical_specification",
-      "status": "CANONICO",
-      "distillation_status": "distilled_2026-12-17",
-      "canonical_source": "docs/TAB/AUDITOR.md",
-      "classified_at": "2026-12-17",
-      "content_review_status": "distilled_2026-12-17"
-    },
-    {
-      "path": "docs/TAB/BRIDGE.md",
-      "domain": "TAB",
-      "role": "canonical_specification",
-      "status": "CANONICO",
-      "distillation_status": "distilled_2026-12-17",
-      "canonical_source": "docs/TAB/BRIDGE.md",
-      "classified_at": "2026-12-17",
-      "content_review_status": "distilled_2026-12-17"
-    },
-    {
-      "path": "docs/TAB/README.md",
-      "domain": "TAB",
-      "role": "canonical_index",
-      "status": "CANONICO",
-      "distillation_status": "distilled_2026-12-17",
-      "canonical_source": "docs/TAB/README.md",
-      "classified_at": "2026-12-17",
-      "content_review_status": "distilled_2026-12-17"
-    },
-    {
-      "path": "docs/TAB/SECURITY.md",
-      "domain": "TAB",
-      "role": "canonical_specification",
-      "status": "CANONICO",
-      "distillation_status": "distilled_2026-12-17",
-      "canonical_source": "docs/TAB/SECURITY.md",
-      "classified_at": "2026-12-17",
-      "content_review_status": "distilled_2026-12-17"
     },
     {
       "path": "docs/TAB_ANDROID_ACTIVITY_COMPONENT_FIX_2026-12-09.md",
@@ -730,16 +755,6 @@
       "content_review_status": "classification_only_content_review_pending"
     },
     {
-      "path": "docs/TAB_GITHUB_PAT_SETUP_2026-12-11.md",
-      "domain": "TAB",
-      "role": "dated_audit_or_snapshot",
-      "status": "EVIDENZA_STORICA",
-      "distillation_status": "pending_review",
-      "canonical_source": null,
-      "classified_at": "2026-12-17",
-      "content_review_status": "classification_only_content_review_pending"
-    },
-    {
       "path": "docs/TAB_GIT_ADAPTER_V1-C.md",
       "domain": "TAB_legacy",
       "role": "historical_evidence_or_specification",
@@ -748,6 +763,16 @@
       "canonical_source": null,
       "note": "adapter Git del protocollo inbox/claim, non il bridge PR-driven attuale",
       "distilled_into": "docs/TAB/README.md",
+      "classified_at": "2026-12-17",
+      "content_review_status": "classification_only_content_review_pending"
+    },
+    {
+      "path": "docs/TAB_GITHUB_PAT_SETUP_2026-12-11.md",
+      "domain": "TAB",
+      "role": "dated_audit_or_snapshot",
+      "status": "EVIDENZA_STORICA",
+      "distillation_status": "pending_review",
+      "canonical_source": null,
       "classified_at": "2026-12-17",
       "content_review_status": "classification_only_content_review_pending"
     },
@@ -1027,6 +1052,56 @@
       "content_review_status": "classification_only_content_review_pending"
     },
     {
+      "path": "docs/TAB/ANDROID_COMPANION.md",
+      "domain": "TAB",
+      "role": "canonical_specification",
+      "status": "CANONICO",
+      "distillation_status": "distilled_2026-12-17",
+      "canonical_source": "docs/TAB/ANDROID_COMPANION.md",
+      "classified_at": "2026-12-17",
+      "content_review_status": "distilled_2026-12-17"
+    },
+    {
+      "path": "docs/TAB/AUDITOR.md",
+      "domain": "TAB",
+      "role": "canonical_specification",
+      "status": "CANONICO",
+      "distillation_status": "distilled_2026-12-17",
+      "canonical_source": "docs/TAB/AUDITOR.md",
+      "classified_at": "2026-12-17",
+      "content_review_status": "distilled_2026-12-17"
+    },
+    {
+      "path": "docs/TAB/BRIDGE.md",
+      "domain": "TAB",
+      "role": "canonical_specification",
+      "status": "CANONICO",
+      "distillation_status": "distilled_2026-12-17",
+      "canonical_source": "docs/TAB/BRIDGE.md",
+      "classified_at": "2026-12-17",
+      "content_review_status": "distilled_2026-12-17"
+    },
+    {
+      "path": "docs/TAB/README.md",
+      "domain": "TAB",
+      "role": "canonical_index",
+      "status": "CANONICO",
+      "distillation_status": "distilled_2026-12-17",
+      "canonical_source": "docs/TAB/README.md",
+      "classified_at": "2026-12-17",
+      "content_review_status": "distilled_2026-12-17"
+    },
+    {
+      "path": "docs/TAB/SECURITY.md",
+      "domain": "TAB",
+      "role": "canonical_specification",
+      "status": "CANONICO",
+      "distillation_status": "distilled_2026-12-17",
+      "canonical_source": "docs/TAB/SECURITY.md",
+      "classified_at": "2026-12-17",
+      "content_review_status": "distilled_2026-12-17"
+    },
+    {
       "path": "docs/TERMOOSE_AGENT_BRIDGE_DESIGN.md",
       "domain": "TAB",
       "role": "historical_source",
@@ -1034,6 +1109,18 @@
       "distillation_status": "distilled_or_referenced",
       "canonical_source": null,
       "distilled_into": "docs/TAB/README.md",
+      "classified_at": "2026-12-17",
+      "content_review_status": "classification_only_content_review_pending"
+    },
+    {
+      "path": "docs/TERMSEARCH_QWEN_REASONING_2026-11-25.md",
+      "domain": "TermSearch",
+      "role": "historical_source",
+      "status": "SUPERATO_O_STORICO",
+      "distillation_status": "distilled_or_referenced",
+      "canonical_source": null,
+      "distilled_into": "docs/TERMSEARCH/AI_AGGREGATION.md",
+      "note": "Evidenza storica: budget 512 testato; 1536 approvato ma non verificato come attivo.",
       "classified_at": "2026-12-17",
       "content_review_status": "classification_only_content_review_pending"
     },
@@ -1046,6 +1133,17 @@
       "canonical_source": "docs/TERMSEARCH/AI_AGGREGATION.md",
       "classified_at": "2026-12-17",
       "content_review_status": "distilled_2026-12-17"
+    },
+    {
+      "path": "docs/TERMSEARCH/AI_PIPELINE.md",
+      "domain": "termsearch",
+      "role": "historical_evidence_or_specification",
+      "status": "SUPERATO_O_STORICO",
+      "distillation_status": "superseded_by_canonical",
+      "canonical_source": "docs/TERMSEARCH/AI_AGGREGATION.md",
+      "note": "bozza transitoria sostituita dalla scheda canonica AI_AGGREGATION.md; conservata per traccia del processo",
+      "classified_at": "2026-12-17",
+      "content_review_status": "superseded_by_canonical_2026-12-17"
     },
     {
       "path": "docs/TERMSEARCH/ARCHITECTURE.md",
@@ -1066,6 +1164,17 @@
       "canonical_source": "docs/TERMSEARCH/BENCHMARKS.md",
       "classified_at": "2026-12-17",
       "content_review_status": "distilled_2026-12-17"
+    },
+    {
+      "path": "docs/TERMSEARCH/CRAWLING_EXTRACTION.md",
+      "domain": "termsearch",
+      "role": "historical_evidence_or_specification",
+      "status": "SUPERATO_O_STORICO",
+      "distillation_status": "superseded_by_canonical",
+      "canonical_source": "docs/TERMSEARCH/CRAWLING.md",
+      "note": "bozza transitoria sostituita dalle schede canoniche CRAWLING.md, SCRAPING.md ed EXTRACTION.md; conservata per traccia del processo",
+      "classified_at": "2026-12-17",
+      "content_review_status": "superseded_by_canonical_2026-12-17"
     },
     {
       "path": "docs/TERMSEARCH/CRAWLING.md",
@@ -1129,18 +1238,6 @@
       "content_review_status": "distilled_2026-12-17"
     },
     {
-      "path": "docs/TERMSEARCH_QWEN_REASONING_2026-11-25.md",
-      "domain": "TermSearch",
-      "role": "historical_source",
-      "status": "SUPERATO_O_STORICO",
-      "distillation_status": "distilled_or_referenced",
-      "canonical_source": null,
-      "distilled_into": "docs/TERMSEARCH/AI_AGGREGATION.md",
-      "note": "Evidenza storica: budget 512 testato; 1536 approvato ma non verificato come attivo.",
-      "classified_at": "2026-12-17",
-      "content_review_status": "classification_only_content_review_pending"
-    },
-    {
       "path": "docs/TERMUX_BASELINE.md",
       "domain": "historical_evidence",
       "role": "dated_audit_or_snapshot",
@@ -1191,18 +1288,6 @@
       "content_review_status": "classification_only_content_review_pending"
     },
     {
-      "path": "docs/WEB_SEARCH.md",
-      "domain": "TermSearch",
-      "role": "historical_source",
-      "status": "SUPERATO_O_STORICO",
-      "distillation_status": "distilled_or_referenced",
-      "canonical_source": null,
-      "distilled_into": "docs/TERMSEARCH/README.md",
-      "note": "Originale conservato intatto; contiene snapshot storici e requisiti confluiti nelle schede TermSearch.",
-      "classified_at": "2026-12-17",
-      "content_review_status": "classification_only_content_review_pending"
-    },
-    {
       "path": "docs/WEB_SEARCH_BENCHMARKS_2026-11.md",
       "domain": "TermSearch",
       "role": "historical_source",
@@ -1215,90 +1300,16 @@
       "content_review_status": "classification_only_content_review_pending"
     },
     {
-      "path": "docs/architecture/README.md",
-      "domain": "architecture_index",
-      "role": "index",
-      "status": "REGISTRO",
-      "distillation_status": "maintain",
-      "canonical_source": null,
-      "note": "indice placeholder; ARCHITECTURE.md resta la fonte introduttiva",
-      "classified_at": "2026-12-17",
-      "content_review_status": "classification_only_content_review_pending"
-    },
-    {
-      "path": "docs/decisions/README.md",
-      "domain": "decision_index",
-      "role": "index",
-      "status": "REGISTRO",
-      "distillation_status": "maintain",
-      "canonical_source": null,
-      "note": "indice placeholder; DECISIONS.md resta il registro corrente",
-      "classified_at": "2026-12-17",
-      "content_review_status": "classification_only_content_review_pending"
-    },
-    {
-      "path": "docs/deployment/README.md",
-      "domain": "deployment_index",
-      "role": "index",
-      "status": "REGISTRO",
-      "distillation_status": "maintain",
-      "canonical_source": null,
-      "note": "indice placeholder; non contiene procedure operative autonome",
-      "classified_at": "2026-12-17",
-      "content_review_status": "classification_only_content_review_pending"
-    },
-    {
-      "path": "docs/deployment/TERMUX_DEPLOYMENT_DESIGN.md",
-      "domain": "deployment",
-      "role": "canonical_or_register",
-      "status": "CANONICO",
-      "distillation_status": "maintain",
-      "canonical_source": "docs/deployment/TERMUX_DEPLOYMENT_DESIGN.md",
-      "classified_at": "2026-12-17",
-      "content_review_status": "classification_only_content_review_pending"
-    },
-    {
-      "path": "docs/development/DEVELOPMENT_WORKFLOW.md",
-      "domain": "development",
-      "role": "canonical_or_register",
-      "status": "CANONICO",
-      "distillation_status": "maintain",
-      "canonical_source": "docs/development/DEVELOPMENT_WORKFLOW.md",
-      "classified_at": "2026-12-17",
-      "content_review_status": "classification_only_content_review_pending"
-    },
-    {
-      "path": "docs/development/README.md",
-      "domain": "development_index",
-      "role": "index",
-      "status": "REGISTRO",
-      "distillation_status": "maintain",
-      "canonical_source": null,
-      "note": "indice placeholder; DEVELOPMENT_WORKFLOW.md resta la fonte corrente",
-      "classified_at": "2026-12-17",
-      "content_review_status": "classification_only_content_review_pending"
-    },
-    {
-      "path": "docs/TERMSEARCH/CRAWLING_EXTRACTION.md",
-      "domain": "termsearch",
-      "role": "historical_evidence_or_specification",
+      "path": "docs/WEB_SEARCH.md",
+      "domain": "TermSearch",
+      "role": "historical_source",
       "status": "SUPERATO_O_STORICO",
-      "distillation_status": "superseded_by_canonical",
-      "canonical_source": "docs/TERMSEARCH/CRAWLING.md",
-      "note": "bozza transitoria sostituita dalle schede canoniche CRAWLING.md, SCRAPING.md ed EXTRACTION.md; conservata per traccia del processo",
+      "distillation_status": "distilled_or_referenced",
+      "canonical_source": null,
+      "distilled_into": "docs/TERMSEARCH/README.md",
+      "note": "Originale conservato intatto; contiene snapshot storici e requisiti confluiti nelle schede TermSearch.",
       "classified_at": "2026-12-17",
-      "content_review_status": "superseded_by_canonical_2026-12-17"
-    },
-    {
-      "path": "docs/TERMSEARCH/AI_PIPELINE.md",
-      "domain": "termsearch",
-      "role": "historical_evidence_or_specification",
-      "status": "SUPERATO_O_STORICO",
-      "distillation_status": "superseded_by_canonical",
-      "canonical_source": "docs/TERMSEARCH/AI_AGGREGATION.md",
-      "note": "bozza transitoria sostituita dalla scheda canonica AI_AGGREGATION.md; conservata per traccia del processo",
-      "classified_at": "2026-12-17",
-      "content_review_status": "superseded_by_canonical_2026-12-17"
+      "content_review_status": "classification_only_content_review_pending"
     }
   ],
   "notes": "Il catalogo contiene 120 record: tutte le voci hanno una classificazione nominale (nominal_classification_complete=true). 98 voci richiedono ancora una review sostanziale di contenuto e dipendenze; 22 sono marcate reviewed_or_written_2026-12-17. content_review_complete=false. coverage.unclassified_entries=0 indica che non restano record DA_CLASSIFICARE; i conteggi della review sostanziale sono distinti e validati separatamente. Catalogo manuale: la CI verifica struttura, conteggi e copertura, non la correttezza semantica delle classificazioni."
