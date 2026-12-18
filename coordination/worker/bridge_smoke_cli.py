@@ -35,6 +35,24 @@ class SmokeError(RuntimeError):
     """The approved smoke operation could not complete safely."""
 
 
+def _fsync_directory(path: Path) -> None:
+    """Persist directory entries without following a final-component symlink."""
+    nofollow = getattr(os, "O_NOFOLLOW", None)
+    if nofollow is None:
+        raise SmokeError("platform does not expose O_NOFOLLOW")
+    flags = os.O_RDONLY | getattr(os, "O_DIRECTORY", 0) | nofollow
+    try:
+        directory_fd = os.open(path, flags)
+    except OSError:
+        raise SmokeError("smoke attempt state directory could not be opened for sync") from None
+    try:
+        os.fsync(directory_fd)
+    except OSError:
+        raise SmokeError("smoke attempt state directory could not be synced") from None
+    finally:
+        os.close(directory_fd)
+
+
 def _ensure_private_directory(path: Path, *, owner_uid: int) -> None:
     try:
         path.mkdir(mode=0o700)
@@ -47,6 +65,8 @@ def _ensure_private_directory(path: Path, *, owner_uid: int) -> None:
     if (not stat.S_ISDIR(info.st_mode) or stat.S_ISLNK(info.st_mode)
             or info.st_uid != owner_uid or info.st_mode & 0o077):
         raise SmokeError("smoke attempt state directory is not private")
+    # Persist this directory's entry in its parent before creating descendants.
+    _fsync_directory(path.parent)
 
 
 @contextmanager
@@ -116,12 +136,7 @@ def reserve_smoke_attempt(
             os.fsync(marker_fd)
         finally:
             os.close(marker_fd)
-        directory_flags = os.O_RDONLY | getattr(os, "O_DIRECTORY", 0) | nofollow
-        directory_fd = os.open(marker_path.parent, directory_flags)
-        try:
-            os.fsync(directory_fd)
-        finally:
-            os.close(directory_fd)
+        _fsync_directory(marker_path.parent)
         yield
     finally:
         os.close(lock_fd)
@@ -194,6 +209,94 @@ def run_approved_smoke(content: bytes, *, nonce: str) -> dict[str, Any]:
         "output_bytes": len(result.stdout),
         "timeout_seconds": _TIMEOUT_SECONDS,
     }
+
+
+def _reconcile_ambiguous_label_delete(
+    publisher: GitHubPrReportPublisher,
+    *,
+    number: int,
+    head_ref: str,
+    head_sha: str,
+    base_ref: str,
+    base_sha: str,
+) -> dict[str, str]:
+    """Read back an uncertain DELETE and requeue only an eligible new head."""
+    current_path = (
+        f"/repos/{quote(publisher.owner, safe='')}/{quote(publisher.repo, safe='')}"
+        f"/pulls/{number}"
+    )
+    try:
+        current, _ = publisher._request("GET", current_path)
+    except PrQueueError:
+        return {
+            "status": "failed",
+            "error": "label delete outcome is uncertain; PR state could not be reconciled",
+        }
+
+    current_base = current.get("base") if isinstance(current, dict) else None
+    current_head = current.get("head") if isinstance(current, dict) else None
+    current_labels = current.get("labels") if isinstance(current, dict) else None
+    same_queue_item = (
+        isinstance(current, dict)
+        and current.get("state") == "open"
+        and current.get("draft") is True
+        and isinstance(current_base, dict)
+        and isinstance(current_head, dict)
+        and isinstance(current_base.get("repo"), dict)
+        and current_base["repo"].get("full_name") == _REPOSITORY
+        and isinstance(current_head.get("repo"), dict)
+        and current_head["repo"].get("full_name") == _REPOSITORY
+        and current_base.get("ref") == base_ref
+        and current_base.get("sha") == base_sha
+        and current_head.get("ref") == head_ref
+        and isinstance(current_head.get("sha"), str)
+        and _SHA_RE.fullmatch(current_head["sha"])
+        and isinstance(current_labels, list)
+    )
+    if not same_queue_item:
+        return {
+            "status": "failed",
+            "error": "label delete outcome is uncertain; PR is no longer an eligible queue item",
+        }
+
+    has_ready = any(
+        isinstance(item, dict) and item.get("name") == "tab:ready"
+        for item in current_labels
+    )
+    current_head_sha = current_head["sha"]
+    if current_head_sha == head_sha:
+        if has_ready:
+            return {
+                "status": "failed",
+                "error": "label delete outcome is uncertain; tab:ready remains present",
+            }
+        return {"status": "removed"}
+
+    if has_ready:
+        return {"status": "requeued"}
+
+    requeue_path = (
+        f"/repos/{quote(publisher.owner, safe='')}/{quote(publisher.repo, safe='')}"
+        f"/issues/{number}/labels"
+    )
+    try:
+        requeued, _ = publisher._request(
+            "POST", requeue_path, {"labels": ["tab:ready"]},
+        )
+    except PrQueueError:
+        return {
+            "status": "failed",
+            "error": "new PR head is eligible but tab:ready could not be restored",
+        }
+    if not isinstance(requeued, list) or not any(
+        isinstance(item, dict) and item.get("name") == "tab:ready"
+        for item in requeued
+    ):
+        return {
+            "status": "failed",
+            "error": "new PR head is eligible but tab:ready restoration was not verified",
+        }
+    return {"status": "requeued"}
 
 
 def publish_smoke_result(
@@ -276,8 +379,11 @@ def publish_smoke_result(
                 )
                 try:
                     publisher._request("DELETE", label_path)
-                except PrQueueError as exc:
-                    label_removal = {"status": "failed", "error": str(exc)}
+                except PrQueueError:
+                    label_removal = _reconcile_ambiguous_label_delete(
+                        publisher, number=number, head_ref=head_ref,
+                        head_sha=head_sha, base_ref=base_ref, base_sha=base_sha,
+                    )
                 else:
                     try:
                         ready_after_delete = publisher._verify_current_pr(
