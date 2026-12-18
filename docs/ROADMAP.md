@@ -2,7 +2,7 @@
 
 ## Piano esecutivo corrente
 
-La priorità operativa corrente è definita nella sezione seguente di questo documento. [EXECUTION_ROADMAP_2026-11-27.md](EXECUTION_ROADMAP_2026-11-27.md) conserva il piano storico del 27 novembre e non governa più l'ordine del lavoro. I documenti TAB tematici descrivono i singoli componenti, ma non possono invertire la priorità del ciclo GitHub–Termux–GitHub.
+Questa sezione governa le priorità e i gate correnti. Gli audit e le roadmap datate conservano la provenienza storica e non prevalgono sullo stato live. Il [modello di rischio](THREAT_MODEL.md) definisce la priorità di prevenzione degli errori; non apre gate runtime.
 
 ## Priorità operative correnti — 18 dicembre 2026
 
