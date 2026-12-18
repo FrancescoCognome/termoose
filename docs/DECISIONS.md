@@ -33,7 +33,7 @@
 | D-024 | Percorso TAB/Goose nel profilo Android secondario (user 10), con grant locale separato; nessuna pretesa di sandbox interna a Termux | **Sospesa:** bootstrap ufficiale Termux non completabile nel profilo 10; nessun deployment o invocazione autorizzati |
 | D-025 | Termux principale come executor early-alpha TAB, con rischio same-UID accettato e gate distinti | Approvata come destinazione operativa; non autorizza invocazioni o task reali |
 | D-027 | Automazione end-to-end GitHub ↔ Termux ↔ GitHub come priorità assoluta; hardening approfondito successivo al primo ciclo utile | Decisione utente, 15-12-2026; protezioni minime mantenute |
-| D-028 | Execution bridge esegue il codice pubblicato al commit SHA esatto e restituisce output su GitHub; Goose differito | Decisione utente, 15-12-2026; non autorizza da sola attivazione o task execution |
+| D-028 | Execution bridge esegue il codice pubblicato al commit SHA esatto e restituisce output su GitHub; Goose differito | Decisione utente, 15-12-2026; non autorizza da sola attivazione o task execution |\n| D-030 | Notex è una dipendenza esterna indipendente, installata nativamente in Termux; provider e modelli sono gestiti da Termoose | Approvata dall'utente, 18-12-2026; pilot subordinato a build, auth, RAG e sicurezza |
 
 ## TermSearch come sottoprogetto
 
@@ -60,6 +60,20 @@ La decisione non autorizza la promozione automatica degli snapshot archiviati. R
 ## D-020 — Renderer Markdown Goose su Termux
 
 Nella conversazione del 25 novembre l'utente ha scelto rendering in tempo reale e un'estetica ibrida, chiedendo di non mostrare i marcatori Markdown grezzi nel terminale. Figlet/Gangshit restano banner opzionali, non il motore di rendering. Il design è in `docs/GOOSE_MARKDOWN_RENDERER_DESIGN_2026-11-25.md`. La decisione non autorizza modifiche al binario attuale: prima servono sorgenti Goose 1.6.0, toolchain verificata, test streaming e rollback.
+
+## D-030 — Notex come dipendenza locale gestita da Termoose (18 dicembre 2026)
+
+L'utente approva `smallnest/notex` come dipendenza esterna indipendente, allo stesso livello di TermSearch, Mindwtr, SiYuan, skills e MCP. Notex non è un modulo di TermSearch e non viene vendorizzato nel repository Termoose.
+
+**Deployment:** Termux nativo, processo separato, loopback-only (`127.0.0.1`), dati persistenti in directory locale fuori da Git. Nessun Docker o PRoot nel percorso scelto. La porta resta non assegnata finché non viene verificata sul dispositivo e registrata in docs/PORTS.md.
+
+**Modelli e provider:** Termoose possiede la selezione del modello, il routing, le credenziali e le policy. Notex deve usare un endpoint OpenAI-compatible del router Termoose. Non configurare chiavi provider autonome in Notex. Se l'API upstream non consente di separare chat, embedding e funzioni speciali, il pilot limita o disabilita le capacità non compatibili; nessun fallback cloud implicito.
+
+**Vincoli upstream da risolvere:** Go version dichiarata in modo incoerente (go.mod 1.25.0, README 1.23+); replace locale non portabile `github.com/smallnest/langgraphgo => ../../`; API esterna autenticata con HashID senza token servizio dedicato; default bind `0.0.0.0`; retrieval attuale in `backend/vector.go` basato su slice in memoria e matching lessicale/carattere, senza prova di embedding/indice vettoriale persistente. La licenza del repository è Apache-2.0. Il commit upstream deve essere fissato solo dopo audit e build riproducibile.
+
+**Implementazione incrementale:** (1) pin e build audit; (2) patch minima di auth single-user/token e bind; (3) configurazione provider Termoose; (4) prova funzionale chat/fonti e persistenza; (5) adapter HTTP Python e contratti/test; (6) tool MCP solo dopo stabilizzazione. Non abilitare OAuth di produzione, test mode, condivisione pubblica o provider esterni specifici come scorciatoie.
+
+La decisione approva la direzione e la preparazione del pilot, non dichiara Notex installato, funzionante o equivalente a NotebookLM e non autorizza modifiche al dispositivo.
 
 ## Punti non congelati
 
