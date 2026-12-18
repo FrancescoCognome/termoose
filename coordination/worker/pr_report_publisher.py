@@ -215,6 +215,7 @@ def reconcile_ambiguous_label_delete(
     base_sha: str,
 ) -> dict[str, str]:
     """Reconcile uncertain label deletion and requeue only an eligible new head."""
+    repository = getattr(publisher, "repository", f"{publisher.owner}/{publisher.repo}")
     current_path = (
         f"/repos/{quote(publisher.owner, safe='')}/{quote(publisher.repo, safe='')}"
         f"/pulls/{number}"
@@ -234,9 +235,9 @@ def reconcile_ambiguous_label_delete(
         and isinstance(base, dict)
         and isinstance(head, dict)
         and isinstance(base.get("repo"), dict)
-        and base["repo"].get("full_name") == publisher.repository
+        and base["repo"].get("full_name") == repository
         and isinstance(head.get("repo"), dict)
-        and head["repo"].get("full_name") == publisher.repository
+        and head["repo"].get("full_name") == repository
         and base.get("ref") == base_ref
         and base.get("sha") == base_sha
         and head.get("ref") == head_ref
@@ -277,11 +278,11 @@ def reconcile_ambiguous_label_delete(
             and isinstance(after.get("base"), dict)
             and after["base"].get("ref") == base_ref and after["base"].get("sha") == base_sha
             and isinstance(after["base"].get("repo"), dict)
-            and after["base"]["repo"].get("full_name") == publisher.repository
+            and after["base"]["repo"].get("full_name") == repository
             and isinstance(after_head, dict) and after_head.get("ref") == head_ref
             and after_head.get("sha") != head_sha
             and isinstance(after_head.get("repo"), dict)
-            and after_head["repo"].get("full_name") == publisher.repository
+            and after_head["repo"].get("full_name") == repository
             and isinstance(after_labels, list)
         )
         restored = still_eligible and any(
