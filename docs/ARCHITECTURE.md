@@ -24,13 +24,9 @@ Knowledge Base / log / decisioni / procedure
 Termoose
   +-- Goose execution/router
   +-- agenda, device adapters, memory and knowledge
-  +-- external dependencies (independent repositories/services)\n        +-- TermSearch (web search and evidence dossiers)\n        +-- Notex (document notebooks and source-grounded Q&A)\n\n  +-- TermSearch subproject
-        +-- hybrid search providers
-        +-- evidence normalization/deduplication
-        +-- d1-omni-600M Decision Engine (d1-3B fallback)
-        +-- AILO-152M-v2-ITA Italian query preparation / Quick
-        +-- Obsessive-1.7B English factual research
-        +-- Qwen3.5-0.8B evidence extraction / comparison / synthesis
+  +-- external dependencies (independent repositories/services)
+        +-- TermSearch (web search and evidence dossiers)
+        +-- Notex (document notebooks and source-grounded Q&A)
 ```
 
 Questo schema è architettura target, non descrizione di componenti già tutti implementati.
