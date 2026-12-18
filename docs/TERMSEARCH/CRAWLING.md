@@ -36,7 +36,7 @@ Nel ref esaminato `src/api/routes.js` registra effettivamente `POST /api/scan`. 
 
 La route è quindi presente e collegata all'helper. La capacità resta una scansione superficiale, non un crawler general-purpose. I toggle «Web Scrapers» del frontend sono invece provider di ricerca HTML (ad esempio Yandex, Ahmia e Marginalia), non controlli del site scan.
 
-**Correzione di provenienza:** la precedente affermazione di assenza della route era errata. Il codice `src/api/routes.js` al ref `21d9758e253f1ff9d7c5943e1935b453e5e61cf3` contiene la registrazione e l'handler della route, rispettivamente intorno alle righe 271, 684–693.
+**Correzione di provenienza:** la precedente affermazione di assenza della route era errata. Il codice `src/api/routes.js` al ref `21d9758e253f1ff9d7c5943e1935b453e5e61cf3` contiene la registrazione OpenAPI intorno alle righe 266–272 e l'handler effettivo alle righe 684–693 ([registrazione](https://github.com/DioNanos/termsearch/blob/21d9758e253f1ff9d7c5943e1935b453e5e61cf3/src/api/routes.js#L266-L272), [handler](https://github.com/DioNanos/termsearch/blob/21d9758e253f1ff9d7c5943e1935b453e5e61cf3/src/api/routes.js#L684-L693)).
 
 ## Architettura di destinazione
 
