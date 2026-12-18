@@ -88,7 +88,7 @@ La validità formale del token non dimostra i permessi effettivi. Prima di dichi
 
 La label è un segnale operativo, non un lock distribuito né un'autorizzazione.
 
-La PR #179 propone che lo smoke rimuova `tab:ready` soltanto dopo la verifica della receipt. Un errore di cleanup deve essere riportato separatamente e non annullare una receipt già verificata. Se i riferimenti cambiano prima della DELETE, il cleanup non deve mutare la label. Se il cambio head viene rilevato dopo la DELETE, il riaccodamento è ammesso soltanto dopo una nuova lettura che confermi la stessa PR, ancora aperta e draft, sullo stesso repository e sulla stessa base, con il solo head SHA cambiato. Ogni altro drift blocca il riaccodamento.
+La PR #179 propone che lo smoke rimuova `tab:ready` soltanto dopo la verifica della receipt. Un errore di cleanup deve essere riportato separatamente e non annullare una receipt già verificata. Se i riferimenti cambiano prima della DELETE, il cleanup non deve mutare la label. Se il cambio head viene rilevato dopo la DELETE, il riaccodamento è ammesso soltanto dopo una nuova lettura che confermi la stessa PR, ancora aperta e draft, sullo stesso repository e sulla stessa base, con il solo head SHA cambiato. Ogni altro drift blocca il riaccodamento. La sequenza GET→POST non è atomica: una mutazione concorrente dopo la lettura di eleggibilità resta una race residua; il cleanup non è un lock distribuito né garantisce exactly-once.
 
 Questo lifecycle resta da consolidare con il lock e il marker persistente della PR #174. Le due modifiche non sono ancora integrate e non devono essere considerate una sequenza merge-ready.
 
