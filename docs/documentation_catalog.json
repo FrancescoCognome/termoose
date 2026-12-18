@@ -14,20 +14,20 @@
     "superseded_by_canonical_2026-12-17"
   ],
   "coverage": {
-    "manifest_document_count": 121,
-    "tracked_entries": 121,
+    "manifest_document_count": 123,
+    "tracked_entries": 123,
     "canonical_entries": 38,
     "pending_entries": 0,
-    "historical_entries": 72,
+    "historical_entries": 73,
     "catalog_self_excluded": true,
-    "registry_entries": 4,
-    "proposal_entries": 7,
-    "content_review_pending_entries": 99,
+    "registry_entries": 5,
+    "proposal_entries": 8,
+    "content_review_pending_entries": 101,
     "content_reviewed_entries": 2,
     "unclassified_entries": 0,
     "authored_or_reconciled_entries": 4,
     "distilled_entries": 14,
-    "superseded_entries": 2
+    "superseded_entries": 3
   },
   "status_vocabulary": [
     "CANONICO",
@@ -419,13 +419,14 @@
     },
     {
       "path": "docs/RAG_ARCHITECTURE_DECISION_2026-11-26.md",
-      "domain": "integration_or_architecture",
-      "role": "proposal",
-      "status": "PROPOSTA",
-      "distillation_status": "reviewed_pending_decision",
-      "canonical_source": null,
-      "classified_at": "2026-12-17",
-      "content_review_status": "classification_only_content_review_pending"
+      "domain": "knowledge_management",
+      "role": "historical_evidence_or_specification",
+      "status": "SUPERATO_O_STORICO",
+      "distillation_status": "superseded_by_canonical",
+      "canonical_source": "docs/SECOND_BRAIN/RAG/ARCHITECTURE.md",
+      "classified_at": "2026-12-18",
+      "content_review_status": "classification_only_content_review_pending",
+      "note": "Proposta RAG del 26 novembre conservata per provenienza; i candidati tecnologici e il riferimento a Embedding Gemma 2 sono storici e superati dalla specifica corrente."
     },
     {
       "path": "docs/README.md",
@@ -1310,7 +1311,29 @@
       "note": "specifica complessiva SB/KB basata su ICM; architettura proposta, non implementazione",
       "classified_at": "2026-12-18",
       "content_review_status": "classification_only_content_review_pending"
+    },
+    {
+      "path": "docs/SECOND_BRAIN/README.md",
+      "domain": "knowledge_management",
+      "role": "index",
+      "status": "REGISTRO",
+      "distillation_status": "maintain",
+      "canonical_source": null,
+      "note": "Indice dei documenti Second Brain e dei sottosistemi; non duplica la specifica generale.",
+      "classified_at": "2026-12-18",
+      "content_review_status": "classification_only_content_review_pending"
+    },
+    {
+      "path": "docs/SECOND_BRAIN/RAG/ARCHITECTURE.md",
+      "domain": "knowledge_management_rag",
+      "role": "architecture_proposal",
+      "status": "PROPOSTA",
+      "distillation_status": "decision_pending",
+      "canonical_source": null,
+      "note": "Specifica tecnica proposta del RAG come sottosistema della Knowledge Base/Second Brain; non attesta implementazione.",
+      "classified_at": "2026-12-18",
+      "content_review_status": "classification_only_content_review_pending"
     }
   ],
-  "notes": "Il catalogo contiene 120 record: tutte le voci hanno una classificazione nominale (nominal_classification_complete=true). 98 voci richiedono ancora una review sostanziale di contenuto e dipendenze; 22 sono marcate reviewed_or_written_2026-12-17. content_review_complete=false. coverage.unclassified_entries=0 indica che non restano record DA_CLASSIFICARE; i conteggi della review sostanziale sono distinti e validati separatamente. Catalogo manuale: la CI verifica struttura, conteggi e copertura, non la correttezza semantica delle classificazioni."
+  "notes": "Il catalogo contiene 123 record: tutte le voci hanno una classificazione nominale (nominal_classification_complete=true). 101 voci richiedono ancora una review sostanziale di contenuto e dipendenze; le restanti 22 sono già revisionate, scritte/riconciliate, distillate o sostituite secondo le rispettive categorie. content_review_complete=false. coverage.unclassified_entries=0 indica che non restano record DA_CLASSIFICARE. Catalogo manuale: la CI verifica struttura, conteggi e copertura, non la correttezza semantica delle classificazioni."
 }
