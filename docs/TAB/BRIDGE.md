@@ -55,8 +55,8 @@ Questi limiti non autorizzano ad ampliare il perimetro del comando. La CI resta 
 ## Prossimi criteri di accettazione
 
 Prima di ampliare il comando:
-- chiudere la review #174 e verificare la head/CI effettive;
-- risolvere o accettare esplicitamente i limiti di token publisher e concorrenza;
+- completare la review della PR consolidata #181 e verificare head/CI effettive;
+- verificare i permessi effettivi del publisher PAT con prova live separata e autorizzata; mantenere esplicita la race GET→POST e il limite cross-device;
 - mantenere i byte eseguiti vincolati a un pin approvato e la receipt legata agli SHA;
 - mantenere separati audit, test/build, manutenzione, esecuzione e pubblicazione;
 - non abilitare polling o dispatch prima dei gate OS-isolation/egress e dell'autorizzazione esplicita.
