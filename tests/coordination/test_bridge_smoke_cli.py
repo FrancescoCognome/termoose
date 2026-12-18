@@ -324,6 +324,45 @@ class SmokePublicationTests(unittest.TestCase):
         self.assertEqual(result["label_removal"], {"status": "requeued"})
         self.assertEqual([item[0] for item in publisher.requests], ["POST", "DELETE", "GET", "POST"])
 
+    def test_ambiguous_requeue_post_is_verified_by_fresh_read(self):
+        from coordination.worker.pr_queue import PrQueueError
+
+        class LostRequeueResponsePublisher(self.FakePublisher):
+            def _request(inner_self, method, path, payload=None):
+                if method == "POST" and path.endswith("/labels"):
+                    inner_self.requests.append((method, path, payload))
+                    inner_self.current_pr = {
+                        "state": "open", "draft": True,
+                        "base": {"ref": "main", "sha": "c" * 40,
+                                 "repo": {"full_name": "FrancescoCognome/termoose"}},
+                        "head": {"ref": "feature/smoke", "sha": "e" * 40,
+                                 "repo": {"full_name": "FrancescoCognome/termoose"}},
+                        "labels": [{"name": "tab:ready"}],
+                    }
+                    raise PrQueueError("POST response timed out")
+                return super(LostRequeueResponsePublisher, inner_self)._request(
+                    method, path, payload,
+                )
+
+        new_head = {
+            "state": "open", "draft": True,
+            "base": {"ref": "main", "sha": "c" * 40,
+                     "repo": {"full_name": "FrancescoCognome/termoose"}},
+            "head": {"ref": "feature/smoke", "sha": "e" * 40,
+                     "repo": {"full_name": "FrancescoCognome/termoose"}},
+            "labels": [],
+        }
+        publisher = LostRequeueResponsePublisher(
+            [True, True], delete_error=PrQueueError("DELETE response timed out"),
+            current_pr=new_head,
+        )
+        result = self._publish(publisher)
+        self.assertEqual(result["label_removal"], {"status": "requeued"})
+        self.assertEqual(
+            [item[0] for item in publisher.requests],
+            ["POST", "DELETE", "GET", "POST", "GET"],
+        )
+
     def test_ambiguous_delete_with_new_head_already_queued_does_not_duplicate_label(self):
         from coordination.worker.pr_queue import PrQueueError
         current_pr = {
