@@ -1,7 +1,7 @@
 # External projects, services and runtimes used or evaluated by Termoose.
 # Pin exact tags/commits only after checking the live Termux installation.
 schema_version: 2
-baseline_date: "2026-11-27"
+baseline_date: "2026-12-18"
 model_sources_manifest: "deps/model-sources.yaml"
 
 repositories:
@@ -24,6 +24,36 @@ repositories:
     integration: "Installed in Termux (historical version 1.6.0). Termoose-specific router profiles, wrappers, prompts and guards stay in this repository."
     pin: null
     pin_status: "verify installed version and source"
+
+  - name: "Mercury Agent"
+    role: "Complementary personal agent with persistent memory, multi-channel interaction and optional background automation"
+    upstream: "https://github.com/cosmicstack-labs/mercury-agent"
+    package: "@cosmicstack/mercury-agent"
+    observed_version: "1.5.5"
+    license: "MIT"
+    status: "adopted_dependency_not_installed"
+    runtime: "Node.js >=22 for npm installation; upstream also documents a standalone binary path that must be checked for Android/Termux artifacts"
+    platform: "Android/Termux declared by upstream; device-specific install and runtime verification pending"
+    integration: "Independent personal-agent component complementary to Goose, analogous in intended usage to Codex+Dots / Claude Code+Duet. Mercury is not a Goose plugin, Goose supervisor or TAB worker. It retains its own agent loop, configuration, permissions, channels and Second Brain. No automatic memory synchronization, remote task intake or cross-agent privilege sharing is allowed by this registration."
+    capabilities:
+      - "Persistent Second Brain memory backed by SQLite/FTS5 per upstream architecture"
+      - "CLI and multi-channel interfaces"
+      - "Multiple model providers including Ollama, LM Studio and OpenAI-compatible endpoints"
+      - "Scheduler, heartbeat, sub-agents and bots (not enabled by this decision)"
+      - "Filesystem, shell, Git, web, MCP, skills and plugins (each requires separate permission review)"
+    security_notes:
+      - "Ask Me remains enabled; do not enable Allow All or broad persistent approvals"
+      - "Application permissions are not an OS sandbox; same-UID Termux access remains possible"
+      - "Keep scheduler, heartbeat, bots, remote channels and unreviewed plugins disabled initially"
+      - "Never pass TAB, GitHub publisher, Android bridge or Goose credentials to Mercury by default"
+    pin: null
+    pin_status: "no release/commit pinned; verify npm package or Android/Termux binary and upstream security advisories before installation"
+    upstream_review:
+      readme_sha: "ba78c3150b745d9e92407a15e205e3dc3c4b4fba"
+      architecture_sha: "33e075ab6076ce81f674136a717e6a4baf54489b"
+      security_sha: "4b887da5f267e6252ae9de7f64c5b703cc4632cd"
+      package_json_sha: "f11d48f14f3fb0dc22c1c487148a4c2e2dfa964f"
+    integration_doc: "docs/MERCURY_AGENT.md"
 
   - name: "llama.cpp"
     role: "Local GGUF inference and OpenAI-compatible model servers"
