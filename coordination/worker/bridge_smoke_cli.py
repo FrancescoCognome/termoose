@@ -307,12 +307,13 @@ def publish_smoke_result(
                 number=number, head_ref=head_ref, head_sha=head_sha,
                 base_ref=base_ref, base_sha=base_sha,
             )
-        except PrQueueError:
+        except PrQueueError as exc:
+            cleanup_error = str(exc)
             # The receipt is already verified. Do not turn a later PR-state
             # change into a false publication failure or mutate an unknown PR.
             label_removal = {
                 "status": "failed",
-                "error": f"receipt published; readiness cleanup could not be verified: {exc}",
+                "error": f"receipt published; readiness cleanup could not be verified: {cleanup_error}",
             }
         else:
             if still_ready:
