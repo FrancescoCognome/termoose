@@ -121,19 +121,24 @@ class SmokePublicationTests(unittest.TestCase):
             self.requests = []
 
         def _verify_current_pr(self, **kwargs):
-            return next(self.verify_results)
+            result = next(self.verify_results)
+            if isinstance(result, Exception):
+                raise result
+            return result
 
         def _find_comment(self, number, marker, expected_body):
             return "missing", None
 
         def _request(self, method, path, payload=None):
             self.requests.append((method, path, payload))
-            if method == "POST":
+            if method == "POST" and path.endswith("/comments"):
                 return {
                     "id": 123,
                     "body": payload["body"],
                     "html_url": "https://github.com/FrancescoCognome/termoose/pull/12#issuecomment-123",
                 }, {}
+            if method == "POST" and path.endswith("/labels"):
+                return [{"name": "tab:ready"}], {}
             if method == "DELETE" and self.delete_error is not None:
                 raise self.delete_error
             return None, {"status": 204}
@@ -162,6 +167,14 @@ class SmokePublicationTests(unittest.TestCase):
         self.assertTrue(result["comment_url"].endswith("#issuecomment-123"))
         self.assertEqual(result["label_removal"]["status"], "failed")
         self.assertEqual(result["label_removal"]["error"], "cleanup denied")
+
+    def test_new_head_after_delete_is_requeued(self):
+        from coordination.worker.pr_queue import PrQueueError
+        publisher = self.FakePublisher([True, True, PrQueueError("head changed")])
+        result = self._publish(publisher)
+        self.assertEqual(result["label_removal"], {"status": "requeued"})
+        self.assertEqual([item[0] for item in publisher.requests], ["POST", "DELETE", "POST"])
+        self.assertTrue(publisher.requests[2][1].endswith("/issues/12/labels"))
 
     def test_already_removed_label_is_reported_without_delete(self):
         publisher = self.FakePublisher([True, False])
