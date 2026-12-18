@@ -35,7 +35,7 @@ Questo archivio è un elemento **DA VERIFICARE**, non un segreto confermato.
 - I 164 branch avevano 164 SHA HEAD distinti al momento della lettura.
 - Recuperati gli alberi ricorsivi di tutti i 164 HEAD; nessuna risposta indicava un albero troncato.
 - Le dimensioni degli alberi variavano da 47 a 317 file.
-- Albero di `main`: 298 blob; nessun candidato Git LFS individuato e nessun file oltre 1 MB.
+- Albero di `main`: 298 blob; nessun file oltre 1 MB. Il controllo dei pointer Git LFS non è stato eseguito in modo esaustivo.
 - Nell'albero di `main` l'unico file con estensione da archivio/binario rilevato era il GZIP indicato sopra.
 - Inventariati anche i due branch storici `work/*` e i branch `tab/inbox/*` / `tab/claims/*`. Il manifest JSON del task presente nei due branch TAB non ha prodotto riscontri nei pattern per credenziali, email, path Termux o IP privati.
 
