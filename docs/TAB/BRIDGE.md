@@ -1,6 +1,6 @@
 # TAB — bridge GitHub–Termux
 
-**Stato della scheda:** corrente al 17 dicembre 2026.  
+**Stato della scheda:** corrente al 18 dicembre 2026.  
 **Baseline GitHub verificata:** `main` @ `5253d54e89f94676f5a09c75c7450254cd121b00`.
 
 ## Obiettivo architetturale
@@ -31,15 +31,15 @@ La PR di prova [#173](https://github.com/FrancescoCognome/termoose/pull/173) con
 
 ## Test e correzioni ancora in review
 
-La PR draft [#174](https://github.com/FrancescoCognome/termoose/pull/174) aggiunge copertura mock/offline per `main()` e publisher e hardening del ciclo manuale. La CI sulla head `6bbd90b2cf000354deab72fb00ed8eac43b4a3b3` ([run #2682](https://github.com/FrancescoCognome/termoose/actions/runs/50099522143)) è SUCCESS: 111 test router e 480 test TAB. La PR è aperta, non integrata e senza review formale registrata.
+La PR draft [#181](https://github.com/FrancescoCognome/termoose/pull/181) è la candidata di consolidamento di #174 + #179: integra lock esclusivo e marker persistente, preflight dei due token, rilascio del riferimento read PAT prima dello smoke, receipt verificata e cleanup post-receipt di `tab:ready`. La head `9f6729d18d872a84b59fa8c25ab8f2e8ad753f5b` ha superato la CI Linux/offline ([run #50328466267](https://github.com/FrancescoCognome/termoose/actions/runs/50328466267)): router 111/111 e suite TAB 488/488. Codex ha completato la review senza finding maggiori; la richiesta tecnica a GLM non ha ancora prodotto una risposta. #181 resta draft, aperta e non integrata; #174 e #179 restano aperte come sorgenti e non vanno unite separatamente.
 
-La revisione aggiornata distingue i punti risolti da quelli ancora aperti:
+La revisione del consolidamento distingue i punti verificati dai limiti residui:
 
-1. **Verifica post-pubblicazione — corretta nella PR #174:** il risultato della verifica successiva al POST viene controllato; se la PR perde `tab:ready`, il comando non restituisce successo. La correzione non è ancora presente in `main` finché #174 resta non integrata.
-2. **Preflight publisher — migliorato, non conclusivo:** entrambi i token vengono letti e validati prima della worktree e dello smoke. Il controllo verifica file, ownership, permessi e formato, ma non dimostra che il PAT abbia `issues:write`. Un token formalmente valido ma privo del permesso può quindi far fallire la receipt dopo lo smoke; il marker persistente blocca il retry automatico e richiede riconciliazione manuale.
-3. **Durata del read token in memoria — corretta nella head più recente di #174:** dopo l'ultimo uso del client read, il codice imposta `read_publisher.token = None` prima di preparare la worktree e avviare lo smoke. Un test verifica che il riferimento sia già rilasciato quando inizia l'esecuzione. La correzione resta nella PR draft e non è ancora presente in `main`; la CI sulla head `56224170e56dff0878ee6dd16a03fce251c557e2` ([run #50124073378](https://github.com/FrancescoCognome/termoose/actions/runs/50124073378)) è SUCCESS: 111 test router e 480 test TAB.
-4. **Concorrenza locale — coperta, con limiti:** la PR #174 aggiunge lock esclusivo e marker persistente per PR/base/head. Il lock coordina processi che condividono lo stesso HOME; il marker sopravvive a errori e crash e blocca retry automatici. Entrambi richiedono riconciliazione manuale in caso di esito incerto.
-5. **Concorrenza cross-device — non risolta:** il controllo remoto receipt (`GET` commenti seguito da `POST`) non è atomico. Due dispositivi potrebbero superare contemporaneamente il controllo e avviare lo smoke. Non invocare la stessa revisione PR da dispositivi diversi; questa implementazione non garantisce exactly-once distribuito.
+1. **Preflight publisher — migliorato, non conclusivo:** entrambi i token vengono letti e validati prima della worktree e dello smoke. Il controllo verifica file, ownership, permessi e formato, ma non dimostra che il PAT abbia `issues:write`. Un token formalmente valido ma privo del permesso può quindi far fallire la receipt dopo lo smoke; il marker persistente blocca il retry automatico e richiede riconciliazione manuale. La prova dei permessi effettivi richiede una successiva operazione live autorizzata.
+2. **Durata del read token in memoria:** il codice azzera `read_publisher.token` prima della worktree; dopo il fetch azzera anche `manager.fetch_token`, `client.token` e il riferimento locale al read token prima di leggere/eseguire i byte approvati. Il publisher PAT non è inserito nell'ambiente del processo figlio.
+3. **Lock e marker locali:** un lock esclusivo serializza processi che condividono lo stesso HOME; un marker persistente per PR/base/head impedisce retry automatici dopo errori o crash. La riconciliazione del marker resta manuale; il meccanismo non coordina dispositivi diversi.
+4. **Receipt e cleanup:** il cleanup `tab:ready` avviene soltanto dopo il read-back positivo della receipt. Un errore di cleanup resta distinto e non invalida la receipt. Se i riferimenti cambiano prima della DELETE, non viene mutata la label. Dopo la DELETE, il riaccodamento è consentito solo dopo una nuova lettura che confermi la stessa PR open/draft, repository, base e ref, con il solo head SHA cambiato.
+5. **Race residua:** la sequenza GET→POST di riaccodamento non è atomica; una mutazione concorrente dopo la lettura di eleggibilità resta possibile. Non esiste garanzia exactly-once distribuita. Non invocare la stessa revisione da dispositivi diversi.
 
 Questi limiti non autorizzano ad ampliare il perimetro del comando. La CI resta mock/offline e non sostituisce la verifica Termux.
 
