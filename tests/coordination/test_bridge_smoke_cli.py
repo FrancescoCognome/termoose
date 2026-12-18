@@ -270,11 +270,77 @@ class SmokePublicationTests(unittest.TestCase):
 
     def test_cleanup_failure_does_not_invalidate_published_receipt(self):
         from coordination.worker.pr_queue import PrQueueError
-        publisher = self.FakePublisher([True, True], delete_error=PrQueueError("cleanup denied"))
+        current_pr = {
+            "state": "open", "draft": True,
+            "base": {"ref": "main", "sha": "c" * 40,
+                     "repo": {"full_name": "FrancescoCognome/termoose"}},
+            "head": {"ref": "feature/smoke", "sha": HEAD,
+                     "repo": {"full_name": "FrancescoCognome/termoose"}},
+            "labels": [{"name": "tab:ready"}],
+        }
+        publisher = self.FakePublisher(
+            [True, True], delete_error=PrQueueError("cleanup denied"),
+            current_pr=current_pr,
+        )
         result = self._publish(publisher)
         self.assertTrue(result["comment_url"].endswith("#issuecomment-123"))
         self.assertEqual(result["label_removal"]["status"], "failed")
-        self.assertEqual(result["label_removal"]["error"], "cleanup denied")
+        self.assertIn("tab:ready remains present", result["label_removal"]["error"])
+        self.assertEqual([item[0] for item in publisher.requests], ["POST", "DELETE", "GET"])
+
+    def test_ambiguous_delete_after_effect_is_reconciled_as_removed(self):
+        from coordination.worker.pr_queue import PrQueueError
+        current_pr = {
+            "state": "open", "draft": True,
+            "base": {"ref": "main", "sha": "c" * 40,
+                     "repo": {"full_name": "FrancescoCognome/termoose"}},
+            "head": {"ref": "feature/smoke", "sha": HEAD,
+                     "repo": {"full_name": "FrancescoCognome/termoose"}},
+            "labels": [],
+        }
+        publisher = self.FakePublisher(
+            [True, True], delete_error=PrQueueError("DELETE response timed out"),
+            current_pr=current_pr,
+        )
+        result = self._publish(publisher)
+        self.assertEqual(result["label_removal"], {"status": "removed"})
+        self.assertEqual([item[0] for item in publisher.requests], ["POST", "DELETE", "GET"])
+
+    def test_ambiguous_delete_with_new_head_restores_queue_label(self):
+        from coordination.worker.pr_queue import PrQueueError
+        current_pr = {
+            "state": "open", "draft": True,
+            "base": {"ref": "main", "sha": "c" * 40,
+                     "repo": {"full_name": "FrancescoCognome/termoose"}},
+            "head": {"ref": "feature/smoke", "sha": "e" * 40,
+                     "repo": {"full_name": "FrancescoCognome/termoose"}},
+            "labels": [],
+        }
+        publisher = self.FakePublisher(
+            [True, True], delete_error=PrQueueError("DELETE response timed out"),
+            current_pr=current_pr,
+        )
+        result = self._publish(publisher)
+        self.assertEqual(result["label_removal"], {"status": "requeued"})
+        self.assertEqual([item[0] for item in publisher.requests], ["POST", "DELETE", "GET", "POST"])
+
+    def test_ambiguous_delete_with_new_head_already_queued_does_not_duplicate_label(self):
+        from coordination.worker.pr_queue import PrQueueError
+        current_pr = {
+            "state": "open", "draft": True,
+            "base": {"ref": "main", "sha": "c" * 40,
+                     "repo": {"full_name": "FrancescoCognome/termoose"}},
+            "head": {"ref": "feature/smoke", "sha": "e" * 40,
+                     "repo": {"full_name": "FrancescoCognome/termoose"}},
+            "labels": [{"name": "tab:ready"}],
+        }
+        publisher = self.FakePublisher(
+            [True, True], delete_error=PrQueueError("DELETE response timed out"),
+            current_pr=current_pr,
+        )
+        result = self._publish(publisher)
+        self.assertEqual(result["label_removal"], {"status": "requeued"})
+        self.assertEqual([item[0] for item in publisher.requests], ["POST", "DELETE", "GET"])
 
     def test_new_head_after_delete_is_requeued(self):
         from coordination.worker.pr_queue import PrQueueError
@@ -546,6 +612,24 @@ class SmokeMainCliTests(unittest.TestCase):
             )
         self.assertEqual(result.returncode, 2)
         self.assertIn("already in progress", result.stdout)
+
+    def test_local_reservation_fsyncs_each_parent_directory(self):
+        home = Path(self.home)
+        with patch.object(smoke, "_fsync_directory", wraps=smoke._fsync_directory) as sync:
+            with smoke.reserve_smoke_attempt(
+                home, number=12, head_sha=HEAD, base_sha=BASE,
+            ):
+                pass
+        synced = [call.args[0] for call in sync.call_args_list]
+        self.assertEqual(
+            synced,
+            [
+                home,
+                home / ".config",
+                home / ".config" / "termoose",
+                home / ".config" / "termoose" / "smoke-attempts",
+            ],
+        )
 
     def test_local_reservation_survives_process_exit(self):
         home = Path(self.home)
