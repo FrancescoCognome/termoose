@@ -391,57 +391,10 @@ def publish_smoke_result(
                             base_ref=base_ref, base_sha=base_sha,
                         )
                     except PrQueueError:
-                        # Re-queue only if a fresh read proves that this is still
-                        # the same open draft PR/base and only its head SHA changed.
-                        try:
-                            current_path = (
-                                f"/repos/{quote(publisher.owner, safe='')}/{quote(publisher.repo, safe='')}"
-                                f"/pulls/{number}"
-                            )
-                            current, _ = publisher._request("GET", current_path)
-                            current_base = current.get("base") if isinstance(current, dict) else None
-                            current_head = current.get("head") if isinstance(current, dict) else None
-                            current_labels = current.get("labels") if isinstance(current, dict) else None
-                            same_queue_item = (
-                                isinstance(current, dict)
-                                and current.get("state") == "open"
-                                and current.get("draft") is True
-                                and isinstance(current_base, dict)
-                                and isinstance(current_head, dict)
-                                and isinstance(current_base.get("repo"), dict)
-                                and current_base["repo"].get("full_name") == _REPOSITORY
-                                and isinstance(current_head.get("repo"), dict)
-                                and current_head["repo"].get("full_name") == _REPOSITORY
-                                and current_base.get("ref") == base_ref
-                                and current_base.get("sha") == base_sha
-                                and current_head.get("ref") == head_ref
-                                and isinstance(current_head.get("sha"), str)
-                                and _SHA_RE.fullmatch(current_head["sha"])
-                                and current_head["sha"] != head_sha
-                                and isinstance(current_labels, list)
-                            )
-                            if not same_queue_item:
-                                raise PrQueueError("PR changed beyond an eligible head update; label was not restored")
-                            has_ready = any(
-                                isinstance(item, dict) and item.get("name") == "tab:ready"
-                                for item in current_labels
-                            )
-                            if not has_ready:
-                                requeue_path = (
-                                    f"/repos/{quote(publisher.owner, safe='')}/{quote(publisher.repo, safe='')}"
-                                    f"/issues/{number}/labels"
-                                )
-                                requeued, _ = publisher._request(
-                                    "POST", requeue_path, {"labels": ["tab:ready"]},
-                                )
-                                if not isinstance(requeued, list) or not any(
-                                    isinstance(item, dict) and item.get("name") == "tab:ready"
-                                    for item in requeued
-                                ):
-                                    raise PrQueueError("new PR head could not be re-queued")
-                            label_removal = {"status": "requeued"}
-                        except PrQueueError as exc:
-                            label_removal = {"status": "failed", "error": str(exc)}
+                        label_removal = _reconcile_ambiguous_label_delete(
+                            publisher, number=number, head_ref=head_ref,
+                            head_sha=head_sha, base_ref=base_ref, base_sha=base_sha,
+                        )
                     else:
                         if ready_after_delete:
                             label_removal = {
