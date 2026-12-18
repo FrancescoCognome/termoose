@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import os
 import subprocess
 import sys
@@ -766,6 +767,21 @@ class SmokeMainCliTests(unittest.TestCase):
         with self.assertRaisesRegex(smoke.SmokeError, "already has a reserved smoke attempt"):
             with smoke.reserve_smoke_attempt(home, number=12, head_sha=HEAD, base_sha=BASE):
                 self.fail("partial marker unexpectedly allowed retry")
+
+
+
+    def test_local_reservation_rejects_hardlinked_lock_file(self):
+        home = Path(self.home)
+        attempts = home / ".config" / "termoose" / "smoke-attempts"
+        attempts.mkdir(parents=True, mode=0o700)
+        identity = f"{smoke._REPOSITORY}\\n12\\n{HEAD}\\n{BASE}".encode("ascii")
+        key = hashlib.sha256(identity).hexdigest()
+        lock = attempts / f"{key}.lock"
+        lock.write_text("", encoding="ascii")
+        os.link(lock, attempts / "lock-alias")
+        with self.assertRaisesRegex(smoke.SmokeError, "lock failed private-file checks"):
+            with smoke.reserve_smoke_attempt(home, number=12, head_sha=HEAD, base_sha=BASE):
+                self.fail("hardlinked lock unexpectedly accepted")
 
 
 
