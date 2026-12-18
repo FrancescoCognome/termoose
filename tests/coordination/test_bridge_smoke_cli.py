@@ -115,9 +115,17 @@ class SmokePublicationTests(unittest.TestCase):
         owner = "FrancescoCognome"
         repo = "termoose"
 
-        def __init__(self, verify_results, *, delete_error=None):
+        def __init__(self, verify_results, *, delete_error=None, current_pr=None):
             self.verify_results = iter(verify_results)
             self.delete_error = delete_error
+            self.current_pr = current_pr or {
+                "state": "open", "draft": True,
+                "base": {"ref": "main", "sha": "c" * 40,
+                         "repo": {"full_name": "FrancescoCognome/termoose"}},
+                "head": {"ref": "feature/smoke", "sha": "d" * 40,
+                         "repo": {"full_name": "FrancescoCognome/termoose"}},
+                "labels": [],
+            }
             self.requests = []
 
         def _verify_current_pr(self, **kwargs):
@@ -131,6 +139,8 @@ class SmokePublicationTests(unittest.TestCase):
 
         def _request(self, method, path, payload=None):
             self.requests.append((method, path, payload))
+            if method == "GET" and path.endswith("/pulls/12"):
+                return self.current_pr, {}
             if method == "POST" and path.endswith("/comments"):
                 return {
                     "id": 123,
@@ -173,8 +183,33 @@ class SmokePublicationTests(unittest.TestCase):
         publisher = self.FakePublisher([True, True, PrQueueError("head changed")])
         result = self._publish(publisher)
         self.assertEqual(result["label_removal"], {"status": "requeued"})
-        self.assertEqual([item[0] for item in publisher.requests], ["POST", "DELETE", "POST"])
-        self.assertTrue(publisher.requests[2][1].endswith("/issues/12/labels"))
+        self.assertEqual([item[0] for item in publisher.requests], ["POST", "DELETE", "GET", "POST"])
+        self.assertTrue(publisher.requests[3][1].endswith("/issues/12/labels"))
+
+    def test_head_change_before_delete_keeps_receipt_published(self):
+        from coordination.worker.pr_queue import PrQueueError
+        publisher = self.FakePublisher([True, PrQueueError("head changed")])
+        result = self._publish(publisher)
+        self.assertTrue(result["comment_url"].endswith("#issuecomment-123"))
+        self.assertEqual(result["label_removal"]["status"], "failed")
+        self.assertEqual([item[0] for item in publisher.requests], ["POST"])
+
+    def test_closed_pr_is_not_requeued_after_head_race(self):
+        from coordination.worker.pr_queue import PrQueueError
+        closed_pr = {
+            "state": "closed", "draft": True,
+            "base": {"ref": "main", "sha": "c" * 40,
+                     "repo": {"full_name": "FrancescoCognome/termoose"}},
+            "head": {"ref": "feature/smoke", "sha": "d" * 40,
+                     "repo": {"full_name": "FrancescoCognome/termoose"}},
+            "labels": [],
+        }
+        publisher = self.FakePublisher(
+            [True, True, PrQueueError("head changed")], current_pr=closed_pr,
+        )
+        result = self._publish(publisher)
+        self.assertEqual(result["label_removal"]["status"], "failed")
+        self.assertEqual([item[0] for item in publisher.requests], ["POST", "DELETE", "GET"])
 
     def test_already_removed_label_is_reported_without_delete(self):
         publisher = self.FakePublisher([True, False])
