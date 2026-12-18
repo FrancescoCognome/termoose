@@ -220,7 +220,7 @@ def _reconcile_ambiguous_label_delete(
     base_ref: str,
     base_sha: str,
 ) -> dict[str, str]:
-    """Read back an uncertain DELETE and requeue only an eligible new head."""
+    """Reconcile uncertain label mutations and requeue only an eligible new head."""
     current_path = (
         f"/repos/{quote(publisher.owner, safe='')}/{quote(publisher.repo, safe='')}"
         f"/pulls/{number}"
