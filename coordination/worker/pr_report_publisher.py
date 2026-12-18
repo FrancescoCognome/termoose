@@ -248,7 +248,7 @@ class GitHubPrReportPublisher:
         ) is not None
         comments_read = re.fullmatch(
             re.escape(prefix)
-            + r"/issues/[1-9][0-9]{0,9}/comments\\?per_page=100&page=[1-5]",
+            + r"/issues/[1-9][0-9]{0,9}/comments\?per_page=100&page=[1-5]",
             path,
         ) is not None
         comments_write = re.fullmatch(
