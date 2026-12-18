@@ -4,7 +4,7 @@
 
 La priorità operativa corrente è definita nella sezione seguente di questo documento. [EXECUTION_ROADMAP_2026-11-27.md](EXECUTION_ROADMAP_2026-11-27.md) conserva il piano storico del 27 novembre e non governa più l'ordine del lavoro. I documenti TAB tematici descrivono i singoli componenti, ma non possono invertire la priorità del ciclo GitHub–Termux–GitHub.
 
-## Priorità operative correnti — 17 dicembre 2026
+## Priorità operative correnti — 18 dicembre 2026
 
 **P0 — ciclo GitHub → Termux → GitHub e hardening.** Proseguire il bridge deterministico sul commit GitHub esatto, con operazioni locali allowlisted e risultati legati agli SHA. Il round-trip è dimostrato soltanto per lo smoke manuale fixed-byte della PR #173; non equivale a esecuzione arbitraria o dispatch generale.
 
@@ -14,12 +14,12 @@ La priorità operativa corrente è definita nella sezione seguente di questo doc
 - PR intake GraphQL per PR draft `tab:ready`, validazione repository/base/head SHA e worktree detached: implementati; la prova Termux della PR #173 è limitata allo smoke fixed-byte manuale, non al verifier generale.
 - Auditor read-only trusted R3.5.4: installato e verificato su Termux con inventory/hash, doctor e self-test audit-only; resta inattivo e non è stato autorizzato un audit di checkout reale.
 - Profili fissi repo-validation/router/TAB tests: codice presente ma ora hard-disabled da un kill switch locale statico; i flag CLI da soli non possono aprire il gate. Dopo l'apertura eseguiranno codice del commit PR sotto lo stesso UID Termux; ambiente ridotto e worktree non sono sandbox OS, e l'egress generale deve essere isolato.
-- Publisher verifier: commento/label redatti; PAT publisher distinto dal read/fetch. Non carica artefatti. La receipt dello smoke manuale #173 è un percorso fixed-purpose distinto.
+- Publisher verifier: commento/label redatti; PAT publisher distinto dal read/fetch. Non carica artefatti. La receipt dello smoke manuale #173 è un percorso fixed-purpose distinto. La candidata #181 aggiunge l'allowlist locale delle richieste API e il cleanup post-receipt; resta non integrata e non prova i permessi live.
 - Android companion bridge: solo operazioni fixed-purpose `status` e `isolated_probe`; non è l'execution bridge GitHub–Termux.
 - Goose: facoltativo e differito; i gate legacy restano separati e chiusi.
 
 **Sequenza di consegna:**
-1. Completare la review tecnica della PR #174 e mantenere distinti test mock/offline e prove reali.
+1. Completare la review tecnica della PR consolidata #181, candidata a sostituire #174 + #179; le PR sorgente restano aperte e non vanno unite separatamente. Mantenere distinti test mock/offline e prove reali.
 2. Continuare la riconciliazione documentale H0 e avviare l'inventario H1 del [piano di pulizia](REPOSITORY_HYGIENE_PLAN.md).
 3. Consolidare il contratto operation ID/parametri e il dispatcher trusted, senza ampliare le capability dello smoke fixed-byte.
 4. Proseguire l'hardening: autorizzazione, separazione credenziali, fail-closed, recovery, isolamento OS ed egress.
