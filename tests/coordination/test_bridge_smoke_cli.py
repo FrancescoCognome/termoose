@@ -114,7 +114,7 @@ class SmokePublicationPreflightTests(unittest.TestCase):
                     raise PrQueueError("POST response timed out after server commit")
                 raise AssertionError("unexpected mutation or retry")
 
-        publisher = LostPostPublisher()
+        publisher = LostPostPublisher(verifications=(True, False))
         result = self._publish(publisher)
         self.assertEqual(result["comment_url"], COMMENT_URL)
         self.assertEqual(result["label_removal"]["status"], "already_absent")
