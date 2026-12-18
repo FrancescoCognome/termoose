@@ -34,7 +34,7 @@
 | D-025 | Termux principale come executor early-alpha TAB, con rischio same-UID accettato e gate distinti | Approvata come destinazione operativa; non autorizza invocazioni o task reali |
 | D-027 | Automazione end-to-end GitHub ↔ Termux ↔ GitHub come priorità assoluta; hardening approfondito successivo al primo ciclo utile | Decisione utente, 15-12-2026; protezioni minime mantenute |
 | D-028 | Execution bridge esegue il codice pubblicato al commit SHA esatto e restituisce output su GitHub; Goose differito | Decisione utente, 15-12-2026; non autorizza da sola attivazione o task execution |
-| D-030 | Notex è una dipendenza esterna indipendente, installata nativamente in Termux; provider e modelli sono gestiti da Termoose | Approvata dall'utente, 18-12-2026; pilot subordinato a build, auth, RAG e sicurezza |
+| D-030 | Notex è una dipendenza esterna indipendente, destinata a deployment nativo in Termux; provider e modelli sono gestiti da Termoose | Approvata dall'utente, 18-12-2026; pilot subordinato a build, auth, RAG e sicurezza |
 
 ## TermSearch come dipendenza esterna
 
