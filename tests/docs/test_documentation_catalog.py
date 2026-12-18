@@ -26,10 +26,10 @@ class DocumentationCatalogValidationTests(unittest.TestCase):
             "status_vocabulary": ["CANONICO", "DA_CLASSIFICARE"],
             "content_review_vocabulary": [
                 "classification_only_content_review_pending",
-                "content_reviewed_2026-12-17",
-                "authored_or_reconciled_2026-12-17",
-                "distilled_2026-12-17",
-                "superseded_by_canonical_2026-12-17",
+                "content_reviewed",
+                "authored_or_reconciled",
+                "distilled",
+                "superseded_by_canonical",
             ],
             "coverage": {
                 "manifest_document_count": 1,
@@ -55,7 +55,8 @@ class DocumentationCatalogValidationTests(unittest.TestCase):
                     "status": "CANONICO",
                     "distillation_status": "maintain",
                     "classified_at": "2026-12-17",
-                    "content_review_status": "content_reviewed_2026-12-17",
+                    "content_review_status": "content_reviewed",
+                    "content_status_recorded_at": "2026-12-17",
                     "canonical_source": "docs/guide.md",
                 }
             ],
@@ -147,6 +148,28 @@ class DocumentationCatalogValidationTests(unittest.TestCase):
         errors = self._validate()
         self.assertTrue(any("coverage.content_reviewed_entries" in error for error in errors))
 
+
+    def test_content_status_date_is_separate_and_can_advance(self) -> None:
+        self.catalog["entries"][0]["content_status_recorded_at"] = "2026-12-18"
+        self._write()
+        self.assertEqual(self._validate(), [])
+
+    def test_content_status_date_must_be_valid_for_completed_status(self) -> None:
+        self.catalog["entries"][0]["content_status_recorded_at"] = "not-a-date"
+        self._write()
+        errors = self._validate()
+        self.assertTrue(any("content_status_recorded_at must use YYYY-MM-DD" in error for error in errors))
+
+    def test_pending_content_review_has_no_completion_date(self) -> None:
+        self.catalog["entries"][0]["content_review_status"] = "classification_only_content_review_pending"
+        self.catalog["entries"][0]["content_status_recorded_at"] = "2026-12-17"
+        self.catalog["coverage"]["content_reviewed_entries"] = 0
+        self.catalog["coverage"]["content_review_pending_entries"] = 1
+        self.catalog["content_review_complete"] = False
+        self._write()
+        errors = self._validate()
+        self.assertTrue(any("must be null while content review is pending" in error for error in errors))
+
     def test_duplicate_json_keys_are_rejected(self) -> None:
         path = self.root / "docs/documentation_catalog.json"
         text = path.read_text(encoding="utf-8")
@@ -161,9 +184,9 @@ class DocumentationCatalogValidationTests(unittest.TestCase):
 
     def test_authored_distilled_and_superseded_are_not_counted_as_reviewed(self) -> None:
         cases = {
-            "authored_or_reconciled_2026-12-17": "authored_or_reconciled_entries",
-            "distilled_2026-12-17": "distilled_entries",
-            "superseded_by_canonical_2026-12-17": "superseded_entries",
+            "authored_or_reconciled": "authored_or_reconciled_entries",
+            "distilled": "distilled_entries",
+            "superseded_by_canonical": "superseded_entries",
         }
         for status, counter in cases.items():
             with self.subTest(status=status):
