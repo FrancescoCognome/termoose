@@ -243,6 +243,7 @@ class SmokePublicationTests(unittest.TestCase):
         def __init__(self, verify_results, *, delete_error=None, current_pr=None):
             self.verify_results = iter(verify_results)
             self.delete_error = delete_error
+            self.receipt_body = None
             self.current_pr = current_pr or {
                 "state": "open", "draft": True,
                 "base": {"ref": "main", "sha": "c" * 40,
@@ -260,13 +261,21 @@ class SmokePublicationTests(unittest.TestCase):
             return result
 
         def _find_comment(self, number, marker, expected_body):
-            return "missing", None
+            if self.receipt_body is None:
+                return "missing", None
+            if marker not in self.receipt_body or self.receipt_body != expected_body:
+                return "conflict", None
+            return (
+                "found",
+                "https://github.com/FrancescoCognome/termoose/pull/12#issuecomment-123",
+            )
 
         def _request(self, method, path, payload=None):
             self.requests.append((method, path, payload))
             if method == "GET" and path.endswith("/pulls/12"):
                 return self.current_pr, {}
             if method == "POST" and path.endswith("/comments"):
+                self.receipt_body = payload["body"]
                 return {
                     "id": 123,
                     "body": payload["body"],
@@ -772,8 +781,12 @@ class SmokeMainCliTests(unittest.TestCase):
 
     def test_local_reservation_rejects_hardlinked_lock_file(self):
         home = Path(self.home)
-        attempts = home / ".config" / "termoose" / "smoke-attempts"
-        attempts.mkdir(parents=True, mode=0o700)
+        config = home / ".config"
+        config.mkdir(mode=0o700)
+        termoose_dir = config / "termoose"
+        termoose_dir.mkdir(mode=0o700)
+        attempts = termoose_dir / "smoke-attempts"
+        attempts.mkdir(mode=0o700)
         identity = f"{smoke._REPOSITORY}\n12\n{HEAD}\n{BASE}".encode("ascii")
         key = hashlib.sha256(identity).hexdigest()
         lock = attempts / f"{key}.lock"
@@ -782,6 +795,16 @@ class SmokeMainCliTests(unittest.TestCase):
         with self.assertRaisesRegex(smoke.SmokeError, "lock failed private-file checks"):
             with smoke.reserve_smoke_attempt(home, number=12, head_sha=HEAD, base_sha=BASE):
                 self.fail("hardlinked lock unexpectedly accepted")
+
+
+
+    def test_local_reservation_rejects_symlink_home(self):
+        home = Path(self.home)
+        link = home.parent / "home-link"
+        link.symlink_to(home, target_is_directory=True)
+        with self.assertRaisesRegex(smoke.SmokeError, "HOME is not a private directory"):
+            with smoke.reserve_smoke_attempt(link, number=12, head_sha=HEAD, base_sha=BASE):
+                self.fail("symlink HOME unexpectedly accepted")
 
 
 
