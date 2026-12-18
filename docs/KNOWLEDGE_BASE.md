@@ -16,6 +16,8 @@ Recupera contenuti pertinenti da fonti autorizzate tramite ricerca lessicale, se
 
 Il RAG generale può interrogare corpus eterogenei. Gli indici sono rappresentazioni derivate, non la fonte canonica della conoscenza.
 
+La specifica tecnica del motore, subordinata all'architettura complessiva del Second Brain, è in [SECOND_BRAIN/RAG/ARCHITECTURE.md](SECOND_BRAIN/RAG/ARCHITECTURE.md). Le proposte e i confini del RAG sono trattati lì; questo documento resta la panoramica della KB.
+
 ### Agentic File Search
 
 Indaga attivamente filesystem, repository, codice e documenti: individua file, segue riferimenti, legge script, confronta versioni e ricostruisce dipendenze. Non deve inviare indiscriminatamente l'intero filesystem al modello.
