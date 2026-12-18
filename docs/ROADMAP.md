@@ -11,7 +11,8 @@ Questa sezione governa le priorità e i gate correnti. Gli audit e le roadmap da
 **P0 — threat model e contenimento degli errori.** Classificare le operazioni per rischio, introdurre preflight, dry-run, conferme graduate, backup/rollback, idempotenza, recovery e limiti. La resistenza a un attaccante determinato same-UID non è il requisito primario, ma il rischio residuo resta dichiarato e gli input esterni restano non attendibili.
 
 **Stato verificato e limiti:**
-- PR #174: draft aperta, non integrata; CI sulla head corrente superata. Restano da risolvere/verificare permessi publisher `issues:write`, concorrenza cross-device e recovery del marker; nessuna prova Termux sulla head corrente.
+- PR #181: draft aperta, non integrata; candidata a consolidare #174 e #179 (lock/marker, preflight token, receipt e cleanup `tab:ready`). CI Linux/offline sulla head corrente **SUCCESS**: router 111/111 e TAB 488/488. Restano da verificare i permessi effettivi publisher `issues:write`, la race residua GET→POST, la concorrenza cross-device e il comportamento su Termux.
+- PR #174 e #179 restano aperte come PR sorgente; non vanno integrate separatamente mentre #181 è in revisione.
 - PR #175: draft aperta, non integrata; CI sulla head corrente superata. Catalogo nominalmente classificato, ma la review sostanziale dei contenuti non è completa.
 - Smoke manuale fixed-byte PR #173: prova reale circoscritta con receipt GitHub; non abilita altri byte, operazioni o gate.
 - Auditor read-only R3.5.4: installato e verificato con doctor/self-test audit-only secondo evidenze documentate; inattivo e non autorizzato su checkout reale.
