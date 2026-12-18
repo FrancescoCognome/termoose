@@ -1,6 +1,6 @@
 # TAB — modello di sicurezza e autorizzazioni
 
-**Stato della scheda:** corrente al 17 dicembre 2026. Le proposte non implementate sono indicate separatamente.
+**Stato della scheda:** corrente al 18 dicembre 2026. Le proposte non implementate sono indicate separatamente.
 
 ## Principi di fiducia
 
@@ -30,7 +30,9 @@ Il comando approved smoke è un'eccezione fissa, manuale e limitata ai byte con 
 
 Il percorso PR verifier separa il PAT read/fetch dal PAT publisher. Il read token è usato per intake/fetch e viene rimosso dal riferimento del client prima dei controlli. Il publisher token è letto soltanto quando la pubblicazione è richiesta.
 
-La baseline integrata in `main` (PR #172) carica il publisher token dopo l'esecuzione dei byte approvati: se il token manca o non è leggibile, lo smoke può essere stato eseguito senza una receipt. La modifica proposta nella PR draft #174 anticipa la lettura e la validazione del publisher token prima dello smoke. Prima di avviare i byte approvati azzera `read_publisher.token`, `manager.fetch_token`, `client.token` e il riferimento locale al read token; il processo figlio riceve un ambiente minimo e non riceve credenziali. La CI sulla head #174 è superata, ma non costituisce una nuova prova Termux. Il preflight verifica che il publisher token sia leggibile e formalmente valido, non dimostra che disponga del permesso GitHub `issues:write`.
+La baseline integrata in `main` (PR #172) carica il publisher token dopo l'esecuzione dei byte approvati: se il token manca o non è leggibile, lo smoke può essere stato eseguito senza una receipt. La PR draft #181 consolida il preflight proposto in #174 con il cleanup post-receipt di #179: entrambi i token vengono letti e validati prima della worktree e dello smoke; il riferimento `read_publisher.token` viene azzerato prima della preparazione, mentre `manager.fetch_token`, `client.token` e il riferimento locale al read token vengono azzerati dopo il fetch e prima dell'esecuzione. Il publisher PAT non viene passato al processo figlio. La CI Linux/offline sulla head #181 è SUCCESS (router 111/111, TAB 488/488), ma non costituisce una nuova prova Termux. Il preflight verifica che il publisher token sia leggibile e formalmente valido, non dimostra che disponga del permesso GitHub `issues:write`.
+
+Il lock esclusivo e il marker persistente di #181 coordinano soltanto processi che condividono lo stesso HOME e bloccano retry automatici dopo un tentativo riservato. Non sono un lock distribuito. Il cleanup della label avviene dopo il read-back della receipt; la sequenza GET→POST di riaccodamento dopo un head race non è atomica e conserva una race residua. Non invocare la stessa revisione PR da dispositivi diversi.
 
 Prima di rendere ricorrente il ciclo va pianificata la rotazione dei PAT e verificato che ciascuna credenziale abbia soltanto i permessi necessari. Non riportare mai valori o contenuti dei token.
 
