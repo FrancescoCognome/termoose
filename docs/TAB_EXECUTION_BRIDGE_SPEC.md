@@ -82,7 +82,7 @@ Sono previsti due fine-grained PAT distinti, entrambi limitati al solo repositor
 
 Il publisher non riceve `Contents: write`, `Actions: write`, `Administration`, `Workflows` o `Pull requests: write`. Il read/fetch PAT non scrive. Il publisher PAT non viene passato a fetch, auditor, test/build o processi figli; i processi che eseguono contenuto PR non ricevono alcun token.
 
-**Limite:** `Issues: write` è un permesso a livello repository, non un'ACL per singoli endpoint. La restrizione a commenti e label previsti è applicativa: il publisher trusted deve usare un'allowlist interna di metodi e percorsi, coperta da test. Non è una limitazione crittografica del PAT.
+**Limite:** `Issues: write` è un permesso a livello repository, non un'ACL per singoli endpoint. La restrizione a commenti e label previsti è applicativa: il publisher trusted deve usare un'allowlist interna di metodi e percorsi, coperta da test. Non è una limitazione crittografica del PAT. La candidata #181 implementa questa allowlist per i percorsi e payload necessari; finché resta non integrata, non va considerata una garanzia già presente in `main`.
 
 La validità formale del token non dimostra i permessi effettivi. Prima di dichiarare verificata la pubblicazione live è necessaria una prova separata su PR sintetica: letture richieste, un solo commento redatto, gestione della sola label prevista e read-back. Un errore di autorizzazione blocca il flusso; niente retry cieco o ampliamento automatico. Questa prova muta GitHub e richiede autorizzazione puntuale del proprietario.
 
