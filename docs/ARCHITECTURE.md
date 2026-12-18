@@ -25,8 +25,13 @@ Termoose
   +-- Goose execution/router
   +-- agenda, device adapters, memory and knowledge
   +-- external dependencies (independent repositories/services)
-        +-- TermSearch (web search and evidence dossiers)
-        +-- Notex (document notebooks and source-grounded Q&A)
+        +-- TermSearch
+        |     +-- hybrid web-search providers
+        |     +-- evidence normalization/deduplication and provenance
+        |     +-- d1 strategy; AILO query preparation; Qwen synthesis
+        +-- Notex
+              +-- document notebooks and source management
+              +-- source-grounded chat and transformations
 ```
 
 Questo schema è architettura target, non descrizione di componenti già tutti implementati.
