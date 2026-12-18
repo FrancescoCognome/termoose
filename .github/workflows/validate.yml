@@ -9,6 +9,7 @@ on:
       - main
       - integration/tab-pr-driven-alpha-20261215
       - fix/pr-audit-test-clean-20261216
+      - docs/second-brain-icm-architecture-20261218
   workflow_dispatch:
 
 permissions:
