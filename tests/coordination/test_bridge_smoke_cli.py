@@ -37,6 +37,7 @@ class FakePublisher:
     def __init__(self, *, verifications=(True, True), comment_state=("missing", None)):
         self.owner = "FrancescoCognome"
         self.repo = "termoose"
+        self.repository = "FrancescoCognome/termoose"
         self.verifications = list(verifications)
         self.comment_state = comment_state
         self.verify_calls = []
@@ -52,6 +53,11 @@ class FakePublisher:
 
     def _find_comment(self, number, marker, expected_body):
         self.find_calls.append((number, marker, expected_body))
+        if self.comment_state[0] == "found":
+            return self.comment_state
+        if self.requests and self.requests[-1][0] == "POST":
+            self.comment_state = ("found", COMMENT_URL)
+            return self.comment_state
         return self.comment_state
 
     def _request(self, method, path, payload=None):
@@ -95,6 +101,8 @@ class SmokePublicationPreflightTests(unittest.TestCase):
         self.assertIn("f42fc4630badf6df64906644c733737524ac0e88", body)
         self.assertIn("Run nonce: " + NONCE, body)
         self.assertEqual(len(publisher.verify_calls), 2)
+        self.assertEqual(len(publisher.find_calls), 2)
+        self.assertEqual(publisher.find_calls[-1][2], publisher.requests[0][2]["body"])
 
     def test_changed_pr_sha_blocks_publication_before_post(self):
         publisher = FakePublisher(verifications=(PrQueueError("PR head changed"),))
@@ -121,6 +129,8 @@ class SmokePublicationPreflightTests(unittest.TestCase):
         result = self._publish(publisher)
         self.assertEqual(result["comment_url"], COMMENT_URL)
         self.assertEqual(result["label_removal"]["status"], "failed")
+        self.assertIn("could not be verified", result["label_removal"]["error"])
+        self.assertNotIn("refs changed", result["label_removal"]["error"])
         self.assertEqual(len(publisher.requests), 1)
 
 
