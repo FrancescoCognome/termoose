@@ -1,6 +1,6 @@
 {
   "title": "Termoose documentation and source baseline",
-  "baseline_date": "2026-12-17",
+  "baseline_date": "2026-12-18",
   "language": "it",
   "project_name": "Termoose",
   "documentation": [
@@ -123,7 +123,8 @@
     "TERMSEARCH/SECURITY.md",
     "TERMSEARCH/BENCHMARKS.md",
     "TERMSEARCH/CRAWLING_EXTRACTION.md",
-    "TERMSEARCH/AI_PIPELINE.md"
+    "TERMSEARCH/AI_PIPELINE.md",
+    "SECOND_BRAIN_ARCHITECTURE.md"
   ],
   "configuration": [
     "../config/models.yaml",
