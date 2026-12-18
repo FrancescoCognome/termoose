@@ -21,7 +21,7 @@ Questa sezione governa le priorità e i gate correnti. Gli audit e le roadmap da
 
 **Sequenza di consegna:**
 1. Formalizzare e revisionare il threat model basato su error containment.
-2. Ottenere la review indipendente di #174 e #175; correggere i finding dimostrati senza ampliare le capability.
+2. Ottenere la review indipendente della PR consolidata #181 e della documentazione #175; #174 e #179 restano PR sorgente e non vanno unite separatamente mentre #181 è in revisione.
 3. Chiudere le incoerenze documentali sullo stato reale delle prove e mantenere il catalogo con distinzione tra classificazione e review sostanziale.
 4. Consolidare il contratto delle operazioni: ID, schema, classe di rischio, target, precondizioni, effetti, autorizzazione, timeout e risultato.
 5. Rendere affidabili receipt e recovery: idempotenza, esiti incerti, marker, permessi publisher e riconciliazione.
