@@ -110,7 +110,7 @@ def publish_smoke_result(
     base_ref: str,
     base_sha: str,
     smoke: dict[str, Any],
-) -> str:
+) -> dict[str, Any]:
     """Publish one bounded, idempotent smoke receipt without treating it as an audit."""
     if smoke.get("status") != "passed" or smoke.get("platform") not in {"android", "linux"}:
         raise SmokeError("only a successful allowlisted smoke result may be published")
@@ -160,11 +160,96 @@ def publish_smoke_result(
                 or not isinstance(payload.get("html_url"), str)
                 or not payload["html_url"].startswith(expected_prefix)):
             raise SmokeError("GitHub smoke receipt could not be verified")
-        publisher._verify_current_pr(
-            number=number, head_ref=head_ref, head_sha=head_sha,
-            base_ref=base_ref, base_sha=base_sha,
-        )
-        return payload["html_url"]
+        label_removal: dict[str, str] = {"status": "already_absent"}
+        try:
+            still_ready = publisher._verify_current_pr(
+                number=number, head_ref=head_ref, head_sha=head_sha,
+                base_ref=base_ref, base_sha=base_sha,
+            )
+        except PrQueueError:
+            # The receipt is already verified. Do not turn a later PR-state
+            # change into a false publication failure or mutate an unknown PR.
+            label_removal = {
+                "status": "failed",
+                "error": "receipt published; readiness cleanup skipped because PR state or refs changed",
+            }
+        else:
+            if still_ready:
+                label_path = (
+                    f"/repos/{quote(publisher.owner, safe='')}/{quote(publisher.repo, safe='')}"
+                    f"/issues/{number}/labels/{quote('tab:ready', safe='')}"
+                )
+                try:
+                    publisher._request("DELETE", label_path)
+                except PrQueueError as exc:
+                    label_removal = {"status": "failed", "error": str(exc)}
+                else:
+                    try:
+                        ready_after_delete = publisher._verify_current_pr(
+                            number=number, head_ref=head_ref, head_sha=head_sha,
+                            base_ref=base_ref, base_sha=base_sha,
+                        )
+                    except PrQueueError:
+                        # Re-queue only if a fresh read proves that this is still
+                        # the same open draft PR/base and only its head SHA changed.
+                        try:
+                            current_path = (
+                                f"/repos/{quote(publisher.owner, safe='')}/{quote(publisher.repo, safe='')}"
+                                f"/pulls/{number}"
+                            )
+                            current, _ = publisher._request("GET", current_path)
+                            current_base = current.get("base") if isinstance(current, dict) else None
+                            current_head = current.get("head") if isinstance(current, dict) else None
+                            current_labels = current.get("labels") if isinstance(current, dict) else None
+                            same_queue_item = (
+                                isinstance(current, dict)
+                                and current.get("state") == "open"
+                                and current.get("draft") is True
+                                and isinstance(current_base, dict)
+                                and isinstance(current_head, dict)
+                                and isinstance(current_base.get("repo"), dict)
+                                and current_base["repo"].get("full_name") == _REPOSITORY
+                                and isinstance(current_head.get("repo"), dict)
+                                and current_head["repo"].get("full_name") == _REPOSITORY
+                                and current_base.get("ref") == base_ref
+                                and current_base.get("sha") == base_sha
+                                and current_head.get("ref") == head_ref
+                                and isinstance(current_head.get("sha"), str)
+                                and _SHA_RE.fullmatch(current_head["sha"])
+                                and current_head["sha"] != head_sha
+                                and isinstance(current_labels, list)
+                            )
+                            if not same_queue_item:
+                                raise PrQueueError("PR changed beyond an eligible head update; label was not restored")
+                            has_ready = any(
+                                isinstance(item, dict) and item.get("name") == "tab:ready"
+                                for item in current_labels
+                            )
+                            if not has_ready:
+                                requeue_path = (
+                                    f"/repos/{quote(publisher.owner, safe='')}/{quote(publisher.repo, safe='')}"
+                                    f"/issues/{number}/labels"
+                                )
+                                requeued, _ = publisher._request(
+                                    "POST", requeue_path, {"labels": ["tab:ready"]},
+                                )
+                                if not isinstance(requeued, list) or not any(
+                                    isinstance(item, dict) and item.get("name") == "tab:ready"
+                                    for item in requeued
+                                ):
+                                    raise PrQueueError("new PR head could not be re-queued")
+                            label_removal = {"status": "requeued"}
+                        except PrQueueError as exc:
+                            label_removal = {"status": "failed", "error": str(exc)}
+                    else:
+                        if ready_after_delete:
+                            label_removal = {
+                                "status": "failed",
+                                "error": "tab:ready remained present after the removal request",
+                            }
+                        else:
+                            label_removal = {"status": "removed"}
+        return {"comment_url": payload["html_url"], "label_removal": label_removal}
     except PrQueueError as exc:
         raise SmokeError("smoke receipt publication failed closed") from exc
 
@@ -238,7 +323,7 @@ def main(argv: list[str] | None = None) -> int:
         publisher = GitHubPrReportPublisher(
             owner=owner, repo=repo, token=publisher_token,
         )
-        comment_url = publish_smoke_result(
+        publication = publish_smoke_result(
             publisher, number=candidate.number, head_ref=candidate.head_ref,
             head_sha=candidate.head_sha, base_ref=candidate.base_ref,
             base_sha=candidate.base_sha, smoke=smoke,
@@ -251,7 +336,8 @@ def main(argv: list[str] | None = None) -> int:
             "platform": smoke["platform"],
             "nonce": nonce,
             "publication": "published",
-            "comment_url": comment_url,
+            "comment_url": publication["comment_url"],
+            "label_removal": publication["label_removal"],
             "general_execution_gate": "closed",
             "goose": "not-invoked",
         }, ensure_ascii=False, sort_keys=True))
