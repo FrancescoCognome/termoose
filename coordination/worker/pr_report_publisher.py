@@ -232,9 +232,62 @@ class GitHubPrReportPublisher:
         self.timeout_seconds = timeout_seconds
         self.opener = opener or build_opener(_NoRedirect())
 
-    def _request(self, method: str, path: str, payload: dict[str, Any] | None = None) -> tuple[Any, Any]:
+    def _validate_request_target(
+        self, method: str, path: str, payload: dict[str, Any] | None,
+    ) -> None:
+        """Enforce the publisher's narrow GitHub API method/path/payload allowlist."""
         if method not in {"GET", "POST", "DELETE"}:
             raise PrQueueError("unsupported GitHub API method")
+        if not isinstance(path, str) or len(path) > 512 or not path.startswith("/"):
+            raise PrQueueError("GitHub publisher request path is invalid")
+        prefix = (
+            f"/repos/{quote(self.owner, safe='')}/{quote(self.repo, safe='')}"
+        )
+        pull_read = re.fullmatch(
+            re.escape(prefix) + r"/pulls/[1-9][0-9]{0,9}", path,
+        ) is not None
+        comments_read = re.fullmatch(
+            re.escape(prefix)
+            + r"/issues/[1-9][0-9]{0,9}/comments\\?per_page=100&page=[1-5]",
+            path,
+        ) is not None
+        comments_write = re.fullmatch(
+            re.escape(prefix) + r"/issues/[1-9][0-9]{0,9}/comments", path,
+        ) is not None
+        labels_write = re.fullmatch(
+            re.escape(prefix) + r"/issues/[1-9][0-9]{0,9}/labels", path,
+        ) is not None
+        ready_label_delete = re.fullmatch(
+            re.escape(prefix)
+            + r"/issues/[1-9][0-9]{0,9}/labels/tab%3Aready",
+            path,
+        ) is not None
+
+        if method == "GET" and (pull_read or comments_read):
+            if payload is not None:
+                raise PrQueueError("GET publisher requests cannot include a payload")
+            return
+        if method == "POST" and comments_write:
+            if (not isinstance(payload, dict) or set(payload) != {"body"}
+                    or not isinstance(payload.get("body"), str)):
+                raise PrQueueError("publisher comment payload is invalid")
+            try:
+                size = len(payload["body"].encode("utf-8"))
+            except UnicodeEncodeError:
+                raise PrQueueError("publisher comment payload is invalid") from None
+            if not 1 <= size <= _MAX_COMMENT_BYTES:
+                raise PrQueueError("publisher comment payload exceeds its size limit")
+            return
+        if method == "POST" and labels_write:
+            if payload != {"labels": ["tab:ready"]}:
+                raise PrQueueError("publisher may add only the tab:ready label")
+            return
+        if method == "DELETE" and ready_label_delete and payload is None:
+            return
+        raise PrQueueError("GitHub publisher request is outside the local API allowlist")
+
+    def _request(self, method: str, path: str, payload: dict[str, Any] | None = None) -> tuple[Any, Any]:
+        self._validate_request_target(method, path, payload)
         body = None if payload is None else json.dumps(payload, separators=(",", ":")).encode("utf-8")
         request = Request(
             "https://api.github.com" + path,
