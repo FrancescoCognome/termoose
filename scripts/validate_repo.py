@@ -231,6 +231,14 @@ def validate_documentation_catalog() -> None:
         fail("docs/documentation_catalog.json: status_vocabulary must be a non-empty string array")
         vocabulary = []
 
+    supported_statuses = {
+        "CANONICO", "DA_CLASSIFICARE", "EVIDENZA_STORICA",
+        "SUPERATO_O_STORICO", "REGISTRO", "PROPOSTA",
+    }
+    for status in vocabulary:
+        if status not in supported_statuses:
+            fail(f"docs/documentation_catalog.json: unsupported status in status_vocabulary: {status}")
+
     review_vocabulary = catalog.get("content_review_vocabulary")
     if not isinstance(review_vocabulary, list) or not review_vocabulary or any(
         not isinstance(item, str) or not item for item in review_vocabulary
