@@ -110,5 +110,65 @@ class SmokeExecutionTests(unittest.TestCase):
                 smoke.run_approved_smoke(APPROVED, nonce=NONCE)
 
 
+class SmokePublicationTests(unittest.TestCase):
+    class FakePublisher:
+        owner = "FrancescoCognome"
+        repo = "termoose"
+
+        def __init__(self, verify_results, *, delete_error=None):
+            self.verify_results = iter(verify_results)
+            self.delete_error = delete_error
+            self.requests = []
+
+        def _verify_current_pr(self, **kwargs):
+            return next(self.verify_results)
+
+        def _find_comment(self, number, marker, expected_body):
+            return "missing", None
+
+        def _request(self, method, path, payload=None):
+            self.requests.append((method, path, payload))
+            if method == "POST":
+                return {
+                    "id": 123,
+                    "body": payload["body"],
+                    "html_url": f"https://github.com/FrancescoCognome/termoose/pull/{number}#issuecomment-123",
+                }, {}
+            if method == "DELETE" and self.delete_error is not None:
+                raise self.delete_error
+            return None, {"status": 204}
+
+    def _publish(self, publisher):
+        return smoke.publish_smoke_result(
+            publisher, number=12, head_ref="feature/smoke",
+            head_sha=HEAD, base_ref="main", base_sha="c" * 40,
+            smoke={"status": "passed", "platform": "linux", "nonce": NONCE,
+                   "output_bytes": 64},
+        )
+
+    def test_receipt_is_published_before_ready_label_is_removed(self):
+        publisher = self.FakePublisher([True, True, False])
+        result = self._publish(publisher)
+        self.assertEqual(result["comment_url"],
+                         "https://github.com/FrancescoCognome/termoose/pull/12#issuecomment-123")
+        self.assertEqual(result["label_removal"], {"status": "removed"})
+        self.assertEqual([item[0] for item in publisher.requests], ["POST", "DELETE"])
+        self.assertIn("/labels/tab%3Aready", publisher.requests[1][1])
+
+    def test_cleanup_failure_does_not_invalidate_published_receipt(self):
+        from coordination.worker.pr_queue import PrQueueError
+        publisher = self.FakePublisher([True, True], delete_error=PrQueueError("cleanup denied"))
+        result = self._publish(publisher)
+        self.assertTrue(result["comment_url"].endswith("#issuecomment-123"))
+        self.assertEqual(result["label_removal"]["status"], "failed")
+        self.assertEqual(result["label_removal"]["error"], "cleanup denied")
+
+    def test_already_removed_label_is_reported_without_delete(self):
+        publisher = self.FakePublisher([True, False])
+        result = self._publish(publisher)
+        self.assertEqual(result["label_removal"], {"status": "already_absent"})
+        self.assertEqual([item[0] for item in publisher.requests], ["POST"])
+
+
 if __name__ == "__main__":
     unittest.main()
