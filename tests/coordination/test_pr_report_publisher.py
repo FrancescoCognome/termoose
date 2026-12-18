@@ -446,6 +446,36 @@ class PublisherTests(unittest.TestCase):
 
 
 
+    def test_ambiguous_requeue_readback_rejects_malformed_new_head_sha(self):
+        body = build_redacted_report_comment(
+            owner=OWNER, repo=REPO, number=NUMBER,
+            head_ref=HEAD_REF, head_sha=HEAD_SHA,
+            base_ref=BASE_REF, base_sha=BASE_SHA, report=report(),
+        )
+        comment_url = f"https://github.com/{OWNER}/{REPO}/pull/{NUMBER}#issuecomment-99"
+        new_head = current_pr(head_sha="d" * 40, labels=())
+        malformed = current_pr(head_sha="not-a-commit-sha", labels=("tab:ready",))
+        opener = FakeOpener([
+            json_response(current_pr()), json_response([]),
+            json_response({"id": 99, "html_url": comment_url, "body": body}),
+            json_response([{"body": body, "html_url": comment_url}]),
+            json_response(current_pr()), FakeResponse(b""),
+            json_response(new_head), json_response(new_head),
+            HTTPError("https://api.github.com", 502, "lost requeue response", {}, None),
+            json_response(malformed),
+        ])
+        result = publisher(opener).publish(
+            number=NUMBER, head_ref=HEAD_REF, head_sha=HEAD_SHA,
+            base_ref=BASE_REF, base_sha=BASE_SHA, report=report(),
+        )
+        self.assertEqual(result.status, "partial")
+        self.assertFalse(result.ready_label_removed)
+        self.assertIn("restoration was not confirmed", result.error)
+        self.assertEqual([r.get_method() for r in opener.requests],
+                         ["GET", "GET", "POST", "GET", "GET", "DELETE", "GET", "GET", "POST", "GET"])
+
+
+
 class PublisherApiAllowlistTests(unittest.TestCase):
     def test_rejects_unapproved_methods_paths_queries_and_payloads(self):
         cases = [
