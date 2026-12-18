@@ -761,7 +761,7 @@ class SmokeMainCliTests(unittest.TestCase):
             raise OSError("synthetic interrupted marker write")
 
         with patch.object(smoke.os, "write", side_effect=partial_then_fail):
-            with self.assertRaisesRegex(smoke.SmokeError, "reserved smoke attempt"):
+            with self.assertRaisesRegex(smoke.SmokeError, "marker could not be persisted"):
                 with smoke.reserve_smoke_attempt(home, number=12, head_sha=HEAD, base_sha=BASE):
                     self.fail("partial marker write unexpectedly reached execution")
         with self.assertRaisesRegex(smoke.SmokeError, "already has a reserved smoke attempt"):
