@@ -171,7 +171,7 @@ Questa decisione definisce l'obiettivo architetturale, non dichiara che il ciclo
 È approvato un solo comando manuale che, per una PR draft `tab:ready` selezionata esplicitamente, legge dal commit esatto esclusivamente `tests/bridge_smoke/smoke.py` e ne esegue i byte soltanto se il Git blob SHA coincide con `f42fc4630badf6df64906644c733737524ac0e88`; usa Python `-I -S`, cwd temporanea, ambiente minimo, nonce, timeout 5 s e output massimo 256 byte, poi pubblica un receipt redatto. La deroga riguarda solo quei byte approvati: `TAB_DEVTOOLS_EXECUTION_GATE_PASSED` e i gate Goose restano `False`; nessun polling, dispatch generale, shell arbitraria o esecuzione di altro codice è autorizzato.
 
 
-## D-030 — Mercury Agent come agente personale complementare a Goose (18 dicembre 2026)
+## D-033 — Mercury Agent come agente personale complementare a Goose (18 dicembre 2026)
 
 L'utente decide di adottare [Mercury Agent](https://github.com/cosmicstack-labs/mercury-agent) come nuova componente dell'ecosistema Termoose, con un ruolo distinto e complementare a Goose. Il modello d'uso è quello di due agenti autonomi scelti in base al compito: Goose per il lavoro operativo/tecnico e Mercury per l'assistenza personale persistente, la memoria e i canali/automazioni che verranno autorizzati.
 
