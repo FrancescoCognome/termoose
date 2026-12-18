@@ -1,6 +1,6 @@
 # Registro dipendenze esterne
 
-**Aggiornato:** 27 novembre 2026. Questo registro separa repository software, servizi remoti, protocolli, runtime e alternative. Un elemento citato non è automaticamente installato o attivo.
+**Aggiornato:** 18 dicembre 2026. Questo registro separa repository software, servizi remoti, protocolli, runtime e alternative. Un elemento citato non è automaticamente installato o attivo.
 
 ## Dipendenze adottate o storicamente presenti
 
@@ -9,7 +9,8 @@
 | [Goose](https://github.com/block/goose) | Repository/runtime | Agente operativo e tool execution | Installazione Termux riportata, versione storica 1.6.0 |
 | [llama.cpp](https://github.com/ggml-org/llama.cpp) | Repository/runtime | Inferenza GGUF e server OpenAI-compatible | Checkout Termux riportato; commit esatto da verificare |
 | [Mindwtr](https://mindwtr.app/) | App Android | GTD, task e progetti | Integrazione snapshot testata |
-| [TermSearch](https://github.com/DioNanos/termsearch) | Sottoprogetto Node.js/Express | Motore web search e AI summary | Checkout locale riportato ~/termsearch, v0.3.16; integrazione Brave/Tavily non confermata nel setup locale |
+| [TermSearch](https://github.com/DioNanos/termsearch) | Dipendenza esterna Node.js/Express | Ricerca web ibrida, aggregazione delle evidenze e sintesi | Checkout locale riportato ~/termsearch, v0.3.16; integrazione Brave/Tavily non confermata nel setup locale |
+| [Notex](https://github.com/smallnest/notex) | Dipendenza esterna Go | Notebook documentali, chat sulle fonti e trasformazioni; alternativa locale a NotebookLM | Adozione architetturale approvata; deployment Termux pianificato, non installato né verificato; audit RAG/API/build obbligatorio |
 | [SiYuan](https://github.com/siyuan-note/siyuan) | Knowledge management | Note strutturate, riferimenti e collegamenti bidirezionali | Dipendenza dichiarata; deployment e integrazione da verificare |
 | [Graphify](https://github.com/Graphify-Labs/graphify) | Knowledge graph | Grafo locale di codice/documentazione per contesto agentico | Dipendenza dichiarata; integrazione da verificare |
 | [Printing Press Library](https://github.com/mvanhorn/printing-press-library) | Catalogo CLI/skill | Discovery di CLI e skill agentiche | Dipendenza dichiarata; singoli tool da selezionare |
@@ -33,9 +34,9 @@
 
 I repository Hugging Face citati nelle conversazioni sono elencati separatamente in [MODEL_SOURCES.md](MODEL_SOURCES.md) e nel file [model-sources.yaml](../deps/model-sources.yaml). Sono riferimenti storici: non certificano il file o la quantizzazione installati.
 
-## Sottoprogetto TermSearch
+## Dipendenza TermSearch
 
-TermSearch è un **sottoprogetto di Termoose**. Repository: [DioNanos/termsearch](https://github.com/DioNanos/termsearch), versione 0.3.16, Apache-2.0, Node.js >=18, Express come unica dipendenza npm diretta. Il codice contiene già provider multipli, Brave, SearXNG, client OpenAI-compatible e orchestratore AI a due fasi. La parte Termoose (d1, AILO, Obsessive, Qwen e Quick/Balanced/Deep) è da integrare nel progetto esistente.
+TermSearch è una **dipendenza esterna di Termoose**, indipendente e con repository e ciclo di rilascio propri. Repository: [DioNanos/termsearch](https://github.com/DioNanos/termsearch), versione 0.3.16, Apache-2.0, Node.js >=18, Express come unica dipendenza npm diretta. Il codice contiene già provider multipli, Brave, SearXNG, client OpenAI-compatible e orchestratore AI a due fasi. La parte Termoose (d1, AILO, Obsessive, Qwen e Quick/Balanced/Deep) è da integrare nel progetto esistente.
 
 - Qwen3.5-0.8B Q4_0: endpoint locale storico 127.0.0.1:8093, contesto 8192, GPU offload 99, reasoning attivo; dettagli in docs/WEB_SEARCH.md.
 - AILO-152M-v2-ITA e Obsessive-1.7B erano ancora da scaricare/installare nella verifica del 25 novembre.
@@ -43,6 +44,20 @@ TermSearch è un **sottoprogetto di Termoose**. Repository: [DioNanos/termsearch
 - SQLite e JSONL sono opzioni di persistenza discusse, non dipendenze attuali.
 - Requisito: conservare URL, snippet, data, provider e provenienza per ogni evidenza anche dopo deduplicazione e sintesi.
 
+## Notex direttamente su Termux
+
+Notex ([smallnest/notex](https://github.com/smallnest/notex)) è stato selezionato come dipendenza esterna indipendente per notebook documentali e interrogazione delle fonti, con l'obiettivo di sostituire localmente NotebookLM. Il deployment scelto è Termux nativo, senza Docker/PRoot; Notex resta un processo separato e non viene vendorizzato. Termoose mantiene la titolarità della selezione dei modelli, dei provider e delle credenziali.
+
+**Gate tecnici emersi dall'ispezione upstream (branch master, ultimo push GitHub 2026-03-23):**
+- `go.mod` dichiara Go 1.25.0, mentre il badge README dichiara Go 1.23+.
+- `go.mod` contiene `replace github.com/smallnest/langgraphgo => ../../`, che non è risolvibile in modo riproducibile da un clone indipendente senza intervento.
+- L'API esterna `/api/v1` usa HashID; non offre un token servizio dedicato. OAuth/test mode non saranno abilitati come scorciatoia di produzione.
+- Il codice ispezionato in `backend/vector.go` conserva i chunk in una slice in memoria e applica matching lessicale/carattere; non dimostra un indice vettoriale persistente né embedding semantici, nonostante le opzioni di configurazione presenti.
+- Il server predefinito ascolta su `0.0.0.0`; il deployment Termoose deve vincolarlo a `127.0.0.1`.
+- Alcune funzioni possono invocare provider esterni specifici (Gemini/immagini/servizi ausiliari). Devono essere disabilitate o ricondotte a provider autorizzati da Termoose prima dell'uso con documenti privati.
+
+Il primo rilascio è quindi un **pilot gated**, non una dichiarazione di RAG semantica pronta. Versione/commit, compatibilità Go/Termux, patch auth, API chat e limiti RAG devono essere verificati prima dell'installazione. Dettagli: [NOTEX_TERMUX_INTEGRATION_DESIGN.md](NOTEX_TERMUX_INTEGRATION_DESIGN.md).
+ 
 ## SearXNG direttamente su Termux
 
 Repository di riferimento: [LukasSR04/SearXNG-Termux-Android-noRoot](https://github.com/LukasSR04/SearXNG-Termux-Android-noRoot). Fornisce una guida e script per installare SearXNG su Android con Termux nativo, senza `proot-distro`, usando un ambiente Python virtualenv. Include script di installazione, avvio e arresto e integrazione opzionale con Termux:Widget. È un riferimento pianificato: non è stato installato né testato sul dispositivo Termoose. Prima dell'adozione andranno verificati requisiti, compatibilità, sicurezza dello script, porte, configurazione e modalità di esposizione dell'istanza. Licenza del repository guida: CC BY 4.0; SearXNG mantiene la propria licenza AGPLv3.

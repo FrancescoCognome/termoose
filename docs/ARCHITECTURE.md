@@ -2,7 +2,7 @@
 
 ## Vista d'insieme
 
-L'ecosistema comprende interazione/orchestrazione, livello decisionale, servizi trasversali, runtime modelli, strumenti esecutivi e knowledge base. TermSearch è un sottoprogetto dedicato alla ricerca web, con un confine applicativo distinto dal router operativo Goose.
+L'ecosistema comprende interazione/orchestrazione, livello decisionale, servizi trasversali, runtime modelli, strumenti esecutivi e knowledge base. TermSearch è una dipendenza esterna dedicata alla ricerca web, con un confine applicativo distinto dal router operativo Goose. Notex è una seconda dipendenza indipendente per notebook documentali e interrogazione delle fonti.
 
 ```text
 Utente / interfaccia
@@ -24,13 +24,14 @@ Knowledge Base / log / decisioni / procedure
 Termoose
   +-- Goose execution/router
   +-- agenda, device adapters, memory and knowledge
-  +-- TermSearch subproject
-        +-- hybrid search providers
-        +-- evidence normalization/deduplication
-        +-- d1-omni-600M Decision Engine (d1-3B fallback)
-        +-- AILO-152M-v2-ITA Italian query preparation / Quick
-        +-- Obsessive-1.7B English factual research
-        +-- Qwen3.5-0.8B evidence extraction / comparison / synthesis
+  +-- external dependencies (independent repositories/services)
+        +-- TermSearch
+        |     +-- hybrid web-search providers
+        |     +-- evidence normalization/deduplication and provenance
+        |     +-- d1 strategy; AILO query preparation; Qwen synthesis
+        +-- Notex
+              +-- document notebooks and source management
+              +-- source-grounded chat and transformations
 ```
 
 Questo schema è architettura target, non descrizione di componenti già tutti implementati.
@@ -40,7 +41,8 @@ Questo schema è architettura target, non descrizione di componenti già tutti i
 - **Interfaccia utente:** acquisisce richieste e presenta risultati. Kai è una possibile interfaccia separata, non implementata nel runtime Termoose descritto.
 - **Goose:** agente operativo in Termux, con accesso agli strumenti configurati.
 - **Router Goose:** endpoint compatibile OpenAI che instrada richieste agentiche e gestisce backend locali/remoti.
-- **TermSearch:** sottoprogetto di Termoose (repository DioNanos/termsearch) per la ricerca web ibrida, l'aggregazione di risultati e la conservazione della provenienza. La sua architettura assegna a d1-omni-600M le decisioni, ad AILO la preparazione query italiane/Quick, a Obsessive la ricerca fattuale inglese e a Qwen3.5-0.8B l'estrazione/confronto/sintesi. Non esegue i task shell di Goose.
+- **TermSearch:** dipendenza esterna indipendente (repository DioNanos/termsearch) per ricerca web ibrida, aggregazione e provenienza delle evidenze. Non esegue i task shell di Goose.
+- **Notex:** dipendenza esterna indipendente (repository smallnest/notex) per notebook documentali e interrogazione delle fonti. Deployment previsto come servizio locale Termux; provider e modelli sono governati da Termoose.
 - **d1:** modello decisionale per classificazioni e scelte strutturate; non generatore conversazionale generalista.
 - **Modelli specialistici:** coding, ragionamento, agenda, traduzione, embedding, ricerca, matematica e visione.
 - **Script/API:** esecuzione ripetibile e verificabile.
@@ -71,6 +73,14 @@ Questo schema è architettura target, non descrizione di componenti già tutti i
 8. Ogni affermazione deve mantenere riferimenti alle fonti.
 
 TermSearch usa Quick, Balanced e Deep con escalation decisa da d1. I dettagli, i limiti e i componenti ancora non implementati sono in docs/WEB_SEARCH.md.
+
+## Notex: notebook documentali e RAG
+
+Notex è una dipendenza esterna indipendente (repository smallnest/notex), selezionata come alternativa locale a NotebookLM. È prevista come servizio nativo Termux, separato dai processi Termoose. Termoose conserva il controllo della selezione dei modelli, dei provider, delle credenziali e delle policy: Notex deve consumare il router/provider Termoose, non configurare autonomamente account o API key.
+
+Il confine d'integrazione è un adapter in `integrations/notex/` che parla con l'API HTTP locale di Notex. Gli agenti e gli eventuali MCP usano l'adapter, non accedono direttamente ai database o ai file interni di Notex. Le fonti devono mantenere identificatori e provenienza; le risposte devono restituire i riferimenti alle fonti disponibili.
+
+**Stato di maturità:** adozione architetturale approvata, deployment non eseguito. L'ispezione del codice upstream ha rilevato che l'attuale `backend/vector.go` conserva chunk in memoria e usa matching lessicale/carattere; non è ancora dimostrato un RAG semantico persistente. Il pilot non deve essere descritto come sostituto pienamente equivalente a NotebookLM finché retrieval, persistenza e citazioni non superano test dedicati.
 
 ## Confini
 
