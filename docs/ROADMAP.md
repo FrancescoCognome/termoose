@@ -4,25 +4,26 @@
 
 La priorità operativa corrente è definita nella sezione seguente di questo documento. [EXECUTION_ROADMAP_2026-11-27.md](EXECUTION_ROADMAP_2026-11-27.md) conserva il piano storico del 27 novembre e non governa più l'ordine del lavoro. I documenti TAB tematici descrivono i singoli componenti, ma non possono invertire la priorità del ciclo GitHub–Termux–GitHub.
 
-## Priorità operativa corrente — 15 dicembre 2026
+## Priorità operative correnti — 18 dicembre 2026
 
-**P0 — ciclo GitHub → Termux → GitHub.** La priorità non è l'auditor isolato né l'integrazione Goose: è un bridge di esecuzione locale deterministico che recupera il codice al commit GitHub esatto, invoca operazioni locali allowlisted e restituisce risultati/artefatti su GitHub. La PR draft è l'unità di lavoro del primo alpha.
+**P0 — ciclo GitHub → Termux → GitHub e hardening.** Proseguire il bridge deterministico sul commit GitHub esatto, con operazioni locali allowlisted e risultati legati agli SHA. Il round-trip è dimostrato soltanto per lo smoke manuale fixed-byte della PR #173; non equivale a esecuzione arbitraria o dispatch generale.
+
+**P0 parallelo — pulizia del repository.** Riconciliare le fonti canoniche, inventariare e classificare codice/documenti, ridurre duplicazioni e verificare privacy/manifest. La pulizia cresce di priorità insieme all'hardening: non è un'attività cosmetica né un motivo per introdurre refactor estesi senza prove. Il piano operativo è [REPOSITORY_HYGIENE_PLAN.md](REPOSITORY_HYGIENE_PLAN.md).
 
 **Stato osservato del codice candidato:**
-- PR intake GraphQL per PR draft `tab:ready`, validazione repository/base/head SHA e worktree detached: implementati nel branch, non verificati live su Termux in questo audit.
-- Auditor read-only trusted installato separatamente e invocato dal verifier: codice presente; la documentazione PR #157 dichiara R3.5.4 installato con doctor/self-test audit-only superati, ma non attivato e non eseguito su un checkout reale.
+- PR intake GraphQL per PR draft `tab:ready`, validazione repository/base/head SHA e worktree detached: implementati; la prova Termux della PR #173 è limitata allo smoke fixed-byte manuale, non al verifier generale.
+- Auditor read-only trusted R3.5.4: installato e verificato su Termux con inventory/hash, doctor e self-test audit-only; resta inattivo e non è stato autorizzato un audit di checkout reale.
 - Profili fissi repo-validation/router/TAB tests: codice presente ma ora hard-disabled da un kill switch locale statico; i flag CLI da soli non possono aprire il gate. Dopo l'apertura eseguiranno codice del commit PR sotto lo stesso UID Termux; ambiente ridotto e worktree non sono sandbox OS, e l'egress generale deve essere isolato.
-- Publisher: commento redatto e label sulla PR; il PAT publisher è distinto da quello read/fetch ed è caricato soltanto con `--publish-report`; non carica ancora file/artefatti generati localmente.
+- Publisher verifier: commento/label redatti; PAT publisher distinto dal read/fetch. Non carica artefatti. La receipt dello smoke manuale #173 è un percorso fixed-purpose distinto. La candidata #181 aggiunge l'allowlist locale delle richieste API, il cleanup post-receipt con riconciliazione delle DELETE/POST ambigue e la persistenza del marker tramite fsync dei parent; resta non integrata e non prova i permessi live.
 - Android companion bridge: solo operazioni fixed-purpose `status` e `isolated_probe`; non è l'execution bridge GitHub–Termux.
 - Goose: facoltativo e differito; i gate legacy restano separati e chiusi.
 
 **Sequenza di consegna:**
-1. Riconciliare la baseline, ridurre sovrapposizioni e definire un unico percorso PR-driven.
-2. Completare il dispatcher locale trusted e il contratto operation ID/parametri, collegandoli al codice versionato sul commit esatto.
-3. Collegare un profilo non distruttivo e ripetibile al verifier; distinguere audit, test/build e manutenzione.
-4. Completare il ritorno di receipt/output e artefatti consentiti su GitHub, con redazione e idempotenza.
-5. Preparare una prova end-to-end sintetica. L'attivazione su Termux richiede i gate e l'autorizzazione separata; nessun polling/dispatch reale implicito.
-6. Dopo la prova sintetica, valutare un incarico reale circoscritto con autorizzazione one-shot.
+1. Completare la review tecnica della PR consolidata #181, candidata a sostituire #174 + #179; le PR sorgente restano aperte e non vanno unite separatamente. Mantenere distinti test mock/offline e prove reali.
+2. Continuare la riconciliazione documentale H0 e avviare l'inventario H1 del [piano di pulizia](REPOSITORY_HYGIENE_PLAN.md).
+3. Consolidare il contratto operation ID/parametri e il dispatcher trusted, senza ampliare le capability dello smoke fixed-byte.
+4. Proseguire l'hardening: autorizzazione, separazione credenziali, fail-closed, recovery, isolamento OS ed egress.
+5. Valutare prove successive soltanto con scope, gate e autorizzazione espliciti; artefatti, polling e dispatch generali restano separati.
 
 **Gate minimi non negoziabili:** task e codice PR non sono autorizzazioni; schema/SHA/policy/scope verificati; operation ID allowlisted; nessuna shell/argv/script arbitrari remoti; credenziali non ereditate dai processi figli; timeout/output cap; report minimizzati; publisher separato; nessun merge, push a `main`, deployment o modifica dispositivo automatica.
 
@@ -30,7 +31,7 @@ La [roadmap del Read-Only Auditor](TAB_READ_ONLY_AUDITOR_ROADMAP_2026-12-10.md) 
 
 ## Regola
 
-La roadmap è una sequenza di fasi con gate di verifica. Non implica che una fase sia conclusa in runtime. Il ciclo GitHub–Termux–GitHub resta P0; gli altri workstream possono procedere soltanto se non ritardano il percorso minimo, la sua affidabilità e la prova end-to-end.
+La roadmap è una sequenza di fasi con gate di verifica. Non implica che una fase sia conclusa in runtime. Bridge, hardening e pulizia repository sono priorità parallele: la pulizia documentale e l'inventario possono procedere subito, mentre refactor strutturali devono seguire l'analisi dei consumer e i test. Nessuna fase abilita automaticamente polling, dispatch o esecuzione remota.
 
 ## Fase -1 — Fondazioni del repository
 
