@@ -232,6 +232,23 @@ class SmokePublicationTests(unittest.TestCase):
         self.assertEqual(result["label_removal"]["status"], "failed")
         self.assertEqual([item[0] for item in publisher.requests], ["POST"])
 
+    def test_base_change_is_not_requeued_after_head_race(self):
+        from coordination.worker.pr_queue import PrQueueError
+        changed_base = {
+            "state": "open", "draft": True,
+            "base": {"ref": "release", "sha": "e" * 40,
+                     "repo": {"full_name": "FrancescoCognome/termoose"}},
+            "head": {"ref": "feature/smoke", "sha": "d" * 40,
+                     "repo": {"full_name": "FrancescoCognome/termoose"}},
+            "labels": [],
+        }
+        publisher = self.FakePublisher(
+            [True, True, PrQueueError("head changed")], current_pr=changed_base,
+        )
+        result = self._publish(publisher)
+        self.assertEqual(result["label_removal"]["status"], "failed")
+        self.assertEqual([item[0] for item in publisher.requests], ["POST", "DELETE", "GET"])
+
     def test_closed_pr_is_not_requeued_after_head_race(self):
         from coordination.worker.pr_queue import PrQueueError
         closed_pr = {
