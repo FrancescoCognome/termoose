@@ -514,3 +514,17 @@ I due gate statici restano **False**. Non sono stati eseguiti metadata preflight
 ### CI della nuova superficie provider/MCP — 10 dicembre 2026
 
 Repository validation [#1820](https://github.com/FrancescoCognome/termoose/actions/runs/48445640230), head `fa95c18e1bfeeb8f8357ef1d47d3e6620ffbe06d`: success; TAB worker **281/281**, router baseline e static validation superati. La CI copre il protocollo MCP e i preflight mock, ma non avvia Goose, non autentica un router live, non dimostra l'effettiva configurazione cloud/local, non verifica Termux/Android e non apre i gate. Entrambi i gate statici restano False.
+
+
+## Audit privacy e metadati del repository — 18 dicembre 2026
+
+Questa sezione registra i riscontri della verifica indipendente su clone completo dichiarata da Claude il 18 dicembre; non modifica lo stato del gate Goose e non costituisce una certificazione autonoma del contenuto di ogni oggetto Git.
+
+- **Copertura dichiarata:** 339 riferimenti (branch, tag e `refs/pull/*`), 2.982 commit e 3.083 blob unici; incluso il GZIP storico decompresso.
+- **Segreti:** Claude dichiara di non aver trovato token GitHub/PAT, chiavi API, JWT, chiavi private, URL con credenziali, IP privati o email personali nei contenuti dei file. Le corrispondenze a pattern di assegnazioni e URL sono codice o test sintetici.
+- **Archivio GZIP:** decompresso e ispezionato; esito dichiarato pulito, senza segreti o PII rilevati.
+- **Metadati Git:** 5–6 commit riportano un indirizzo email personale come autore/committer. I commit risultano raggiungibili da circa 210 branch e da PR, ma non da `main`. Un nuovo commit non elimina i metadati dalle refs storiche; l'eventuale bonifica delle viste in cache richiederebbe la chiusura delle PR/branch interessate e una richiesta a GitHub Support. Non viene riportato l'indirizzo.
+- **Altri riscontri:** confermati riferimenti documentali al percorso home Termux e a Nextcloud/WebDAV; il messaggio JSON contenente `claim_nonce` nel commit `382f5e2` è stato giudicato innocuo.
+- **Valutazione:** non risultano segreti operativi confermati nella scansione dichiarata; resta una divulgazione di metadati email nella storia non-main. La presenza dei metadati non implica che l'indirizzo sia una credenziale.
+
+La scansione e i relativi conteggi sono **DICHIARATI da Claude**; questa registrazione conserva il risultato e la provenienza senza riprodurre dati personali. Nessuna rotazione di credenziali è indicata dai riscontri riportati.
