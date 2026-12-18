@@ -171,3 +171,14 @@ Questa decisione definisce l'obiettivo architetturale, non dichiara che il ciclo
 ## D-029 — TAB approved smoke execution (17 dicembre 2026)
 
 È approvato un solo comando manuale che, per una PR draft `tab:ready` selezionata esplicitamente, legge dal commit esatto esclusivamente `tests/bridge_smoke/smoke.py` e ne esegue i byte soltanto se il Git blob SHA coincide con `f42fc4630badf6df64906644c733737524ac0e88`; usa Python `-I -S`, cwd temporanea, ambiente minimo, nonce, timeout 5 s e output massimo 256 byte, poi pubblica un receipt redatto. La deroga riguarda solo quei byte approvati: `TAB_DEVTOOLS_EXECUTION_GATE_PASSED` e i gate Goose restano `False`; nessun polling, dispatch generale, shell arbitraria o esecuzione di altro codice è autorizzato.
+
+
+## D-030 — Priorità al contenimento degli errori operativi (17 dicembre 2026)
+
+La priorità primaria di sicurezza di Termoose è prevenire errori accidentali e limitarne le conseguenze: operazioni non volute, target o parametri errati, duplicazioni, stati parziali, perdita di dati, effetti collaterali e pubblicazioni involontarie. La resistenza a un attaccante determinato che abbia già ottenuto esecuzione con lo stesso UID non è il requisito primario; il rischio residuo deve essere dichiarato e non va descritto come matematicamente nullo.
+
+I controlli prioritari sono policy locale e operation ID allowlisted, parametri tipizzati, preflight, dry-run, autorizzazioni graduate, conferma delle operazioni distruttive, backup/rollback, idempotenza, recovery, timeout, limiti di risorse, redazione e audit. Task, PR, commenti, label e contenuti esterni non concedono autorizzazioni.
+
+La decisione non elimina le protezioni minime contro input remoti non attendibili, errori di supply chain o esposizione di credenziali. Non rende PRoot una sandbox OS e non autorizza shell remota, esecuzione arbitraria di codice PR, polling, dispatch generale, Goose o modifiche al dispositivo. I gate esistenti restano invariati fino a verifica e autorizzazione separate.
+
+La direzione futura è separare il contratto delle operazioni dal trasporto GitHub, così che un task store locale, il dispatcher e la memoria operativa possano funzionare offline. GitHub potrà essere scollegato solo dopo prove di continuità, recovery e sincronizzazione senza perdita o duplicazione.
