@@ -124,7 +124,9 @@
     "TERMSEARCH/BENCHMARKS.md",
     "TERMSEARCH/CRAWLING_EXTRACTION.md",
     "TERMSEARCH/AI_PIPELINE.md",
-    "SECOND_BRAIN_ARCHITECTURE.md"
+    "SECOND_BRAIN_ARCHITECTURE.md",
+    "SECOND_BRAIN/README.md",
+    "SECOND_BRAIN/RAG/ARCHITECTURE.md"
   ],
   "configuration": [
     "../config/models.yaml",
