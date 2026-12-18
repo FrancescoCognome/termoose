@@ -19,7 +19,7 @@ from urllib.parse import quote
 
 from .pr_queue import GitHubPrQueueClient, PrQueueError, read_dedicated_token
 from .pr_worktree import PrWorktreeError, PrWorktreeManager
-from .pr_report_publisher import GitHubPrReportPublisher
+from .pr_report_publisher import GitHubPrReportPublisher, reconcile_ambiguous_label_delete
 
 
 _REPOSITORY = "FrancescoCognome/termoose"
@@ -220,99 +220,11 @@ def _reconcile_ambiguous_label_delete(
     base_ref: str,
     base_sha: str,
 ) -> dict[str, str]:
-    """Reconcile uncertain label mutations and requeue only an eligible new head."""
-    current_path = (
-        f"/repos/{quote(publisher.owner, safe='')}/{quote(publisher.repo, safe='')}"
-        f"/pulls/{number}"
+    """Use the shared report/smoke readiness-label reconciliation."""
+    return reconcile_ambiguous_label_delete(
+        publisher, number=number, head_ref=head_ref, head_sha=head_sha,
+        base_ref=base_ref, base_sha=base_sha,
     )
-    try:
-        current, _ = publisher._request("GET", current_path)
-    except PrQueueError:
-        return {
-            "status": "failed",
-            "error": "label delete outcome is uncertain; PR state could not be reconciled",
-        }
-
-    def queue_state(item: Any) -> tuple[str, bool] | None:
-        base = item.get("base") if isinstance(item, dict) else None
-        head = item.get("head") if isinstance(item, dict) else None
-        labels = item.get("labels") if isinstance(item, dict) else None
-        eligible = (
-            isinstance(item, dict)
-            and item.get("state") == "open"
-            and item.get("draft") is True
-            and isinstance(base, dict)
-            and isinstance(head, dict)
-            and isinstance(base.get("repo"), dict)
-            and base["repo"].get("full_name") == _REPOSITORY
-            and isinstance(head.get("repo"), dict)
-            and head["repo"].get("full_name") == _REPOSITORY
-            and base.get("ref") == base_ref
-            and base.get("sha") == base_sha
-            and head.get("ref") == head_ref
-            and isinstance(head.get("sha"), str)
-            and _SHA_RE.fullmatch(head["sha"])
-            and isinstance(labels, list)
-        )
-        if not eligible:
-            return None
-        has_label = any(
-            isinstance(label, dict) and label.get("name") == "tab:ready"
-            for label in labels
-        )
-        return head["sha"], has_label
-
-    state = queue_state(current)
-    if state is None:
-        return {
-            "status": "failed",
-            "error": "label delete outcome is uncertain; PR is no longer an eligible queue item",
-        }
-    current_head_sha, has_ready = state
-    if current_head_sha == head_sha:
-        if has_ready:
-            return {
-                "status": "failed",
-                "error": "label delete outcome is uncertain; tab:ready remains present",
-            }
-        return {"status": "removed"}
-
-    if has_ready:
-        return {"status": "requeued"}
-
-    requeue_path = (
-        f"/repos/{quote(publisher.owner, safe='')}/{quote(publisher.repo, safe='')}"
-        f"/issues/{number}/labels"
-    )
-    try:
-        requeued, _ = publisher._request(
-            "POST", requeue_path, {"labels": ["tab:ready"]},
-        )
-    except PrQueueError:
-        try:
-            after, _ = publisher._request("GET", current_path)
-        except PrQueueError:
-            return {
-                "status": "failed",
-                "error": "new PR head is eligible but label restoration could not be reconciled",
-            }
-        after_state = queue_state(after)
-        if after_state is not None and after_state[0] != head_sha and after_state[1]:
-            return {"status": "requeued"}
-        return {
-            "status": "failed",
-            "error": "new PR head is eligible but tab:ready restoration was not confirmed",
-        }
-    if not isinstance(requeued, list) or not any(
-        isinstance(item, dict) and item.get("name") == "tab:ready"
-        for item in requeued
-    ):
-        return {
-            "status": "failed",
-            "error": "new PR head is eligible but tab:ready restoration was not verified",
-        }
-    return {"status": "requeued"}
-
 
 def publish_smoke_result(
     publisher: GitHubPrReportPublisher,
