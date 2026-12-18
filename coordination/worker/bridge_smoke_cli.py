@@ -278,13 +278,23 @@ def publish_smoke_result(
             f"/repos/{quote(publisher.owner, safe='')}/{quote(publisher.repo, safe='')}"
             f"/issues/{number}/comments"
         )
-        payload, _ = publisher._request("POST", path, {"body": body})
+        post_error = None
+        try:
+            publisher._request("POST", path, {"body": body})
+        except PrQueueError as exc:
+            post_error = exc
+        # Resolve both successful and ambiguous POST outcomes from the exact
+        # marker/body read-back. Never retry a receipt POST automatically.
+        try:
+            receipt_state, receipt_url = publisher._find_comment(number, marker, body)
+        except PrQueueError as exc:
+            detail = post_error or exc
+            raise SmokeError(f"GitHub smoke receipt read-back failed: {detail}") from None
         expected_prefix = f"https://github.com/{_REPOSITORY}/pull/{number}#issuecomment-"
-        if (not isinstance(payload, dict) or type(payload.get("id")) is not int
-                or payload.get("body") != body
-                or not isinstance(payload.get("html_url"), str)
-                or not payload["html_url"].startswith(expected_prefix)):
-            raise SmokeError("GitHub smoke receipt could not be verified")
+        if receipt_state != "found" or not isinstance(receipt_url, str) or not receipt_url.startswith(expected_prefix):
+            detail = post_error or "exact smoke receipt was not found after publication"
+            raise SmokeError(f"GitHub smoke receipt could not be verified: {detail}")
+        comment_url = receipt_url
         label_removal: dict[str, str] = {"status": "already_absent"}
         try:
             still_ready = publisher._verify_current_pr(
@@ -296,7 +306,7 @@ def publish_smoke_result(
             # change into a false publication failure or mutate an unknown PR.
             label_removal = {
                 "status": "failed",
-                "error": "receipt published; readiness cleanup skipped because PR state or refs changed",
+                "error": f"receipt published; readiness cleanup could not be verified: {exc}",
             }
         else:
             if still_ready:
@@ -330,7 +340,7 @@ def publish_smoke_result(
                             }
                         else:
                             label_removal = {"status": "removed"}
-        return {"comment_url": payload["html_url"], "label_removal": label_removal}
+        return {"comment_url": comment_url, "label_removal": label_removal}
     except PrQueueError as exc:
         raise SmokeError("smoke receipt publication failed closed") from exc
 
