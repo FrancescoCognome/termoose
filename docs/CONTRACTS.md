@@ -4,7 +4,7 @@
 **JSON Schema:** Draft 2020-12.  
 **Versione iniziale:** `1.0`.
 
-Questa prima serie stabilisce formati minimi per gli adapter Termoose. La presenza di uno schema nel repository non dimostra che router, Goose, agenda o TermSearch lo emettano o lo consumino già.
+Questa prima serie stabilisce formati minimi per gli adapter Segretar IA. La presenza di uno schema nel repository non dimostra che router, Goose, agenda o TermSearch lo emettano o lo consumino già.
 
 ## Contratti
 
@@ -47,7 +47,7 @@ Questa prima serie stabilisce formati minimi per gli adapter Termoose. La presen
 - **Goose:** sono documentati tool di shell, text editor e delega; manca ancora una cattura completa e versionata dei payload nativi di request/response. Prima di dichiarare l'adapter conforme serve una fixture reale sanitizzata o un test locale autorizzato.
 - **Agenda:** lo snapshot storico è una CLI con output testuale e operazioni Mindwtr/Calendar. Non esiste ancora un adapter JSON mantenuto; il contratto tool-result è quindi un target, non una descrizione del comportamento attuale. I rischi statici elencati in `docs/AGENDA_REVIEW.md` restano bloccanti per la promozione.
 - **Provider:** il catalogo storico contiene server OpenAI-compatible e un endpoint d1 custom. Il descrittore copre soltanto il primo gruppo; i campi capability devono essere confermati da test per ogni provider.
-- **TermSearch:** resta un repository esterno. Le sue API HTTP/SSE non vengono ridefinite da questi schemi; un eventuale adapter Termoose dovrà avere test specifici.
+- **TermSearch:** resta un repository esterno. Le sue API HTTP/SSE non vengono ridefinite da questi schemi; un eventuale adapter Segretar IA dovrà avere test specifici.
 
 ## Criterio di adozione
 
