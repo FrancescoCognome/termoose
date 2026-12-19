@@ -41,6 +41,7 @@ The curated baseline is in [docs/](docs/):
 - [Threat model](docs/THREAT_MODEL.md) — prevention of operational errors, containment, authorization levels and residual risks
 - [Repository audit — 15 December](docs/REPOSITORY_AUDIT_2026-12-15.md) — dated snapshot of GitHub structure, PR stack, code boundaries and cleanup findings
 - [Repository hygiene plan](docs/REPOSITORY_HYGIENE_PLAN.md) — staged cleanup, archival and privacy controls
+- [Segretar IA migration plan](docs/SEGRETAR_IA_MIGRATION_PLAN.md) and [M1 repository inventory](docs/SEGRETAR_IA_REPOSITORY_INVENTORY_2026-12-19.md) — future identity, live GitHub inventory and in-place reorganization recommendation
 - [Historical execution roadmap — 27 November](docs/EXECUTION_ROADMAP_2026-11-27.md) — preserved baseline and historical workstream plan
 - [Termux lean export v3 audit — 27 November](docs/TERMUX_EXPORT_V3_AUDIT_2026-11-27.md) — source integrity, router/Agenda provenance, PII source acquisition and TermSearch working tree
 - [Knowledge-base convergence audit — 27 November](docs/KNOWLEDGE_BASE_AUDIT_2026-11-27.md) — updated source coverage, provenance, conflicts and remaining gaps
