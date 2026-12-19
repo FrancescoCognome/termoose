@@ -62,7 +62,9 @@ La verifica live del 19 dicembre 2026 ha individuato due repository pubblici col
 
 Entrambi dichiarano Apache-2.0, Python `>=3.10,<3.15`, package Python `harnessmm` versione `0.2.0`, package Node `harnessmm` versione `0.1.0` e Node.js `>=22`; entrambi dichiarano `private=true` nel `package.json`. Le strutture non sono identiche: il repository Microsoft include il namespace `chisel` e il percorso `legacy/chisel`, mentre il repository dell'autore contiene dati di packaging differenti, tra cui gli asset dell'integrazione Skydive. Anche le dipendenze opzionali di sviluppo differiscono.
 
-I due SHA sono pin separati osservati sulle rispettive branch `main`; **non** sono intercambiabili e non dimostrano equivalenza byte-per-byte o identità completa delle funzionalità. Questa documentazione non sceglie ancora quale repository usare come sorgente canonica per un'eventuale integrazione. Prima di installare o integrare occorre confrontare gli alberi, chiarire la relazione tra le distribuzioni, scegliere esplicitamente il pin e verificare il packaging effettivo. Nessun checkout, installazione o test runtime è stato eseguito.
+**Fonte canonica selezionata per la valutazione e la futura integrazione:** [YuhuaJiang2002/HarnessMM](https://github.com/YuhuaJiang2002/HarnessMM). La scelta segue l'indicazione dell'utente di usare il repository mantenuto dall'autore, che alla verifica del 19 dicembre 2026 risultava il più aggiornato tra i due. Il pin osservato è `e6d4f524c9ee7798d450cdf931c82b313cdee522`; va ricontrollato prima di ogni checkout o integrazione. [microsoft/HarnessMinusMinus](https://github.com/microsoft/HarnessMinusMinus), pin osservato `03724aae4c43e4452563794a904081797e5336fb`, resta una fonte distinta per confronto e provenienza, non la sorgente canonica corrente.
+
+La selezione della fonte non equivale ad approvazione del runtime, né dimostra compatibilità o packaging corretto su Termux. Prima dell'adozione effettiva occorre verificare il pin live, la struttura Python/JavaScript, le dipendenze native e la licenza dei componenti effettivamente riutilizzati. Nessun checkout, installazione o test runtime è stato eseguito.
 
 ## 3. Distinzione da SB, KB, RAG e Knowledge Graph
 
@@ -139,9 +141,11 @@ La persistenza locale non è un confine OS. Un processo con lo stesso UID Termux
 
 ## 8. Dipendenza upstream e provenienza
 
-Repository di riferimento scelto per la valutazione:
-- [YuhuaJiang2002/HarnessMM](https://github.com/YuhuaJiang2002/HarnessMM) — origine di riferimento.
-- [microsoft/HarnessMinusMinus](https://github.com/microsoft/HarnessMinusMinus) — repository ospitato da Microsoft e indicato dal README upstream; non va assunto intercambiabile senza confronto di commit, contenuti, licenza e release.
+Fonte canonica corrente per la valutazione e la futura integrazione:
+- [YuhuaJiang2002/HarnessMM](https://github.com/YuhuaJiang2002/HarnessMM) — repository mantenuto dall'autore, scelto perché alla verifica del 19 dicembre 2026 risultava il più aggiornato; pin osservato `e6d4f524c9ee7798d450cdf931c82b313cdee522`.
+- [microsoft/HarnessMinusMinus](https://github.com/microsoft/HarnessMinusMinus) — implementazione ospitata da Microsoft, mantenuta come riferimento comparativo separato; pin osservato `03724aae4c43e4452563794a904081797e5336fb`.
+
+I due repository non sono intercambiabili. Il pin canonico deve essere ricontrollato prima di checkout, installazione o integrazione.
 
 Snapshot upstream consultato il 19 dicembre 2026:
 - repository originale, branch main, commit **e6d4f524c9ee7798d450cdf931c82b313cdee522**;
