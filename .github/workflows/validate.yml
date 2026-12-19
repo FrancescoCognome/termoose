@@ -14,6 +14,8 @@ on:
       - docs/tab-execution-bridge-spec-rebased-20261218-v2
       - docs/second-brain-rag-consolidated-20261218
       - docs/mercury-agent-dependency-rebased-20261218
+      - docs/segretar-ia-migration-plan-20261219
+      - docs/harnessmm-agent-intelligence-20261219
   workflow_dispatch:
 
 permissions:
