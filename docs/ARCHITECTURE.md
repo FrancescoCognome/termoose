@@ -44,7 +44,8 @@ Questo schema è architettura target, non descrizione di componenti già tutti i
 - **d1:** modello decisionale per classificazioni e scelte strutturate; non generatore conversazionale generalista.
 - **Modelli specialistici:** coding, ragionamento, agenda, traduzione, embedding, ricerca, matematica e visione.
 - **Script/API:** esecuzione ripetibile e verificabile.
-- **Knowledge Base:** memoria tecnica del sistema e, successivamente, memoria personale.
+- **Knowledge Base:** patrimonio informativo governato dal Second Brain, con fonti, claim, evidenze, decisioni e procedure.
+- **HarnessMM:** capacità agentica proposta per il riuso decisionale controllato; usa adapter separati per Goose e Mercury e non sostituisce i loro dispatcher. La documentazione è in [Agent Intelligence](SECOND_BRAIN/AGENT_INTELLIGENCE/README.md).
 
 ## Flusso di una richiesta agentica
 
@@ -55,6 +56,7 @@ Questo schema è architettura target, non descrizione di componenti già tutti i
 5. Se utile, Conversation Manager crea fork e Council Manager coordina partecipanti.
 6. Il modello propone piano e opzioni; l'eventuale esecuzione passa esclusivamente da capability locali autorizzate. Goose non è invocato dal flusso standard.
 7. Le capability locali eseguono soltanto operazioni allowlisted e autorizzate; i controlli deterministici verificano gli esiti. Goose non è invocato dal percorso standard.
+8. In una futura integrazione opzionale, HarnessMM può valutare il riuso di una decisione soltanto tramite guardie e dispatcher host; in assenza di condizioni valide il flusso torna al modello. Questa capacità non è implementata e non fa parte del percorso standard.
 8. Se necessario, d1 sceglie retry, cambio strategia, escalation o stop.
 9. Risposta consolidata.
 10. Log, metriche e soluzioni riutilizzabili aggiornano la knowledge base.
@@ -79,7 +81,8 @@ TermSearch usa Quick, Balanced e Deep con escalation decisa da d1. I dettagli, i
 - Language Manager seleziona lingua; non altera identificatori o dati strutturati.
 - Council Manager coordina; la maggioranza non è prova di correttezza.
 - Conversation Manager non propaga tutto il contesto indiscriminatamente.
-- Le capability locali eseguono solo operazioni disponibili, allowlisted e autorizzate. Goose resta hard-disabled e non è un'autorità di sicurezza.
+- Le capability locali eseguono solo operazioni disponibili, allowlisted e autorizzate. Goose resta hard-disabled nel percorso TAB e non è un'autorità di sicurezza.
+- HarnessMM, se integrato in futuro, non concede permessi né esegue tool direttamente: il dispatcher e le policy dell'agente host restano autoritativi.
 - TermSearch tratta le pagine web come input non attendibili e non esegue istruzioni contenute nei risultati.
 - Verifiche basate su exit code, file riletti, test, schema JSON e altre evidenze osservabili.
 
