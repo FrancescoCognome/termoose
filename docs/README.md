@@ -1,6 +1,10 @@
-# Indice della documentazione Termoose
+# Indice della documentazione Segretar IA
 
-Questo indice è il punto di ingresso per la documentazione mantenuta in `docs/`. I percorsi sono relativi alla root del repository.
+Questo indice è il punto di ingresso per la documentazione mantenuta in `docs/`. Il repository conserva ancora lo slug storico `termoose` durante la transizione. I percorsi sono relativi alla root del repository.
+
+## Identità e transizione
+
+- [Piano di transizione a Segretar IA](SEGRETAR_IA_MIGRATION_PLAN.md) — nome di destinazione, inventario delle occorrenze e fasi progressive; non autorizza rinomine tecniche o runtime.
 
 ## Fonti canoniche per responsabilità
 
@@ -136,7 +140,7 @@ Gli audit sono fotografie con data e perimetro dichiarati. Non vanno trattati co
 - [SOURCE_REGISTER.md](SOURCE_REGISTER.md) — registro narrativo delle fonti e delle loro destinazioni.
 - [SOURCE_INVENTORY.md](SOURCE_INVENTORY.md) — inventario operativo di sorgenti e artefatti.
 - [CODE_MIGRATION_INVENTORY_2026-11-28.md](CODE_MIGRATION_INVENTORY_2026-11-28.md) — stato per componente: migrazione sorgente, integrazione, nuova implementazione, dipendenze esterne e runtime.
-- [documentation_catalog.json](documentation_catalog.json) — 132 record; struttura e copertura manifest/catalog sono validate dalla CI. 110 record attendono una review sostanziale; gli altri 22 sono distinti in 2 revisionati, 4 scritti/riconciliati, 14 distillati e 2 sostituiti da schede canoniche. Nessun record è privo di classificazione nominale.
+- [documentation_catalog.json](documentation_catalog.json) — 133 record; struttura e copertura manifest/catalog sono validate dalla CI. 111 record attendono una review sostanziale; gli altri 22 sono distinti in 2 revisionati, 4 scritti/riconciliati, 14 distillati e 2 sostituiti da schede canoniche. Nessun record è privo di classificazione nominale.
 - [manifest.json](manifest.json) — manifest machine-readable; i riferimenti esterni non implicano che gli originali siano versionati.
 - [MODELS.md](MODELS.md), [MODEL_SOURCES.md](MODEL_SOURCES.md), [DEPENDENCIES.md](DEPENDENCIES.md), [PORTS.md](PORTS.md) — registri specifici di dominio.
 
