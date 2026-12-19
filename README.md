@@ -2,7 +2,7 @@
 
 **Personal agentic ecosystem for Android and Termux**
 
-Segretar IA, precedentemente Termoose, è un ecosistema personale che coordina agenti, modelli locali e remoti, strumenti deterministici, servizi specializzati e un sistema di conoscenza in evoluzione. It is developed first for its author's needs and hardware; Android/Termux is the current primary environment.
+Segretar IA, formerly Termoose, is a personal ecosystem coordinating agents, local and remote models, deterministic tools, specialized services and an evolving knowledge system. It is developed first for its author's needs and hardware; Android/Termux is the current primary environment.
 
 > **Project identity:** Segretar IA (short form: Segretar) is the current identity of the project; Termoose is its former name. The GitHub repository slug `FrancescoCognome/termoose` and established technical identifiers remain unchanged during the staged transition. See [the migration plan](docs/SEGRETAR_IA_MIGRATION_PLAN.md). No package, API, path, service or runtime rename is implied.
 >
