@@ -82,6 +82,7 @@ The curated baseline is in [docs/](docs/):
 - [Agenda, Android calendar and Mindwtr](docs/AGENDA.md)
 - [Agenda adapter static review](docs/AGENDA_REVIEW.md)
 - [Knowledge base](docs/KNOWLEDGE_BASE.md)
+- [Team Agricolo](docs/TEAM_AGRICOLO.md) — proposta del dominio specialistico agricolo.
 - [Web search / TermSearch](docs/WEB_SEARCH.md)
 - [Crawling/scraping review and benchmarks](docs/WEB_SEARCH_BENCHMARKS_2026-11.md)
 - [Language policy](docs/LANGUAGE.md)
