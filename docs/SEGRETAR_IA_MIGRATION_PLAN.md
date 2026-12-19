@@ -81,14 +81,15 @@ Prima di qualsiasi sostituzione si dovranno inventariare le occorrenze e assegna
 
 **Gate:** validazione repository, link, manifest/catalogo e CI sulla head finale della tranche.
 
-### M3 — Repository e riferimenti GitHub
+### M3 — Repository e riferimenti GitHub (ANALISI PRELIMINARE COMPLETATA; CUTOVER NON AUTORIZZATO)
 
-- Valutare se rinominare il repository principale esistente, preservandone cronologia e PR, oppure mantenere lo slug storico.
-- Valutare separatamente il ruolo e l'eventuale nome del repository dei contratti pubblici.
-- Aggiornare remote, badge, URL e riferimenti solo dopo una decisione esplicita.
-- Non copiare cronologie, branch o directory tra repository.
+- La code search sulla baseline `main` individua 19 file con l'URL completo `github.com/FrancescoCognome/termoose`, 42 file con il riferimento `FrancescoCognome/termoose` e 5 file con `termoose-public`. Sono risultati file-level: includono documenti storici, test e artefatti, quindi non tutti richiedono una modifica.
+- Il repository principale ha 180 branch e 108 PR aperte; la catena documentale #175–#194 è ancora in bozza. La baseline selettiva e la riconciliazione delle PR devono precedere qualsiasi cutover.
+- **Raccomandazione preliminare:** mantenere lo slug `termoose` durante la riorganizzazione in-place e valutare una rinomina soltanto dopo la stabilizzazione della baseline. Non creare un terzo repository.
+- `termoose-public` resta un repository indipendente e selettivo. Il suo ruolo non cambia e non riceve trasferimenti automatici.
+- La decisione definitiva sullo slug resta aperta. Non modificare nome, descrizione, visibilità, remote, badge, URL, branch o PR senza un'autorizzazione specifica.
 
-**Gate:** mappa delle dipendenze GitHub, piano di aggiornamento dei remote e rollback documentato.
+**Gate:** decisione esplicita sullo slug; inventario aggiornato dei riferimenti attivi; piano di aggiornamento dei remote e rollback; verifica della gestione GitHub delle PR/branch esistenti. Nessun cutover in questa fase.
 
 ### M4 — Identificatori software
 
