@@ -29,7 +29,7 @@ Nessun repository viene rinominato in questa tranche.
 
 - `FrancescoCognome/termoose` resta il repository principale e la fonte di verità durante la transizione. Il nome del repository è un identificatore GitHub distinto dal nome del progetto.
 - `FrancescoCognome/termoose-public` resta un repository indipendente per la pubblicazione selettiva di contratti ed esempi sintetici. Non diventa un mirror e non riceve trasferimenti automatici.
-- Entrambi i repository risultano attualmente pubblici. Questo piano non modifica la loro visibilità.
+- **[OSSERVATO — 19 dicembre 2026]** Entrambi i repository risultano pubblici al momento della verifica live. Questo piano non modifica la loro visibilità.
 - La scelta futura tra rinominare il repository principale e creare un nuovo repository è rinviata alla conclusione dell'inventario dei riferimenti e delle dipendenze GitHub. Si privilegerà la soluzione più semplice che preservi cronologia, PR aperte e collegamenti esistenti.
 - Nessuna licenza viene aggiunta o modificata in questa tranche. La visibilità pubblica e la possibilità tecnica di effettuare un fork non concedono, da sole, diritti generali di riuso, modifica o redistribuzione: l'eventuale licenza dovrà essere una decisione esplicita separata.
 
