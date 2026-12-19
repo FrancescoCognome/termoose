@@ -14,15 +14,15 @@
     "superseded_by_canonical"
   ],
   "coverage": {
-    "manifest_document_count": 133,
-    "tracked_entries": 133,
+    "manifest_document_count": 134,
+    "tracked_entries": 134,
     "canonical_entries": 38,
     "pending_entries": 0,
     "historical_entries": 73,
     "catalog_self_excluded": true,
-    "registry_entries": 7,
+    "registry_entries": 8,
     "proposal_entries": 15,
-    "content_review_pending_entries": 111,
+    "content_review_pending_entries": 112,
     "content_reviewed_entries": 2,
     "unclassified_entries": 0,
     "authored_or_reconciled_entries": 4,
@@ -1573,6 +1573,18 @@
       "distillation_status": "decision_pending",
       "canonical_source": null,
       "note": "Segretar IA (forma breve Segretar) è deciso come futuro nome del progetto; tempi della migrazione non definiti e attività esecutive differite. Termoose resta il nome operativo attuale; nessuna rinomina tecnica o runtime in corso.",
+      "classified_at": "2026-12-19",
+      "content_review_status": "classification_only_content_review_pending",
+      "content_status_recorded_at": null
+    },
+    {
+      "path": "docs/SEGRETAR_IA_REPOSITORY_INVENTORY_2026-12-19.md",
+      "domain": "project_identity",
+      "role": "dated_audit_or_snapshot",
+      "status": "REGISTRO",
+      "distillation_status": "maintain",
+      "canonical_source": "docs/SEGRETAR_IA_REPOSITORY_INVENTORY_2026-12-19.md",
+      "note": "Inventario M1 del perimetro GitHub per la transizione a Segretar IA; fotografia datata, non inventario del dispositivo e non autorizzazione a rinomine.",
       "classified_at": "2026-12-19",
       "content_review_status": "classification_only_content_review_pending",
       "content_status_recorded_at": null
