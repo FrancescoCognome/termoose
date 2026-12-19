@@ -1,10 +1,10 @@
 # Indice della documentazione Termoose
 
-Questo indice è il punto di ingresso per la documentazione mantenuta in `docs/`. Il progetto usa attualmente il nome Termoose e il repository conserva lo slug `termoose`; Segretar IA è soltanto l'opzione preferita per una possibile identità futura, non ancora ratificata. I percorsi sono relativi alla root del repository.
+Questo indice è il punto di ingresso per la documentazione mantenuta in `docs/`. Il futuro nome deciso del progetto è Segretar IA (forma breve: Segretar), perché il perimetro si è ampliato oltre il nome originario Termoose. I tempi della migrazione restano da definire: Termoose è ancora il nome operativo e lo slug `termoose` resta invariato. I percorsi sono relativi alla root del repository.
 
 ## Identità e possibile transizione
 
-- [Valutazione della possibile transizione a Segretar IA](SEGRETAR_IA_MIGRATION_PLAN.md) — Segretar IA è l'opzione preferita al momento, non una scelta definitiva ratificata; include inventario delle occorrenze e fasi subordinate a gate espliciti.
+- [Progettazione preliminare della transizione a Segretar IA](SEGRETAR_IA_MIGRATION_PLAN.md) — nome futuro deciso; tempi e avvio della migrazione da definire. L'inventario e le fasi esecutive restano differiti.
 
 ## Fonti canoniche per responsabilità
 
