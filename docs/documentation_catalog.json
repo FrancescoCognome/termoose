@@ -3,7 +3,7 @@
   "updated_at": "2026-12-19",
   "baseline_repository": "FrancescoCognome/termoose",
   "baseline_commit": "5253d54e89f94676f5a09c75c7450254cd121b00",
-  "purpose": "Catalogo machine-readable della documentazione; i record DA_CLASSIFICARE restano esplicitamente incompleti e non sono promossi a canonici.",
+  "purpose": "Catalogo machine-readable della documentazione Segretar IA (precedentemente Termoose); il repository principale mantiene lo slug tecnico FrancescoCognome/termoose durante la transizione.",
   "nominal_classification_complete": true,
   "content_review_complete": false,
   "content_review_vocabulary": [
