@@ -37,7 +37,7 @@ I repository Hugging Face citati nelle conversazioni sono elencati separatamente
 
 ## Sottoprogetto TermSearch
 
-TermSearch è un **sottoprogetto di Segretar IA**. Repository: [DioNanos/termsearch](https://github.com/DioNanos/termsearch), versione 0.3.16, Apache-2.0, Node.js >=18, Express come unica dipendenza npm diretta. Il codice contiene già provider multipli, Brave, SearXNG, client OpenAI-compatible e orchestratore AI a due fasi. La parte Termoose (d1, AILO, Obsessive, Qwen e Quick/Balanced/Deep) è da integrare nel progetto esistente.
+TermSearch è un **sottoprogetto di Segretar IA**. Repository: [DioNanos/termsearch](https://github.com/DioNanos/termsearch), versione 0.3.16, Apache-2.0, Node.js >=18, Express come unica dipendenza npm diretta. Il codice contiene già provider multipli, Brave, SearXNG, client OpenAI-compatible e orchestratore AI a due fasi. La parte Segretar IA (d1, AILO, Obsessive, Qwen e Quick/Balanced/Deep) è da integrare nel progetto esistente.
 
 - Qwen3.5-0.8B Q4_0: endpoint locale storico 127.0.0.1:8093, contesto 8192, GPU offload 99, reasoning attivo; dettagli in docs/WEB_SEARCH.md.
 - AILO-152M-v2-ITA e Obsessive-1.7B erano ancora da scaricare/installare nella verifica del 25 novembre.
@@ -47,11 +47,11 @@ TermSearch è un **sottoprogetto di Segretar IA**. Repository: [DioNanos/termsea
 
 ## SearXNG direttamente su Termux
 
-Repository di riferimento: [LukasSR04/SearXNG-Termux-Android-noRoot](https://github.com/LukasSR04/SearXNG-Termux-Android-noRoot). Fornisce una guida e script per installare SearXNG su Android con Termux nativo, senza `proot-distro`, usando un ambiente Python virtualenv. Include script di installazione, avvio e arresto e integrazione opzionale con Termux:Widget. È un riferimento pianificato: non è stato installato né testato sul dispositivo Termoose. Prima dell'adozione andranno verificati requisiti, compatibilità, sicurezza dello script, porte, configurazione e modalità di esposizione dell'istanza. Licenza del repository guida: CC BY 4.0; SearXNG mantiene la propria licenza AGPLv3.
+Repository di riferimento: [LukasSR04/SearXNG-Termux-Android-noRoot](https://github.com/LukasSR04/SearXNG-Termux-Android-noRoot). Fornisce una guida e script per installare SearXNG su Android con Termux nativo, senza `proot-distro`, usando un ambiente Python virtualenv. Include script di installazione, avvio e arresto e integrazione opzionale con Termux:Widget. È un riferimento pianificato: non è stato installato né testato sul dispositivo Android/Termux in uso. Prima dell'adozione andranno verificati requisiti, compatibilità, sicurezza dello script, porte, configurazione e modalità di esposizione dell'istanza. Licenza del repository guida: CC BY 4.0; SearXNG mantiene la propria licenza AGPLv3.
 
 ## Hosting e migrazione Git
 
-- [GitHub](https://github.com): remote attuale del repository Termoose.
+- [GitHub](https://github.com): remote attuale del repository principale (`FrancescoCognome/termoose`).
 - [Gitea](https://github.com/go-gitea/gitea) + [Disroot](https://disroot.org): destinazione pianificata per la migrazione futura, preservando la cronologia Git. Non è stata eseguita.
 
 ## Dipendenze pianificate o opzionali
@@ -77,7 +77,7 @@ Repository di riferimento: [LukasSR04/SearXNG-Termux-Android-noRoot](https://git
 | [LanguageTool](https://github.com/languagetool-org/languagetool) | Correzione grammaticale/stilistica | Valutato per self-hosting, non adottato |
 | [SayWhen](https://github.com/dmi3dmi3/saywhen) | Riferimento esplorativo per parsing locale di frasi in eventi Android | Conversazione 19-11 basata sul README upstream; nessuna decisione di adozione Segretar IA e nessuna integrazione diretta Tasks.org documentata |
 
-- **Liara Toolkit — riferimento per tool calling e assistenza personale.** Il catalogo upstream documenta 30 strumenti integrati più strumenti MCP dinamici. Il ciclo dichiarato è ReAct fino a 5 passi, generazione vincolata da grammatica GBNF quando inizia una tool call, consenso per gli strumenti sensibili e ritorno del risultato come `<tool_response>`. Le aree utili da studiare per Segretar IA sono registry/catalogo degli strumenti, selezione contestuale dei tool, guardie di consenso, integrazioni Android, agenda e memoria cifrata/ricerca semantica. È una base di studio per replicare il protocollo nel runtime Node.js di Segretar IA. La model card ufficiale di [Liara-EuroLLM-1.7B](https://huggingface.co/adoslabs/liara-eurollm-1.7b) dichiara esplicitamente il fine-tuning sul dominio Liara e il formato ChatML con `<tool_call>` JSON: la compatibilità è intenzionale e documentata, da verificare con test end-to-end nel runtime Termoose. La proposta e il perimetro delle integrazioni sono formalizzati in [LIARA_INTEGRATION_PROPOSAL.md](LIARA_INTEGRATION_PROPOSAL.md). **Licenza:** il codice è PolyForm Noncommercial 1.0.0; i modelli e LoRA sono proprietari e non sono concessi per redistribuzione o riuso. Non copiare codice o pesi senza verificare prima i termini applicabili.
+- **Liara Toolkit — riferimento per tool calling e assistenza personale.** Il catalogo upstream documenta 30 strumenti integrati più strumenti MCP dinamici. Il ciclo dichiarato è ReAct fino a 5 passi, generazione vincolata da grammatica GBNF quando inizia una tool call, consenso per gli strumenti sensibili e ritorno del risultato come `<tool_response>`. Le aree utili da studiare per Segretar IA sono registry/catalogo degli strumenti, selezione contestuale dei tool, guardie di consenso, integrazioni Android, agenda e memoria cifrata/ricerca semantica. È una base di studio per replicare il protocollo nel runtime Node.js di Segretar IA. La model card ufficiale di [Liara-EuroLLM-1.7B](https://huggingface.co/adoslabs/liara-eurollm-1.7b) dichiara esplicitamente il fine-tuning sul dominio Liara e il formato ChatML con `<tool_call>` JSON: la compatibilità è intenzionale e documentata, da verificare con test end-to-end nel runtime Segretar IA. La proposta e il perimetro delle integrazioni sono formalizzati in [LIARA_INTEGRATION_PROPOSAL.md](LIARA_INTEGRATION_PROPOSAL.md). **Licenza:** il codice è PolyForm Noncommercial 1.0.0; i modelli e LoRA sono proprietari e non sono concessi per redistribuzione o riuso. Non copiare codice o pesi senza verificare prima i termini applicabili.
 
 ## HarnessMM — riuso decisionale agentico
 
