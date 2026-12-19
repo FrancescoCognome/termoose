@@ -1,6 +1,6 @@
-# Indice della documentazione Segretar IA
+# Indice della documentazione Termoose
 
-Questo indice è il punto di ingresso per la documentazione mantenuta in `docs/`. Il repository conserva ancora lo slug storico `termoose` durante la transizione. I percorsi sono relativi alla root del repository.
+Questo indice è il punto di ingresso per la documentazione mantenuta in `docs/`. Il progetto usa attualmente il nome Termoose e il repository conserva lo slug `termoose`; Segretar IA è soltanto l'opzione preferita per una possibile identità futura, non ancora ratificata. I percorsi sono relativi alla root del repository.
 
 ## Identità e possibile transizione
 
