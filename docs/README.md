@@ -1,10 +1,10 @@
 # Indice della documentazione Segretar IA
 
-Questo indice è il punto di ingresso per la documentazione mantenuta in `docs/`. Il nome corrente del progetto è Segretar IA (forma breve: Segretar); Termoose è il nome precedente. L'inventario M1 del perimetro GitHub e M2 documentale sono completati; la CI sulla head finale è SUCCESS. Lo slug `termoose` e gli identificatori tecnici restano invariati fino ai rispettivi gate. I percorsi sono relativi alla root del repository.
+Questo indice è il punto di ingresso per la documentazione mantenuta in `docs/`. Il nome corrente del progetto è Segretar IA (forma breve: Segretar); Termoose è il nome precedente. L'inventario M1 del perimetro GitHub è completato; M2 documentale è implementato e la CI è associata alla PR, da verificare sulla head finale. Lo slug `termoose` e gli identificatori tecnici restano invariati fino ai rispettivi gate. I percorsi sono relativi alla root del repository.
 
 ## Identità e transizione
 
-- [Piano di transizione a Segretar IA](SEGRETAR_IA_MIGRATION_PLAN.md) — identità corrente adottata nei documenti; M1 completato e M2 completato, CI SUCCESS; slug e identificatori tecnici restano separati.
+- [Piano di transizione a Segretar IA](SEGRETAR_IA_MIGRATION_PLAN.md) — identità corrente adottata nei documenti; M1 completato e M2 implementato, CI da verificare sulla head finale; slug e identificatori tecnici restano separati.
 - [Inventario M1 — repository e riferimenti](SEGRETAR_IA_REPOSITORY_INVENTORY_2026-12-19.md) — struttura live, 180 branch, 108 PR aperte, occorrenze e raccomandazione di riorganizzazione in-place.
 
 ## Fonti canoniche per responsabilità
