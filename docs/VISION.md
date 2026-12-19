@@ -47,4 +47,4 @@ Un problema risolto più volte diventa, quando opportuno, script, test, regola, 
 
 ## Confine di progetto
 
-Termoose è il progetto agentico per Android/Termux. Kai è stato discusso come assistente/interfaccia separata e possibile integrazione futura, ma **non è implementato né va considerato parte del runtime Termoose corrente**.
+Segretar IA (precedentemente Termoose) è l'ecosistema agentico personale per Android/Termux. Kai è stato discusso come assistente/interfaccia separata e possibile integrazione futura, ma **non è implementato né va considerato parte del runtime corrente**.
