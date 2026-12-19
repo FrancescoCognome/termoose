@@ -21,7 +21,7 @@ Verifiche deterministiche + osservabilità
        |
 Knowledge Base / log / decisioni / procedure
 
-Termoose
+Segretar IA
   +-- Goose (integrazione futura opzionale; hard-disabled)
   +-- agenda, device adapters, memory and knowledge
   +-- TermSearch subproject
@@ -37,10 +37,10 @@ Questo schema è architettura target, non descrizione di componenti già tutti i
 
 ## Ruoli
 
-- **Interfaccia utente:** acquisisce richieste e presenta risultati. Kai è una possibile interfaccia separata, non implementata nel runtime Termoose descritto.
+- **Interfaccia utente:** acquisisce richieste e presenta risultati. Kai è una possibile interfaccia separata, non implementata nel runtime Segretar IA descritto.
 - **Goose:** integrazione opzionale futura. È hard-disabled nel percorso operativo corrente: i gate di invocazione ed esecuzione restano chiusi e nessun task remoto può attivarlo.
 - **Router Goose:** componente storico/progettato per il routing agentico; la sua presenza nell'architettura target non implica che Goose sia attivo o autorizzato nel runtime corrente.
-- **TermSearch:** sottoprogetto di Termoose (repository DioNanos/termsearch) per la ricerca web ibrida, l'aggregazione di risultati e la conservazione della provenienza. La sua architettura assegna a d1-omni-600M le decisioni, ad AILO la preparazione query italiane/Quick, a Obsessive la ricerca fattuale inglese e a Qwen3.5-0.8B l'estrazione/confronto/sintesi. Non esegue i task shell di Goose.
+- **TermSearch:** sottoprogetto di Segretar IA (repository DioNanos/termsearch) per la ricerca web ibrida, l'aggregazione di risultati e la conservazione della provenienza. La sua architettura assegna a d1-omni-600M le decisioni, ad AILO la preparazione query italiane/Quick, a Obsessive la ricerca fattuale inglese e a Qwen3.5-0.8B l'estrazione/confronto/sintesi. Non esegue i task shell di Goose.
 - **d1:** modello decisionale per classificazioni e scelte strutturate; non generatore conversazionale generalista.
 - **Modelli specialistici:** coding, ragionamento, agenda, traduzione, embedding, ricerca, matematica e visione.
 - **Script/API:** esecuzione ripetibile e verificabile.
@@ -97,6 +97,6 @@ Introdurre componenti con interfacce semplici e testabili. Stabilizzare prima ro
 
 La struttura fisica del repository segue un **monorepo modulare**, non una decomposizione preventiva in microservizi. Le applicazioni proprietarie vivono in `apps/`; i contratti interoperabili in `packages/contracts/`; eventuali librerie riusabili restano separate per runtime in `packages/python/` e `packages/node/`; gli adapter verso Goose, TermSearch e Android vivono in `integrations/`; le procedure Termux in `deploy/termux/`.
 
-TermSearch e Goose restano progetti esterni: Termoose conserva solo codice proprietario, adapter, configurazioni non segrete e contratti necessari. I runtime Python e Node.js mantengono toolchain separate. Le interfacce tra linguaggi sono espresse tramite JSON Schema e protocolli documentati.
+TermSearch e Goose restano progetti esterni: Segretar IA conserva solo codice proprietario, adapter, configurazioni non segrete e contratti necessari. I runtime Python e Node.js mantengono toolchain separate. Le interfacce tra linguaggi sono espresse tramite JSON Schema e protocolli documentati.
 
 Questa è una struttura target adottata, non la dichiarazione che i componenti siano già migrati. Il router e l'agenda ricostruiti restano archiviati finché non saranno confrontati con le sorgenti live e coperti da test. La migrazione procede un componente alla volta. Dettagli e convenzioni: [REPOSITORY_STRUCTURE.md](REPOSITORY_STRUCTURE.md).
