@@ -39,6 +39,17 @@
   ],
   "entries": [
     {
+      "path": "docs/AGENDA.md",
+      "domain": "project_core",
+      "role": "canonical_or_register",
+      "status": "CANONICO",
+      "distillation_status": "maintain",
+      "canonical_source": "docs/AGENDA.md",
+      "classified_at": "2026-12-17",
+      "content_review_status": "classification_only_content_review_pending",
+      "content_status_recorded_at": null
+    },
+    {
       "path": "docs/AGENDA_REVIEW.md",
       "domain": "agenda",
       "role": "historical_evidence_or_specification",
@@ -46,17 +57,6 @@
       "distillation_status": "reviewed_historical",
       "canonical_source": null,
       "note": "audit statico dello snapshot agenda-v2; non approvato per promozione operativa",
-      "classified_at": "2026-12-17",
-      "content_review_status": "classification_only_content_review_pending",
-      "content_status_recorded_at": null
-    },
-    {
-      "path": "docs/AGENDA.md",
-      "domain": "project_core",
-      "role": "canonical_or_register",
-      "status": "CANONICO",
-      "distillation_status": "maintain",
-      "canonical_source": "docs/AGENDA.md",
       "classified_at": "2026-12-17",
       "content_review_status": "classification_only_content_review_pending",
       "content_status_recorded_at": null
@@ -85,40 +85,6 @@
       "content_status_recorded_at": "2026-12-17"
     },
     {
-      "path": "docs/architecture/README.md",
-      "domain": "architecture_index",
-      "role": "index",
-      "status": "REGISTRO",
-      "distillation_status": "maintain",
-      "canonical_source": null,
-      "note": "indice placeholder; ARCHITECTURE.md resta la fonte introduttiva",
-      "classified_at": "2026-12-17",
-      "content_review_status": "classification_only_content_review_pending",
-      "content_status_recorded_at": null
-    },
-    {
-      "path": "docs/CHAT_CHRONOLOGY_AUDIT_2026-11-27.md",
-      "domain": "historical_evidence",
-      "role": "dated_audit_or_snapshot",
-      "status": "EVIDENZA_STORICA",
-      "distillation_status": "pending_review",
-      "canonical_source": null,
-      "classified_at": "2026-12-17",
-      "content_review_status": "classification_only_content_review_pending",
-      "content_status_recorded_at": null
-    },
-    {
-      "path": "docs/CHAT_EXPORT_AUDIT_2026-11-27.md",
-      "domain": "historical_evidence",
-      "role": "dated_audit_or_snapshot",
-      "status": "EVIDENZA_STORICA",
-      "distillation_status": "pending_review",
-      "canonical_source": null,
-      "classified_at": "2026-12-17",
-      "content_review_status": "classification_only_content_review_pending",
-      "content_status_recorded_at": null
-    },
-    {
       "path": "docs/CHATGPT_PROJECT_INSTRUCTIONS.md",
       "domain": "assistant_operations",
       "role": "canonical_instruction_or_plan",
@@ -126,17 +92,6 @@
       "distillation_status": "maintain",
       "canonical_source": "docs/CHATGPT_PROJECT_INSTRUCTIONS.md",
       "note": "istruzioni operative brevi; da mantenere allineate al prompt di progetto attivo",
-      "classified_at": "2026-12-17",
-      "content_review_status": "classification_only_content_review_pending",
-      "content_status_recorded_at": null
-    },
-    {
-      "path": "docs/CHATGPT_SYSTEM_PROMPT_DUAL_REPOSITORY_2026-12-12.md",
-      "domain": "historical_evidence",
-      "role": "dated_audit_or_snapshot",
-      "status": "EVIDENZA_STORICA",
-      "distillation_status": "pending_review",
-      "canonical_source": null,
       "classified_at": "2026-12-17",
       "content_review_status": "classification_only_content_review_pending",
       "content_status_recorded_at": null
@@ -154,7 +109,40 @@
       "content_status_recorded_at": null
     },
     {
+      "path": "docs/CHATGPT_SYSTEM_PROMPT_DUAL_REPOSITORY_2026-12-12.md",
+      "domain": "historical_evidence",
+      "role": "dated_audit_or_snapshot",
+      "status": "EVIDENZA_STORICA",
+      "distillation_status": "pending_review",
+      "canonical_source": null,
+      "classified_at": "2026-12-17",
+      "content_review_status": "classification_only_content_review_pending",
+      "content_status_recorded_at": null
+    },
+    {
       "path": "docs/CHATGPT_TERMOose_TERMUX_HYBRID_2026-12-12.md",
+      "domain": "historical_evidence",
+      "role": "dated_audit_or_snapshot",
+      "status": "EVIDENZA_STORICA",
+      "distillation_status": "pending_review",
+      "canonical_source": null,
+      "classified_at": "2026-12-17",
+      "content_review_status": "classification_only_content_review_pending",
+      "content_status_recorded_at": null
+    },
+    {
+      "path": "docs/CHAT_CHRONOLOGY_AUDIT_2026-11-27.md",
+      "domain": "historical_evidence",
+      "role": "dated_audit_or_snapshot",
+      "status": "EVIDENZA_STORICA",
+      "distillation_status": "pending_review",
+      "canonical_source": null,
+      "classified_at": "2026-12-17",
+      "content_review_status": "classification_only_content_review_pending",
+      "content_status_recorded_at": null
+    },
+    {
+      "path": "docs/CHAT_EXPORT_AUDIT_2026-11-27.md",
       "domain": "historical_evidence",
       "role": "dated_audit_or_snapshot",
       "status": "EVIDENZA_STORICA",
@@ -210,18 +198,6 @@
       "content_status_recorded_at": "2026-12-17"
     },
     {
-      "path": "docs/decisions/README.md",
-      "domain": "decision_index",
-      "role": "index",
-      "status": "REGISTRO",
-      "distillation_status": "maintain",
-      "canonical_source": null,
-      "note": "indice placeholder; DECISIONS.md resta il registro corrente",
-      "classified_at": "2026-12-17",
-      "content_review_status": "classification_only_content_review_pending",
-      "content_status_recorded_at": null
-    },
-    {
       "path": "docs/DEPENDENCIES.md",
       "domain": "project_core",
       "role": "canonical_or_register",
@@ -231,52 +207,6 @@
       "classified_at": "2026-12-17",
       "content_review_status": "authored_or_reconciled",
       "content_status_recorded_at": "2026-12-17"
-    },
-    {
-      "path": "docs/deployment/README.md",
-      "domain": "deployment_index",
-      "role": "index",
-      "status": "REGISTRO",
-      "distillation_status": "maintain",
-      "canonical_source": null,
-      "note": "indice placeholder; non contiene procedure operative autonome",
-      "classified_at": "2026-12-17",
-      "content_review_status": "classification_only_content_review_pending",
-      "content_status_recorded_at": null
-    },
-    {
-      "path": "docs/deployment/TERMUX_DEPLOYMENT_DESIGN.md",
-      "domain": "deployment",
-      "role": "canonical_or_register",
-      "status": "CANONICO",
-      "distillation_status": "maintain",
-      "canonical_source": "docs/deployment/TERMUX_DEPLOYMENT_DESIGN.md",
-      "classified_at": "2026-12-17",
-      "content_review_status": "classification_only_content_review_pending",
-      "content_status_recorded_at": null
-    },
-    {
-      "path": "docs/development/DEVELOPMENT_WORKFLOW.md",
-      "domain": "development",
-      "role": "canonical_or_register",
-      "status": "CANONICO",
-      "distillation_status": "maintain",
-      "canonical_source": "docs/development/DEVELOPMENT_WORKFLOW.md",
-      "classified_at": "2026-12-17",
-      "content_review_status": "classification_only_content_review_pending",
-      "content_status_recorded_at": null
-    },
-    {
-      "path": "docs/development/README.md",
-      "domain": "development_index",
-      "role": "index",
-      "status": "REGISTRO",
-      "distillation_status": "maintain",
-      "canonical_source": null,
-      "note": "indice placeholder; DEVELOPMENT_WORKFLOW.md resta la fonte corrente",
-      "classified_at": "2026-12-17",
-      "content_review_status": "classification_only_content_review_pending",
-      "content_status_recorded_at": null
     },
     {
       "path": "docs/EXECUTION_ROADMAP_2026-11-27.md",
@@ -348,6 +278,17 @@
       "content_status_recorded_at": null
     },
     {
+      "path": "docs/KNOWLEDGE_BASE.md",
+      "domain": "project_core",
+      "role": "canonical_or_register",
+      "status": "CANONICO",
+      "distillation_status": "maintain",
+      "canonical_source": "docs/KNOWLEDGE_BASE.md",
+      "classified_at": "2026-12-17",
+      "content_review_status": "classification_only_content_review_pending",
+      "content_status_recorded_at": null
+    },
+    {
       "path": "docs/KNOWLEDGE_BASE_AUDIT_2026-11-26.md",
       "domain": "historical_evidence",
       "role": "dated_audit_or_snapshot",
@@ -365,17 +306,6 @@
       "status": "EVIDENZA_STORICA",
       "distillation_status": "pending_review",
       "canonical_source": null,
-      "classified_at": "2026-12-17",
-      "content_review_status": "classification_only_content_review_pending",
-      "content_status_recorded_at": null
-    },
-    {
-      "path": "docs/KNOWLEDGE_BASE.md",
-      "domain": "project_core",
-      "role": "canonical_or_register",
-      "status": "CANONICO",
-      "distillation_status": "maintain",
-      "canonical_source": "docs/KNOWLEDGE_BASE.md",
       "classified_at": "2026-12-17",
       "content_review_status": "classification_only_content_review_pending",
       "content_status_recorded_at": null
@@ -448,14 +378,13 @@
       "content_status_recorded_at": null
     },
     {
-      "path": "docs/MERCURY_AGENT.md",
-      "domain": "agentic_system",
-      "role": "dependency_profile",
-      "status": "REGISTRO",
+      "path": "docs/MODELS.md",
+      "domain": "project_core",
+      "role": "canonical_or_register",
+      "status": "CANONICO",
       "distillation_status": "maintain",
-      "canonical_source": null,
-      "note": "Profilo documentale della dipendenza Mercury Agent, adottata come componente complementare ma non installata né attivata.",
-      "classified_at": "2026-12-18",
+      "canonical_source": "docs/MODELS.md",
+      "classified_at": "2026-12-17",
       "content_review_status": "classification_only_content_review_pending",
       "content_status_recorded_at": null
     },
@@ -488,17 +417,6 @@
       "status": "CANONICO",
       "distillation_status": "maintain",
       "canonical_source": "docs/MODEL_SOURCES.md",
-      "classified_at": "2026-12-17",
-      "content_review_status": "classification_only_content_review_pending",
-      "content_status_recorded_at": null
-    },
-    {
-      "path": "docs/MODELS.md",
-      "domain": "project_core",
-      "role": "canonical_or_register",
-      "status": "CANONICO",
-      "distillation_status": "maintain",
-      "canonical_source": "docs/MODELS.md",
       "classified_at": "2026-12-17",
       "content_review_status": "classification_only_content_review_pending",
       "content_status_recorded_at": null
@@ -687,126 +605,6 @@
       "content_status_recorded_at": null
     },
     {
-      "path": "docs/SECOND_BRAIN_ARCHITECTURE.md",
-      "domain": "knowledge_management",
-      "role": "architecture_proposal",
-      "status": "PROPOSTA",
-      "distillation_status": "decision_pending",
-      "canonical_source": null,
-      "note": "Specificazione complessiva proposta SB/KB basata su ICM; non è implementazione.",
-      "classified_at": "2026-12-18",
-      "content_review_status": "classification_only_content_review_pending",
-      "content_status_recorded_at": null
-    },
-    {
-      "path": "docs/SECOND_BRAIN/AGENT_INTELLIGENCE/HARNESSMM/ARCHITECTURE.md",
-      "domain": "agentic_system",
-      "role": "architecture_proposal",
-      "status": "PROPOSTA",
-      "distillation_status": "decision_pending",
-      "canonical_source": null,
-      "note": "Architettura HarnessMM come capacità di riuso decisionale per Goose e Mercury; nessuna integrazione runtime.",
-      "classified_at": "2026-12-19",
-      "content_review_status": "classification_only_content_review_pending",
-      "content_status_recorded_at": null
-    },
-    {
-      "path": "docs/SECOND_BRAIN/AGENT_INTELLIGENCE/HARNESSMM/EVALUATION.md",
-      "domain": "agentic_system",
-      "role": "proposal",
-      "status": "PROPOSTA",
-      "distillation_status": "decision_pending",
-      "canonical_source": null,
-      "note": "Protocollo di benchmark e gate per HarnessMM; nessun benchmark Termoose eseguito.",
-      "classified_at": "2026-12-19",
-      "content_review_status": "classification_only_content_review_pending",
-      "content_status_recorded_at": null
-    },
-    {
-      "path": "docs/SECOND_BRAIN/AGENT_INTELLIGENCE/HARNESSMM/GOOSE_ADAPTER.md",
-      "domain": "agentic_system",
-      "role": "proposal",
-      "status": "PROPOSTA",
-      "distillation_status": "decision_pending",
-      "canonical_source": null,
-      "note": "Valutazione del punto d'integrazione HarnessMM nel loop Goose; adapter non implementato.",
-      "classified_at": "2026-12-19",
-      "content_review_status": "classification_only_content_review_pending",
-      "content_status_recorded_at": null
-    },
-    {
-      "path": "docs/SECOND_BRAIN/AGENT_INTELLIGENCE/HARNESSMM/INTEGRATION_CONTRACTS.md",
-      "domain": "agentic_system",
-      "role": "proposal",
-      "status": "PROPOSTA",
-      "distillation_status": "decision_pending",
-      "canonical_source": null,
-      "note": "Contratti Termoose proposti per contesto, riferimenti KB, execution context, tool catalog e receipt.",
-      "classified_at": "2026-12-19",
-      "content_review_status": "classification_only_content_review_pending",
-      "content_status_recorded_at": null
-    },
-    {
-      "path": "docs/SECOND_BRAIN/AGENT_INTELLIGENCE/HARNESSMM/MERCURY_ADAPTER.md",
-      "domain": "agentic_system",
-      "role": "proposal",
-      "status": "PROPOSTA",
-      "distillation_status": "decision_pending",
-      "canonical_source": null,
-      "note": "Valutazione del punto d'integrazione HarnessMM nel loop Mercury; adapter non implementato.",
-      "classified_at": "2026-12-19",
-      "content_review_status": "classification_only_content_review_pending",
-      "content_status_recorded_at": null
-    },
-    {
-      "path": "docs/SECOND_BRAIN/AGENT_INTELLIGENCE/README.md",
-      "domain": "agentic_system",
-      "role": "index",
-      "status": "REGISTRO",
-      "distillation_status": "maintain",
-      "canonical_source": null,
-      "note": "Indice delle capacità Agent Intelligence, distinto da KB e RAG.",
-      "classified_at": "2026-12-19",
-      "content_review_status": "classification_only_content_review_pending",
-      "content_status_recorded_at": null
-    },
-    {
-      "path": "docs/SECOND_BRAIN/RAG/ARCHITECTURE.md",
-      "domain": "knowledge_management_rag",
-      "role": "architecture_proposal",
-      "status": "PROPOSTA",
-      "distillation_status": "decision_pending",
-      "canonical_source": null,
-      "note": "Specifica tecnica proposta del RAG come sottosistema della Knowledge Base/Second Brain; non attesta implementazione.",
-      "classified_at": "2026-12-18",
-      "content_review_status": "classification_only_content_review_pending",
-      "content_status_recorded_at": null
-    },
-    {
-      "path": "docs/SECOND_BRAIN/README.md",
-      "domain": "knowledge_management",
-      "role": "index",
-      "status": "REGISTRO",
-      "distillation_status": "maintain",
-      "canonical_source": null,
-      "note": "Indice dei documenti Second Brain e dei sottosistemi; non duplica la specifica generale.",
-      "classified_at": "2026-12-18",
-      "content_review_status": "classification_only_content_review_pending",
-      "content_status_recorded_at": null
-    },
-    {
-      "path": "docs/SEGRETAR_IA_MIGRATION_PLAN.md",
-      "domain": "project_core",
-      "role": "proposal",
-      "status": "PROPOSTA",
-      "distillation_status": "decision_pending",
-      "canonical_source": null,
-      "note": "Piano di transizione graduale dell'identità Termoose → Segretar IA; nessuna rinomina tecnica o runtime autorizzata.",
-      "classified_at": "2026-12-19",
-      "content_review_status": "classification_only_content_review_pending",
-      "content_status_recorded_at": null
-    },
-    {
       "path": "docs/SOURCE_INVENTORY.md",
       "domain": "project_core",
       "role": "canonical_or_register",
@@ -826,6 +624,61 @@
       "canonical_source": "docs/SOURCE_REGISTER.md",
       "classified_at": "2026-12-17",
       "content_review_status": "authored_or_reconciled",
+      "content_status_recorded_at": "2026-12-17"
+    },
+    {
+      "path": "docs/TAB/ANDROID_COMPANION.md",
+      "domain": "TAB",
+      "role": "canonical_specification",
+      "status": "CANONICO",
+      "distillation_status": "distilled_2026-12-17",
+      "canonical_source": "docs/TAB/ANDROID_COMPANION.md",
+      "classified_at": "2026-12-17",
+      "content_review_status": "distilled",
+      "content_status_recorded_at": "2026-12-17"
+    },
+    {
+      "path": "docs/TAB/AUDITOR.md",
+      "domain": "TAB",
+      "role": "canonical_specification",
+      "status": "CANONICO",
+      "distillation_status": "distilled_2026-12-17",
+      "canonical_source": "docs/TAB/AUDITOR.md",
+      "classified_at": "2026-12-17",
+      "content_review_status": "distilled",
+      "content_status_recorded_at": "2026-12-17"
+    },
+    {
+      "path": "docs/TAB/BRIDGE.md",
+      "domain": "TAB",
+      "role": "canonical_specification",
+      "status": "CANONICO",
+      "distillation_status": "distilled_2026-12-17",
+      "canonical_source": "docs/TAB/BRIDGE.md",
+      "classified_at": "2026-12-17",
+      "content_review_status": "distilled",
+      "content_status_recorded_at": "2026-12-17"
+    },
+    {
+      "path": "docs/TAB/README.md",
+      "domain": "TAB",
+      "role": "canonical_index",
+      "status": "CANONICO",
+      "distillation_status": "distilled_2026-12-17",
+      "canonical_source": "docs/TAB/README.md",
+      "classified_at": "2026-12-17",
+      "content_review_status": "distilled",
+      "content_status_recorded_at": "2026-12-17"
+    },
+    {
+      "path": "docs/TAB/SECURITY.md",
+      "domain": "TAB",
+      "role": "canonical_specification",
+      "status": "CANONICO",
+      "distillation_status": "distilled_2026-12-17",
+      "canonical_source": "docs/TAB/SECURITY.md",
+      "classified_at": "2026-12-17",
+      "content_review_status": "distilled",
       "content_status_recorded_at": "2026-12-17"
     },
     {
@@ -921,18 +774,6 @@
       "content_status_recorded_at": null
     },
     {
-      "path": "docs/TAB_EXECUTION_BRIDGE_SPEC.md",
-      "domain": "tab",
-      "role": "bridge_contract_proposal",
-      "status": "PROPOSTA",
-      "distillation_status": "decision_pending",
-      "canonical_source": null,
-      "note": "Contratto minimale proposto per il primo round-trip GitHub–Termux; non autorizza polling, dispatch o esecuzione remota.",
-      "classified_at": "2026-12-18",
-      "content_review_status": "classification_only_content_review_pending",
-      "content_status_recorded_at": null
-    },
-    {
       "path": "docs/TAB_EXECUTION_TRUST_MODEL.md",
       "domain": "TAB_legacy_security",
       "role": "historical_evidence_or_specification",
@@ -957,6 +798,17 @@
       "content_status_recorded_at": null
     },
     {
+      "path": "docs/TAB_GITHUB_PAT_SETUP_2026-12-11.md",
+      "domain": "TAB",
+      "role": "dated_audit_or_snapshot",
+      "status": "EVIDENZA_STORICA",
+      "distillation_status": "pending_review",
+      "canonical_source": null,
+      "classified_at": "2026-12-17",
+      "content_review_status": "classification_only_content_review_pending",
+      "content_status_recorded_at": null
+    },
+    {
       "path": "docs/TAB_GIT_ADAPTER_V1-C.md",
       "domain": "TAB_legacy",
       "role": "historical_evidence_or_specification",
@@ -965,17 +817,6 @@
       "canonical_source": null,
       "note": "adapter Git del protocollo inbox/claim, non il bridge PR-driven attuale",
       "distilled_into": "docs/TAB/README.md",
-      "classified_at": "2026-12-17",
-      "content_review_status": "classification_only_content_review_pending",
-      "content_status_recorded_at": null
-    },
-    {
-      "path": "docs/TAB_GITHUB_PAT_SETUP_2026-12-11.md",
-      "domain": "TAB",
-      "role": "dated_audit_or_snapshot",
-      "status": "EVIDENZA_STORICA",
-      "distillation_status": "pending_review",
-      "canonical_source": null,
       "classified_at": "2026-12-17",
       "content_review_status": "classification_only_content_review_pending",
       "content_status_recorded_at": null
@@ -1281,61 +1122,6 @@
       "content_status_recorded_at": null
     },
     {
-      "path": "docs/TAB/ANDROID_COMPANION.md",
-      "domain": "TAB",
-      "role": "canonical_specification",
-      "status": "CANONICO",
-      "distillation_status": "distilled_2026-12-17",
-      "canonical_source": "docs/TAB/ANDROID_COMPANION.md",
-      "classified_at": "2026-12-17",
-      "content_review_status": "distilled",
-      "content_status_recorded_at": "2026-12-17"
-    },
-    {
-      "path": "docs/TAB/AUDITOR.md",
-      "domain": "TAB",
-      "role": "canonical_specification",
-      "status": "CANONICO",
-      "distillation_status": "distilled_2026-12-17",
-      "canonical_source": "docs/TAB/AUDITOR.md",
-      "classified_at": "2026-12-17",
-      "content_review_status": "distilled",
-      "content_status_recorded_at": "2026-12-17"
-    },
-    {
-      "path": "docs/TAB/BRIDGE.md",
-      "domain": "TAB",
-      "role": "canonical_specification",
-      "status": "CANONICO",
-      "distillation_status": "distilled_2026-12-17",
-      "canonical_source": "docs/TAB/BRIDGE.md",
-      "classified_at": "2026-12-17",
-      "content_review_status": "distilled",
-      "content_status_recorded_at": "2026-12-17"
-    },
-    {
-      "path": "docs/TAB/README.md",
-      "domain": "TAB",
-      "role": "canonical_index",
-      "status": "CANONICO",
-      "distillation_status": "distilled_2026-12-17",
-      "canonical_source": "docs/TAB/README.md",
-      "classified_at": "2026-12-17",
-      "content_review_status": "distilled",
-      "content_status_recorded_at": "2026-12-17"
-    },
-    {
-      "path": "docs/TAB/SECURITY.md",
-      "domain": "TAB",
-      "role": "canonical_specification",
-      "status": "CANONICO",
-      "distillation_status": "distilled_2026-12-17",
-      "canonical_source": "docs/TAB/SECURITY.md",
-      "classified_at": "2026-12-17",
-      "content_review_status": "distilled",
-      "content_status_recorded_at": "2026-12-17"
-    },
-    {
       "path": "docs/TERMOOSE_AGENT_BRIDGE_DESIGN.md",
       "domain": "TAB",
       "role": "historical_source",
@@ -1343,19 +1129,6 @@
       "distillation_status": "distilled_or_referenced",
       "canonical_source": null,
       "distilled_into": "docs/TAB/README.md",
-      "classified_at": "2026-12-17",
-      "content_review_status": "classification_only_content_review_pending",
-      "content_status_recorded_at": null
-    },
-    {
-      "path": "docs/TERMSEARCH_QWEN_REASONING_2026-11-25.md",
-      "domain": "TermSearch",
-      "role": "historical_source",
-      "status": "SUPERATO_O_STORICO",
-      "distillation_status": "distilled_or_referenced",
-      "canonical_source": null,
-      "distilled_into": "docs/TERMSEARCH/AI_AGGREGATION.md",
-      "note": "Evidenza storica: budget 512 testato; 1536 approvato ma non verificato come attivo.",
       "classified_at": "2026-12-17",
       "content_review_status": "classification_only_content_review_pending",
       "content_status_recorded_at": null
@@ -1369,18 +1142,6 @@
       "canonical_source": "docs/TERMSEARCH/AI_AGGREGATION.md",
       "classified_at": "2026-12-17",
       "content_review_status": "distilled",
-      "content_status_recorded_at": "2026-12-17"
-    },
-    {
-      "path": "docs/TERMSEARCH/AI_PIPELINE.md",
-      "domain": "termsearch",
-      "role": "historical_evidence_or_specification",
-      "status": "SUPERATO_O_STORICO",
-      "distillation_status": "superseded_by_canonical",
-      "canonical_source": "docs/TERMSEARCH/AI_AGGREGATION.md",
-      "note": "bozza transitoria sostituita dalla scheda canonica AI_AGGREGATION.md; conservata per traccia del processo",
-      "classified_at": "2026-12-17",
-      "content_review_status": "superseded_by_canonical",
       "content_status_recorded_at": "2026-12-17"
     },
     {
@@ -1403,18 +1164,6 @@
       "canonical_source": "docs/TERMSEARCH/BENCHMARKS.md",
       "classified_at": "2026-12-17",
       "content_review_status": "distilled",
-      "content_status_recorded_at": "2026-12-17"
-    },
-    {
-      "path": "docs/TERMSEARCH/CRAWLING_EXTRACTION.md",
-      "domain": "termsearch",
-      "role": "historical_evidence_or_specification",
-      "status": "SUPERATO_O_STORICO",
-      "distillation_status": "superseded_by_canonical",
-      "canonical_source": "docs/TERMSEARCH/CRAWLING.md",
-      "note": "bozza transitoria sostituita dalle schede canoniche CRAWLING.md, SCRAPING.md ed EXTRACTION.md; conservata per traccia del processo",
-      "classified_at": "2026-12-17",
-      "content_review_status": "superseded_by_canonical",
       "content_status_recorded_at": "2026-12-17"
     },
     {
@@ -1485,6 +1234,19 @@
       "content_status_recorded_at": "2026-12-17"
     },
     {
+      "path": "docs/TERMSEARCH_QWEN_REASONING_2026-11-25.md",
+      "domain": "TermSearch",
+      "role": "historical_source",
+      "status": "SUPERATO_O_STORICO",
+      "distillation_status": "distilled_or_referenced",
+      "canonical_source": null,
+      "distilled_into": "docs/TERMSEARCH/AI_AGGREGATION.md",
+      "note": "Evidenza storica: budget 512 testato; 1536 approvato ma non verificato come attivo.",
+      "classified_at": "2026-12-17",
+      "content_review_status": "classification_only_content_review_pending",
+      "content_status_recorded_at": null
+    },
+    {
       "path": "docs/TERMUX_BASELINE.md",
       "domain": "historical_evidence",
       "role": "dated_audit_or_snapshot",
@@ -1529,24 +1291,25 @@
       "content_status_recorded_at": null
     },
     {
-      "path": "docs/THREAT_MODEL.md",
-      "domain": "security",
-      "role": "threat_model_proposal",
-      "status": "PROPOSTA",
-      "distillation_status": "decision_pending",
-      "canonical_source": null,
-      "note": "Modello proposto di rischio e contenimento degli errori; non apre gate e non certifica la sicurezza runtime.",
-      "classified_at": "2026-12-18",
-      "content_review_status": "classification_only_content_review_pending",
-      "content_status_recorded_at": null
-    },
-    {
       "path": "docs/VISION.md",
       "domain": "project_core",
       "role": "canonical_or_register",
       "status": "CANONICO",
       "distillation_status": "maintain",
       "canonical_source": "docs/VISION.md",
+      "classified_at": "2026-12-17",
+      "content_review_status": "classification_only_content_review_pending",
+      "content_status_recorded_at": null
+    },
+    {
+      "path": "docs/WEB_SEARCH.md",
+      "domain": "TermSearch",
+      "role": "historical_source",
+      "status": "SUPERATO_O_STORICO",
+      "distillation_status": "distilled_or_referenced",
+      "canonical_source": null,
+      "distilled_into": "docs/TERMSEARCH/README.md",
+      "note": "Originale conservato intatto; contiene snapshot storici e requisiti confluiti nelle schede TermSearch.",
       "classified_at": "2026-12-17",
       "content_review_status": "classification_only_content_review_pending",
       "content_status_recorded_at": null
@@ -1565,15 +1328,252 @@
       "content_status_recorded_at": null
     },
     {
-      "path": "docs/WEB_SEARCH.md",
-      "domain": "TermSearch",
-      "role": "historical_source",
-      "status": "SUPERATO_O_STORICO",
-      "distillation_status": "distilled_or_referenced",
+      "path": "docs/architecture/README.md",
+      "domain": "architecture_index",
+      "role": "index",
+      "status": "REGISTRO",
+      "distillation_status": "maintain",
       "canonical_source": null,
-      "distilled_into": "docs/TERMSEARCH/README.md",
-      "note": "Originale conservato intatto; contiene snapshot storici e requisiti confluiti nelle schede TermSearch.",
+      "note": "indice placeholder; ARCHITECTURE.md resta la fonte introduttiva",
       "classified_at": "2026-12-17",
+      "content_review_status": "classification_only_content_review_pending",
+      "content_status_recorded_at": null
+    },
+    {
+      "path": "docs/decisions/README.md",
+      "domain": "decision_index",
+      "role": "index",
+      "status": "REGISTRO",
+      "distillation_status": "maintain",
+      "canonical_source": null,
+      "note": "indice placeholder; DECISIONS.md resta il registro corrente",
+      "classified_at": "2026-12-17",
+      "content_review_status": "classification_only_content_review_pending",
+      "content_status_recorded_at": null
+    },
+    {
+      "path": "docs/deployment/README.md",
+      "domain": "deployment_index",
+      "role": "index",
+      "status": "REGISTRO",
+      "distillation_status": "maintain",
+      "canonical_source": null,
+      "note": "indice placeholder; non contiene procedure operative autonome",
+      "classified_at": "2026-12-17",
+      "content_review_status": "classification_only_content_review_pending",
+      "content_status_recorded_at": null
+    },
+    {
+      "path": "docs/deployment/TERMUX_DEPLOYMENT_DESIGN.md",
+      "domain": "deployment",
+      "role": "canonical_or_register",
+      "status": "CANONICO",
+      "distillation_status": "maintain",
+      "canonical_source": "docs/deployment/TERMUX_DEPLOYMENT_DESIGN.md",
+      "classified_at": "2026-12-17",
+      "content_review_status": "classification_only_content_review_pending",
+      "content_status_recorded_at": null
+    },
+    {
+      "path": "docs/development/DEVELOPMENT_WORKFLOW.md",
+      "domain": "development",
+      "role": "canonical_or_register",
+      "status": "CANONICO",
+      "distillation_status": "maintain",
+      "canonical_source": "docs/development/DEVELOPMENT_WORKFLOW.md",
+      "classified_at": "2026-12-17",
+      "content_review_status": "classification_only_content_review_pending",
+      "content_status_recorded_at": null
+    },
+    {
+      "path": "docs/development/README.md",
+      "domain": "development_index",
+      "role": "index",
+      "status": "REGISTRO",
+      "distillation_status": "maintain",
+      "canonical_source": null,
+      "note": "indice placeholder; DEVELOPMENT_WORKFLOW.md resta la fonte corrente",
+      "classified_at": "2026-12-17",
+      "content_review_status": "classification_only_content_review_pending",
+      "content_status_recorded_at": null
+    },
+    {
+      "path": "docs/TERMSEARCH/CRAWLING_EXTRACTION.md",
+      "domain": "termsearch",
+      "role": "historical_evidence_or_specification",
+      "status": "SUPERATO_O_STORICO",
+      "distillation_status": "superseded_by_canonical",
+      "canonical_source": "docs/TERMSEARCH/CRAWLING.md",
+      "note": "bozza transitoria sostituita dalle schede canoniche CRAWLING.md, SCRAPING.md ed EXTRACTION.md; conservata per traccia del processo",
+      "classified_at": "2026-12-17",
+      "content_review_status": "superseded_by_canonical",
+      "content_status_recorded_at": "2026-12-17"
+    },
+    {
+      "path": "docs/TERMSEARCH/AI_PIPELINE.md",
+      "domain": "termsearch",
+      "role": "historical_evidence_or_specification",
+      "status": "SUPERATO_O_STORICO",
+      "distillation_status": "superseded_by_canonical",
+      "canonical_source": "docs/TERMSEARCH/AI_AGGREGATION.md",
+      "note": "bozza transitoria sostituita dalla scheda canonica AI_AGGREGATION.md; conservata per traccia del processo",
+      "classified_at": "2026-12-17",
+      "content_review_status": "superseded_by_canonical",
+      "content_status_recorded_at": "2026-12-17"
+    },
+    {
+      "path": "docs/THREAT_MODEL.md",
+      "domain": "security",
+      "role": "threat_model_proposal",
+      "status": "PROPOSTA",
+      "distillation_status": "decision_pending",
+      "canonical_source": null,
+      "note": "Modello proposto di rischio e contenimento degli errori; non apre gate e non certifica la sicurezza runtime.",
+      "classified_at": "2026-12-18",
+      "content_review_status": "classification_only_content_review_pending",
+      "content_status_recorded_at": null
+    },
+    {
+      "path": "docs/TAB_EXECUTION_BRIDGE_SPEC.md",
+      "domain": "tab",
+      "role": "bridge_contract_proposal",
+      "status": "PROPOSTA",
+      "distillation_status": "decision_pending",
+      "canonical_source": null,
+      "note": "Contratto minimale proposto per il primo round-trip GitHub–Termux; non autorizza polling, dispatch o esecuzione remota.",
+      "classified_at": "2026-12-18",
+      "content_review_status": "classification_only_content_review_pending",
+      "content_status_recorded_at": null
+    },
+    {
+      "path": "docs/SECOND_BRAIN_ARCHITECTURE.md",
+      "domain": "knowledge_management",
+      "role": "architecture_proposal",
+      "status": "PROPOSTA",
+      "distillation_status": "decision_pending",
+      "canonical_source": null,
+      "note": "Specificazione complessiva proposta SB/KB basata su ICM; non è implementazione.",
+      "classified_at": "2026-12-18",
+      "content_review_status": "classification_only_content_review_pending",
+      "content_status_recorded_at": null
+    },
+    {
+      "path": "docs/SECOND_BRAIN/README.md",
+      "domain": "knowledge_management",
+      "role": "index",
+      "status": "REGISTRO",
+      "distillation_status": "maintain",
+      "canonical_source": null,
+      "note": "Indice dei documenti Second Brain e dei sottosistemi; non duplica la specifica generale.",
+      "classified_at": "2026-12-18",
+      "content_review_status": "classification_only_content_review_pending",
+      "content_status_recorded_at": null
+    },
+    {
+      "path": "docs/SECOND_BRAIN/RAG/ARCHITECTURE.md",
+      "domain": "knowledge_management_rag",
+      "role": "architecture_proposal",
+      "status": "PROPOSTA",
+      "distillation_status": "decision_pending",
+      "canonical_source": null,
+      "note": "Specifica tecnica proposta del RAG come sottosistema della Knowledge Base/Second Brain; non attesta implementazione.",
+      "classified_at": "2026-12-18",
+      "content_review_status": "classification_only_content_review_pending",
+      "content_status_recorded_at": null
+    },
+    {
+      "path": "docs/MERCURY_AGENT.md",
+      "domain": "agentic_system",
+      "role": "dependency_profile",
+      "status": "REGISTRO",
+      "distillation_status": "maintain",
+      "canonical_source": null,
+      "note": "Profilo documentale della dipendenza Mercury Agent, adottata come componente complementare ma non installata né attivata.",
+      "classified_at": "2026-12-18",
+      "content_review_status": "classification_only_content_review_pending",
+      "content_status_recorded_at": null
+    },
+    {
+      "path": "docs/SECOND_BRAIN/AGENT_INTELLIGENCE/README.md",
+      "domain": "agentic_system",
+      "role": "index",
+      "status": "REGISTRO",
+      "distillation_status": "maintain",
+      "canonical_source": null,
+      "note": "Indice delle capacità Agent Intelligence, distinto da KB e RAG.",
+      "classified_at": "2026-12-19",
+      "content_review_status": "classification_only_content_review_pending",
+      "content_status_recorded_at": null
+    },
+    {
+      "path": "docs/SECOND_BRAIN/AGENT_INTELLIGENCE/HARNESSMM/ARCHITECTURE.md",
+      "domain": "agentic_system",
+      "role": "architecture_proposal",
+      "status": "PROPOSTA",
+      "distillation_status": "decision_pending",
+      "canonical_source": null,
+      "note": "Architettura HarnessMM come capacità di riuso decisionale per Goose e Mercury; nessuna integrazione runtime.",
+      "classified_at": "2026-12-19",
+      "content_review_status": "classification_only_content_review_pending",
+      "content_status_recorded_at": null
+    },
+    {
+      "path": "docs/SECOND_BRAIN/AGENT_INTELLIGENCE/HARNESSMM/INTEGRATION_CONTRACTS.md",
+      "domain": "agentic_system",
+      "role": "proposal",
+      "status": "PROPOSTA",
+      "distillation_status": "decision_pending",
+      "canonical_source": null,
+      "note": "Contratti Termoose proposti per contesto, riferimenti KB, execution context, tool catalog e receipt.",
+      "classified_at": "2026-12-19",
+      "content_review_status": "classification_only_content_review_pending",
+      "content_status_recorded_at": null
+    },
+    {
+      "path": "docs/SECOND_BRAIN/AGENT_INTELLIGENCE/HARNESSMM/GOOSE_ADAPTER.md",
+      "domain": "agentic_system",
+      "role": "proposal",
+      "status": "PROPOSTA",
+      "distillation_status": "decision_pending",
+      "canonical_source": null,
+      "note": "Valutazione del punto d'integrazione HarnessMM nel loop Goose; adapter non implementato.",
+      "classified_at": "2026-12-19",
+      "content_review_status": "classification_only_content_review_pending",
+      "content_status_recorded_at": null
+    },
+    {
+      "path": "docs/SECOND_BRAIN/AGENT_INTELLIGENCE/HARNESSMM/MERCURY_ADAPTER.md",
+      "domain": "agentic_system",
+      "role": "proposal",
+      "status": "PROPOSTA",
+      "distillation_status": "decision_pending",
+      "canonical_source": null,
+      "note": "Valutazione del punto d'integrazione HarnessMM nel loop Mercury; adapter non implementato.",
+      "classified_at": "2026-12-19",
+      "content_review_status": "classification_only_content_review_pending",
+      "content_status_recorded_at": null
+    },
+    {
+      "path": "docs/SECOND_BRAIN/AGENT_INTELLIGENCE/HARNESSMM/EVALUATION.md",
+      "domain": "agentic_system",
+      "role": "proposal",
+      "status": "PROPOSTA",
+      "distillation_status": "decision_pending",
+      "canonical_source": null,
+      "note": "Protocollo di benchmark e gate per HarnessMM; nessun benchmark Termoose eseguito.",
+      "classified_at": "2026-12-19",
+      "content_review_status": "classification_only_content_review_pending",
+      "content_status_recorded_at": null
+    },
+    {
+      "path": "docs/SEGRETAR_IA_MIGRATION_PLAN.md",
+      "domain": "project_core",
+      "role": "proposal",
+      "status": "PROPOSTA",
+      "distillation_status": "decision_pending",
+      "canonical_source": null,
+      "note": "Piano di transizione graduale dell'identità Termoose → Segretar IA; nessuna rinomina tecnica o runtime autorizzata.",
+      "classified_at": "2026-12-19",
       "content_review_status": "classification_only_content_review_pending",
       "content_status_recorded_at": null
     }
