@@ -2,21 +2,24 @@
 from __future__ import annotations
 
 import argparse
+import fcntl
 import hashlib
 import json
 import os
 from pathlib import Path
 import re
 import secrets
+import stat
 import subprocess
 import sys
 import tempfile
-from typing import Any
+from contextlib import contextmanager
+from typing import Any, Iterator
 from urllib.parse import quote
 
 from .pr_queue import GitHubPrQueueClient, PrQueueError, read_dedicated_token
 from .pr_worktree import PrWorktreeError, PrWorktreeManager
-from .pr_report_publisher import GitHubPrReportPublisher
+from .pr_report_publisher import GitHubPrReportPublisher, reconcile_ambiguous_label_delete
 
 
 _REPOSITORY = "FrancescoCognome/termoose"
@@ -30,6 +33,119 @@ _TIMEOUT_SECONDS = 5
 
 class SmokeError(RuntimeError):
     """The approved smoke operation could not complete safely."""
+
+
+def _fsync_directory(path: Path) -> None:
+    """Persist directory entries without following a final-component symlink."""
+    nofollow = getattr(os, "O_NOFOLLOW", None)
+    if nofollow is None:
+        raise SmokeError("platform does not expose O_NOFOLLOW")
+    flags = os.O_RDONLY | getattr(os, "O_DIRECTORY", 0) | nofollow
+    try:
+        directory_fd = os.open(path, flags)
+    except OSError:
+        raise SmokeError("smoke attempt state directory could not be opened for sync") from None
+    try:
+        os.fsync(directory_fd)
+    except OSError:
+        raise SmokeError("smoke attempt state directory could not be synced") from None
+    finally:
+        os.close(directory_fd)
+
+
+def _ensure_private_directory(path: Path, *, owner_uid: int) -> None:
+    try:
+        path.mkdir(mode=0o700)
+    except FileExistsError:
+        pass
+    try:
+        info = path.lstat()
+    except OSError:
+        raise SmokeError("smoke attempt state directory is unavailable") from None
+    if (not stat.S_ISDIR(info.st_mode) or stat.S_ISLNK(info.st_mode)
+            or info.st_uid != owner_uid or info.st_mode & 0o077):
+        raise SmokeError("smoke attempt state directory is not private")
+    # Persist this directory's entry in its parent before creating descendants.
+    _fsync_directory(path.parent)
+
+
+@contextmanager
+def reserve_smoke_attempt(
+    home: Path, *, number: int, head_sha: str, base_sha: str,
+) -> Iterator[None]:
+    """Serialize local attempts and persist a one-shot marker before any execution.
+
+    The marker intentionally survives errors and process crashes. Recovery requires
+    an explicit local review; this function never removes or retries a reservation.
+    """
+    if (type(number) is not int or number < 1
+            or not _SHA_RE.fullmatch(head_sha) or not _SHA_RE.fullmatch(base_sha)):
+        raise SmokeError("smoke attempt identity is invalid")
+    owner_uid = os.getuid()
+    home_info = home.lstat()
+    if (not stat.S_ISDIR(home_info.st_mode) or stat.S_ISLNK(home_info.st_mode)
+            or home_info.st_uid != owner_uid or home_info.st_mode & 0o077):
+        raise SmokeError("HOME is not a private directory")
+    state_dir = home / ".config"
+    for path in (state_dir, state_dir / "termoose", state_dir / "termoose" / "smoke-attempts"):
+        _ensure_private_directory(path, owner_uid=owner_uid)
+    identity = f"{_REPOSITORY}\n{number}\n{head_sha}\n{base_sha}".encode("ascii")
+    key = hashlib.sha256(identity).hexdigest()
+    lock_path = state_dir / "termoose" / "smoke-attempts" / f"{key}.lock"
+    marker_path = state_dir / "termoose" / "smoke-attempts" / f"{key}.started.json"
+    nofollow = getattr(os, "O_NOFOLLOW", None)
+    if nofollow is None:
+        raise SmokeError("platform does not expose O_NOFOLLOW")
+    flags = os.O_CREAT | os.O_RDWR | nofollow | getattr(os, "O_CLOEXEC", 0)
+    try:
+        lock_fd = os.open(lock_path, flags, 0o600)
+    except OSError:
+        raise SmokeError("smoke attempt lock could not be opened safely") from None
+    try:
+        lock_info = os.fstat(lock_fd)
+        if (not stat.S_ISREG(lock_info.st_mode) or lock_info.st_uid != owner_uid
+                or lock_info.st_mode & 0o077 or lock_info.st_nlink != 1):
+            raise SmokeError("smoke attempt lock failed private-file checks")
+        try:
+            fcntl.flock(lock_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise SmokeError("another smoke attempt for this PR revision is already in progress") from None
+        marker_flags = os.O_CREAT | os.O_EXCL | os.O_WRONLY | nofollow | getattr(os, "O_CLOEXEC", 0)
+        try:
+            marker_fd = os.open(marker_path, marker_flags, 0o600)
+        except FileExistsError:
+            raise SmokeError("this PR revision already has a reserved smoke attempt; manual review is required") from None
+        except OSError:
+            raise SmokeError("smoke attempt marker could not be created safely") from None
+        try:
+            marker_info = os.fstat(marker_fd)
+            if (not stat.S_ISREG(marker_info.st_mode) or marker_info.st_uid != owner_uid
+                    or marker_info.st_mode & 0o077 or marker_info.st_nlink != 1):
+                raise SmokeError("smoke attempt marker failed private-file checks")
+            record = json.dumps({
+                "schema": "TAB-smoke-attempt-v1",
+                "repository": _REPOSITORY,
+                "pull_request": number,
+                "head_sha": head_sha,
+                "base_sha": base_sha,
+                "state": "reserved",
+            }, sort_keys=True).encode("ascii")
+            written = 0
+            try:
+                while written < len(record):
+                    count = os.write(marker_fd, record[written:])
+                    if count <= 0:
+                        raise OSError("marker write made no progress")
+                    written += count
+                os.fsync(marker_fd)
+            except OSError:
+                raise SmokeError("smoke attempt marker could not be persisted; manual review is required") from None
+        finally:
+            os.close(marker_fd)
+        _fsync_directory(marker_path.parent)
+        yield
+    finally:
+        os.close(lock_fd)
 
 
 def _git_blob_sha(content: bytes) -> str:
@@ -101,6 +217,21 @@ def run_approved_smoke(content: bytes, *, nonce: str) -> dict[str, Any]:
     }
 
 
+def _reconcile_ambiguous_label_delete(
+    publisher: GitHubPrReportPublisher,
+    *,
+    number: int,
+    head_ref: str,
+    head_sha: str,
+    base_ref: str,
+    base_sha: str,
+) -> dict[str, str]:
+    """Use the shared report/smoke readiness-label reconciliation."""
+    return reconcile_ambiguous_label_delete(
+        publisher, number=number, head_ref=head_ref, head_sha=head_sha,
+        base_ref=base_ref, base_sha=base_sha,
+    )
+
 def publish_smoke_result(
     publisher: GitHubPrReportPublisher,
     *,
@@ -110,7 +241,7 @@ def publish_smoke_result(
     base_ref: str,
     base_sha: str,
     smoke: dict[str, Any],
-) -> str:
+) -> dict[str, Any]:
     """Publish one bounded, idempotent smoke receipt without treating it as an audit."""
     if smoke.get("status") != "passed" or smoke.get("platform") not in {"android", "linux"}:
         raise SmokeError("only a successful allowlisted smoke result may be published")
@@ -153,18 +284,70 @@ def publish_smoke_result(
             f"/repos/{quote(publisher.owner, safe='')}/{quote(publisher.repo, safe='')}"
             f"/issues/{number}/comments"
         )
-        payload, _ = publisher._request("POST", path, {"body": body})
+        post_error = None
+        try:
+            publisher._request("POST", path, {"body": body})
+        except PrQueueError as exc:
+            post_error = exc
+        # Resolve both successful and ambiguous POST outcomes from the exact
+        # marker/body read-back. Never retry a receipt POST automatically.
+        try:
+            receipt_state, receipt_url = publisher._find_comment(number, marker, body)
+        except PrQueueError as exc:
+            detail = post_error or exc
+            raise SmokeError(f"GitHub smoke receipt read-back failed: {detail}") from None
         expected_prefix = f"https://github.com/{_REPOSITORY}/pull/{number}#issuecomment-"
-        if (not isinstance(payload, dict) or type(payload.get("id")) is not int
-                or payload.get("body") != body
-                or not isinstance(payload.get("html_url"), str)
-                or not payload["html_url"].startswith(expected_prefix)):
-            raise SmokeError("GitHub smoke receipt could not be verified")
-        publisher._verify_current_pr(
-            number=number, head_ref=head_ref, head_sha=head_sha,
-            base_ref=base_ref, base_sha=base_sha,
-        )
-        return payload["html_url"]
+        if receipt_state != "found" or not isinstance(receipt_url, str) or not receipt_url.startswith(expected_prefix):
+            detail = post_error or "exact smoke receipt was not found after publication"
+            raise SmokeError(f"GitHub smoke receipt could not be verified: {detail}")
+        comment_url = receipt_url
+        label_removal: dict[str, str] = {"status": "already_absent"}
+        try:
+            still_ready = publisher._verify_current_pr(
+                number=number, head_ref=head_ref, head_sha=head_sha,
+                base_ref=base_ref, base_sha=base_sha,
+            )
+        except PrQueueError as exc:
+            cleanup_error = str(exc)
+            # The receipt is already verified. Do not turn a later PR-state
+            # change into a false publication failure or mutate an unknown PR.
+            label_removal = {
+                "status": "failed",
+                "error": f"receipt published; readiness cleanup could not be verified: {cleanup_error}",
+            }
+        else:
+            if still_ready:
+                label_path = (
+                    f"/repos/{quote(publisher.owner, safe='')}/{quote(publisher.repo, safe='')}"
+                    f"/issues/{number}/labels/{quote('tab:ready', safe='')}"
+                )
+                try:
+                    publisher._request("DELETE", label_path)
+                except PrQueueError:
+                    label_removal = _reconcile_ambiguous_label_delete(
+                        publisher, number=number, head_ref=head_ref,
+                        head_sha=head_sha, base_ref=base_ref, base_sha=base_sha,
+                    )
+                else:
+                    try:
+                        ready_after_delete = publisher._verify_current_pr(
+                            number=number, head_ref=head_ref, head_sha=head_sha,
+                            base_ref=base_ref, base_sha=base_sha,
+                        )
+                    except PrQueueError:
+                        label_removal = _reconcile_ambiguous_label_delete(
+                            publisher, number=number, head_ref=head_ref,
+                            head_sha=head_sha, base_ref=base_ref, base_sha=base_sha,
+                        )
+                    else:
+                        if ready_after_delete:
+                            label_removal = {
+                                "status": "failed",
+                                "error": "tab:ready remained present after the removal request",
+                            }
+                        else:
+                            label_removal = {"status": "removed"}
+        return {"comment_url": comment_url, "label_removal": label_removal}
     except PrQueueError as exc:
         raise SmokeError("smoke receipt publication failed closed") from exc
 
@@ -219,30 +402,37 @@ def main(argv: list[str] | None = None) -> int:
         prior_state, _ = read_publisher._find_comment(candidate.number, marker, "")
         if prior_state != "missing":
             raise SmokeError("a smoke receipt already exists or its marker conflicts")
-        manager = PrWorktreeManager(
-            home=home, owner=owner, repo=repo, timeout_seconds=30,
-            allowed_base_refs=("main",), fetch_token=token,
-        )
-        manager.prepare(
-            number=candidate.number, head_ref=candidate.head_ref,
-            head_sha=candidate.head_sha, base_ref=candidate.base_ref,
-            base_sha=candidate.base_sha,
-        )
-        manager.fetch_token = None
-        client.token = None
-        token = None
-        content = read_approved_smoke_blob(manager, candidate.head_sha)
-        nonce = secrets.token_hex(16)
-        smoke = run_approved_smoke(content, nonce=nonce)
+        # This client is no longer needed; release the read PAT before the smoke.
+        read_publisher.token = None
+        # Validate both credentials before reserving or executing anything.
         publisher_token = read_dedicated_token(args.publisher_token_file)
         publisher = GitHubPrReportPublisher(
             owner=owner, repo=repo, token=publisher_token,
         )
-        comment_url = publish_smoke_result(
-            publisher, number=candidate.number, head_ref=candidate.head_ref,
-            head_sha=candidate.head_sha, base_ref=candidate.base_ref,
-            base_sha=candidate.base_sha, smoke=smoke,
-        )
+        with reserve_smoke_attempt(
+            home, number=candidate.number,
+            head_sha=candidate.head_sha, base_sha=candidate.base_sha,
+        ):
+            manager = PrWorktreeManager(
+                home=home, owner=owner, repo=repo, timeout_seconds=30,
+                allowed_base_refs=("main",), fetch_token=token,
+            )
+            manager.prepare(
+                number=candidate.number, head_ref=candidate.head_ref,
+                head_sha=candidate.head_sha, base_ref=candidate.base_ref,
+                base_sha=candidate.base_sha,
+            )
+            manager.fetch_token = None
+            client.token = None
+            token = None
+            content = read_approved_smoke_blob(manager, candidate.head_sha)
+            nonce = secrets.token_hex(16)
+            smoke = run_approved_smoke(content, nonce=nonce)
+            publication = publish_smoke_result(
+                publisher, number=candidate.number, head_ref=candidate.head_ref,
+                head_sha=candidate.head_sha, base_ref=candidate.base_ref,
+                base_sha=candidate.base_sha, smoke=smoke,
+            )
         print(json.dumps({
             "schema": "TAB-approved-smoke-v1",
             "status": "passed",
@@ -251,7 +441,8 @@ def main(argv: list[str] | None = None) -> int:
             "platform": smoke["platform"],
             "nonce": nonce,
             "publication": "published",
-            "comment_url": comment_url,
+            "comment_url": publication["comment_url"],
+            "label_removal": publication["label_removal"],
             "general_execution_gate": "closed",
             "goose": "not-invoked",
         }, ensure_ascii=False, sort_keys=True))
