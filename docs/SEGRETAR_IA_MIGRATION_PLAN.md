@@ -4,7 +4,7 @@
 **Data:** 19 dicembre 2026  
 **Identità corrente:** Segretar IA  
 **Forma breve:** Segretar  
-**Stato della scelta:** decisione confermata dall'utente; avvio e tempistiche della migrazione non definiti  
+**Stato della scelta:** identità documentale adottata; tempistiche del cutover infrastrutturale ancora da definire  
 **Nome precedente:** Termoose (conservato per provenienza e compatibilità)
 
 ## 1. Scopo
