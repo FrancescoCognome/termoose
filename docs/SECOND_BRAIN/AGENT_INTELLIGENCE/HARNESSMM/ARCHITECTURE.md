@@ -53,6 +53,17 @@ RSI modifica la struttura dell'harness e il grafo di decisione sulla base dei ri
 
 In Termoose RSI resta escluso dalla prima integrazione. Un'eventuale fase successiva dovrà separare rigorosamente authoring/training, validation e test, impedire che i dati di test guidino le modifiche e richiedere review e promozione esplicita delle configurazioni.
 
+### 2.4 Provenienza upstream e repository distinti
+
+La verifica live del 19 dicembre 2026 ha individuato due repository pubblici collegati al progetto:
+
+- **Repository dell'autore:** [YuhuaJiang2002/HarnessMM](https://github.com/YuhuaJiang2002/HarnessMM), main osservato a `e6d4f524c9ee7798d450cdf931c82b313cdee522`. Il README di questo repository dichiara che il progetto è anche ospitato da Microsoft.
+- **Implementazione ufficiale ospitata da Microsoft:** [microsoft/HarnessMinusMinus](https://github.com/microsoft/HarnessMinusMinus), main osservato a `03724aae4c43e4452563794a904081797e5336fb`. Il README Microsoft la definisce implementazione ufficiale e il repository include `SOURCE_MANIFEST.json`, che descrive un'estrazione dal workspace di ricerca PhiAgent.
+
+Entrambi dichiarano Apache-2.0, Python `>=3.10,<3.15`, package Python `harnessmm` versione `0.2.0`, package Node `harnessmm` versione `0.1.0` e Node.js `>=22`; entrambi dichiarano `private=true` nel `package.json`. Le strutture non sono identiche: il repository Microsoft include il namespace `chisel` e il percorso `legacy/chisel`, mentre il repository dell'autore contiene dati di packaging differenti, tra cui gli asset dell'integrazione Skydive. Anche le dipendenze opzionali di sviluppo differiscono.
+
+I due SHA sono pin separati osservati sulle rispettive branch `main`; **non** sono intercambiabili e non dimostrano equivalenza byte-per-byte o identità completa delle funzionalità. Questa documentazione non sceglie ancora quale repository usare come sorgente canonica per un'eventuale integrazione. Prima di installare o integrare occorre confrontare gli alberi, chiarire la relazione tra le distribuzioni, scegliere esplicitamente il pin e verificare il packaging effettivo. Nessun checkout, installazione o test runtime è stato eseguito.
+
 ## 3. Distinzione da SB, KB, RAG e Knowledge Graph
 
 | Elemento | Che cosa rappresenta | Fonte di autorità |
