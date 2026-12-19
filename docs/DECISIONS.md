@@ -223,3 +223,16 @@ L'adozione è **documentale e architetturale**: non autorizza installazione, avv
 La modalità Ask Me deve restare attiva; Allow All e approvazioni persistenti generalizzate non sono ammesse nella configurazione iniziale. I permessi applicativi Mercury non sono una sandbox OS e non riducono i privilegi same-UID di Termux. I gate Goose e TAB restano indipendenti e invariati: Mercury non riceve task GitHub e non può invocare il dispatcher TAB.
 
 La documentazione tecnica e i criteri di accettazione sono in [MERCURY_AGENT.md](MERCURY_AGENT.md); il registro machine-readable è in [deps/external-projects.yaml](../deps/external-projects.yaml).
+
+
+## D-034 — HarnessMM come capacità di Agent Intelligence per Goose e Mercury (19 dicembre 2026)
+
+L'utente approva la direzione di valutare e progettare HarnessMinusMinus (HarnessMM) per entrambi gli agenti Goose e Mercury. La documentazione viene collocata sotto Second Brain / Agent Intelligence, separata dalla Knowledge Base e dal RAG: HarnessMM opera sul flusso decisionale dell'harness e non gestisce la conoscenza canonica.
+
+La progettazione adotta un core/versione upstream identificati e adapter distinti per Goose e Mercury. I contratti di integrazione appartengono a Termoose e restano indipendenti dalle strutture interne HarnessMM. Context Provider, Knowledge Reference, Execution Context, Tool Catalog e Execution Receipt costituiscono i confini da stabilizzare prima dell'integrazione.
+
+Il dispatcher, le capability policy e le approvazioni dell'agente host restano autoritativi. HarnessMM non esegue tool direttamente, non concede permessi, non introduce shell/argv/script remoti e non è collegato a TAB. Stato EDG, receipt, configurazioni e audit sono separati per agente e sessione; nessuna condivisione implicita di memoria, credenziali o workspace.
+
+La sequenza approvata è: progettazione e prima stabilizzazione SB/KB; stabilizzazione dei contratti agentici; prototipo sintetico con dispatcher mock; adapter Mercury; adapter Goose; benchmark controllati. RSI resta disabilitato nella prima fase. La decisione non autorizza installazione, fork, modifica dei repository upstream, integrazione nei loop reali, esecuzione di callback o modifiche a Termux/Android.
+
+Riferimenti: [Agent Intelligence](SECOND_BRAIN/AGENT_INTELLIGENCE/README.md), [architettura HarnessMM](SECOND_BRAIN/AGENT_INTELLIGENCE/HARNESSMM/ARCHITECTURE.md), [contratti](SECOND_BRAIN/AGENT_INTELLIGENCE/HARNESSMM/INTEGRATION_CONTRACTS.md), [valutazione](SECOND_BRAIN/AGENT_INTELLIGENCE/HARNESSMM/EVALUATION.md).
