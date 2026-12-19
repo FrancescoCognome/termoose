@@ -17,6 +17,7 @@ on:
       - docs/harnessmm-agent-intelligence-20261219
       - docs/segretar-ia-migration-plan-20261219
       - docs/segretar-ia-repository-inventory-20261219
+      - docs/segretar-ia-documentation-identity-20261219
   workflow_dispatch:
 
 permissions:
