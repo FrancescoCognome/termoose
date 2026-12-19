@@ -55,8 +55,8 @@ Prima di qualsiasi sostituzione si dovranno inventariare le occorrenze e assegna
 
 ### M0 — Decisione sull'identità futura (SUPERATO)
 
-- Segretar IA è confermato come futuro nome del progetto; Segretar è la forma breve.
-- Termoose resta il nome operativo corrente fino alla migrazione.
+- Segretar IA è l'identità corrente del progetto; Segretar è la forma breve.
+- Termoose è il nome precedente; conservarlo nei riferimenti storici e negli identificatori tecnici non ancora migrati.
 - La natura personale del progetto e il principio local-first restano invariati.
 - La decisione sul nome non determina quando iniziare la migrazione.
 
