@@ -1,6 +1,6 @@
 # Registro dipendenze esterne
 
-**Aggiornato:** 18 dicembre 2026. Questo registro separa repository software, servizi remoti, protocolli, runtime e alternative. Un elemento citato non è automaticamente installato o attivo.
+**Aggiornato:** 19 dicembre 2026. Questo registro separa repository software, servizi remoti, protocolli, runtime e alternative. Un elemento citato non è automaticamente installato o attivo.
 
 ## Dipendenze adottate o storicamente presenti
 
@@ -8,6 +8,7 @@
 |---|---|---|---|
 | [Goose](https://github.com/block/goose) | Repository/runtime | Agente operativo e tool execution | Agente operativo complementare; installazione Termux storicamente riportata, versione da riverificare |
 | [Mercury Agent](https://github.com/cosmicstack-labs/mercury-agent) | Runtime agentico personale | Agente persistente, memoria Second Brain, canali e automazioni controllabili | Dipendenza adottata come componente complementare a Goose; non installata/verificata su Termux in questa modifica |
+| [HarnessMM](https://github.com/YuhuaJiang2002/HarnessMM) | Framework per agent harness | EDG, GDR, CCS e ottimizzazione del riuso decisionale per Goose e Mercury | Adozione architetturale; upstream pin osservato 19-12-2026; non installato né integrato. RSI disabilitato. |
 | [llama.cpp](https://github.com/ggml-org/llama.cpp) | Repository/runtime | Inferenza GGUF e server OpenAI-compatible | Checkout Termux riportato; commit esatto da verificare |
 | [Mindwtr](https://mindwtr.app/) | App Android | GTD, task e progetti | Integrazione snapshot testata |
 | [TermSearch](https://github.com/DioNanos/termsearch) | Sottoprogetto Node.js/Express | Motore web search e AI summary | Checkout locale riportato ~/termsearch, v0.3.16; integrazione Brave/Tavily non confermata nel setup locale |
@@ -77,6 +78,10 @@ Repository di riferimento: [LukasSR04/SearXNG-Termux-Android-noRoot](https://git
 | [SayWhen](https://github.com/dmi3dmi3/saywhen) | Riferimento esplorativo per parsing locale di frasi in eventi Android | Conversazione 19-11 basata sul README upstream; nessuna decisione di adozione Termoose e nessuna integrazione diretta Tasks.org documentata |
 
 - **Liara Toolkit — riferimento per tool calling e assistenza personale.** Il catalogo upstream documenta 30 strumenti integrati più strumenti MCP dinamici. Il ciclo dichiarato è ReAct fino a 5 passi, generazione vincolata da grammatica GBNF quando inizia una tool call, consenso per gli strumenti sensibili e ritorno del risultato come `<tool_response>`. Le aree utili da studiare per Termoose sono registry/catalogo degli strumenti, selezione contestuale dei tool, guardie di consenso, integrazioni Android, agenda e memoria cifrata/ricerca semantica. È una base di studio per replicare il protocollo nel runtime Node.js di Termoose. La model card ufficiale di [Liara-EuroLLM-1.7B](https://huggingface.co/adoslabs/liara-eurollm-1.7b) dichiara esplicitamente il fine-tuning sul dominio Liara e il formato ChatML con `<tool_call>` JSON: la compatibilità è intenzionale e documentata, da verificare con test end-to-end nel runtime Termoose. La proposta e il perimetro delle integrazioni sono formalizzati in [LIARA_INTEGRATION_PROPOSAL.md](LIARA_INTEGRATION_PROPOSAL.md). **Licenza:** il codice è PolyForm Noncommercial 1.0.0; i modelli e LoRA sono proprietari e non sono concessi per redistribuzione o riuso. Non copiare codice o pesi senza verificare prima i termini applicabili.
+
+## HarnessMM — riuso decisionale agentico
+
+HarnessMM è registrato come dipendenza adottata a livello architetturale, non come software installato. Il pin upstream, i vincoli di packaging e i confini con i dispatcher Goose/Mercury sono in [docs/SECOND_BRAIN/AGENT_INTELLIGENCE/HARNESSMM/ARCHITECTURE.md](SECOND_BRAIN/AGENT_INTELLIGENCE/HARNESSMM/ARCHITECTURE.md). L'adozione non autorizza installazione, fork o integrazione runtime.
 
 ## Mercury Agent — agente personale complementare
 
