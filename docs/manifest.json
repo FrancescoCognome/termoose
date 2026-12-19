@@ -1,8 +1,8 @@
 {
-  "title": "Segretar IA documentation and source baseline",
+  "title": "Termoose documentation and source baseline",
   "baseline_date": "2026-12-19",
   "language": "it",
-  "project_name": "Segretar IA",
+  "project_name": "Termoose",
   "documentation": [
     "README.md",
     "AGENDA.md",
