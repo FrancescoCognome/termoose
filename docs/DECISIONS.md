@@ -229,7 +229,9 @@ La documentazione tecnica e i criteri di accettazione sono in [MERCURY_AGENT.md]
 
 L'utente approva la direzione di valutare e progettare HarnessMinusMinus (HarnessMM) per entrambi gli agenti Goose e Mercury. La documentazione viene collocata sotto Second Brain / Agent Intelligence, separata dalla Knowledge Base e dal RAG: HarnessMM opera sul flusso decisionale dell'harness e non gestisce la conoscenza canonica.
 
-La progettazione adotta un core/versione upstream identificati e adapter distinti per Goose e Mercury. I contratti di integrazione appartengono a Termoose e restano indipendenti dalle strutture interne HarnessMM. Context Provider, Knowledge Reference, Execution Context, Tool Catalog e Execution Receipt costituiscono i confini da stabilizzare prima dell'integrazione.
+La fonte canonica selezionata per la valutazione e la futura integrazione è il repository mantenuto dall'autore [YuhuaJiang2002/HarnessMM](https://github.com/YuhuaJiang2002/HarnessMM), perché alla verifica del 19 dicembre 2026 risultava il più aggiornato. Il repository Microsoft [microsoft/HarnessMinusMinus](https://github.com/microsoft/HarnessMinusMinus) resta un riferimento distinto per confronto e provenienza. I pin sono registrati in `deps/external-projects.yaml` e devono essere ricontrollati prima dell'uso. La selezione non autorizza checkout, installazione o integrazione runtime.
+
+La progettazione prevede adapter distinti per Goose e Mercury. I contratti di integrazione appartengono a Termoose e restano indipendenti dalle strutture interne HarnessMM. Context Provider, Knowledge Reference, Execution Context, Tool Catalog e Execution Receipt costituiscono i confini da stabilizzare prima dell'integrazione.
 
 Il dispatcher, le capability policy e le approvazioni dell'agente host restano autoritativi. HarnessMM non esegue tool direttamente, non concede permessi, non introduce shell/argv/script remoti e non è collegato a TAB. Stato EDG, receipt, configurazioni e audit sono separati per agente e sessione; nessuna condivisione implicita di memoria, credenziali o workspace.
 
