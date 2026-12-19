@@ -1,15 +1,15 @@
 # Valutazione della possibile transizione del progetto a Segretar IA
 
-**Stato:** PROPOSTA OPERATIVA — prima tranche documentale  
+**Stato:** PROGETTAZIONE PRELIMINARE — migrazione differita, tempi da definire  
 **Data:** 19 dicembre 2026  
-**Nome candidato preferito:** Segretar IA  
-**Forma breve candidata:** Segretar  
-**Stato della scelta:** preferenza dell'utente, non ratificata come nome definitivo  
+**Futuro nome deciso:** Segretar IA  
+**Forma breve:** Segretar  
+**Stato della scelta:** decisione confermata dall'utente; avvio e tempistiche della migrazione non definiti  
 **Nome attuale:** Termoose
 
 ## 1. Scopo
 
-**Segretar IA** è l'opzione che attualmente convince di più l'utente per una possibile identità futura. La scelta non è ancora ratificata: **Termoose resta il nome attuale** durante la valutazione. L'eventuale transizione dovrà essere graduale, tracciabile e proporzionata: non è una riscrittura dell'ecosistema, non è una trasformazione in framework general-purpose e non richiede di rendere ogni componente configurabile per utenti esterni.
+L'utente ha deciso che **Segretar IA** sarà il futuro nome del progetto, con **Segretar** come forma breve. La migrazione non è però una task immediata: il momento di avvio è da definire e Termoose resta il nome operativo attuale fino a una futura transizione pianificata. Questo documento conserva le considerazioni preliminari, ma non avvia ora un inventario massivo, una rinomina documentale o modifiche tecniche. Quando sarà il momento, la transizione dovrà essere graduale, tracciabile e proporzionata: non è una riscrittura dell'ecosistema, non è una trasformazione in framework general-purpose e non richiede di rendere ogni componente configurabile per utenti esterni.
 
 Il progetto resta personale, sviluppato prioritariamente per le esigenze, l'hardware e i flussi di lavoro del suo autore. La pubblicazione del codice consente ad altri di studiarlo e, se autorizzati dalla licenza applicabile, copiarlo o adattarlo; non introduce un obbligo di supporto, compatibilità universale o governance comunitaria.
 
@@ -17,9 +17,10 @@ La motivazione del nome comprende tre richiami: assistente personale che organiz
 
 ## 2. Identità e principi
 
-- **Nome candidato preferito:** Segretar IA.
-- **Forma breve candidata:** Segretar.
-- **Nome attuale:** Termoose; la scelta definitiva del nuovo nome resta da ratificare.
+- **Futuro nome deciso:** Segretar IA.
+- **Forma breve:** Segretar.
+- **Nome operativo attuale:** Termoose, fino all'avvio della migrazione.
+- **Tempistiche della migrazione:** da definire; nessuna attività di rinomina è in corso.
 - **Natura:** ecosistema intelligente personale, non prodotto general-purpose.
 - **Approccio:** local-first e controllo dell'utente sui dati; local-first non significa local-only e ogni flusso verso servizi remoti deve restare esplicito e governato.
 - **Architettura:** componenti e agenti sostituibili quando utile, senza introdurre astrazioni speculative.
@@ -52,23 +53,23 @@ Prima di qualsiasi sostituzione si dovranno inventariare le occorrenze e assegna
 
 ## 5. Fasi di migrazione
 
-### M0 — Valutazione e ratifica dell'identità candidata
+### M0 — Decisione sull'identità futura (SUPERATO)
 
-- Registrare Segretar IA come opzione preferita e Segretar come forma breve candidata.
-- Mantenere Termoose come nome attuale del progetto e identificatore dei repository.
-- Conservare la natura personale del progetto e il principio local-first.
-- Non aggiornare l'identità visibile corrente prima della ratifica esplicita.
+- Segretar IA è confermato come futuro nome del progetto; Segretar è la forma breve.
+- Termoose resta il nome operativo corrente fino alla migrazione.
+- La natura personale del progetto e il principio local-first restano invariati.
+- La decisione sul nome non determina quando iniziare la migrazione.
 
-**Gate:** conferma esplicita del nome e del perimetro. Fino ad allora il piano resta una proposta e non produce rinomine.
+**Esito:** decisione sull'identità futura acquisita. La pianificazione esecutiva e l'avvio della migrazione restano differiti e richiedono una successiva decisione.
 
-### M1 — Inventario e mappa delle occorrenze
+### M1 — Inventario e mappa delle occorrenze (DIFFERITO)
 
 - Cercare le occorrenze di Termoose/termoose nei due repository e nei riferimenti GitHub pertinenti.
 - Classificarle secondo la sezione 4.
 - Identificare i nomi tecnici che devono restare compatibili, inclusi entrypoint, variabili d'ambiente, percorsi e configurazioni.
 - Individuare i collegamenti esterni e le PR aperte che dipendono dagli slug correnti.
 
-**Gate:** inventario completo e classificato; nessuna modifica automatica basata su una semplice ricerca testuale.
+**Gate:** inventario completo e classificato, da avviare soltanto quando verrà definita la finestra della migrazione; nessuna modifica automatica basata su una semplice ricerca testuale.
 
 ### M2 — Identità documentale (solo dopo M0)
 
@@ -123,14 +124,14 @@ Prima di qualsiasi sostituzione si dovranno inventariare le occorrenze e assegna
 
 ## 7. Decisioni ancora aperte
 
-1. Ratifica definitiva del nome Segretar IA e della forma breve Segretar; fino ad allora Termoose resta l'identità corrente.
+1. Quando avviare la migrazione e quale finestra temporale assegnarle.
 2. Slug definitivo del repository principale: rinomina del repository esistente o mantenimento dello slug `termoose`.
 3. Ruolo e nome futuro di `termoose-public`; non è necessario deciderlo insieme al repository principale.
 4. Licenza e diritti di riuso: decisione separata, non implicita nel cambio di nome.
 5. Eventuali rinomine tecniche: da decidere soltanto dopo l'inventario e in base al beneficio concreto.
 
-## 8. Prima tranche prevista
+## 8. Stato della preparazione
 
-La prima tranche è esclusivamente documentale e di inventario. Non cambia codice applicativo, contratti, API, nomi di package, repository, branch, remote Git, configurazioni o ambiente locale.
+La progettazione preliminare è sufficiente per conservare i principi, i confini e le fasi possibili della futura transizione. Non si avvia ora l'inventario delle occorrenze né una tranche di rinomina: il lavoro resta differito finché l'utente non definirà quando renderlo prioritario.
 
-Il primo risultato richiesto è una mappa verificabile delle occorrenze e delle dipendenze; soltanto dopo si potrà scegliere l'ordine più semplice per aggiornare la documentazione visibile.
+Quando verrà riaperto, il primo passo sarà una mappa verificabile delle occorrenze e delle dipendenze, senza sostituzioni automatiche. Codice applicativo, contratti, API, nomi di package, repository, branch, remote, configurazioni e ambiente locale restano invariati nel frattempo.
