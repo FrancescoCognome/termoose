@@ -53,7 +53,7 @@ ZDR non equivale ad anonimizzazione, non copre automaticamente provider diversi 
 
 ## D-018 — Repository proprietario e monorepo modulare
 
-Il repository `FrancescoCognome/termoose` contiene il codice sviluppato direttamente per Termoose, i contratti, gli adapter, le configurazioni non segrete, i test e le procedure di deployment. Goose, TermSearch e gli altri progetti esterni mantengono repository e cicli di rilascio propri; Termoose li integra tramite adapter, senza vendorizzarli per default.
+Il repository `FrancescoCognome/termoose` contiene il codice sviluppato direttamente per Segretar IA, i contratti, gli adapter, le configurazioni non segrete, i test e le procedure di deployment. Goose, TermSearch e gli altri progetti esterni mantengono repository e cicli di rilascio propri; Segretar IA li integra tramite adapter, senza vendorizzarli per default.
 
 Si adotta un monorepo modulare: applicazioni in `apps/`, contratti in `packages/contracts/`, librerie condivise solo quando esiste riuso effettivo, adapter in `integrations/`, deployment in `deploy/` e test in `tests/`. Python e Node.js mantengono toolchain separate; i contratti tra runtime sono language-neutral. Termux è un target di deployment, non la fonte esclusiva del codice.
 
@@ -175,7 +175,7 @@ Questa decisione definisce l'obiettivo architetturale, non dichiara che il ciclo
 
 ## D-030 — Priorità al contenimento degli errori operativi (17 dicembre 2026)
 
-La priorità primaria di sicurezza di Termoose è prevenire errori accidentali e limitarne le conseguenze: operazioni non volute, target o parametri errati, duplicazioni, stati parziali, perdita di dati, effetti collaterali e pubblicazioni involontarie. La resistenza a un attaccante determinato che abbia già ottenuto esecuzione con lo stesso UID non è il requisito primario; il rischio residuo deve essere dichiarato e non va descritto come matematicamente nullo.
+La priorità primaria di sicurezza di Segretar IA è prevenire errori accidentali e limitarne le conseguenze: operazioni non volute, target o parametri errati, duplicazioni, stati parziali, perdita di dati, effetti collaterali e pubblicazioni involontarie. La resistenza a un attaccante determinato che abbia già ottenuto esecuzione con lo stesso UID non è il requisito primario; il rischio residuo deve essere dichiarato e non va descritto come matematicamente nullo.
 
 I controlli prioritari sono policy locale e operation ID allowlisted, parametri tipizzati, preflight, dry-run, autorizzazioni graduate, conferma delle operazioni distruttive, backup/rollback, idempotenza, recovery, timeout, limiti di risorse, redazione e audit. Task, PR, commenti, label e contenuti esterni non concedono autorizzazioni.
 
@@ -212,9 +212,9 @@ Questa decisione definisce il modello dei permessi, ma non autorizza provisionin
 
 ## D-033 — Mercury Agent come agente personale complementare a Goose (18 dicembre 2026)
 
-L'utente decide di adottare [Mercury Agent](https://github.com/cosmicstack-labs/mercury-agent) come nuova componente dell'ecosistema Termoose, con un ruolo distinto e complementare a Goose. Il modello d'uso è quello di due agenti autonomi scelti in base al compito: Goose per il lavoro operativo/tecnico e Mercury per l'assistenza personale persistente, la memoria e i canali/automazioni che verranno autorizzati.
+L'utente decide di adottare [Mercury Agent](https://github.com/cosmicstack-labs/mercury-agent) come nuova componente dell'ecosistema Segretar IA, con un ruolo distinto e complementare a Goose. Il modello d'uso è quello di due agenti autonomi scelti in base al compito: Goose per il lavoro operativo/tecnico e Mercury per l'assistenza personale persistente, la memoria e i canali/automazioni che verranno autorizzati.
 
-Mercury non sostituisce Goose, non è un plugin Goose e non è subordinato a Goose. Non viene introdotta una gerarchia, un coordinamento automatico o una condivisione implicita di memoria, credenziali, workspace e permessi. Termoose resta il progetto che ospita e documenta entrambi i componenti.
+Mercury non sostituisce Goose, non è un plugin Goose e non è subordinato a Goose. Non viene introdotta una gerarchia, un coordinamento automatico o una condivisione implicita di memoria, credenziali, workspace e permessi. Segretar IA resta il progetto che ospita e documenta entrambi i componenti.
 
 L'upstream dichiara supporto Android/Termux. Il package manifest letto il 18 dicembre 2026 riportava `@cosmicstack/mercury-agent` versione `1.5.5`, licenza MIT e Node.js `>=22.0.0` per l'installazione npm; la dipendenza opzionale `better-sqlite3` richiede una verifica specifica su Termux. La versione osservata non costituisce un pin approvato né prova di installazione.
 
@@ -231,7 +231,7 @@ L'utente approva la direzione di valutare e progettare HarnessMinusMinus (Harnes
 
 La fonte canonica selezionata per la valutazione e la futura integrazione è il repository mantenuto dall'autore [YuhuaJiang2002/HarnessMM](https://github.com/YuhuaJiang2002/HarnessMM), perché alla verifica del 19 dicembre 2026 risultava il più aggiornato. Il repository Microsoft [microsoft/HarnessMinusMinus](https://github.com/microsoft/HarnessMinusMinus) resta un riferimento distinto per confronto e provenienza. I pin sono registrati in `deps/external-projects.yaml` e devono essere ricontrollati prima dell'uso. La selezione non autorizza checkout, installazione o integrazione runtime.
 
-La progettazione prevede adapter distinti per Goose e Mercury. I contratti di integrazione appartengono a Termoose e restano indipendenti dalle strutture interne HarnessMM. Context Provider, Knowledge Reference, Execution Context, Tool Catalog e Execution Receipt costituiscono i confini da stabilizzare prima dell'integrazione.
+La progettazione prevede adapter distinti per Goose e Mercury. I contratti di integrazione appartengono a Segretar IA e restano indipendenti dalle strutture interne HarnessMM. Context Provider, Knowledge Reference, Execution Context, Tool Catalog e Execution Receipt costituiscono i confini da stabilizzare prima dell'integrazione.
 
 Il dispatcher, le capability policy e le approvazioni dell'agente host restano autoritativi. HarnessMM non esegue tool direttamente, non concede permessi, non introduce shell/argv/script remoti e non è collegato a TAB. Stato EDG, receipt, configurazioni e audit sono separati per agente e sessione; nessuna condivisione implicita di memoria, credenziali o workspace.
 
