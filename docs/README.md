@@ -68,6 +68,8 @@ Quando due documenti si sovrappongono, prevale la responsabilità indicata qui: 
 
 ## Domini funzionali
 
+- [Team Agricolo](TEAM_AGRICOLO.md) — proposta architetturale del dominio agricolo, profilo aziendale, provenienza, capacità specialistiche e roadmap.
+
 - [AGENDA.md](AGENDA.md) — calendario, task e Mindwtr.
 - [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.md) — knowledge base e gestione della conoscenza.
 - [WEB_SEARCH.md](WEB_SEARCH.md) — ricerca web e TermSearch.
