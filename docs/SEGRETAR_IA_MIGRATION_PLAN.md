@@ -1,4 +1,4 @@
-# Piano di transizione del progetto a Segretar IA
+# Valutazione della possibile transizione del progetto a Segretar IA
 
 **Stato:** PROPOSTA OPERATIVA — prima tranche documentale  
 **Data:** 19 dicembre 2026  
