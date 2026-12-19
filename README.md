@@ -29,7 +29,7 @@ Cross-cutting services include routing, privacy/PII protection, mathematics, tra
 - Deterministic scripts and checks should perform and verify repeatable operations.
 - **TermSearch is a subproject of Termoose**, with its own repository and development lifecycle ([DioNanos/termsearch](https://github.com/DioNanos/termsearch)). It handles hybrid web-search aggregation and evidence-preserving synthesis; it is not the Goose execution router.
 - **The Kai assistant/interface is not implemented.** The historical Goose router and custom provider are named `kai_router`; their maintained replacement is being developed under `apps/router/`. Do not infer that a separate Kai assistant or Kai ↔ Termux interface exists.
-- The architecture documents describe a mixture of tested components, decisions and target capabilities. Each document labels uncertainty and historical status.
+- The architecture documents describe a mixture of tested components, decisions and target capabilities. Each document labels uncertainty and historical status. The HarnessMM/Agent Intelligence proposal and the Segretar IA identity transition are documented in draft PRs #191 and #192; neither implies runtime integration, installation, repository renaming or device changes.
 
 ## Documentation
 
