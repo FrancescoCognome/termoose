@@ -2,9 +2,9 @@
 
 Questo indice è il punto di ingresso per la documentazione mantenuta in `docs/`. Il repository conserva ancora lo slug storico `termoose` durante la transizione. I percorsi sono relativi alla root del repository.
 
-## Identità e transizione
+## Identità e possibile transizione
 
-- [Piano di transizione a Segretar IA](SEGRETAR_IA_MIGRATION_PLAN.md) — nome di destinazione, inventario delle occorrenze e fasi progressive; non autorizza rinomine tecniche o runtime.
+- [Valutazione della possibile transizione a Segretar IA](SEGRETAR_IA_MIGRATION_PLAN.md) — Segretar IA è l'opzione preferita al momento, non una scelta definitiva ratificata; include inventario delle occorrenze e fasi subordinate a gate espliciti.
 
 ## Fonti canoniche per responsabilità
 
