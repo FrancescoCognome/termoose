@@ -152,6 +152,10 @@ class SmokePublicationPreflightTests(unittest.TestCase):
 
 
 class ApprovedSmokeBlobTests(unittest.TestCase):
+    def test_repository_contains_exact_approved_smoke_payload(self):
+        path = Path(__file__).resolve().parents[2] / "tests" / "bridge_smoke" / "smoke.py"
+        self.assertEqual(smoke._git_blob_sha(path.read_bytes()), smoke._APPROVED_BLOB_SHA)
+
     def test_reads_only_fixed_path_from_exact_commit_and_checks_git_blob_sha(self):
         manager = FakeManager(APPROVED)
         self.assertEqual(smoke.read_approved_smoke_blob(manager, HEAD), APPROVED)
