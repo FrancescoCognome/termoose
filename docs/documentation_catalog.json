@@ -1572,7 +1572,7 @@
       "status": "PROPOSTA",
       "distillation_status": "decision_pending",
       "canonical_source": null,
-      "note": "Segretar IA (forma breve Segretar) è l'identità corrente del progetto; M1 e M2 sono completati o in verifica CI. Lo slug termoose e le rinomine tecniche/runtime restano subordinati ai rispettivi gate.",
+      "note": "Segretar IA (forma breve Segretar) è l'identità corrente del progetto; M1 e M2 sono completati e la CI della tranche documentale è SUCCESS. Lo slug termoose e le rinomine tecniche/runtime restano subordinati ai rispettivi gate.",
       "classified_at": "2026-12-19",
       "content_review_status": "classification_only_content_review_pending",
       "content_status_recorded_at": null
