@@ -4,7 +4,7 @@ Questo indice è il punto di ingresso per la documentazione mantenuta in `docs/`
 
 ## Identità e transizione
 
-- [Piano di transizione a Segretar IA](SEGRETAR_IA_MIGRATION_PLAN.md) — identità corrente adottata nei documenti, M1 e M2 completati; slug e identificatori tecnici restano separati.
+- [Piano di transizione a Segretar IA](SEGRETAR_IA_MIGRATION_PLAN.md) — identità corrente adottata nei documenti; M1 completato e M2 implementato, in verifica CI; slug e identificatori tecnici restano separati.
 - [Inventario M1 — repository e riferimenti](SEGRETAR_IA_REPOSITORY_INVENTORY_2026-12-19.md) — struttura live, 180 branch, 108 PR aperte, occorrenze e raccomandazione di riorganizzazione in-place.
 
 ## Fonti canoniche per responsabilità
