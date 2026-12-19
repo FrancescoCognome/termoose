@@ -1,9 +1,11 @@
-# Termoose
+# Segretar IA
 
-**Personal agentic ecosystem for Android and Termux**
+**Personal intelligent ecosystem — local-first, under the user's control**
 
-Termoose is a personal project to coordinate local and remote language models, Goose, deterministic scripts, specialized services and a progressively evolving knowledge base on Android/Termux.
+Segretar IA (formerly Termoose) is a personal project to coordinate agents, local and remote models, deterministic tools, specialized services and an evolving knowledge system. It is developed first for its author's needs and hardware; Android/Termux is the current primary environment.
 
+> **Identity transition:** Segretar IA is the project name; `FrancescoCognome/termoose` remains the repository slug during the gradual transition. See [the migration plan](docs/SEGRETAR_IA_MIGRATION_PLAN.md). No technical or runtime rename is implied.
+>
 > **Repository status reconciled: 18 December 2026.** `main` includes the approved-smoke implementation from PR #172. Draft PR #181 is the consolidation candidate for #174 + #179: it includes local lock/marker, credential preflight, publisher API allowlist, reconciliation of ambiguous label mutations and durable reservation-directory creation. Its current head `c67454b7f0f55148d83bd586bbd2cfc8027ee862` passed Linux/offline CI ([run #50357114127](https://github.com/FrancescoCognome/termoose/actions/runs/50357114127), router 111/111, TAB 510/510). Codex reviewed this exact head without major findings; the separate security review remains pending. PRs #174 and #179 remain open as source PRs and must not be merged separately while #181 is reviewed. This repository is not a live inventory of the phone: runtime details, ports, paths, installed models and provider configuration must be checked before operational changes.
 
 ## Project scope
@@ -148,6 +150,6 @@ The maintained router under `apps/router/` now has an HTTP application compositi
 
 ## Repository direction
 
-The `termoose` repository is the source of truth for code developed directly for Termoose. External projects such as Goose and TermSearch remain separate dependencies and are integrated through adapters. The target modular-monolith layout and migration rules are defined in [docs/REPOSITORY_STRUCTURE.md](docs/REPOSITORY_STRUCTURE.md); the initial directory skeleton does not imply that archived components have been promoted. Contract schemas in [docs/CONTRACTS.md](docs/CONTRACTS.md) are proposals until real adapters and independent consumers validate them.
+The `termoose` repository remains the source of truth for code developed directly for Segretar IA during the transition. External projects such as Goose and TermSearch remain separate dependencies and are integrated through adapters. The target modular-monolith layout and migration rules are defined in [docs/REPOSITORY_STRUCTURE.md](docs/REPOSITORY_STRUCTURE.md); the initial directory skeleton does not imply that archived components have been promoted. Contract schemas in [docs/CONTRACTS.md](docs/CONTRACTS.md) are proposals until real adapters and independent consumers validate them.
 
 GitHub is the initial remote. The repository should remain portable to a future Gitea/Forgejo instance; avoid GitHub-only assumptions in project structure and documentation unless a feature explicitly requires them.
