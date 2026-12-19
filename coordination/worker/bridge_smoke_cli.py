@@ -365,6 +365,7 @@ def main(argv: list[str] | None = None) -> int:
         default=Path("~/.config/termoose/github-pr-publisher.token"),
     )
     args = parser.parse_args(argv)
+    stage = "preflight"
     try:
         if args.repository != _REPOSITORY:
             raise SmokeError("repository is not in the local allowlist")
@@ -409,33 +410,39 @@ def main(argv: list[str] | None = None) -> int:
         publisher = GitHubPrReportPublisher(
             owner=owner, repo=repo, token=publisher_token,
         )
+        manager = PrWorktreeManager(
+            home=home, owner=owner, repo=repo, timeout_seconds=30,
+            allowed_base_refs=("main",), fetch_token=token,
+        )
+        manager.prepare(
+            number=candidate.number, head_ref=candidate.head_ref,
+            head_sha=candidate.head_sha, base_ref=candidate.base_ref,
+            base_sha=candidate.base_sha,
+        )
+        manager.fetch_token = None
+        client.token = None
+        token = None
+        content = read_approved_smoke_blob(manager, candidate.head_sha)
+        nonce = secrets.token_hex(16)
+        # Reserve only after the exact commit is fetched and its approved blob
+        # is verified. A failed fetch/pin check must not consume the one-shot run.
         with reserve_smoke_attempt(
             home, number=candidate.number,
             head_sha=candidate.head_sha, base_sha=candidate.base_sha,
         ):
-            manager = PrWorktreeManager(
-                home=home, owner=owner, repo=repo, timeout_seconds=30,
-                allowed_base_refs=("main",), fetch_token=token,
-            )
-            manager.prepare(
-                number=candidate.number, head_ref=candidate.head_ref,
-                head_sha=candidate.head_sha, base_ref=candidate.base_ref,
-                base_sha=candidate.base_sha,
-            )
-            manager.fetch_token = None
-            client.token = None
-            token = None
-            content = read_approved_smoke_blob(manager, candidate.head_sha)
-            nonce = secrets.token_hex(16)
+            stage = "executing"
             smoke = run_approved_smoke(content, nonce=nonce)
+            stage = "executed"
             publication = publish_smoke_result(
                 publisher, number=candidate.number, head_ref=candidate.head_ref,
                 head_sha=candidate.head_sha, base_ref=candidate.base_ref,
                 base_sha=candidate.base_sha, smoke=smoke,
             )
+            stage = "published"
         print(json.dumps({
             "schema": "TAB-approved-smoke-v1",
             "status": "passed",
+            "stage": stage,
             "pull_request": candidate.number,
             "head_sha": candidate.head_sha,
             "platform": smoke["platform"],
@@ -451,8 +458,14 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps({
             "schema": "TAB-approved-smoke-v1",
             "status": "blocked",
+            "stage": stage,
             "error": str(exc),
-            "execution": "not-performed-or-not-verified",
+            "execution": {
+                "preflight": "not-started",
+                "executing": "started-or-uncertain",
+                "executed": "confirmed",
+                "published": "confirmed",
+            }[stage],
             "goose": "not-invoked",
             "github_mutations": "none-unless-publication-was-confirmed",
         }, ensure_ascii=False, sort_keys=True))

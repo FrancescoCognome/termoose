@@ -556,7 +556,8 @@ class SmokeMainCliTests(unittest.TestCase):
 
     def invoke(self, *, candidate=None, requested_sha=HEAD, truncated=False,
                comment_state=("missing", None), current_pr_ready=True,
-               publisher_token_error=False):
+               publisher_token_error=False, prepare_error=False,
+               publish_error=False):
         candidate = candidate or self.candidate
         snapshot = PrQueueSnapshot(
             repository="FrancescoCognome/termoose",
@@ -598,6 +599,12 @@ class SmokeMainCliTests(unittest.TestCase):
              patch.object(smoke, "publish_smoke_result", return_value={"comment_url": COMMENT_URL, "label_removal": {"status": "removed"}}) as publish, \
              redirect_stdout(output):
             client_type.return_value.list_ready.return_value = snapshot
+            if prepare_error:
+                manager_type.return_value.prepare.side_effect = smoke.PrWorktreeError(
+                    "synthetic fetch failure",
+                )
+            if publish_error:
+                publish.side_effect = smoke.SmokeError("synthetic publication failure")
             args = [
                 "--repository", "FrancescoCognome/termoose",
                 "--pr-number", "12",
@@ -627,6 +634,7 @@ class SmokeMainCliTests(unittest.TestCase):
         self.assertEqual(result["result"]["status"], "passed")
         self.assertEqual(result["result"]["head_sha"], HEAD)
         self.assertEqual(result["result"]["publication"], "published")
+        self.assertEqual(result["result"]["stage"], "published")
         self.assertEqual(result["result"]["label_removal"], {"status": "removed"})
         result["manager_type"].return_value.prepare.assert_called_once()
         result["read_blob"].assert_called_once()
@@ -638,6 +646,28 @@ class SmokeMainCliTests(unittest.TestCase):
         result["publish"].assert_called_once()
         self.assertEqual(len(result["token_reads"]), 2)
         self.assertIsNone(result["read_publisher"].token)
+
+    def test_prepare_failure_does_not_consume_persistent_reservation(self):
+        result = self.invoke(prepare_error=True)
+        self.assertEqual(result["status"], 2)
+        self.assertEqual(result["result"]["stage"], "preflight")
+        self.assertEqual(result["result"]["execution"], "not-started")
+        self.assertFalse(
+            (Path(self.home) / ".config" / "termoose" / "smoke-attempts").exists()
+        )
+        result["run_smoke"].assert_not_called()
+        result["publish"].assert_not_called()
+
+    def test_publication_failure_reports_that_smoke_was_executed(self):
+        result = self.invoke(publish_error=True)
+        self.assertEqual(result["status"], 2)
+        self.assertEqual(result["result"]["stage"], "executed")
+        self.assertEqual(result["result"]["execution"], "confirmed")
+        self.assertTrue(
+            (Path(self.home) / ".config" / "termoose" / "smoke-attempts").exists()
+        )
+        result["run_smoke"].assert_called_once()
+        result["publish"].assert_called_once()
 
     def test_main_rejects_different_requested_head_sha_before_worktree(self):
         result = self.invoke(requested_sha="d" * 40)
