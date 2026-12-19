@@ -698,7 +698,10 @@ class SmokeMainCliTests(unittest.TestCase):
         second = self.invoke()
         self.assertEqual(second["status"], 2)
         self.assertIn("already has a reserved smoke attempt", second["result"]["error"])
-        second["manager_type"].assert_not_called()
+        # The exact pinned worktree/blob is prepared before checking the
+        # persistent reservation; the marker still prevents a second execution.
+        second["manager_type"].assert_called_once()
+        second["manager_type"].return_value.prepare.assert_called_once()
         second["run_smoke"].assert_not_called()
         second["publish"].assert_not_called()
 
