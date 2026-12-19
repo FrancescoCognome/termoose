@@ -56,11 +56,12 @@ Questo schema è architettura target, non descrizione di componenti già tutti i
 5. Se utile, Conversation Manager crea fork e Council Manager coordina partecipanti.
 6. Il modello propone piano e opzioni; l'eventuale esecuzione passa esclusivamente da capability locali autorizzate. Goose non è invocato dal flusso standard.
 7. Le capability locali eseguono soltanto operazioni allowlisted e autorizzate; i controlli deterministici verificano gli esiti. Goose non è invocato dal percorso standard.
-> **Evoluzione futura:** un'eventuale integrazione HarnessMM potrà valutare il riuso di una decisione soltanto tramite guardie e dispatcher host; in assenza di condizioni valide il flusso tornerà al modello. Questa capacità non è implementata e non fa parte del percorso standard.
-
 8. Se necessario, d1 sceglie retry, cambio strategia, escalation o stop.
 9. Risposta consolidata.
 10. Log, metriche e soluzioni riutilizzabili aggiornano la knowledge base.
+
+> **Evoluzione futura:** un'eventuale integrazione HarnessMM potrà valutare il riuso di una decisione soltanto tramite guardie e dispatcher host; in assenza di condizioni valide il flusso tornerà al modello. Questa capacità non è implementata e non fa parte del percorso standard.
+
 
 ## Flusso TermSearch
 
