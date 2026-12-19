@@ -1,6 +1,6 @@
 # Piano di transizione del progetto a Segretar IA
 
-**Stato:** M0 superato; M1 completato; M2 documentale implementato; CI associata alla PR e da verificare sulla head finale; M3–M5 ancora subordinati ai rispettivi gate  
+**Stato:** M0 superato; M1 completato; M2 documentale completato; CI Repository validation SUCCESS sulla tranche; M3–M5 ancora subordinati ai rispettivi gate  
 **Data:** 19 dicembre 2026  
 **Identità corrente:** Segretar IA  
 **Forma breve:** Segretar  
@@ -72,14 +72,14 @@ Prima di qualsiasi sostituzione si dovranno inventariare le occorrenze e assegna
 
 **Limiti:** i risultati sono file-level e non equivalgono a una revisione semantica riga per riga. L'inventario del dispositivo/Termux non è incluso; i percorsi e i riferimenti locali richiedono una verifica separata. Nessuna sostituzione automatica è autorizzata.
 
-### M2 — Identità documentale (IMPLEMENTATO — CI ASSOCIATA ALLA PR)
+### M2 — Identità documentale (COMPLETATO — CI SUCCESS)
 
 - Aggiornati README, visione, architettura, struttura repository, contratti, dipendenze, istruzioni dell'assistente e README dei sottosistemi.
 - Adottata la continuità “Segretar IA, precedentemente Termoose”; riferimenti storici, nomi TAB e upstream restano invariati quando hanno valore di provenienza o identificatore tecnico.
 - Aggiornati manifest e metadati del catalogo per identificare Segretar IA come progetto corrente; lo slug `termoose` resta il riferimento infrastrutturale.
 - Aggiornate le istruzioni sulla visibilità: il repository principale è temporaneamente pubblico per scelta del proprietario, senza presumere che tale stato sia permanente.
 
-**Gate:** la CI Repository validation deve risultare SUCCESS sulla head finale della PR prima di considerare superata la verifica della tranche.
+**Gate:** superato; CI Repository validation run #50542410659 SUCCESS sulla head M2 verificata. La PR registra la head e l'esito della validazione.
 
 ### M3 — Repository e riferimenti GitHub (ANALISI PRELIMINARE COMPLETATA; CUTOVER NON AUTORIZZATO)
 
@@ -134,6 +134,6 @@ Prima di qualsiasi sostituzione si dovranno inventariare le occorrenze e assegna
 
 ## 8. Stato della preparazione
 
-L'identità corrente è Segretar IA e M1 è completato e M2 è implementato; la CI della PR deve essere verificata sulla head finale prima del merge. La raccomandazione derivata dall'inventario è mantenere il repository principale e riorganizzarlo in-place, costruendo una baseline selettiva prima di decidere il cutover dello slug.
+L'identità corrente è Segretar IA e M1 e M2 sono completati; la CI Repository validation della tranche M2 è SUCCESS. Nessun merge è stato eseguito. La raccomandazione derivata dall'inventario è mantenere il repository principale e riorganizzarlo in-place, costruendo una baseline selettiva prima di decidere il cutover dello slug.
 
 Restano invariati lo slug `termoose`, package, API, variabili, identificatori, branch storici, configurazioni e ambiente locale. Nessuna modifica a Termux/Android è stata eseguita. La decisione sullo slug e ogni modifica tecnica/runtime restano gate separati.
