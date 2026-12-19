@@ -229,7 +229,9 @@ La documentazione tecnica e i criteri di accettazione sono in [MERCURY_AGENT.md]
 
 L'utente approva la direzione di valutare e progettare HarnessMinusMinus (HarnessMM) per entrambi gli agenti Goose e Mercury. La documentazione viene collocata sotto Second Brain / Agent Intelligence, separata dalla Knowledge Base e dal RAG: HarnessMM opera sul flusso decisionale dell'harness e non gestisce la conoscenza canonica.
 
-La progettazione adotta un core/versione upstream identificati e adapter distinti per Goose e Mercury. I contratti di integrazione appartengono a Termoose e restano indipendenti dalle strutture interne HarnessMM. Context Provider, Knowledge Reference, Execution Context, Tool Catalog e Execution Receipt costituiscono i confini da stabilizzare prima dell'integrazione.
+La fonte canonica selezionata per la valutazione e la futura integrazione è il repository mantenuto dall'autore [YuhuaJiang2002/HarnessMM](https://github.com/YuhuaJiang2002/HarnessMM), perché alla verifica del 19 dicembre 2026 risultava il più aggiornato. Il repository Microsoft [microsoft/HarnessMinusMinus](https://github.com/microsoft/HarnessMinusMinus) resta un riferimento distinto per confronto e provenienza. I pin sono registrati in `deps/external-projects.yaml` e devono essere ricontrollati prima dell'uso. La selezione non autorizza checkout, installazione o integrazione runtime.
+
+La progettazione prevede adapter distinti per Goose e Mercury. I contratti di integrazione appartengono a Termoose e restano indipendenti dalle strutture interne HarnessMM. Context Provider, Knowledge Reference, Execution Context, Tool Catalog e Execution Receipt costituiscono i confini da stabilizzare prima dell'integrazione.
 
 Il dispatcher, le capability policy e le approvazioni dell'agente host restano autoritativi. HarnessMM non esegue tool direttamente, non concede permessi, non introduce shell/argv/script remoti e non è collegato a TAB. Stato EDG, receipt, configurazioni e audit sono separati per agente e sessione; nessuna condivisione implicita di memoria, credenziali o workspace.
 
@@ -238,16 +240,15 @@ La sequenza approvata è: progettazione e prima stabilizzazione SB/KB; stabilizz
 Riferimenti: [Agent Intelligence](SECOND_BRAIN/AGENT_INTELLIGENCE/README.md), [architettura HarnessMM](SECOND_BRAIN/AGENT_INTELLIGENCE/HARNESSMM/ARCHITECTURE.md), [contratti](SECOND_BRAIN/AGENT_INTELLIGENCE/HARNESSMM/INTEGRATION_CONTRACTS.md), [valutazione](SECOND_BRAIN/AGENT_INTELLIGENCE/HARNESSMM/EVALUATION.md).
 
 
-## D-035 — Segretar IA come opzione preferita per una possibile transizione (19 dicembre 2026)
+## D-035 — Segretar IA come futura identità del progetto (19 dicembre 2026)
 
-L'utente indica **Segretar IA** come l'opzione che lo convince di più per una possibile identità futura e apprezza **Segretar** come forma breve, senza accento grafico. Questa è una preferenza, non una ratifica definitiva del nome né un'autorizzazione ad applicare la migrazione. **Termoose resta il nome attuale del progetto** e l'identificatore dei repository durante la valutazione.
+L'utente decide che **Segretar IA** sarà il futuro nome del progetto, con **Segretar** come forma breve. La decisione riguarda l'identità futura, non l'avvio immediato della migrazione: il momento e la sequenza operativa restano da definire. **Termoose rimane il nome operativo attuale** fino a quando la migrazione non verrà pianificata e avviata esplicitamente.
 
-La richiesta di iniziare a programmare la migrazione autorizza la preparazione del piano e dell'inventario documentale non distruttivo; non equivale all'approvazione finale del nome o all'esecuzione delle fasi successive. La ratifica esplicita dell'identità candidata è il gate M0.
+La motivazione è che il progetto si è ampliato oltre il perimetro suggerito dal nome Termoose. La futura identità dovrà rappresentare l'ecosistema complessivo, senza implicare una trasformazione in framework general-purpose o un obbligo di compatibilità universale. Il progetto resta personale e local-first; local-first indica controllo e governo dei dati, non assenza assoluta di servizi remoti.
 
-Il progetto resta un ecosistema intelligente personale, sviluppato prioritariamente per le esigenze, l'hardware e i flussi di lavoro del suo autore. L'apertura del codice non impone di trasformarlo in un framework general-purpose, di garantire compatibilità universale o di introdurre governance e supporto per utenti esterni. Il principio local-first indica controllo e governo dei dati, non l'assenza assoluta di servizi remoti.
+La migrazione è in fase di progettazione preliminare e non costituisce una priorità operativa immediata. Non avviare ora l'inventario massivo, la sostituzione dell'identità visibile o una rinomina tecnica. Il piano resta un riferimento preparatorio da riprendere quando l'utente definirà il momento opportuno.
 
-Dopo la ratifica, l'eventuale migrazione potrà procedere per fasi: inventario e classificazione delle occorrenze; aggiornamento dell'identità documentale; eventuale decisione sugli slug GitHub; eventuali rinomine di identificatori software; eventuali interventi locali solo con verifica e autorizzazione esplicita. È vietata la sostituzione globale indiscriminata. Nomi upstream, identificatori tecnici e riferimenti storici restano invariati quando servono a compatibilità o provenienza.
+Quando la migrazione verrà pianificata, potrà procedere per fasi: inventario e classificazione delle occorrenze; aggiornamento dell'identità documentale; decisioni separate sugli slug GitHub; eventuali rinomine di identificatori software; eventuali interventi locali solo con verifica, rollback e autorizzazione esplicita. È vietata la sostituzione globale indiscriminata. Nomi upstream, identificatori tecnici e riferimenti storici restano invariati quando servono a compatibilità o provenienza.
 
-In questa fase non vengono rinominati repository, branch, remote, package, API, percorsi, servizi o configurazioni; non si modificano visibilità, licenze, Termux o Android. Il repository principale e quello dei contratti pubblici mantengono ruoli e cronologie separati. La decisione sulla licenza e sui diritti di riuso resta distinta dal possibile cambio di nome.
-
+Per il momento non vengono rinominati repository, branch, remote, package, API, percorsi, servizi o configurazioni; non si modificano visibilità, licenze, Termux o Android. I repository `termoose` e `termoose-public` mantengono ruoli e cronologie separati. La decisione sulla licenza e sui diritti di riuso resta distinta dal cambio di nome.
 Piano di valutazione: [SEGRETAR_IA_MIGRATION_PLAN.md](SEGRETAR_IA_MIGRATION_PLAN.md).
