@@ -238,14 +238,16 @@ La sequenza approvata è: progettazione e prima stabilizzazione SB/KB; stabilizz
 Riferimenti: [Agent Intelligence](SECOND_BRAIN/AGENT_INTELLIGENCE/README.md), [architettura HarnessMM](SECOND_BRAIN/AGENT_INTELLIGENCE/HARNESSMM/ARCHITECTURE.md), [contratti](SECOND_BRAIN/AGENT_INTELLIGENCE/HARNESSMM/INTEGRATION_CONTRACTS.md), [valutazione](SECOND_BRAIN/AGENT_INTELLIGENCE/HARNESSMM/EVALUATION.md).
 
 
-## D-035 — Identità di destinazione Segretar IA e transizione graduale (19 dicembre 2026)
+## D-035 — Segretar IA come opzione preferita per una possibile transizione (19 dicembre 2026)
 
-L'utente sceglie **Segretar IA** come nuovo nome del progetto e **Segretar** come forma breve, senza accento grafico. La denominazione Termoose resta valida come nome storico e come identificatore dei repository durante la transizione.
+L'utente indica **Segretar IA** come l'opzione che lo convince di più per una possibile identità futura e apprezza **Segretar** come forma breve, senza accento grafico. Questa è una preferenza, non una ratifica definitiva del nome né un'autorizzazione ad applicare la migrazione. **Termoose resta il nome attuale del progetto** e l'identificatore dei repository durante la valutazione.
+
+La richiesta di iniziare a programmare la migrazione autorizza la preparazione del piano e dell'inventario documentale non distruttivo; non equivale all'approvazione finale del nome o all'esecuzione delle fasi successive. La ratifica esplicita dell'identità candidata è il gate M0.
 
 Il progetto resta un ecosistema intelligente personale, sviluppato prioritariamente per le esigenze, l'hardware e i flussi di lavoro del suo autore. L'apertura del codice non impone di trasformarlo in un framework general-purpose, di garantire compatibilità universale o di introdurre governance e supporto per utenti esterni. Il principio local-first indica controllo e governo dei dati, non l'assenza assoluta di servizi remoti.
 
-La migrazione procede per fasi: inventario e classificazione delle occorrenze; aggiornamento dell'identità documentale; eventuale decisione sugli slug GitHub; eventuali rinomine di identificatori software; eventuali interventi locali solo con verifica e autorizzazione esplicita. È vietata la sostituzione globale indiscriminata. Nomi upstream, identificatori tecnici e riferimenti storici restano invariati quando servono a compatibilità o provenienza.
+Dopo la ratifica, l'eventuale migrazione potrà procedere per fasi: inventario e classificazione delle occorrenze; aggiornamento dell'identità documentale; eventuale decisione sugli slug GitHub; eventuali rinomine di identificatori software; eventuali interventi locali solo con verifica e autorizzazione esplicita. È vietata la sostituzione globale indiscriminata. Nomi upstream, identificatori tecnici e riferimenti storici restano invariati quando servono a compatibilità o provenienza.
 
-In questa fase non vengono rinominati repository, branch, remote, package, API, percorsi, servizi o configurazioni; non si modificano visibilità, licenze, Termux o Android. Il repository principale e quello dei contratti pubblici mantengono ruoli e cronologie separati. La decisione sulla licenza e sui diritti di riuso resta distinta dal cambio di nome.
+In questa fase non vengono rinominati repository, branch, remote, package, API, percorsi, servizi o configurazioni; non si modificano visibilità, licenze, Termux o Android. Il repository principale e quello dei contratti pubblici mantengono ruoli e cronologie separati. La decisione sulla licenza e sui diritti di riuso resta distinta dal possibile cambio di nome.
 
-Piano operativo: [SEGRETAR_IA_MIGRATION_PLAN.md](SEGRETAR_IA_MIGRATION_PLAN.md).
+Piano di valutazione: [SEGRETAR_IA_MIGRATION_PLAN.md](SEGRETAR_IA_MIGRATION_PLAN.md).
