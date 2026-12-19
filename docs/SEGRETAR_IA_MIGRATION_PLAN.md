@@ -2,22 +2,24 @@
 
 **Stato:** PROPOSTA OPERATIVA — prima tranche documentale  
 **Data:** 19 dicembre 2026  
-**Nome di destinazione:** Segretar IA  
-**Nome breve:** Segretar  
-**Nome storico:** Termoose
+**Nome candidato preferito:** Segretar IA  
+**Forma breve candidata:** Segretar  
+**Stato della scelta:** preferenza dell'utente, non ratificata come nome definitivo  
+**Nome attuale:** Termoose
 
 ## 1. Scopo
 
-Il progetto assume **Segretar IA** come identità di destinazione. La transizione deve essere graduale, tracciabile e proporzionata: non è una riscrittura dell'ecosistema, non è una trasformazione in framework general-purpose e non richiede di rendere ogni componente configurabile per utenti esterni.
+**Segretar IA** è l'opzione che attualmente convince di più l'utente per una possibile identità futura. La scelta non è ancora ratificata: **Termoose resta il nome attuale** durante la valutazione. L'eventuale transizione dovrà essere graduale, tracciabile e proporzionata: non è una riscrittura dell'ecosistema, non è una trasformazione in framework general-purpose e non richiede di rendere ogni componente configurabile per utenti esterni.
 
-Segretar IA resta un progetto personale, sviluppato prioritariamente per le esigenze, l'hardware e i flussi di lavoro del suo autore. La pubblicazione del codice consente ad altri di studiarlo e, se autorizzati dalla licenza applicabile, copiarlo o adattarlo; non introduce un obbligo di supporto, compatibilità universale o governance comunitaria.
+Il progetto resta personale, sviluppato prioritariamente per le esigenze, l'hardware e i flussi di lavoro del suo autore. La pubblicazione del codice consente ad altri di studiarlo e, se autorizzati dalla licenza applicabile, copiarlo o adattarlo; non introduce un obbligo di supporto, compatibilità universale o governance comunitaria.
 
 La motivazione del nome comprende tre richiami: assistente personale che organizza e coordina; discrezione e controllo dei dati; identità autonoma non vincolata a un agente, modello o dispositivo specifico.
 
 ## 2. Identità e principi
 
-- **Nome ufficiale:** Segretar IA (grafia senza accento).
-- **Forma breve:** Segretar.
+- **Nome candidato preferito:** Segretar IA.
+- **Forma breve candidata:** Segretar.
+- **Nome attuale:** Termoose; la scelta definitiva del nuovo nome resta da ratificare.
 - **Natura:** ecosistema intelligente personale, non prodotto general-purpose.
 - **Approccio:** local-first e controllo dell'utente sui dati; local-first non significa local-only e ogni flusso verso servizi remoti deve restare esplicito e governato.
 - **Architettura:** componenti e agenti sostituibili quando utile, senza introdurre astrazioni speculative.
@@ -50,13 +52,14 @@ Prima di qualsiasi sostituzione si dovranno inventariare le occorrenze e assegna
 
 ## 5. Fasi di migrazione
 
-### M0 — Identità di destinazione
+### M0 — Valutazione e ratifica dell'identità candidata
 
-- Registrare Segretar IA come nome di destinazione e Segretar come forma breve.
-- Mantenere Termoose come nome storico e identificatore dei repository durante la transizione.
+- Registrare Segretar IA come opzione preferita e Segretar come forma breve candidata.
+- Mantenere Termoose come nome attuale del progetto e identificatore dei repository.
 - Conservare la natura personale del progetto e il principio local-first.
+- Non aggiornare l'identità visibile corrente prima della ratifica esplicita.
 
-**Gate:** nome e perimetro approvati; nessun effetto su codice o runtime.
+**Gate:** conferma esplicita del nome e del perimetro. Fino ad allora il piano resta una proposta e non produce rinomine.
 
 ### M1 — Inventario e mappa delle occorrenze
 
@@ -67,9 +70,9 @@ Prima di qualsiasi sostituzione si dovranno inventariare le occorrenze e assegna
 
 **Gate:** inventario completo e classificato; nessuna modifica automatica basata su una semplice ricerca testuale.
 
-### M2 — Identità documentale
+### M2 — Identità documentale (solo dopo M0)
 
-- Aggiornare in modo coordinato visione, README, architettura, indici, prompt e documentazione introduttiva.
+- Aggiornare in modo coordinato visione, README, architettura, indici, prompt e documentazione introduttiva soltanto dopo la ratifica M0.
 - Esplicitare la continuità: “Segretar IA, precedentemente Termoose” dove serve a mantenere comprensibili i riferimenti storici.
 - Non riscrivere audit storici né dichiarare implementate capacità che restano proposte o non verificate.
 - Aggiornare manifest, catalogo documentale, link e test di coerenza.
@@ -120,10 +123,11 @@ Prima di qualsiasi sostituzione si dovranno inventariare le occorrenze e assegna
 
 ## 7. Decisioni ancora aperte
 
-1. Slug definitivo del repository principale: rinomina del repository esistente o mantenimento dello slug `termoose`.
-2. Ruolo e nome futuro di `termoose-public`; non è necessario deciderlo insieme al repository principale.
-3. Licenza e diritti di riuso: decisione separata, non implicita nel cambio di nome.
-4. Eventuali rinomine tecniche: da decidere soltanto dopo l'inventario e in base al beneficio concreto.
+1. Ratifica definitiva del nome Segretar IA e della forma breve Segretar; fino ad allora Termoose resta l'identità corrente.
+2. Slug definitivo del repository principale: rinomina del repository esistente o mantenimento dello slug `termoose`.
+3. Ruolo e nome futuro di `termoose-public`; non è necessario deciderlo insieme al repository principale.
+4. Licenza e diritti di riuso: decisione separata, non implicita nel cambio di nome.
+5. Eventuali rinomine tecniche: da decidere soltanto dopo l'inventario e in base al beneficio concreto.
 
 ## 8. Prima tranche prevista
 
