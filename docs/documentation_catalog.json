@@ -1524,7 +1524,7 @@
       "status": "PROPOSTA",
       "distillation_status": "decision_pending",
       "canonical_source": null,
-      "note": "Contratti Termoose proposti per contesto, riferimenti KB, execution context, tool catalog e receipt.",
+      "note": "Contratti Segretar IA proposti per contesto, riferimenti KB, execution context, tool catalog e receipt.",
       "classified_at": "2026-12-19",
       "content_review_status": "classification_only_content_review_pending",
       "content_status_recorded_at": null
@@ -1560,7 +1560,7 @@
       "status": "PROPOSTA",
       "distillation_status": "decision_pending",
       "canonical_source": null,
-      "note": "Protocollo di benchmark e gate per HarnessMM; nessun benchmark Termoose eseguito.",
+      "note": "Protocollo di benchmark e gate per HarnessMM; nessun benchmark Segretar IA eseguito.",
       "classified_at": "2026-12-19",
       "content_review_status": "classification_only_content_review_pending",
       "content_status_recorded_at": null
@@ -1572,7 +1572,7 @@
       "status": "PROPOSTA",
       "distillation_status": "decision_pending",
       "canonical_source": null,
-      "note": "Segretar IA (forma breve Segretar) è deciso come futuro nome del progetto; tempi della migrazione non definiti e attività esecutive differite. Termoose resta il nome operativo attuale; nessuna rinomina tecnica o runtime in corso.",
+      "note": "Segretar IA (forma breve Segretar) è l'identità corrente del progetto; M1 e M2 sono completati o in verifica CI. Lo slug termoose e le rinomine tecniche/runtime restano subordinati ai rispettivi gate.",
       "classified_at": "2026-12-19",
       "content_review_status": "classification_only_content_review_pending",
       "content_status_recorded_at": null
