@@ -851,8 +851,7 @@ class SmokeMainCliTests(unittest.TestCase):
 
     def test_local_reservation_rejects_symlink_home(self):
         home = Path(self.home)
-        link_dir = home / "symlinks"
-        link_dir.mkdir()
+        link_dir = Path(tempfile.mkdtemp(prefix="termoose-home-link-"))
         self.addCleanup(link_dir.rmdir)
         link = link_dir / "home-link"
         link.symlink_to(home, target_is_directory=True)
