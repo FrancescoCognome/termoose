@@ -2,9 +2,11 @@
 
 **Personal agentic ecosystem for Android and Termux**
 
-Termoose is a personal project to coordinate local and remote language models, Goose, deterministic scripts, specialized services and a progressively evolving knowledge base on Android/Termux.
+Termoose is a personal project to coordinate agents, local and remote models, deterministic tools, specialized services and an evolving knowledge system. It is developed first for its author's needs and hardware; Android/Termux is the current primary environment.
 
-> **Repository status reconciled: 18 December 2026.** `main` includes the approved-smoke implementation from PR #172. Draft PR #181 is the consolidation candidate for #174 + #179: it includes local lock/marker, credential preflight, publisher API allowlist, reconciliation of ambiguous label mutations and durable reservation-directory creation. Its current head `c67454b7f0f55148d83bd586bbd2cfc8027ee862` passed Linux/offline CI ([run #50357114127](https://github.com/FrancescoCognome/termoose/actions/runs/50357114127), router 111/111, TAB 510/510). Codex reviewed this exact head without major findings; the separate security review remains pending. PRs #174 and #179 remain open as source PRs and must not be merged separately while #181 is reviewed. This repository is not a live inventory of the phone: runtime details, ports, paths, installed models and provider configuration must be checked before operational changes.
+> **Project identity:** Segretar IA (short form: Segretar) is the decided future name of the project, whose scope has expanded beyond the original Termoose framing. The migration timing is still to be defined and is not an immediate task. Termoose remains the current operational name, and `FrancescoCognome/termoose` remains the repository identifier until a separately planned transition. See [the preliminary migration plan](docs/SEGRETAR_IA_MIGRATION_PLAN.md). No repository, technical or runtime rename has been adopted.
+>
+> **Repository status reconciled: 19 December 2026.** `main` includes the approved-smoke implementation from PR #172. Draft PR #181 is the consolidation candidate for #174 + #179: it includes local lock/marker, credential preflight, publisher API allowlist, reconciliation of ambiguous label mutations and durable reservation-directory creation. Its current head `254a1a8fde926075dce95094d4c8111d4f9f9341` passed Linux/offline CI ([run #50479368968](https://github.com/FrancescoCognome/termoose/actions/runs/50479368968), repository validation and offline router/TAB regression suites). The latest successful Codex review was on an earlier head (`c67454b7f0f55148d83bd586bbd2cfc8027ee862`); the review requested on the current head could not complete because of the review usage limit. The separate security review remains pending. PRs #174 and #179 remain open as source PRs and must not be merged separately while #181 is reviewed. This repository is not a live inventory of the phone: runtime details, ports, paths, installed models and provider configuration must be checked before operational changes.
 
 ## Project scope
 
@@ -27,7 +29,7 @@ Cross-cutting services include routing, privacy/PII protection, mathematics, tra
 - Deterministic scripts and checks should perform and verify repeatable operations.
 - **TermSearch is a subproject of Termoose**, with its own repository and development lifecycle ([DioNanos/termsearch](https://github.com/DioNanos/termsearch)). It handles hybrid web-search aggregation and evidence-preserving synthesis; it is not the Goose execution router.
 - **The Kai assistant/interface is not implemented.** The historical Goose router and custom provider are named `kai_router`; their maintained replacement is being developed under `apps/router/`. Do not infer that a separate Kai assistant or Kai ↔ Termux interface exists.
-- The architecture documents describe a mixture of tested components, decisions and target capabilities. Each document labels uncertainty and historical status.
+- The architecture documents describe a mixture of tested components, decisions and target capabilities. Each document labels uncertainty and historical status. The HarnessMM/Agent Intelligence proposal and the proposal to evaluate Segretar IA as a future identity are documented in draft PRs #191 and #192; neither implies runtime integration, installation, repository renaming or device changes.
 
 ## Documentation
 
@@ -148,6 +150,6 @@ The maintained router under `apps/router/` now has an HTTP application compositi
 
 ## Repository direction
 
-The `termoose` repository is the source of truth for code developed directly for Termoose. External projects such as Goose and TermSearch remain separate dependencies and are integrated through adapters. The target modular-monolith layout and migration rules are defined in [docs/REPOSITORY_STRUCTURE.md](docs/REPOSITORY_STRUCTURE.md); the initial directory skeleton does not imply that archived components have been promoted. Contract schemas in [docs/CONTRACTS.md](docs/CONTRACTS.md) are proposals until real adapters and independent consumers validate them.
+The `termoose` repository remains the source of truth for code developed directly for Segretar IA during the transition. External projects such as Goose and TermSearch remain separate dependencies and are integrated through adapters. The target modular-monolith layout and migration rules are defined in [docs/REPOSITORY_STRUCTURE.md](docs/REPOSITORY_STRUCTURE.md); the initial directory skeleton does not imply that archived components have been promoted. Contract schemas in [docs/CONTRACTS.md](docs/CONTRACTS.md) are proposals until real adapters and independent consumers validate them.
 
 GitHub is the initial remote. The repository should remain portable to a future Gitea/Forgejo instance; avoid GitHub-only assumptions in project structure and documentation unless a feature explicitly requires them.

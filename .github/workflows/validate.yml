@@ -17,7 +17,9 @@ on:
       - docs/harnessmm-agent-intelligence-20261219
 # Temporary review target for the ordered documentation consolidation.
       - consolidation/docs-20261220
+# Include the Segretar IA migration review branch.
       - docs/segretar-ia-migration-plan-20261219
+      - docs/segretar-ia-repository-inventory-20261219
   workflow_dispatch:
 
 permissions:

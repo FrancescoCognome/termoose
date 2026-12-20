@@ -14,15 +14,15 @@
     "superseded_by_canonical"
   ],
   "coverage": {
-    "manifest_document_count": 132,
-    "tracked_entries": 132,
+    "manifest_document_count": 133,
+    "tracked_entries": 133,
     "canonical_entries": 38,
     "pending_entries": 0,
     "historical_entries": 73,
     "catalog_self_excluded": true,
     "registry_entries": 7,
-    "proposal_entries": 14,
-    "content_review_pending_entries": 110,
+    "proposal_entries": 15,
+    "content_review_pending_entries": 111,
     "content_reviewed_entries": 2,
     "unclassified_entries": 0,
     "authored_or_reconciled_entries": 4,
@@ -1564,7 +1564,19 @@
       "classified_at": "2026-12-19",
       "content_review_status": "classification_only_content_review_pending",
       "content_status_recorded_at": null
+    },
+    {
+      "path": "docs/SEGRETAR_IA_MIGRATION_PLAN.md",
+      "domain": "project_core",
+      "role": "proposal",
+      "status": "PROPOSTA",
+      "distillation_status": "decision_pending",
+      "canonical_source": null,
+      "note": "Segretar IA (forma breve Segretar) è deciso come futuro nome del progetto; tempi della migrazione non definiti e attività esecutive differite. Termoose resta il nome operativo attuale; nessuna rinomina tecnica o runtime in corso.",
+      "classified_at": "2026-12-19",
+      "content_review_status": "classification_only_content_review_pending",
+      "content_status_recorded_at": null
     }
   ],
-  "notes": "Il catalogo contiene 132 record: tutte le voci hanno una classificazione nominale (nominal_classification_complete=true). 110 voci richiedono ancora una review sostanziale di contenuto e dipendenze; le altre 22 sono suddivise in 2 content_reviewed, 4 authored_or_reconciled, 14 distilled e 2 superseded_by_canonical. Le categorie sono stabili e indipendenti dalla data; content_status_recorded_at registra la data YYYY-MM-DD per gli stati completati ed è null per le voci ancora in attesa. content_review_complete=false. coverage.unclassified_entries=0 indica che non restano record DA_CLASSIFICARE; i conteggi della review sostanziale sono distinti e validati separatamente. Catalogo manuale: la CI verifica struttura, conteggi e copertura, non la correttezza semantica delle classificazioni."
+  "notes": "Il catalogo contiene 133 record: tutte le voci hanno una classificazione nominale (nominal_classification_complete=true). 111 voci richiedono ancora una review sostanziale di contenuto e dipendenze; le altre 22 sono suddivise in 2 content_reviewed, 4 authored_or_reconciled, 14 distilled e 2 superseded_by_canonical. Le categorie sono stabili e indipendenti dalla data; content_status_recorded_at registra la data YYYY-MM-DD per gli stati completati ed è null per le voci ancora in attesa. content_review_complete=false. coverage.unclassified_entries=0 indica che non restano record DA_CLASSIFICARE; i conteggi della review sostanziale sono distinti e validati separatamente. Catalogo manuale: la CI verifica struttura, conteggi e copertura, non la correttezza semantica delle classificazioni."
 }
