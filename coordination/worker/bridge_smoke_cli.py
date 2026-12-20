@@ -423,6 +423,15 @@ def main(argv: list[str] | None = None) -> int:
         client.token = None
         token = None
         content = read_approved_smoke_blob(manager, candidate.head_sha)
+        # Fetching and verifying the pinned worktree can take time. Revalidate
+        # the live PR state and tab:ready label immediately before reserving
+        # and executing the fixed smoke payload.
+        if not publisher._verify_current_pr(
+            number=candidate.number, head_ref=candidate.head_ref,
+            head_sha=candidate.head_sha, base_ref=candidate.base_ref,
+            base_sha=candidate.base_sha,
+        ):
+            raise SmokeError("selected PR is no longer marked tab:ready before smoke execution")
         nonce = secrets.token_hex(16)
         # Reserve only after the exact commit is fetched and its approved blob
         # is verified. A failed fetch/pin check must not consume the one-shot run.

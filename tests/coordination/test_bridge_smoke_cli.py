@@ -556,8 +556,8 @@ class SmokeMainCliTests(unittest.TestCase):
 
     def invoke(self, *, candidate=None, requested_sha=HEAD, truncated=False,
                comment_state=("missing", None), current_pr_ready=True,
-               publisher_token_error=False, prepare_error=False,
-               publish_error=False):
+               execution_pr_ready=True, publisher_token_error=False,
+               prepare_error=False, publish_error=False):
         candidate = candidate or self.candidate
         snapshot = PrQueueSnapshot(
             repository="FrancescoCognome/termoose",
@@ -569,6 +569,7 @@ class SmokeMainCliTests(unittest.TestCase):
         read_publisher.token = "read-token"
         read_publisher._verify_current_pr = lambda **kwargs: current_pr_ready
         write_publisher = FakePublisher()
+        write_publisher._verify_current_pr = lambda **kwargs: execution_pr_ready
         output = StringIO()
         token_reads = []
 
@@ -683,6 +684,19 @@ class SmokeMainCliTests(unittest.TestCase):
         result["manager_type"].assert_not_called()
         result["run_smoke"].assert_not_called()
         result["publish"].assert_not_called()
+
+    def test_main_revalidates_live_pr_after_fetch_before_execution(self):
+        result = self.invoke(execution_pr_ready=False)
+        self.assertEqual(result["status"], 2)
+        self.assertEqual(result["result"]["stage"], "preflight")
+        self.assertEqual(result["result"]["execution"], "not-started")
+        result["manager_type"].return_value.prepare.assert_called_once()
+        result["read_blob"].assert_called_once()
+        result["run_smoke"].assert_not_called()
+        result["publish"].assert_not_called()
+        self.assertFalse(
+            (Path(self.home) / ".config" / "termoose" / "smoke-attempts").exists()
+        )
 
     def test_main_blocks_a_second_run_when_receipt_already_exists(self):
         result = self.invoke(comment_state=("found", COMMENT_URL))
@@ -837,8 +851,11 @@ class SmokeMainCliTests(unittest.TestCase):
 
     def test_local_reservation_rejects_symlink_home(self):
         home = Path(self.home)
-        link = home.parent / "home-link"
+        link_dir = Path(tempfile.mkdtemp(prefix="termoose-home-link-"))
+        self.addCleanup(link_dir.rmdir)
+        link = link_dir / "home-link"
         link.symlink_to(home, target_is_directory=True)
+        self.addCleanup(link.unlink)
         with self.assertRaisesRegex(smoke.SmokeError, "HOME is not a private directory"):
             with smoke.reserve_smoke_attempt(link, number=12, head_sha=HEAD, base_sha=BASE):
                 self.fail("symlink HOME unexpectedly accepted")
