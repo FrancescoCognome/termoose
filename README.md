@@ -87,6 +87,7 @@ The curated baseline is in [docs/](docs/):
 - [Knowledge base](docs/KNOWLEDGE_BASE.md)
 - [Second Brain architecture](docs/SECOND_BRAIN_ARCHITECTURE.md) — proposed ICM-based architecture for the overall knowledge system.
 - [RAG Engine architecture](docs/SECOND_BRAIN/RAG/ARCHITECTURE.md) — proposed technical specification of the RAG subsystem.
+- [Agent Intelligence and HarnessMM](docs/SECOND_BRAIN/AGENT_INTELLIGENCE/README.md) — proposed agentic decision-reuse capability, separate from KB/RAG.
 - [TermSearch — documentazione corrente](docs/TERMSEARCH/README.md) — schede canoniche per architettura, provider, crawling, scraping, estrazione, AI, sicurezza e benchmark.
 - [WEB_SEARCH.md](docs/WEB_SEARCH.md) e [benchmark 28 novembre](docs/WEB_SEARCH_BENCHMARKS_2026-11.md) — fonti storiche conservate per provenienza.
 - [Language policy](docs/LANGUAGE.md)

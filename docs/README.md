@@ -77,6 +77,8 @@ Quando due documenti si sovrappongono, prevale la responsabilità indicata qui: 
 - [AGENDA.md](AGENDA.md) — calendario, task e Mindwtr.
 - [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.md) — knowledge base e gestione della conoscenza.
 - [SECOND_BRAIN_ARCHITECTURE.md](SECOND_BRAIN_ARCHITECTURE.md) — proposta architetturale complessiva SB/KB basata su ICM.
+- [Second Brain / Agent Intelligence](SECOND_BRAIN/AGENT_INTELLIGENCE/README.md) — area delle capacità agentiche distinte da KB e RAG.
+- [HarnessMM](SECOND_BRAIN/AGENT_INTELLIGENCE/HARNESSMM/ARCHITECTURE.md) — architettura proposta e integrazione futura con Goose e Mercury.
 - [TermSearch — documentazione corrente](TERMSEARCH/README.md) — architettura, provider, crawling, scraping, estrazione, aggregazione AI, sicurezza e benchmark.
 - [Note transitorie TermSearch](TERMSEARCH/CRAWLING_EXTRACTION.md) e [pipeline AI iniziale](TERMSEARCH/AI_PIPELINE.md) — bozze superate dalle schede canoniche; conservate per provenienza.
 - [WEB_SEARCH.md](WEB_SEARCH.md) — specifica cumulativa storica, conservata per provenienza e superata come punto d'ingresso operativo.
@@ -134,7 +136,7 @@ Gli audit sono fotografie con data e perimetro dichiarati. Non vanno trattati co
 - [SOURCE_REGISTER.md](SOURCE_REGISTER.md) — registro narrativo delle fonti e delle loro destinazioni.
 - [SOURCE_INVENTORY.md](SOURCE_INVENTORY.md) — inventario operativo di sorgenti e artefatti.
 - [CODE_MIGRATION_INVENTORY_2026-11-28.md](CODE_MIGRATION_INVENTORY_2026-11-28.md) — stato per componente: migrazione sorgente, integrazione, nuova implementazione, dipendenze esterne e runtime.
-- [documentation_catalog.json](documentation_catalog.json) — 126 record; struttura e copertura manifest/catalog sono validate dalla CI. 104 record attendono una review sostanziale; gli altri 22 sono distinti in 2 revisionati, 4 scritti/riconciliati, 14 distillati e 2 sostituiti da schede canoniche. Nessun record è privo di classificazione nominale.
+- [documentation_catalog.json](documentation_catalog.json) — 132 record; struttura e copertura manifest/catalog sono validate dalla CI. 110 record attendono una review sostanziale; gli altri 22 sono distinti in 2 revisionati, 4 scritti/riconciliati, 14 distillati e 2 sostituiti da schede canoniche. Nessun record è privo di classificazione nominale.
 - [manifest.json](manifest.json) — manifest machine-readable; i riferimenti esterni non implicano che gli originali siano versionati.
 - [MODELS.md](MODELS.md), [MODEL_SOURCES.md](MODEL_SOURCES.md), [DEPENDENCIES.md](DEPENDENCIES.md), [PORTS.md](PORTS.md) — registri specifici di dominio.
 

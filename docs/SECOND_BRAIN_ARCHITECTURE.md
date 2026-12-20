@@ -282,6 +282,7 @@ Regole proposte:
 | SiYuan | Possibile interfaccia di consultazione e authoring della Wiki | Fonte canonica automatica senza verifica di export e identità |
 | Graphify | Possibile estrazione, proiezione e visualizzazione di relazioni | Grafo canonico concorrente |
 | Mirage | Possibile accesso unificato a più ambienti di conoscenza | Autorità sui dati o bypass delle policy |
+| Agent Intelligence / HarnessMM | Riuso decisionale e ottimizzazione controllata del flusso agentico | KB alternativa, RAG, dispatcher o autorità di sicurezza |
 
 ### 9.1 RAG e Notex
 
@@ -309,6 +310,23 @@ I tre percorsi sono complementari:
 - **Agentic File Search:** indaga attivamente una fonte o un ambiente, decidendo progressivamente cosa cercare e leggere.
 
 Un agente può usare la Wiki per orientarsi, RAG per recuperare evidenze e File Search per verificare il contenuto effettivo di un repository. I risultati devono mantenere la provenienza e non diventare automaticamente conoscenza approvata.
+
+### 9.3 Agent Intelligence e HarnessMM
+
+Agent Intelligence è un'area del Second Brain distinta dalla Knowledge Base: comprende capacità che consumano contesto governato e supportano il ciclo decisionale degli agenti. Non è un archivio canonico e non assorbe le responsabilità del Knowledge Manager.
+
+HarnessMM è documentato come candidato per il riuso decisionale controllato. La sua collocazione è sotto AGENT_INTELLIGENCE, non sotto KB o RAG, perché il suo EDG descrive operazioni, dipendenze, condizioni e percorsi dell'harness, non fatti o relazioni informative.
+
+La relazione prevista è:
+- SB/KB fornisce contesto autorizzato e riferimenti canonici tramite contratti espliciti;
+- RAG può contribuire al recupero delle evidenze, senza diventare una dipendenza interna di HarnessMM;
+- HarnessMM può proporre il riuso di una decisione, ma il dispatcher dell'agente host resta l'unico esecutore autorizzato;
+- le receipt e le tracce HarnessMM sono artefatti operativi, non conoscenza canonica;
+- eventuali lezioni passano da analisi, sanitizzazione, verifica e approvazione prima della promozione in KB.
+
+HarnessMM deve mantenere adapter separati per Goose e Mercury, con stato, EDG, receipt e audit isolati per agente/sessione. Non introduce gerarchie né condivisione implicita di memoria, credenziali, workspace o permessi. Non è collegato a TAB e non riceve task GitHub.
+
+La specifica è in [Agent Intelligence](SECOND_BRAIN/AGENT_INTELLIGENCE/README.md) e [HarnessMM](SECOND_BRAIN/AGENT_INTELLIGENCE/HARNESSMM/ARCHITECTURE.md). Resta una proposta: nessuna installazione, integrazione o esecuzione è dichiarata.
 
 ## 10. Pipeline del ciclo di vita
 

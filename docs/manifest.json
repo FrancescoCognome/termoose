@@ -1,6 +1,6 @@
 {
   "title": "Termoose documentation and source baseline",
-  "baseline_date": "2026-12-18",
+  "baseline_date": "2026-12-19",
   "language": "it",
   "project_name": "Termoose",
   "documentation": [
@@ -129,7 +129,13 @@
     "SECOND_BRAIN_ARCHITECTURE.md",
     "SECOND_BRAIN/README.md",
     "SECOND_BRAIN/RAG/ARCHITECTURE.md",
-    "MERCURY_AGENT.md"
+    "MERCURY_AGENT.md",
+    "SECOND_BRAIN/AGENT_INTELLIGENCE/README.md",
+    "SECOND_BRAIN/AGENT_INTELLIGENCE/HARNESSMM/ARCHITECTURE.md",
+    "SECOND_BRAIN/AGENT_INTELLIGENCE/HARNESSMM/INTEGRATION_CONTRACTS.md",
+    "SECOND_BRAIN/AGENT_INTELLIGENCE/HARNESSMM/GOOSE_ADAPTER.md",
+    "SECOND_BRAIN/AGENT_INTELLIGENCE/HARNESSMM/MERCURY_ADAPTER.md",
+    "SECOND_BRAIN/AGENT_INTELLIGENCE/HARNESSMM/EVALUATION.md"
   ],
   "configuration": [
     "../config/models.yaml",

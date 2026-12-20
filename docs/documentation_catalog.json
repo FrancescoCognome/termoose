@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-18",
+  "updated_at": "2026-12-19",
   "baseline_repository": "FrancescoCognome/termoose",
   "baseline_commit": "5253d54e89f94676f5a09c75c7450254cd121b00",
   "purpose": "Catalogo machine-readable della documentazione; i record DA_CLASSIFICARE restano esplicitamente incompleti e non sono promossi a canonici.",
@@ -14,15 +14,15 @@
     "superseded_by_canonical"
   ],
   "coverage": {
-    "manifest_document_count": 126,
-    "tracked_entries": 126,
+    "manifest_document_count": 132,
+    "tracked_entries": 132,
     "canonical_entries": 38,
     "pending_entries": 0,
     "historical_entries": 73,
     "catalog_self_excluded": true,
-    "registry_entries": 6,
-    "proposal_entries": 9,
-    "content_review_pending_entries": 104,
+    "registry_entries": 7,
+    "proposal_entries": 14,
+    "content_review_pending_entries": 110,
     "content_reviewed_entries": 2,
     "unclassified_entries": 0,
     "authored_or_reconciled_entries": 4,
@@ -1492,7 +1492,79 @@
       "classified_at": "2026-12-18",
       "content_review_status": "classification_only_content_review_pending",
       "content_status_recorded_at": null
+    },
+    {
+      "path": "docs/SECOND_BRAIN/AGENT_INTELLIGENCE/README.md",
+      "domain": "agentic_system",
+      "role": "index",
+      "status": "REGISTRO",
+      "distillation_status": "maintain",
+      "canonical_source": null,
+      "note": "Indice delle capacità Agent Intelligence, distinto da KB e RAG.",
+      "classified_at": "2026-12-19",
+      "content_review_status": "classification_only_content_review_pending",
+      "content_status_recorded_at": null
+    },
+    {
+      "path": "docs/SECOND_BRAIN/AGENT_INTELLIGENCE/HARNESSMM/ARCHITECTURE.md",
+      "domain": "agentic_system",
+      "role": "architecture_proposal",
+      "status": "PROPOSTA",
+      "distillation_status": "decision_pending",
+      "canonical_source": null,
+      "note": "Architettura HarnessMM come capacità di riuso decisionale per Goose e Mercury; nessuna integrazione runtime.",
+      "classified_at": "2026-12-19",
+      "content_review_status": "classification_only_content_review_pending",
+      "content_status_recorded_at": null
+    },
+    {
+      "path": "docs/SECOND_BRAIN/AGENT_INTELLIGENCE/HARNESSMM/INTEGRATION_CONTRACTS.md",
+      "domain": "agentic_system",
+      "role": "proposal",
+      "status": "PROPOSTA",
+      "distillation_status": "decision_pending",
+      "canonical_source": null,
+      "note": "Contratti Termoose proposti per contesto, riferimenti KB, execution context, tool catalog e receipt.",
+      "classified_at": "2026-12-19",
+      "content_review_status": "classification_only_content_review_pending",
+      "content_status_recorded_at": null
+    },
+    {
+      "path": "docs/SECOND_BRAIN/AGENT_INTELLIGENCE/HARNESSMM/GOOSE_ADAPTER.md",
+      "domain": "agentic_system",
+      "role": "proposal",
+      "status": "PROPOSTA",
+      "distillation_status": "decision_pending",
+      "canonical_source": null,
+      "note": "Valutazione del punto d'integrazione HarnessMM nel loop Goose; adapter non implementato.",
+      "classified_at": "2026-12-19",
+      "content_review_status": "classification_only_content_review_pending",
+      "content_status_recorded_at": null
+    },
+    {
+      "path": "docs/SECOND_BRAIN/AGENT_INTELLIGENCE/HARNESSMM/MERCURY_ADAPTER.md",
+      "domain": "agentic_system",
+      "role": "proposal",
+      "status": "PROPOSTA",
+      "distillation_status": "decision_pending",
+      "canonical_source": null,
+      "note": "Valutazione del punto d'integrazione HarnessMM nel loop Mercury; adapter non implementato.",
+      "classified_at": "2026-12-19",
+      "content_review_status": "classification_only_content_review_pending",
+      "content_status_recorded_at": null
+    },
+    {
+      "path": "docs/SECOND_BRAIN/AGENT_INTELLIGENCE/HARNESSMM/EVALUATION.md",
+      "domain": "agentic_system",
+      "role": "proposal",
+      "status": "PROPOSTA",
+      "distillation_status": "decision_pending",
+      "canonical_source": null,
+      "note": "Protocollo di benchmark e gate per HarnessMM; nessun benchmark Termoose eseguito.",
+      "classified_at": "2026-12-19",
+      "content_review_status": "classification_only_content_review_pending",
+      "content_status_recorded_at": null
     }
   ],
-  "notes": "Il catalogo contiene 126 record: tutte le voci hanno una classificazione nominale (nominal_classification_complete=true). 104 voci richiedono ancora una review sostanziale di contenuto e dipendenze; le altre 22 sono suddivise in 2 content_reviewed, 4 authored_or_reconciled, 14 distilled e 2 superseded_by_canonical. Le categorie sono stabili e indipendenti dalla data; content_status_recorded_at registra la data YYYY-MM-DD per gli stati completati ed è null per le voci ancora in attesa. content_review_complete=false. coverage.unclassified_entries=0 indica che non restano record DA_CLASSIFICARE; i conteggi della review sostanziale sono distinti e validati separatamente. Catalogo manuale: la CI verifica struttura, conteggi e copertura, non la correttezza semantica delle classificazioni."
+  "notes": "Il catalogo contiene 132 record: tutte le voci hanno una classificazione nominale (nominal_classification_complete=true). 110 voci richiedono ancora una review sostanziale di contenuto e dipendenze; le altre 22 sono suddivise in 2 content_reviewed, 4 authored_or_reconciled, 14 distilled e 2 superseded_by_canonical. Le categorie sono stabili e indipendenti dalla data; content_status_recorded_at registra la data YYYY-MM-DD per gli stati completati ed è null per le voci ancora in attesa. content_review_complete=false. coverage.unclassified_entries=0 indica che non restano record DA_CLASSIFICARE; i conteggi della review sostanziale sono distinti e validati separatamente. Catalogo manuale: la CI verifica struttura, conteggi e copertura, non la correttezza semantica delle classificazioni."
 }

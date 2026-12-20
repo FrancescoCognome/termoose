@@ -1,7 +1,7 @@
 # External projects, services and runtimes used or evaluated by Termoose.
 # Pin exact tags/commits only after checking the live Termux installation.
 schema_version: 2
-baseline_date: "2026-12-18"
+baseline_date: "2026-12-19"
 model_sources_manifest: "deps/model-sources.yaml"
 
 repositories:
@@ -287,6 +287,27 @@ repositories:
     pin_status: "upstream main HEAD observed 2026-11-26; recheck before source-level comparison"
     integration: "Reference for the Liara-compatible ReAct/tool-calling protocol, GBNF-constrained generation, tool registry/catalog, consent gates, dynamic MCP, Android/personal-assistant capabilities and encrypted memory. The Liara-EuroLLM-1.7B model card explicitly documents fine-tuning on the Liara domain and the ChatML <tool_call> JSON protocol; compatibility is intentional and must be validated end-to-end in Termoose. Source code is PolyForm Noncommercial 1.0.0; model/LoRA terms are separate. No code or weights are vendored or adopted. See docs/LIARA_INTEGRATION_PROPOSAL.md."
     
+  - name: "HarnessMinusMinus (HarnessMM)"
+    role: "Agent-harness decision reuse and execution-graph optimization for Goose and Mercury"
+    upstream: "https://github.com/YuhuaJiang2002/HarnessMM"
+    microsoft_hosted_repository: "https://github.com/microsoft/HarnessMinusMinus"
+    status: "adopted_dependency_not_installed"
+    license: "Apache-2.0"
+    pin: "e6d4f524c9ee7798d450cdf931c82b313cdee522"
+    microsoft_repository_pin: "03724aae4c43e4452563794a904081797e5336fb"
+    pin_status: "Canonical source selected by the user: author-maintained YuhuaJiang2002/HarnessMM, observed as the more up-to-date repository on 2026-12-19. Pin is a dated observation and must be rechecked before checkout or integration. Microsoft-hosted HarnessMinusMinus remains a distinct comparison source, not interchangeable."
+    runtime: "Python >=3.10,<3.15; Node.js >=22 for native JavaScript modules/adapters"
+    integration: "Adopted as an architectural target for separate Goose and Mercury adapters, not installed or integrated. Termoose-owned contracts, dispatcher and capability policies remain authoritative. No task intake from GitHub/TAB, no direct tool execution, no shared agent memory/credentials/workspaces, and RSI remains disabled in the initial phase. The selected repository declares package.json private=true; do not assume normal npm registry installation. Verify source tree, Python/JavaScript packaging, native dependencies and license before adoption. See docs/SECOND_BRAIN/AGENT_INTELLIGENCE/HARNESSMM/ARCHITECTURE.md."
+    upstream_review:
+      official_readme: "https://github.com/microsoft/HarnessMinusMinus/blob/03724aae4c43e4452563794a904081797e5336fb/README.md"
+      official_pyproject: "https://github.com/microsoft/HarnessMinusMinus/blob/03724aae4c43e4452563794a904081797e5336fb/pyproject.toml"
+      official_package_json: "https://github.com/microsoft/HarnessMinusMinus/blob/03724aae4c43e4452563794a904081797e5336fb/package.json"
+      author_readme: "https://github.com/YuhuaJiang2002/HarnessMM/blob/e6d4f524c9ee7798d450cdf931c82b313cdee522/README.md"
+      author_pyproject: "https://github.com/YuhuaJiang2002/HarnessMM/blob/e6d4f524c9ee7798d450cdf931c82b313cdee522/pyproject.toml"
+      author_package_json: "https://github.com/YuhuaJiang2002/HarnessMM/blob/e6d4f524c9ee7798d450cdf931c82b313cdee522/package.json"
+      official_source_manifest: "https://github.com/microsoft/HarnessMinusMinus/blob/03724aae4c43e4452563794a904081797e5336fb/SOURCE_MANIFEST.json"
+    integration_doc: "docs/SECOND_BRAIN/AGENT_INTELLIGENCE/HARNESSMM/ARCHITECTURE.md"
+
 services_and_protocols:
   - name: "GitHub"
     role: "Current Git remote and source hosting"

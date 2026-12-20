@@ -46,6 +46,14 @@ La proposta RAG local-first del 26 novembre è una baseline storica per i princi
 
 Questi ruoli sono candidati architetturali, non dichiarazioni di integrazione operativa.
 
+## HarnessMM e capacità agentiche
+
+HarnessMM non è un componente della KB né un motore RAG. È una capacità agentica candidata, documentata sotto [Second Brain / Agent Intelligence](SECOND_BRAIN/AGENT_INTELLIGENCE/README.md), che può consumare contesto governato e riferimenti alla KB.
+
+Il suo EDG descrive operazioni e percorsi decisionali dell'harness; non sostituisce le entità, i claim, le evidenze o le relazioni canoniche. Le receipt HarnessMM sono evidenze di esecuzione e devono restare separate dalla conoscenza approvata. Un'eventuale lezione viene promossa soltanto dopo analisi, sanitizzazione, verifica e approvazione.
+
+Il RAG può essere utilizzato dal Context Provider come sorgente di contesto, ma HarnessMM non deve dipendere da un backend RAG specifico. L'implementazione è subordinata alla stabilizzazione dei contratti SB/KB e dei dispatcher host.
+
 ## Ciclo di autosviluppo
 
 ```text
