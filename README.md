@@ -84,6 +84,8 @@ The curated baseline is in [docs/](docs/):
 - [Agenda, Android calendar and Mindwtr](docs/AGENDA.md)
 - [Agenda adapter static review](docs/AGENDA_REVIEW.md)
 - [Knowledge base](docs/KNOWLEDGE_BASE.md)
+- [Second Brain architecture](docs/SECOND_BRAIN_ARCHITECTURE.md) — proposed ICM-based architecture for the overall knowledge system.
+- [RAG Engine architecture](docs/SECOND_BRAIN/RAG/ARCHITECTURE.md) — proposed technical specification of the RAG subsystem.
 - [TermSearch — documentazione corrente](docs/TERMSEARCH/README.md) — schede canoniche per architettura, provider, crawling, scraping, estrazione, AI, sicurezza e benchmark.
 - [WEB_SEARCH.md](docs/WEB_SEARCH.md) e [benchmark 28 novembre](docs/WEB_SEARCH_BENCHMARKS_2026-11.md) — fonti storiche conservate per provenienza.
 - [Language policy](docs/LANGUAGE.md)
@@ -137,7 +139,7 @@ The maintained router under `apps/router/` now has an HTTP application compositi
 - [Knowledge-base convergence audit — 27 Nov](docs/KNOWLEDGE_BASE_AUDIT_2026-11-27.md)
 - [Chronology and decision trace](docs/CHAT_CHRONOLOGY_AUDIT_2026-11-27.md)
 - [Rizzo-PII pipeline audit](docs/PII_PIPELINE_AUDIT_2026-11-27.md)
-- [Local-first RAG architecture proposal](docs/RAG_ARCHITECTURE_DECISION_2026-11-26.md)
+- [Historical local-first RAG proposal — superseded](docs/RAG_ARCHITECTURE_DECISION_2026-11-26.md) — retained for provenance; current specification is under docs/SECOND_BRAIN/RAG/.
 - [Model Likes and reranker candidates](docs/MODEL_CANDIDATES_AND_LIKES_2026-11-26.md)
 - [Goose Markdown renderer design](docs/GOOSE_MARKDOWN_RENDERER_DESIGN_2026-11-25.md)
 - [Local port registry](docs/PORTS.md)
