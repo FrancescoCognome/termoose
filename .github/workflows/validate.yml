@@ -12,8 +12,9 @@ on:
       - docs/repository-hygiene-reconciliation-20261217
       - docs/threat-model-error-containment-rebased-20261218
       - docs/tab-execution-bridge-spec-rebased-20261218-v2
-# Include the Second Brain/RAG consolidation review branch.
       - docs/second-brain-rag-consolidated-20261218
+# Include the Mercury dependency review branch.
+      - docs/mercury-agent-dependency-rebased-20261218
 # Temporary review target for the ordered documentation consolidation.
       - consolidation/docs-20261220
   workflow_dispatch:

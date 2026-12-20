@@ -70,6 +70,7 @@ The curated baseline is in [docs/](docs/):
 - [External dependency inventory](docs/DEPENDENCIES.md) — roles, status and provenance
 - [scripts/](scripts/README.md) and [archive/recovered-2026-11-22/](archive/recovered-2026-11-22/README.md) — code layout and recovered historical snapshots
 - [Agentic system and Goose](docs/AGENTIC_SYSTEM.md)
+- [Mercury Agent](docs/MERCURY_AGENT.md) — agente personale complementare a Goose; adozione documentale, non installato né attivato.
 - [TAB ChatGPT → GitHub → Termux execution loop](docs/TAB_CHATGPT_GITHUB_TERMUX_EXECUTION_LOOP_2026-12-11.md) — PR draft as work envelope, exact SHA, trusted local dispatcher and Goose deferred.
 - [Hybrid ChatGPT ↔ Termoose ↔ Termux architecture](docs/CHATGPT_TERMOose_TERMUX_HYBRID_2026-12-12.md) — explicit execution bridge, two distinct bridges, capabilities and gates.
 - [Canonical assistant system prompt](docs/CHATGPT_SYSTEM_PROMPT.md) and [short project instructions](docs/CHATGPT_PROJECT_INSTRUCTIONS.md) — current operational rules.
