@@ -28,6 +28,7 @@ Quando due documenti si sovrappongono, prevale la responsabilità indicata qui: 
 - [TAB — documentazione operativa corrente](TAB/README.md) — indice delle schede canoniche su bridge, auditor, sicurezza e Android companion; gli snapshot estesi restano fonti storiche.
 - [TAB bridge GitHub–Termux](TAB/BRIDGE.md) · [Auditor read-only](TAB/AUDITOR.md) · [Modello di sicurezza](TAB/SECURITY.md) · [Android companion](TAB/ANDROID_COMPANION.md).
 - [TAB GitHub credential setup](TAB_GITHUB_PAT_SETUP_2026-12-11.md) — due PAT distinti read/fetch e publisher, permessi minimi e bootstrap locale; nessun token nel repository o in chat.
+- [TAB execution bridge specification](TAB_EXECUTION_BRIDGE_SPEC.md) — contratto minimale GitHub–Termux, identità SHA, registry e LocalPolicy; proposta, non autorizzazione runtime.
 - [Audit completo del repository — 15 dicembre 2026](REPOSITORY_AUDIT_2026-12-15.md) — fotografia datata, non inventario live.
 - [Piano di pulizia del repository](REPOSITORY_HYGIENE_PLAN.md) — tranche H0–H5 e criteri di completamento.
 
@@ -129,7 +130,7 @@ Gli audit sono fotografie con data e perimetro dichiarati. Non vanno trattati co
 - [SOURCE_REGISTER.md](SOURCE_REGISTER.md) — registro narrativo delle fonti e delle loro destinazioni.
 - [SOURCE_INVENTORY.md](SOURCE_INVENTORY.md) — inventario operativo di sorgenti e artefatti.
 - [CODE_MIGRATION_INVENTORY_2026-11-28.md](CODE_MIGRATION_INVENTORY_2026-11-28.md) — stato per componente: migrazione sorgente, integrazione, nuova implementazione, dipendenze esterne e runtime.
-- [documentation_catalog.json](documentation_catalog.json) — 120 record; struttura e copertura manifest/catalog sono validate dalla CI. 99 record attendono una review sostanziale; gli altri 22 sono distinti in 2 revisionati, 4 scritti/riconciliati, 14 distillati e 2 sostituiti da schede canoniche. Nessun record è privo di classificazione nominale.
+- [documentation_catalog.json](documentation_catalog.json) — 120 record; struttura e copertura manifest/catalog sono validate dalla CI. 100 record attendono una review sostanziale; gli altri 22 sono distinti in 2 revisionati, 4 scritti/riconciliati, 14 distillati e 2 sostituiti da schede canoniche. Nessun record è privo di classificazione nominale.
 - [manifest.json](manifest.json) — manifest machine-readable; i riferimenti esterni non implicano che gli originali siano versionati.
 - [MODELS.md](MODELS.md), [MODEL_SOURCES.md](MODEL_SOURCES.md), [DEPENDENCIES.md](DEPENDENCIES.md), [PORTS.md](PORTS.md) — registri specifici di dominio.
 
