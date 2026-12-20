@@ -12,6 +12,7 @@ on:
       - docs/repository-hygiene-reconciliation-20261217
       - docs/threat-model-error-containment-rebased-20261218
       - docs/tab-execution-bridge-spec-rebased-20261218-v2
+# Temporary review target for the ordered documentation consolidation.
       - consolidation/docs-20261220
   workflow_dispatch:
 
