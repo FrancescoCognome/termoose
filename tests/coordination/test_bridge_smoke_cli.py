@@ -851,8 +851,12 @@ class SmokeMainCliTests(unittest.TestCase):
 
     def test_local_reservation_rejects_symlink_home(self):
         home = Path(self.home)
-        link = home.parent / "home-link"
+        link_dir = home / "symlinks"
+        link_dir.mkdir()
+        self.addCleanup(link_dir.rmdir)
+        link = link_dir / "home-link"
         link.symlink_to(home, target_is_directory=True)
+        self.addCleanup(link.unlink)
         with self.assertRaisesRegex(smoke.SmokeError, "HOME is not a private directory"):
             with smoke.reserve_smoke_attempt(link, number=12, head_sha=HEAD, base_sha=BASE):
                 self.fail("symlink HOME unexpectedly accepted")
