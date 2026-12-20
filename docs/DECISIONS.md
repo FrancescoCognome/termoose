@@ -2,13 +2,13 @@
 
 **Baseline storica:** 27 novembre 2026; la base runtime catturata resta riferita al 22 novembre. Le decisioni più recenti prevalgono sulle note storiche.
 
-**Interpretazione operativa corrente (15 dicembre 2026):** per il primo alpha TAB prevalgono D-026, D-027 e D-028 e i documenti `TAB_CHATGPT_GITHUB_TERMUX_EXECUTION_LOOP_2026-12-11.md` e `CHATGPT_TERMOose_TERMUX_HYBRID_2026-12-12.md`. D-021 e D-022 descrivono la precedente direzione Goose/inbox e restano riferimenti storici o per eventuali usi manuali/futuri di Goose; non definiscono il runner standard del bridge attuale. D-024 è sospesa. D-025 identifica Termux principale come target, ma non apre da sola polling, dispatch, task execution o pubblicazione.
+**Interpretazione operativa corrente (17 dicembre 2026):** per TAB prevalgono D-026–D-029 e le schede canoniche in `docs/TAB/`. Il percorso standard non usa Goose: è opzionale e hard-disabled; `GOOSE_INVOCATION_GATE_PASSED` e `GOOSE_EXECUTION_GATE_PASSED` restano `False`. La sola esecuzione dimostrata è lo smoke manuale fixed-byte descritto in D-029 e in `docs/TAB/BRIDGE.md`; non dimostra esecuzione arbitraria, polling o dispatch generale. D-021/D-022 e le prime decisioni descrivono direzioni storiche, da leggere con i successivi aggiornamenti e gate. D-024 è sospesa. D-025 individua Termux principale come target, ma non apre da sola polling, dispatch, task execution o pubblicazione.
 
 ## Decisioni architetturali
 
 | ID | Decisione | Stato |
 |---|---|---|
-| D-001 | Goose è l'agente operativo su Termux; i modelli decidono e Goose esegue | Consolidata |
+| D-001 | Goose è l'agente operativo su Termux; i modelli decidono e Goose esegue | Storica; non descrive lo stato operativo corrente |
 | D-002 | Orchestrazione probabilistica, esecuzione deterministica ove possibile | Consolidata |
 | D-003 | d1 è decisore trasversale, non autorità di sicurezza | Consolidata |
 | D-004 | Routing gerarchico con retry, cambio strategia, escalation e stop | Consolidata |
@@ -29,11 +29,13 @@
 | D-019 | Rizzo-PII: microservizio Python separato; implementazione differita (dettagli nella sezione D-019) | Decisione tecnica utente; servizio standalone testato storicamente, router non integrato |
 | D-020 | Goose: renderer Markdown nativo in tempo reale, estetica ibrida (dettagli nella sezione D-020) | Design approvato dall'utente; non implementato |
 | D-021 | Termoose Agent Bridge: coordinamento Git-native ChatGPT ↔ Goose, autonomia supervised e pubblicazione via PR | Approvata per progettazione V1-A; worker non implementato |
-| D-022 | Goose resta l'esecutore locale su Termux, anche per gli audit; servizi esistenti non vengono ricollocati, accesso per capacità e task | Approvata come direzione architetturale; gate di sicurezza TAB ancora aperto |
+| D-022 | Goose resta l'esecutore locale su Termux, anche per gli audit; servizi esistenti non vengono ricollocati, accesso per capacità e task | Decisione storica; Goose è oggi opzionale e hard-disabled, con gate chiusi |
 | D-024 | Percorso TAB/Goose nel profilo Android secondario (user 10), con grant locale separato; nessuna pretesa di sandbox interna a Termux | **Sospesa:** bootstrap ufficiale Termux non completabile nel profilo 10; nessun deployment o invocazione autorizzati |
 | D-025 | Termux principale come executor early-alpha TAB, con rischio same-UID accettato e gate distinti | Approvata come destinazione operativa; non autorizza invocazioni o task reali |
+| D-026 | Ciclo di verifica PR-driven guidato da ChatGPT, GitHub come fonte di verità e TAB come esecutore locale; Goose ausiliario opzionale | Direzione storica; superata come descrizione del percorso standard dai chiarimenti D-028/D-029 |
 | D-027 | Automazione end-to-end GitHub ↔ Termux ↔ GitHub come priorità assoluta; hardening approfondito successivo al primo ciclo utile | Decisione utente, 15-12-2026; protezioni minime mantenute |
 | D-028 | Execution bridge esegue il codice pubblicato al commit SHA esatto e restituisce output su GitHub; Goose differito | Decisione utente, 15-12-2026; non autorizza da sola attivazione o task execution |
+| D-029 | Approved smoke manuale, limitato a una PR `tab:ready` e ai byte fixed-byte identificati dal blob SHA approvato; receipt redatta | Approvato e implementato; prova Termux ristretta, non autorizza codice arbitrario o dispatch generale |
 
 ## TermSearch come sottoprogetto
 
@@ -119,7 +121,7 @@ Dettagli operativi: [TAB_GOOSE_SECONDARY_USER_EXECUTOR.md](TAB_GOOSE_SECONDARY_U
 
 Il bootstrap ufficiale Termux nel profilo Android secondario ID 10 non è completabile; il percorso è documentato in [TAB_TERMUX_ANDROID_SECONDARY_USER_BOOTSTRAP_BLOCKER.md](TAB_TERMUX_ANDROID_SECONDARY_USER_BOOTSTRAP_BLOCKER.md). D-024 è quindi sospesa e non costituisce un target di deployment valido. Non tentare workaround con copia del prefisso, symlink o fork non verificati.
 
-Questa sospensione non modifica D-022: Goose resta l'agente operativo locale su Termux e l'esecutore materiale degli audit; i servizi già distribuiti non vengono ricollocati. L'automazione TAB → Goose resta un gate separato: nessuna invocazione da task remoti finché non esistono un percorso di esecuzione verificato e un'autorizzazione esplicita distinta.
+Questa nota conserva la decisione storica del 1 dicembre, ma non costituisce più una descrizione dello stato operativo corrente. Le decisioni successive D-026–D-029 hanno spostato il percorso standard su un bridge GitHub–Termux non basato su Goose. Al 17 dicembre 2026 Goose è opzionale e hard-disabled: i gate di invocazione ed esecuzione restano chiusi e non sono autorizzate invocazioni automatiche da task remoti. La cronologia della decisione viene mantenuta per provenienza, non come autorizzazione attiva.
 
 
 ## D-025 — Termux principale come executor early-alpha TAB (7 dicembre 2026)
