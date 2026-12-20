@@ -167,6 +167,7 @@ class PublisherTests(unittest.TestCase):
             json_response(current_pr()),
             json_response([]),
             json_response({"id": 99, "html_url": comment_url, "body": body}),
+            json_response([{"body": body, "html_url": comment_url}]),
             json_response(current_pr()),
             FakeResponse(b""),
             json_response(current_pr(labels=())),
@@ -182,10 +183,10 @@ class PublisherTests(unittest.TestCase):
         self.assertTrue(result.ready_label_removed)
         self.assertEqual(result.comment_url, comment_url)
         methods = [request.get_method() for request in opener.requests]
-        self.assertEqual(methods, ["GET", "GET", "POST", "GET", "DELETE", "GET"])
+        self.assertEqual(methods, ["GET", "GET", "POST", "GET", "GET", "DELETE", "GET"])
         self.assertNotIn(TOKEN, str(opener.requests))
         self.assertIn("/issues/12/comments", opener.requests[2].full_url)
-        self.assertIn("tab%3Aready", opener.requests[4].full_url)
+        self.assertIn("tab%3Aready", opener.requests[5].full_url)
 
     def test_existing_exact_comment_is_idempotent(self):
         body = build_redacted_report_comment(
@@ -230,6 +231,7 @@ class PublisherTests(unittest.TestCase):
             json_response(current_pr()),
             json_response([]),
             json_response({"id": 99, "html_url": comment_url, "body": body}),
+            json_response([{"body": body, "html_url": comment_url}]),
             json_response(current_pr(head_sha="d" * 40)),
         ])
         result = publisher(opener).publish(
@@ -238,7 +240,7 @@ class PublisherTests(unittest.TestCase):
         )
         self.assertEqual(result.status, "partial")
         self.assertFalse(result.ready_label_removed)
-        self.assertEqual([r.get_method() for r in opener.requests], ["GET", "GET", "POST", "GET"])
+        self.assertEqual([r.get_method() for r in opener.requests], ["GET", "GET", "POST", "GET", "GET"])
 
     def test_head_change_after_label_delete_requeues_pr(self):
         body = build_redacted_report_comment(
@@ -251,8 +253,10 @@ class PublisherTests(unittest.TestCase):
             json_response(current_pr()),
             json_response([]),
             json_response({"id": 99, "html_url": comment_url, "body": body}),
+            json_response([{"body": body, "html_url": comment_url}]),
             json_response(current_pr()),
             FakeResponse(b""),
+            json_response(current_pr(head_sha="d" * 40, labels=())),
             json_response(current_pr(head_sha="d" * 40, labels=())),
             json_response([{"name": "tab:ready"}]),
         ])
@@ -263,7 +267,7 @@ class PublisherTests(unittest.TestCase):
         self.assertEqual(result.status, "partial")
         self.assertFalse(result.ready_label_removed)
         self.assertEqual([r.get_method() for r in opener.requests],
-                         ["GET", "GET", "POST", "GET", "DELETE", "GET", "POST"])
+                         ["GET", "GET", "POST", "GET", "GET", "DELETE", "GET", "GET", "POST"])
 
     def test_conflicting_existing_marker_is_uncertain(self):
         body = build_redacted_report_comment(
@@ -296,6 +300,7 @@ class PublisherTests(unittest.TestCase):
                     "message": "Resource not accessible by personal access token"
                 }).encode("utf-8")),
             ),
+            json_response([]),
         ])
         result = publisher(opener).publish(
             number=NUMBER, head_ref=HEAD_REF, head_sha=HEAD_SHA,
@@ -307,7 +312,7 @@ class PublisherTests(unittest.TestCase):
         self.assertIn("REQ-403-EXAMPLE", result.error)
         self.assertIn("Resource not accessible by personal access token", result.error)
         self.assertNotIn(TOKEN, result.error)
-        self.assertEqual([r.get_method() for r in opener.requests], ["GET", "GET", "POST"])
+        self.assertEqual([r.get_method() for r in opener.requests], ["GET", "GET", "POST", "GET"])
 
     def test_http_error_message_redacts_token_and_never_exposes_raw_body(self):
         secret_echo = f"synthetic {TOKEN} and github_pat_" + ("Z" * 36)
@@ -354,6 +359,7 @@ class PublisherTests(unittest.TestCase):
             json_response(current_pr()),
             json_response([]),
             HTTPError("https://api.github.com", 502, "failure", {}, None),
+            json_response([]),
         ])
         result = publisher(opener).publish(
             number=NUMBER, head_ref=HEAD_REF, head_sha=HEAD_SHA,
@@ -361,7 +367,235 @@ class PublisherTests(unittest.TestCase):
         )
         self.assertEqual(result.status, "uncertain")
         self.assertFalse(result.ready_label_removed)
-        self.assertEqual([r.get_method() for r in opener.requests], ["GET", "GET", "POST"])
+        self.assertEqual([r.get_method() for r in opener.requests], ["GET", "GET", "POST", "GET"])
+
+
+    def test_ambiguous_post_is_reconciled_by_exact_comment_readback(self):
+        body = build_redacted_report_comment(
+            owner=OWNER, repo=REPO, number=NUMBER,
+            head_ref=HEAD_REF, head_sha=HEAD_SHA,
+            base_ref=BASE_REF, base_sha=BASE_SHA, report=report(),
+        )
+        comment_url = f"https://github.com/{OWNER}/{REPO}/pull/{NUMBER}#issuecomment-99"
+        opener = FakeOpener([
+            json_response(current_pr()), json_response([]),
+            HTTPError("https://api.github.com", 502, "lost response", {}, None),
+            json_response([{"body": body, "html_url": comment_url}]),
+            json_response(current_pr()), FakeResponse(b""),
+            json_response(current_pr(labels=())),
+        ])
+        result = publisher(opener).publish(
+            number=NUMBER, head_ref=HEAD_REF, head_sha=HEAD_SHA,
+            base_ref=BASE_REF, base_sha=BASE_SHA, report=report(),
+        )
+        self.assertEqual(result.status, "published")
+        self.assertEqual(result.comment_url, comment_url)
+        self.assertEqual([r.get_method() for r in opener.requests],
+                         ["GET", "GET", "POST", "GET", "GET", "DELETE", "GET"])
+
+    def test_report_requeue_does_not_restore_label_for_ineligible_pr(self):
+        body = build_redacted_report_comment(
+            owner=OWNER, repo=REPO, number=NUMBER,
+            head_ref=HEAD_REF, head_sha=HEAD_SHA,
+            base_ref=BASE_REF, base_sha=BASE_SHA, report=report(),
+        )
+        comment_url = f"https://github.com/{OWNER}/{REPO}/pull/{NUMBER}#issuecomment-99"
+        closed = current_pr(head_sha="d" * 40, labels=())
+        closed["state"] = "closed"
+        opener = FakeOpener([
+            json_response(current_pr()), json_response([]),
+            json_response({"id": 99, "html_url": comment_url, "body": body}),
+            json_response([{"body": body, "html_url": comment_url}]),
+            json_response(current_pr()), FakeResponse(b""),
+            json_response(closed),
+            json_response(closed),
+        ])
+        result = publisher(opener).publish(
+            number=NUMBER, head_ref=HEAD_REF, head_sha=HEAD_SHA,
+            base_ref=BASE_REF, base_sha=BASE_SHA, report=report(),
+        )
+        self.assertEqual(result.status, "partial")
+        self.assertFalse(result.ready_label_removed)
+        self.assertIn("no longer an eligible queue item", result.error)
+        self.assertEqual([r.get_method() for r in opener.requests],
+                         ["GET", "GET", "POST", "GET", "GET", "DELETE", "GET", "GET"])
+
+    def test_report_requeue_is_limited_to_same_open_draft_repository_and_base(self):
+        body = build_redacted_report_comment(
+            owner=OWNER, repo=REPO, number=NUMBER,
+            head_ref=HEAD_REF, head_sha=HEAD_SHA,
+            base_ref=BASE_REF, base_sha=BASE_SHA, report=report(),
+        )
+        comment_url = f"https://github.com/{OWNER}/{REPO}/pull/{NUMBER}#issuecomment-99"
+        new_head = current_pr(head_sha="d" * 40, labels=())
+        opener = FakeOpener([
+            json_response(current_pr()), json_response([]),
+            json_response({"id": 99, "html_url": comment_url, "body": body}),
+            json_response([{"body": body, "html_url": comment_url}]),
+            json_response(current_pr()), FakeResponse(b""),
+            json_response(new_head), json_response(new_head), json_response([{"name": "tab:ready"}]),
+        ])
+        result = publisher(opener).publish(
+            number=NUMBER, head_ref=HEAD_REF, head_sha=HEAD_SHA,
+            base_ref=BASE_REF, base_sha=BASE_SHA, report=report(),
+        )
+        self.assertEqual(result.status, "partial")
+        self.assertFalse(result.ready_label_removed)
+        self.assertEqual([r.get_method() for r in opener.requests],
+                         ["GET", "GET", "POST", "GET", "GET", "DELETE", "GET", "GET", "POST"])
+
+
+
+    def test_ambiguous_requeue_readback_rejects_malformed_new_head_sha(self):
+        body = build_redacted_report_comment(
+            owner=OWNER, repo=REPO, number=NUMBER,
+            head_ref=HEAD_REF, head_sha=HEAD_SHA,
+            base_ref=BASE_REF, base_sha=BASE_SHA, report=report(),
+        )
+        comment_url = f"https://github.com/{OWNER}/{REPO}/pull/{NUMBER}#issuecomment-99"
+        new_head = current_pr(head_sha="d" * 40, labels=())
+        malformed = current_pr(head_sha="not-a-commit-sha", labels=("tab:ready",))
+        opener = FakeOpener([
+            json_response(current_pr()), json_response([]),
+            json_response({"id": 99, "html_url": comment_url, "body": body}),
+            json_response([{"body": body, "html_url": comment_url}]),
+            json_response(current_pr()), FakeResponse(b""),
+            json_response(new_head), json_response(new_head),
+            HTTPError("https://api.github.com", 502, "lost requeue response", {}, None),
+            json_response(malformed),
+        ])
+        result = publisher(opener).publish(
+            number=NUMBER, head_ref=HEAD_REF, head_sha=HEAD_SHA,
+            base_ref=BASE_REF, base_sha=BASE_SHA, report=report(),
+        )
+        self.assertEqual(result.status, "partial")
+        self.assertFalse(result.ready_label_removed)
+        self.assertIn("restoration was not confirmed", result.error)
+        self.assertEqual([r.get_method() for r in opener.requests],
+                         ["GET", "GET", "POST", "GET", "GET", "DELETE", "GET", "GET", "POST", "GET"])
+
+
+
+    def test_ambiguous_report_delete_after_effect_is_reconciled_as_removed(self):
+        body = build_redacted_report_comment(
+            owner=OWNER, repo=REPO, number=NUMBER,
+            head_ref=HEAD_REF, head_sha=HEAD_SHA,
+            base_ref=BASE_REF, base_sha=BASE_SHA, report=report(),
+        )
+        comment_url = f"https://github.com/{OWNER}/{REPO}/pull/{NUMBER}#issuecomment-99"
+        opener = FakeOpener([
+            json_response(current_pr()), json_response([]),
+            json_response({"id": 99, "html_url": comment_url, "body": body}),
+            json_response([{"body": body, "html_url": comment_url}]),
+            json_response(current_pr()),
+            HTTPError("https://api.github.com", 502, "lost DELETE response", {}, None),
+            json_response(current_pr(labels=())),
+        ])
+        result = publisher(opener).publish(
+            number=NUMBER, head_ref=HEAD_REF, head_sha=HEAD_SHA,
+            base_ref=BASE_REF, base_sha=BASE_SHA, report=report(),
+        )
+        self.assertEqual(result.status, "published")
+        self.assertTrue(result.ready_label_removed)
+        self.assertEqual([r.get_method() for r in opener.requests],
+                         ["GET", "GET", "POST", "GET", "GET", "DELETE", "GET"])
+
+    def test_ambiguous_report_delete_requeues_only_an_eligible_new_head(self):
+        body = build_redacted_report_comment(
+            owner=OWNER, repo=REPO, number=NUMBER,
+            head_ref=HEAD_REF, head_sha=HEAD_SHA,
+            base_ref=BASE_REF, base_sha=BASE_SHA, report=report(),
+        )
+        comment_url = f"https://github.com/{OWNER}/{REPO}/pull/{NUMBER}#issuecomment-99"
+        new_head = current_pr(head_sha="d" * 40, labels=())
+        opener = FakeOpener([
+            json_response(current_pr()), json_response([]),
+            json_response({"id": 99, "html_url": comment_url, "body": body}),
+            json_response([{"body": body, "html_url": comment_url}]),
+            json_response(current_pr()),
+            HTTPError("https://api.github.com", 502, "lost DELETE response", {}, None),
+            json_response(new_head),
+            json_response([{"name": "tab:ready"}]),
+        ])
+        result = publisher(opener).publish(
+            number=NUMBER, head_ref=HEAD_REF, head_sha=HEAD_SHA,
+            base_ref=BASE_REF, base_sha=BASE_SHA, report=report(),
+        )
+        self.assertEqual(result.status, "partial")
+        self.assertFalse(result.ready_label_removed)
+        self.assertIn("restored for the new eligible head", result.error)
+        self.assertEqual([r.get_method() for r in opener.requests],
+                         ["GET", "GET", "POST", "GET", "GET", "DELETE", "GET", "POST"])
+
+    def test_ambiguous_report_delete_does_not_claim_removal_when_label_remains(self):
+        body = build_redacted_report_comment(
+            owner=OWNER, repo=REPO, number=NUMBER,
+            head_ref=HEAD_REF, head_sha=HEAD_SHA,
+            base_ref=BASE_REF, base_sha=BASE_SHA, report=report(),
+        )
+        comment_url = f"https://github.com/{OWNER}/{REPO}/pull/{NUMBER}#issuecomment-99"
+        opener = FakeOpener([
+            json_response(current_pr()), json_response([]),
+            json_response({"id": 99, "html_url": comment_url, "body": body}),
+            json_response([{"body": body, "html_url": comment_url}]),
+            json_response(current_pr()),
+            HTTPError("https://api.github.com", 502, "lost DELETE response", {}, None),
+            json_response(current_pr()),
+        ])
+        result = publisher(opener).publish(
+            number=NUMBER, head_ref=HEAD_REF, head_sha=HEAD_SHA,
+            base_ref=BASE_REF, base_sha=BASE_SHA, report=report(),
+        )
+        self.assertEqual(result.status, "partial")
+        self.assertFalse(result.ready_label_removed)
+        self.assertIn("tab:ready remains present", result.error)
+        self.assertEqual([r.get_method() for r in opener.requests],
+                         ["GET", "GET", "POST", "GET", "GET", "DELETE", "GET"])
+
+
+
+class PublisherApiAllowlistTests(unittest.TestCase):
+    def test_rejects_unapproved_methods_paths_queries_and_payloads(self):
+        cases = [
+            ("POST", f"/repos/{OWNER}/{REPO}/pulls/12", {"body": "not allowed"}),
+            ("POST", f"/repos/{OWNER}/{REPO}/issues/12", {"title": "not allowed"}),
+            ("DELETE", f"/repos/{OWNER}/{REPO}/issues/12/labels/bug", None),
+            ("POST", f"/repos/{OWNER}/{REPO}/issues/12/labels", {"labels": ["bug"]}),
+            ("GET", f"/repos/{OWNER}/{REPO}/issues/12/comments?per_page=100&page=6", None),
+            ("GET", f"/repos/{OWNER}/{REPO}/issues/12/comments?per_page=100&page=1&extra=1", None),
+            ("GET", "/repos/another-owner/another-repo/pulls/12", None),
+            ("POST", f"/repos/{OWNER}/{REPO}/issues/12/comments", {"body": "ok", "title": "extra"}),
+        ]
+        for method, path, payload in cases:
+            with self.subTest(method=method, path=path):
+                opener = FakeOpener([])
+                with self.assertRaises(PrQueueError):
+                    publisher(opener)._request(method, path, payload)
+                self.assertEqual(opener.requests, [])
+
+    def test_rejects_unsupported_method_get_payload_and_oversized_comment(self):
+        cases = [
+            ("PATCH", f"/repos/{OWNER}/{REPO}/pulls/12", None),
+            ("GET", f"/repos/{OWNER}/{REPO}/pulls/12", {"unexpected": True}),
+            ("POST", f"/repos/{OWNER}/{REPO}/issues/12/comments", {"body": ""}),
+            ("POST", f"/repos/{OWNER}/{REPO}/issues/12/comments",
+             {"body": "x" * (16 * 1024 + 1)}),
+        ]
+        for method, path, payload in cases:
+            with self.subTest(method=method, path=path):
+                opener = FakeOpener([])
+                with self.assertRaises(PrQueueError):
+                    publisher(opener)._request(method, path, payload)
+                self.assertEqual(opener.requests, [])
+
+    def test_allows_only_tab_ready_requeue_payload(self):
+        path = f"/repos/{OWNER}/{REPO}/issues/12/labels"
+        opener = FakeOpener([json_response([{"name": "tab:ready"}])])
+        payload, _ = publisher(opener)._request(
+            "POST", path, {"labels": ["tab:ready"]},
+        )
+        self.assertEqual(payload, [{"name": "tab:ready"}])
+        self.assertEqual(len(opener.requests), 1)
 
 
 if __name__ == "__main__":
