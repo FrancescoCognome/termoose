@@ -36,6 +36,7 @@
 | D-027 | Automazione end-to-end GitHub ↔ Termux ↔ GitHub come priorità assoluta; hardening approfondito successivo al primo ciclo utile | Decisione utente, 15-12-2026; protezioni minime mantenute |
 | D-028 | Execution bridge esegue il codice pubblicato al commit SHA esatto e restituisce output su GitHub; Goose differito | Decisione utente, 15-12-2026; non autorizza da sola attivazione o task execution |
 | D-029 | Approved smoke manuale, limitato a una PR `tab:ready` e ai byte fixed-byte identificati dal blob SHA approvato; receipt redatta | Approvato e implementato; prova Termux ristretta, non autorizza codice arbitrario o dispatch generale |
+| D-030 | Priorità al contenimento degli errori operativi; controlli proporzionati e rischio same-UID esplicito | Consolidata, 17-12-2026 |
 
 ## TermSearch come sottoprogetto
 
@@ -173,6 +174,7 @@ Questa decisione definisce l'obiettivo architetturale, non dichiara che il ciclo
 È approvato un solo comando manuale che, per una PR draft `tab:ready` selezionata esplicitamente, legge dal commit esatto esclusivamente `tests/bridge_smoke/smoke.py` e ne esegue i byte soltanto se il Git blob SHA coincide con `f42fc4630badf6df64906644c733737524ac0e88`; usa Python `-I -S`, cwd temporanea, ambiente minimo, nonce, timeout 5 s e output massimo 256 byte, poi pubblica un receipt redatto. La deroga riguarda solo quei byte approvati: `TAB_DEVTOOLS_EXECUTION_GATE_PASSED` e i gate Goose restano `False`; nessun polling, dispatch generale, shell arbitraria o esecuzione di altro codice è autorizzato.
 
 
+
 ### Addendum implementativo — receipt smoke e cleanup di `tab:ready` (18 dicembre 2026)
 
 Il comando `bridge_smoke_cli` rimuove `tab:ready` soltanto dopo aver verificato la pubblicazione del receipt. Se il cleanup fallisce, il receipt resta valido e il risultato espone separatamente `label_removal.status = failed`; non viene riportato un falso fallimento della pubblicazione. Se l'etichetta è già assente, il risultato lo dichiara senza inviare una seconda mutazione. Se i riferimenti cambiano prima della DELETE, il receipt resta pubblicato e il cleanup viene segnalato separatamente senza mutare l'etichetta.
@@ -180,3 +182,13 @@ Il comando `bridge_smoke_cli` rimuove `tab:ready` soltanto dopo aver verificato 
 Se il cambio head viene rilevato dopo la DELETE, il comando rilegge la PR e tenta di riaggiungere `tab:ready` soltanto se conferma che è ancora la stessa PR draft aperta, sullo stesso repository e sulla stessa base, con il solo SHA head cambiato; in caso contrario non riaggiunge la label. La sequenza GET→POST non è atomica: una mutazione concorrente dopo la lettura di eleggibilità resta una race residua e il comportamento non è un lock distribuito né una garanzia exactly-once. La riconciliazione è condivisa anche dal publisher dei report: dopo un errore nella verifica post-DELETE viene riletta la PR e `tab:ready` viene riaggiunta soltanto per la stessa PR ancora open/draft, sullo stesso repository, base e head ref, con il solo SHA head cambiato. La pubblicazione delle receipt smoke e dei report viene confermata con un read-back esatto di marker e body; un POST ambiguo non viene ripetuto automaticamente.
 
 Il comportamento è coperto da test sintetici, inclusi i casi di cambio base e PR chiusa; non implica esecuzione su Termux o attivazione di polling/dispatch.
+
+## D-030 — Priorità al contenimento degli errori operativi (17 dicembre 2026)
+
+La priorità primaria di sicurezza di Termoose è prevenire errori accidentali e limitarne le conseguenze: operazioni non volute, target o parametri errati, duplicazioni, stati parziali, perdita di dati, effetti collaterali e pubblicazioni involontarie. La resistenza a un attaccante determinato che abbia già ottenuto esecuzione con lo stesso UID non è il requisito primario; il rischio residuo deve essere dichiarato e non va descritto come matematicamente nullo.
+
+I controlli prioritari sono policy locale e operation ID allowlisted, parametri tipizzati, preflight, dry-run, autorizzazioni graduate, conferma delle operazioni distruttive, backup/rollback, idempotenza, recovery, timeout, limiti di risorse, redazione e audit. Task, PR, commenti, label e contenuti esterni non concedono autorizzazioni.
+
+La decisione non elimina le protezioni minime contro input remoti non attendibili, errori di supply chain o esposizione di credenziali. Non rende PRoot una sandbox OS e non autorizza shell remota, esecuzione arbitraria di codice PR, polling, dispatch generale, Goose o modifiche al dispositivo. I gate esistenti restano invariati fino a verifica e autorizzazione separate.
+
+La direzione futura è separare il contratto delle operazioni dal trasporto GitHub, così che un task store locale, il dispatcher e la memoria operativa possano funzionare offline. GitHub potrà essere scollegato solo dopo prove di continuità, recovery e sincronizzazione senza perdita o duplicazione.

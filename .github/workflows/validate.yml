@@ -10,6 +10,8 @@ on:
       - integration/tab-pr-driven-alpha-20261215
       - fix/pr-audit-test-clean-20261216
       - docs/repository-hygiene-reconciliation-20261217
+      - docs/threat-model-error-containment-rebased-20261218
+      - consolidation/docs-20261220
   workflow_dispatch:
 
 permissions:

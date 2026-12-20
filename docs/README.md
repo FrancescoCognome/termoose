@@ -120,16 +120,16 @@ Gli audit sono fotografie con data e perimetro dichiarati. Non vanno trattati co
 
 ## Decisioni e roadmap
 
+- [THREAT_MODEL.md](THREAT_MODEL.md) — modello di rischio orientato alla prevenzione degli errori, contenimento, autorizzazioni e percorso verso l'indipendenza dal trasporto GitHub.
 - [DECISIONS.md](DECISIONS.md) è il registro delle decisioni approvate.
-- [ROADMAP.md](ROADMAP.md) conserva la roadmap strategica sintetica.
-- [ROADMAP.md](ROADMAP.md) è la fonte canonica delle priorità correnti. [EXECUTION_ROADMAP_2026-11-27.md](EXECUTION_ROADMAP_2026-11-27.md) è una baseline storica e non prevale sul piano operativo attuale.
+- [ROADMAP.md](ROADMAP.md) è la fonte canonica delle priorità operative correnti. [EXECUTION_ROADMAP_2026-11-27.md](EXECUTION_ROADMAP_2026-11-27.md) è una baseline storica e non prevale sul piano operativo attuale.
 
 ## Registri e inventari
 
 - [SOURCE_REGISTER.md](SOURCE_REGISTER.md) — registro narrativo delle fonti e delle loro destinazioni.
 - [SOURCE_INVENTORY.md](SOURCE_INVENTORY.md) — inventario operativo di sorgenti e artefatti.
 - [CODE_MIGRATION_INVENTORY_2026-11-28.md](CODE_MIGRATION_INVENTORY_2026-11-28.md) — stato per componente: migrazione sorgente, integrazione, nuova implementazione, dipendenze esterne e runtime.
-- [documentation_catalog.json](documentation_catalog.json) — 120 record; struttura e copertura manifest/catalog sono validate dalla CI. 98 record attendono una review sostanziale; gli altri 22 sono distinti in 2 revisionati, 4 scritti/riconciliati, 14 distillati e 2 sostituiti da schede canoniche. Nessun record è privo di classificazione nominale.
+- [documentation_catalog.json](documentation_catalog.json) — 120 record; struttura e copertura manifest/catalog sono validate dalla CI. 99 record attendono una review sostanziale; gli altri 22 sono distinti in 2 revisionati, 4 scritti/riconciliati, 14 distillati e 2 sostituiti da schede canoniche. Nessun record è privo di classificazione nominale.
 - [manifest.json](manifest.json) — manifest machine-readable; i riferimenti esterni non implicano che gli originali siano versionati.
 - [MODELS.md](MODELS.md), [MODEL_SOURCES.md](MODEL_SOURCES.md), [DEPENDENCIES.md](DEPENDENCIES.md), [PORTS.md](PORTS.md) — registri specifici di dominio.
 
