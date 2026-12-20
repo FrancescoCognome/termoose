@@ -39,6 +39,8 @@
 | D-030 | Priorità al contenimento degli errori operativi; controlli proporzionati e rischio same-UID esplicito | Consolidata, 17-12-2026 |
 | D-031 | Contratto minimale e fisso per il primo round-trip; nessun manifest remoto | Proposta approvata, 18-12-2026 |
 | D-032 | PAT read/fetch e publisher separati, con privilegi minimi | Decisione architetturale, 18-12-2026; provisioning non autorizzato |
+| D-033 | Mercury Agent come agente personale complementare a Goose | Adozione documentale; non installato né attivato |
+| D-034 | HarnessMM come capacità di Agent Intelligence per Goose e Mercury | Direzione architetturale approvata; nessuna integrazione runtime |
 
 ## TermSearch come sottoprogetto
 
