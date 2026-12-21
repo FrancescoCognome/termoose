@@ -30,7 +30,7 @@ Mercury non sostituisce Goose e Goose non è un supervisore obbligatorio di Merc
 | Entry point npm | `dist/index.js` |
 | Dipendenza nativa opzionale | `better-sqlite3 ^12.9.0` |
 | Provider | 15+ dichiarati nel README, inclusi Ollama, LM Studio e API OpenAI-compatible |
-| Persistenza | SQLite/Second Brain sotto `~/.mercury`, secondo la documentazione upstream |
+| Persistenza | SQLite/Second Brain nello storage privato predefinito documentato upstream |
 
 I valori sono una fotografia del repository upstream consultato il 18 dicembre 2026, non un pin di installazione né una garanzia che la versione pubblicata su npm, il binario standalone e il branch prelevato coincidano. Prima dell'installazione occorre controllare release/tag, commit, pacchetto npm o checksum del binario scelto e licenza effettiva della distribuzione.
 
@@ -48,7 +48,7 @@ La documentazione upstream descrive Mercury come runtime agentico persistente, n
 - Estrazione e consolidamento automatico di preferenze, progetti e decisioni.
 - Comandi e interfacce per consultare, mettere in pausa o cancellare la memoria.
 
-Il **Second Brain di Mercury** è il sistema di memoria interno all'agente, documentato upstream come SQLite/FTS5 sotto `~/.mercury`. È distinto dal **Second Brain / Knowledge Base di Segretar IA**, che è l'architettura di conoscenza governata del progetto, ed è distinto anche dalla memoria di Goose. Non si presume che i sistemi condividano dati, schema, retention, storage o permessi. Qualsiasi sincronizzazione futura richiede un contratto esplicito, un perimetro di dati e una valutazione privacy.
+Il **Second Brain di Mercury** è il sistema di memoria interno all'agente, documentato upstream come storage SQLite/FTS5 privato. È distinto dal **Second Brain / Knowledge Base di Segretar IA**, che è l'architettura di conoscenza governata del progetto, ed è distinto anche dalla memoria di Goose. Non si presume che i sistemi condividano dati, schema, retention, storage o permessi. Qualsiasi sincronizzazione futura richiede un contratto esplicito, un perimetro di dati e una valutazione privacy.
 
 ### 3.2 Interazione multicanale
 
