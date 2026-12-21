@@ -2,19 +2,17 @@
 
 **Percorso prioritario:** bridge PR-driven GitHub → Termux → GitHub. La PR draft è l'unità di lavoro; repository, base SHA e head SHA devono essere verificati prima di ogni operazione. Le richieste remote sono dichiarative: TAB può usare soltanto operation ID e parametri tipizzati ammessi dalla policy locale. Nessuna shell, argv, script o percorso arbitrario proveniente da GitHub.
 
-## Stato verificato al 18 dicembre 2026
+## Stato del percorso PR-driven
 
-- **Round-trip ristretto dimostrato:** la prova manuale associata alla PR #173 ha eseguito su Termux/Android i byte approvati e ha pubblicato una receipt GitHub con esito passed. La receipt è nel [commento #7803402564](https://github.com/FrancescoCognome/termoose/pull/173#issuecomment-7803402564). Questa evidenza riguarda un singolo smoke test fixed-purpose e byte/pin specifici; **non** dimostra esecuzione sicura di codice PR arbitrario, polling, dispatch generale o isolamento OS.
-- **Comando smoke approvato:** introdotto nella PR #172 e integrato in main. È manuale, limitato a una PR e a uno SHA esplicitamente selezionati, legge un singolo file dal commit esatto e ne verifica il blob SHA approvato. La pubblicazione produce una receipt redatta e blocca una seconda esecuzione per la stessa coppia PR/base/head.
-- **Consolidamento CLI/publisher:** la PR draft [#181](https://github.com/FrancescoCognome/termoose/pull/181) è la candidata di consolidamento di #174 + #179; le PR sorgente restano aperte e non vanno unite separatamente. La head `c67454b7f0f55148d83bd586bbd2cfc8027ee862` ha CI Linux/offline SUCCESS ([run #50357114127](https://github.com/FrancescoCognome/termoose/actions/runs/50357114127)): router 111/111 e TAB 510/510. La candidata integra lock/marker locali, preflight dei token, rilascio del read PAT prima dello smoke, allowlist publisher di metodi/percorsi/payload, receipt verificata, cleanup post-receipt e riconciliazione read-back dopo DELETE/POST ambigui. Ogni directory di reservation sincronizza il parent; marker e directory finale sono sincronizzati prima dell'esecuzione. Codex ha revisionato la head corrente senza rilevare problemi maggiori; la security review richiesta non ha ancora restituito un esito. Sono test mock/offline: non provano chiamate GitHub live, permessi effettivi del publisher PAT o una nuova esecuzione Termux. La race GET→POST resta non atomica e non esiste lock cross-device.
-- **Auditor R3.5.4:** installato e verificato su Termux con inventory/hash, doctor 9/9 e self-test 5/5. M1 è stata poi eseguita una volta su Termux contro la PR #167: report `findings` (8 pass, 1 fail, 3 finding), pubblicato su GitHub; i tre finding sono stati classificati come falsi positivi dopo spot-check. Non è un audit `clean` né un servizio continuo.
-- **Publisher e permessi:** la candidata #181 applica un'allowlist applicativa per commenti redatti e sola label `tab:ready`; finché non è integrata, non va considerata presente in `main`. Il PAT `Issues: write` resta repository-wide, non endpoint-scoped, e il preflight non prova i permessi effettivi. L'upload di artefatti non è implementato/verificato.
-- **Goose:** opzionale e hard-disabled. I gate d'invocazione/esecuzione non sono aperti.
-- **Polling e dispatch generali:** non attivi. Nessun webhook, timer, autorizzazione persistente o automazione continua è stato attivato.
-- **Confine OS:** worktree, timeout e ambienti Python ridotti non isolano processi che condividono lo stesso UID Termux. L'egress generale non è dimostrato come isolato. La CI Linux non certifica Termux o la sicurezza runtime.
+- Il comando approved smoke è manuale e fixed-purpose: una PR draft `tab:ready`, base `main`, head SHA esplicito; legge soltanto il fixture `tests/bridge_smoke/smoke.py` e ne verifica il blob SHA approvato.
+- Il comando preflighta i due token, usa lock/marker one-shot, esegue i byte approvati in ambiente figlio senza credenziali e pubblica una receipt redatta verificata con read-back. Rimuove `tab:ready` solo dopo la receipt verificata.
+- Il publisher è separato e limitato da allowlist applicativa a commenti redatti e alla label `tab:ready`; il PAT conserva comunque il permesso GitHub repository-wide `Issues: write`.
+- Il round-trip fixed-byte su Termux è stato dimostrato in una prova manuale precedente; ogni nuova prova richiede PR, base/head SHA e autorizzazione selezionati esplicitamente. Non equivale a esecuzione sicura di codice PR arbitrario.
+- L'auditor read-only R3.5.4 è stato installato e verificato su Termux. Un audit M1 ha prodotto `findings` (8 pass, 1 fail, 3 finding); i tre finding sono stati esaminati e classificati come falsi positivi, non è un audit `clean`.
+- Goose resta opzionale e hard-disabled. Polling, webhook, timer, dispatch generale e task execution remota non sono attivi.
+- Worktree, timeout e Python isolated mode non sono sandbox OS; i processi con lo stesso UID Termux mantengono accesso alle risorse consentite a quell'UID. La CI Linux non certifica compatibilità Termux o isolamento OS.
 
-Questa sezione descrive evidenze specifiche, non un inventario live del dispositivo. Per lo stato di PR, branch, SHA e CI prevalgono le verifiche GitHub correnti; per installazioni e processi locali serve una verifica esplicita su Termux.
-
+Questa sezione descrive il perimetro funzionale, non uno stato live di PR, branch o CI.
 ## Documenti canonici e componenti
 
 - [Documentazione TAB corrente](../docs/TAB/README.md) — schede canoniche per bridge, auditor, sicurezza e Android companion.

@@ -69,7 +69,7 @@ Quando due documenti si sovrappongono, prevale la responsabilità indicata qui: 
 
 - [ARCHITECTURE.md](ARCHITECTURE.md) — architettura complessiva.
 - [AGENTIC_SYSTEM.md](AGENTIC_SYSTEM.md)
-- [MERCURY_AGENT.md](MERCURY_AGENT.md) — agente personale complementare a Goose, con memoria persistente e canali soggetti a gate separati. — Goose, agenti e strumenti.
+- [MERCURY_AGENT.md](MERCURY_AGENT.md) — agente personale complementare a Goose, con memoria propria e canali soggetti a gate separati.
 - [ROUTING.md](ROUTING.md) — routing e decision engine.
 - [GOOSE_ROUTER_INTEGRATION.md](GOOSE_ROUTER_INTEGRATION.md) — confine Goose/router.
 - [CONVERSATION_AND_COUNCIL.md](CONVERSATION_AND_COUNCIL.md) — gestione conversazioni e Council.
@@ -142,7 +142,7 @@ Gli audit sono fotografie con data e perimetro dichiarati. Non vanno trattati co
 - [SOURCE_REGISTER.md](SOURCE_REGISTER.md) — registro narrativo delle fonti e delle loro destinazioni.
 - [SOURCE_INVENTORY.md](SOURCE_INVENTORY.md) — inventario operativo di sorgenti e artefatti.
 - [CODE_MIGRATION_INVENTORY_2026-11-28.md](CODE_MIGRATION_INVENTORY_2026-11-28.md) — stato per componente: migrazione sorgente, integrazione, nuova implementazione, dipendenze esterne e runtime.
-- [documentation_catalog.json](documentation_catalog.json) — 133 record; struttura e copertura manifest/catalog sono validate dalla CI. 111 record attendono una review sostanziale; gli altri 22 sono distinti in 2 revisionati, 4 scritti/riconciliati, 14 distillati e 2 sostituiti da schede canoniche. Nessun record è privo di classificazione nominale.
+- [documentation_catalog.json](documentation_catalog.json) — 134 record; struttura e copertura manifest/catalog sono validate dalla CI. 112 record attendono una review sostanziale; gli altri 22 sono distinti in 2 revisionati, 4 scritti/riconciliati, 14 distillati e 2 sostituiti da schede canoniche. Nessun record è privo di classificazione nominale.
 - [manifest.json](manifest.json) — manifest machine-readable; i riferimenti esterni non implicano che gli originali siano versionati.
 - [MODELS.md](MODELS.md), [MODEL_SOURCES.md](MODEL_SOURCES.md), [DEPENDENCIES.md](DEPENDENCIES.md), [PORTS.md](PORTS.md) — registri specifici di dominio.
 
