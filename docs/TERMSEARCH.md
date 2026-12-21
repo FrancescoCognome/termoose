@@ -7,7 +7,7 @@
 
 TermSearch è una **dipendenza esterna indipendente di Termoose/Segretar IA**: mantiene repository, codice e lifecycle propri. Il repository principale conserva soltanto decisioni, contratti, configurazioni non segrete e adapter necessari; le modifiche all'applicazione si sviluppano nell'upstream.
 
-Il ref verificato dichiara package `0.3.16`, licenza Apache-2.0, Node.js `>=18` ed Express `^4.18.2` come unica dipendenza npm diretta. Il checkout locale `~/termsearch`, il commit effettivamente installato, le modifiche non committate e la configurazione Termux non sono verificati da questa ispezione repository-side.
+Il ref verificato dichiara package `0.3.16`, licenza Apache-2.0, Node.js `>=18` ed Express `^4.18.2` come unica dipendenza npm diretta. Il checkout locale, il commit effettivamente installato, le modifiche non committate e la configurazione Termux non sono verificati da questa ispezione repository-side.
 
 ## 2. Capacità upstream osservate
 
