@@ -17,9 +17,9 @@ Creare due fine-grained PAT, entrambi limitati a **Only select repositories → 
 
 Il permesso GitHub `Issues: write` è repository-wide, non limitato a commenti/label. L'allowlist applicativa locale restringe le richieste del publisher ma non riduce il permesso del PAT.
 
-File locali: read/fetch in `$HOME/.config/termoose/github-pr-verifier.token`; publisher in `$HOME/.config/termoose/github-pr-publisher.token`. Directory `0700`, file `0600`; symlink e permessi insicuri sono rifiutati. Non incollare token in chat, repository, comandi o variabili d'ambiente.
+I due token sono conservati in file distinti dentro una directory privata di configurazione locale (directory `0700`, file `0600`); symlink e permessi insicuri sono rifiutati. I percorsi effettivi restano esclusivamente sul dispositivo e non vanno riportati nel repository, in chat o nei report. Non incollare token in chat, repository, comandi o variabili d'ambiente.
 
-Per il bootstrap iniziale usare **solo** il clone cache dedicato, dopo checkout al commit esatto CI-validato indicato nelle deployment notes e verifica di albero pulito. Non eseguire il setup da `~/termoose` o da un worktree PR non verificato. Il prompt del token è nascosto; il setup non usa rete, non mostra il token e non sovrascrive file esistenti.
+Per il bootstrap iniziale usare **solo** il clone cache dedicato, dopo checkout al commit esatto CI-validato indicato nelle deployment notes e verifica di albero pulito. Non eseguire il setup dal checkout di lavoro principale o da un worktree PR non verificato. Il prompt del token è nascosto; il setup non usa rete, non mostra il token e non sovrascrive file esistenti.
 
 ```bash
 python -m coordination.worker.pr_token_setup --purpose read
@@ -28,12 +28,14 @@ python -m coordination.worker.pr_token_setup --purpose read --check
 python -m coordination.worker.pr_token_setup --purpose publisher --check
 ```
 
+Definire `READ_TOKEN_FILE` soltanto nella sessione shell locale, puntando al file read/fetch privato; non salvare il valore nel repository né condividerlo.
+
 ## B2 — smoke manuale
 
 Creare una PR draft di prova verso `main`, sul repository autorizzato e con branch `feat/`, `feature/`, `fix/`, `docs/` o `chore/`; solo allora aggiungere `tab:ready` e copiare numero PR e head SHA effettivi:
 
 ```bash
-python -m coordination.worker.bridge_smoke_cli --repository FrancescoCognome/termoose --pr-number N --head-sha SHA --token-file "$HOME/.config/termoose/github-pr-verifier.token"
+python -m coordination.worker.bridge_smoke_cli --repository FrancescoCognome/termoose --pr-number N --head-sha SHA --token-file "$READ_TOKEN_FILE"
 ```
 
 Esito atteso: `status=passed`, `platform=android`, `label_removal.status=removed`. Verificare su GitHub la receipt e l'assenza di `tab:ready`; poi chiudere la PR di prova senza merge. Se l'esito è `blocked`, incollare il messaggio e **non rilanciare**.
@@ -43,14 +45,14 @@ Esito atteso: `status=passed`, `platform=android`, `label_removal.status=removed
 Su una PR reale autorizzata, verificare repository, stato open/draft, base `main`, head SHA e prefisso branch (`feat/`, `feature/`, `fix/`, `docs/`, `chore/`). Se un requisito non coincide, STOP: non aggiungere `tab:ready` e non lanciare il verifier. Solo dopo il preflight aggiungere la label e poi:
 
 ```bash
-python -m coordination.worker.pr_verifier_cli --repository FrancescoCognome/termoose --token-file "$HOME/.config/termoose/github-pr-verifier.token" --publish-report
+python -m coordination.worker.pr_verifier_cli --repository FrancescoCognome/termoose --token-file "$READ_TOKEN_FILE" --publish-report
 ```
 
 Il report può restituire `findings`: leggerli e distinguerli da errori di esecuzione. La receipt non trasforma un audit con finding in un audit `clean`.
 
 ## Marker e recupero
 
-Il marker one-shot è in `$HOME/.config/termoose/smoke-attempts/<sha256(identity)>.started.json`; l'identità comprende repository, PR, head SHA e base SHA separati da newline. Sopravvive a errori e crash e blocca il retry. Dopo la terminazione del processo, verificare manualmente PR, SHA, esito e receipt: rimuovere soltanto quel marker specifico se l'esito è certo; altrimenti lasciarlo. **Non rimuovere il file .lock.**
+Il marker one-shot è conservato in una directory privata locale di stato; l'identità comprende repository, PR, head SHA e base SHA separati da newline. Sopravvive a errori e crash e blocca il retry. Dopo la terminazione del processo, verificare manualmente PR, SHA, esito e receipt: rimuovere soltanto quel marker specifico se l'esito è certo; altrimenti lasciarlo. **Non rimuovere il file .lock.**
 
 ## Limiti
 
