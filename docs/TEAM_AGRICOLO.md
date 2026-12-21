@@ -68,7 +68,7 @@ Il Core resta responsabile di orchestrazione generale, routing, policy, sicurezz
 
 Il dominio riutilizza i servizi generali di Segretar IA attraverso interfacce/adapters:
 
-- **ICM (Information/Intelligence Curation Management):** ciclo di acquisizione, classificazione, estrazione, riconciliazione, validazione, pubblicazione e manutenzione della conoscenza.
+- **ICM (Interpretable Context Methodology):** ciclo di acquisizione, classificazione, estrazione, riconciliazione, validazione, pubblicazione e manutenzione della conoscenza.
 - **Knowledge Base:** contenuti canonici, fonti, relazioni e stato di validazione. Non coincide con un indice vettoriale.
 - **RAG Engine:** orchestrazione del recupero da provider e archivi disponibili. Non è proprietario della conoscenza.
 - **Notex:** componente/servizio documentale integrabile tramite adapter; non rappresenta da solo l'intera Knowledge Base.

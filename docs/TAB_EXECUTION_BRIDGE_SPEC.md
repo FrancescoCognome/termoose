@@ -4,7 +4,7 @@
 **Data:** 18 dicembre 2026.  
 **Ambito:** primo round-trip manuale GitHub → Termux → GitHub, inizialmente read-only.
 
-**Riferimenti:** D-028, D-029, D-031 e D-032 in `docs/DECISIONS.md`; `docs/ROADMAP.md`; `docs/TAB_EXECUTION_TRUST_MODEL.md`. D-030 e `docs/THREAT_MODEL.md` sono nella PR #187 e diventano riferimenti applicabili dopo la sua integrazione.
+**Riferimenti:** D-028, D-029, D-031 e D-032 in `docs/DECISIONS.md`; `docs/ROADMAP.md`; `docs/TAB_EXECUTION_TRUST_MODEL.md`. D-030 e `docs/THREAT_MODEL.md` definiscono il contenimento degli errori e prevalgono su questa specifica.
 
 ## 1. Decisione e perimetro
 
@@ -82,7 +82,7 @@ Sono previsti due fine-grained PAT distinti, entrambi limitati al solo repositor
 
 Il publisher non riceve `Contents: write`, `Actions: write`, `Administration`, `Workflows` o `Pull requests: write`. Il read/fetch PAT non scrive. Il publisher PAT non viene passato a fetch, auditor, test/build o processi figli; i processi che eseguono contenuto PR non ricevono alcun token.
 
-**Limite:** `Issues: write` è un permesso a livello repository, non un'ACL per singoli endpoint. La restrizione a commenti e label previsti è applicativa: il publisher trusted deve usare un'allowlist interna di metodi e percorsi, coperta da test. Non è una limitazione crittografica del PAT. La candidata #181 implementa questa allowlist per i percorsi e payload necessari; finché resta non integrata, non va considerata una garanzia già presente in `main`.
+**Limite:** `Issues: write` è un permesso a livello repository, non un'ACL per singoli endpoint. La restrizione a commenti e label previsti è applicativa: il publisher trusted deve usare un'allowlist interna di metodi e percorsi, coperta da test. Non è una limitazione crittografica del PAT. L'allowlist deve essere verificata sul codice effettivamente integrato; questa specifica non certifica da sola la sua implementazione.
 
 La validità formale del token non dimostra i permessi effettivi. Prima di dichiarare verificata la pubblicazione live è necessaria una prova separata su PR sintetica: letture richieste, un solo commento redatto, gestione della sola label prevista e read-back. Un errore di autorizzazione blocca il flusso; niente retry cieco o ampliamento automatico. Questa prova muta GitHub e richiede autorizzazione puntuale del proprietario.
 
@@ -92,7 +92,7 @@ La label è un segnale operativo, non un lock distribuito né un'autorizzazione.
 
 La PR #179 propone che lo smoke rimuova `tab:ready` soltanto dopo la verifica della receipt. Un errore di cleanup deve essere riportato separatamente e non annullare una receipt già verificata. Se i riferimenti cambiano prima della DELETE, il cleanup non deve mutare la label. Se il cambio head viene rilevato dopo la DELETE, il riaccodamento è ammesso soltanto dopo una nuova lettura che confermi la stessa PR, ancora aperta e draft, sullo stesso repository e sulla stessa base, con il solo head SHA cambiato. Ogni altro drift blocca il riaccodamento. La sequenza GET→POST non è atomica: una mutazione concorrente dopo la lettura di eleggibilità resta una race residua; il cleanup non è un lock distribuito né garantisce exactly-once.
 
-Questo lifecycle è stato portato in una PR candidata di consolidamento #181 su `main`, che combina lock/marker di #174 e cleanup di #179. La #181 è ancora in review e non è integrata; le PR sorgente #174 e #179 non devono essere unite separatamente.
+Questo lifecycle è il target documentale di lock/marker, read-back e cleanup; lo stato effettivo va verificato sul codice integrato e nel runbook TAB.
 
 ## 7. Errori, concorrenza e recovery
 
@@ -114,4 +114,6 @@ La CI Linux e i test mock non dimostrano compatibilità Termux, isolamento OS, e
 
 ## 9. Stato effettivo
 
-Questa specifica è una proposta ridotta, non un'implementazione. D-031 e D-032 sono decisioni registrate, ma non autorizzano provisioning dei PAT o prova mutante. La PR #181 è la candidata di consolidamento di #174 e #179, ancora in review e non integrata; le PR sorgente restano aperte. La PR #187 è la dipendenza documentale sul threat model/error containment, ancora non integrata. Non sono autorizzati polling, dispatch, test/build automatici, Goose o modifiche al dispositivo.
+Questa specifica è una proposta tecnica ridotta, non un'implementazione e non un'autorizzazione. Le decisioni D-031 e D-032 non autorizzano da sole il provisioning dei PAT o una prova mutante. Il round-trip dimostrato resta fixed-byte e manuale; non prova l'esecuzione sicura di codice PR arbitrario.
+
+Polling, dispatch automatico, test/build del codice PR, pubblicazione generalizzata, Goose e modifiche al dispositivo restano soggetti a decisioni e gate distinti. La CI Linux e i test mock non dimostrano compatibilità Termux, isolamento OS o egress.

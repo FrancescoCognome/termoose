@@ -4,7 +4,7 @@
 
 La Knowledge Base (KB) è il patrimonio informativo governato dal Second Brain (SB). Non coincide con un database, una Wiki o un indice RAG: comprende fonti registrate, conoscenza strutturata, decisioni, evidenze, procedure e rappresentazioni derivate.
 
-La prima priorità è la conoscenza tecnica dell'ecosistema Termoose: architettura, componenti, codice, dipendenze, procedure, test, errori e decisioni. Un eventuale dominio di conoscenza personale viene dopo e richiede separazione effettiva di identità, permessi, storage, retrieval e policy.
+La prima priorità è la conoscenza tecnica dell'ecosistema Segretar IA: architettura, componenti, codice, dipendenze, procedure, test, errori e decisioni. Un eventuale dominio di conoscenza personale viene dopo e richiede separazione effettiva di identità, permessi, storage, retrieval e policy.
 
 La progettazione complessiva basata su ICM è descritta in [SECOND_BRAIN_ARCHITECTURE.md](SECOND_BRAIN_ARCHITECTURE.md). Quel documento è una proposta architetturale, non una descrizione di componenti già implementati.
 
@@ -30,7 +30,7 @@ Organizza e rende navigabile la conoscenza strutturata di componenti, concetti, 
 
 ## Notex e il sistema RAG
 
-Notex è un servizio documentale autonomo con notebook, fonti, note, chat AI e funzionalità RAG proprie. È complementare al RAG generale: può gestire workspace documentali e contribuire al recupero, ma non deve diventare l'unico archivio o motore di ricerca del Second Brain.
+Notex è presentato upstream come servizio documentale con notebook, fonti, note, chat AI e RAG. Nel ref upstream esaminato il recupero dimostrato usa chunk in memoria e matching lessicale/di caratteri; non sono dimostrati embedding semantici né un indice vettoriale persistente. Fino a test indipendenti va trattato come workspace documentale e retriever candidato, non come RAG semantico equivalente al RAG generale. Non deve diventare l'unico archivio o motore di ricerca del Second Brain.
 
 L'integrazione richiede contratti espliciti per identità, provenienza, autenticazione, accesso, aggiornamenti e risultati. La sua presenza nella progettazione non prova installazione, build o operatività.
 

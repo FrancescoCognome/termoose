@@ -16,7 +16,7 @@ Questo indice è il punto di ingresso per la documentazione mantenuta in `docs/`
 | Piano di lavoro | [ROADMAP.md](ROADMAP.md) | Priorità operative correnti e gate del ciclo GitHub–Termux–GitHub |
 | Baseline storica | [EXECUTION_ROADMAP_2026-11-27.md](EXECUTION_ROADMAP_2026-11-27.md) | Piano e priorità storiche del 27 novembre, conservate per provenienza |
 | Audit repository | [REPOSITORY_AUDIT_2026-12-15.md](REPOSITORY_AUDIT_2026-12-15.md) | Snapshot del 15 dicembre di main/PR, inventario, divergenze e pulizia proposta |
-| Migrazione identità | [SEGRETAR_IA_MIGRATION_PLAN.md](SEGRETAR_IA_MIGRATION_PLAN.md), [SEGRETAR_IA_REPOSITORY_INVENTORY_2026-12-19.md](SEGRETAR_IA_REPOSITORY_INVENTORY_2026-12-19.md) | Identità futura, inventario GitHub e fasi della transizione |
+| Migrazione identità | [SEGRETAR_IA_MIGRATION_PLAN.md](SEGRETAR_IA_MIGRATION_PLAN.md), [SEGRETAR_IA_REPOSITORY_INVENTORY_2026-12-19.md](SEGRETAR_IA_REPOSITORY_INVENTORY_2026-12-19.md) | Identità corrente, inventario GitHub e fasi della transizione |
 | Pulizia repository | [REPOSITORY_HYGIENE_PLAN.md](REPOSITORY_HYGIENE_PLAN.md) | Piano incrementale di classificazione, consolidamento, privacy e manutenzione |
 | Stato storico e ricostruzione | [RECONSTRUCTION_STATUS.md](RECONSTRUCTION_STATUS.md), audit datati elencati sotto | Evidenze storiche, limiti e stato al momento della cattura |
 | Contratti | [CONTRACTS.md](CONTRACTS.md) e `packages/contracts/v1/` | Schemi versionati; restano proposte finché producer e consumer indipendenti non li validano |
@@ -86,7 +86,6 @@ Quando due documenti si sovrappongono, prevale la responsabilità indicata qui: 
 - [AGENDA.md](AGENDA.md) — calendario, task e Mindwtr.
 - [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.md) — knowledge base e gestione della conoscenza.
 - [SECOND_BRAIN_ARCHITECTURE.md](SECOND_BRAIN_ARCHITECTURE.md) — proposta architetturale complessiva SB/KB basata su ICM.
-- [Second Brain / Agent Intelligence](SECOND_BRAIN/AGENT_INTELLIGENCE/README.md) — area delle capacità agentiche distinte da KB e RAG.
 - [HarnessMM](SECOND_BRAIN/AGENT_INTELLIGENCE/HARNESSMM/ARCHITECTURE.md) — architettura proposta e integrazione futura con Goose e Mercury.
 - [TermSearch — dipendenza esterna indipendente](TERMSEARCH.md) — architettura upstream verificata, provider, fetch/crawling, SSRF, AI, dossier e limiti d'integrazione.
 - [WEB_SEARCH.md](WEB_SEARCH.md) — specifica cumulativa storica, conservata per provenienza e superata come punto d'ingresso operativo.
@@ -97,7 +96,6 @@ Quando due documenti si sovrappongono, prevale la responsabilità indicata qui: 
 - [DEPENDENCIES.md](DEPENDENCIES.md) — dipendenze esterne e relativi stati.
 - [LANGUAGETOOL.md](LANGUAGETOOL.md) — valutazione e piano documentale LanguageTool.
 - [LIARA_THEORETICAL_DESIGN.md](LIARA_THEORETICAL_DESIGN.md), [LIARA_INTEGRATION_PROPOSAL.md](LIARA_INTEGRATION_PROPOSAL.md), [LIARA_TEST_PLAN.md](LIARA_TEST_PLAN.md), [LIARA_FAILURE_ANALYSIS.md](LIARA_FAILURE_ANALYSIS.md) — design, proposta, test plan e failure analysis Liara.
-- [Second Brain — indice dei sottosistemi](SECOND_BRAIN/README.md) — navigazione tra architettura generale e specifiche subordinate.
 - [RAG Engine — architettura e specifica progettuale](SECOND_BRAIN/RAG/ARCHITECTURE.md) — specifica corrente proposta del sottosistema RAG.
 - [Baseline RAG del 26 novembre](RAG_ARCHITECTURE_DECISION_2026-11-26.md) — proposta storica conservata per provenienza e superata dalla specifica corrente.
 - [GOOSE_MARKDOWN_RENDERER_DESIGN_2026-11-25.md](GOOSE_MARKDOWN_RENDERER_DESIGN_2026-11-25.md) — design renderer Markdown Goose.

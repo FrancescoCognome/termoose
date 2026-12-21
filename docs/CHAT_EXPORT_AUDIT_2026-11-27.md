@@ -11,7 +11,7 @@
 | Conversazioni dichiarate dall'export | 59 |
 | Conversazioni esportate | 58 |
 | Conversazioni fallite | 1 |
-| Elementi ZIP | 59: 58 file Markdown e `export-failures.md` |
+| Elementi ZIP | 59: 58 file Markdown e `export-failures.md` (solo nell'archivio ZIP originale; non presente nel repository) |
 | Intervallo dei timestamp interni | 20-11-2026 11:40:59 → 27-11-2026 10:00:43 +01:00 |
 
 **Copertura dell'archivio e copertura effettiva vanno distinte:** lo ZIP originale contiene 58 conversazioni e registra `TermSearch (7)`, ID `6b072373-3168-83ed-97e4-97cdac92d7c7`, come `Failed to fetch`. Il 27 novembre l'utente ha fornito separatamente il testo integrale di quella conversazione (timestamp interno 25-11-2026 19:05:40 +01:00). La copertura delle fonti testuali disponibili è quindi **59/59**, pur restando l'archivio ZIP originale 58/59. Il testo recuperato è sintetizzato in `TERMSEARCH_QWEN_REASONING_2026-11-25.md`; non è stato aggiunto retroattivamente allo ZIP né ne modifica l'hash.

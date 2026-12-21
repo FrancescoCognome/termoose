@@ -29,7 +29,7 @@ Cross-cutting services include routing, privacy/PII protection, mathematics, tra
 - Deterministic scripts and checks should perform and verify repeatable operations.
 - **TermSearch is an independent external dependency of Segretar IA (formerly Termoose)**, with its own repository, codebase and development lifecycle ([DioNanos/termsearch](https://github.com/DioNanos/termsearch)). It handles hybrid web-search aggregation and evidence-preserving synthesis; it is not the Goose execution router.
 - **The Kai assistant/interface is not implemented.** The historical Goose router and custom provider are named `kai_router`; their maintained replacement is being developed under `apps/router/`. Do not infer that a separate Kai assistant or Kai ↔ Termux interface exists.
-- The architecture documents describe a mixture of tested components, decisions and target capabilities. Each document labels uncertainty and historical status. The HarnessMM/Agent Intelligence proposal and the proposal to evaluate Segretar IA as a future identity are documented in draft PRs #191 and #192; neither implies runtime integration, installation, repository renaming or device changes.
+- The architecture documents describe a mixture of tested components, decisions and target capabilities. Each document labels uncertainty and historical status. Segretar IA is the current project identity; Termoose is the former name. This is a documentation/identity transition only: it does not rename the repository or imply runtime integration, installation or device changes.
 
 ## Documentation
 
@@ -41,7 +41,7 @@ The curated baseline is in [docs/](docs/):
 - [Threat model](docs/THREAT_MODEL.md) — prevention of operational errors, containment, authorization levels and residual risks
 - [Repository audit — 15 December](docs/REPOSITORY_AUDIT_2026-12-15.md) — dated snapshot of GitHub structure, PR stack, code boundaries and cleanup findings
 - [Repository hygiene plan](docs/REPOSITORY_HYGIENE_PLAN.md) — staged cleanup, archival and privacy controls
-- [Segretar IA migration plan](docs/SEGRETAR_IA_MIGRATION_PLAN.md) and [M1 repository inventory](docs/SEGRETAR_IA_REPOSITORY_INVENTORY_2026-12-19.md) — future identity, live GitHub inventory and in-place reorganization recommendation
+- [Segretar IA migration plan](docs/SEGRETAR_IA_MIGRATION_PLAN.md) and [M1 repository inventory](docs/SEGRETAR_IA_REPOSITORY_INVENTORY_2026-12-19.md) — current identity, live GitHub inventory and in-place reorganization recommendation
 - [Historical execution roadmap — 27 November](docs/EXECUTION_ROADMAP_2026-11-27.md) — preserved baseline and historical workstream plan
 - [Termux lean export v3 audit — 27 November](docs/TERMUX_EXPORT_V3_AUDIT_2026-11-27.md) — source integrity, router/Agenda provenance, PII source acquisition and TermSearch working tree
 - [Knowledge-base convergence audit — 27 November](docs/KNOWLEDGE_BASE_AUDIT_2026-11-27.md) — updated source coverage, provenance, conflicts and remaining gaps

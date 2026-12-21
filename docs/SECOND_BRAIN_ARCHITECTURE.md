@@ -1,4 +1,6 @@
-# Second Brain / Knowledge Base — architettura complessiva basata su ICM
+# Second Brain
+
+**Ecosistema:** Segretar IA (precedentemente Termoose). / Knowledge Base — architettura complessiva basata su ICM
 
 **Stato:** [PROPOSTA] — specifica architetturale da revisionare; non descrive un sistema implementato.  
 **Aggiornamento:** 18 dicembre 2026.  
@@ -62,7 +64,7 @@ Gli indici sono rigenerabili e non diventano proprietari esclusivi della conosce
 
 ## 3. Domini di conoscenza
 
-La prima priorità è la conoscenza tecnica dell'ecosistema Termoose: architettura, componenti, servizi, codice, dipendenze, procedure, decisioni, test ed evidenze.
+La prima priorità è la conoscenza tecnica dell'ecosistema Segretar IA: architettura, componenti, servizi, codice, dipendenze, procedure, decisioni, test ed evidenze.
 
 Un eventuale dominio di conoscenza personale è una fase successiva. Il modello può essere predisposto per più domini, ma l'attivazione di un nuovo dominio richiede policy e autorizzazioni esplicite.
 
@@ -276,7 +278,7 @@ Regole proposte:
 | ICM | Routing del contesto, contratti e organizzazione del lavoro | Motore RAG o sistema di autorizzazione OS |
 | Knowledge Manager | Coordinamento, policy, riconciliazione e manutenzione | Reimplementazione di tutti i servizi |
 | RAG | Recupero di contenuti pertinenti con provenienza | Fonte canonica della conoscenza |
-| Notex | Notebook e workspace documentale, con proprie funzioni di chat e RAG | Unico archivio o unico motore di retrieval del Second Brain |
+| Notex | Notebook/workspace documentale; chat e retrieval dichiarati upstream, ma RAG semantico persistente non dimostrato nel ref verificato | Unico archivio o unico motore di retrieval del Second Brain |
 | Agentic File Search | Investigazione progressiva di filesystem, codice e documenti | Indicizzazione indiscriminata dell'intero dispositivo |
 | LLM-Wiki | Consultazione e gestione della conoscenza strutturata | Copia non governata dei documenti originali |
 | SiYuan | Possibile interfaccia di consultazione e authoring della Wiki | Fonte canonica automatica senza verifica di export e identità |
@@ -290,7 +292,7 @@ La progettazione RAG precedente e quella successiva possono convivere con Notex 
 
 Il RAG generale serve il recupero trasversale da fonti eterogenee: documentazione, note, decisioni, procedure, repository, codice, log e altri materiali autorizzati.
 
-Notex è un servizio documentale autonomo, con notebook, fonti, note, chat AI e RAG integrato. Può essere un workspace e una fonte/retriever per il sistema complessivo, ma non sostituisce automaticamente il RAG generale.
+Notex è presentato upstream come servizio documentale con notebook, fonti, note, chat AI e RAG. Nel ref upstream esaminato, tuttavia, il recupero dimostrato usa chunk in memoria e matching lessicale/di caratteri: non sono dimostrati embedding semantici né un indice vettoriale persistente. Fino a test indipendenti va trattato come workspace documentale e retriever candidato, non come RAG semantico equivalente al motore generale.
 
 L'integrazione dovrà chiarire:
 - quali contenuti e metadati Notex espone;
@@ -393,7 +395,7 @@ Requisiti progettuali:
 
 Un attributo come `access_tier` è utile per classificare e instradare, ma **non è un controllo di accesso**. Le autorizzazioni effettive devono essere garantite dal sistema di storage, dai connettori e dalle policy applicative.
 
-ICM, un worktree, un ambiente Python ridotto o una struttura di directory non costituiscono sandbox OS e non sostituiscono i gate di sicurezza Termoose.
+ICM, un worktree, un ambiente Python ridotto o una struttura di directory non costituiscono sandbox OS e non sostituiscono i gate di sicurezza Segretar IA.
 
 ## 13. Organizzazione logica di riferimento
 
@@ -519,8 +521,22 @@ Fonti primarie e repository di riferimento:
 - Forme ICM — https://github.com/RinDig/icm-architect/blob/main/references/forms.md
 - Schema e template — https://github.com/RinDig/icm-architect/blob/main/assets/templates/schema.md
 
-ICM è qui adottata come riferimento metodologico. Le evidenze pubblicate sull'efficacia generale della metodologia non vanno interpretate come una dimostrazione sperimentale di superiorità rispetto ad altre architetture. Le estensioni proposte in questo documento — provenienza a livello di claim, invalidazione incrementale, policy per domini e integrazione con i servizi Termoose — sono requisiti progettuali Termoose, non capacità garantite dal metodo originale.
+ICM è qui adottata come riferimento metodologico. Le evidenze pubblicate sull'efficacia generale della metodologia non vanno interpretate come una dimostrazione sperimentale di superiorità rispetto ad altre architetture. Le estensioni proposte in questo documento — provenienza a livello di claim, invalidazione incrementale, policy per domini e integrazione con i servizi Segretar IA — sono requisiti progettuali Segretar IA, non capacità garantite dal metodo originale.
 
 ---
 
 **Stato finale di questa specifica:** proposta architetturale. Nessuna struttura SB/KB è stata creata sul dispositivo; nessun servizio è stato installato o attivato; nessun indice o corpus è stato ingestito; nessun gate runtime è stato aperto.
+
+
+## 18. Indice architetturale e documenti complementari
+
+Questa scheda è l'indice canonico del Second Brain e dell'Agent Intelligence; i precedenti README di cartella sono stati assorbiti qui.
+
+- [Knowledge Base](KNOWLEDGE_BASE.md): fonti canoniche, decisioni, procedure, provenienza e governance.
+- [RAG architecture](SECOND_BRAIN/RAG/ARCHITECTURE.md): retrieval, pipeline, embedding, reranking e valutazione.
+- [HarnessMM / Agent Intelligence](SECOND_BRAIN/AGENT_INTELLIGENCE/HARNESSMM/ARCHITECTURE.md): riuso decisionale, contratti, adapter host, metriche e gate.
+- [Mercury Agent](MERCURY_AGENT.md): agente personale, memoria interna Mercury e confini rispetto alla KB di progetto.
+- [Notex Termux integration](NOTEX_TERMUX_INTEGRATION_DESIGN.md): workspace documentale e pilot locale gated.
+- [TermSearch](TERMSEARCH.md): dipendenza esterna per ricerca web, fetch e dossier delle evidenze.
+
+Il Second Brain di progetto, la memoria interna di Mercury e l'eventuale stato di Goose restano sistemi distinti. Non esiste sincronizzazione automatica, storage condiviso o promozione automatica di ricordi/receipt nella KB.

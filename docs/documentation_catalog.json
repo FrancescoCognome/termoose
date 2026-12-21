@@ -14,15 +14,15 @@
     "superseded_by_canonical"
   ],
   "coverage": {
-    "manifest_document_count": 126,
-    "tracked_entries": 126,
+    "manifest_document_count": 120,
+    "tracked_entries": 120,
     "canonical_entries": 31,
     "pending_entries": 0,
     "historical_entries": 71,
     "catalog_self_excluded": true,
-    "registry_entries": 8,
-    "proposal_entries": 16,
-    "content_review_pending_entries": 113,
+    "registry_entries": 6,
+    "proposal_entries": 12,
+    "content_review_pending_entries": 107,
     "content_reviewed_entries": 2,
     "unclassified_entries": 0,
     "authored_or_reconciled_entries": 5,
@@ -1341,19 +1341,7 @@
       "status": "PROPOSTA",
       "distillation_status": "decision_pending",
       "canonical_source": null,
-      "note": "Specificazione complessiva proposta SB/KB basata su ICM; non è implementazione.",
-      "classified_at": "2026-12-18",
-      "content_review_status": "classification_only_content_review_pending",
-      "content_status_recorded_at": null
-    },
-    {
-      "path": "docs/SECOND_BRAIN/README.md",
-      "domain": "knowledge_management",
-      "role": "index",
-      "status": "REGISTRO",
-      "distillation_status": "maintain",
-      "canonical_source": null,
-      "note": "Indice dei documenti Second Brain e dei sottosistemi; non duplica la specifica generale.",
+      "note": "Architettura canonica del Second Brain e Agent Intelligence; assorbe gli indici precedenti delle cartelle Second Brain e Agent Intelligence.",
       "classified_at": "2026-12-18",
       "content_review_status": "classification_only_content_review_pending",
       "content_status_recorded_at": null
@@ -1383,73 +1371,13 @@
       "content_status_recorded_at": null
     },
     {
-      "path": "docs/SECOND_BRAIN/AGENT_INTELLIGENCE/README.md",
-      "domain": "agentic_system",
-      "role": "index",
-      "status": "REGISTRO",
-      "distillation_status": "maintain",
-      "canonical_source": null,
-      "note": "Indice delle capacità Agent Intelligence, distinto da KB e RAG.",
-      "classified_at": "2026-12-19",
-      "content_review_status": "classification_only_content_review_pending",
-      "content_status_recorded_at": null
-    },
-    {
       "path": "docs/SECOND_BRAIN/AGENT_INTELLIGENCE/HARNESSMM/ARCHITECTURE.md",
       "domain": "agentic_system",
       "role": "architecture_proposal",
       "status": "PROPOSTA",
       "distillation_status": "decision_pending",
       "canonical_source": null,
-      "note": "Architettura HarnessMM come capacità di riuso decisionale per Goose e Mercury; nessuna integrazione runtime.",
-      "classified_at": "2026-12-19",
-      "content_review_status": "classification_only_content_review_pending",
-      "content_status_recorded_at": null
-    },
-    {
-      "path": "docs/SECOND_BRAIN/AGENT_INTELLIGENCE/HARNESSMM/INTEGRATION_CONTRACTS.md",
-      "domain": "agentic_system",
-      "role": "proposal",
-      "status": "PROPOSTA",
-      "distillation_status": "decision_pending",
-      "canonical_source": null,
-      "note": "Contratti Segretar IA proposti per contesto, riferimenti KB, execution context, tool catalog e receipt.",
-      "classified_at": "2026-12-19",
-      "content_review_status": "classification_only_content_review_pending",
-      "content_status_recorded_at": null
-    },
-    {
-      "path": "docs/SECOND_BRAIN/AGENT_INTELLIGENCE/HARNESSMM/GOOSE_ADAPTER.md",
-      "domain": "agentic_system",
-      "role": "proposal",
-      "status": "PROPOSTA",
-      "distillation_status": "decision_pending",
-      "canonical_source": null,
-      "note": "Valutazione del punto d'integrazione HarnessMM nel loop Goose; adapter non implementato.",
-      "classified_at": "2026-12-19",
-      "content_review_status": "classification_only_content_review_pending",
-      "content_status_recorded_at": null
-    },
-    {
-      "path": "docs/SECOND_BRAIN/AGENT_INTELLIGENCE/HARNESSMM/MERCURY_ADAPTER.md",
-      "domain": "agentic_system",
-      "role": "proposal",
-      "status": "PROPOSTA",
-      "distillation_status": "decision_pending",
-      "canonical_source": null,
-      "note": "Valutazione del punto d'integrazione HarnessMM nel loop Mercury; adapter non implementato.",
-      "classified_at": "2026-12-19",
-      "content_review_status": "classification_only_content_review_pending",
-      "content_status_recorded_at": null
-    },
-    {
-      "path": "docs/SECOND_BRAIN/AGENT_INTELLIGENCE/HARNESSMM/EVALUATION.md",
-      "domain": "agentic_system",
-      "role": "proposal",
-      "status": "PROPOSTA",
-      "distillation_status": "decision_pending",
-      "canonical_source": null,
-      "note": "Protocollo di benchmark e gate per HarnessMM; nessun benchmark Segretar IA eseguito.",
+      "note": "Scheda canonica consolidata: architettura HarnessMM, contratti SB/KB, adapter Goose/Mercury, protocollo di valutazione e gate; assorbe quattro schede complementari.",
       "classified_at": "2026-12-19",
       "content_review_status": "classification_only_content_review_pending",
       "content_status_recorded_at": null
@@ -1503,5 +1431,5 @@
       "content_status_recorded_at": "2026-12-21"
     }
   ],
-  "notes": "Il catalogo contiene 126 record: tutte le voci hanno una classificazione nominale (nominal_classification_complete=true). 113 voci richiedono ancora una review sostanziale di contenuto e dipendenze; le altre 13 sono suddivise in 2 content_reviewed, 5 authored_or_reconciled e 6 distilled. Le categorie sono stabili e indipendenti dalla data; content_status_recorded_at registra la data YYYY-MM-DD per gli stati completati ed è null per le voci ancora in attesa. content_review_complete=false. coverage.unclassified_entries=0 indica che non restano record DA_CLASSIFICARE; i conteggi della review sostanziale sono distinti e validati separatamente. Catalogo manuale: la CI verifica struttura, conteggi e copertura, non la correttezza semantica delle classificazioni."
+  "notes": "Il catalogo contiene 120 record: tutte le voci hanno una classificazione nominale (nominal_classification_complete=true). 107 voci richiedono ancora una review sostanziale di contenuto e dipendenze; le altre 13 sono suddivise in 2 content_reviewed, 5 authored_or_reconciled e 6 distilled. Le categorie sono stabili e indipendenti dalla data; content_status_recorded_at registra la data YYYY-MM-DD per gli stati completati ed è null per le voci ancora in attesa. content_review_complete=false. coverage.unclassified_entries=0 indica che non restano record DA_CLASSIFICARE; i conteggi della review sostanziale sono distinti e validati separatamente. Catalogo manuale: la CI verifica struttura, conteggi e copertura, non la correttezza semantica delle classificazioni."
 }

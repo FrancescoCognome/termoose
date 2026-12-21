@@ -207,7 +207,7 @@ Per il primo round-trip GitHub → Termux → GitHub, inizialmente read-only, **
 
 La decisione rinvia manifest, schema e versionamento a una fase successiva, quando l'introduzione di più operazioni o di un innesco remoto li renda necessari e il relativo contratto sia revisionato. Il primo round-trip non esegue codice della PR: i controlli trusted trattano il contenuto remoto come dati. Resta distinta l'eccezione D-029: comando manuale one-shot limitato ai soli byte SHA-pinned di `tests/bridge_smoke/smoke.py`, già approvati per la receipt fixed-purpose; non autorizza altri file o codice della PR.
 
-Questa decisione approva soltanto la forma del contratto iniziale. Non approva automaticamente la specifica estesa della PR #188, non definisce i permessi del publisher (D-032), non risolve il lifecycle di `tab:ready` e non autorizza polling, dispatch, test/build, pubblicazione live, modifiche a Termux o attivazione Goose. Resta subordinata alla coerenza con le decisioni e i documenti dipendenti, inclusa la PR #187.
+Questa decisione approva soltanto la forma del contratto iniziale. Non approva automaticamente la specifica tecnica ridotta descritta in docs/TAB_EXECUTION_BRIDGE_SPEC.md, non definisce i permessi del publisher (D-032), non risolve il lifecycle di `tab:ready` e non autorizza polling, dispatch, test/build, pubblicazione live, modifiche a Termux o attivazione Goose. Resta subordinata alla coerenza con le decisioni e i documenti dipendenti, incluso il threat model e il relativo contenimento degli errori.
 
 ## D-032 — Separazione dei permessi read e publisher TAB (18 dicembre 2026)
 
