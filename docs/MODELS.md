@@ -17,7 +17,7 @@
 | Liara EuroLLM-1.7B | Router/chat leggero sperimentale | 8091 | Q8_0 | [ESPERIMENTO] Tool-call formalmente corretta ma argomenti multi-campo errati |
 | LiquidAI d1-3B | Decisioni strutturate più accurate | 8092 di prova | Q8_0; CPU e GPU/OpenCL testati | [ESPERIMENTO] GPU: 17/18 rischio2 e 15/15 requires_action2; Q4_K_M GPU fallito; circa 2,2 GB RAM |
 
-## Modelli TermSearch e altri sottoprogetti
+## Modelli associati alla ricerca web
 
 | Modello | Ruolo | Stato |
 |---|---|---|
