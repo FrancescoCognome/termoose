@@ -30,7 +30,7 @@ python -m coordination.worker.pr_token_setup --purpose publisher --check
 
 ## B2 — smoke manuale
 
-Dopo aver creato una PR draft di prova, aggiungere `tab:ready` e copiare il numero PR e l'head SHA effettivi:
+Creare una PR draft di prova verso `main`, sul repository autorizzato e con branch `feat/`, `feature/`, `fix/`, `docs/` o `chore/`; solo allora aggiungere `tab:ready` e copiare numero PR e head SHA effettivi:
 
 ```bash
 python -m coordination.worker.bridge_smoke_cli --repository FrancescoCognome/termoose --pr-number N --head-sha SHA --token-file "$HOME/.config/termoose/github-pr-verifier.token"
@@ -40,7 +40,7 @@ Esito atteso: `status=passed`, `platform=android`, `label_removal.status=removed
 
 ## B3 — audit read-only
 
-Su una PR reale autorizzata, verificare prima repository, base/head e label `tab:ready`; poi:
+Su una PR reale autorizzata, verificare repository, stato open/draft, base `main`, head SHA e prefisso branch (`feat/`, `feature/`, `fix/`, `docs/`, `chore/`). Se un requisito non coincide, STOP: non aggiungere `tab:ready` e non lanciare il verifier. Solo dopo il preflight aggiungere la label e poi:
 
 ```bash
 python -m coordination.worker.pr_verifier_cli --repository FrancescoCognome/termoose --token-file "$HOME/.config/termoose/github-pr-verifier.token" --publish-report
