@@ -328,7 +328,7 @@ La relazione prevista è:
 
 HarnessMM deve mantenere adapter separati per Goose e Mercury, con stato, EDG, receipt e audit isolati per agente/sessione. Non introduce gerarchie né condivisione implicita di memoria, credenziali, workspace o permessi. Non è collegato a TAB e non riceve task GitHub.
 
-La specifica è in [Agent Intelligence](SECOND_BRAIN/AGENT_INTELLIGENCE/README.md) e [HarnessMM](SECOND_BRAIN/AGENT_INTELLIGENCE/HARNESSMM/ARCHITECTURE.md). Resta una proposta: nessuna installazione, integrazione o esecuzione è dichiarata.
+La specifica è in [HarnessMM / Agent Intelligence](SECOND_BRAIN/AGENT_INTELLIGENCE/HARNESSMM/ARCHITECTURE.md). Resta una proposta: nessuna installazione, integrazione o esecuzione è dichiarata.
 
 ## 10. Pipeline del ciclo di vita
 
