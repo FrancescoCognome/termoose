@@ -1,16 +1,17 @@
 # Registro dipendenze esterne
 
-**Aggiornato:** 18 dicembre 2026. Questo registro separa repository software, servizi remoti, protocolli, runtime e alternative. Un elemento citato non è automaticamente installato o attivo.
+**Aggiornato:** 19 dicembre 2026. Questo registro separa repository software, servizi remoti, protocolli, runtime e alternative. Un elemento citato non è automaticamente installato o attivo.
 
 ## Dipendenze adottate o storicamente presenti
 
 | Componente | Tipo | Ruolo | Stato documentale |
 |---|---|---|---|
-| [Goose](https://github.com/block/goose) | Repository/runtime | Agente operativo e tool execution | Installazione Termux riportata, versione storica 1.6.0 |
+| [Goose](https://github.com/block/goose) | Repository/runtime | Agente operativo e tool execution | Agente operativo complementare; installazione Termux storicamente riportata, versione da riverificare |
+| [Mercury Agent](https://github.com/cosmicstack-labs/mercury-agent) | Runtime agentico personale | Agente persistente, memoria interna Mercury (Second Brain SQLite), canali e automazioni controllabili; distinta dal Second Brain/KB di Segretar IA | Dipendenza adottata come componente complementare a Goose; non installata/verificata su Termux in questa modifica |
+| [HarnessMM — repository canonico dell'autore](https://github.com/YuhuaJiang2002/HarnessMM) / [repository Microsoft per confronto](https://github.com/microsoft/HarnessMinusMinus) | Framework per agent harness | EDG, GDR, CCS e ottimizzazione del riuso decisionale per Goose e Mercury | Sorgente canonica selezionata: repository dell'autore, pin `e6d4f524…`; repository Microsoft distinto, pin `03724aae…`. Non installato né integrato. RSI disabilitato. |
 | [llama.cpp](https://github.com/ggml-org/llama.cpp) | Repository/runtime | Inferenza GGUF e server OpenAI-compatible | Checkout Termux riportato; commit esatto da verificare |
 | [Mindwtr](https://mindwtr.app/) | App Android | GTD, task e progetti | Integrazione snapshot testata |
-| [TermSearch](https://github.com/DioNanos/termsearch) | Dipendenza esterna Node.js/Express | Ricerca web ibrida, aggregazione delle evidenze e sintesi | Checkout locale riportato ~/termsearch, v0.3.16; integrazione Brave/Tavily non confermata nel setup locale |
-| [Notex](https://github.com/smallnest/notex) | Dipendenza esterna Go | Notebook documentali, chat sulle fonti e trasformazioni; alternativa locale a NotebookLM | Adozione architetturale approvata; deployment Termux pianificato, non installato né verificato; audit RAG/API/build obbligatorio |
+| [TermSearch](https://github.com/DioNanos/termsearch) | Dipendenza esterna indipendente Node.js/Express | Ricerca web ibrida, aggregazione delle evidenze e sintesi | Upstream `main` verificato al pin `21d9758e…`, package 0.3.16; checkout e configurazione locali non verificati |
 | [SiYuan](https://github.com/siyuan-note/siyuan) | Knowledge management | Note strutturate, riferimenti e collegamenti bidirezionali | Dipendenza dichiarata; deployment e integrazione da verificare |
 | [Graphify](https://github.com/Graphify-Labs/graphify) | Knowledge graph | Grafo locale di codice/documentazione per contesto agentico | Dipendenza dichiarata; integrazione da verificare |
 | [Printing Press Library](https://github.com/mvanhorn/printing-press-library) | Catalogo CLI/skill | Discovery di CLI e skill agentiche | Dipendenza dichiarata; singoli tool da selezionare |
@@ -36,35 +37,35 @@ I repository Hugging Face citati nelle conversazioni sono elencati separatamente
 
 ## Dipendenza TermSearch
 
-TermSearch è una **dipendenza esterna di Termoose**, indipendente e con repository e ciclo di rilascio propri. Repository: [DioNanos/termsearch](https://github.com/DioNanos/termsearch), versione 0.3.16, Apache-2.0, Node.js >=18, Express come unica dipendenza npm diretta. Il codice contiene già provider multipli, Brave, SearXNG, client OpenAI-compatible e orchestratore AI a due fasi. La parte Termoose (d1, AILO, Obsessive, Qwen e Quick/Balanced/Deep) è da integrare nel progetto esistente.
+TermSearch è una **dipendenza esterna indipendente di Segretar IA (precedentemente Segretar IA)**: mantiene repository, codice e lifecycle propri ed è integrata tramite adapter. Provenienza: repository [DioNanos/termsearch](https://github.com/DioNanos/termsearch), branch upstream `main` verificato al commit [`21d9758e253f1ff9d7c5943e1935b453e5e61cf3`](https://github.com/DioNanos/termsearch/commit/21d9758e253f1ff9d7c5943e1935b453e5e61cf3) l'11 giugno 2026; package 0.3.16, licenza Apache-2.0, Node.js >=18 ed Express `^4.18.2` come unica dipendenza npm diretta. Il checkout locale `~/termsearch`, il suo commit e le modifiche non committate restano da verificare. Il codice include provider DDG, Wikipedia, Startpage, Qwant, Ecosia, Brave, Mojeek, SearXNG, GitHub, Yandex, Ahmia e Marginalia; il fetcher documentale ha SSRF guard e helper di scansione superficiale. Il frontend upstream espone toggle «Web Scrapers» per provider di ricerca HTML (non per un crawler di siti). Il README descrive `POST /api/scan` e la route è registrata in `src/api/routes.js`; applica il rate limit generale, limita `max_pages` a 8 e richiama `scanSitePages`, che resta una scansione superficiale. Tavily, Exa, Jina, Firecrawl e CRW non sono integrati nel ref esaminato. La parte di integrazione specifica di Segretar IA (d1, AILO, Obsessive, Qwen e Quick/Balanced/Deep) resta da integrare nel progetto esistente, non è implementata.
 
-- Qwen3.5-0.8B Q4_0: endpoint locale storico 127.0.0.1:8093, contesto 8192, GPU offload 99, reasoning attivo; dettagli in docs/WEB_SEARCH.md.
+- Qwen3.5-0.8B Q4_0: endpoint locale storico 127.0.0.1:8093, contesto 8192, GPU offload 99, reasoning attivo; dettagli in [TERMSEARCH.md](TERMSEARCH.md).
 - AILO-152M-v2-ITA e Obsessive-1.7B erano ancora da scaricare/installare nella verifica del 25 novembre.
-- Brave: pianificato; l'upstream può contenere codice/hook parziali, ma configurazione, attivazione e test nel setup locale non sono confermati. Tavily: pianificato e non integrato nel codice v0.3.16 esaminato né nel setup locale. L'utente ha chiarito il 26 novembre 2026 che nessuno dei due è ancora integrato nel proprio TermSearch. Non presentarli come provider attivi. SearXNG e Mojeek risultano opzionali nel codice upstream esaminato; gli altri provider sono elencati in docs/WEB_SEARCH.md.
+- Brave: pianificato; l'upstream può contenere codice/hook parziali, ma configurazione, attivazione e test nel setup locale non sono confermati. Tavily: pianificato e non integrato nel codice v0.3.16 esaminato né nel setup locale. L'utente ha chiarito il 26 novembre 2026 che nessuno dei due è ancora integrato nel proprio TermSearch. Non presentarli come provider attivi. SearXNG e Mojeek risultano opzionali nel codice upstream esaminato; gli altri provider e i relativi stati sono sintetizzati in [TERMSEARCH.md](TERMSEARCH.md).
 - SQLite e JSONL sono opzioni di persistenza discusse, non dipendenze attuali.
 - Requisito: conservare URL, snippet, data, provider e provenienza per ogni evidenza anche dopo deduplicazione e sintesi.
 
 ## Notex direttamente su Termux
 
-Notex ([smallnest/notex](https://github.com/smallnest/notex)) è stato selezionato come dipendenza esterna indipendente per notebook documentali e interrogazione delle fonti, con l'obiettivo di sostituire localmente NotebookLM. Il deployment scelto è Termux nativo, senza Docker/PRoot; Notex resta un processo separato e non viene vendorizzato. Termoose mantiene la titolarità della selezione dei modelli, dei provider e delle credenziali.
+Notex ([smallnest/notex](https://github.com/smallnest/notex)) è stato selezionato come dipendenza esterna indipendente per notebook documentali e interrogazione delle fonti, con l'obiettivo di sostituire localmente NotebookLM. Il deployment scelto è Termux nativo, senza Docker/PRoot; Notex resta un processo separato e non viene vendorizzato. Segretar IA mantiene la titolarità della selezione dei modelli, dei provider e delle credenziali.
 
 **Gate tecnici emersi dall'ispezione upstream (branch master, ultimo push GitHub 2026-03-23):**
 - `go.mod` dichiara Go 1.25.0, mentre il badge README dichiara Go 1.23+.
 - `go.mod` contiene `replace github.com/smallnest/langgraphgo => ../../`, che non è risolvibile in modo riproducibile da un clone indipendente senza intervento.
 - L'API esterna `/api/v1` usa HashID; non offre un token servizio dedicato. OAuth/test mode non saranno abilitati come scorciatoia di produzione.
 - Il codice ispezionato in `backend/vector.go` conserva i chunk in una slice in memoria e applica matching lessicale/carattere; non dimostra un indice vettoriale persistente né embedding semantici, nonostante le opzioni di configurazione presenti.
-- Il server predefinito ascolta su `0.0.0.0`; il deployment Termoose deve vincolarlo a `127.0.0.1`.
-- Alcune funzioni possono invocare provider esterni specifici (Gemini/immagini/servizi ausiliari). Devono essere disabilitate o ricondotte a provider autorizzati da Termoose prima dell'uso con documenti privati.
+- Il server predefinito ascolta su `0.0.0.0`; il deployment Segretar IA deve vincolarlo a `127.0.0.1`.
+- Alcune funzioni possono invocare provider esterni specifici (Gemini/immagini/servizi ausiliari). Devono essere disabilitate o ricondotte a provider autorizzati da Segretar IA prima dell'uso con documenti privati.
 
 Il primo rilascio è quindi un **pilot gated**, non una dichiarazione di RAG semantica pronta. Versione/commit, compatibilità Go/Termux, patch auth, API chat e limiti RAG devono essere verificati prima dell'installazione. Dettagli: [NOTEX_TERMUX_INTEGRATION_DESIGN.md](NOTEX_TERMUX_INTEGRATION_DESIGN.md).
  
 ## SearXNG direttamente su Termux
 
-Repository di riferimento: [LukasSR04/SearXNG-Termux-Android-noRoot](https://github.com/LukasSR04/SearXNG-Termux-Android-noRoot). Fornisce una guida e script per installare SearXNG su Android con Termux nativo, senza `proot-distro`, usando un ambiente Python virtualenv. Include script di installazione, avvio e arresto e integrazione opzionale con Termux:Widget. È un riferimento pianificato: non è stato installato né testato sul dispositivo Termoose. Prima dell'adozione andranno verificati requisiti, compatibilità, sicurezza dello script, porte, configurazione e modalità di esposizione dell'istanza. Licenza del repository guida: CC BY 4.0; SearXNG mantiene la propria licenza AGPLv3.
+Repository di riferimento: [LukasSR04/SearXNG-Termux-Android-noRoot](https://github.com/LukasSR04/SearXNG-Termux-Android-noRoot). Fornisce una guida e script per installare SearXNG su Android con Termux nativo, senza `proot-distro`, usando un ambiente Python virtualenv. Include script di installazione, avvio e arresto e integrazione opzionale con Termux:Widget. È un riferimento pianificato: non è stato installato né testato sul dispositivo Android/Termux in uso. Prima dell'adozione andranno verificati requisiti, compatibilità, sicurezza dello script, porte, configurazione e modalità di esposizione dell'istanza. Licenza del repository guida: CC BY 4.0; SearXNG mantiene la propria licenza AGPLv3.
 
 ## Hosting e migrazione Git
 
-- [GitHub](https://github.com): remote attuale del repository Termoose.
+- [GitHub](https://github.com): remote attuale del repository principale (`FrancescoCognome/termoose`).
 - [Gitea](https://github.com/go-gitea/gitea) + [Disroot](https://disroot.org): destinazione pianificata per la migrazione futura, preservando la cronologia Git. Non è stata eseguita.
 
 ## Dipendenze pianificate o opzionali
@@ -88,9 +89,17 @@ Repository di riferimento: [LukasSR04/SearXNG-Termux-Android-noRoot](https://git
 | [FluxLinux](https://github.com/zenithblue-oss/fluxlinux) | Ambiente Linux Android | Workstation Linux separata con PRoot/Chroot e desktop X11 | Parcheggiato, bassa priorità; non è un'estensione diretta del Termux esistente |
 | DuckDuckGo | Fonte di ricerca | Opzionale |
 | [LanguageTool](https://github.com/languagetool-org/languagetool) | Correzione grammaticale/stilistica | Valutato per self-hosting, non adottato |
-| [SayWhen](https://github.com/dmi3dmi3/saywhen) | Riferimento esplorativo per parsing locale di frasi in eventi Android | Conversazione 19-11 basata sul README upstream; nessuna decisione di adozione Termoose e nessuna integrazione diretta Tasks.org documentata |
+| [SayWhen](https://github.com/dmi3dmi3/saywhen) | Riferimento esplorativo per parsing locale di frasi in eventi Android | Conversazione 19-11 basata sul README upstream; nessuna decisione di adozione Segretar IA e nessuna integrazione diretta Tasks.org documentata |
 
-- **Liara Toolkit — riferimento per tool calling e assistenza personale.** Il catalogo upstream documenta 30 strumenti integrati più strumenti MCP dinamici. Il ciclo dichiarato è ReAct fino a 5 passi, generazione vincolata da grammatica GBNF quando inizia una tool call, consenso per gli strumenti sensibili e ritorno del risultato come `<tool_response>`. Le aree utili da studiare per Termoose sono registry/catalogo degli strumenti, selezione contestuale dei tool, guardie di consenso, integrazioni Android, agenda e memoria cifrata/ricerca semantica. È una base di studio per replicare il protocollo nel runtime Node.js di Termoose. La model card ufficiale di [Liara-EuroLLM-1.7B](https://huggingface.co/adoslabs/liara-eurollm-1.7b) dichiara esplicitamente il fine-tuning sul dominio Liara e il formato ChatML con `<tool_call>` JSON: la compatibilità è intenzionale e documentata, da verificare con test end-to-end nel runtime Termoose. La proposta e il perimetro delle integrazioni sono formalizzati in [LIARA_INTEGRATION_PROPOSAL.md](LIARA_INTEGRATION_PROPOSAL.md). **Licenza:** il codice è PolyForm Noncommercial 1.0.0; i modelli e LoRA sono proprietari e non sono concessi per redistribuzione o riuso. Non copiare codice o pesi senza verificare prima i termini applicabili.
+- **Liara Toolkit — riferimento per tool calling e assistenza personale.** Il catalogo upstream documenta 30 strumenti integrati più strumenti MCP dinamici. Il ciclo dichiarato è ReAct fino a 5 passi, generazione vincolata da grammatica GBNF quando inizia una tool call, consenso per gli strumenti sensibili e ritorno del risultato come `<tool_response>`. Le aree utili da studiare per Segretar IA sono registry/catalogo degli strumenti, selezione contestuale dei tool, guardie di consenso, integrazioni Android, agenda e memoria cifrata/ricerca semantica. È una base di studio per replicare il protocollo nel runtime Node.js di Segretar IA. La model card ufficiale di [Liara-EuroLLM-1.7B](https://huggingface.co/adoslabs/liara-eurollm-1.7b) dichiara esplicitamente il fine-tuning sul dominio Liara e il formato ChatML con `<tool_call>` JSON: la compatibilità è intenzionale e documentata, da verificare con test end-to-end nel runtime Segretar IA. La proposta e il perimetro delle integrazioni sono formalizzati in [LIARA_INTEGRATION_PROPOSAL.md](LIARA_INTEGRATION_PROPOSAL.md). **Licenza:** il codice è PolyForm Noncommercial 1.0.0; i modelli e LoRA sono proprietari e non sono concessi per redistribuzione o riuso. Non copiare codice o pesi senza verificare prima i termini applicabili.
+
+## HarnessMM — riuso decisionale agentico
+
+HarnessMM è registrato come dipendenza adottata a livello architetturale, non come software installato. Il pin upstream, i vincoli di packaging e i confini con i dispatcher Goose/Mercury sono in [docs/SECOND_BRAIN/AGENT_INTELLIGENCE/HARNESSMM/ARCHITECTURE.md](SECOND_BRAIN/AGENT_INTELLIGENCE/HARNESSMM/ARCHITECTURE.md). L'adozione non autorizza installazione, fork o integrazione runtime.
+
+## Mercury Agent — agente personale complementare
+
+La decisione di adozione, i confini con Goose, i requisiti Termux, la sicurezza, il modello di integrazione e i criteri di accettazione sono descritti in [MERCURY_AGENT.md](MERCURY_AGENT.md). La registrazione come dipendenza non equivale a installazione o attivazione.
 
 ## Elementi valutati ma non dipendenze correnti
 
@@ -100,7 +109,7 @@ Repository di riferimento: [LukasSR04/SearXNG-Termux-Android-noRoot](https://git
 
 ## Note di valutazione
 
-- **rendergit — utility di review e preparazione al rilascio.** Oltre a esplorare repository upstream, sarà usato quando Termoose sarà maturo per ispezionare l'albero completo, controllare cosa includere e preparare il deployment su Termux. Non sostituisce gli script di installazione, configurazione, migrazione o avvio: il deployment deve restare ripetibile e verificabile.
+- **rendergit — utility di review e preparazione al rilascio.** Oltre a esplorare repository upstream, sarà usato quando Segretar IA sarà maturo per ispezionare l'albero completo, controllare cosa includere e preparare il deployment su Termux. Non sostituisce gli script di installazione, configurazione, migrazione o avvio: il deployment deve restare ripetibile e verificabile.
 - **MongoDB Atlas CLI — dipendenza della futura fase RAG.** La terremo da parte per amministrare Atlas, cluster e indici Search/Vector Search quando attueremo la RAG. Per ora non va installata; non sostituisce il driver MongoDB né il codice applicativo di retrieval.
 - **CLI-Anything — prima scelta rispetto a CLI Printing Press.** I prerequisiti upstream non includono Docker: indicano Python >=3.10, Click >=8, il software/repository target e un agente di coding supportato. La compatibilità Termux resta da verificare, soprattutto per dipendenze native e applicazioni target. L'integrazione con Goose è indicata come sperimentale/community e passa da un CLI provider.
 - **CLI Printing Press — seconda scelta.** Non è un duplicato perfetto: genera artefatti Go e skill/MCP tramite un workflow dedicato. Lo terremo come alternativa quando servano proprio un binario Go, il suo processo di ricerca/validazione o la pubblicazione nella library.

@@ -1,5 +1,7 @@
 # Notex — disegno di integrazione Termux
 
+**Ecosistema:** Segretar IA (precedentemente Termoose).
+
 **Stato:** decisione architetturale approvata; pilot in progettazione/implementazione documentale. Nessuna installazione o modifica al dispositivo è stata eseguita.
 
 ## 1. Identità e confine
@@ -13,7 +15,7 @@
 - Candidate master HEAD osservato il 2026-12-18: `be5469be6974376df9e9b24793b61407e1ec318a` (solo riferimento di audit, non pin approvato).
 - Pin: non assegnato; fissare commit esatto dopo audit e build indipendente.
 
-Notex è una dipendenza esterna autonoma, non un sottoprogetto di TermSearch e non codice vendorizzato in Termoose. Termoose contiene solo configurazione non segreta, adapter, contratti, test e procedure di deployment.
+Notex è una dipendenza esterna autonoma, non un sottoprogetto di TermSearch e non codice vendorizzato in Segretar IA. Segretar IA contiene solo configurazione non segreta, adapter, contratti, test e procedure di deployment.
 
 ## 2. Decisioni approvate
 
@@ -22,8 +24,8 @@ Notex è una dipendenza esterna autonoma, non un sottoprogetto di TermSearch e n
 | Host | Termux nativo su Android |
 | Processo | Servizio Notex indipendente |
 | Bind | Solo `127.0.0.1` |
-| Provider LLM | Router/provider gestiti da Termoose |
-| Credenziali | Iniettate da Termoose; mai salvate nel checkout Notex |
+| Provider LLM | Router/provider gestiti da Segretar IA |
+| Credenziali | Iniettate da Segretar IA; mai salvate nel checkout Notex |
 | Dati | Directory persistente privata fuori da Git |
 | Database | SQLite applicativo solo dopo verifica reale delle modalità di persistenza upstream |
 | Vector store | Non assumere persistenza/semantica: audit obbligatorio |
@@ -54,13 +56,13 @@ L'ispezione del repository `smallnest/notex` ha evidenziato:
 3. **Autenticazione non adatta a un adapter locale headless.** Le API esterne `/api/v1` usano `HashID`; la documentazione descrive il recupero del valore dopo login OAuth. Non esiste un token di servizio dedicato documentato. Non abilitare test mode o OAuth cloud come workaround di produzione. Progettare una patch minimale single-user con token locale dedicato, confronto costante e rotazione, oppure un reverse proxy autenticato che non esponga le route non necessarie.
 4. **Esposizione di rete.** Il default `SERVER_HOST=0.0.0.0` deve essere sovrascritto con `127.0.0.1`. Nessun tunnel o accesso LAN.
 5. **RAG da verificare criticamente.** Il codice esaminato in `backend/vector.go` dichiara `docs []schema.Document`, accumula i chunk in memoria e usa matching lessicale/carattere in `SimilaritySearch`. La configurazione dichiara opzioni SQLite e un nome `EmbeddingModel`, ma il percorso ispezionato non dimostra un indice vettoriale persistente né embedding semantici. Il progetto non va presentato come RAG equivalente a NotebookLM finché non supera test di retrieval, riavvio e citazioni.
-6. **Provider speciali.** Il codice contiene percorsi specifici per Gemini e altri provider per alcune trasformazioni, immagini e contenuti multimediali. Devono essere disabilitati nel pilot o instradati esplicitamente tramite provider autorizzati da Termoose. Vietati fallback cloud silenziosi.
+6. **Provider speciali.** Il codice contiene percorsi specifici per Gemini e altri provider per alcune trasformazioni, immagini e contenuti multimediali. Devono essere disabilitati nel pilot o instradati esplicitamente tramite provider autorizzati da Segretar IA. Vietati fallback cloud silenziosi.
 7. **Importazione URL e documenti.** Le URL fornite come fonti e i documenti caricati sono input non attendibili. Validare schema/host, bloccare loopback e reti private per fetch URL, limitare dimensioni/tempo/tipi, e trattare prompt injection nei documenti come contenuto non attendibile.
 
 ## 4. Architettura runtime
 
 ```text
-Termoose agents / future MCP tools
+Segretar IA agents / future MCP tools
               |
               v
      integrations/notex/
@@ -83,11 +85,11 @@ Termoose agents / future MCP tools
        +------ Notex process ------+
                                   |
                                   v
-                      Termoose OpenAI-compatible
+                      Segretar IA OpenAI-compatible
                       router/provider endpoint
 ```
 
-Notex non deve connettersi direttamente a llama-server, Groq o altri provider. Il router Termoose resta il solo punto di policy e credential injection. L'endpoint OpenAI-compatible esatto e il formato `OPENAI_BASE_URL` devono essere verificati con un test reale: il router attuale documenta Chat Completions, ma non si assume supporto a embeddings o endpoint speciali.
+Notex non deve connettersi direttamente a llama-server, Groq o altri provider. Il router Segretar IA resta il solo punto di policy e credential injection. L'endpoint OpenAI-compatible esatto e il formato `OPENAI_BASE_URL` devono essere verificati con un test reale: il router attuale documenta Chat Completions, ma non si assume supporto a embeddings o endpoint speciali.
 
 ## 5. Configurazione target (schema, non file operativo)
 
@@ -95,9 +97,9 @@ Variabili previste, da verificare contro il parser upstream:
 
 - `SERVER_HOST=127.0.0.1`
 - `SERVER_PORT=<assegnare dopo port audit>`
-- `OPENAI_API_KEY=<token locale router Termoose>`
-- `OPENAI_BASE_URL=<endpoint compatibile Termoose verificato>`
-- `OPENAI_MODEL=<alias accettato dal router Termoose>`
+- `OPENAI_API_KEY=<token locale router Segretar IA>`
+- `OPENAI_BASE_URL=<endpoint compatibile Segretar IA verificato>`
+- `OPENAI_MODEL=<alias accettato dal router Segretar IA>`
 - `VECTOR_STORE_TYPE=sqlite` solo se i test dimostrano che il backend selezionato persiste davvero gli indici
 - `SQLITE_PATH=<directory dati privata>`
 - `STORE_TYPE=sqlite`
@@ -119,7 +121,7 @@ $PREFIX/var/log/termoose/notex/                         # log
 
 Non mettere documenti, database, upload, log, token o modelli nel repository Git. Backup e restore devono includere tutti i database e gli upload necessari, con Notex arrestato o snapshot coerente.
 
-## 7. Adapter Termoose
+## 7. Adapter Segretar IA
 
 Percorso previsto: `integrations/notex/`.
 
@@ -155,14 +157,14 @@ Non esporre l'intero client Notex come shell o URL arbitraria.
 
 **Gate:** API non accessibile senza token e non esposta oltre loopback.
 
-### Fase 2 — prova LLM tramite Termoose
-- Configurare il provider OpenAI-compatible tramite router Termoose.
+### Fase 2 — prova LLM tramite Segretar IA
+- Configurare il provider OpenAI-compatible tramite router Segretar IA.
 - Confermare il formato base URL, alias modello e auth.
 - Verificare se Notex richiede solo chat o anche embeddings.
 - Verificare trasformazioni che bypassano il provider principale.
 - Nessun provider autonomo o fallback implicito.
 
-**Gate:** chat e sintesi passano esclusivamente dal router Termoose; le capacità non supportate sono disabilitate.
+**Gate:** chat e sintesi passano esclusivamente dal router Segretar IA; le capacità non supportate sono disabilitate.
 
 ### Fase 3 — verifica RAG e persistenza
 - Importare fixture sintetiche in italiano e inglese.
@@ -194,7 +196,7 @@ Non esporre l'intero client Notex come shell o URL arbitraria.
 - [ ] servizio vincolato a `127.0.0.1`;
 - [ ] token locale dedicato, nessun accesso anonimo alle API private;
 - [ ] segreti e dati fuori da Git;
-- [ ] richieste LLM passano dal router Termoose;
+- [ ] richieste LLM passano dal router Segretar IA;
 - [ ] provider esterni speciali disabilitati o governati;
 - [ ] upload e URL import protetti da limiti e policy SSRF;
 - [ ] persistenza verificata dopo riavvio;
@@ -205,7 +207,7 @@ Non esporre l'intero client Notex come shell o URL arbitraria.
 ## 10. Fuori ambito iniziale
 
 - Migrare o riscrivere Notex in Python.
-- Vendorizzare Notex dentro Termoose.
+- Vendorizzare Notex dentro Segretar IA.
 - Sostituire SiYuan o Second Brain.
 - Abilitare condivisione pubblica, multi-tenant o OAuth cloud.
 - Scaricare automaticamente modelli o avviare provider alternativi.

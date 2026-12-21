@@ -1,7 +1,7 @@
 # Struttura del repository
 
 **Stato:** architettura approvata; struttura target iniziale.  
-**Decisione:** il repository `termoose` è la fonte ufficiale del codice sviluppato direttamente per Termoose. I progetti esterni restano dipendenze separate, versionate e integrate tramite adapter.
+**Decisione:** il repository `termoose` è la fonte ufficiale del codice sviluppato direttamente per Segretar IA. Lo slug e il nome della directory di checkout restano invariati durante la transizione. I progetti esterni restano dipendenze separate, versionate e integrate tramite adapter.
 
 ## Obiettivi
 
@@ -24,7 +24,7 @@ termoose/
 │   └── node/                   # Librerie condivise Node.js, solo se riusate
 ├── integrations/
 │   ├── goose/                  # Configurazione e adapter Goose
-│   ├── termsearch/             # Adapter e profilo Termoose per TermSearch
+│   ├── termsearch/             # Adapter e profilo Segretar IA per TermSearch
 │   └── android/                # Bridge e adapter Android
 ├── config/
 │   ├── models/                 # Cataloghi e preset dei modelli

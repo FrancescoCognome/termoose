@@ -47,7 +47,7 @@ Scartati nelle prove: EuroLLM-1.7B-Instruct standard (instruction following insu
 
 ## Reranking e retrieval
 
-Qwen3-Reranker-0.6B è stato accettato come primo candidato da valutare; mxbai-rerank-large-v2 1.5B è un candidato intermedio e Qwen3-Reranker-4B un'opzione batch/offline. La scelta definitiva resta aperta e richiede benchmark italiano sul corpus Termoose. Non risultano installazioni o benchmark locali dei reranker nell'export.
+Qwen3-Reranker-0.6B è stato accettato come primo candidato da valutare; mxbai-rerank-large-v2 1.5B è un candidato intermedio e Qwen3-Reranker-4B un'opzione batch/offline. La scelta definitiva resta aperta e richiede benchmark italiano sul corpus Segretar IA. Non risultano installazioni o benchmark locali dei reranker nell'export.
 
 Vedi [MODEL_CANDIDATES_AND_LIKES_2026-11-26.md](MODEL_CANDIDATES_AND_LIKES_2026-11-26.md).
 
