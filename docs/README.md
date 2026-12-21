@@ -1,10 +1,11 @@
 # Indice della documentazione Termoose
 
-Questo indice è il punto di ingresso per la documentazione mantenuta in `docs/`. Il futuro nome deciso del progetto è Segretar IA (forma breve: Segretar), perché il perimetro si è ampliato oltre il nome originario Termoose. I tempi della migrazione restano da definire: Termoose è ancora il nome operativo e lo slug `termoose` resta invariato. I percorsi sono relativi alla root del repository.
+Questo indice è il punto di ingresso per la documentazione mantenuta in `docs/`. Il futuro nome deciso del progetto è Segretar IA (forma breve: Segretar), perché il perimetro si è ampliato oltre il nome originario Termoose. L'inventario M1 del perimetro GitHub è completato; M2 documentale è il passo successivo. Termoose resta il nome operativo e lo slug `termoose` resta invariato fino al cutover. I percorsi sono relativi alla root del repository.
 
 ## Identità e possibile transizione
 
-- [Progettazione preliminare della transizione a Segretar IA](SEGRETAR_IA_MIGRATION_PLAN.md) — nome futuro deciso; tempi e avvio della migrazione da definire. L'inventario e le fasi esecutive restano differiti.
+- [Piano di transizione a Segretar IA](SEGRETAR_IA_MIGRATION_PLAN.md) — identità futura decisa, M1 completato sul perimetro GitHub; cutover e rinomine tecniche restano subordinati ai rispettivi gate.
+- [Inventario M1 — repository e riferimenti](SEGRETAR_IA_REPOSITORY_INVENTORY_2026-12-19.md) — struttura live, 180 branch, 108 PR aperte, occorrenze e raccomandazione di riorganizzazione in-place.
 
 ## Fonti canoniche per responsabilità
 
@@ -14,7 +15,8 @@ Questo indice è il punto di ingresso per la documentazione mantenuta in `docs/`
 | Decisioni | [DECISIONS.md](DECISIONS.md) | Registro delle decisioni adottate; le proposte non approvate restano nei documenti di design |
 | Piano di lavoro | [ROADMAP.md](ROADMAP.md) | Priorità operative correnti e gate del ciclo GitHub–Termux–GitHub |
 | Baseline storica | [EXECUTION_ROADMAP_2026-11-27.md](EXECUTION_ROADMAP_2026-11-27.md) | Piano e priorità storiche del 27 novembre, conservate per provenienza |
-| Audit repository | [REPOSITORY_AUDIT_2026-12-15.md](REPOSITORY_AUDIT_2026-12-15.md) | Snapshot datato di main/PR, inventario, divergenze e pulizia proposta |
+| Audit repository | [REPOSITORY_AUDIT_2026-12-15.md](REPOSITORY_AUDIT_2026-12-15.md) | Snapshot del 15 dicembre di main/PR, inventario, divergenze e pulizia proposta |
+| Migrazione identità | [SEGRETAR_IA_MIGRATION_PLAN.md](SEGRETAR_IA_MIGRATION_PLAN.md), [SEGRETAR_IA_REPOSITORY_INVENTORY_2026-12-19.md](SEGRETAR_IA_REPOSITORY_INVENTORY_2026-12-19.md) | Identità futura, inventario GitHub e fasi della transizione |
 | Pulizia repository | [REPOSITORY_HYGIENE_PLAN.md](REPOSITORY_HYGIENE_PLAN.md) | Piano incrementale di classificazione, consolidamento, privacy e manutenzione |
 | Stato storico e ricostruzione | [RECONSTRUCTION_STATUS.md](RECONSTRUCTION_STATUS.md), audit datati elencati sotto | Evidenze storiche, limiti e stato al momento della cattura |
 | Contratti | [CONTRACTS.md](CONTRACTS.md) e `packages/contracts/v1/` | Schemi versionati; restano proposte finché producer e consumer indipendenti non li validano |

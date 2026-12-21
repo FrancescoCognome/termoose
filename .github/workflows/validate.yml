@@ -20,6 +20,7 @@ on:
 # Include the Segretar IA migration review branch.
       - docs/segretar-ia-migration-plan-20261219
       - docs/segretar-ia-repository-inventory-20261219
+      - docs/segretar-ia-documentation-identity-20261219
   workflow_dispatch:
 
 permissions:

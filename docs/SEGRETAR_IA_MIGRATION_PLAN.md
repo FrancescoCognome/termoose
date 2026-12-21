@@ -1,6 +1,6 @@
 # Valutazione della possibile transizione del progetto a Segretar IA
 
-**Stato:** PROGETTAZIONE PRELIMINARE — migrazione differita, tempi da definire  
+**Stato:** M0 superato; M1 completato sul perimetro GitHub con limiti dichiarati; M2 documentale da avviare  
 **Data:** 19 dicembre 2026  
 **Futuro nome deciso:** Segretar IA  
 **Forma breve:** Segretar  
@@ -9,7 +9,7 @@
 
 ## 1. Scopo
 
-L'utente ha deciso che **Segretar IA** sarà il futuro nome del progetto, con **Segretar** come forma breve. La migrazione non è però una task immediata: il momento di avvio è da definire e Termoose resta il nome operativo attuale fino a una futura transizione pianificata. Questo documento conserva le considerazioni preliminari, ma non avvia ora un inventario massivo, una rinomina documentale o modifiche tecniche. Quando sarà il momento, la transizione dovrà essere graduale, tracciabile e proporzionata: non è una riscrittura dell'ecosistema, non è una trasformazione in framework general-purpose e non richiede di rendere ogni componente configurabile per utenti esterni.
+L'utente ha deciso che **Segretar IA** sarà il futuro nome del progetto, con **Segretar** come forma breve. Il 19 dicembre 2026 ha chiesto di procedere autonomamente con tutte le attività possibili. L'inventario M1 del perimetro GitHub è stato quindi eseguito e registrato in [SEGRETAR_IA_REPOSITORY_INVENTORY_2026-12-19.md](SEGRETAR_IA_REPOSITORY_INVENTORY_2026-12-19.md). Termoose resta il nome operativo e lo slug GitHub resta invariato durante la preparazione; non sono state eseguite rinomine tecniche o runtime. La transizione deve essere graduale, tracciabile e proporzionata: non è una riscrittura dell'ecosistema, non è una trasformazione in framework general-purpose e non richiede di rendere ogni componente configurabile per utenti esterni.
 
 Il progetto resta personale, sviluppato prioritariamente per le esigenze, l'hardware e i flussi di lavoro del suo autore. La pubblicazione del codice consente ad altri di studiarlo e, se autorizzati dalla licenza applicabile, copiarlo o adattarlo; non introduce un obbligo di supporto, compatibilità universale o governance comunitaria.
 
@@ -20,7 +20,7 @@ La motivazione del nome comprende tre richiami: assistente personale che organiz
 - **Futuro nome deciso:** Segretar IA.
 - **Forma breve:** Segretar.
 - **Nome operativo attuale:** Termoose, fino all'avvio della migrazione.
-- **Tempistiche della migrazione:** da definire; nessuna attività di rinomina è in corso.
+- **Tempistiche del cutover:** da definire; la preparazione documentale e l'inventario possono procedere senza anticipare rinomine tecniche o runtime.
 - **Natura:** ecosistema intelligente personale, non prodotto general-purpose.
 - **Approccio:** local-first e controllo dell'utente sui dati; local-first non significa local-only e ogni flusso verso servizi remoti deve restare esplicito e governato.
 - **Architettura:** componenti e agenti sostituibili quando utile, senza introdurre astrazioni speculative.
@@ -32,7 +32,7 @@ Nessun repository viene rinominato in questa tranche.
 
 - `FrancescoCognome/termoose` resta il repository principale e la fonte di verità durante la transizione. Il nome del repository è un identificatore GitHub distinto dal nome del progetto.
 - `FrancescoCognome/termoose-public` resta un repository indipendente per la pubblicazione selettiva di contratti ed esempi sintetici. Non diventa un mirror e non riceve trasferimenti automatici.
-- **[OSSERVATO — 19 dicembre 2026]** Entrambi i repository risultano pubblici al momento della verifica live. Questo piano non modifica la loro visibilità.
+- **[OSSERVATO — 19 dicembre 2026]** Entrambi i repository risultano pubblici. Il proprietario ha precisato che la visibilità pubblica temporanea del repository principale è intenzionale e scelta da lui; non è un'anomalia e non va modificata. Questo piano non cambia la visibilità di nessuno dei due repository.
 - La scelta futura tra rinominare il repository principale e creare un nuovo repository è rinviata alla conclusione dell'inventario dei riferimenti e delle dipendenze GitHub. Si privilegerà la soluzione più semplice che preservi cronologia, PR aperte e collegamenti esistenti.
 - Nessuna licenza viene aggiunta o modificata in questa tranche. La visibilità pubblica e la possibilità tecnica di effettuare un fork non concedono, da sole, diritti generali di riuso, modifica o redistribuzione: l'eventuale licenza dovrà essere una decisione esplicita separata.
 
@@ -62,14 +62,15 @@ Prima di qualsiasi sostituzione si dovranno inventariare le occorrenze e assegna
 
 **Esito:** decisione sull'identità futura acquisita. La pianificazione esecutiva e l'avvio della migrazione restano differiti e richiedono una successiva decisione.
 
-### M1 — Inventario e mappa delle occorrenze (DIFFERITO)
+### M1 — Inventario e mappa delle occorrenze (COMPLETATO — PERIMETRO GITHUB)
 
-- Cercare le occorrenze di Termoose/termoose nei due repository e nei riferimenti GitHub pertinenti.
-- Classificarle secondo la sezione 4.
-- Identificare i nomi tecnici che devono restare compatibili, inclusi entrypoint, variabili d'ambiente, percorsi e configurazioni.
-- Individuare i collegamenti esterni e le PR aperte che dipendono dagli slug correnti.
+- Verificati repository principale e repository pubblico selettivo, visibilità, branch predefinito e alberi Git.
+- Inventariati branch, PR aperte, catena documentale #175 → #192 e linea di implementazione #181.
+- Eseguita code search paginata: 146 file con `Termoose`, 28 con `KAI_ROUTER_KEY`, 33 con `kai_router` e 42 con `TermSearch`; classificati identità visibile, identificatori tecnici, riferimenti infrastrutturali, upstream ed evidenza storica.
+- Registrati i confini strutturali ambigui e la raccomandazione di riorganizzare in-place, senza creare un terzo repository.
+- Rapporto completo: [Inventario M1 — repository e riferimenti](SEGRETAR_IA_REPOSITORY_INVENTORY_2026-12-19.md).
 
-**Gate:** inventario completo e classificato, da avviare soltanto quando verrà definita la finestra della migrazione; nessuna modifica automatica basata su una semplice ricerca testuale.
+**Limiti:** i risultati sono file-level e non equivalgono a una revisione semantica riga per riga. L'inventario del dispositivo/Termux non è incluso; i percorsi e i riferimenti locali richiedono una verifica separata. Nessuna sostituzione automatica è autorizzata.
 
 ### M2 — Identità documentale (solo dopo M0)
 
@@ -132,6 +133,6 @@ Prima di qualsiasi sostituzione si dovranno inventariare le occorrenze e assegna
 
 ## 8. Stato della preparazione
 
-La progettazione preliminare è sufficiente per conservare i principi, i confini e le fasi possibili della futura transizione. Non si avvia ora l'inventario delle occorrenze né una tranche di rinomina: il lavoro resta differito finché l'utente non definirà quando renderlo prioritario.
+L'identità futura è decisa e l'inventario M1 del perimetro GitHub è stato completato con limiti espliciti. La raccomandazione derivata è mantenere il repository principale, costruire una baseline selettiva e rinviare la rinomina dello slug fino alla stabilizzazione. Il rapporto M1 registra le evidenze e le attività ancora aperte.
 
-Quando verrà riaperto, il primo passo sarà una mappa verificabile delle occorrenze e delle dipendenze, senza sostituzioni automatiche. Codice applicativo, contratti, API, nomi di package, repository, branch, remote, configurazioni e ambiente locale restano invariati nel frattempo.
+La fase documentale M2 può procedere sui punti di ingresso e sulle fonti correnti, mantenendo Termoose come nome operativo fino al cutover. Restano invariati slug, package, API, identificatori tecnici, branch storici, configurazioni e ambiente locale. Nessuna modifica a Termux/Android è stata eseguita.
