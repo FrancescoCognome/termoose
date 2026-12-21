@@ -72,7 +72,7 @@ repositories:
     pin_status: "recover remote URL and commit; do not infer upstream"
 
   - name: "TermSearch"
-    role: "Independent external dependency of Segretar IA (formerly Segretar IA): hybrid web search, source-preserving evidence dossier and synthesis"
+    role: "Independent external dependency of Segretar IA (formerly Termoose): hybrid web search, source-preserving evidence dossier and synthesis"
     upstream: "https://github.com/DioNanos/termsearch"
     status: "user_reported_local_checkout_not_live_verified"
     local_path: "~/termsearch"
