@@ -32,20 +32,9 @@ Notex è una dipendenza esterna autonoma, non un sottoprogetto di TermSearch e n
 | Container | Nessun Docker/PRoot nel percorso scelto |
 | Porta | Non assegnata; verificare socket live prima di prenotarla |
 
-## 3. Preflight del dispositivo Termux — 18 dicembre 2026
+## 3. Preflight del dispositivo
 
-Evidenza riportata dall'utente dal terminale Termux principale; raccolta in sola lettura, senza installazioni o modifiche:
-
-| Controllo | Osservazione | Interpretazione |
-|---|---|---|
-| Architettura | `aarch64` | Ambiente Android ARM64 |
-| Go | Comando `go` assente | Toolchain non installata; build locale non eseguita |
-| Storage | 458 GB totali, 415 GB usati, 42 GB disponibili (91%) | Spazio disponibile, ma evitare installazioni non prioritarie e verificare il margine prima del build |
-| Socket TCP | `ss -ltnp` restituisce `Cannot open netlink socket: Permission denied` | Inventario delle porte non disponibile con i permessi correnti; non equivale a una scansione vuota |
-
-Il preflight non assegna una porta a Notex e non dimostra l'assenza di conflitti. La verifica delle porte resta un gate futuro, da eseguire con un metodo compatibile con i permessi Termux. L'assenza di Go non è un blocco progettuale: l'installazione della toolchain è rinviata fino alla decisione di avviare il pilot.
-
-**Priorità corrente:** consolidamento documentale e progettazione. Nessuna installazione di Go/Notex, clone upstream, build o modifica al dispositivo è autorizzata o richiesta da questo preflight. Il checkout principale `$HOME/termoose` resta intatto.
+I risultati dei controlli specifici del dispositivo e i relativi output restano nell'ambiente privato dell'utente e non vengono riprodotti nel repository pubblico. Non è autorizzata alcuna installazione, build o modifica al dispositivo in questa fase. Compatibilità Termux, toolchain, spazio disponibile e disponibilità delle porte devono essere verificati localmente prima di un eventuale pilot.
 
 ## 4. Ispezione upstream e blocchi
 
@@ -113,9 +102,9 @@ Il file `.env` vive fuori da Git, con permessi restrittivi. Non utilizzare valor
 Percorsi da convalidare contro il deployment Termux effettivo prima della creazione:
 
 ```text
-$HOME/.local/opt/termoose-deps/notex/<pinned-revision>/  # sorgente/build
-$HOME/.local/share/termoose/notex/                      # database, upload, indici
-$HOME/.config/termoose/notex.env                        # segreti e config privata
+<directory-sorgente-privata>/notex/<commit-pinnato>/  # sorgente/build
+<directory-dati-privata>/notex/  # database, upload, indici
+<configurazione-privata-notex>  # segreti e configurazione
 $PREFIX/var/log/termoose/notex/                         # log
 ```
 
