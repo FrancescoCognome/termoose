@@ -1,6 +1,11 @@
-# Indice della documentazione Termoose
+# Indice della documentazione Segretar IA
 
-Questo indice è il punto di ingresso per la documentazione mantenuta in `docs/`. I percorsi sono relativi alla root del repository.
+Questo indice è il punto di ingresso per la documentazione mantenuta in `docs/`. Il nome corrente del progetto è Segretar IA (forma breve: Segretar); Termoose è il nome precedente. L'inventario M1 del perimetro GitHub e M2 documentale sono completati; la CI Repository validation della tranche è SUCCESS. Lo slug `termoose` e gli identificatori tecnici restano invariati fino ai rispettivi gate. I percorsi sono relativi alla root del repository.
+
+## Identità e transizione
+
+- [Piano di transizione a Segretar IA](SEGRETAR_IA_MIGRATION_PLAN.md) — identità corrente adottata nei documenti; M1 completato e M2 completato, CI SUCCESS; slug e identificatori tecnici restano separati.
+- [Inventario M1 — repository e riferimenti](SEGRETAR_IA_REPOSITORY_INVENTORY_2026-12-19.md) — struttura live, 180 branch, 108 PR aperte, occorrenze e raccomandazione di riorganizzazione in-place.
 
 ## Fonti canoniche per responsabilità
 
@@ -10,7 +15,9 @@ Questo indice è il punto di ingresso per la documentazione mantenuta in `docs/`
 | Decisioni | [DECISIONS.md](DECISIONS.md) | Registro delle decisioni adottate; le proposte non approvate restano nei documenti di design |
 | Piano di lavoro | [ROADMAP.md](ROADMAP.md) | Priorità operative correnti e gate del ciclo GitHub–Termux–GitHub |
 | Baseline storica | [EXECUTION_ROADMAP_2026-11-27.md](EXECUTION_ROADMAP_2026-11-27.md) | Piano e priorità storiche del 27 novembre, conservate per provenienza |
-| Audit repository | [REPOSITORY_AUDIT_2026-12-15.md](REPOSITORY_AUDIT_2026-12-15.md) | Stato live di main/PR, inventario, divergenze e pulizia proposta |
+| Audit repository | [REPOSITORY_AUDIT_2026-12-15.md](REPOSITORY_AUDIT_2026-12-15.md) | Snapshot del 15 dicembre di main/PR, inventario, divergenze e pulizia proposta |
+| Migrazione identità | [SEGRETAR_IA_MIGRATION_PLAN.md](SEGRETAR_IA_MIGRATION_PLAN.md), [SEGRETAR_IA_REPOSITORY_INVENTORY_2026-12-19.md](SEGRETAR_IA_REPOSITORY_INVENTORY_2026-12-19.md) | Identità futura, inventario GitHub e fasi della transizione |
+| Pulizia repository | [REPOSITORY_HYGIENE_PLAN.md](REPOSITORY_HYGIENE_PLAN.md) | Piano incrementale di classificazione, consolidamento, privacy e manutenzione |
 | Stato storico e ricostruzione | [RECONSTRUCTION_STATUS.md](RECONSTRUCTION_STATUS.md), audit datati elencati sotto | Evidenze storiche, limiti e stato al momento della cattura |
 | Contratti | [CONTRACTS.md](CONTRACTS.md) e `packages/contracts/v1/` | Schemi versionati; restano proposte finché producer e consumer indipendenti non li validano |
 | Fonti e provenienza | [SOURCE_REGISTER.md](SOURCE_REGISTER.md), [SOURCE_INVENTORY.md](SOURCE_INVENTORY.md), [manifest.json](manifest.json) | Fonti, hash, destinazioni, file locali e provenienza esterna |
@@ -19,13 +26,17 @@ Quando due documenti si sovrappongono, prevale la responsabilità indicata qui: 
 
 ## Istruzioni dell'assistente
 
-- [CHATGPT_SYSTEM_PROMPT.md](CHATGPT_SYSTEM_PROMPT.md) — system prompt canonico esteso: automazione GitHub ↔ Termux come priorità assoluta; Goose differito e hardening approfondito dopo il primo ciclo utile.
+- [CHATGPT_SYSTEM_PROMPT.md](CHATGPT_SYSTEM_PROMPT.md) — system prompt canonico esteso: bridge GitHub ↔ Termux, hardening e pulizia del repository come priorità coordinate; Goose differito.
 - [CHATGPT_PROJECT_INSTRUCTIONS.md](CHATGPT_PROJECT_INSTRUCTIONS.md) — versione compatta per le istruzioni del progetto ChatGPT.
 
 ## Architettura e sistemi
 
+- [TAB — documentazione operativa corrente](TAB/README.md) — indice delle schede canoniche su bridge, auditor, sicurezza e Android companion; gli snapshot estesi restano fonti storiche.
+- [TAB bridge GitHub–Termux](TAB/BRIDGE.md) · [Auditor read-only](TAB/AUDITOR.md) · [Modello di sicurezza](TAB/SECURITY.md) · [Android companion](TAB/ANDROID_COMPANION.md).
 - [TAB GitHub credential setup](TAB_GITHUB_PAT_SETUP_2026-12-11.md) — due PAT distinti read/fetch e publisher, permessi minimi e bootstrap locale; nessun token nel repository o in chat.
-- [Audit completo del repository — 15 dicembre 2026](REPOSITORY_AUDIT_2026-12-15.md) — stato live, capacità implementate, lacune e piano di riordino.
+- [TAB execution bridge specification](TAB_EXECUTION_BRIDGE_SPEC.md) — contratto minimale GitHub–Termux, identità SHA, registry e LocalPolicy; proposta, non autorizzazione runtime.
+- [Audit completo del repository — 15 dicembre 2026](REPOSITORY_AUDIT_2026-12-15.md) — fotografia datata, non inventario live.
+- [Piano di pulizia del repository](REPOSITORY_HYGIENE_PLAN.md) — tranche H0–H5 e criteri di completamento.
 
 - [Termoose Agent Bridge (TAB)](TERMOOSE_AGENT_BRIDGE_DESIGN.md) — design iniziale Goose/inbox, mantenuto come storico; non è il percorso operativo del primo alpha.
 - [Ciclo PR-driven ChatGPT → GitHub → Termux](TAB_CHATGPT_GITHUB_TERMUX_EXECUTION_LOOP_2026-12-11.md) — PR draft come unità di lavoro, SHA esatto, dispatcher locale e operation ID/profili allowlisted.
@@ -43,7 +54,7 @@ Quando due documenti si sovrappongono, prevale la responsabilità indicata qui: 
 - [Blocco bootstrap Termux su utente Android secondario](TAB_TERMUX_ANDROID_SECONDARY_USER_BOOTSTRAP_BLOCKER.md) — evidenza, cause, limiti e alternative; il profilo 10 non è un executor TAB disponibile.
 - [TAB executor options assessment — 29 novembre](TAB_EXECUTOR_OPTIONS_ASSESSMENT_2026-11-29.md) — confronto preliminare tra utente Android secondario, work profile e runner GitHub-hosted effimero; la scelta D-024 per il profilo secondario è ora sospesa per il blocco del bootstrap Termux.
 - [TAB integration readiness](TAB_INTEGRATION_READINESS.md) — snapshot datato della linea auditor/verifier; non sostituisce la verifica live delle PR né la roadmap corrente.
-- [TAB Read-Only Auditor roadmap](TAB_READ_ONLY_AUDITOR_ROADMAP_2026-12-10.md) — roadmap del solo auditor R0–R6, non priorità generale Termoose; R3.5.4 installato, doctor/self-test audit-only superati, inattivo; audit reale ancora da autorizzare.
+- [TAB Read-Only Auditor roadmap](TAB_READ_ONLY_AUDITOR_ROADMAP_2026-12-10.md) — fonte storica del workstream R0–R6; per lo stato attuale del bundle e dell'audit M1 consultare [TAB/AUDITOR.md](TAB/AUDITOR.md). R3.5.4 è stato installato e sottoposto a doctor/self-test; M1 è poi stata eseguita una volta con esito `findings`, non `clean`.
 - [TAB secret triage — Termux](TAB_SECRET_TRIAGE_2026-12-10.md) — snapshot storico del triage R4; non descrive lo stato live attuale.
 - [TAB secret triage — PR verifier snapshot (14 dicembre)](TAB_SECRET_TRIAGE_2026-12-14.md) — snapshot storico #149/#154 basato sullo scanner R3.5.3, precedente al bundle R3.5.4.
 - [TAB Read-Only Auditor R3.4 — verifica Termux](TAB_READ_ONLY_AUDITOR_R3_4_TERMUX_2026-12-11.md) — snapshot storico di installazione/rollback R3.4; superato da R3.5.x.
@@ -57,7 +68,8 @@ Quando due documenti si sovrappongono, prevale la responsabilità indicata qui: 
 - [TAB automation gaps and next steps — storico, superato](TAB_AUTOMATION_GAPS_AND_NEXT_STEPS_2026-12-07.md) — conserva la diagnosi del 7 dicembre; le priorità successive prevalgono.
 
 - [ARCHITECTURE.md](ARCHITECTURE.md) — architettura complessiva.
-- [AGENTIC_SYSTEM.md](AGENTIC_SYSTEM.md) — Goose, agenti e strumenti.
+- [AGENTIC_SYSTEM.md](AGENTIC_SYSTEM.md)
+- [MERCURY_AGENT.md](MERCURY_AGENT.md) — agente personale complementare a Goose, con memoria propria e canali soggetti a gate separati.
 - [ROUTING.md](ROUTING.md) — routing e decision engine.
 - [GOOSE_ROUTER_INTEGRATION.md](GOOSE_ROUTER_INTEGRATION.md) — confine Goose/router.
 - [CONVERSATION_AND_COUNCIL.md](CONVERSATION_AND_COUNCIL.md) — gestione conversazioni e Council.
@@ -72,14 +84,21 @@ Quando due documenti si sovrappongono, prevale la responsabilità indicata qui: 
 
 - [AGENDA.md](AGENDA.md) — calendario, task e Mindwtr.
 - [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.md) — knowledge base e gestione della conoscenza.
-- [WEB_SEARCH.md](WEB_SEARCH.md) — ricerca web e TermSearch.
+- [SECOND_BRAIN_ARCHITECTURE.md](SECOND_BRAIN_ARCHITECTURE.md) — proposta architetturale complessiva SB/KB basata su ICM.
+- [Second Brain / Agent Intelligence](SECOND_BRAIN/AGENT_INTELLIGENCE/README.md) — area delle capacità agentiche distinte da KB e RAG.
+- [HarnessMM](SECOND_BRAIN/AGENT_INTELLIGENCE/HARNESSMM/ARCHITECTURE.md) — architettura proposta e integrazione futura con Goose e Mercury.
+- [TermSearch — dipendenza esterna indipendente](TERMSEARCH.md) — architettura upstream verificata, provider, fetch/crawling, SSRF, AI, dossier e limiti d'integrazione.
+- [WEB_SEARCH.md](WEB_SEARCH.md) — specifica cumulativa storica, conservata per provenienza e superata come punto d'ingresso operativo.
+- [WEB_SEARCH_BENCHMARKS_2026-11.md](WEB_SEARCH_BENCHMARKS_2026-11.md) — benchmark documentali del 28 novembre; nessun benchmark comparativo sul dispositivo.
 - [LANGUAGE.md](LANGUAGE.md) — policy linguistica.
 - [PROMPT_ENGINEERING.md](PROMPT_ENGINEERING.md) — prompt.
 - [MODELS.md](MODELS.md) e [MODEL_SOURCES.md](MODEL_SOURCES.md) — catalogo e provenienza dei modelli.
 - [DEPENDENCIES.md](DEPENDENCIES.md) — dipendenze esterne e relativi stati.
 - [LANGUAGETOOL.md](LANGUAGETOOL.md) — valutazione e piano documentale LanguageTool.
 - [LIARA_THEORETICAL_DESIGN.md](LIARA_THEORETICAL_DESIGN.md), [LIARA_INTEGRATION_PROPOSAL.md](LIARA_INTEGRATION_PROPOSAL.md), [LIARA_TEST_PLAN.md](LIARA_TEST_PLAN.md), [LIARA_FAILURE_ANALYSIS.md](LIARA_FAILURE_ANALYSIS.md) — design, proposta, test plan e failure analysis Liara.
-- [RAG_ARCHITECTURE_DECISION_2026-11-26.md](RAG_ARCHITECTURE_DECISION_2026-11-26.md) — proposta architetturale RAG.
+- [Second Brain — indice dei sottosistemi](SECOND_BRAIN/README.md) — navigazione tra architettura generale e specifiche subordinate.
+- [RAG Engine — architettura e specifica progettuale](SECOND_BRAIN/RAG/ARCHITECTURE.md) — specifica corrente proposta del sottosistema RAG.
+- [Baseline RAG del 26 novembre](RAG_ARCHITECTURE_DECISION_2026-11-26.md) — proposta storica conservata per provenienza e superata dalla specifica corrente.
 - [GOOSE_MARKDOWN_RENDERER_DESIGN_2026-11-25.md](GOOSE_MARKDOWN_RENDERER_DESIGN_2026-11-25.md) — design renderer Markdown Goose.
 
 ## Sviluppo e deployment
@@ -115,15 +134,16 @@ Gli audit sono fotografie con data e perimetro dichiarati. Non vanno trattati co
 
 ## Decisioni e roadmap
 
+- [THREAT_MODEL.md](THREAT_MODEL.md) — modello di rischio orientato alla prevenzione degli errori, contenimento, autorizzazioni e percorso verso l'indipendenza dal trasporto GitHub.
 - [DECISIONS.md](DECISIONS.md) è il registro delle decisioni approvate.
-- [ROADMAP.md](ROADMAP.md) conserva la roadmap strategica sintetica.
-- [EXECUTION_ROADMAP_2026-11-27.md](EXECUTION_ROADMAP_2026-11-27.md) è la roadmap esecutiva dettagliata e prevale per stato/priorità operative.
+- [ROADMAP.md](ROADMAP.md) è la fonte canonica delle priorità operative correnti. [EXECUTION_ROADMAP_2026-11-27.md](EXECUTION_ROADMAP_2026-11-27.md) è una baseline storica e non prevale sul piano operativo attuale.
 
 ## Registri e inventari
 
 - [SOURCE_REGISTER.md](SOURCE_REGISTER.md) — registro narrativo delle fonti e delle loro destinazioni.
 - [SOURCE_INVENTORY.md](SOURCE_INVENTORY.md) — inventario operativo di sorgenti e artefatti.
 - [CODE_MIGRATION_INVENTORY_2026-11-28.md](CODE_MIGRATION_INVENTORY_2026-11-28.md) — stato per componente: migrazione sorgente, integrazione, nuova implementazione, dipendenze esterne e runtime.
+- [documentation_catalog.json](documentation_catalog.json) — 125 record; struttura e copertura manifest/catalog sono validate dalla CI. 113 record attendono una review sostanziale; gli altri 12 sono distinti in 2 revisionati, 4 scritti/riconciliati e 6 distillati. Nessun record è privo di classificazione nominale.
 - [manifest.json](manifest.json) — manifest machine-readable; i riferimenti esterni non implicano che gli originali siano versionati.
 - [MODELS.md](MODELS.md), [MODEL_SOURCES.md](MODEL_SOURCES.md), [DEPENDENCIES.md](DEPENDENCIES.md), [PORTS.md](PORTS.md) — registri specifici di dominio.
 
@@ -131,4 +151,4 @@ Gli audit sono fotografie con data e perimetro dichiarati. Non vanno trattati co
 
 Le etichette `[CONFERMATO - TEST]`, `[DICHIARATO - DATA]`, `[DECISIONE]`, `[PROPOSTA]`, `[ESPERIMENTO]`, `[DA VERIFICARE]` e `[SUPERATO]` mantengono il significato definito nel [README principale](../README.md).
 
-La completezza documentale, la migrazione del codice, l'implementazione e la verifica runtime sono stati distinti. Un audit documentale completo non dimostra che servizi o modelli siano installati o attivi. Per lo stato sintetico consultare `manifest.json`; per le priorità tecniche consultare la roadmap esecutiva.
+La completezza documentale, la migrazione del codice, l'implementazione e la verifica runtime sono stati distinti. La pulizia è un workstream continuativo insieme all'hardening; il relativo piano e i criteri sono in `REPOSITORY_HYGIENE_PLAN.md`. Un audit documentale completo non dimostra che servizi o modelli siano installati o attivi. Per lo stato sintetico consultare `manifest.json`; per le priorità tecniche correnti consultare `ROADMAP.md`.

@@ -2,35 +2,54 @@
 
 ## Piano esecutivo corrente
 
-La priorità operativa corrente è definita nella sezione seguente di questo documento. [EXECUTION_ROADMAP_2026-11-27.md](EXECUTION_ROADMAP_2026-11-27.md) conserva il piano storico del 27 novembre e non governa più l'ordine del lavoro. I documenti TAB tematici descrivono i singoli componenti, ma non possono invertire la priorità del ciclo GitHub–Termux–GitHub.
+Questa sezione governa le priorità e i gate correnti. Gli audit e le roadmap datate conservano la provenienza storica e non prevalgono sullo stato live. Il [modello di rischio](THREAT_MODEL.md) definisce la priorità di prevenzione degli errori; non apre gate runtime.
 
-## Priorità operativa corrente — 15 dicembre 2026
+## Priorità operative correnti — 18 dicembre 2026
 
-**P0 — ciclo GitHub → Termux → GitHub.** La priorità non è l'auditor isolato né l'integrazione Goose: è un bridge di esecuzione locale deterministico che recupera il codice al commit GitHub esatto, invoca operazioni locali allowlisted e restituisce risultati/artefatti su GitHub. La PR draft è l'unità di lavoro del primo alpha.
+**P0 — ciclo GitHub → Termux → GitHub e hardening.** Proseguire il bridge deterministico sul commit GitHub esatto, con operazioni locali allowlisted e risultati legati agli SHA. Il round-trip è dimostrato soltanto per lo smoke manuale fixed-byte della PR #173; non equivale a esecuzione arbitraria o dispatch generale.
 
-**Stato osservato del codice candidato:**
-- PR intake GraphQL per PR draft `tab:ready`, validazione repository/base/head SHA e worktree detached: implementati nel branch, non verificati live su Termux in questo audit.
-- Auditor read-only trusted installato separatamente e invocato dal verifier: codice presente; la documentazione PR #157 dichiara R3.5.4 installato con doctor/self-test audit-only superati, ma non attivato e non eseguito su un checkout reale.
-- Profili fissi repo-validation/router/TAB tests: codice presente ma ora hard-disabled da un kill switch locale statico; i flag CLI da soli non possono aprire il gate. Dopo l'apertura eseguiranno codice del commit PR sotto lo stesso UID Termux; ambiente ridotto e worktree non sono sandbox OS, e l'egress generale deve essere isolato.
-- Publisher: commento redatto e label sulla PR; il PAT publisher è distinto da quello read/fetch ed è caricato soltanto con `--publish-report`; non carica ancora file/artefatti generati localmente.
-- Android companion bridge: solo operazioni fixed-purpose `status` e `isolated_probe`; non è l'execution bridge GitHub–Termux.
-- Goose: facoltativo e differito; i gate legacy restano separati e chiusi.
+**P0 parallelo — contenimento degli errori operativi.** Prevenire operazioni non volute, target o parametri errati, duplicazioni, stati parziali, perdita di dati ed effetti collaterali. Applicare preflight, dry-run, autorizzazioni graduate, conferme per le operazioni distruttive, backup/rollback, idempotenza, recovery, timeout e audit. La difesa contro un attaccante determinato same-UID non è il requisito primario, ma il rischio residuo resta esplicito; input remoti e dipendenze restano non attendibili. Il modello canonico è [THREAT_MODEL.md](THREAT_MODEL.md).
+
+**P0 parallelo — pulizia del repository.** Riconciliare le fonti canoniche, inventariare e classificare codice/documenti, ridurre duplicazioni e verificare privacy/manifest. La pulizia cresce di priorità insieme all'hardening: non è un'attività cosmetica né un motivo per introdurre refactor estesi senza prove. Il piano operativo è [REPOSITORY_HYGIENE_PLAN.md](REPOSITORY_HYGIENE_PLAN.md).
+
+**Stato del percorso implementato:**
+- PR intake per PR draft `tab:ready`, validazione repository/base/head SHA e worktree detached: implementati; la prova Termux resta limitata allo smoke fixed-byte manuale, non al verifier generale.
+- Auditor read-only trusted R3.5.4: installato e verificato su Termux con inventory/hash, doctor e self-test audit-only; resta inattivo salvo invocazione manuale autorizzata.
+- Profili generali repo-validation/router/TAB tests: codice presente ma hard-disabled dal kill switch locale statico. Ambiente ridotto e worktree non sono sandbox OS; l'egress generale deve essere isolato prima di ogni ampliamento.
+- Publisher verifier: commenti/receipt redatti, PAT publisher distinto dal read/fetch, allowlist applicativa locale e read-back delle receipt. Non carica artefatti; il permesso GitHub `Issues: write` resta repository-wide.
+- Lock e marker one-shot impediscono retry automatici per la stessa revisione; la riconciliazione resta manuale e non distribuita.
+- Android companion bridge: operazioni fixed-purpose `status` e `isolated_probe`; non è l'execution bridge GitHub–Termux.
+- Goose è facoltativo e hard-disabled; i gate legacy restano separati e chiusi.
 
 **Sequenza di consegna:**
-1. Riconciliare la baseline, ridurre sovrapposizioni e definire un unico percorso PR-driven.
-2. Completare il dispatcher locale trusted e il contratto operation ID/parametri, collegandoli al codice versionato sul commit esatto.
-3. Collegare un profilo non distruttivo e ripetibile al verifier; distinguere audit, test/build e manutenzione.
-4. Completare il ritorno di receipt/output e artefatti consentiti su GitHub, con redazione e idempotenza.
-5. Preparare una prova end-to-end sintetica. L'attivazione su Termux richiede i gate e l'autorizzazione separata; nessun polling/dispatch reale implicito.
-6. Dopo la prova sintetica, valutare un incarico reale circoscritto con autorizzazione one-shot.
+1. Mantenere separati i test mock/offline dalle prove manuali su Termux; la nuova prova smoke usa esclusivamente byte fixed-byte approvati.
+2. Continuare la riconciliazione documentale e la potatura secondo il catalogo e la review sostanziale.
+3. Consolidare il contratto operation ID/parametri e il dispatcher trusted, senza ampliare le capability dello smoke fixed-byte.
+4. Proseguire l'hardening: autorizzazione, separazione credenziali, fail-closed, recovery, isolamento OS ed egress.
+5. Valutare prove successive soltanto con scope, gate e autorizzazione espliciti; artefatti, polling e dispatch generali restano separati.
 
 **Gate minimi non negoziabili:** task e codice PR non sono autorizzazioni; schema/SHA/policy/scope verificati; operation ID allowlisted; nessuna shell/argv/script arbitrari remoti; credenziali non ereditate dai processi figli; timeout/output cap; report minimizzati; publisher separato; nessun merge, push a `main`, deployment o modifica dispositivo automatica.
 
 La [roadmap del Read-Only Auditor](TAB_READ_ONLY_AUDITOR_ROADMAP_2026-12-10.md) resta valida per il solo componente auditor e i suoi gate; non governa più da sola la priorità complessiva TAB. Goose resta opzionale e differito.
 
+## Workstream Second Brain / Agent Intelligence — dipendenza da SB/KB
+
+Questo workstream è architetturale e non modifica la priorità operativa P0 del bridge GitHub–Termux. La progettazione SB/KB deve precedere l'integrazione HarnessMM; non è necessario completare ogni funzionalità futura della KB, ma devono essere stabili i confini e i contratti minimi.
+
+Sequenza proposta:
+1. Consolidare la progettazione SB/KB: ICM, modello canonico, provenienza, versioning, governance e responsabilità del Knowledge Manager.
+2. Definire e stabilizzare il contratto RAG e il Context Assembly, senza fissare prematuramente backend o modelli non ancora validati.
+3. Stabilizzare i contratti agentici indipendenti da HarnessMM: Context Provider, Knowledge Reference, Execution Context, Tool Catalog e Execution Receipt.
+4. Validare tali contratti con fixture e dispatcher mock. Questo prototipo sintetico non entra nei loop agentici reali.
+5. Valutare HarnessMM upstream senza fork, fissando commit, licenza, packaging e test di compatibilità.
+6. Prototipare prima l'adapter Mercury, dopo aver verificato il punto pre-modello e il dispatcher; progettare separatamente l'adapter Goose, subordinato alla disponibilità di un hook pre-dispatch stabile.
+7. Eseguire benchmark separati per agente e famiglia di task. RSI resta disabilitato fino a un protocollo authoring/validation/test rigoroso e a un'autorizzazione specifica.
+
+**Gate:** nessuna integrazione reale prima dei contratti stabili; nessuna callback senza dispatcher host; nessun bypass di policy o approvazioni; nessuna condivisione implicita tra agenti; nessun collegamento a TAB; nessuna promozione automatica di EDG/receipt nella KB.
+
 ## Regola
 
-La roadmap è una sequenza di fasi con gate di verifica. Non implica che una fase sia conclusa in runtime. Il ciclo GitHub–Termux–GitHub resta P0; gli altri workstream possono procedere soltanto se non ritardano il percorso minimo, la sua affidabilità e la prova end-to-end.
+La roadmap è una sequenza di fasi con gate di verifica. Non implica che una fase sia conclusa in runtime. Bridge, hardening e pulizia repository sono priorità parallele: la pulizia documentale e l'inventario possono procedere subito, mentre refactor strutturali devono seguire l'analisi dei consumer e i test. Nessuna fase abilita automaticamente polling, dispatch o esecuzione remota.
 
 ## Fase -1 — Fondazioni del repository
 

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TAB uses two repository-scoped credentials with separate purposes: a read/fetch PAT for PR intake and exact-commit fetch, and a publisher PAT loaded only when `--publish-report` is explicitly supplied. The publisher credential is not passed to the queue, Git fetch or test/build processes. Neither token can push source code.
+TAB uses two repository-scoped credentials with separate purposes: a read/fetch PAT for PR intake and exact-commit fetch, and a publisher PAT used by the PR verifier only when `--publish-report` is explicitly supplied. The separate manual fixed-byte smoke path also preflights the publisher PAT before its approved one-shot execution so it can publish the receipt; that token remains in the trusted parent process and is not passed to the smoke child. Neither token can push source code.
 
 Create two **fine-grained Personal Access Tokens (PATs)**, not browser cookies or session cookies.
 
@@ -31,11 +31,11 @@ In GitHub:
 |---|---|---|
 | Metadata | Read-only | Repository metadata |
 | Pull requests | Read-only | Re-check PR head/base before publication |
-| Issues | Read and write | Publish the redacted comment and remove only `tab:ready` |
+| Issues | Read and write | Repository-wide write capability; the publisher code uses it only for redacted comments and the `tab:ready` label |
 
 Do **not** grant Contents write, Actions, Workflows, Administration, Secrets, Deployments, or any other permission. The publisher PAT does not need Contents access.
 
-Both tokens are repository-scoped, not branch-scoped. The read/fetch token has no write permission; the publisher token has only the issue-comment/label write permission required by this workflow. The local worker independently pins the repository and refuses source pushes; GitHub branch protection remains recommended.
+Both tokens are repository-scoped, not branch-scoped. The read/fetch token has no write permission. **Important:** GitHub's `Issues: write` permission is repository-wide, not endpoint-scoped: it can modify issue resources beyond comments and labels, and is not an ACL limited to this workflow. The candidate implementation in PR #181 adds a code-level allowlist for the required PR/comment/`tab:ready` operations, but #181 is still unmerged; do not assume that enforcement is present in `main` until integration is verified. Even after integration, the allowlist does not narrow the PAT itself and is not a cryptographic boundary. This permission trade-off must be accepted explicitly before provisioning; do not broaden permissions if a request is denied. The local worker independently pins the repository and refuses source pushes; GitHub branch protection remains recommended.
 
 ## Store it locally on Termux
 
@@ -55,7 +55,8 @@ The setup command is not yet installed in the active Termux worker. Interim boot
 
 - The read/fetch PAT is used in memory for GraphQL intake and is passed only to the fixed Git HTTPS fetch subprocess through the environment-based `Authorization: Basic` extra-header (`x-access-token:<PAT>`, Base64-encoded). It is never placed in argv or logs.
 - The verifier prepares all selected PR worktrees first using a fresh manager per PR, then clears the queue client's token and local token reference before starting any audit/check subprocess.
-- The publisher PAT is read only when `--publish-report` is explicit, immediately before publication after all audit/check subprocesses have completed. It is passed only to the publisher module; it is not used for PR intake, Git fetch, auditor or test/build.
+- In the PR verifier, the publisher PAT is read only when `--publish-report` is explicit, immediately before publication after all audit/check subprocesses have completed. It is passed only to the publisher module; it is not used for PR intake, Git fetch, auditor or test/build.
+- The separate approved smoke path in candidate PR #181 reads and validates the publisher PAT before preparing the exact-SHA worktree and running the fixed-byte smoke, then uses it only for the receipt/label publisher. The token is not included in the child environment. This candidate is not yet merged or installed.
 - The manager clears its fetch-token reference after fetch. Test/build subprocesses receive neither token.
 - No Contents write permission is granted; Termux cannot push source code.
 - If exposed, revoke it immediately in GitHub Settings and create a replacement with the same restricted permissions.

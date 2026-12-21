@@ -1,7 +1,7 @@
 # External projects, services and runtimes used or evaluated by Termoose.
 # Pin exact tags/commits only after checking the live Termux installation.
 schema_version: 2
-baseline_date: "2026-11-27"
+baseline_date: "2026-12-19"
 model_sources_manifest: "deps/model-sources.yaml"
 
 repositories:
@@ -25,6 +25,36 @@ repositories:
     pin: null
     pin_status: "verify installed version and source"
 
+  - name: "Mercury Agent"
+    role: "Complementary personal agent with persistent memory, multi-channel interaction and optional background automation"
+    upstream: "https://github.com/cosmicstack-labs/mercury-agent"
+    package: "@cosmicstack/mercury-agent"
+    observed_version: "1.5.5"
+    license: "MIT"
+    status: "adopted_dependency_not_installed"
+    runtime: "Node.js >=22 for npm installation; upstream also documents a standalone binary path that must be checked for Android/Termux artifacts"
+    platform: "Android/Termux declared by upstream; device-specific install and runtime verification pending"
+    integration: "Independent personal-agent component complementary to Goose, analogous in intended usage to Codex+Dots / Claude Code+Duet. Mercury is not a Goose plugin, Goose supervisor or TAB worker. It retains its own agent loop, configuration, permissions, channels and internal SQLite/FTS5 Second Brain, which is distinct from Segretar IA's project-level Second Brain/Knowledge Base. No shared storage, automatic memory synchronization, remote task intake or cross-agent privilege sharing is allowed by this registration."
+    capabilities:
+      - "Persistent Second Brain memory backed by SQLite/FTS5 per upstream architecture"
+      - "CLI and multi-channel interfaces"
+      - "Multiple model providers including Ollama, LM Studio and OpenAI-compatible endpoints"
+      - "Scheduler, heartbeat, sub-agents and bots (not enabled by this decision)"
+      - "Filesystem, shell, Git, web, MCP, skills and plugins (each requires separate permission review)"
+    security_notes:
+      - "Ask Me remains enabled; do not enable Allow All or broad persistent approvals"
+      - "Application permissions are not an OS sandbox; same-UID Termux access remains possible"
+      - "Keep scheduler, heartbeat, bots, remote channels and unreviewed plugins disabled initially"
+      - "Never pass TAB, GitHub publisher, Android bridge or Goose credentials to Mercury by default"
+    pin: null
+    pin_status: "no release/commit pinned; verify npm package or Android/Termux binary and upstream security advisories before installation"
+    upstream_review:
+      readme_sha: "ba78c3150b745d9e92407a15e205e3dc3c4b4fba"
+      architecture_sha: "33e075ab6076ce81f674136a717e6a4baf54489b"
+      security_sha: "4b887da5f267e6252ae9de7f64c5b703cc4632cd"
+      package_json_sha: "f11d48f14f3fb0dc22c1c487148a4c2e2dfa964f"
+    integration_doc: "docs/MERCURY_AGENT.md"
+
   - name: "llama.cpp"
     role: "Local GGUF inference and OpenAI-compatible model servers"
     upstream: "https://github.com/ggml-org/llama.cpp"
@@ -42,16 +72,16 @@ repositories:
     pin_status: "recover remote URL and commit; do not infer upstream"
 
   - name: "TermSearch"
-    role: "Termoose web-search subproject: hybrid search aggregation, source-preserving evidence dossier and synthesis"
+    role: "Independent external dependency of Segretar IA (formerly Termoose): hybrid web search, source-preserving evidence dossier and synthesis"
     upstream: "https://github.com/DioNanos/termsearch"
-    status: "adopted_local_checkout"
+    status: "user_reported_local_checkout_not_live_verified"
     local_path: "~/termsearch"
     version: "0.3.16"
     license: "Apache-2.0"
     pin: "21d9758e253f1ff9d7c5943e1935b453e5e61cf3"
-    pin_status: "remote main HEAD at 2026-11-26; local checkout commit and working-tree diff not live-verified"
+    pin_status: "remote main HEAD rechecked 2026-12-17 at 21d9758e253f1ff9d7c5943e1935b453e5e61cf3 (commit 2026-06-11); local checkout commit and working-tree diff not live-verified"
     local_state_note: "Conversation reports a local orchestrator.js max_tokens adjustment and a successful node --check; these changes may not be present on remote main."
-    integration: "Existing Node.js/Express search application, version 0.3.16. It has search fan-out, an OpenAI-compatible AI provider, query refinement and a two-phase fetch/summarize orchestrator. Brave may have upstream provider code/hooks, but neither Brave nor Tavily is confirmed configured, enabled and tested in the user's local TermSearch setup. Termoose-specific model routing and d1/AILO/Obsessive/Qwen roles are to be integrated into this existing app, not built as a separate replacement."
+    integration: "Repository-side inspection at main 21d9758e253f1ff9d7c5943e1935b453e5e61cf3 confirms Node.js/Express 0.3.16, provider fan-out, Brave/Mojeek/SearXNG adapters, fetch/SSRF guard and two-phase AI summary. Tavily, Exa, Jina, Firecrawl and CRW are not integrated in this ref. Frontend Web Scrapers toggles control HTML search providers (not a site crawler). README mentions POST /api/scan and the inspected src/api/routes.js registers it, applies the general rate limit, clamps max_pages to 8 and calls scanSitePages; the scan remains shallow and is not a general-purpose crawler. Local Termux checkout and configuration remain unverified. Termoose-specific d1/AILO/Obsessive/Qwen roles are architectural decisions, not implementation."
 
   - name: "SiYuan"
     role: "Personal knowledge management and structured notes"
@@ -257,6 +287,27 @@ repositories:
     pin_status: "upstream main HEAD observed 2026-11-26; recheck before source-level comparison"
     integration: "Reference for the Liara-compatible ReAct/tool-calling protocol, GBNF-constrained generation, tool registry/catalog, consent gates, dynamic MCP, Android/personal-assistant capabilities and encrypted memory. The Liara-EuroLLM-1.7B model card explicitly documents fine-tuning on the Liara domain and the ChatML <tool_call> JSON protocol; compatibility is intentional and must be validated end-to-end in Termoose. Source code is PolyForm Noncommercial 1.0.0; model/LoRA terms are separate. No code or weights are vendored or adopted. See docs/LIARA_INTEGRATION_PROPOSAL.md."
     
+  - name: "HarnessMinusMinus (HarnessMM)"
+    role: "Agent-harness decision reuse and execution-graph optimization for Goose and Mercury"
+    upstream: "https://github.com/YuhuaJiang2002/HarnessMM"
+    microsoft_hosted_repository: "https://github.com/microsoft/HarnessMinusMinus"
+    status: "adopted_dependency_not_installed"
+    license: "Apache-2.0"
+    pin: "e6d4f524c9ee7798d450cdf931c82b313cdee522"
+    microsoft_repository_pin: "03724aae4c43e4452563794a904081797e5336fb"
+    pin_status: "Canonical source selected by the user: author-maintained YuhuaJiang2002/HarnessMM, observed as the more up-to-date repository on 2026-12-19. Pin is a dated observation and must be rechecked before checkout or integration. Microsoft-hosted HarnessMinusMinus remains a distinct comparison source, not interchangeable."
+    runtime: "Python >=3.10,<3.15; Node.js >=22 for native JavaScript modules/adapters"
+    integration: "Adopted as an architectural target for separate Goose and Mercury adapters, not installed or integrated. Termoose-owned contracts, dispatcher and capability policies remain authoritative. No task intake from GitHub/TAB, no direct tool execution, no shared agent memory/credentials/workspaces, and RSI remains disabled in the initial phase. The selected repository declares package.json private=true; do not assume normal npm registry installation. Verify source tree, Python/JavaScript packaging, native dependencies and license before adoption. See docs/SECOND_BRAIN/AGENT_INTELLIGENCE/HARNESSMM/ARCHITECTURE.md."
+    upstream_review:
+      official_readme: "https://github.com/microsoft/HarnessMinusMinus/blob/03724aae4c43e4452563794a904081797e5336fb/README.md"
+      official_pyproject: "https://github.com/microsoft/HarnessMinusMinus/blob/03724aae4c43e4452563794a904081797e5336fb/pyproject.toml"
+      official_package_json: "https://github.com/microsoft/HarnessMinusMinus/blob/03724aae4c43e4452563794a904081797e5336fb/package.json"
+      author_readme: "https://github.com/YuhuaJiang2002/HarnessMM/blob/e6d4f524c9ee7798d450cdf931c82b313cdee522/README.md"
+      author_pyproject: "https://github.com/YuhuaJiang2002/HarnessMM/blob/e6d4f524c9ee7798d450cdf931c82b313cdee522/pyproject.toml"
+      author_package_json: "https://github.com/YuhuaJiang2002/HarnessMM/blob/e6d4f524c9ee7798d450cdf931c82b313cdee522/package.json"
+      official_source_manifest: "https://github.com/microsoft/HarnessMinusMinus/blob/03724aae4c43e4452563794a904081797e5336fb/SOURCE_MANIFEST.json"
+    integration_doc: "docs/SECOND_BRAIN/AGENT_INTELLIGENCE/HARNESSMM/ARCHITECTURE.md"
+
 services_and_protocols:
   - name: "GitHub"
     role: "Current Git remote and source hosting"

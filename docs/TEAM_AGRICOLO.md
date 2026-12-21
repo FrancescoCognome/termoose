@@ -1,14 +1,16 @@
 # Team Agricolo
 
+**Ecosistema:** Segretar IA (precedentemente Termoose).
+
 **Stato: [PROPOSTA ARCHITETTURALE] — bozza di progetto, non implementata.**
 
 ## 1. Scopo e identità
 
-Il **Team Agricolo** è il dominio specialistico di Termoose dedicato all'agricoltura. Fornisce capacità di acquisizione e organizzazione delle informazioni agricole, analisi contestuale, supporto decisionale e produzione di report. Il nome è volutamente descrittivo e operativo: identifica un insieme coordinato di competenze, procedure, fonti e strumenti, non un singolo modello linguistico.
+Il **Team Agricolo** è il dominio specialistico di Segretar IA dedicato all'agricoltura. Fornisce capacità di acquisizione e organizzazione delle informazioni agricole, analisi contestuale, supporto decisionale e produzione di report. Il nome è volutamente descrittivo e operativo: identifica un insieme coordinato di competenze, procedure, fonti e strumenti, non un singolo modello linguistico.
 
 Il primo caso applicativo è un fondo agricolo nel Salento. Il fondo costituisce una prima istanza/profilo aziendale utile a progettare e validare il dominio; non limita il Team Agricolo a una sola azienda o area geografica.
 
-Il Team Agricolo è concepito come **dominio riutilizzabile di Termoose**, non come sottosistema autonomo con copie proprie dei servizi condivisi.
+Il Team Agricolo è concepito come **dominio riutilizzabile di Segretar IA**, non come sottosistema autonomo con copie proprie dei servizi condivisi.
 
 ### Obiettivi
 
@@ -28,17 +30,17 @@ Il Team Agricolo è concepito come **dominio riutilizzabile di Termoose**, non c
 - Non introdurre un secondo stack indipendente di RAG, knowledge base, ricerca o gestione documentale.
 - Non rendere obbligatorio un particolare modello o un Council multi-modello.
 
-## 2. Posizionamento nell'architettura Termoose
+## 2. Posizionamento nell'architettura Segretar IA
 
 La seguente è una vista logica proposta. Non descrive componenti già tutti implementati o integrati.
 
 ```text
-Termoose Core
+Segretar IA Core
   - orchestrazione e routing
   - policy, sicurezza e gestione risorse
   - Conversation / Decision management
           |
-Servizi condivisi Termoose
+Servizi condivisi Segretar IA
   - ICM e Knowledge Base
   - RAG Engine e retrieval provider
   - Notex e adapter documentali
@@ -58,13 +60,13 @@ Profilo aziendale (istanza)
   - documenti e fonti collegati
 ```
 
-### 2.1 Termoose Core
+### 2.1 Segretar IA Core
 
 Il Core resta responsabile di orchestrazione generale, routing, policy, sicurezza, budget e selezione delle capacità disponibili. Il Team Agricolo dichiara di cosa ha bisogno e restituisce risultati strutturati; non si attribuisce autonomamente permessi né controlla direttamente il runtime.
 
 ### 2.2 Servizi condivisi
 
-Il dominio riutilizza i servizi generali di Termoose attraverso interfacce/adapters:
+Il dominio riutilizza i servizi generali di Segretar IA attraverso interfacce/adapters:
 
 - **ICM (Information/Intelligence Curation Management):** ciclo di acquisizione, classificazione, estrazione, riconciliazione, validazione, pubblicazione e manutenzione della conoscenza.
 - **Knowledge Base:** contenuti canonici, fonti, relazioni e stato di validazione. Non coincide con un indice vettoriale.
@@ -81,7 +83,7 @@ Il Team Agricolo non deve creare copie locali permanenti di questi servizi. Può
 
 ### 2.3 Profilo aziendale
 
-I dati del fondo o dell'azienda sono un livello distinto dalla conoscenza agricola generale. Ogni istanza aziendale deve avere confini di accesso e conservazione propri. Le informazioni di un'azienda non diventano conoscenza generale di Termoose o di altre aziende senza una base e un'autorizzazione esplicite.
+I dati del fondo o dell'azienda sono un livello distinto dalla conoscenza agricola generale. Ogni istanza aziendale deve avere confini di accesso e conservazione propri. Le informazioni di un'azienda non diventano conoscenza generale di Segretar IA o di altre aziende senza una base e un'autorizzazione esplicite.
 
 ## 3. Modello di conoscenza e dati iniziale
 
@@ -217,7 +219,7 @@ La roadmap è un ordine di progettazione e validazione, non una dichiarazione di
 
 | Fase | Attività | Criterio di uscita |
 |---|---|---|
-| 0 — Confini | Approvare scopo, responsabilità e integrazione con Termoose | Confini del dominio e dipendenze condivise documentati |
+| 0 — Confini | Approvare scopo, responsabilità e integrazione con Segretar IA | Confini del dominio e dipendenze condivise documentati |
 | 1 — Profilo aziendale | Definire aziende, appezzamenti, terreni, colture e cicli | Modello dati revisionato con esempi sintetici |
 | 2 — Memoria e ICM | Definire acquisizione, provenienza, validazione e versionamento | Flusso documentato e testato su fixture sintetiche |
 | 3 — Fonti | Censire fonti, copertura, licenze, aggiornamento e adapter | Registro fonti con criteri di affidabilità e refresh |

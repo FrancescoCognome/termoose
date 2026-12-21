@@ -25,6 +25,16 @@ def tracked_files() -> list[Path]:
     return [ROOT / line for line in result.stdout.splitlines() if line]
 
 
+def reject_duplicate_json_keys(pairs):
+    """Reject duplicate keys instead of silently accepting the last JSON value."""
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"duplicate JSON key: {key!r}")
+        result[key] = value
+    return result
+
+
 def validate_json_and_yaml(files: list[Path]) -> None:
     import yaml
     from jsonschema import Draft202012Validator
@@ -34,7 +44,7 @@ def validate_json_and_yaml(files: list[Path]) -> None:
         try:
             text = path.read_text(encoding="utf-8")
             if path.suffix == ".json":
-                data = json.loads(text)
+                data = json.loads(text, object_pairs_hook=reject_duplicate_json_keys)
                 if path.name.endswith(".schema.json"):
                     Draft202012Validator.check_schema(data)
             elif path.suffix in {".yaml", ".yml"}:
@@ -56,7 +66,7 @@ def validate_contract_examples() -> None:
         schema_count += 1
         stem = schema_path.name.removesuffix("-v1.schema.json")
         try:
-            schema = json.loads(schema_path.read_text(encoding="utf-8"))
+            schema = json.loads(schema_path.read_text(encoding="utf-8"), object_pairs_hook=reject_duplicate_json_keys)
             validator = Draft202012Validator(schema, format_checker=FormatChecker())
         except Exception as exc:
             fail(f"{schema_path.relative_to(ROOT)}: cannot initialize validator: {exc}")
@@ -68,7 +78,7 @@ def validate_contract_examples() -> None:
                 fail(f"{example_path.relative_to(ROOT)}: required {kind} example missing")
                 continue
             try:
-                example = json.loads(example_path.read_text(encoding="utf-8"))
+                example = json.loads(example_path.read_text(encoding="utf-8"), object_pairs_hook=reject_duplicate_json_keys)
                 validator.validate(example)
                 passed = True
             except ValidationError as exc:
@@ -94,7 +104,7 @@ def validate_manifest() -> None:
         fail("docs/manifest.json: missing")
         return
     try:
-        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"), object_pairs_hook=reject_duplicate_json_keys)
     except Exception as exc:
         fail(f"docs/manifest.json: {exc}")
         return
@@ -140,7 +150,7 @@ def validate_manifest() -> None:
 def validate_manifest_coverage(files: list[Path]) -> None:
     manifest_path = ROOT / "docs/manifest.json"
     try:
-        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"), object_pairs_hook=reject_duplicate_json_keys)
     except Exception:
         return  # validate_manifest reports the parse/read failure
 
@@ -178,6 +188,201 @@ def validate_manifest_coverage(files: list[Path]) -> None:
         for key in expected_statuses:
             if not isinstance(semantics.get(key), str) or not semantics[key].strip():
                 fail(f"docs/manifest.json: status_semantics.{key} must be non-empty text")
+
+
+
+def validate_documentation_catalog() -> None:
+    """Validate catalog/manifest coverage and the provenance links between documents."""
+    manifest_path = ROOT / "docs/manifest.json"
+    catalog_path = ROOT / "docs/documentation_catalog.json"
+    if not manifest_path.is_file():
+        return  # validate_manifest reports the missing manifest
+    if not catalog_path.is_file():
+        fail("docs/documentation_catalog.json: missing")
+        return
+    try:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"), object_pairs_hook=reject_duplicate_json_keys)
+        catalog = json.loads(catalog_path.read_text(encoding="utf-8"), object_pairs_hook=reject_duplicate_json_keys)
+    except Exception as exc:
+        fail(f"docs/documentation_catalog.json: cannot read catalog/manifest: {exc}")
+        return
+    if not isinstance(manifest, dict) or not isinstance(catalog, dict):
+        fail("docs/documentation_catalog.json: manifest and catalog must be objects")
+        return
+
+    manifest_docs = manifest.get("documentation")
+    if not isinstance(manifest_docs, list) or any(
+        not isinstance(item, str) or not item for item in manifest_docs
+    ):
+        fail("docs/manifest.json: documentation must be an array of non-empty paths")
+        return
+    expected_paths = {f"docs/{item}" for item in manifest_docs}
+    if len(expected_paths) != len(manifest_docs):
+        fail("docs/manifest.json: documentation contains duplicate paths")
+
+    catalog_ref = manifest.get("documentation_catalog")
+    if catalog_ref != "documentation_catalog.json":
+        fail("docs/manifest.json: documentation_catalog must point to documentation_catalog.json")
+
+    vocabulary = catalog.get("status_vocabulary")
+    if not isinstance(vocabulary, list) or not vocabulary or any(
+        not isinstance(item, str) or not item for item in vocabulary
+    ):
+        fail("docs/documentation_catalog.json: status_vocabulary must be a non-empty string array")
+        vocabulary = []
+
+    supported_statuses = {
+        "CANONICO", "DA_CLASSIFICARE", "EVIDENZA_STORICA",
+        "SUPERATO_O_STORICO", "REGISTRO", "PROPOSTA",
+    }
+    for status in vocabulary:
+        if status not in supported_statuses:
+            fail(f"docs/documentation_catalog.json: unsupported status in status_vocabulary: {status}")
+
+    review_vocabulary = catalog.get("content_review_vocabulary")
+    if not isinstance(review_vocabulary, list) or not review_vocabulary or any(
+        not isinstance(item, str) or not item for item in review_vocabulary
+    ):
+        fail("docs/documentation_catalog.json: content_review_vocabulary must be a non-empty string array")
+        review_vocabulary = []
+
+    entries = catalog.get("entries")
+    if not isinstance(entries, list):
+        fail("docs/documentation_catalog.json: entries must be an array")
+        return
+
+    docs_root = (ROOT / "docs").resolve()
+    seen: set[str] = set()
+    counts = {
+        "canonical_entries": 0,
+        "pending_entries": 0,
+        "historical_entries": 0,
+        "registry_entries": 0,
+        "proposal_entries": 0,
+        "unclassified_entries": 0,
+        "content_review_pending_entries": 0,
+        "content_reviewed_entries": 0,
+        "authored_or_reconciled_entries": 0,
+        "distilled_entries": 0,
+        "superseded_entries": 0,
+    }
+    for index, entry in enumerate(entries):
+        prefix = f"docs/documentation_catalog.json: entries[{index}]"
+        if not isinstance(entry, dict):
+            fail(f"{prefix} must be an object")
+            continue
+        path = entry.get("path")
+        if not isinstance(path, str) or not path or path.startswith("/") or ".." in Path(path).parts:
+            fail(f"{prefix}.path must be a safe repository-relative path")
+            continue
+        if path in seen:
+            fail(f"docs/documentation_catalog.json: duplicate catalog path: {path}")
+            continue
+        seen.add(path)
+        target = (ROOT / path).resolve()
+        if not target.is_relative_to(docs_root):
+            fail(f"docs/documentation_catalog.json: path escapes docs/: {path}")
+        elif not target.is_file():
+            fail(f"docs/documentation_catalog.json: indexed document does not exist: {path}")
+        elif target.suffix.lower() != ".md":
+            fail(f"docs/documentation_catalog.json: catalog entries must refer to Markdown: {path}")
+
+        status = entry.get("status")
+        if not isinstance(status, str) or status not in vocabulary:
+            fail(f"{prefix}.status is not in status_vocabulary")
+            continue
+        if status == "CANONICO":
+            counts["canonical_entries"] += 1
+            if not isinstance(entry.get("canonical_source"), str) or not entry["canonical_source"]:
+                fail(f"{prefix}: CANONICO entries require canonical_source")
+        elif status == "DA_CLASSIFICARE":
+            counts["pending_entries"] += 1
+            counts["unclassified_entries"] += 1
+        elif status in {"EVIDENZA_STORICA", "SUPERATO_O_STORICO"}:
+            counts["historical_entries"] += 1
+        elif status == "REGISTRO":
+            counts["registry_entries"] += 1
+        elif status == "PROPOSTA":
+            counts["proposal_entries"] += 1
+        else:
+            fail(f"{prefix}.status has no coverage counter")
+
+        for field in ("domain", "role", "distillation_status", "classified_at", "content_review_status"):
+            value = entry.get(field)
+            if not isinstance(value, str) or not value.strip():
+                fail(f"{prefix}.{field} must be non-empty text")
+        review_status = entry.get("content_review_status")
+        if not isinstance(review_status, str) or review_status not in review_vocabulary:
+            fail(f"{prefix}.content_review_status is not in content_review_vocabulary")
+        elif review_status == "classification_only_content_review_pending":
+            counts["content_review_pending_entries"] += 1
+        elif review_status == "content_reviewed":
+            counts["content_reviewed_entries"] += 1
+        elif review_status == "authored_or_reconciled":
+            counts["authored_or_reconciled_entries"] += 1
+        elif review_status == "distilled":
+            counts["distilled_entries"] += 1
+        elif review_status == "superseded_by_canonical":
+            counts["superseded_entries"] += 1
+        else:
+            fail(f"{prefix}.content_review_status has no coverage counter")
+
+        status_recorded_at = entry.get("content_status_recorded_at")
+        if review_status == "classification_only_content_review_pending":
+            if status_recorded_at is not None:
+                fail(f"{prefix}.content_status_recorded_at must be null while content review is pending")
+        elif not isinstance(status_recorded_at, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", status_recorded_at):
+            fail(f"{prefix}.content_status_recorded_at must use YYYY-MM-DD for completed content status")
+
+        classified_at = entry.get("classified_at")
+        if isinstance(classified_at, str) and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", classified_at):
+            fail(f"{prefix}.classified_at must use YYYY-MM-DD")
+
+        for field in ("canonical_source", "distilled_into"):
+            reference = entry.get(field)
+            if reference is None:
+                continue
+            if not isinstance(reference, str) or reference not in expected_paths:
+                fail(f"{prefix}.{field} must reference a path in manifest.documentation")
+                continue
+            reference_path = (ROOT / reference).resolve()
+            if not reference_path.is_relative_to(docs_root) or not reference_path.is_file():
+                fail(f"{prefix}.{field} target does not exist: {reference}")
+
+    for missing in sorted(expected_paths - seen):
+        fail(f"docs/documentation_catalog.json: documentation missing from catalog: {missing}")
+    for extra in sorted(seen - expected_paths):
+        fail(f"docs/documentation_catalog.json: catalog path is not in manifest: {extra}")
+
+    coverage = catalog.get("coverage")
+    if not isinstance(coverage, dict):
+        fail("docs/documentation_catalog.json: coverage must be an object")
+        return
+    expected_counts = {
+        "manifest_document_count": len(expected_paths),
+        "tracked_entries": len(entries),
+        **counts,
+    }
+    for key, expected in expected_counts.items():
+        if coverage.get(key) != expected:
+            fail(
+                f"docs/documentation_catalog.json: coverage.{key} must be {expected}, "
+                f"got {coverage.get(key)!r}"
+            )
+    if coverage.get("catalog_self_excluded") is not True:
+        fail("docs/documentation_catalog.json: coverage.catalog_self_excluded must be true")
+
+    nominal_complete = catalog.get("nominal_classification_complete")
+    if type(nominal_complete) is not bool:
+        fail("docs/documentation_catalog.json: nominal_classification_complete must be boolean")
+    elif nominal_complete != (counts["pending_entries"] == 0):
+        fail("docs/documentation_catalog.json: nominal_classification_complete does not match unclassified entry count")
+
+    content_complete = catalog.get("content_review_complete")
+    if type(content_complete) is not bool:
+        fail("docs/documentation_catalog.json: content_review_complete must be boolean")
+    elif content_complete != (counts["content_review_pending_entries"] == 0):
+        fail("docs/documentation_catalog.json: content_review_complete does not match pending content review count")
 
 
 def markdown_heading_anchors(text: str) -> set[str]:
@@ -229,6 +434,7 @@ def main() -> int:
     validate_json_and_yaml([p for p in files if p.is_file() and p.suffix in {".json", ".yaml", ".yml"}])
     validate_manifest()
     validate_manifest_coverage(files)
+    validate_documentation_catalog()
     validate_markdown_links([p for p in files if p.is_file()])
     validate_contract_examples()
 

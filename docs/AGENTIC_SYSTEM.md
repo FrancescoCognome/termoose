@@ -42,3 +42,17 @@ Non fidarsi della sola dichiarazione del modello. Usare exit code, file riletti,
 ## Preferenze operative
 
 Per attività da terminale: un unico blocco pronto da copiare alla volta; attendere l'output prima di proporre il blocco successivo. Preferire script su file a blocchi con righe molto lunghe.
+
+
+## Mercury Agent — componente complementare
+
+Termoose prevede anche [Mercury Agent](https://github.com/cosmicstack-labs/mercury-agent) come agente personale persistente, distinto da Goose.
+
+- **Goose** resta l'agente operativo orientato al lavoro tecnico e all'esecuzione di task tramite i propri strumenti.
+- **Mercury** è destinato all'assistenza personale continuativa, alla memoria persistente, ai canali e alle automazioni che saranno autorizzate separatamente.
+
+I due agenti sono autonomi e complementari: Mercury non è un'estensione di Goose, Goose non è il supervisore di Mercury e nessuno dei due è il processo padre dell'altro. La scelta d'uso spetta all'utente. Non condividono automaticamente memoria, credenziali, workspace o permessi.
+
+L'adozione di Mercury non modifica i gate Goose né il protocollo TAB. Mercury non è autorizzato a ricevere task GitHub, invocare il dispatcher locale o pubblicare risultati. Scheduler, heartbeat, bots, canali remoti, plugin, MCP e sub-agenti Mercury richiedono valutazioni e autorizzazioni specifiche.
+
+Per requisiti, provenienza, sicurezza e fasi di integrazione consultare [MERCURY_AGENT.md](MERCURY_AGENT.md).
