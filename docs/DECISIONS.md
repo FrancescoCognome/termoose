@@ -59,7 +59,7 @@ ZDR non equivale ad anonimizzazione, non copre automaticamente provider diversi 
 
 ## D-018 — Repository proprietario e monorepo modulare
 
-Il repository `FrancescoCognome/termoose` contiene il codice sviluppato direttamente per Termoose, i contratti, gli adapter, le configurazioni non segrete, i test e le procedure di deployment. Goose, TermSearch e gli altri progetti esterni mantengono repository e cicli di rilascio propri; Termoose li integra tramite adapter, senza vendorizzarli per default.
+Il repository `FrancescoCognome/termoose` contiene il codice sviluppato direttamente per Segretar IA, i contratti, gli adapter, le configurazioni non segrete, i test e le procedure di deployment. Goose, TermSearch e gli altri progetti esterni mantengono repository e cicli di rilascio propri; Segretar IA li integra tramite adapter, senza vendorizzarli per default.
 
 Si adotta un monorepo modulare: applicazioni in `apps/`, contratti in `packages/contracts/`, librerie condivise solo quando esiste riuso effettivo, adapter in `integrations/`, deployment in `deploy/` e test in `tests/`. Python e Node.js mantengono toolchain separate; i contratti tra runtime sono language-neutral. Termux è un target di deployment, non la fonte esclusiva del codice.
 
@@ -190,7 +190,7 @@ Il comportamento è coperto da test sintetici, inclusi i casi di cambio base e P
 
 ## D-030 — Priorità al contenimento degli errori operativi (17 dicembre 2026)
 
-La priorità primaria di sicurezza di Termoose è prevenire errori accidentali e limitarne le conseguenze: operazioni non volute, target o parametri errati, duplicazioni, stati parziali, perdita di dati, effetti collaterali e pubblicazioni involontarie. La resistenza a un attaccante determinato che abbia già ottenuto esecuzione con lo stesso UID non è il requisito primario; il rischio residuo deve essere dichiarato e non va descritto come matematicamente nullo.
+La priorità primaria di sicurezza di Segretar IA è prevenire errori accidentali e limitarne le conseguenze: operazioni non volute, target o parametri errati, duplicazioni, stati parziali, perdita di dati, effetti collaterali e pubblicazioni involontarie. La resistenza a un attaccante determinato che abbia già ottenuto esecuzione con lo stesso UID non è il requisito primario; il rischio residuo deve essere dichiarato e non va descritto come matematicamente nullo.
 
 I controlli prioritari sono policy locale e operation ID allowlisted, parametri tipizzati, preflight, dry-run, autorizzazioni graduate, conferma delle operazioni distruttive, backup/rollback, idempotenza, recovery, timeout, limiti di risorse, redazione e audit. Task, PR, commenti, label e contenuti esterni non concedono autorizzazioni.
 
@@ -227,9 +227,9 @@ Questa decisione definisce il modello dei permessi, ma non autorizza provisionin
 
 ## D-033 — Mercury Agent come agente personale complementare a Goose (18 dicembre 2026)
 
-L'utente decide di adottare [Mercury Agent](https://github.com/cosmicstack-labs/mercury-agent) come nuova componente dell'ecosistema Termoose, con un ruolo distinto e complementare a Goose. Il modello d'uso è quello di due agenti autonomi scelti in base al compito: Goose per il lavoro operativo/tecnico e Mercury per l'assistenza personale persistente, la memoria e i canali/automazioni che verranno autorizzati.
+L'utente decide di adottare [Mercury Agent](https://github.com/cosmicstack-labs/mercury-agent) come nuova componente dell'ecosistema Segretar IA, con un ruolo distinto e complementare a Goose. Il modello d'uso è quello di due agenti autonomi scelti in base al compito: Goose per il lavoro operativo/tecnico e Mercury per l'assistenza personale persistente, la memoria e i canali/automazioni che verranno autorizzati.
 
-Mercury non sostituisce Goose, non è un plugin Goose e non è subordinato a Goose. Non viene introdotta una gerarchia, un coordinamento automatico o una condivisione implicita di memoria, credenziali, workspace e permessi. Termoose resta il progetto che ospita e documenta entrambi i componenti.
+Mercury non sostituisce Goose, non è un plugin Goose e non è subordinato a Goose. Non viene introdotta una gerarchia, un coordinamento automatico o una condivisione implicita di memoria, credenziali, workspace e permessi. Segretar IA resta il progetto che ospita e documenta entrambi i componenti.
 
 L'upstream dichiara supporto Android/Termux. Il package manifest letto il 18 dicembre 2026 riportava `@cosmicstack/mercury-agent` versione `1.5.5`, licenza MIT e Node.js `>=22.0.0` per l'installazione npm; la dipendenza opzionale `better-sqlite3` richiede una verifica specifica su Termux. La versione osservata non costituisce un pin approvato né prova di installazione.
 
@@ -246,7 +246,7 @@ L'utente approva la direzione di valutare e progettare HarnessMinusMinus (Harnes
 
 La fonte canonica selezionata per la valutazione e la futura integrazione è il repository mantenuto dall'autore [YuhuaJiang2002/HarnessMM](https://github.com/YuhuaJiang2002/HarnessMM), perché alla verifica del 19 dicembre 2026 risultava il più aggiornato. Il repository Microsoft [microsoft/HarnessMinusMinus](https://github.com/microsoft/HarnessMinusMinus) resta un riferimento distinto per confronto e provenienza. I pin sono registrati in `deps/external-projects.yaml` e devono essere ricontrollati prima dell'uso. La selezione non autorizza checkout, installazione o integrazione runtime.
 
-La progettazione prevede adapter distinti per Goose e Mercury. I contratti di integrazione appartengono a Termoose e restano indipendenti dalle strutture interne HarnessMM. Context Provider, Knowledge Reference, Execution Context, Tool Catalog e Execution Receipt costituiscono i confini da stabilizzare prima dell'integrazione.
+La progettazione prevede adapter distinti per Goose e Mercury. I contratti di integrazione appartengono a Segretar IA e restano indipendenti dalle strutture interne HarnessMM. Context Provider, Knowledge Reference, Execution Context, Tool Catalog e Execution Receipt costituiscono i confini da stabilizzare prima dell'integrazione.
 
 Il dispatcher, le capability policy e le approvazioni dell'agente host restano autoritativi. HarnessMM non esegue tool direttamente, non concede permessi, non introduce shell/argv/script remoti e non è collegato a TAB. Stato EDG, receipt, configurazioni e audit sono separati per agente e sessione; nessuna condivisione implicita di memoria, credenziali o workspace.
 
@@ -255,15 +255,16 @@ La sequenza approvata è: progettazione e prima stabilizzazione SB/KB; stabilizz
 Riferimenti: [Agent Intelligence](SECOND_BRAIN/AGENT_INTELLIGENCE/README.md), [architettura HarnessMM](SECOND_BRAIN/AGENT_INTELLIGENCE/HARNESSMM/ARCHITECTURE.md), [contratti](SECOND_BRAIN/AGENT_INTELLIGENCE/HARNESSMM/INTEGRATION_CONTRACTS.md), [valutazione](SECOND_BRAIN/AGENT_INTELLIGENCE/HARNESSMM/EVALUATION.md).
 
 
-## D-035 — Segretar IA come futura identità del progetto (19 dicembre 2026)
+## D-035 — Segretar IA come identità del progetto (19 dicembre 2026)
 
-L'utente decide che **Segretar IA** sarà il futuro nome del progetto, con **Segretar** come forma breve. La decisione riguarda l'identità futura, non l'avvio immediato della migrazione: il momento e la sequenza operativa restano da definire. **Termoose rimane il nome operativo attuale** fino a quando la migrazione non verrà pianificata e avviata esplicitamente.
+L'utente ha scelto **Segretar IA** come nome del progetto e **Segretar** come forma breve. La motivazione è che l'ecosistema si è ampliato oltre il perimetro suggerito dal nome Termoose. L'identità deve rappresentare l'ecosistema personale complessivo, senza implicare una trasformazione in framework general-purpose o un obbligo di compatibilità universale.
 
-La motivazione è che il progetto si è ampliato oltre il perimetro suggerito dal nome Termoose. La futura identità dovrà rappresentare l'ecosistema complessivo, senza implicare una trasformazione in framework general-purpose o un obbligo di compatibilità universale. Il progetto resta personale e local-first; local-first indica controllo e governo dei dati, non assenza assoluta di servizi remoti.
+**Aggiornamento operativo del 19 dicembre 2026:** l'utente ha chiesto di procedere autonomamente con le fasi preparatorie. Segretar IA è quindi adottato come identità visibile corrente nei documenti di ingresso, nelle fonti canoniche selezionate e nelle istruzioni dell'assistente. Termoose resta il nome precedente, conservato nei riferimenti storici e negli identificatori tecnici che non sono stati migrati.
 
-La migrazione è in fase di progettazione preliminare e non costituisce una priorità operativa immediata. Non avviare ora l'inventario massivo, la sostituzione dell'identità visibile o una rinomina tecnica. Il piano resta un riferimento preparatorio da riprendere quando l'utente definirà il momento opportuno.
+La raccomandazione M1 è mantenere il repository principale e riorganizzarlo in-place, senza creare un terzo repository. La baseline selettiva dovrà essere costruita e verificata prima del cutover infrastrutturale. La decisione definitiva sullo slug GitHub resta aperta.
 
-Quando la migrazione verrà pianificata, potrà procedere per fasi: inventario e classificazione delle occorrenze; aggiornamento dell'identità documentale; decisioni separate sugli slug GitHub; eventuali rinomine di identificatori software; eventuali interventi locali solo con verifica, rollback e autorizzazione esplicita. È vietata la sostituzione globale indiscriminata. Nomi upstream, identificatori tecnici e riferimenti storici restano invariati quando servono a compatibilità o provenienza.
+Per questa fase non vengono rinominati repository, branch, remote, package, API, variabili, percorsi, servizi o configurazioni; non si modificano licenze, Termux o Android. Il repository principale `FrancescoCognome/termoose` è temporaneamente pubblico per scelta esplicita dell'utente: non va cambiata la visibilità né considerata permanente senza una nuova istruzione. Il repository `termoose-public` mantiene ruolo e cronologia separati; non è un mirror e non riceve trasferimenti automatici.
 
-Per il momento non vengono rinominati repository, branch, remote, package, API, percorsi, servizi o configurazioni; non si modificano visibilità, licenze, Termux o Android. I repository `termoose` e `termoose-public` mantengono ruoli e cronologie separati. La decisione sulla licenza e sui diritti di riuso resta distinta dal cambio di nome.
-Piano di valutazione: [SEGRETAR_IA_MIGRATION_PLAN.md](SEGRETAR_IA_MIGRATION_PLAN.md).
+La transizione resta graduale e tracciabile. È vietata la sostituzione globale indiscriminata. Nomi upstream, identificatori tecnici e riferimenti storici restano invariati quando servono a compatibilità o provenienza. Eventuali interventi locali richiedono verifica, rollback e autorizzazione esplicita.
+
+Piano e inventario: [SEGRETAR_IA_MIGRATION_PLAN.md](SEGRETAR_IA_MIGRATION_PLAN.md), [SEGRETAR_IA_REPOSITORY_INVENTORY_2026-12-19.md](SEGRETAR_IA_REPOSITORY_INVENTORY_2026-12-19.md).

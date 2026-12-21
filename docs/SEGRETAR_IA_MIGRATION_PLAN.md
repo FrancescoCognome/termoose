@@ -1,15 +1,15 @@
-# Valutazione della possibile transizione del progetto a Segretar IA
+# Piano di transizione del progetto a Segretar IA
 
-**Stato:** M0 superato; M1 completato sul perimetro GitHub con limiti dichiarati; M2 documentale da avviare  
+**Stato:** M0 superato; M1 completato; M2 documentale completato; CI Repository validation SUCCESS sulla tranche; M3–M5 ancora subordinati ai rispettivi gate  
 **Data:** 19 dicembre 2026  
-**Futuro nome deciso:** Segretar IA  
+**Identità corrente:** Segretar IA  
 **Forma breve:** Segretar  
-**Stato della scelta:** decisione confermata dall'utente; avvio e tempistiche della migrazione non definiti  
-**Nome attuale:** Termoose
+**Stato della scelta:** identità documentale adottata; tempistiche del cutover infrastrutturale ancora da definire  
+**Nome precedente:** Termoose (conservato per provenienza e compatibilità)
 
 ## 1. Scopo
 
-L'utente ha deciso che **Segretar IA** sarà il futuro nome del progetto, con **Segretar** come forma breve. Il 19 dicembre 2026 ha chiesto di procedere autonomamente con tutte le attività possibili. L'inventario M1 del perimetro GitHub è stato quindi eseguito e registrato in [SEGRETAR_IA_REPOSITORY_INVENTORY_2026-12-19.md](SEGRETAR_IA_REPOSITORY_INVENTORY_2026-12-19.md). Termoose resta il nome operativo e lo slug GitHub resta invariato durante la preparazione; non sono state eseguite rinomine tecniche o runtime. La transizione deve essere graduale, tracciabile e proporzionata: non è una riscrittura dell'ecosistema, non è una trasformazione in framework general-purpose e non richiede di rendere ogni componente configurabile per utenti esterni.
+Segretar IA è l'identità corrente del progetto; Termoose è il nome precedente conservato per provenienza e compatibilità. Il 19 dicembre 2026 l'utente ha autorizzato di procedere con le fasi preparatorie. M1 (inventario GitHub) è completato e M2 (identità documentale) è implementato in questa tranche, in attesa della verifica CI. Lo slug GitHub `termoose` e gli identificatori tecnici restano invariati fino ai rispettivi gate M3–M5. La transizione è graduale, tracciabile e proporzionata: non è una riscrittura dell'ecosistema, non è una trasformazione in framework general-purpose e non richiede di rendere ogni componente configurabile per utenti esterni.
 
 Il progetto resta personale, sviluppato prioritariamente per le esigenze, l'hardware e i flussi di lavoro del suo autore. La pubblicazione del codice consente ad altri di studiarlo e, se autorizzati dalla licenza applicabile, copiarlo o adattarlo; non introduce un obbligo di supporto, compatibilità universale o governance comunitaria.
 
@@ -17,10 +17,10 @@ La motivazione del nome comprende tre richiami: assistente personale che organiz
 
 ## 2. Identità e principi
 
-- **Futuro nome deciso:** Segretar IA.
+- **Nome corrente del progetto:** Segretar IA.
 - **Forma breve:** Segretar.
-- **Nome operativo attuale:** Termoose, fino all'avvio della migrazione.
-- **Tempistiche del cutover:** da definire; la preparazione documentale e l'inventario possono procedere senza anticipare rinomine tecniche o runtime.
+- **Nome precedente:** Termoose; resta nei riferimenti storici e negli identificatori tecnici non ancora migrati.
+- **Tempistiche del cutover infrastrutturale:** da definire; l'identità documentale è aggiornata, mentre slug, package, API, percorsi, servizi e runtime restano invariati.
 - **Natura:** ecosistema intelligente personale, non prodotto general-purpose.
 - **Approccio:** local-first e controllo dell'utente sui dati; local-first non significa local-only e ogni flusso verso servizi remoti deve restare esplicito e governato.
 - **Architettura:** componenti e agenti sostituibili quando utile, senza introdurre astrazioni speculative.
@@ -55,8 +55,8 @@ Prima di qualsiasi sostituzione si dovranno inventariare le occorrenze e assegna
 
 ### M0 — Decisione sull'identità futura (SUPERATO)
 
-- Segretar IA è confermato come futuro nome del progetto; Segretar è la forma breve.
-- Termoose resta il nome operativo corrente fino alla migrazione.
+- Segretar IA è l'identità corrente del progetto; Segretar è la forma breve.
+- Termoose è il nome precedente; conservarlo nei riferimenti storici e negli identificatori tecnici non ancora migrati.
 - La natura personale del progetto e il principio local-first restano invariati.
 - La decisione sul nome non determina quando iniziare la migrazione.
 
@@ -72,23 +72,24 @@ Prima di qualsiasi sostituzione si dovranno inventariare le occorrenze e assegna
 
 **Limiti:** i risultati sono file-level e non equivalgono a una revisione semantica riga per riga. L'inventario del dispositivo/Termux non è incluso; i percorsi e i riferimenti locali richiedono una verifica separata. Nessuna sostituzione automatica è autorizzata.
 
-### M2 — Identità documentale (solo dopo M0)
+### M2 — Identità documentale (COMPLETATO — CI SUCCESS)
 
-- Aggiornare in modo coordinato visione, README, architettura, indici, prompt e documentazione introduttiva soltanto dopo la ratifica M0.
-- Esplicitare la continuità: “Segretar IA, precedentemente Termoose” dove serve a mantenere comprensibili i riferimenti storici.
-- Non riscrivere audit storici né dichiarare implementate capacità che restano proposte o non verificate.
-- Aggiornare manifest, catalogo documentale, link e test di coerenza.
+- Aggiornati README, visione, architettura, struttura repository, contratti, dipendenze, istruzioni dell'assistente e README dei sottosistemi.
+- Adottata la continuità “Segretar IA, precedentemente Termoose”; riferimenti storici, nomi TAB e upstream restano invariati quando hanno valore di provenienza o identificatore tecnico.
+- Aggiornati manifest e metadati del catalogo per identificare Segretar IA come progetto corrente; lo slug `termoose` resta il riferimento infrastrutturale.
+- Aggiornate le istruzioni sulla visibilità: il repository principale è temporaneamente pubblico per scelta del proprietario, senza presumere che tale stato sia permanente.
 
-**Gate:** documentazione coerente, link validi e CI pertinente superata.
+**Gate:** superato; CI Repository validation run #50542410659 SUCCESS sulla head M2 verificata. La PR registra la head e l'esito della validazione.
 
-### M3 — Repository e riferimenti GitHub
+### M3 — Repository e riferimenti GitHub (ANALISI PRELIMINARE COMPLETATA; CUTOVER NON AUTORIZZATO)
 
-- Valutare se rinominare il repository principale esistente, preservandone cronologia e PR, oppure mantenere lo slug storico.
-- Valutare separatamente il ruolo e l'eventuale nome del repository dei contratti pubblici.
-- Aggiornare remote, badge, URL e riferimenti solo dopo una decisione esplicita.
-- Non copiare cronologie, branch o directory tra repository.
+- La code search sulla baseline `main` individua 19 file con l'URL completo `github.com/FrancescoCognome/termoose`, 42 file con il riferimento `FrancescoCognome/termoose` e 5 file con `termoose-public`. Sono risultati file-level: includono documenti storici, test e artefatti, quindi non tutti richiedono una modifica.
+- Il repository principale ha 180 branch e 108 PR aperte; la catena documentale #175–#194 è ancora in bozza. La baseline selettiva e la riconciliazione delle PR devono precedere qualsiasi cutover.
+- **Raccomandazione preliminare:** mantenere lo slug `termoose` durante la riorganizzazione in-place e valutare una rinomina soltanto dopo la stabilizzazione della baseline. Non creare un terzo repository.
+- `termoose-public` resta un repository indipendente e selettivo. Il suo ruolo non cambia e non riceve trasferimenti automatici.
+- La decisione definitiva sullo slug resta aperta. Non modificare nome, descrizione, visibilità, remote, badge, URL, branch o PR senza un'autorizzazione specifica.
 
-**Gate:** mappa delle dipendenze GitHub, piano di aggiornamento dei remote e rollback documentato.
+**Gate:** decisione esplicita sullo slug; inventario aggiornato dei riferimenti attivi; piano di aggiornamento dei remote e rollback; verifica della gestione GitHub delle PR/branch esistenti. Nessun cutover in questa fase.
 
 ### M4 — Identificatori software
 
@@ -133,6 +134,6 @@ Prima di qualsiasi sostituzione si dovranno inventariare le occorrenze e assegna
 
 ## 8. Stato della preparazione
 
-L'identità futura è decisa e l'inventario M1 del perimetro GitHub è stato completato con limiti espliciti. La raccomandazione derivata è mantenere il repository principale, costruire una baseline selettiva e rinviare la rinomina dello slug fino alla stabilizzazione. Il rapporto M1 registra le evidenze e le attività ancora aperte.
+L'identità corrente è Segretar IA e M1 e M2 sono completati; la CI Repository validation della tranche M2 è SUCCESS. Nessun merge è stato eseguito. La raccomandazione derivata dall'inventario è mantenere il repository principale e riorganizzarlo in-place, costruendo una baseline selettiva prima di decidere il cutover dello slug.
 
-La fase documentale M2 può procedere sui punti di ingresso e sulle fonti correnti, mantenendo Termoose come nome operativo fino al cutover. Restano invariati slug, package, API, identificatori tecnici, branch storici, configurazioni e ambiente locale. Nessuna modifica a Termux/Android è stata eseguita.
+Restano invariati lo slug `termoose`, package, API, variabili, identificatori, branch storici, configurazioni e ambiente locale. Nessuna modifica a Termux/Android è stata eseguita. La decisione sullo slug e ogni modifica tecnica/runtime restano gate separati.

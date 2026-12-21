@@ -62,7 +62,7 @@ La head #192 osservata prima dell'aggiunta del filtro CI per la PR inventario er
 Rilevazione paginata GitHub:
 
 - **180 branch** nel repository principale, incluso `main`.
-- **108 PR aperte**.
+- **108 PR aperte** nella fotografia di base, precedente all'apertura delle PR #193 e #194. Dopo la creazione delle due PR e dei relativi branch, la rilevazione corrente è **182 branch e 110 PR aperte**: 108 draft e 2 non-draft.
 - **106 PR draft** e **2 non-draft**: #178 (audit privacy) e #179 (cleanup smoke receipt).
 - La PR #181 è una linea separata basata direttamente su `main`, ancora draft, con 59 commit dichiarati. Consolida il lavoro sorgente #174 e #179; le PR sorgente non vanno integrate separatamente mentre #181 resta la candidata di consolidamento.
 - Sono presenti numerose linee storiche TAB, Goose, Android bridge, router, documentazione e audit, oltre alla catena più recente #175 → #192.
@@ -75,7 +75,7 @@ La quantità di branch e PR è un dato strutturale importante, ma **non costitui
 - Visibilità: pubblica.
 - Albero `main`: **28 voci**.
 - Branch: **3**.
-- PR aperte: **1**, #1, draft.
+- PR aperte: **1**, #1, draft, nella fotografia di base precedente alla PR #5. Dopo l'apertura della PR #5, il repository pubblico ha **4 branch e 2 PR aperte**, entrambe draft.
 - Contenuto osservato: schemi JSON versionati, esempi sintetici validi/invalidi, validatore e workflow CI.
 - Il README lo definisce esplicitamente una pubblicazione curata e indipendente, non un mirror. Esclude cronologia privata, inventari dispositivo, audit derivati da conversazioni, configurazioni runtime, bundle di deployment e log personali.
 - Il README dichiara che non è concessa una licenza di riuso/modifica/redistribuzione; anche i metadati GitHub non mostrano una licenza.

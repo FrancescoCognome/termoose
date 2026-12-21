@@ -6,7 +6,7 @@
 - SoC: Snapdragon 7+ Gen 3; GPU Adreno con OpenCL tramite build llama.cpp.
 - RAM: 16 GB; Android 16 secondo memoria del 19 novembre 2026.
 - Termux come ambiente nativo per inferenza/esecuzione.
-- Percorso Kai/Alpine discusso separatamente; non assumere un collegamento operativo a Termoose.
+- Percorso Kai/Alpine discusso separatamente; non assumere un collegamento operativo a Segretar IA.
 
 ## Directory storiche
 

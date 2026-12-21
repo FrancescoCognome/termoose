@@ -1,11 +1,11 @@
-# Contributing to Termoose
+# Contributing to Segretar IA
 
-This repository is the source of truth for code developed directly for Termoose. External projects (including Goose and TermSearch) retain their own repositories and release histories; integrate them through adapters rather than copying their source trees.
+This repository is the source of truth for code developed directly for Segretar IA. External projects (including Goose and TermSearch) retain their own repositories and release histories; integrate them through adapters rather than copying their source trees.
 
 ## Before changing code
 
 1. Read [the repository structure](docs/REPOSITORY_STRUCTURE.md), [architecture](docs/ARCHITECTURE.md) and [roadmap](docs/ROADMAP.md).
-2. Identify whether the target is maintained Termoose source, an external dependency, a recovered historical snapshot or a runtime-only artifact.
+2. Identify whether the target is maintained Segretar IA source, an external dependency, a recovered historical snapshot or a runtime-only artifact.
 3. For migrations, record the source path, revision or conversation provenance, hash, license where applicable, and any local modifications.
 4. Do not infer that an archived script is the current deployed version. Compare it with the latest documented and, when authorized, live state.
 5. Keep credentials, personal data, model weights, runtime logs and device-specific configuration out of Git.
