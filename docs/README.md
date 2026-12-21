@@ -85,8 +85,7 @@ Quando due documenti si sovrappongono, prevale la responsabilità indicata qui: 
 - [SECOND_BRAIN_ARCHITECTURE.md](SECOND_BRAIN_ARCHITECTURE.md) — proposta architetturale complessiva SB/KB basata su ICM.
 - [Second Brain / Agent Intelligence](SECOND_BRAIN/AGENT_INTELLIGENCE/README.md) — area delle capacità agentiche distinte da KB e RAG.
 - [HarnessMM](SECOND_BRAIN/AGENT_INTELLIGENCE/HARNESSMM/ARCHITECTURE.md) — architettura proposta e integrazione futura con Goose e Mercury.
-- [TermSearch — documentazione corrente](TERMSEARCH/README.md) — architettura, provider, crawling, scraping, estrazione, aggregazione AI, sicurezza e benchmark.
-- [Note transitorie TermSearch](TERMSEARCH/CRAWLING_EXTRACTION.md) e [pipeline AI iniziale](TERMSEARCH/AI_PIPELINE.md) — bozze superate dalle schede canoniche; conservate per provenienza.
+- [TermSearch — dipendenza esterna indipendente](TERMSEARCH.md) — architettura upstream verificata, provider, fetch/crawling, SSRF, AI, dossier e limiti d'integrazione.
 - [WEB_SEARCH.md](WEB_SEARCH.md) — specifica cumulativa storica, conservata per provenienza e superata come punto d'ingresso operativo.
 - [WEB_SEARCH_BENCHMARKS_2026-11.md](WEB_SEARCH_BENCHMARKS_2026-11.md) — benchmark documentali del 28 novembre; nessun benchmark comparativo sul dispositivo.
 - [LANGUAGE.md](LANGUAGE.md) — policy linguistica.

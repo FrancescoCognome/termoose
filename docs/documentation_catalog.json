@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-19",
+  "updated_at": "2026-12-21",
   "baseline_repository": "FrancescoCognome/termoose",
-  "baseline_commit": "5253d54e89f94676f5a09c75c7450254cd121b00",
+  "baseline_commit": "a18a76f829274d50aaae4c818d9c8c9cc4673d6f",
   "purpose": "Catalogo machine-readable della documentazione; i record DA_CLASSIFICARE restano esplicitamente incompleti e non sono promossi a canonici.",
   "nominal_classification_complete": true,
   "content_review_complete": false,
@@ -14,11 +14,11 @@
     "superseded_by_canonical"
   ],
   "coverage": {
-    "manifest_document_count": 134,
-    "tracked_entries": 134,
-    "canonical_entries": 38,
+    "manifest_document_count": 124,
+    "tracked_entries": 124,
+    "canonical_entries": 30,
     "pending_entries": 0,
-    "historical_entries": 73,
+    "historical_entries": 71,
     "catalog_self_excluded": true,
     "registry_entries": 8,
     "proposal_entries": 15,
@@ -26,8 +26,8 @@
     "content_reviewed_entries": 2,
     "unclassified_entries": 0,
     "authored_or_reconciled_entries": 4,
-    "distilled_entries": 14,
-    "superseded_entries": 2
+    "distilled_entries": 6,
+    "superseded_entries": 0
   },
   "status_vocabulary": [
     "CANONICO",
@@ -1134,104 +1134,17 @@
       "content_status_recorded_at": null
     },
     {
-      "path": "docs/TERMSEARCH/AI_AGGREGATION.md",
+      "path": "docs/TERMSEARCH.md",
       "domain": "TermSearch",
       "role": "canonical_specification",
       "status": "CANONICO",
-      "distillation_status": "distilled_2026-12-17",
-      "canonical_source": "docs/TERMSEARCH/AI_AGGREGATION.md",
-      "classified_at": "2026-12-17",
-      "content_review_status": "distilled",
-      "content_status_recorded_at": "2026-12-17"
-    },
-    {
-      "path": "docs/TERMSEARCH/ARCHITECTURE.md",
-      "domain": "TermSearch",
-      "role": "canonical_specification",
-      "status": "CANONICO",
-      "distillation_status": "distilled_2026-12-17",
-      "canonical_source": "docs/TERMSEARCH/ARCHITECTURE.md",
-      "classified_at": "2026-12-17",
-      "content_review_status": "distilled",
-      "content_status_recorded_at": "2026-12-17"
-    },
-    {
-      "path": "docs/TERMSEARCH/BENCHMARKS.md",
-      "domain": "TermSearch",
-      "role": "canonical_specification",
-      "status": "CANONICO",
-      "distillation_status": "distilled_2026-12-17",
-      "canonical_source": "docs/TERMSEARCH/BENCHMARKS.md",
-      "classified_at": "2026-12-17",
-      "content_review_status": "distilled",
-      "content_status_recorded_at": "2026-12-17"
-    },
-    {
-      "path": "docs/TERMSEARCH/CRAWLING.md",
-      "domain": "TermSearch",
-      "role": "canonical_specification",
-      "status": "CANONICO",
-      "distillation_status": "distilled_2026-12-17",
-      "canonical_source": "docs/TERMSEARCH/CRAWLING.md",
-      "classified_at": "2026-12-17",
-      "content_review_status": "distilled",
-      "content_status_recorded_at": "2026-12-17"
-    },
-    {
-      "path": "docs/TERMSEARCH/EXTRACTION.md",
-      "domain": "TermSearch",
-      "role": "canonical_specification",
-      "status": "CANONICO",
-      "distillation_status": "distilled_2026-12-17",
-      "canonical_source": "docs/TERMSEARCH/EXTRACTION.md",
-      "classified_at": "2026-12-17",
-      "content_review_status": "distilled",
-      "content_status_recorded_at": "2026-12-17"
-    },
-    {
-      "path": "docs/TERMSEARCH/README.md",
-      "domain": "TermSearch",
-      "role": "canonical_index",
-      "status": "CANONICO",
-      "distillation_status": "distilled_2026-12-17",
-      "canonical_source": "docs/TERMSEARCH/README.md",
+      "distillation_status": "distilled_2026-12-21",
+      "canonical_source": "docs/TERMSEARCH.md",
       "source_ref": "DioNanos/termsearch@21d9758e253f1ff9d7c5943e1935b453e5e61cf3",
-      "classified_at": "2026-12-17",
+      "note": "Scheda unica consolidata da 11 documenti: upstream, provider, fetch/crawling, SSRF, AI, dossier, benchmark e limiti di integrazione.",
+      "classified_at": "2026-12-21",
       "content_review_status": "distilled",
-      "content_status_recorded_at": "2026-12-17"
-    },
-    {
-      "path": "docs/TERMSEARCH/SCRAPING.md",
-      "domain": "TermSearch",
-      "role": "canonical_specification",
-      "status": "CANONICO",
-      "distillation_status": "distilled_2026-12-17",
-      "canonical_source": "docs/TERMSEARCH/SCRAPING.md",
-      "classified_at": "2026-12-17",
-      "content_review_status": "distilled",
-      "content_status_recorded_at": "2026-12-17"
-    },
-    {
-      "path": "docs/TERMSEARCH/SEARCH_PROVIDERS.md",
-      "domain": "TermSearch",
-      "role": "canonical_specification",
-      "status": "CANONICO",
-      "distillation_status": "distilled_2026-12-17",
-      "canonical_source": "docs/TERMSEARCH/SEARCH_PROVIDERS.md",
-      "classified_at": "2026-12-17",
-      "content_review_status": "distilled",
-      "content_status_recorded_at": "2026-12-17"
-    },
-    {
-      "path": "docs/TERMSEARCH/SECURITY.md",
-      "domain": "TermSearch",
-      "role": "canonical_specification",
-      "status": "CANONICO",
-      "distillation_status": "distilled_2026-12-17",
-      "canonical_source": "docs/TERMSEARCH/SECURITY.md",
-      "classified_at": "2026-12-17",
-      "content_review_status": "distilled",
-      "content_status_recorded_at": "2026-12-17"
+      "content_status_recorded_at": "2026-12-21"
     },
     {
       "path": "docs/TERMSEARCH_QWEN_REASONING_2026-11-25.md",
@@ -1396,30 +1309,6 @@
       "classified_at": "2026-12-17",
       "content_review_status": "classification_only_content_review_pending",
       "content_status_recorded_at": null
-    },
-    {
-      "path": "docs/TERMSEARCH/CRAWLING_EXTRACTION.md",
-      "domain": "termsearch",
-      "role": "historical_evidence_or_specification",
-      "status": "SUPERATO_O_STORICO",
-      "distillation_status": "superseded_by_canonical",
-      "canonical_source": "docs/TERMSEARCH/CRAWLING.md",
-      "note": "bozza transitoria sostituita dalle schede canoniche CRAWLING.md, SCRAPING.md ed EXTRACTION.md; conservata per traccia del processo",
-      "classified_at": "2026-12-17",
-      "content_review_status": "superseded_by_canonical",
-      "content_status_recorded_at": "2026-12-17"
-    },
-    {
-      "path": "docs/TERMSEARCH/AI_PIPELINE.md",
-      "domain": "termsearch",
-      "role": "historical_evidence_or_specification",
-      "status": "SUPERATO_O_STORICO",
-      "distillation_status": "superseded_by_canonical",
-      "canonical_source": "docs/TERMSEARCH/AI_AGGREGATION.md",
-      "note": "bozza transitoria sostituita dalla scheda canonica AI_AGGREGATION.md; conservata per traccia del processo",
-      "classified_at": "2026-12-17",
-      "content_review_status": "superseded_by_canonical",
-      "content_status_recorded_at": "2026-12-17"
     },
     {
       "path": "docs/THREAT_MODEL.md",
@@ -1590,5 +1479,5 @@
       "content_status_recorded_at": null
     }
   ],
-  "notes": "Il catalogo contiene 134 record: tutte le voci hanno una classificazione nominale (nominal_classification_complete=true). 112 voci richiedono ancora una review sostanziale di contenuto e dipendenze; le altre 22 sono suddivise in 2 content_reviewed, 4 authored_or_reconciled, 14 distilled e 2 superseded_by_canonical. Le categorie sono stabili e indipendenti dalla data; content_status_recorded_at registra la data YYYY-MM-DD per gli stati completati ed è null per le voci ancora in attesa. content_review_complete=false. coverage.unclassified_entries=0 indica che non restano record DA_CLASSIFICARE; i conteggi della review sostanziale sono distinti e validati separatamente. Catalogo manuale: la CI verifica struttura, conteggi e copertura, non la correttezza semantica delle classificazioni."
+  "notes": "Il catalogo contiene 124 record: tutte le voci hanno una classificazione nominale (nominal_classification_complete=true). 112 voci richiedono ancora una review sostanziale di contenuto e dipendenze; le altre 12 sono suddivise in 2 content_reviewed, 4 authored_or_reconciled e 6 distilled. Le categorie sono stabili e indipendenti dalla data; content_status_recorded_at registra la data YYYY-MM-DD per gli stati completati ed è null per le voci ancora in attesa. content_review_complete=false. coverage.unclassified_entries=0 indica che non restano record DA_CLASSIFICARE; i conteggi della review sostanziale sono distinti e validati separatamente. Catalogo manuale: la CI verifica struttura, conteggi e copertura, non la correttezza semantica delle classificazioni."
 }

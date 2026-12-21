@@ -41,7 +41,7 @@ TermSearch è una **dipendenza esterna indipendente di Termoose**: mantiene repo
 
 - Qwen3.5-0.8B Q4_0: endpoint locale storico 127.0.0.1:8093, contesto 8192, GPU offload 99, reasoning attivo; dettagli in docs/WEB_SEARCH.md.
 - AILO-152M-v2-ITA e Obsessive-1.7B erano ancora da scaricare/installare nella verifica del 25 novembre.
-- Brave: pianificato; l'upstream può contenere codice/hook parziali, ma configurazione, attivazione e test nel setup locale non sono confermati. Tavily: pianificato e non integrato nel codice v0.3.16 esaminato né nel setup locale. L'utente ha chiarito il 26 novembre 2026 che nessuno dei due è ancora integrato nel proprio TermSearch. Non presentarli come provider attivi. SearXNG e Mojeek risultano opzionali nel codice upstream esaminato; gli altri provider sono elencati in docs/WEB_SEARCH.md.
+- Brave: pianificato; l'upstream può contenere codice/hook parziali, ma configurazione, attivazione e test nel setup locale non sono confermati. Tavily: pianificato e non integrato nel codice v0.3.16 esaminato né nel setup locale. L'utente ha chiarito il 26 novembre 2026 che nessuno dei due è ancora integrato nel proprio TermSearch. Non presentarli come provider attivi. SearXNG e Mojeek risultano opzionali nel codice upstream esaminato; gli altri provider e i relativi stati sono sintetizzati in [TERMSEARCH.md](TERMSEARCH.md).
 - SQLite e JSONL sono opzioni di persistenza discusse, non dipendenze attuali.
 - Requisito: conservare URL, snippet, data, provider e provenienza per ogni evidenza anche dopo deduplicazione e sintesi.
 
