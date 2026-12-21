@@ -136,7 +136,7 @@ Il comando passa da `require_goose_invocation_gate()`; `GOOSE_INVOCATION_GATE_PA
 
 ## Snapshot storico — 7 dicembre 2026 (non rappresenta lo stato corrente)
 
-La PR [#122](https://github.com/FrancescoCognome/termoose/pull/122) integra gate comune, metadata CLI, diagnostica bounded, endpoint loopback e CA/TLS Termux. Head `074dba66064cbbd24b8de35ff73ec03eef226216`; CI push #47718303497 e pull_request #47718307628 success (router 102/102, TAB worker 217/217). PR #122 è draft e stacked sulla #117; la dipendenza a monte #93 è diverged rispetto alla head corrente #91 (60 ahead / 12 behind). Non è pronta per merge in main. I gate restano chiusi e nessuna invocazione Goose o task remoto è stata eseguita.
+La tranche storica documentava il gate comune, la CLI metadata-only, la diagnostica bounded, gli endpoint loopback e il supporto CA/TLS per Termux. La relativa catena di integrazione era ancora in sviluppo e non costituiva un'autorizzazione al merge o all'esecuzione. Nessuna invocazione Goose o attività remota è attestata da questo snapshot.
 
 
 ### Confine del metadata-only preflight
@@ -146,11 +146,9 @@ Il modulo `goose_metadata_preflight` ammette esclusivamente `--version` e `run -
 
 ## Snapshot storico finale — 7 dicembre 2026 (non rappresenta lo stato corrente)
 
-PR [#122](https://github.com/FrancescoCognome/termoose/pull/122), head `ff6dafb4338504d9dd1dd1fa4eeca1e08ed67773`, draft/open/mergeable, base immediata #117. Compare base #117 → head: 38 ahead / 0 behind. CI sulla head esatta: push [#47718773735](https://github.com/FrancescoCognome/termoose/actions/runs/47718773735) e pull_request [#47718780410](https://github.com/FrancescoCognome/termoose/actions/runs/47718780410), entrambe success; validator 227 file (71 Python, 8 shell), router 102/102, TAB worker 217/217.
+La tranche storica documentava una validazione statica e test sintetici per il worker, il router e il flusso TAB. Questi risultati descrivono esclusivamente il perimetro di test allora eseguito e non certificano il runtime Termux/Android, l'isolamento OS o l'autorizzazione all'esecuzione remota.
 
-La catena upstream resta bloccata dalla divergenza #93 rispetto alla head corrente #91 (60 ahead / 12 behind) e presenta conflitti a tre vie in quattro file. Compare diretto `main` → head #122: 876 ahead / 11 behind, diverged. #122 non è una PR autonoma verso `main`; nessun merge è stato eseguito. Le PR #112, #113, #115, #116, #118, #119, #120 e #121 sono chiuse senza merge dopo il consolidamento dei contenuti applicabili; #117 resta aperta/draft come base della #122.
-
-`GOOSE_INVOCATION_GATE_PASSED = False` e `GOOSE_EXECUTION_GATE_PASSED = False` restano distinti e chiusi. Nessuna invocazione Goose, task remoto, deployment o modifica runtime Termux/Android è stata eseguita.
+I gate di invocazione Goose e di esecuzione dei task sono distinti: il superamento di test sintetici non li apre. Nessuna invocazione Goose, attività remota, distribuzione o modifica del runtime Termux/Android è attestata da questo snapshot.
 
 
 ## Verifica CLI synthetic smoke — 7 dicembre 2026
