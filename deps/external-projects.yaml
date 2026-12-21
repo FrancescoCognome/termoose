@@ -59,7 +59,7 @@ repositories:
     role: "Local GGUF inference and OpenAI-compatible model servers"
     upstream: "https://github.com/ggml-org/llama.cpp"
     status: "adopted_historical_installation"
-    integration: "External checkout at ~/llama.cpp; historical build b12212, branch fix-eot-order. Keep model weights outside Git."
+    integration: "External local checkout of llama.cpp; historical build b12212, branch fix-eot-order. Keep model weights outside Git."
     pin: null
     pin_status: "record exact commit from live checkout"
 
@@ -67,7 +67,7 @@ repositories:
     role: "Experimental backend fork for Spark-X"
     upstream: null
     status: "historical_local_checkout"
-    integration: "Historical local checkout at ~/llama.cpp-spark. Its remote URL and exact fork identity are not present in the inspected sources."
+    integration: "Historical local checkout of llama.cpp-spark. Its remote URL and exact fork identity are not present in the inspected sources."
     pin: null
     pin_status: "recover remote URL and commit; do not infer upstream"
 
