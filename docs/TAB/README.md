@@ -25,7 +25,7 @@ Questo è il modello architetturale, non una capacità generale già attiva. Le 
 
 ## Stato e limiti verificati
 
-- **Smoke ristretto:** un giro manuale post-#181 su Android è terminato `passed`; la receipt è stata pubblicata e verificata. La prova copre soltanto i byte del blob approvato, non test o codice PR arbitrario.
+- **Smoke ristretto:** il giro manuale associato a #173 e la successiva prova B2 su #203 (receipt #7913079761, 21 dicembre 2026) sono terminati `passed` su Android. Entrambe le prove coprono soltanto i byte del blob approvato `f42fc4630badf6df64906644c733737524ac0e88`, non test o codice PR arbitrario.
 - **Audit read-only:** il bundle R3.5.4 e i relativi controlli locali sono stati verificati in precedenza; l'audit reale previsto dal ciclo corrente resta da completare.
 - **Hardening:** preflight dei due token prima della worktree; il read token viene rimosso dal client prima dell'audit e nessuna credenziale passa ai processi figli. Lock e marker persistenti impediscono tentativi simultanei o retry automatici per la stessa revisione.
 - **Publisher:** usa un'allowlist locale di endpoint, metodi e payload; receipt e report sono verificati con read-back. La rimozione di `tab:ready` avviene soltanto dopo receipt verificata. I test CI sono mock/offline e non dimostrano i permessi API effettivi o il runtime Termux.
