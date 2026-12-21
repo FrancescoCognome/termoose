@@ -12,17 +12,18 @@ Questa sezione governa le priorità e i gate correnti. Gli audit e le roadmap da
 
 **P0 parallelo — pulizia del repository.** Riconciliare le fonti canoniche, inventariare e classificare codice/documenti, ridurre duplicazioni e verificare privacy/manifest. La pulizia cresce di priorità insieme all'hardening: non è un'attività cosmetica né un motivo per introdurre refactor estesi senza prove. Il piano operativo è [REPOSITORY_HYGIENE_PLAN.md](REPOSITORY_HYGIENE_PLAN.md).
 
-**Stato osservato del codice candidato:**
-- PR intake GraphQL per PR draft `tab:ready`, validazione repository/base/head SHA e worktree detached: implementati; la prova Termux della PR #173 è limitata allo smoke fixed-byte manuale, non al verifier generale.
-- Auditor read-only trusted R3.5.4: installato e verificato su Termux con inventory/hash, doctor e self-test audit-only; resta inattivo e non è stato autorizzato un audit di checkout reale.
-- Profili fissi repo-validation/router/TAB tests: codice presente ma ora hard-disabled da un kill switch locale statico; i flag CLI da soli non possono aprire il gate. Dopo l'apertura eseguiranno codice del commit PR sotto lo stesso UID Termux; ambiente ridotto e worktree non sono sandbox OS, e l'egress generale deve essere isolato.
-- Publisher verifier: commento/label redatti; PAT publisher distinto dal read/fetch. Non carica artefatti. La receipt dello smoke manuale #173 è un percorso fixed-purpose distinto. La candidata #181 aggiunge l'allowlist locale delle richieste API, il cleanup post-receipt con riconciliazione delle DELETE/POST ambigue e la persistenza del marker tramite fsync dei parent; resta non integrata e non prova i permessi live.
-- Android companion bridge: solo operazioni fixed-purpose `status` e `isolated_probe`; non è l'execution bridge GitHub–Termux.
-- Goose: facoltativo e differito; i gate legacy restano separati e chiusi.
+**Stato del percorso implementato:**
+- PR intake per PR draft `tab:ready`, validazione repository/base/head SHA e worktree detached: implementati; la prova Termux resta limitata allo smoke fixed-byte manuale, non al verifier generale.
+- Auditor read-only trusted R3.5.4: installato e verificato su Termux con inventory/hash, doctor e self-test audit-only; resta inattivo salvo invocazione manuale autorizzata.
+- Profili generali repo-validation/router/TAB tests: codice presente ma hard-disabled dal kill switch locale statico. Ambiente ridotto e worktree non sono sandbox OS; l'egress generale deve essere isolato prima di ogni ampliamento.
+- Publisher verifier: commenti/receipt redatti, PAT publisher distinto dal read/fetch, allowlist applicativa locale e read-back delle receipt. Non carica artefatti; il permesso GitHub `Issues: write` resta repository-wide.
+- Lock e marker one-shot impediscono retry automatici per la stessa revisione; la riconciliazione resta manuale e non distribuita.
+- Android companion bridge: operazioni fixed-purpose `status` e `isolated_probe`; non è l'execution bridge GitHub–Termux.
+- Goose è facoltativo e hard-disabled; i gate legacy restano separati e chiusi.
 
 **Sequenza di consegna:**
-1. Completare la review tecnica della PR consolidata #181, candidata a sostituire #174 + #179; le PR sorgente restano aperte e non vanno unite separatamente. Mantenere distinti test mock/offline e prove reali.
-2. Continuare la riconciliazione documentale H0 e avviare l'inventario H1 del [piano di pulizia](REPOSITORY_HYGIENE_PLAN.md).
+1. Mantenere separati i test mock/offline dalle prove manuali su Termux; la nuova prova smoke usa esclusivamente byte fixed-byte approvati.
+2. Continuare la riconciliazione documentale e la potatura secondo il catalogo e la review sostanziale.
 3. Consolidare il contratto operation ID/parametri e il dispatcher trusted, senza ampliare le capability dello smoke fixed-byte.
 4. Proseguire l'hardening: autorizzazione, separazione credenziali, fail-closed, recovery, isolamento OS ed egress.
 5. Valutare prove successive soltanto con scope, gate e autorizzazione espliciti; artefatti, polling e dispatch generali restano separati.

@@ -27,7 +27,7 @@ Cross-cutting services include routing, privacy/PII protection, mathematics, tra
 - The Android companion/RunCommand bridge is a separate fixed-purpose adapter, not the GitHub–Termux execution bridge.
 - Local and remote models are selected according to task, quality, latency and resource constraints.
 - Deterministic scripts and checks should perform and verify repeatable operations.
-- **TermSearch is a subproject of Segretar IA**, with its own repository and development lifecycle ([DioNanos/termsearch](https://github.com/DioNanos/termsearch)). It handles hybrid web-search aggregation and evidence-preserving synthesis; it is not the Goose execution router.
+- **TermSearch is an independent external dependency of Segretar IA (formerly Termoose)**, with its own repository, codebase and development lifecycle ([DioNanos/termsearch](https://github.com/DioNanos/termsearch)). It handles hybrid web-search aggregation and evidence-preserving synthesis; it is not the Goose execution router.
 - **The Kai assistant/interface is not implemented.** The historical Goose router and custom provider are named `kai_router`; their maintained replacement is being developed under `apps/router/`. Do not infer that a separate Kai assistant or Kai ↔ Termux interface exists.
 - The architecture documents describe a mixture of tested components, decisions and target capabilities. Each document labels uncertainty and historical status. The HarnessMM/Agent Intelligence proposal and the proposal to evaluate Segretar IA as a future identity are documented in draft PRs #191 and #192; neither implies runtime integration, installation, repository renaming or device changes.
 
@@ -91,7 +91,7 @@ The curated baseline is in [docs/](docs/):
 - [Second Brain architecture](docs/SECOND_BRAIN_ARCHITECTURE.md) — proposed ICM-based architecture for the overall knowledge system.
 - [RAG Engine architecture](docs/SECOND_BRAIN/RAG/ARCHITECTURE.md) — proposed technical specification of the RAG subsystem.
 - [Agent Intelligence and HarnessMM](docs/SECOND_BRAIN/AGENT_INTELLIGENCE/README.md) — proposed agentic decision-reuse capability, separate from KB/RAG.
-- [TermSearch — documentazione corrente](docs/TERMSEARCH/README.md) — schede canoniche per architettura, provider, crawling, scraping, estrazione, AI, sicurezza e benchmark.
+- [TermSearch — dipendenza esterna indipendente](docs/TERMSEARCH.md) — schede canoniche per architettura, provider, crawling, scraping, estrazione, AI, sicurezza e benchmark.
 - [WEB_SEARCH.md](docs/WEB_SEARCH.md) e [benchmark 28 novembre](docs/WEB_SEARCH_BENCHMARKS_2026-11.md) — fonti storiche conservate per provenienza.
 - [Language policy](docs/LANGUAGE.md)
 - [Prompt engineering](docs/PROMPT_ENGINEERING.md)

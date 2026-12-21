@@ -22,7 +22,7 @@
 | D-012 | Knowledge base inizialmente focalizzata sull'ecosistema | Consolidata |
 | D-013 | Soluzioni ricorrenti formalizzate in script/test/procedure | Consolidata |
 | D-014 | Un solo modello pesante alla volta | Storica, da verificare |
-| D-015 | TermSearch è un sottoprogetto di Termoose, distinto dal router operativo Goose | Consolidata |
+| D-015 | TermSearch è una dipendenza esterna indipendente, con repository e lifecycle propri; non è il router operativo Goose | Consolidata |
 | D-016 | TermSearch usa modalità hybrid e priorità Balanced iniziale, con Quick/Balanced/Deep | Consolidata |
 | D-017 | TermSearch: d1-600M primario, d1-3B fallback; AILO italiano, Obsessive ricerca fattuale inglese, Qwen estrazione/sintesi | Decisione architetturale; implementazione parziale |
 | D-018 | Repository Termoose come fonte del codice proprietario e monorepo modulare (dettagli nella sezione D-018) | Consolidata, 26-11-2026 |
@@ -36,10 +36,16 @@
 | D-027 | Automazione end-to-end GitHub ↔ Termux ↔ GitHub come priorità assoluta; hardening approfondito successivo al primo ciclo utile | Decisione utente, 15-12-2026; protezioni minime mantenute |
 | D-028 | Execution bridge esegue il codice pubblicato al commit SHA esatto e restituisce output su GitHub; Goose differito | Decisione utente, 15-12-2026; non autorizza da sola attivazione o task execution |
 | D-029 | Approved smoke manuale, limitato a una PR `tab:ready` e ai byte fixed-byte identificati dal blob SHA approvato; receipt redatta | Approvato e implementato; prova Termux ristretta, non autorizza codice arbitrario o dispatch generale |
+| D-030 | Priorità al contenimento degli errori operativi; controlli proporzionati e rischio same-UID esplicito | Consolidata, 17-12-2026 |
+| D-031 | Contratto minimale e fisso per il primo round-trip; nessun manifest remoto | Proposta approvata, 18-12-2026 |
+| D-032 | PAT read/fetch e publisher separati, con privilegi minimi | Decisione architetturale; B1: entrambi i file token superano il check locale su Termux (21-12-2026); permessi API effettivi non verificati |
+| D-033 | Mercury Agent come agente personale complementare a Goose | Adozione documentale; non installato né attivato |
+| D-034 | HarnessMM come capacità di Agent Intelligence per Goose e Mercury | Direzione architetturale approvata; nessuna integrazione runtime |
+| D-035 | Segretar IA come identità corrente del progetto, con slug e identificatori tecnici separati | Decisione di identità; M2/M3/M4/M5 restano gate distinti |
 
-## TermSearch come sottoprogetto
+## TermSearch — dipendenza esterna indipendente
 
-TermSearch appartiene a Termoose, con repository e ciclo di sviluppo propri. La sua responsabilità è ricerca web ibrida, aggregazione con provenienza e sintesi. Non sostituisce il router agentico Goose. Architettura fissata: hybrid, Balanced iniziale; repository https://github.com/DioNanos/termsearch. d1-omni-600M è il decisore primario e d1-3B il fallback. AILO-152M-v2-ITA prepara query italiane/Quick; Obsessive-1.7B è il ricercatore fattuale in inglese; Qwen3.5-0.8B estrae e sintetizza evidenze. Quick passa a Balanced se la revisione finale d1 è insufficiente; Balanced passa a Deep dopo il secondo round insufficiente; Deep non ha limite fisso e prosegue oltre tre tentativi se d1 lo ritiene utile. Le soglie d1 e i budget round/query restano parametri da validare.
+TermSearch è una dipendenza esterna indipendente di Termoose, con repository e ciclo di sviluppo propri; Termoose la integra tramite adapter e contratti, senza vendorizzarla né assorbirne il lifecycle. La sua responsabilità è ricerca web ibrida, aggregazione con provenienza e sintesi. Non sostituisce il router agentico Goose. Architettura fissata: hybrid, Balanced iniziale; repository https://github.com/DioNanos/termsearch. d1-omni-600M è il decisore primario e d1-3B il fallback. AILO-152M-v2-ITA prepara query italiane/Quick; Obsessive-1.7B è il ricercatore fattuale in inglese; Qwen3.5-0.8B estrae e sintetizza evidenze. Quick passa a Balanced se la revisione finale d1 è insufficiente; Balanced passa a Deep dopo il secondo round insufficiente; Deep non ha limite fisso e prosegue oltre tre tentativi se d1 lo ritiene utile. Le soglie d1 e i budget round/query restano parametri da validare.
 
 ## D-019 — Rizzo-PII: scelta tecnica, priorità e stato
 
@@ -172,6 +178,15 @@ Questa decisione definisce l'obiettivo architetturale, non dichiara che il ciclo
 
 È approvato un solo comando manuale che, per una PR draft `tab:ready` selezionata esplicitamente, legge dal commit esatto esclusivamente `tests/bridge_smoke/smoke.py` e ne esegue i byte soltanto se il Git blob SHA coincide con `f42fc4630badf6df64906644c733737524ac0e88`; usa Python `-I -S`, cwd temporanea, ambiente minimo, nonce, timeout 5 s e output massimo 256 byte, poi pubblica un receipt redatto. La deroga riguarda solo quei byte approvati: `TAB_DEVTOOLS_EXECUTION_GATE_PASSED` e i gate Goose restano `False`; nessun polling, dispatch generale, shell arbitraria o esecuzione di altro codice è autorizzato.
 
+
+
+### Addendum implementativo — receipt smoke e cleanup di `tab:ready` (18 dicembre 2026)
+
+Il comando `bridge_smoke_cli` rimuove `tab:ready` soltanto dopo aver verificato la pubblicazione del receipt. Se il cleanup fallisce, il receipt resta valido e il risultato espone separatamente `label_removal.status = failed`; non viene riportato un falso fallimento della pubblicazione. Se l'etichetta è già assente, il risultato lo dichiara senza inviare una seconda mutazione. Se i riferimenti cambiano prima della DELETE, il receipt resta pubblicato e il cleanup viene segnalato separatamente senza mutare l'etichetta.
+
+Se il cambio head viene rilevato dopo la DELETE, il comando rilegge la PR e tenta di riaggiungere `tab:ready` soltanto se conferma che è ancora la stessa PR draft aperta, sullo stesso repository e sulla stessa base, con il solo SHA head cambiato; in caso contrario non riaggiunge la label. La sequenza GET→POST non è atomica: una mutazione concorrente dopo la lettura di eleggibilità resta una race residua e il comportamento non è un lock distribuito né una garanzia exactly-once. La riconciliazione è condivisa anche dal publisher dei report: dopo un errore nella verifica post-DELETE viene riletta la PR e `tab:ready` viene riaggiunta soltanto per la stessa PR ancora open/draft, sullo stesso repository, base e head ref, con il solo SHA head cambiato. La pubblicazione delle receipt smoke e dei report viene confermata con un read-back esatto di marker e body; un POST ambiguo non viene ripetuto automaticamente.
+
+Il comportamento è coperto da test sintetici, inclusi i casi di cambio base e PR chiusa; non implica esecuzione su Termux o attivazione di polling/dispatch.
 
 ## D-030 — Priorità al contenimento degli errori operativi (17 dicembre 2026)
 

@@ -48,7 +48,7 @@ La documentazione upstream descrive Mercury come runtime agentico persistente, n
 - Estrazione e consolidamento automatico di preferenze, progetti e decisioni.
 - Comandi e interfacce per consultare, mettere in pausa o cancellare la memoria.
 
-La memoria Mercury è distinta dalla memoria di Goose e dalle basi di conoscenza di Termoose. Non si presume che i tre sistemi condividano automaticamente dati, schema, retention o permessi. Qualsiasi sincronizzazione futura richiede un contratto esplicito, un perimetro di dati e una valutazione privacy.
+Il **Second Brain di Mercury** è il sistema di memoria interno all'agente, documentato upstream come SQLite/FTS5 sotto `~/.mercury`. È distinto dal **Second Brain / Knowledge Base di Segretar IA**, che è l'architettura di conoscenza governata del progetto, ed è distinto anche dalla memoria di Goose. Non si presume che i sistemi condividano dati, schema, retention, storage o permessi. Qualsiasi sincronizzazione futura richiede un contratto esplicito, un perimetro di dati e una valutazione privacy.
 
 ### 3.2 Interazione multicanale
 

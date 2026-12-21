@@ -10,7 +10,7 @@ La prova fixed-byte della PR #173 riguarda invece il comando `bridge_smoke_cli.p
 
 ## Evidenze disponibili
 
-- `TAB_ANDROID_TERMUX_AM_FIX_2026-12-09.md` registra i tentativi del 9–10 dicembre. L'ultimo risultato descritto è un timeout senza file di risposta correlato; non è stato inviato alcun task payload e Goose non è stato invocato.
+- `../TAB_ANDROID_TERMUX_AM_FIX_2026-12-09.md` registra i tentativi del 9–10 dicembre. L'ultimo risultato descritto è un timeout senza file di risposta correlato; non è stato inviato alcun task payload e Goose non è stato invocato.
 - `coordination/README.md` contiene una nota storica secondo cui una prova read-only su una build companion avrebbe completato il round-trip Python CLI → Activity → Termux RunCommand → isolated service → response writer/file → Python CLI.
 - La documentazione disponibile non collega in modo univoco questa seconda affermazione a una receipt, a un artefatto e a una specifica build/PR verificabile nella stessa catena probatoria.
 

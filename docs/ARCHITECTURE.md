@@ -2,7 +2,7 @@
 
 ## Vista d'insieme
 
-L'ecosistema comprende interazione/orchestrazione, livello decisionale, servizi trasversali, runtime modelli, strumenti esecutivi e knowledge base. TermSearch è un sottoprogetto dedicato alla ricerca web. Il bridge GitHub–Termux e TermSearch sono distinti; Goose non è il dispatcher standard del bridge e resta opzionale e hard-disabled.
+L'ecosistema comprende interazione/orchestrazione, livello decisionale, servizi trasversali, runtime modelli, strumenti esecutivi e knowledge base. TermSearch è una dipendenza esterna indipendente dedicata alla ricerca web, con repository e lifecycle propri. Il bridge GitHub–Termux e TermSearch sono distinti; Goose non è il dispatcher standard del bridge e resta opzionale e hard-disabled.
 
 ```text
 Utente / interfaccia
@@ -24,7 +24,7 @@ Knowledge Base / log / decisioni / procedure
 Segretar IA
   +-- Goose (integrazione futura opzionale; hard-disabled)
   +-- agenda, device adapters, memory and knowledge
-  +-- TermSearch subproject
+  +-- TermSearch (external independent dependency)
         +-- hybrid search providers
         +-- evidence normalization/deduplication
         +-- d1-omni-600M Decision Engine (d1-3B fallback)
@@ -40,7 +40,7 @@ Questo schema è architettura target, non descrizione di componenti già tutti i
 - **Interfaccia utente:** acquisisce richieste e presenta risultati. Kai è una possibile interfaccia separata, non implementata nel runtime Segretar IA descritto.
 - **Goose:** integrazione opzionale futura. È hard-disabled nel percorso operativo corrente: i gate di invocazione ed esecuzione restano chiusi e nessun task remoto può attivarlo.
 - **Router Goose:** componente storico/progettato per il routing agentico; la sua presenza nell'architettura target non implica che Goose sia attivo o autorizzato nel runtime corrente.
-- **TermSearch:** sottoprogetto di Segretar IA (repository DioNanos/termsearch) per la ricerca web ibrida, l'aggregazione di risultati e la conservazione della provenienza. La sua architettura assegna a d1-omni-600M le decisioni, ad AILO la preparazione query italiane/Quick, a Obsessive la ricerca fattuale inglese e a Qwen3.5-0.8B l'estrazione/confronto/sintesi. Non esegue i task shell di Goose.
+- **TermSearch:** dipendenza esterna indipendente (repository `DioNanos/termsearch`) per la ricerca web ibrida, l'aggregazione di risultati e la conservazione della provenienza; mantiene codice e lifecycle propri ed è integrata tramite adapter. La sua architettura assegna a d1-omni-600M le decisioni, ad AILO la preparazione query italiane/Quick, a Obsessive la ricerca fattuale inglese e a Qwen3.5-0.8B l'estrazione/confronto/sintesi. Non esegue i task shell di Goose.
 - **d1:** modello decisionale per classificazioni e scelte strutturate; non generatore conversazionale generalista.
 - **Modelli specialistici:** coding, ragionamento, agenda, traduzione, embedding, ricerca, matematica e visione.
 - **Script/API:** esecuzione ripetibile e verificabile.
@@ -74,7 +74,7 @@ Questo schema è architettura target, non descrizione di componenti già tutti i
 7. Qwen3.5-0.8B estrae, confronta e sintetizza le evidenze in italiano.
 8. Ogni affermazione deve mantenere riferimenti alle fonti.
 
-TermSearch usa Quick, Balanced e Deep con escalation decisa da d1. I dettagli, i limiti e i componenti ancora non implementati sono nelle schede canoniche di [docs/TERMSEARCH/](TERMSEARCH/README.md).
+TermSearch usa Quick, Balanced e Deep con escalation decisa da d1. I dettagli, i limiti e i componenti ancora non implementati sono nelle schede canoniche di [docs/TERMSEARCH.md](TERMSEARCH.md).
 
 ## Confini
 
