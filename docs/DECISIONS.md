@@ -42,6 +42,7 @@
 | D-033 | Mercury Agent come agente personale complementare a Goose | Adozione documentale; non installato né attivato |
 | D-034 | HarnessMM come capacità di Agent Intelligence per Goose e Mercury | Direzione architetturale approvata; nessuna integrazione runtime |
 | D-035 | Segretar IA come identità corrente del progetto, con slug e identificatori tecnici separati | Decisione di identità; M2/M3/M4/M5 restano gate distinti |
+| D-036 | Notex come dipendenza esterna indipendente, con deployment nativo Termux e routing governato da Segretar IA | Approvata dall'utente, 18-12-2026; pilot subordinato a build, auth, RAG e sicurezza; nessuna installazione o attivazione |
 
 ## TermSearch — dipendenza esterna indipendente
 
@@ -68,6 +69,7 @@ La decisione non autorizza la promozione automatica degli snapshot archiviati. R
 ## D-020 — Renderer Markdown Goose su Termux
 
 Nella conversazione del 25 novembre l'utente ha scelto rendering in tempo reale e un'estetica ibrida, chiedendo di non mostrare i marcatori Markdown grezzi nel terminale. Figlet/Gangshit restano banner opzionali, non il motore di rendering. Il design è in `docs/GOOSE_MARKDOWN_RENDERER_DESIGN_2026-11-25.md`. La decisione non autorizza modifiche al binario attuale: prima servono sorgenti Goose 1.6.0, toolchain verificata, test streaming e rollback.
+
 
 ## Punti non congelati
 
@@ -268,3 +270,17 @@ Per questa fase non vengono rinominati repository, branch, remote, package, API,
 La transizione resta graduale e tracciabile. È vietata la sostituzione globale indiscriminata. Nomi upstream, identificatori tecnici e riferimenti storici restano invariati quando servono a compatibilità o provenienza. Eventuali interventi locali richiedono verifica, rollback e autorizzazione esplicita.
 
 Piano e inventario: [SEGRETAR_IA_MIGRATION_PLAN.md](SEGRETAR_IA_MIGRATION_PLAN.md), [SEGRETAR_IA_REPOSITORY_INVENTORY_2026-12-19.md](SEGRETAR_IA_REPOSITORY_INVENTORY_2026-12-19.md).
+
+## D-036 — Notex come dipendenza locale gestita da Segretar IA (18 dicembre 2026)
+
+L'utente approva `smallnest/notex` come dipendenza esterna indipendente di Segretar IA (precedentemente Termoose), allo stesso livello di TermSearch, Mindwtr, SiYuan, skills e MCP. Notex non è un modulo di TermSearch e non viene vendorizzato nel repository Segretar IA.
+
+**Deployment:** Termux nativo, processo separato, loopback-only (`127.0.0.1`), dati persistenti in directory locale fuori da Git. Nessun Docker o PRoot nel percorso scelto. La porta resta non assegnata finché non viene verificata sul dispositivo e registrata in docs/PORTS.md.
+
+**Modelli e provider:** Segretar IA possiede la selezione del modello, il routing, le credenziali e le policy. Notex deve usare un endpoint OpenAI-compatible del router Segretar IA. Non configurare chiavi provider autonome in Notex. Se l'API upstream non consente di separare chat, embedding e funzioni speciali, il pilot limita o disabilita le capacità non compatibili; nessun fallback cloud implicito.
+
+**Vincoli upstream da risolvere:** Go version dichiarata in modo incoerente (go.mod 1.25.0, README 1.23+); replace locale non portabile `github.com/smallnest/langgraphgo => ../../`; API esterna autenticata con HashID senza token servizio dedicato; default bind `0.0.0.0`; retrieval attuale in `backend/vector.go` basato su slice in memoria e matching lessicale/carattere, senza prova di embedding/indice vettoriale persistente. La licenza del repository è Apache-2.0. Il commit upstream deve essere fissato solo dopo audit e build riproducibile.
+
+**Implementazione incrementale:** (1) pin e build audit; (2) patch minima di auth single-user/token e bind; (3) configurazione provider Segretar IA; (4) prova funzionale chat/fonti e persistenza; (5) adapter HTTP Python e contratti/test; (6) tool MCP solo dopo stabilizzazione. Non abilitare OAuth di produzione, test mode, condivisione pubblica o provider esterni specifici come scorciatoie.
+
+La decisione approva la direzione e la preparazione del pilot, non dichiara Notex installato, funzionante o equivalente a NotebookLM e non autorizza modifiche al dispositivo.

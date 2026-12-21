@@ -45,6 +45,20 @@ TermSearch è una **dipendenza esterna indipendente di Segretar IA (precedenteme
 - SQLite e JSONL sono opzioni di persistenza discusse, non dipendenze attuali.
 - Requisito: conservare URL, snippet, data, provider e provenienza per ogni evidenza anche dopo deduplicazione e sintesi.
 
+## Notex direttamente su Termux
+
+Notex ([smallnest/notex](https://github.com/smallnest/notex)) è stato selezionato come dipendenza esterna indipendente per notebook documentali e interrogazione delle fonti, con l'obiettivo di sostituire localmente NotebookLM. Il deployment scelto è Termux nativo, senza Docker/PRoot; Notex resta un processo separato e non viene vendorizzato. Segretar IA mantiene la titolarità della selezione dei modelli, dei provider e delle credenziali.
+
+**Gate tecnici emersi dall'ispezione upstream (branch master, ultimo push GitHub 2026-03-23):**
+- `go.mod` dichiara Go 1.25.0, mentre il badge README dichiara Go 1.23+.
+- `go.mod` contiene `replace github.com/smallnest/langgraphgo => ../../`, che non è risolvibile in modo riproducibile da un clone indipendente senza intervento.
+- L'API esterna `/api/v1` usa HashID; non offre un token servizio dedicato. OAuth/test mode non saranno abilitati come scorciatoia di produzione.
+- Il codice ispezionato in `backend/vector.go` conserva i chunk in una slice in memoria e applica matching lessicale/carattere; non dimostra un indice vettoriale persistente né embedding semantici, nonostante le opzioni di configurazione presenti.
+- Il server predefinito ascolta su `0.0.0.0`; il deployment Segretar IA deve vincolarlo a `127.0.0.1`.
+- Alcune funzioni possono invocare provider esterni specifici (Gemini/immagini/servizi ausiliari). Devono essere disabilitate o ricondotte a provider autorizzati da Segretar IA prima dell'uso con documenti privati.
+
+Il primo rilascio è quindi un **pilot gated**, non una dichiarazione di RAG semantica pronta. Versione/commit, compatibilità Go/Termux, patch auth, API chat e limiti RAG devono essere verificati prima dell'installazione. Dettagli: [NOTEX_TERMUX_INTEGRATION_DESIGN.md](NOTEX_TERMUX_INTEGRATION_DESIGN.md).
+ 
 ## SearXNG direttamente su Termux
 
 Repository di riferimento: [LukasSR04/SearXNG-Termux-Android-noRoot](https://github.com/LukasSR04/SearXNG-Termux-Android-noRoot). Fornisce una guida e script per installare SearXNG su Android con Termux nativo, senza `proot-distro`, usando un ambiente Python virtualenv. Include script di installazione, avvio e arresto e integrazione opzionale con Termux:Widget. È un riferimento pianificato: non è stato installato né testato sul dispositivo Android/Termux in uso. Prima dell'adozione andranno verificati requisiti, compatibilità, sicurezza dello script, porte, configurazione e modalità di esposizione dell'istanza. Licenza del repository guida: CC BY 4.0; SearXNG mantiene la propria licenza AGPLv3.

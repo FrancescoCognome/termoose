@@ -14,9 +14,9 @@
     "superseded_by_canonical"
   ],
   "coverage": {
-    "manifest_document_count": 125,
-    "tracked_entries": 125,
-    "canonical_entries": 30,
+    "manifest_document_count": 126,
+    "tracked_entries": 126,
+    "canonical_entries": 31,
     "pending_entries": 0,
     "historical_entries": 71,
     "catalog_self_excluded": true,
@@ -25,7 +25,7 @@
     "content_review_pending_entries": 113,
     "content_reviewed_entries": 2,
     "unclassified_entries": 0,
-    "authored_or_reconciled_entries": 4,
+    "authored_or_reconciled_entries": 5,
     "distilled_entries": 6,
     "superseded_entries": 0
   },
@@ -1489,7 +1489,19 @@
       "classified_at": "2026-12-21",
       "content_review_status": "classification_only_content_review_pending",
       "content_status_recorded_at": null
+    },
+    {
+      "path": "docs/NOTEX_TERMUX_INTEGRATION_DESIGN.md",
+      "domain": "Notex",
+      "role": "canonical_specification",
+      "status": "CANONICO",
+      "distillation_status": "authored_2026-12-21",
+      "canonical_source": "docs/NOTEX_TERMUX_INTEGRATION_DESIGN.md",
+      "note": "Specifica canonica del deployment nativo Termux e dell'adapter; pilot subordinato a build, autenticazione, compatibilità API, RAG e sicurezza. Nessuna installazione o attivazione.",
+      "classified_at": "2026-12-21",
+      "content_review_status": "authored_or_reconciled",
+      "content_status_recorded_at": "2026-12-21"
     }
   ],
-  "notes": "Il catalogo contiene 125 record: tutte le voci hanno una classificazione nominale (nominal_classification_complete=true). 113 voci richiedono ancora una review sostanziale di contenuto e dipendenze; le altre 12 sono suddivise in 2 content_reviewed, 4 authored_or_reconciled e 6 distilled. Le categorie sono stabili e indipendenti dalla data; content_status_recorded_at registra la data YYYY-MM-DD per gli stati completati ed è null per le voci ancora in attesa. content_review_complete=false. coverage.unclassified_entries=0 indica che non restano record DA_CLASSIFICARE; i conteggi della review sostanziale sono distinti e validati separatamente. Catalogo manuale: la CI verifica struttura, conteggi e copertura, non la correttezza semantica delle classificazioni."
+  "notes": "Il catalogo contiene 126 record: tutte le voci hanno una classificazione nominale (nominal_classification_complete=true). 113 voci richiedono ancora una review sostanziale di contenuto e dipendenze; le altre 13 sono suddivise in 2 content_reviewed, 5 authored_or_reconciled e 6 distilled. Le categorie sono stabili e indipendenti dalla data; content_status_recorded_at registra la data YYYY-MM-DD per gli stati completati ed è null per le voci ancora in attesa. content_review_complete=false. coverage.unclassified_entries=0 indica che non restano record DA_CLASSIFICARE; i conteggi della review sostanziale sono distinti e validati separatamente. Catalogo manuale: la CI verifica struttura, conteggi e copertura, non la correttezza semantica delle classificazioni."
 }

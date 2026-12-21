@@ -92,6 +92,7 @@ The curated baseline is in [docs/](docs/):
 - [RAG Engine architecture](docs/SECOND_BRAIN/RAG/ARCHITECTURE.md) — proposed technical specification of the RAG subsystem.
 - [Agent Intelligence and HarnessMM](docs/SECOND_BRAIN/AGENT_INTELLIGENCE/README.md) — proposed agentic decision-reuse capability, separate from KB/RAG.
 - [TermSearch — dipendenza esterna indipendente](docs/TERMSEARCH.md) — schede canoniche per architettura, provider, crawling, scraping, estrazione, AI, sicurezza e benchmark.
+- [Notex — integrazione Termux](docs/NOTEX_TERMUX_INTEGRATION_DESIGN.md) — architettura approvata, pilot gated e confini dell'adapter.
 - [Team Agricolo](docs/TEAM_AGRICOLO.md) — proposta del dominio specialistico agricolo.
 - [WEB_SEARCH.md](docs/WEB_SEARCH.md) e [benchmark 28 novembre](docs/WEB_SEARCH_BENCHMARKS_2026-11.md) — fonti storiche conservate per provenienza.
 - [Language policy](docs/LANGUAGE.md)

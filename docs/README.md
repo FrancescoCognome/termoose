@@ -81,6 +81,7 @@ Quando due documenti si sovrappongono, prevale la responsabilità indicata qui: 
 ## Domini funzionali
 
 - [Team Agricolo](TEAM_AGRICOLO.md) — proposta architetturale del dominio agricolo, profilo aziendale, provenienza, capacità specialistiche e roadmap.
+- [Notex — integrazione Termux](NOTEX_TERMUX_INTEGRATION_DESIGN.md) — architettura approvata e pilot gated; nessuna installazione o build effettuata.
 
 - [AGENDA.md](AGENDA.md) — calendario, task e Mindwtr.
 - [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.md) — knowledge base e gestione della conoscenza.

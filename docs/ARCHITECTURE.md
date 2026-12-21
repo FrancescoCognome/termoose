@@ -76,6 +76,14 @@ Questo schema è architettura target, non descrizione di componenti già tutti i
 
 TermSearch usa Quick, Balanced e Deep con escalation decisa da d1. I dettagli, i limiti e i componenti ancora non implementati sono nelle schede canoniche di [docs/TERMSEARCH.md](TERMSEARCH.md).
 
+## Notex: notebook documentali e RAG
+
+Notex è una dipendenza esterna indipendente (repository smallnest/notex), selezionata come alternativa locale a NotebookLM. È prevista come servizio nativo Termux, separato dai processi Segretar IA. Segretar IA conserva il controllo della selezione dei modelli, dei provider, delle credenziali e delle policy: Notex deve consumare il router/provider Segretar IA, non configurare autonomamente account o API key.
+
+Il confine d'integrazione è un adapter in `integrations/notex/` che parla con l'API HTTP locale di Notex. Gli agenti e gli eventuali MCP usano l'adapter, non accedono direttamente ai database o ai file interni di Notex. Le fonti devono mantenere identificatori e provenienza; le risposte devono restituire i riferimenti alle fonti disponibili.
+
+**Stato di maturità:** adozione architetturale approvata, deployment non eseguito. L'ispezione del codice upstream ha rilevato che l'attuale `backend/vector.go` conserva chunk in memoria e usa matching lessicale/carattere; non è ancora dimostrato un RAG semantico persistente. Il pilot non deve essere descritto come sostituto pienamente equivalente a NotebookLM finché retrieval, persistenza e citazioni non superano test dedicati.
+
 ## Confini
 
 - d1 sceglie tra opzioni consentite; non concede permessi.
