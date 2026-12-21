@@ -47,3 +47,5 @@ node_modules/
 .DS_Store
 .idea/
 .vscode/
+
+# B2 smoke probe: inert comment only
