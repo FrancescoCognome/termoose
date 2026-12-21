@@ -28,7 +28,7 @@ Un'altra correzione rispetto alle ipotesi iniziali: il campo di testo libero uni
 Riferimenti primari, tutti fissati alla revisione indicata sopra:
 
 - [ARCHITECTURE.md](https://github.com/adoslabsproject-gif/Liara-toolkit/blob/4b9df4dcc0a7d00ec590f6d7b662867636f5c62a/ARCHITECTURE.md)
-- [TOOLS.md](https://github.com/adoslabsproject-gif/Liara-toolkit/blob/4b9df4dcc0a7d00ec590f6d7b662867636f5c62a/TOOLS.md)
+- TOOLS.md (riferimento upstream citato nella baseline; file non disponibile alla revisione fissata, quindi non verificato)
 - [ToolRegistry](https://github.com/adoslabsproject-gif/Liara-toolkit/blob/4b9df4dcc0a7d00ec590f6d7b662867636f5c62a/app/src-tauri/src/core/tools/registry.rs)
 - [ReAct loop](https://github.com/adoslabsproject-gif/Liara-toolkit/blob/4b9df4dcc0a7d00ec590f6d7b662867636f5c62a/app/src-tauri/src/core/agent/agent_loop.rs)
 - [Prompt formatter](https://github.com/adoslabsproject-gif/Liara-toolkit/blob/4b9df4dcc0a7d00ec590f6d7b662867636f5c62a/app/src-tauri/src/core/agent/format.rs)

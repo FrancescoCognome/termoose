@@ -1,7 +1,7 @@
-# External projects, services and runtimes used or evaluated by Termoose.
+# External projects, services and runtimes used or evaluated by Segretar IA.
 # Pin exact tags/commits only after checking the live Termux installation.
 schema_version: 2
-baseline_date: "2026-11-27"
+baseline_date: "2026-12-19"
 model_sources_manifest: "deps/model-sources.yaml"
 
 repositories:
@@ -21,15 +21,45 @@ repositories:
     role: "Primary operational agent and tool execution runtime"
     upstream: "https://github.com/block/goose"
     status: "adopted_historical_installation"
-    integration: "Installed in Termux (historical version 1.6.0). Termoose-specific router profiles, wrappers, prompts and guards stay in this repository."
+    integration: "Installed in Termux (historical version 1.6.0). Segretar IA-specific router profiles, wrappers, prompts and guards stay in this repository."
     pin: null
     pin_status: "verify installed version and source"
+
+  - name: "Mercury Agent"
+    role: "Complementary personal agent with persistent memory, multi-channel interaction and optional background automation"
+    upstream: "https://github.com/cosmicstack-labs/mercury-agent"
+    package: "@cosmicstack/mercury-agent"
+    observed_version: "1.5.5"
+    license: "MIT"
+    status: "adopted_dependency_not_installed"
+    runtime: "Node.js >=22 for npm installation; upstream also documents a standalone binary path that must be checked for Android/Termux artifacts"
+    platform: "Android/Termux declared by upstream; device-specific install and runtime verification pending"
+    integration: "Independent personal-agent component complementary to Goose, analogous in intended usage to Codex+Dots / Claude Code+Duet. Mercury is not a Goose plugin, Goose supervisor or TAB worker. It retains its own agent loop, configuration, permissions, channels and internal SQLite/FTS5 Second Brain, which is distinct from Segretar IA's project-level Second Brain/Knowledge Base. No shared storage, automatic memory synchronization, remote task intake or cross-agent privilege sharing is allowed by this registration."
+    capabilities:
+      - "Persistent Second Brain memory backed by SQLite/FTS5 per upstream architecture"
+      - "CLI and multi-channel interfaces"
+      - "Multiple model providers including Ollama, LM Studio and OpenAI-compatible endpoints"
+      - "Scheduler, heartbeat, sub-agents and bots (not enabled by this decision)"
+      - "Filesystem, shell, Git, web, MCP, skills and plugins (each requires separate permission review)"
+    security_notes:
+      - "Ask Me remains enabled; do not enable Allow All or broad persistent approvals"
+      - "Application permissions are not an OS sandbox; same-UID Termux access remains possible"
+      - "Keep scheduler, heartbeat, bots, remote channels and unreviewed plugins disabled initially"
+      - "Never pass TAB, GitHub publisher, Android bridge or Goose credentials to Mercury by default"
+    pin: null
+    pin_status: "no release/commit pinned; verify npm package or Android/Termux binary and upstream security advisories before installation"
+    upstream_review:
+      readme_sha: "ba78c3150b745d9e92407a15e205e3dc3c4b4fba"
+      architecture_sha: "33e075ab6076ce81f674136a717e6a4baf54489b"
+      security_sha: "4b887da5f267e6252ae9de7f64c5b703cc4632cd"
+      package_json_sha: "f11d48f14f3fb0dc22c1c487148a4c2e2dfa964f"
+    integration_doc: "docs/MERCURY_AGENT.md"
 
   - name: "llama.cpp"
     role: "Local GGUF inference and OpenAI-compatible model servers"
     upstream: "https://github.com/ggml-org/llama.cpp"
     status: "adopted_historical_installation"
-    integration: "External checkout at ~/llama.cpp; historical build b12212, branch fix-eot-order. Keep model weights outside Git."
+    integration: "External local checkout of llama.cpp; historical build b12212, branch fix-eot-order. Keep model weights outside Git."
     pin: null
     pin_status: "record exact commit from live checkout"
 
@@ -37,28 +67,38 @@ repositories:
     role: "Experimental backend fork for Spark-X"
     upstream: null
     status: "historical_local_checkout"
-    integration: "Historical local checkout at ~/llama.cpp-spark. Its remote URL and exact fork identity are not present in the inspected sources."
+    integration: "Historical local checkout of llama.cpp-spark. Its remote URL and exact fork identity are not present in the inspected sources."
     pin: null
     pin_status: "recover remote URL and commit; do not infer upstream"
 
   - name: "TermSearch"
-    role: "Termoose web-search subproject: hybrid search aggregation, source-preserving evidence dossier and synthesis"
+    role: "Independent external dependency of Segretar IA (formerly Termoose): hybrid web search, source-preserving evidence dossier and synthesis"
     upstream: "https://github.com/DioNanos/termsearch"
-    status: "adopted_local_checkout"
-    local_path: "~/termsearch"
+    status: "user_reported_local_checkout_not_live_verified"
     version: "0.3.16"
     license: "Apache-2.0"
     pin: "21d9758e253f1ff9d7c5943e1935b453e5e61cf3"
-    pin_status: "remote main HEAD at 2026-11-26; local checkout commit and working-tree diff not live-verified"
+    pin_status: "remote main HEAD rechecked 2026-12-17 at 21d9758e253f1ff9d7c5943e1935b453e5e61cf3 (commit 2026-06-11); local checkout commit and working-tree diff not live-verified"
     local_state_note: "Conversation reports a local orchestrator.js max_tokens adjustment and a successful node --check; these changes may not be present on remote main."
-    integration: "Existing Node.js/Express search application, version 0.3.16. It has search fan-out, an OpenAI-compatible AI provider, query refinement and a two-phase fetch/summarize orchestrator. Brave may have upstream provider code/hooks, but neither Brave nor Tavily is confirmed configured, enabled and tested in the user's local TermSearch setup. Termoose-specific model routing and d1/AILO/Obsessive/Qwen roles are to be integrated into this existing app, not built as a separate replacement."
+    integration: "Repository-side inspection at main 21d9758e253f1ff9d7c5943e1935b453e5e61cf3 confirms Node.js/Express 0.3.16, provider fan-out, Brave/Mojeek/SearXNG adapters, fetch/SSRF guard and two-phase AI summary. Tavily, Exa, Jina, Firecrawl and CRW are not integrated in this ref. Frontend Web Scrapers toggles control HTML search providers (not a site crawler). README mentions POST /api/scan and the inspected src/api/routes.js registers it, applies the general rate limit, clamps max_pages to 8 and calls scanSitePages; the scan remains shallow and is not a general-purpose crawler. Local Termux checkout and configuration remain unverified. Segretar IA-specific d1/AILO/Obsessive/Qwen roles are architectural decisions, not implementation."
+
+  - name: "Notex"
+    role: "Independent local document knowledge-base dependency; NotebookLM alternative for source-grounded notebook chat and transformations"
+    upstream: "https://github.com/smallnest/notex"
+    status: "adopted_planned_termux_deployment"
+    license: "Apache-2.0"
+    integration: "Selected for native Termux deployment as an independent service. Segretar IA owns model/provider selection and credentials; Notex must use the Segretar IA OpenAI-compatible router after API compatibility is proven. Upstream is Go, declares go 1.25.0 in go.mod (README badge says Go 1.23+), and has a non-portable replace directive github.com/smallnest/langgraphgo => ../../. Upstream vector.go currently stores chunks in process memory and performs keyword/character matching; persistent semantic embeddings are not demonstrated by the inspected implementation. API v1 uses HashID authentication; local single-user service-token auth requires a reviewed upstream patch or maintained patch set. No checkout, build, port, or device deployment is verified."
+    pin: null
+    pin_status: "candidate master HEAD be5469be6974376df9e9b24793b61407e1ec318a observed 2026-12-18; not an approved pin until compatibility, build and security audit"
+    deployment: "native Termux; loopback only; independent process"
+    model_policy: "Segretar IA-managed router/provider; no independent provider credentials"
 
   - name: "SiYuan"
     role: "Personal knowledge management and structured notes"
     upstream: "https://github.com/siyuan-note/siyuan"
     status: "user_reported_dependency"
     license: "AGPL-3.0"
-    integration: "User-reported project dependency; candidate knowledge base for structured notes, block references, backlinks, SQL queries and AI Q&A. Deployment and Termoose integration are not verified."
+    integration: "User-reported project dependency; candidate knowledge base for structured notes, block references, backlinks, SQL queries and AI Q&A. Deployment and Segretar IA integration are not verified."
 
   - name: "Graphify"
     role: "Codebase knowledge graph for agent context"
@@ -86,7 +126,7 @@ repositories:
     status: "priority_candidate_not_installed"
     priority: "preferred_over_CLI-Printing-Press"
     license: "Apache-2.0"
-    integration: "Prioritize over CLI Printing Press because its Python-based harness workflow is a better first fit for Termoose. The upstream prerequisites do not list Docker: Python >=3.10, Click >=8, a target software/source repository and a supported AI coding agent. No-Docker does not guarantee Termux compatibility: test Python dependencies, native libraries and the target application's own runtime. Goose integration is documented as experimental/community and uses a configured CLI provider; do not assume direct native Goose support."
+    integration: "Prioritize over CLI Printing Press because its Python-based harness workflow is a better first fit for Segretar IA. The upstream prerequisites do not list Docker: Python >=3.10, Click >=8, a target software/source repository and a supported AI coding agent. No-Docker does not guarantee Termux compatibility: test Python dependencies, native libraries and the target application's own runtime. Goose integration is documented as experimental/community and uses a configured CLI provider; do not assume direct native Goose support."
 
   - name: "LLM Council"
     role: "Multi-model peer review and chairman synthesis"
@@ -119,7 +159,7 @@ repositories:
     upstream: "https://github.com/karpathy/rendergit"
     status: "planned_development_tool"
     priority: "medium_when_preparing_Termux_deployment"
-    integration: "Renders a Git repository as a navigable static HTML page with syntax highlighting and Markdown rendering. Use to inspect/review the mature Termoose tree and verify deployment contents; it does not install, configure or deploy the project. Its upstream CLI clones a repository to a temporary directory and opens the generated HTML in a browser."
+    integration: "Renders a Git repository as a navigable static HTML page with syntax highlighting and Markdown rendering. Use to inspect/review the mature Segretar IA tree and verify deployment contents; it does not install, configure or deploy the project. Its upstream CLI clones a repository to a temporary directory and opens the generated HTML in a browser."
 
   - name: "MongoDB Atlas CLI"
     role: "MongoDB Atlas administration for the future RAG infrastructure"
@@ -147,7 +187,7 @@ repositories:
     upstream: "https://github.com/LukasSR04/SearXNG-Termux-Android-noRoot"
     status: "planned_future_installation_reference"
     license: "CC-BY-4.0"
-    integration: "Provides a guide and scripts for a native Termux installation without proot-distro, using a Python virtualenv. Includes install/start/stop scripts and optional Termux:Widget integration. Not installed or tested on the Termoose device; audit the scripts and compatibility before adoption."
+    integration: "Provides a guide and scripts for a native Termux installation without proot-distro, using a Python virtualenv. Includes install/start/stop scripts and optional Termux:Widget integration. Not installed or tested on the Segretar IA device; audit the scripts and compatibility before adoption."
     pin: null
     pin_status: "record upstream commit/release and review installation scripts before use"
 
@@ -163,7 +203,7 @@ repositories:
     role: "Android GTD task/project application"
     upstream: "https://mindwtr.app/"
     status: "adopted"
-    integration: "Mobile app syncs data.json snapshot via WebDAV/Nextcloud. Termoose adapter/scripts own the integration; mobile app does not expose the desktop MCP server directly."
+    integration: "Mobile app syncs data.json snapshot via WebDAV/Nextcloud. Segretar IA adapter/scripts own the integration; mobile app does not expose the desktop MCP server directly."
     pin: null
     pin_status: "verify app version and snapshot schema"
 
@@ -204,7 +244,7 @@ repositories:
     role: "Alternative OpenAI-compatible gateway for Freebuff free-tier models"
     upstream: "https://github.com/Quorinex/Freebuff2API"
     status: "evaluated_not_adopted"
-    integration: "Alternative gateway discussed; not established as an active Termoose dependency."
+    integration: "Alternative gateway discussed; not established as an active Segretar IA dependency."
 
   - name: "freebuff-9router"
     role: "Alternative Freebuff/Codebuff adapter and 9router integration"
@@ -238,7 +278,7 @@ repositories:
     role: "Exploratory Android natural-language-to-calendar app reference"
     upstream: "https://github.com/dmi3dmi3/saywhen"
     status: "exploratory_reference_not_adopted"
-    integration: "Conversation on 2026-11-19 described a local/offline Kotlin parser that extracts dates, times, recurrence, duration and reminders and writes Android calendar events through CalendarContract, based on the upstream README. No direct Tasks.org integration was documented; the conversation made no Termoose adoption decision."
+    integration: "Conversation on 2026-11-19 described a local/offline Kotlin parser that extracts dates, times, recurrence, duration and reminders and writes Android calendar events through CalendarContract, based on the upstream README. No direct Tasks.org integration was documented; the conversation made no Segretar IA adoption decision."
 
   - name: "Transformers / ONNX Runtime"
     role: "Candidate runtime stack for Rizzo-PII if no suitable GGUF path is used"
@@ -255,8 +295,29 @@ repositories:
     license: "PolyForm Noncommercial License 1.0.0"
     pin: "4b9df4dcc0a7d00ec590f6d7b662867636f5c62a"
     pin_status: "upstream main HEAD observed 2026-11-26; recheck before source-level comparison"
-    integration: "Reference for the Liara-compatible ReAct/tool-calling protocol, GBNF-constrained generation, tool registry/catalog, consent gates, dynamic MCP, Android/personal-assistant capabilities and encrypted memory. The Liara-EuroLLM-1.7B model card explicitly documents fine-tuning on the Liara domain and the ChatML <tool_call> JSON protocol; compatibility is intentional and must be validated end-to-end in Termoose. Source code is PolyForm Noncommercial 1.0.0; model/LoRA terms are separate. No code or weights are vendored or adopted. See docs/LIARA_INTEGRATION_PROPOSAL.md."
+    integration: "Reference for the Liara-compatible ReAct/tool-calling protocol, GBNF-constrained generation, tool registry/catalog, consent gates, dynamic MCP, Android/personal-assistant capabilities and encrypted memory. The Liara-EuroLLM-1.7B model card explicitly documents fine-tuning on the Liara domain and the ChatML <tool_call> JSON protocol; compatibility is intentional and must be validated end-to-end in Segretar IA. Source code is PolyForm Noncommercial 1.0.0; model/LoRA terms are separate. No code or weights are vendored or adopted. See docs/LIARA_INTEGRATION_PROPOSAL.md."
     
+  - name: "HarnessMinusMinus (HarnessMM)"
+    role: "Agent-harness decision reuse and execution-graph optimization for Goose and Mercury"
+    upstream: "https://github.com/YuhuaJiang2002/HarnessMM"
+    microsoft_hosted_repository: "https://github.com/microsoft/HarnessMinusMinus"
+    status: "adopted_dependency_not_installed"
+    license: "Apache-2.0"
+    pin: "e6d4f524c9ee7798d450cdf931c82b313cdee522"
+    microsoft_repository_pin: "03724aae4c43e4452563794a904081797e5336fb"
+    pin_status: "Canonical source selected by the user: author-maintained YuhuaJiang2002/HarnessMM, observed as the more up-to-date repository on 2026-12-19. Pin is a dated observation and must be rechecked before checkout or integration. Microsoft-hosted HarnessMinusMinus remains a distinct comparison source, not interchangeable."
+    runtime: "Python >=3.10,<3.15; Node.js >=22 for native JavaScript modules/adapters"
+    integration: "Adopted as an architectural target for separate Goose and Mercury adapters, not installed or integrated. Segretar IA-owned contracts, dispatcher and capability policies remain authoritative. No task intake from GitHub/TAB, no direct tool execution, no shared agent memory/credentials/workspaces, and RSI remains disabled in the initial phase. The selected repository declares package.json private=true; do not assume normal npm registry installation. Verify source tree, Python/JavaScript packaging, native dependencies and license before adoption. See docs/SECOND_BRAIN/AGENT_INTELLIGENCE/HARNESSMM/ARCHITECTURE.md."
+    upstream_review:
+      official_readme: "https://github.com/microsoft/HarnessMinusMinus/blob/03724aae4c43e4452563794a904081797e5336fb/README.md"
+      official_pyproject: "https://github.com/microsoft/HarnessMinusMinus/blob/03724aae4c43e4452563794a904081797e5336fb/pyproject.toml"
+      official_package_json: "https://github.com/microsoft/HarnessMinusMinus/blob/03724aae4c43e4452563794a904081797e5336fb/package.json"
+      author_readme: "https://github.com/YuhuaJiang2002/HarnessMM/blob/e6d4f524c9ee7798d450cdf931c82b313cdee522/README.md"
+      author_pyproject: "https://github.com/YuhuaJiang2002/HarnessMM/blob/e6d4f524c9ee7798d450cdf931c82b313cdee522/pyproject.toml"
+      author_package_json: "https://github.com/YuhuaJiang2002/HarnessMM/blob/e6d4f524c9ee7798d450cdf931c82b313cdee522/package.json"
+      official_source_manifest: "https://github.com/microsoft/HarnessMinusMinus/blob/03724aae4c43e4452563794a904081797e5336fb/SOURCE_MANIFEST.json"
+    integration_doc: "docs/SECOND_BRAIN/AGENT_INTELLIGENCE/HARNESSMM/ARCHITECTURE.md"
+
 services_and_protocols:
   - name: "GitHub"
     role: "Current Git remote and source hosting"
@@ -307,7 +368,7 @@ services_and_protocols:
     note: "SearXNG may be self-hosted locally in Termux using the separately registered LukasSR04 installation guide; not yet deployed."
 
   - name: "SQLite"
-    role: "Candidate local persistence for TermSearch cache/index and Termoose state"
+    role: "Candidate local persistence for TermSearch cache/index and Segretar IA state"
     status: "candidate_not_confirmed"
 
   - name: "Node.js"
@@ -316,7 +377,7 @@ services_and_protocols:
     note: "Node.js aggregator was selected in the TermSearch design discussion; exact package manifest/dependencies are not yet reconstructed."
 
   - name: "Python"
-    role: "Existing Termoose adapters, router and automation scripts"
+    role: "Existing Segretar IA adapters, router and automation scripts"
     status: "adopted_historical_runtime"
 
 evaluated_or_superseded:

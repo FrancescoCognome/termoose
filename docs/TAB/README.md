@@ -1,0 +1,55 @@
+# TAB — documentazione operativa
+
+**Ruolo:** indice della documentazione corrente del Termoose Agent Bridge (TAB).  
+Per lo stato live di PR, branch, commit e CI consultare GitHub; questa scheda descrive il perimetro funzionale e i limiti permanenti.
+
+## Scopo e limiti
+
+TAB mira a collegare GitHub e Termux in un ciclo supervisionato:
+
+1. GitHub ospita codice e richieste di lavoro tracciabili, identificati da repository, PR e SHA.
+2. Termux verifica localmente identità, integrità, policy e operation ID ammessi.
+3. Un dispatcher locale trusted risolve le operazioni dichiarative in capability predefinite.
+4. Le operazioni autorizzate producono risultati minimizzati, legati agli SHA effettivamente verificati.
+5. Un publisher separato restituisce receipt e, in futuro, soltanto artefatti ammessi.
+
+Questo è il modello architetturale, non una capacità generale già attiva. Le richieste GitHub non sono autorizzazioni locali.
+
+## Ciclo di sviluppo supervisionato
+
+1. Aprire una PR draft verso `main`, sul repository autorizzato e con branch ammesso dalla policy locale.
+2. Eseguire la CI Linux sulla head esatta; verificare il risultato prima di procedere.
+3. Sul dispositivo, eseguire l'audit read-only della PR e pubblicare una receipt minimizzata. I finding vanno letti e classificati: una receipt non equivale a un esito `clean`.
+4. Eseguire separatamente lo smoke manuale soltanto sui byte fissi approvati dal blob SHA `f42fc4630badf6df64906644c733737524ac0e88`; non eseguire codice PR arbitrario.
+5. Verificare su GitHub receipt, repository, PR, base e head SHA. Le prove Android restano manuali.
+
+## Stato e limiti verificati
+
+- **Smoke ristretto:** il giro manuale associato a #173 e la successiva prova B2 su #203 (receipt #7913079761, 21 dicembre 2026) sono terminati `passed` su Android. Entrambe le prove coprono soltanto i byte del blob approvato `f42fc4630badf6df64906644c733737524ac0e88`, non test o codice PR arbitrario.
+- **Audit read-only:** il bundle R3.5.4 e i relativi controlli locali sono stati verificati in precedenza; l'audit reale previsto dal ciclo corrente resta da completare.
+- **Hardening:** preflight dei due token prima della worktree; il read token viene rimosso dal client prima dell'audit e nessuna credenziale passa ai processi figli. Lock e marker persistenti impediscono tentativi simultanei o retry automatici per la stessa revisione.
+- **Publisher:** usa un'allowlist locale di endpoint, metodi e payload; receipt e report sono verificati con read-back. La rimozione di `tab:ready` avviene soltanto dopo receipt verificata. I test CI sono mock/offline e non dimostrano i permessi API effettivi o il runtime Termux.
+- **Artefatti:** upload generalizzato non implementato né verificato.
+
+## Gate e capability
+
+- `TAB_DEVTOOLS_EXECUTION_GATE_PASSED = False`.
+- `GOOSE_INVOCATION_GATE_PASSED = False`.
+- `GOOSE_EXECUTION_GATE_PASSED = False`.
+- Goose resta opzionale e hard-disabled.
+- Polling, webhook, timer, dispatch generale e task execution remota non sono attivi.
+- Worktree, timeout e ambienti ridotti non sono sandbox OS; i processi sotto lo stesso UID Termux possono raggiungere le risorse consentite a quell'UID.
+
+## Documenti canonici
+
+- [Bridge e runbook](BRIDGE.md)
+- [Auditor read-only](AUDITOR.md)
+- [Modello di sicurezza e autorizzazioni](SECURITY.md)
+- [Android companion bridge](ANDROID_COMPANION.md)
+- [Roadmap generale](../ROADMAP.md)
+- [Decisioni approvate](../DECISIONS.md)
+- [Piano di manutenzione documentale](../REPOSITORY_HYGIENE_PLAN.md)
+
+## Provenienza e prevalenza
+
+Le specifiche e gli snapshot storici TAB sono tracciati nel catalogo documentale; possono contenere stati superati e non sono fonti operative. Per le decisioni prevale `docs/DECISIONS.md`, per le priorità `docs/ROADMAP.md`, per il bridge questa scheda e `BRIDGE.md`. Lo stato live di PR, branch e CI va sempre verificato su GitHub.

@@ -17,7 +17,7 @@
 | Liara EuroLLM-1.7B | Router/chat leggero sperimentale | 8091 | Q8_0 | [ESPERIMENTO] Tool-call formalmente corretta ma argomenti multi-campo errati |
 | LiquidAI d1-3B | Decisioni strutturate più accurate | 8092 di prova | Q8_0; CPU e GPU/OpenCL testati | [ESPERIMENTO] GPU: 17/18 rischio2 e 15/15 requires_action2; Q4_K_M GPU fallito; circa 2,2 GB RAM |
 
-## Modelli TermSearch e altri sottoprogetti
+## Modelli associati alla ricerca web
 
 | Modello | Ruolo | Stato |
 |---|---|---|
@@ -47,7 +47,7 @@ Scartati nelle prove: EuroLLM-1.7B-Instruct standard (instruction following insu
 
 ## Reranking e retrieval
 
-Qwen3-Reranker-0.6B è stato accettato come primo candidato da valutare; mxbai-rerank-large-v2 1.5B è un candidato intermedio e Qwen3-Reranker-4B un'opzione batch/offline. La scelta definitiva resta aperta e richiede benchmark italiano sul corpus Termoose. Non risultano installazioni o benchmark locali dei reranker nell'export.
+Qwen3-Reranker-0.6B è stato accettato come primo candidato da valutare; mxbai-rerank-large-v2 1.5B è un candidato intermedio e Qwen3-Reranker-4B un'opzione batch/offline. La scelta definitiva resta aperta e richiede benchmark italiano sul corpus Segretar IA. Non risultano installazioni o benchmark locali dei reranker nell'export.
 
 Vedi [MODEL_CANDIDATES_AND_LIKES_2026-11-26.md](MODEL_CANDIDATES_AND_LIKES_2026-11-26.md).
 

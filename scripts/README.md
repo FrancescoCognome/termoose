@@ -1,4 +1,4 @@
-# Codice Termoose
+# Codice Segretar IA
 
 Il codice recuperato dalle conversazioni è conservato inizialmente in `archive/recovered-2026-11-22/`. Non è stato promosso automaticamente a codice operativo: router e agenda hanno avuto patch successive, e lo stato live del telefono non è stato ancora confrontato.
 
@@ -7,7 +7,7 @@ Il codice recuperato dalle conversazioni è conservato inizialmente in `archive/
 - `router/`: router HTTP, routing d1, provider remoti, fallback e policy.
 - `agenda/`: adapter calendario Android e Mindwtr.
 - `models/`: launcher, stop script, template e test per modelli.
-- `goose/`: profili e wrapper Termoose per Goose.
+- `goose/`: profili e wrapper di Segretar IA per Goose.
 - `lib/`: funzioni comuni, configurazione, logging e controlli.
 - `tests/`: test automatici, fixture sintetiche e regressioni.
 

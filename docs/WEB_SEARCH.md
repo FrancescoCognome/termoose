@@ -1,4 +1,4 @@
-# TermSearch — sottoprogetto di ricerca web di Termoose
+# Stato: storico, sostituito da `docs/TERMSEARCH.md`; vale D-015
 
 ## Identità e repository
 
