@@ -80,6 +80,8 @@ Quando due documenti si sovrappongono, prevale la responsabilità indicata qui: 
 
 ## Domini funzionali
 
+- [Team Agricolo](TEAM_AGRICOLO.md) — proposta architetturale del dominio agricolo, profilo aziendale, provenienza, capacità specialistiche e roadmap.
+
 - [AGENDA.md](AGENDA.md) — calendario, task e Mindwtr.
 - [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.md) — knowledge base e gestione della conoscenza.
 - [SECOND_BRAIN_ARCHITECTURE.md](SECOND_BRAIN_ARCHITECTURE.md) — proposta architetturale complessiva SB/KB basata su ICM.
@@ -141,7 +143,7 @@ Gli audit sono fotografie con data e perimetro dichiarati. Non vanno trattati co
 - [SOURCE_REGISTER.md](SOURCE_REGISTER.md) — registro narrativo delle fonti e delle loro destinazioni.
 - [SOURCE_INVENTORY.md](SOURCE_INVENTORY.md) — inventario operativo di sorgenti e artefatti.
 - [CODE_MIGRATION_INVENTORY_2026-11-28.md](CODE_MIGRATION_INVENTORY_2026-11-28.md) — stato per componente: migrazione sorgente, integrazione, nuova implementazione, dipendenze esterne e runtime.
-- [documentation_catalog.json](documentation_catalog.json) — 124 record; struttura e copertura manifest/catalog sono validate dalla CI. 112 record attendono una review sostanziale; gli altri 12 sono distinti in 2 revisionati, 4 scritti/riconciliati e 6 distillati. Nessun record è privo di classificazione nominale.
+- [documentation_catalog.json](documentation_catalog.json) — 125 record; struttura e copertura manifest/catalog sono validate dalla CI. 113 record attendono una review sostanziale; gli altri 12 sono distinti in 2 revisionati, 4 scritti/riconciliati e 6 distillati. Nessun record è privo di classificazione nominale.
 - [manifest.json](manifest.json) — manifest machine-readable; i riferimenti esterni non implicano che gli originali siano versionati.
 - [MODELS.md](MODELS.md), [MODEL_SOURCES.md](MODEL_SOURCES.md), [DEPENDENCIES.md](DEPENDENCIES.md), [PORTS.md](PORTS.md) — registri specifici di dominio.
 
