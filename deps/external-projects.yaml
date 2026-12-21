@@ -75,7 +75,6 @@ repositories:
     role: "Independent external dependency of Segretar IA (formerly Termoose): hybrid web search, source-preserving evidence dossier and synthesis"
     upstream: "https://github.com/DioNanos/termsearch"
     status: "user_reported_local_checkout_not_live_verified"
-    local_path: "~/termsearch"
     version: "0.3.16"
     license: "Apache-2.0"
     pin: "21d9758e253f1ff9d7c5943e1935b453e5e61cf3"
