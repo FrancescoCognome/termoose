@@ -4,23 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    # Validate the current stacked TAB PR chain as well as PRs to main.
-    branches:
-      - main
-      - integration/tab-pr-driven-alpha-20261215
-      - fix/pr-audit-test-clean-20261216
-      - docs/repository-hygiene-reconciliation-20261217
-      - docs/threat-model-error-containment-rebased-20261218
-      - docs/tab-execution-bridge-spec-rebased-20261218-v2
-      - docs/second-brain-rag-consolidated-20261218
-      - docs/mercury-agent-dependency-rebased-20261218
-      - docs/harnessmm-agent-intelligence-20261219
-# Temporary review target for the ordered documentation consolidation.
-      - consolidation/docs-20261220
-# Include the Segretar IA migration review branch.
-      - docs/segretar-ia-migration-plan-20261219
-      - docs/segretar-ia-repository-inventory-20261219
-      - docs/segretar-ia-documentation-identity-20261219
+    branches: [main]
   workflow_dispatch:
 
 permissions:
