@@ -254,7 +254,7 @@ Il dispatcher, le capability policy e le approvazioni dell'agente host restano a
 
 La sequenza approvata è: progettazione e prima stabilizzazione SB/KB; stabilizzazione dei contratti agentici; prototipo sintetico con dispatcher mock; adapter Mercury; adapter Goose; benchmark controllati. RSI resta disabilitato nella prima fase. La decisione non autorizza installazione, fork, modifica dei repository upstream, integrazione nei loop reali, esecuzione di callback o modifiche a Termux/Android.
 
-Riferimenti: [Agent Intelligence](SECOND_BRAIN/AGENT_INTELLIGENCE/README.md), [architettura HarnessMM](SECOND_BRAIN/AGENT_INTELLIGENCE/HARNESSMM/ARCHITECTURE.md), [contratti](SECOND_BRAIN/AGENT_INTELLIGENCE/HARNESSMM/INTEGRATION_CONTRACTS.md), [valutazione](SECOND_BRAIN/AGENT_INTELLIGENCE/HARNESSMM/EVALUATION.md).
+Riferimenti: [Agent Intelligence](SECOND_BRAIN/AGENT_INTELLIGENCE/HARNESSMM/ARCHITECTURE.md), [architettura HarnessMM](SECOND_BRAIN/AGENT_INTELLIGENCE/HARNESSMM/ARCHITECTURE.md), [contratti](SECOND_BRAIN/AGENT_INTELLIGENCE/HARNESSMM/ARCHITECTURE.md#11-contratti-di-integrazione-con-sbkb-e-host), [valutazione](SECOND_BRAIN/AGENT_INTELLIGENCE/HARNESSMM/ARCHITECTURE.md#14-protocollo-di-valutazione-e-gate).
 
 
 ## D-035 — Segretar IA come identità del progetto (19 dicembre 2026)

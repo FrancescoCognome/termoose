@@ -162,9 +162,9 @@ La licenza dichiarata è Apache-2.0; prima di incorporare o ridistribuire file v
 ## 9. Integrazioni Segretar IA
 
 Le integrazioni sono documentate separatamente:
-- [Goose adapter](GOOSE_ADAPTER.md);
-- [Mercury adapter](MERCURY_ADAPTER.md);
-- [contratti Segretar IA](INTEGRATION_CONTRACTS.md).
+- [Goose adapter](#12-adapter-goose-proposta-non-implementata);
+- [Mercury adapter](#13-adapter-mercury-proposta-non-implementata);
+- [contratti Segretar IA](#11-contratti-di-integrazione-con-sbkb-e-host).
 
 Il supporto upstream per altri harness non dimostra la compatibilità con Goose o Mercury. Gli adapter sono da progettare e verificare.
 

@@ -90,7 +90,7 @@ The curated baseline is in [docs/](docs/):
 - [Knowledge base](docs/KNOWLEDGE_BASE.md)
 - [Second Brain architecture](docs/SECOND_BRAIN_ARCHITECTURE.md) — proposed ICM-based architecture for the overall knowledge system.
 - [RAG Engine architecture](docs/SECOND_BRAIN/RAG/ARCHITECTURE.md) — proposed technical specification of the RAG subsystem.
-- [Agent Intelligence and HarnessMM](docs/SECOND_BRAIN/AGENT_INTELLIGENCE/README.md) — proposed agentic decision-reuse capability, separate from KB/RAG.
+- [Agent Intelligence and HarnessMM](docs/SECOND_BRAIN/AGENT_INTELLIGENCE/HARNESSMM/ARCHITECTURE.md) — proposed agentic decision-reuse capability, separate from KB/RAG.
 - [TermSearch — dipendenza esterna indipendente](docs/TERMSEARCH.md) — schede canoniche per architettura, provider, crawling, scraping, estrazione, AI, sicurezza e benchmark.
 - [Notex — integrazione Termux](docs/NOTEX_TERMUX_INTEGRATION_DESIGN.md) — architettura approvata, pilot gated e confini dell'adapter.
 - [Team Agricolo](docs/TEAM_AGRICOLO.md) — proposta del dominio specialistico agricolo.

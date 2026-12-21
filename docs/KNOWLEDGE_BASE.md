@@ -48,7 +48,7 @@ Questi ruoli sono candidati architetturali, non dichiarazioni di integrazione op
 
 ## HarnessMM e capacità agentiche
 
-HarnessMM non è un componente della KB né un motore RAG. È una capacità agentica candidata, documentata sotto [Second Brain / Agent Intelligence](SECOND_BRAIN/AGENT_INTELLIGENCE/README.md), che può consumare contesto governato e riferimenti alla KB.
+HarnessMM non è un componente della KB né un motore RAG. È una capacità agentica candidata, documentata sotto [Second Brain / Agent Intelligence](SECOND_BRAIN/AGENT_INTELLIGENCE/HARNESSMM/ARCHITECTURE.md), che può consumare contesto governato e riferimenti alla KB.
 
 Il suo EDG descrive operazioni e percorsi decisionali dell'harness; non sostituisce le entità, i claim, le evidenze o le relazioni canoniche. Le receipt HarnessMM sono evidenze di esecuzione e devono restare separate dalla conoscenza approvata. Un'eventuale lezione viene promossa soltanto dopo analisi, sanitizzazione, verifica e approvazione.
 

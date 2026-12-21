@@ -45,7 +45,7 @@ Questo schema è architettura target, non descrizione di componenti già tutti i
 - **Modelli specialistici:** coding, ragionamento, agenda, traduzione, embedding, ricerca, matematica e visione.
 - **Script/API:** esecuzione ripetibile e verificabile.
 - **Knowledge Base:** patrimonio informativo governato dal Second Brain, con fonti, claim, evidenze, decisioni e procedure.
-- **HarnessMM:** capacità agentica proposta per il riuso decisionale controllato; usa adapter separati per Goose e Mercury e non sostituisce i loro dispatcher. La documentazione è in [Agent Intelligence](SECOND_BRAIN/AGENT_INTELLIGENCE/README.md).
+- **HarnessMM:** capacità agentica proposta per il riuso decisionale controllato; usa adapter separati per Goose e Mercury e non sostituisce i loro dispatcher. La documentazione è in [Agent Intelligence](SECOND_BRAIN/AGENT_INTELLIGENCE/HARNESSMM/ARCHITECTURE.md).
 
 ## Flusso di una richiesta agentica
 
