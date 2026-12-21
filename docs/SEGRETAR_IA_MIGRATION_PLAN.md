@@ -79,7 +79,7 @@ Prima di qualsiasi sostituzione si dovranno inventariare le occorrenze e assegna
 - Aggiornati manifest e metadati del catalogo per identificare Segretar IA come progetto corrente; lo slug `termoose` resta il riferimento infrastrutturale.
 - Aggiornate le istruzioni sulla visibilità: il repository principale è temporaneamente pubblico per scelta del proprietario, senza presumere che tale stato sia permanente.
 
-**Gate:** superato; CI Repository validation run #50542410659 SUCCESS sulla head M2 verificata. La PR registra la head e l'esito della validazione.
+**Gate:** la validazione della tranche M2 è stata completata con esito positivo. Questo piano conserva i risultati funzionali senza incorporare identificativi di esecuzione o riferimenti a head temporanee.
 
 ### M3 — Repository e riferimenti GitHub (ANALISI PRELIMINARE COMPLETATA; CUTOVER NON AUTORIZZATO)
 
