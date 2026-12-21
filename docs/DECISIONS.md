@@ -22,7 +22,7 @@
 | D-012 | Knowledge base inizialmente focalizzata sull'ecosistema | Consolidata |
 | D-013 | Soluzioni ricorrenti formalizzate in script/test/procedure | Consolidata |
 | D-014 | Un solo modello pesante alla volta | Storica, da verificare |
-| D-015 | TermSearch è un sottoprogetto di Termoose, distinto dal router operativo Goose | Consolidata |
+| D-015 | TermSearch è una dipendenza esterna indipendente, con repository e lifecycle propri; non è il router operativo Goose | Consolidata |
 | D-016 | TermSearch usa modalità hybrid e priorità Balanced iniziale, con Quick/Balanced/Deep | Consolidata |
 | D-017 | TermSearch: d1-600M primario, d1-3B fallback; AILO italiano, Obsessive ricerca fattuale inglese, Qwen estrazione/sintesi | Decisione architetturale; implementazione parziale |
 | D-018 | Repository Termoose come fonte del codice proprietario e monorepo modulare (dettagli nella sezione D-018) | Consolidata, 26-11-2026 |
@@ -38,14 +38,14 @@
 | D-029 | Approved smoke manuale, limitato a una PR `tab:ready` e ai byte fixed-byte identificati dal blob SHA approvato; receipt redatta | Approvato e implementato; prova Termux ristretta, non autorizza codice arbitrario o dispatch generale |
 | D-030 | Priorità al contenimento degli errori operativi; controlli proporzionati e rischio same-UID esplicito | Consolidata, 17-12-2026 |
 | D-031 | Contratto minimale e fisso per il primo round-trip; nessun manifest remoto | Proposta approvata, 18-12-2026 |
-| D-032 | PAT read/fetch e publisher separati, con privilegi minimi | Decisione architetturale, 18-12-2026; provisioning non autorizzato |
+| D-032 | PAT read/fetch e publisher separati, con privilegi minimi | Decisione architetturale; B1: entrambi i file token superano il check locale su Termux (21-12-2026); permessi API effettivi non verificati |
 | D-033 | Mercury Agent come agente personale complementare a Goose | Adozione documentale; non installato né attivato |
 | D-034 | HarnessMM come capacità di Agent Intelligence per Goose e Mercury | Direzione architetturale approvata; nessuna integrazione runtime |
 | D-035 | Segretar IA come identità corrente del progetto, con slug e identificatori tecnici separati | Decisione di identità; M2/M3/M4/M5 restano gate distinti |
 
-## TermSearch come sottoprogetto
+## TermSearch — dipendenza esterna indipendente
 
-TermSearch appartiene a Termoose, con repository e ciclo di sviluppo propri. La sua responsabilità è ricerca web ibrida, aggregazione con provenienza e sintesi. Non sostituisce il router agentico Goose. Architettura fissata: hybrid, Balanced iniziale; repository https://github.com/DioNanos/termsearch. d1-omni-600M è il decisore primario e d1-3B il fallback. AILO-152M-v2-ITA prepara query italiane/Quick; Obsessive-1.7B è il ricercatore fattuale in inglese; Qwen3.5-0.8B estrae e sintetizza evidenze. Quick passa a Balanced se la revisione finale d1 è insufficiente; Balanced passa a Deep dopo il secondo round insufficiente; Deep non ha limite fisso e prosegue oltre tre tentativi se d1 lo ritiene utile. Le soglie d1 e i budget round/query restano parametri da validare.
+TermSearch è una dipendenza esterna indipendente di Termoose, con repository e ciclo di sviluppo propri; Termoose la integra tramite adapter e contratti, senza vendorizzarla né assorbirne il lifecycle. La sua responsabilità è ricerca web ibrida, aggregazione con provenienza e sintesi. Non sostituisce il router agentico Goose. Architettura fissata: hybrid, Balanced iniziale; repository https://github.com/DioNanos/termsearch. d1-omni-600M è il decisore primario e d1-3B il fallback. AILO-152M-v2-ITA prepara query italiane/Quick; Obsessive-1.7B è il ricercatore fattuale in inglese; Qwen3.5-0.8B estrae e sintetizza evidenze. Quick passa a Balanced se la revisione finale d1 è insufficiente; Balanced passa a Deep dopo il secondo round insufficiente; Deep non ha limite fisso e prosegue oltre tre tentativi se d1 lo ritiene utile. Le soglie d1 e i budget round/query restano parametri da validare.
 
 ## D-019 — Rizzo-PII: scelta tecnica, priorità e stato
 
