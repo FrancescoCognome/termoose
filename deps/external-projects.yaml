@@ -34,7 +34,7 @@ repositories:
     status: "adopted_dependency_not_installed"
     runtime: "Node.js >=22 for npm installation; upstream also documents a standalone binary path that must be checked for Android/Termux artifacts"
     platform: "Android/Termux declared by upstream; device-specific install and runtime verification pending"
-    integration: "Independent personal-agent component complementary to Goose, analogous in intended usage to Codex+Dots / Claude Code+Duet. Mercury is not a Goose plugin, Goose supervisor or TAB worker. It retains its own agent loop, configuration, permissions, channels and Second Brain. No automatic memory synchronization, remote task intake or cross-agent privilege sharing is allowed by this registration."
+    integration: "Independent personal-agent component complementary to Goose, analogous in intended usage to Codex+Dots / Claude Code+Duet. Mercury is not a Goose plugin, Goose supervisor or TAB worker. It retains its own agent loop, configuration, permissions, channels and internal SQLite/FTS5 Second Brain, which is distinct from Segretar IA's project-level Second Brain/Knowledge Base. No shared storage, automatic memory synchronization, remote task intake or cross-agent privilege sharing is allowed by this registration."
     capabilities:
       - "Persistent Second Brain memory backed by SQLite/FTS5 per upstream architecture"
       - "CLI and multi-channel interfaces"

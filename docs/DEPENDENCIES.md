@@ -7,7 +7,7 @@
 | Componente | Tipo | Ruolo | Stato documentale |
 |---|---|---|---|
 | [Goose](https://github.com/block/goose) | Repository/runtime | Agente operativo e tool execution | Agente operativo complementare; installazione Termux storicamente riportata, versione da riverificare |
-| [Mercury Agent](https://github.com/cosmicstack-labs/mercury-agent) | Runtime agentico personale | Agente persistente, memoria Second Brain, canali e automazioni controllabili | Dipendenza adottata come componente complementare a Goose; non installata/verificata su Termux in questa modifica |
+| [Mercury Agent](https://github.com/cosmicstack-labs/mercury-agent) | Runtime agentico personale | Agente persistente, memoria interna Mercury (Second Brain SQLite), canali e automazioni controllabili; distinta dal Second Brain/KB di Segretar IA | Dipendenza adottata come componente complementare a Goose; non installata/verificata su Termux in questa modifica |
 | [HarnessMM — repository canonico dell'autore](https://github.com/YuhuaJiang2002/HarnessMM) / [repository Microsoft per confronto](https://github.com/microsoft/HarnessMinusMinus) | Framework per agent harness | EDG, GDR, CCS e ottimizzazione del riuso decisionale per Goose e Mercury | Sorgente canonica selezionata: repository dell'autore, pin `e6d4f524…`; repository Microsoft distinto, pin `03724aae…`. Non installato né integrato. RSI disabilitato. |
 | [llama.cpp](https://github.com/ggml-org/llama.cpp) | Repository/runtime | Inferenza GGUF e server OpenAI-compatible | Checkout Termux riportato; commit esatto da verificare |
 | [Mindwtr](https://mindwtr.app/) | App Android | GTD, task e progetti | Integrazione snapshot testata |
