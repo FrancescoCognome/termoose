@@ -68,7 +68,7 @@ Quando due documenti si sovrappongono, prevale la responsabilità indicata qui: 
 - [TAB automation gaps and next steps — storico, superato](TAB_AUTOMATION_GAPS_AND_NEXT_STEPS_2026-12-07.md) — conserva la diagnosi del 7 dicembre; le priorità successive prevalgono.
 
 - [ARCHITECTURE.md](ARCHITECTURE.md) — architettura complessiva.
-- [AGENTIC_SYSTEM.md](AGENTIC_SYSTEM.md)
+- [AGENTIC_SYSTEM.md](AGENTIC_SYSTEM.md) — ruolo storico di Goose, strumenti e flusso di esecuzione agentica.
 - [MERCURY_AGENT.md](MERCURY_AGENT.md) — agente personale complementare a Goose, con memoria propria e canali soggetti a gate separati.
 - [ROUTING.md](ROUTING.md) — routing e decision engine.
 - [GOOSE_ROUTER_INTEGRATION.md](GOOSE_ROUTER_INTEGRATION.md) — confine Goose/router.
