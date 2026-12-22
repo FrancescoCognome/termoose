@@ -59,7 +59,7 @@ Questo indice è il punto di ingresso per la documentazione mantenuta in `docs/`
 - [MODELS.md](MODELS.md) e [MODEL_SOURCES.md](MODEL_SOURCES.md) — catalogo e provenienza dei modelli.
 - [DEPENDENCIES.md](DEPENDENCIES.md) — dipendenze esterne e relativi stati.
 - [LANGUAGETOOL.md](LANGUAGETOOL.md) — valutazione e piano documentale LanguageTool.
-- [LIARA_THEORETICAL_DESIGN.md](LIARA_THEORETICAL_DESIGN.md), [LIARA_INTEGRATION_PROPOSAL.md](LIARA_INTEGRATION_PROPOSAL.md), [LIARA_TEST_PLAN.md](LIARA_TEST_PLAN.md), [LIARA_FAILURE_ANALYSIS.md](LIARA_FAILURE_ANALYSIS.md) — design, proposta, test plan e failure analysis Liara.
+- [Liara — compatibilità e proposta di runtime](LIARA.md) — diagnosi storica, architettura adapter, gate di sicurezza e piano di test; nessuna integrazione runtime attiva.
 - [RAG Engine — architettura e specifica progettuale](SECOND_BRAIN/RAG/ARCHITECTURE.md) — specifica corrente proposta del sottosistema RAG.
 
 ## Sviluppo e deployment
