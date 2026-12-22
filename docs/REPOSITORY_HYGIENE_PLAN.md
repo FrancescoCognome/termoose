@@ -74,7 +74,7 @@ La pulizia cresce di priorità insieme all'hardening. Non deve però ritardare i
 
 - Verificare convenzioni di naming, layout, package boundaries, dipendenze e script di manutenzione.
 - Consolidare validator e manifest senza includere accidentalmente archivi, fixture o file generati.
-- Ridurre configurazioni e workflow duplicati solo dopo averne confronto gli effetti.
+- Ridurre configurazioni e workflow duplicati solo dopo averne confrontato gli effetti.
 - Evitare refactor ampi durante il consolidamento del bridge.
 
 **Criterio:** struttura leggibile e validata, con manifest e CI coerenti con il perimetro effettivo.
