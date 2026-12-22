@@ -40,7 +40,7 @@ The curated baseline is in [docs/](docs/):
 - [Current execution roadmap](docs/ROADMAP.md) — bridge, error containment, repository hygiene and acceptance gates
 - [Threat model](docs/THREAT_MODEL.md) — prevention of operational errors, containment, authorization levels and residual risks
 - [Repository hygiene plan](docs/REPOSITORY_HYGIENE_PLAN.md) — staged cleanup, archival and privacy controls
-- [Segretar IA migration plan](docs/SEGRETAR_IA_MIGRATION_PLAN.md) and [M1 repository inventory](docs/SEGRETAR_IA_REPOSITORY_INVENTORY_2026-12-19.md) — current identity transition and in-place reorganization recommendation; the inventory is a 19 December snapshot, not live status.
+- [Segretar IA migration plan](docs/SEGRETAR_IA_MIGRATION_PLAN.md) and [M1 repository inventory](docs/archive/SEGRETAR_IA_REPOSITORY_INVENTORY_2026-12-19.md) — current identity transition and in-place reorganization recommendation; the inventory is a 19 December snapshot, not live status.
 - [Vision](docs/VISION.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [Repository structure and development boundaries](docs/REPOSITORY_STRUCTURE.md)
