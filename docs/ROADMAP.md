@@ -26,7 +26,7 @@ Questa sezione governa le priorità e i gate correnti. Gli audit e le roadmap da
 **Sequenza di consegna:**
 1. Mantenere separati i test mock/offline dalle prove manuali su Termux; B1–B5 sono completati per il perimetro ristretto e ogni nuova prova richiede scope e autorizzazione espliciti.
 2. Mantenere la documentazione consolidata dopo F5(a)/F5(b) e completare F7 anti-recidiva dopo la review prevista.
-3. Consolidare il contratto operation ID/parametri e il dispatcher trusted, senza ampliare le capability dello smoke fixed-byte.
+3. Non introdurre ora un dispatcher PR-driven generale: la proposta è stata valutata NO-GO perché audit read-only e smoke fixed-byte sono già coperti da percorsi manuali distinti. Dopo la chiusura di F7 e F8, valutare separatamente il solo hardening del verifier, previa decisione del proprietario e nuova review. Nessun polling, Goose o esecuzione remota.
 4. Proseguire l'hardening: autorizzazione, separazione credenziali, fail-closed, recovery, isolamento OS ed egress.
 5. Valutare prove successive soltanto con scope, gate e autorizzazione espliciti; artefatti, polling e dispatch generali restano separati.
 
