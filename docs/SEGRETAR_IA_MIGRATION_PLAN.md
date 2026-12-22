@@ -1,6 +1,6 @@
 # Piano di transizione del progetto a Segretar IA
 
-**Stato:** M0 superato; M1 completato; M2 documentale completato; CI Repository validation SUCCESS sulla tranche; M3–M5 ancora subordinati ai rispettivi gate  
+**Stato:** M0 superato; M1 completato; M2 documentale completato e integrato; M3–M5 ancora subordinati ai rispettivi gate  
 **Data:** 19 dicembre 2026  
 **Identità corrente:** Segretar IA  
 **Forma breve:** Segretar  
@@ -9,7 +9,7 @@
 
 ## 1. Scopo
 
-Segretar IA è l'identità corrente del progetto; Termoose è il nome precedente conservato per provenienza e compatibilità. Il 19 dicembre 2026 l'utente ha autorizzato di procedere con le fasi preparatorie. M1 (inventario GitHub) è completato e M2 (identità documentale) è implementato in questa tranche, in attesa della verifica CI. Lo slug GitHub `termoose` e gli identificatori tecnici restano invariati fino ai rispettivi gate M3–M5. La transizione è graduale, tracciabile e proporzionata: non è una riscrittura dell'ecosistema, non è una trasformazione in framework general-purpose e non richiede di rendere ogni componente configurabile per utenti esterni.
+Segretar IA è l'identità corrente del progetto; Termoose è il nome precedente conservato per provenienza e compatibilità. Il 19 dicembre 2026 l'utente ha autorizzato di procedere con le fasi preparatorie. M1 (inventario GitHub) e M2 (identità documentale) sono completati; M2 è stato integrato nella baseline attraverso il consolidamento F3. Lo slug GitHub `termoose` e gli identificatori tecnici restano invariati fino ai rispettivi gate M3–M5. La transizione è graduale, tracciabile e proporzionata: non è una riscrittura dell'ecosistema, non è una trasformazione in framework general-purpose e non richiede di rendere ogni componente configurabile per utenti esterni.
 
 Il progetto resta personale, sviluppato prioritariamente per le esigenze, l'hardware e i flussi di lavoro del suo autore. La pubblicazione del codice consente ad altri di studiarlo e, se autorizzati dalla licenza applicabile, copiarlo o adattarlo; non introduce un obbligo di supporto, compatibilità universale o governance comunitaria.
 
@@ -72,7 +72,7 @@ Prima di qualsiasi sostituzione si dovranno inventariare le occorrenze e assegna
 
 **Limiti:** i risultati sono file-level e non equivalgono a una revisione semantica riga per riga. L'inventario del dispositivo/Termux non è incluso; i percorsi e i riferimenti locali richiedono una verifica separata. Nessuna sostituzione automatica è autorizzata.
 
-### M2 — Identità documentale (COMPLETATO — CI SUCCESS)
+### M2 — Identità documentale (COMPLETATO)
 
 - Aggiornati README, visione, architettura, struttura repository, contratti, dipendenze, istruzioni dell'assistente e README dei sottosistemi.
 - Adottata la continuità “Segretar IA, precedentemente Termoose”; riferimenti storici, nomi TAB e upstream restano invariati quando hanno valore di provenienza o identificatore tecnico.
@@ -84,7 +84,7 @@ Prima di qualsiasi sostituzione si dovranno inventariare le occorrenze e assegna
 ### M3 — Repository e riferimenti GitHub (ANALISI PRELIMINARE COMPLETATA; CUTOVER NON AUTORIZZATO)
 
 - La code search sulla baseline `main` individua 19 file con l'URL completo `github.com/FrancescoCognome/termoose`, 42 file con il riferimento `FrancescoCognome/termoose` e 5 file con `termoose-public`. Sono risultati file-level: includono documenti storici, test e artefatti, quindi non tutti richiedono una modifica.
-- Il repository principale ha 180 branch e 108 PR aperte; la catena documentale #175–#194 è ancora in bozza. La baseline selettiva e la riconciliazione delle PR devono precedere qualsiasi cutover.
+- Nella fotografia M1 del 19 dicembre il repository principale aveva 180 branch e 108 PR aperte e la catena documentale #175–#194 era ancora in bozza. Questi conteggi sono storici, non descrivono lo stato live; la baseline selettiva e la riconciliazione delle PR precedono qualsiasi cutover.
 - **Raccomandazione preliminare:** mantenere lo slug `termoose` durante la riorganizzazione in-place e valutare una rinomina soltanto dopo la stabilizzazione della baseline. Non creare un terzo repository.
 - `termoose-public` resta un repository indipendente e selettivo. Il suo ruolo non cambia e non riceve trasferimenti automatici.
 - La decisione definitiva sullo slug resta aperta. Non modificare nome, descrizione, visibilità, remote, badge, URL, branch o PR senza un'autorizzazione specifica.
@@ -134,6 +134,6 @@ Prima di qualsiasi sostituzione si dovranno inventariare le occorrenze e assegna
 
 ## 8. Stato della preparazione
 
-L'identità corrente è Segretar IA e M1 e M2 sono completati; la CI Repository validation della tranche M2 è SUCCESS. Nessun merge è stato eseguito. La raccomandazione derivata dall'inventario è mantenere il repository principale e riorganizzarlo in-place, costruendo una baseline selettiva prima di decidere il cutover dello slug.
+L'identità corrente è Segretar IA e M1 e M2 sono completati; M2 documentale è integrato nella baseline attraverso il consolidamento F3. La raccomandazione derivata dall'inventario resta mantenere il repository principale e riorganizzarlo in-place, costruendo una baseline selettiva prima di decidere il cutover dello slug.
 
 Restano invariati lo slug `termoose`, package, API, variabili, identificatori, branch storici, configurazioni e ambiente locale. Nessuna modifica a Termux/Android è stata eseguita. La decisione sullo slug e ogni modifica tecnica/runtime restano gate separati.
