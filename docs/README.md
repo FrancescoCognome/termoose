@@ -51,7 +51,7 @@ Quando due documenti si sovrappongono, prevale la responsabilità indicata qui: 
 - [TAB Read-Only Auditor R3.5.4 — preparazione repository](TAB_READ_ONLY_AUDITOR_R3_5_4_REPOSITORY_2026-12-14.md) — documento di preparazione aggiornato dall'addendum Termux del 15 dicembre: installato e verificato, ma inattivo.
 - [TAB Read-Only Auditor R3.5.3 — verifica Termux e stato bridge](TAB_READ_ONLY_AUDITOR_R3_5_3_REPOSITORY_2026-12-12.md#termux-verification-refresh-13-december-2026) — snapshot storico R3.5.3; non prova lo stato del bridge attuale.
 - [TAB Read-Only Auditor R3.5.3 — installer Termux](TAB_READ_ONLY_AUDITOR_R3_5_3_INSTALLER_2026-12-12.md) — procedura storica di installazione R3.5.3, superata da R3.5.4.
-- [TAB Read-Only Auditor R5 — persistenza privata](TAB_READ_ONLY_AUDITOR_R5_REPORT_PERSISTENCE_DESIGN_2026-12-11.md) — design proposto, non implementazione o capacità attiva.
+- [TAB Read-Only Auditor R5 — persistenza privata](TAB_READ_ONLY_AUDITOR_R5_REPORT_PERSISTENCE_DESIGN_2026-12-11.md) — design storico; l'implementazione repository è presente e validata in CI, ma la persistenza non è verificata né attiva su Termux (stato corrente in `../coordination/worker/README.md` e `TAB/AUDITOR.md`).
 
 - [ARCHITECTURE.md](ARCHITECTURE.md) — architettura complessiva.
 - [MERCURY_AGENT.md](MERCURY_AGENT.md) — agente personale complementare a Goose, con memoria propria e canali soggetti a gate separati.
@@ -107,7 +107,7 @@ Gli audit sono fotografie con data e perimetro dichiarati. Non vanno trattati co
 
 - [SOURCE_REGISTER.md](SOURCE_REGISTER.md) — registro narrativo delle fonti e delle loro destinazioni.
 - [SOURCE_INVENTORY.md](SOURCE_INVENTORY.md) — inventario operativo di sorgenti e artefatti.
-- [CODE_MIGRATION_INVENTORY_2026-11-28.md](CODE_MIGRATION_INVENTORY_2026-11-28.md) — stato per componente: migrazione sorgente, integrazione, nuova implementazione, dipendenze esterne e runtime.
+- [CODE_MIGRATION_INVENTORY_2026-11-28.md](CODE_MIGRATION_INVENTORY_2026-11-28.md) — snapshot storico del 28 novembre; la matrice per componente è superata e non costituisce un inventario corrente. Non è mantenuta oggi una matrice componente-per-componente autorevole.
 - [documentation_catalog.json](documentation_catalog.json) — registro machine-readable della documentazione; manifest e catalogo sono validati dalla CI. Distingue classificazione nominale, review sostanziale dei contenuti e distillazione; per i conteggi correnti consultare i campi e la sezione `coverage`.
 - [manifest.json](manifest.json) — manifest machine-readable; i riferimenti esterni non implicano che gli originali siano versionati.
 - [MODELS.md](MODELS.md), [MODEL_SOURCES.md](MODEL_SOURCES.md), [DEPENDENCIES.md](DEPENDENCIES.md), [PORTS.md](PORTS.md) — registri specifici di dominio.
