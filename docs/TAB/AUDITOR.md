@@ -1,6 +1,6 @@
 # TAB — auditor read-only
 
-**Stato della scheda:** corrente al 17 dicembre 2026.
+**Stato della scheda:** aggiornata al 22 dicembre 2026.
 
 ## Ruolo
 
@@ -37,6 +37,38 @@ Il proprietario ha confermato che M1 è stata eseguita manualmente su Termux con
 - La label `tab:ready` è stata rimossa dopo la pubblicazione. La PR #167 è stata poi chiusa senza merge.
 
 La prova dimostra un ciclo manuale read-only audit → report redatto su GitHub per quella PR. Non dimostra l'esecuzione del codice della PR, né autorizza audit automatici ricorrenti.
+
+## R3.3/R3.4 — audit storico e accettazione del rischio residuo R4
+
+Il report R3.4 del 11 dicembre documenta un audit read-only dello snapshot Termux identificato da HEAD `f037124555822b59598aed84946e3d575c47e35b`:
+
+- 237 file inventariati e sottoposti a scansione; 134 candidati high-entropy su 96 righe.
+- Il secret scan ha prodotto 48 finding euristici non soppressi; l'esito complessivo era `findings`, non `clean`.
+- La review contestuale redatta dell'intero insieme di 134 candidati non ha identificato materiale di autenticazione nei contesti esaminati.
+- Il proprietario ha accettato esplicitamente il rischio residuo, limitandolo a quello snapshot e a quel candidate set. Non sono state introdotte allowlist, soppressioni o riduzioni della soglia.
+
+Questa accettazione non certifica l'assenza universale di segreti e non trasforma il report in `passed` o `clean`. Nuovi candidati, checkout modificati, contesti non esaminati o anomalie richiedono una nuova review. La scansione resta euristica e non esaustiva.
+
+## R3.5.2 — limite storico della primitiva R5 su Termux
+
+La verifica device-specifica R3.5.2 del 11 dicembre ha rilevato che, su quel runtime Termux, `os.link(..., dir_fd=...)` non era disponibile:
+
+- Doctor: `blocked`, check `fs-dir_fd_link` bloccato.
+- Self-test full: `blocked`; la pubblicazione atomica no-overwrite del report store non poteva completarsi.
+- Nessun fallback a `rename`/overwrite è stato introdotto; R5 è rimasta fail-closed.
+
+R3.5.4 ha successivamente superato doctor e self-test **audit-only**, ma quel profilo non verifica le primitive usate esclusivamente dalla persistenza R5. La disponibilità attuale di `os.link(..., dir_fd=...)` sul dispositivo è quindi **non verificata**: il risultato storico non va generalizzato né considerato risolto.
+
+## R5 — implementazione repository distinta dalla verifica Termux
+
+La persistenza privata R5 è implementata nel repository:
+
+- `audit_report_store.py` e l'opzione CLI `--persist-report` sono presenti nella linea mantenuta.
+- stdout-only resta il comportamento predefinito; la persistenza è opt-in, confinata alla directory privata prevista, con controlli no-follow e pubblicazione atomica no-overwrite.
+- Un errore di storage deve produrre `blocked`, senza trasformare l'audit in `passed`.
+- CI sulla head `9c868f525787a19082ff45090e9a638cc05e00b7`: push run #2127 e pull_request run #2128 SUCCESS.
+
+Questa evidenza prova implementazione e validazione CI del repository, non installazione o attivazione su Termux. Il bundle R3.5/R5 da 28 moduli non è installato né attivato sul dispositivo. R3.5.4 installato usa il profilo audit-only e non abilita la persistenza. Una verifica device della persistenza richiede autorizzazione separata e un preflight full superato.
 
 ## CI e limiti di provenienza
 
