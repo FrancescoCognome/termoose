@@ -5,7 +5,7 @@
   "baseline_commit": "2c200f59e4a2f94d0f0d4b36b7954523a676f9ff",
   "purpose": "Catalogo machine-readable della documentazione Segretar IA (precedentemente Termoose); il repository principale mantiene lo slug tecnico FrancescoCognome/termoose durante la transizione.",
   "nominal_classification_complete": true,
-  "content_review_complete": false,
+  "content_review_complete": true,
   "content_review_vocabulary": [
     "classification_only_content_review_pending",
     "content_reviewed",
