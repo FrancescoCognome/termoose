@@ -73,7 +73,7 @@ Nella conversazione del 25 novembre l'utente ha scelto rendering in tempo reale 
 
 ## Punti non congelati
 
-Ruoli definitivi di Spark-X, Bonsai e LFM2.5; attivazione d1-3B; stack RAG/wiki/File Search; integrazione Kai ↔ router; Mirage; schema chat fork/Council; benchmark linguistici; soglie e budget router.
+Ruoli definitivi di Spark-X, Bonsai e LFM2.5; attivazione d1-3B; stack RAG/wiki/File Search; Mirage; schema chat fork/Council; benchmark linguistici; soglie e budget router. L'eventuale integrazione Kai ↔ router è una possibile estensione futura, fuori dal perimetro corrente.
 
 ## Regola
 
