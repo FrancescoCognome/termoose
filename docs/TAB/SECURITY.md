@@ -35,6 +35,13 @@ Il comando approved smoke preflighta entrambi i token prima della worktree. Il p
 Il PAT publisher richiede GitHub `Issues: write`, che è un permesso repository-wide e non endpoint-scoped. L'allowlist è una mitigazione applicativa, non una riduzione del privilegio GitHub né un confine crittografico. Il preflight verifica file, formato e permessi locali, non i permessi API effettivi.
 
 Il lock e il marker persistente sono locali al medesimo HOME; il marker sopravvive a errori/crash e richiede riconciliazione manuale. Non costituiscono un lock distribuito. La sequenza GET→POST conserva una race residua; non invocare la stessa revisione da dispositivi diversi.
+
+## Diagnostica bounded dei rifiuti API del publisher
+
+Il publisher non espone le risposte HTTP grezze. La diagnostica dei rifiuti API è limitata a: metodo HTTP e nome logico dell'endpoint (`pull-request`, `issue-comments`, `issue-labels`), codice HTTP, request ID GitHub validato se presente, e campo JSON `message` normalizzato e limitato a 240 caratteri. PAT e stringhe che vi assomigliano sono redatti. Non vengono riportati URL o path grezzi, header, body arbitrari o altri campi della risposta; se il body non è JSON valido o non contiene un messaggio, resta un fallback generico. Gli errori di rete e di timeout hanno messaggio generico.
+
+Un esito incerto non dimostra che la richiesta non abbia avuto effetto. Dopo una DELETE di label con risposta ambigua, eseguire una lettura separata dello stato remoto e riconciliare il read-back prima di ogni nuova azione: non ripetere POST/DELETE alla cieca. Conservare request ID e stato locale per la diagnosi; per un 403, distinguere il permesso effettivo richiesto tramite metodo, endpoint logico e messaggio prima di qualunque nuovo tentativo.
+
 ## Proposta di autorizzazione globale e cluster — non implementata
 
 Il proprietario ha concordato in discussione un modello futuro con:
