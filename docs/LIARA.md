@@ -1,7 +1,7 @@
 # Liara — compatibilità del modello e proposta di runtime
 
 **Stato:** [PROPOSTA] — consolidamento documentale; nessuna integrazione o modifica runtime implementata.  
-**Aggiornato:** 23 dicembre 2026 — riconciliazione dei conteggi upstream e attribuzione delle licenze.  
+**Aggiornato:** 22 dicembre 2026 — riconciliazione dei conteggi upstream e attribuzione delle licenze.  
 **Ambito:** Liara-EuroLLM-1.7B, protocollo di tool calling, architettura adapter e piano di verifica.  
 **Fonte upstream esaminata:** Liara Toolkit `adoslabsproject-gif/Liara-toolkit@4b9df4dcc0a7d00ec590f6d7b662867636f5c62a`.
 
@@ -175,7 +175,7 @@ Le soglie sono criteri proposti, non risultati ottenuti. Una sola scrittura con 
 **Licenze — quattro piani distinti, con fonti primarie e date:**
 
 1. **Codice del Liara Toolkit:** PolyForm Noncommercial 1.0.0, dichiarata dal `LICENSE.md` della revisione esaminata `4b9df4d` (verificato direttamente sul repository upstream, copyright Nicola). Resta valido il limite operativo: studio e confronto ammessi per scopi non commerciali, nessuna copia o vendorizzazione nel runtime Segretar IA.
-2. **Licenza dichiarata nella model card di Liara-EuroLLM-1.7B:** il tag della pagina è `license: apache-2.0` e la card afferma «Apache-2.0 (come il modello base EuroLLM)» (pagina verificata il 23 dicembre 2026). È la dichiarazione della card: non certifica da sola i termini applicabili alla specifica revisione del GGUF disponibile.
+2. **Licenza dichiarata nella model card di Liara-EuroLLM-1.7B:** il tag della pagina è `license: apache-2.0` e la card afferma «Apache-2.0 (come il modello base EuroLLM)» (pagina verificata il 22 dicembre 2026). È la dichiarazione della card: non certifica da sola i termini applicabili alla specifica revisione del GGUF disponibile.
 3. **Licenza e condizioni dei pesi — conflitto di fonti non risolto:** il `LICENSE.md` del toolkit dichiara che i «trained models» sono proprietari, scaricati a runtime dal repository Hugging Face `adoslabs/liara-personal-ai`, e che «No license — commercial or noncommercial — is granted to redistribute, republish, retrain, fine-tune-derive, or otherwise reuse the model/LoRA weights». Quella dichiarazione si riferisce esplicitamente a `adoslabs/liara-personal-ai`, non a `adoslabs/liara-eurollm-1.7b`, la cui model card dichiara Apache-2.0: le due fonti non sono conciliabili senza una verifica diretta del repository dei pesi. I termini effettivi dei pesi di Liara-EuroLLM-1.7B non sono accertati; nessuna conclusione di compatibilità, redistribuzione o riuso è sostenibile dalle fonti disponibili.
 4. **Licenza e condizioni delle LoRA:** la stessa sezione del `LICENSE.md` copre i «LoRA adapters» con termini identici (proprietari, nessuna licenza concessa), sempre con riferimento a `adoslabs/liara-personal-ai`. La model card descrive Liara-EuroLLM-1.7B come fine-tuning LoRA (SFT + KTO) di `utter-project/EuroLLM-1.7B-Instruct`, senza una clausola separata sui termini delle LoRA: i termini delle LoRA per Liara-EuroLLM-1.7B non sono documentati dalle fonti disponibili.
 
@@ -192,7 +192,7 @@ Sono fuori ambito: TTS/STT/VAD, porting dell'app Liara, esecuzione diretta di sh
 - [Liara Toolkit — ARCHITECTURE.md alla revisione esaminata](https://github.com/adoslabsproject-gif/Liara-toolkit/blob/4b9df4dcc0a7d00ec590f6d7b662867636f5c62a/ARCHITECTURE.md) — 24 tool built-in (stato 2026-07-11, app 0.2.5).
 - [Liara Toolkit — TOOLS.md alla revisione esaminata](https://github.com/adoslabsproject-gif/Liara-toolkit/blob/4b9df4dcc0a7d00ec590f6d7b662867636f5c62a/TOOLS.md) — 30 strumenti dichiarati.
 - [Liara Toolkit — registry.rs alla revisione esaminata](https://github.com/adoslabsproject-gif/Liara-toolkit/blob/4b9df4dcc0a7d00ec590f6d7b662867636f5c62a/app/src-tauri/src/core/tools/registry.rs) — 35 definizioni in `ToolRegistry::build` e commenti sul drift catalogo/dataset.
-- [Liara-EuroLLM-1.7B — model card](https://huggingface.co/adoslabs/liara-eurollm-1.7b) — tag `license: apache-2.0`; fine-tuning dichiarato «sui 30 strumenti dell'app»; LoRA (SFT + KTO) di `utter-project/EuroLLM-1.7B-Instruct`; verificata il 23 dicembre 2026.
+- [Liara-EuroLLM-1.7B — model card](https://huggingface.co/adoslabs/liara-eurollm-1.7b) — tag `license: apache-2.0`; fine-tuning dichiarato «sui 30 strumenti dell'app»; LoRA (SFT + KTO) di `utter-project/EuroLLM-1.7B-Instruct`; verificata il 22 dicembre 2026.
 - [Agenda](AGENDA.md), [Architettura](ARCHITECTURE.md) e [Contratti](CONTRACTS.md) — domini e confini interni.
 - [Issue #11](https://github.com/FrancescoCognome/termoose/issues/11) — integrazione delle capacità agentiche.
 - [Issue #13](https://github.com/FrancescoCognome/termoose/issues/13) — diagnosi e recupero Liara.
