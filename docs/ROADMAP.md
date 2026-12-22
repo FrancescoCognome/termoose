@@ -1,5 +1,7 @@
 # Roadmap
 
+**Stato:** CANONICO
+
 ## Piano esecutivo corrente
 
 Questa sezione governa le priorità e i gate correnti. Gli audit e le roadmap datate conservano la provenienza storica e non prevalgono sullo stato live. Il [modello di rischio](THREAT_MODEL.md) definisce la priorità di prevenzione degli errori; non apre gate runtime.
