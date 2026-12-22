@@ -1,5 +1,7 @@
 # Inventario delle sorgenti e readiness alla migrazione
 
+**Stato:** CANONICO
+
 **Baseline documentale aggiornata:** 27 novembre 2026. Include l'export read-only v3 del 27-11; non è una verifica live dell'esecuzione dei servizi.  
 **Scopo:** distinguere il codice disponibile nel repository dai componenti effettivamente verificati su Termux. Include le catture read-only del router (19:24) e dei launcher/configurazioni (22:07) del 26 novembre, ma non è una verifica live dell'esecuzione dei servizi.
 
