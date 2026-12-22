@@ -1,5 +1,7 @@
 # Visione e principi
 
+**Stato:** CANONICO
+
 ## Obiettivo
 
 Realizzare un ecosistema agentico personale su Android/Termux che combini modelli locali e cloud, Goose, script deterministici, servizi specializzati e una knowledge base evolutiva.
