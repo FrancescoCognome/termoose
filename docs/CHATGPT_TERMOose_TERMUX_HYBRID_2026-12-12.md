@@ -40,7 +40,7 @@ Le capacità sono distinte:
 - **Audit read-only:** inventario e controlli senza modifiche.
 - **Test/build:** esecuzione del codice del commit PR in worktree dedicato, con ambiente ridotto, timeout, limiti output, senza credenziali e con i trasporti Git limitati al protocollo file. Questo non disabilita l'egress di rete generale: il codice PR può ancora aprire socket/connessioni dirette e non è confinato da una sandbox OS.
 - **Implementazione/manutenzione:** operazioni che modificano un workspace esplicitamente autorizzato, con backup, allowlist dei percorsi, diff prima/dopo, verifica e rollback. Non possono modificare automaticamente il checkout personale, configurazioni sensibili, main o servizi attivi.
-- **Pubblicazione:** componente separata che trasferisce report e artefatti consentiti su GitHub; le credenziali non sono ereditate dai processi eseguiti.
+- **Pubblicazione:** componente separato che trasferisce report e artefatti consentiti su GitHub; le credenziali non sono ereditate dai processi eseguiti.
 
 L'esecuzione di codice PR è un confine di fiducia reale: il worktree separato non è una sandbox OS. Per questo test/build e implementazioni richiedono policy locale, profili/entrypoint approvati e autorizzazioni esplicite distinte. Nessun contenuto della PR può auto-concedersi capacità. Goose rimane opzionale e soggetto ai suoi due gate indipendenti.
 
@@ -87,7 +87,7 @@ La prima versione usa la PR draft come unità di lavoro, evitando un secondo inb
 2. La PR documenta obiettivo, criteri di accettazione e profili richiesti. I profili sono identificatori del catalogo locale, mai comandi o argv.
 3. ChatGPT aggiunge `tab:ready` quando la modifica è pronta per la verifica.
 4. TAB interroga GitHub con budget e paginazione limitati; accetta solo PR open/draft nello stesso repository, con base e prefissi branch allowlisted.
-5. TAB verifica base SHA, head SHA, repository di origine e label; prepara un worktree detached sul commit esatto.
+5. TAB verifica base SHA, head SHA, repository di origina e label; prepara un worktree detached sul commit esatto.
 6. Il codice della PR viene trattato come input non attendibile. L'auditor è caricato da un bundle trusted installato separatamente, non dal worktree sottoposto a verifica.
 7. Il dispatcher deterministico esegue soltanto entrypoint/profili versionati e allowlisted dalla policy locale. I test del codice PR richiedono un gate di esecuzione esplicito e un ambiente ridotto; il contenuto della PR non può introdurre nuovi comandi o ampliare il catalogo. L'ambiente attuale non impedisce connessioni di rete arbitrarie e non limita l'accesso filesystem/processi oltre i controlli applicativi; per codice non attendibile, un vero blocco egress richiede un confine OS verificato prima dell'esecuzione.
 8. Il publisher, se abilitato separatamente, pubblica un commento redatto e idempotente legato a PR + base SHA + head SHA + versione auditor. Può rimuovere soltanto `tab:ready`; non scrive file o codice.
