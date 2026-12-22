@@ -117,6 +117,8 @@ La manutenzione documentale è un processo ricorrente, non una tranche una tantu
 - **A ogni modifica sostanziale:** la PR deve indicare quali documenti sono stati aggiornati oppure motivare perché non è necessario aggiornarli.
 - **Prima di ogni decisione operativa:** verificare che la scheda usata non sia uno snapshot superato e che il suo stato sia coerente con codice e risorse live.
 - **Revisione mensile:** controllare fonti canoniche, stato delle PR aperte rilevanti, link, documenti senza data di verifica e contraddizioni note.
+- **Controllo settimanale (manuale):** PR aperte ≤ 5; nessuna draft ferma da 14 giorni (etichetta `stale`) e chiusura a 28 giorni; branch presenti = `main` + PR aperte.
+- **Audit mensile documentazione/codice:** confrontare le affermazioni delle fonti canoniche con implementazione e test, registrando le discrepanze.
 - **Revisione a ogni milestone:** rivalutare architettura, decisioni, roadmap, inventari e documenti da archiviare.
 
 La cadenza mensile è una procedura manuale prevista; **non** è attualmente implementata come automazione o promemoria schedulato.
