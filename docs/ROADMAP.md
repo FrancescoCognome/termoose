@@ -74,7 +74,7 @@ La roadmap è una sequenza di fasi con gate di verifica. Non implica che una fas
 
 - Valutare runtime e interfaccia HTTP.
 - Definire policy per dati personali e tecnici.
-- Integrare nel punto corretto del percorso remoto, non tra utente e Kai.
+- Integrare soltanto sul confine di egress verso provider remoti, non nel percorso locale utente→modello.
 - Preservare mapping locale solo se necessario e protetto.
 - Testare falsi positivi/negativi, numeri, nomi, percorsi e codice.
 - Verificare che log/errori non reintroducano dati originali.
@@ -107,7 +107,7 @@ Integrare agenda, AILO, traduzione, matematica, embedding e altri specialisti se
 
 ## Fase 5 — Knowledge Base e autosufficienza
 
-Agentic File Search locale, RAG con provenance, wiki strutturata (SiYuan/Graphify da valutare), Mirage per conoscenze Goose/Kai, ciclo errore-diagnosi-patch-test-formalizzazione.
+Agentic File Search locale, RAG con provenance, wiki strutturata (SiYuan/Graphify da valutare), Mirage per fonti di conoscenza autorizzate, ciclo errore-diagnosi-patch-test-formalizzazione.
 
 ## Fase 6 — Prompt, lingua e collaborazione
 
