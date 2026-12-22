@@ -38,6 +38,19 @@ Il proprietario ha confermato che M1 è stata eseguita manualmente su Termux con
 
 La prova dimostra un ciclo manuale read-only audit → report redatto su GitHub per quella PR. Non dimostra l'esecuzione del codice della PR, né autorizza audit automatici ricorrenti.
 
+## B3 — audit read-only reale su PR #204
+
+Il gate B3 è stato completato manualmente su Termux il 21 dicembre 2026 con il bundle R3.5.4. Claude ha accettato la receipt esistente come prova del ciclo audit → report su una PR reale, senza richiedere una seconda esecuzione dopo il merge F3.
+
+- PR auditata: [#204](https://github.com/FrancescoCognome/termoose/pull/204), head `5a7ec8cc9c97081ccd37d16283ac5e504dbc55a9`, base `a18a76f829274d50aaae4c818d9c8c9cc4673d6f).
+- Receipt: [report pubblicato su GitHub](https://github.com/FrancescoCognome/termoose/pull/204#issuecomment-7922809573).
+- Perimetro osservato: 300 file; 8 controlli PASS, 1 FAIL e 6 finding.
+- Triage contestuale: [revisione dei sei finding](https://github.com/FrancescoCognome/termoose/pull/204#issuecomment-7926898565). Cinque hit `high-entropy-token` e un `credential-assignment` sono stati ricondotti a ID pubblico, etichette di link Markdown e fixture sintetica di test; non sono stati identificati valori di credenziali operative.
+- **L'esito originale resta `findings`, con `secret-scan=failed`; non è un audit `clean`.** Il triage contestuale non ha modificato scanner, soglie, allowlist o receipt.
+- La PR #204 è stata chiusa senza merge; #178 era la precedente candidata duplicata.
+
+La prova dimostra l'audit read-only e la pubblicazione di una receipt per quella specifica revisione. Non dimostra audit ricorrenti, esecuzione del codice della PR, dispatcher generale o attivazione di Goose. La receipt resta valida per gli SHA indicati, non per un checkout successivo.
+
 ## R3.3/R3.4 — audit storico e accettazione del rischio residuo R4
 
 Il report R3.4 del 11 dicembre documenta un audit read-only dello snapshot Termux identificato da HEAD `f037124555822b59598aed84946e3d575c47e35b`:
