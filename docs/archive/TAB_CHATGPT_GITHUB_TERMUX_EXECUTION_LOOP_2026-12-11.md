@@ -215,7 +215,7 @@ Non ancora realizzato/verificato: polling PR continuo/bounded, deduplicazione pe
 
 ### Primo intervento richiesto all'utente
 
-Prima di installare o autenticare TAB serve un inventario read-only del clone cache Termoose previsto per il bootstrap: percorso, branch/HEAD, stato Git sintetico, disponibilità di Python/Git e spazio libero. Non leggere né mostrare credenziali o configurazioni. Dopo aver verificato il clone e il pin, il passo successivo sarà il PAT fine-grained descritto in [TAB GitHub credential setup](../TAB_GITHUB_PAT_SETUP_2026-12-11.md); il token va inserito soltanto nel prompt locale nascosto di Termux, mai in ChatGPT.
+Prima di installare o autenticare TAB serve un inventario read-only del clone cache Termoose previsto per il bootstrap: percorso, branch/HEAD, stato Git sintetico, disponibilità di Python/Git e spazio libero. Non leggere né mostrare credenziali o configurazioni. Dopo aver verificato il clone e il pin, il passo successivo sarà il PAT fine-grained descritto in [TAB bridge](../TAB/BRIDGE.md) e [modello di sicurezza](../TAB/SECURITY.md); il token va inserito soltanto nel prompt locale nascosto di Termux, mai in ChatGPT.
 
 ## Aggiornamento tecnico — 13 dicembre 2026: coerenza degli esiti
 
