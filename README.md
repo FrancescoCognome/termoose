@@ -28,7 +28,7 @@ Cross-cutting services include routing, privacy/PII protection, mathematics, tra
 - Local and remote models are selected according to task, quality, latency and resource constraints.
 - Deterministic scripts and checks should perform and verify repeatable operations.
 - **TermSearch is an independent external dependency of Segretar IA (formerly Termoose)**, with its own repository, codebase and development lifecycle ([DioNanos/termsearch](https://github.com/DioNanos/termsearch)). It handles hybrid web-search aggregation and evidence-preserving synthesis; it is not the Goose execution router.
-- **The Kai assistant/interface is not implemented.** The historical Goose router and custom provider are named `kai_router`; their maintained replacement is being developed under `apps/router/`. Do not infer that a separate Kai assistant or Kai ↔ Termux interface exists.
+
 - The architecture documents describe a mixture of tested components, decisions and target capabilities. Each document labels uncertainty and historical status. Segretar IA is the current project identity; Termoose is the former name. This is a documentation/identity transition only: it does not rename the repository or imply runtime integration, installation or device changes.
 
 ## Documentation
