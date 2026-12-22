@@ -438,18 +438,25 @@ def validate_repository_hygiene(files: list[Path]) -> None:
 
     if decisions_path.is_file():
         decision_text = decisions_path.read_text(encoding="utf-8")
-        identifiers = re.findall(
+        headings = re.findall(
             r"(?m)^#{2,3}\s+(D-\d{3})\s*[—-]",
             decision_text,
         )
-        identifiers.extend(
-            re.findall(r"(?m)^\|\s*(D-\d{3})\s*\|", decision_text)
+        seen_headings: set[str] = set()
+        for decision_id in headings:
+            if decision_id in seen_headings:
+                fail(f"docs/DECISIONS.md: duplicate decision heading {decision_id}")
+            seen_headings.add(decision_id)
+
+        table_rows = re.findall(
+            r"(?m)^\|\s*(D-\d{3})\s*\|",
+            decision_text,
         )
-        seen: set[str] = set()
-        for decision_id in identifiers:
-            if decision_id in seen:
-                fail(f"docs/DECISIONS.md: duplicate decision ID {decision_id}")
-            seen.add(decision_id)
+        seen_table_ids: set[str] = set()
+        for decision_id in table_rows:
+            if decision_id in seen_table_ids:
+                fail(f"docs/DECISIONS.md: duplicate decision table ID {decision_id}")
+            seen_table_ids.add(decision_id)
 
     dated_name = re.compile(r"(?<!\d)20\d{2}(?:-\d{2}-\d{2}|\d{4})(?!\d)")
     volatile_patterns = (
