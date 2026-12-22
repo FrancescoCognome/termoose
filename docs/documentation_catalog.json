@@ -22,8 +22,8 @@
     "registry_entries": 2,
     "proposal_entries": 10,
     "unclassified_entries": 0,
-    "content_review_pending_entries": 47,
-    "content_reviewed_entries": 4,
+    "content_review_pending_entries": 27,
+    "content_reviewed_entries": 24,
     "authored_or_reconciled_entries": 5,
     "distilled_entries": 7,
     "superseded_entries": 0,
@@ -65,33 +65,36 @@
       "domain": "historical_evidence",
       "role": "dated_audit_or_snapshot",
       "status": "EVIDENZA_STORICA",
-      "distillation_status": "pending_review",
+      "distillation_status": "reviewed_historical",
       "canonical_source": null,
       "classified_at": "2026-12-17",
-      "content_review_status": "classification_only_content_review_pending",
-      "content_status_recorded_at": null
+      "content_review_status": "content_reviewed",
+      "content_status_recorded_at": "2026-12-22",
+      "note": "Cronologia delle fonti e delle decisioni conservata come provenienza; non sostituisce le decisioni e i documenti correnti. La review di contenuto non equivale a privacy clearance; i dettagli personali/device eventualmente presenti restano soggetti al gate H4."
     },
     {
       "path": "docs/archive/CHAT_EXPORT_AUDIT_2026-11-27.md",
       "domain": "historical_evidence",
       "role": "dated_audit_or_snapshot",
       "status": "EVIDENZA_STORICA",
-      "distillation_status": "pending_review",
+      "distillation_status": "reviewed_historical",
       "canonical_source": null,
       "classified_at": "2026-12-17",
-      "content_review_status": "classification_only_content_review_pending",
-      "content_status_recorded_at": null
+      "content_review_status": "content_reviewed",
+      "content_status_recorded_at": "2026-12-22",
+      "note": "Audit dell'export conservato come provenienza; le affermazioni di completezza sono limitate al corpus revisionato alla data indicata. La review di contenuto non equivale a privacy clearance; i dettagli personali/device eventualmente presenti restano soggetti al gate H4."
     },
     {
       "path": "docs/archive/GOOSE_MARKDOWN_RENDERER_DESIGN_2026-11-25.md",
       "domain": "historical_evidence",
       "role": "dated_audit_or_snapshot",
       "status": "EVIDENZA_STORICA",
-      "distillation_status": "pending_review",
+      "distillation_status": "reviewed_historical",
       "canonical_source": null,
       "classified_at": "2026-12-17",
-      "content_review_status": "classification_only_content_review_pending",
-      "content_status_recorded_at": null
+      "content_review_status": "content_reviewed",
+      "content_status_recorded_at": "2026-12-22",
+      "note": "Design storico approvato ma non implementato; nessun binario o runtime modificato. La review di contenuto non equivale a privacy clearance; i dettagli personali/device eventualmente presenti restano soggetti al gate H4."
     },
     {
       "path": "docs/archive/GOOSE_TERMUX_EXECUTOR_ARCHITECTURE.md",
@@ -100,66 +103,71 @@
       "status": "SUPERATO_O_STORICO",
       "distillation_status": "reviewed_historical",
       "canonical_source": null,
-      "note": "design Goose su Termux; gate OS non superato, Goose hard-disabled",
+      "note": "Architettura Goose storica; i gate OS non sono superati e Goose resta hard-disabled. La review di contenuto non equivale a privacy clearance; i dettagli personali/device eventualmente presenti restano soggetti al gate H4.",
       "distilled_into": "docs/TAB/README.md",
       "classified_at": "2026-12-17",
-      "content_review_status": "classification_only_content_review_pending",
-      "content_status_recorded_at": null
+      "content_review_status": "content_reviewed",
+      "content_status_recorded_at": "2026-12-22"
     },
     {
       "path": "docs/archive/KNOWLEDGE_BASE_AUDIT_2026-11-26.md",
       "domain": "historical_evidence",
       "role": "dated_audit_or_snapshot",
       "status": "EVIDENZA_STORICA",
-      "distillation_status": "pending_review",
+      "distillation_status": "reviewed_historical",
       "canonical_source": null,
       "classified_at": "2026-12-17",
-      "content_review_status": "classification_only_content_review_pending",
-      "content_status_recorded_at": null
+      "content_review_status": "content_reviewed",
+      "content_status_recorded_at": "2026-12-22",
+      "note": "Snapshot esplicitamente superato dall'audit del 27 novembre e dagli indici correnti. La review di contenuto non equivale a privacy clearance; i dettagli personali/device eventualmente presenti restano soggetti al gate H4."
     },
     {
       "path": "docs/archive/KNOWLEDGE_BASE_AUDIT_2026-11-27.md",
       "domain": "historical_evidence",
       "role": "dated_audit_or_snapshot",
       "status": "EVIDENZA_STORICA",
-      "distillation_status": "pending_review",
+      "distillation_status": "reviewed_historical",
       "canonical_source": null,
       "classified_at": "2026-12-17",
-      "content_review_status": "classification_only_content_review_pending",
-      "content_status_recorded_at": null
+      "content_review_status": "content_reviewed",
+      "content_status_recorded_at": "2026-12-22",
+      "note": "Audit di convergenza valido solo per il corpus e la data indicati; migrazione codice e runtime restano separati. La review di contenuto non equivale a privacy clearance; i dettagli personali/device eventualmente presenti restano soggetti al gate H4."
     },
     {
       "path": "docs/archive/MODEL_CANDIDATES_AND_LIKES_2026-11-26.md",
       "domain": "historical_evidence",
       "role": "dated_audit_or_snapshot",
       "status": "EVIDENZA_STORICA",
-      "distillation_status": "pending_review",
+      "distillation_status": "reviewed_historical",
       "canonical_source": null,
       "classified_at": "2026-12-17",
-      "content_review_status": "classification_only_content_review_pending",
-      "content_status_recorded_at": null
+      "content_review_status": "content_reviewed",
+      "content_status_recorded_at": "2026-12-22",
+      "note": "Catalogo di interesse storico, non inventario live né autorizzazione a installare modelli. La review di contenuto non equivale a privacy clearance; i dettagli personali/device eventualmente presenti restano soggetti al gate H4."
     },
     {
       "path": "docs/archive/MODEL_INVENTORY_AUDIT_2026-11-27.md",
       "domain": "historical_evidence",
       "role": "dated_audit_or_snapshot",
       "status": "EVIDENZA_STORICA",
-      "distillation_status": "pending_review",
+      "distillation_status": "reviewed_historical",
       "canonical_source": null,
       "classified_at": "2026-12-17",
-      "content_review_status": "classification_only_content_review_pending",
-      "content_status_recorded_at": null
+      "content_review_status": "content_reviewed",
+      "content_status_recorded_at": "2026-12-22",
+      "note": "Snapshot di configurazioni e prove storiche; non certifica modelli o processi attivi. La review di contenuto non equivale a privacy clearance; i dettagli personali/device eventualmente presenti restano soggetti al gate H4."
     },
     {
       "path": "docs/archive/PII_PIPELINE_AUDIT_2026-11-27.md",
       "domain": "historical_evidence",
       "role": "dated_audit_or_snapshot",
       "status": "EVIDENZA_STORICA",
-      "distillation_status": "pending_review",
+      "distillation_status": "reviewed_historical",
       "canonical_source": null,
       "classified_at": "2026-12-17",
-      "content_review_status": "classification_only_content_review_pending",
-      "content_status_recorded_at": null
+      "content_review_status": "content_reviewed",
+      "content_status_recorded_at": "2026-12-22",
+      "note": "Audit storico del servizio PII standalone; non prova integrazione router o protezione egress. La privacy review dei dettagli sensibili resta separata. La review di contenuto non equivale a privacy clearance; i dettagli personali/device eventualmente presenti restano soggetti al gate H4."
     },
     {
       "path": "docs/archive/RAG_ARCHITECTURE_DECISION_2026-11-26.md",
@@ -169,20 +177,21 @@
       "distillation_status": "superseded_by_canonical",
       "canonical_source": "docs/SECOND_BRAIN/RAG/ARCHITECTURE.md",
       "classified_at": "2026-12-18",
-      "content_review_status": "classification_only_content_review_pending",
-      "content_status_recorded_at": null,
-      "note": "Proposta RAG del 26 novembre conservata per provenienza; i candidati tecnologici e il riferimento a Embedding Gemma 2 sono storici e superati dalla specifica corrente."
+      "content_review_status": "content_reviewed",
+      "content_status_recorded_at": "2026-12-22",
+      "note": "Proposta RAG superata dalla specifica corrente docs/SECOND_BRAIN/RAG/ARCHITECTURE.md. La review di contenuto non equivale a privacy clearance; i dettagli personali/device eventualmente presenti restano soggetti al gate H4."
     },
     {
       "path": "docs/archive/REPOSITORY_DOCUMENTATION_COVERAGE_AUDIT_2026-11-27.md",
       "domain": "historical_evidence",
       "role": "dated_audit_or_snapshot",
       "status": "EVIDENZA_STORICA",
-      "distillation_status": "pending_review",
+      "distillation_status": "reviewed_historical",
       "canonical_source": null,
       "classified_at": "2026-12-17",
-      "content_review_status": "classification_only_content_review_pending",
-      "content_status_recorded_at": null
+      "content_review_status": "content_reviewed",
+      "content_status_recorded_at": "2026-12-22",
+      "note": "Audit storico di copertura, superato dagli indici e dal catalogo correnti. La review di contenuto non equivale a privacy clearance; i dettagli personali/device eventualmente presenti restano soggetti al gate H4."
     },
     {
       "path": "docs/archive/TAB_AUTOMATION_GAPS_AND_NEXT_STEPS_2026-12-07.md",
@@ -193,19 +202,21 @@
       "canonical_source": null,
       "distilled_into": "docs/TAB/README.md",
       "classified_at": "2026-12-17",
-      "content_review_status": "classification_only_content_review_pending",
-      "content_status_recorded_at": null
+      "content_review_status": "content_reviewed",
+      "content_status_recorded_at": "2026-12-22",
+      "note": "Snapshot di priorità superato dalle decisioni D-026–D-028 e dalle schede TAB correnti. La review di contenuto non equivale a privacy clearance; i dettagli personali/device eventualmente presenti restano soggetti al gate H4."
     },
     {
       "path": "docs/archive/TAB_CHATGPT_GITHUB_TERMUX_EXECUTION_LOOP_2026-12-11.md",
       "domain": "TAB",
       "role": "dated_audit_or_snapshot",
       "status": "EVIDENZA_STORICA",
-      "distillation_status": "pending_review",
+      "distillation_status": "reviewed_historical",
       "canonical_source": null,
       "classified_at": "2026-12-17",
-      "content_review_status": "classification_only_content_review_pending",
-      "content_status_recorded_at": null
+      "content_review_status": "content_reviewed",
+      "content_status_recorded_at": "2026-12-22",
+      "note": "Specifica storica del ciclo PR-driven; il percorso corrente è documentato in docs/TAB/BRIDGE.md e coordination/worker/README.md. La review di contenuto non equivale a privacy clearance; i dettagli personali/device eventualmente presenti restano soggetti al gate H4."
     },
     {
       "path": "docs/archive/TAB_EXECUTION_TRUST_MODEL.md",
@@ -214,11 +225,11 @@
       "status": "SUPERATO_O_STORICO",
       "distillation_status": "reviewed_historical",
       "canonical_source": null,
-      "note": "proposta storica di fiducia/Goose; concetti applicabili distillati in docs/TAB/SECURITY.md",
+      "note": "Modello storico; i principi ancora applicabili sono consolidati in docs/TAB/SECURITY.md e docs/DECISIONS.md. La review di contenuto non equivale a privacy clearance; i dettagli personali/device eventualmente presenti restano soggetti al gate H4.",
       "distilled_into": "docs/TAB/README.md",
       "classified_at": "2026-12-17",
-      "content_review_status": "classification_only_content_review_pending",
-      "content_status_recorded_at": null
+      "content_review_status": "content_reviewed",
+      "content_status_recorded_at": "2026-12-22"
     },
     {
       "path": "docs/archive/TAB_GOOSE_SECONDARY_USER_EXECUTOR.md",
@@ -227,11 +238,11 @@
       "status": "SUPERATO_O_STORICO",
       "distillation_status": "reviewed_historical",
       "canonical_source": null,
-      "note": "piano superato; Termux nel profilo Android secondario non è un executor disponibile",
+      "note": "Piano superato: il bootstrap Termux nel profilo secondario non è disponibile; non è un executor corrente. La review di contenuto non equivale a privacy clearance; i dettagli personali/device eventualmente presenti restano soggetti al gate H4.",
       "distilled_into": "docs/TAB/README.md",
       "classified_at": "2026-12-17",
-      "content_review_status": "classification_only_content_review_pending",
-      "content_status_recorded_at": null
+      "content_review_status": "content_reviewed",
+      "content_status_recorded_at": "2026-12-22"
     },
     {
       "path": "docs/archive/TAB_TERMUX_ANDROID_SECONDARY_USER_BOOTSTRAP_BLOCKER.md",
@@ -240,11 +251,11 @@
       "status": "EVIDENZA_STORICA",
       "distillation_status": "reviewed_historical",
       "canonical_source": null,
-      "note": "prova device-specific del 30 novembre; decisione di non usare user 10 resta registrata",
+      "note": "Evidenza device-specific storica; D-024 resta sospesa e non autorizza prove o modifiche. La review di contenuto non equivale a privacy clearance; i dettagli personali/device eventualmente presenti restano soggetti al gate H4.",
       "distilled_into": "docs/TAB/README.md",
       "classified_at": "2026-12-17",
-      "content_review_status": "classification_only_content_review_pending",
-      "content_status_recorded_at": null
+      "content_review_status": "content_reviewed",
+      "content_status_recorded_at": "2026-12-22"
     },
     {
       "path": "docs/archive/TERMOOSE_AGENT_BRIDGE_DESIGN.md",
@@ -255,8 +266,9 @@
       "canonical_source": null,
       "distilled_into": "docs/TAB/README.md",
       "classified_at": "2026-12-17",
-      "content_review_status": "classification_only_content_review_pending",
-      "content_status_recorded_at": null
+      "content_review_status": "content_reviewed",
+      "content_status_recorded_at": "2026-12-22",
+      "note": "Design bridge storico superato dal contratto PR-driven in docs/TAB/BRIDGE.md. La review di contenuto non equivale a privacy clearance; i dettagli personali/device eventualmente presenti restano soggetti al gate H4."
     },
     {
       "path": "docs/archive/TERMSEARCH_QWEN_REASONING_2026-11-25.md",
@@ -266,21 +278,22 @@
       "distillation_status": "distilled_or_referenced",
       "canonical_source": null,
       "distilled_into": "docs/TERMSEARCH.md",
-      "note": "Evidenza storica: budget 512 testato; 1536 approvato ma non verificato come attivo.",
+      "note": "Prova storica del reasoning budget; stato corrente e limiti sono nella scheda TermSearch. La review di contenuto non equivale a privacy clearance; i dettagli personali/device eventualmente presenti restano soggetti al gate H4.",
       "classified_at": "2026-12-17",
-      "content_review_status": "classification_only_content_review_pending",
-      "content_status_recorded_at": null
+      "content_review_status": "content_reviewed",
+      "content_status_recorded_at": "2026-12-22"
     },
     {
       "path": "docs/archive/TERMUX_EXPORT_V3_AUDIT_2026-11-27.md",
       "domain": "historical_evidence",
       "role": "dated_audit_or_snapshot",
       "status": "EVIDENZA_STORICA",
-      "distillation_status": "pending_review",
+      "distillation_status": "reviewed_historical",
       "canonical_source": null,
       "classified_at": "2026-12-17",
-      "content_review_status": "classification_only_content_review_pending",
-      "content_status_recorded_at": null
+      "content_review_status": "content_reviewed",
+      "content_status_recorded_at": "2026-12-22",
+      "note": "Snapshot read-only del dispositivo e dell'export; non prova stato runtime attuale. Privacy review dei dettagli device-specific separata. La review di contenuto non equivale a privacy clearance; i dettagli personali/device eventualmente presenti restano soggetti al gate H4."
     },
     {
       "path": "docs/archive/WEB_SEARCH.md",
@@ -290,10 +303,10 @@
       "distillation_status": "distilled_or_referenced",
       "canonical_source": null,
       "distilled_into": "docs/TERMSEARCH.md",
-      "note": "Originale conservato intatto; contiene snapshot storici e requisiti confluiti nelle schede TermSearch.",
+      "note": "Documento storico sostituito da docs/TERMSEARCH.md; non è una specifica corrente né un benchmark live. La review di contenuto non equivale a privacy clearance; i dettagli personali/device eventualmente presenti restano soggetti al gate H4.",
       "classified_at": "2026-12-17",
-      "content_review_status": "classification_only_content_review_pending",
-      "content_status_recorded_at": null
+      "content_review_status": "content_reviewed",
+      "content_status_recorded_at": "2026-12-22"
     },
     {
       "path": "docs/CHATGPT_PROJECT_INSTRUCTIONS.md",
@@ -764,5 +777,5 @@
       "content_status_recorded_at": "2026-12-22"
     }
   ],
-  "notes": "Il catalogo contiene 63 record: tutte le voci hanno una classificazione nominale (nominal_classification_complete=true). 47 voci richiedono ancora una review sostanziale di contenuto e dipendenze; le altre 16 sono suddivise in 4 content_reviewed, 5 authored_or_reconciled, 7 distilled e 0 superseded_by_canonical. Le categorie sono stabili e indipendenti dalla data; content_status_recorded_at registra la data YYYY-MM-DD per gli stati completati ed è null per le voci ancora in attesa. content_review_complete=false. coverage.unclassified_entries=0 indica che non restano record DA_CLASSIFICARE; i conteggi della review sostanziale sono distinti e validati separatamente. Catalogo manuale: la CI verifica struttura, conteggi e copertura, non la correttezza semantica delle classificazioni."
+  "notes": "Il catalogo contiene 63 record: tutte le voci hanno una classificazione nominale (nominal_classification_complete=true). 27 voci richiedono ancora una review sostanziale di contenuto e dipendenze; le altre 36 sono suddivise in 24 content_reviewed, 5 authored_or_reconciled, 7 distilled e 0 superseded_by_canonical. Le categorie sono stabili e indipendenti dalla data; content_status_recorded_at registra la data YYYY-MM-DD per gli stati completati ed è null per le voci ancora in attesa. content_review_complete=false. coverage.unclassified_entries=0 indica che non restano record DA_CLASSIFICARE; i conteggi della review sostanziale sono distinti e validati separatamente. Catalogo manuale: la CI verifica struttura, conteggi e copertura, non la correttezza semantica delle classificazioni."
 }
