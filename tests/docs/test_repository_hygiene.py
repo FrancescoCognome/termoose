@@ -17,7 +17,7 @@ class RepositoryHygieneTests(unittest.TestCase):
         self.decisions = self.docs / "DECISIONS.md"
         self.doc = self.docs / "GUIDE.md"
         self.decisions.write_text(
-            "# Decisioni\n\n## D-001 — Prima decisione\n\n## D-002 — Seconda decisione\n",
+            "# Decisioni\n\n**Stato:** CANONICO\n\n## D-001 — Prima decisione\n\n## D-002 — Seconda decisione\n",
             encoding="utf-8",
         )
         self.doc.write_text("# Guida\n\n**Stato:** CANONICO\n", encoding="utf-8")
