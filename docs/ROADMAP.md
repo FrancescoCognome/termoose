@@ -135,7 +135,7 @@ STT, VAD e TTS sono esplicitamente fuori ambito. L'implementazione resta subordi
 
 ## Lavoro specifico su Liara
 
-L'analisi dei difetti, la progettazione teorica e il protocollo di test sono in [LIARA_FAILURE_ANALYSIS.md](LIARA_FAILURE_ANALYSIS.md), [LIARA_THEORETICAL_DESIGN.md](LIARA_THEORETICAL_DESIGN.md) e [LIARA_TEST_PLAN.md](LIARA_TEST_PLAN.md), tracciati nell'[issue #13](https://github.com/FrancescoCognome/termoose/issues/13).
+L'analisi dei difetti, il design di compatibilità e il protocollo di test sono consolidati in [LIARA.md](LIARA.md), tracciati nell'[issue #13](https://github.com/FrancescoCognome/termoose/issues/13).
 
 Sequenza obbligatoria: completare Fase 0 documentale (contratto GGUF, prompt, catalogo e provenienza); verificare inventario Termux e memoria senza modifiche; eseguire T0 caricabilità/stabilità; soltanto dopo T1-T8 con tool mock e dati sintetici. Nessuna scrittura reale agenda/Mindwtr durante i benchmark. Un prototipo Node.js isolato è ammesso solo dopo i criteri di accettazione. Nessuna scrittura agenda deve dipendere da parametri Liara non validati e non verificati rispetto al messaggio originale.
 
