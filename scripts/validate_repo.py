@@ -438,7 +438,7 @@ def validate_repository_hygiene(files: list[Path]) -> None:
 
     if decisions_path.is_file():
         headings = re.findall(
-            r"(?m)^#{2,3}\\s+(D-\\d{3})\\s*[—-]",
+            r"(?m)^#{2,3}\s+(D-\d{3})\s*[—-]",
             decisions_path.read_text(encoding="utf-8"),
         )
         seen: set[str] = set()
@@ -447,11 +447,11 @@ def validate_repository_hygiene(files: list[Path]) -> None:
                 fail(f"docs/DECISIONS.md: duplicate decision heading {decision_id}")
             seen.add(decision_id)
 
-    dated_name = re.compile(r"(?<!\\d)20\\d{2}-\\d{2}-\\d{2}(?!\\d)")
+    dated_name = re.compile(r"(?<!\d)20\d{2}-\d{2}-\d{2}(?!\d)")
     volatile_patterns = (
-        re.compile(r"(?im)\\bhead corrente\\b[^\\n]{0,80}\\b[0-9a-f]{7,40}\\b"),
-        re.compile(r"(?im)\\bCI\\b[^\\n]{0,40}\\brun\\s+#\\d{8,}\\b"),
-        re.compile(r"(?im)\\breview\\s+Codex\\b"),
+        re.compile(r"(?im)\bhead corrente\b[^\n]{0,80}\b[0-9a-f]{7,40}\b"),
+        re.compile(r"(?im)\bCI\b[^\n]{0,40}\brun\s+#\d{8,}\b"),
+        re.compile(r"(?im)\breview\s+Codex\b"),
     )
 
     for path in files:
@@ -473,8 +473,8 @@ def validate_repository_hygiene(files: list[Path]) -> None:
 
         lines = content.splitlines()
         if rel != "docs/README.md":
-            header = "\\n".join(lines[:12])
-            if not re.search(r"(?im)^\\s*(?:\\*\\*)?Stato(?:\\*\\*)?\\s*:", header):
+            header = "\n".join(lines[:12])
+            if not re.search(r"(?im)^\s*(?:\*\*)?Stato(?:\*\*)?\s*:", header):
                 fail(f"{rel}: required Stato header missing from the first 12 lines")
 
         if len(lines) > 900:
