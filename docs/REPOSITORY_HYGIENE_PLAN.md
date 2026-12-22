@@ -81,7 +81,11 @@ La pulizia cresce di priorità insieme all'hardening. Non deve però ritardare i
 
 ## Priorità e modalità
 
-H0 è parzialmente attuato nella PR corrente: riconciliazione README/roadmap, schede TAB e indice TermSearch. H1 è avviato con un catalogo di 92 record: 31 canonici, 47 storici, 2 registri, 12 proposte e 0 voci prive di classificazione. La struttura e la copertura sono ora controllate dalla CI; la revisione sostanziale dei contenuti resta manuale e incompleta. H2 è avviato con la distillazione TermSearch in nove schede canoniche. H5 ha una prima validazione automatica del catalogo, ancora da estendere. H3–H4 restano da eseguire, salvo verifiche puntuali già presenti negli audit. **Aggiornamento 22 dicembre 2026 — F5(a):** 20 documenti storici citati dai registri sono stati archiviati in `docs/archive/` e 28 documenti classificati G4 `ELIMINARE` non `pending_review` sono stati rimossi; i 26 `pending_review` restano esclusi dall'eliminazione fino alla review della distillazione.
+H0 è parzialmente attuato con la riconciliazione dei punti d'ingresso, delle schede TAB e degli indici. H1 è avviato con un catalogo di 63 record: 31 canonici, 20 storici, 2 registri, 10 proposte e 0 voci prive di classificazione. La struttura e la copertura sono controllate dalla CI; la review sostanziale resta manuale e incompleta (47 record ancora in attesa). H2 è avviato con la distillazione di TermSearch e Liara in una scheda per dipendenza. H5 ha una prima validazione automatica del catalogo, ancora da estendere. H3–H4 restano da eseguire, salvo verifiche puntuali già presenti negli audit.
+
+**Aggiornamento 22 dicembre 2026 — F5(a) integrata:** 20 documenti storici citati dai registri sono stati archiviati in `docs/archive/` e 28 documenti G4 `ELIMINARE` non pending sono stati rimossi.
+
+**F5(b) — tranche proposta, non ancora integrata:** la review dei 26 documenti G4 rimasti in attesa ha confermato che sono eliminabili dopo il trasferimento o la qualificazione delle informazioni uniche. La tranche consolida la prova storica R4/R5 in `docs/TAB/AUDITOR.md`, il round-trip storico in `docs/TAB/ANDROID_COMPANION.md`, rimuove i riferimenti obsoleti alla matrice di migrazione, accorpa quattro documenti Liara in `docs/LIARA.md` e riconcilia manifest/catalogo. Le schede Second Brain e HarnessMM dichiarano già l'assorbimento dei rispettivi indici/materiali complementari. Il catalogo risultante ha 63 record e 47 contenuti ancora da revisionare; la CI sulla PR della tranche è ancora da eseguire.
 
 Ordine raccomandato:
 
