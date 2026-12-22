@@ -85,7 +85,7 @@ H0 è parzialmente attuato con la riconciliazione dei punti d'ingresso, delle sc
 
 **Aggiornamento 22 dicembre 2026 — F5(a) integrata:** 20 documenti storici citati dai registri sono stati archiviati in `docs/archive/` e 28 documenti G4 `ELIMINARE` non pending sono stati rimossi.
 
-**F7 — in revisione, non integrata:** la PR draft #207 introduce regole in `CONTRIBUTING.md`, estensioni a `.gitignore`, controlli anti-recidiva in `scripts/validate_repo.py`, test negativi e un template PR più completo. La CI sulla head corrente è superata; resta la review `[CLAUDE-OK]` prevista dal piano prima del merge.
+**F7 — anti-recidiva:** la tranche prevista dal piano introduce regole in `CONTRIBUTING.md`, estensioni a `.gitignore`, controlli in `scripts/validate_repo.py`, test negativi e un template PR più completo. L'accettazione richiede CI verde sulla head esatta e la review `[CLAUDE-OK]` prima del merge.
 
 **F5(b) — integrata in `main` il 22 dicembre 2026:** i 26 documenti G4 rimasti in attesa sono stati riesaminati e rimossi dopo il trasferimento o la qualificazione delle informazioni uniche. La tranche consolida la prova storica R4/R5 in `docs/TAB/AUDITOR.md`, il round-trip storico in `docs/TAB/ANDROID_COMPANION.md`, accorpa quattro documenti Liara in `docs/LIARA.md` e riconcilia manifest/catalogo. Le schede Second Brain e HarnessMM assorbono i rispettivi indici/materiali complementari. Il catalogo risultante ha 63 record, 0 contenuti pending e 0 voci non classificate; 51 sono content_reviewed, 5 authored_or_reconciled e 7 distilled. La review di contenuto è distinta dai controlli ordinari di riservatezza; il sospetto specifico di credenziali esposte è stato chiuso come sopra, senza finding concreto né remediation dedicata.
 
