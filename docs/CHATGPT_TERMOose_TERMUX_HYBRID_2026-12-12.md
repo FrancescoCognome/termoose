@@ -220,7 +220,7 @@ Questa sezione aggiorna i punti sul provisioning e separa le evidenze del dispos
 
 - Il fine-grained PAT dedicato al solo repository è stato installato localmente tramite `coordination.worker.pr_token_setup`; il controllo successivo ha restituito `status=passed`, directory `0700`, file `0600`. Il valore del token non è stato mostrato né trasferito in chat.
 - Il clone cache `$HOME/.cache/termoose-auditor-r3.1-source/git` è stato portato, con autorizzazione esplicita, al commit `aa97b8b70aae1f9473434f49ee42830cac822dbb`; la verifica ha restituito HEAD esatto, working tree pulito e detached HEAD.
-- Su quel checkout è stato eseguito l'auditor e il triage redatto. Il report complessivo è rimasto `findings`; la revisione contestuale dei candidati esaminati non ha identificato credenziali reali. Non è una certificazione di repository privato di segreti.
+- Su quel checkout è stato eseguito l'auditor e il triage redatto. Il report complessivo è rimasto `findings`; la revisione contestuale dei candidati esaminati non ha identificato credenziali reali. Non è una certificazione di repository privo di segreti.
 - Non risulta ancora installato sul dispositivo il PR verifier della PR #148, né il bundle auditor richiesto da questa versione del verifier. Non è stata eseguita una verifica PR end-to-end, una suite di test del codice PR o una pubblicazione live.
 
 ### Prerequisiti precisi per il primo PR verifier
