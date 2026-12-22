@@ -1,5 +1,7 @@
 # Architettura logica
 
+**Stato:** CANONICO
+
 ## Vista d'insieme
 
 L'ecosistema comprende interazione/orchestrazione, livello decisionale, servizi trasversali, runtime modelli, strumenti esecutivi e knowledge base. TermSearch è una dipendenza esterna indipendente dedicata alla ricerca web, con repository e lifecycle propri. Il bridge GitHub–Termux e TermSearch sono distinti; Goose non è il dispatcher standard del bridge e resta opzionale e hard-disabled.
