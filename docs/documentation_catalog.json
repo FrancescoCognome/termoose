@@ -14,18 +14,18 @@
     "superseded_by_canonical"
   ],
   "coverage": {
-    "manifest_document_count": 66,
-    "tracked_entries": 66,
+    "manifest_document_count": 63,
+    "tracked_entries": 63,
     "canonical_entries": 31,
     "pending_entries": 0,
-    "historical_entries": 21,
+    "historical_entries": 20,
     "registry_entries": 2,
-    "proposal_entries": 12,
+    "proposal_entries": 10,
     "unclassified_entries": 0,
-    "content_review_pending_entries": 53,
-    "content_reviewed_entries": 2,
+    "content_review_pending_entries": 47,
+    "content_reviewed_entries": 4,
     "authored_or_reconciled_entries": 5,
-    "distilled_entries": 6,
+    "distilled_entries": 7,
     "superseded_entries": 0,
     "catalog_self_excluded": true
   },
@@ -442,51 +442,6 @@
       "content_status_recorded_at": null
     },
     {
-      "path": "docs/LIARA_FAILURE_ANALYSIS.md",
-      "domain": "Liara",
-      "role": "historical_evidence_or_specification",
-      "status": "EVIDENZA_STORICA",
-      "distillation_status": "reviewed_historical",
-      "canonical_source": null,
-      "note": "analisi e ipotesi di recupero; nessun fix runtime implementato nella fonte",
-      "classified_at": "2026-12-17",
-      "content_review_status": "classification_only_content_review_pending",
-      "content_status_recorded_at": null
-    },
-    {
-      "path": "docs/LIARA_INTEGRATION_PROPOSAL.md",
-      "domain": "integration_or_architecture",
-      "role": "proposal",
-      "status": "PROPOSTA",
-      "distillation_status": "reviewed_pending_decision",
-      "canonical_source": null,
-      "classified_at": "2026-12-17",
-      "content_review_status": "classification_only_content_review_pending",
-      "content_status_recorded_at": null
-    },
-    {
-      "path": "docs/LIARA_TEST_PLAN.md",
-      "domain": "integration_or_architecture",
-      "role": "proposal",
-      "status": "PROPOSTA",
-      "distillation_status": "reviewed_pending_decision",
-      "canonical_source": null,
-      "classified_at": "2026-12-17",
-      "content_review_status": "classification_only_content_review_pending",
-      "content_status_recorded_at": null
-    },
-    {
-      "path": "docs/LIARA_THEORETICAL_DESIGN.md",
-      "domain": "integration_or_architecture",
-      "role": "proposal",
-      "status": "PROPOSTA",
-      "distillation_status": "reviewed_pending_decision",
-      "canonical_source": null,
-      "classified_at": "2026-12-17",
-      "content_review_status": "classification_only_content_review_pending",
-      "content_status_recorded_at": null
-    },
-    {
       "path": "docs/MERCURY_AGENT.md",
       "domain": "agentic_system",
       "role": "dependency_profile",
@@ -604,24 +559,24 @@
       "domain": "knowledge_management",
       "role": "architecture_proposal",
       "status": "PROPOSTA",
-      "distillation_status": "decision_pending",
+      "distillation_status": "reviewed_2026-12-22",
       "canonical_source": null,
       "note": "Architettura canonica del Second Brain e Agent Intelligence; assorbe gli indici precedenti delle cartelle Second Brain e Agent Intelligence.",
       "classified_at": "2026-12-18",
-      "content_review_status": "classification_only_content_review_pending",
-      "content_status_recorded_at": null
+      "content_review_status": "content_reviewed",
+      "content_status_recorded_at": "2026-12-22"
     },
     {
       "path": "docs/SECOND_BRAIN/AGENT_INTELLIGENCE/HARNESSMM/ARCHITECTURE.md",
       "domain": "agentic_system",
       "role": "architecture_proposal",
       "status": "PROPOSTA",
-      "distillation_status": "decision_pending",
+      "distillation_status": "reviewed_2026-12-22",
       "canonical_source": null,
       "note": "Scheda canonica consolidata: architettura HarnessMM, contratti SB/KB, adapter Goose/Mercury, protocollo di valutazione e gate; assorbe quattro schede complementari.",
       "classified_at": "2026-12-19",
-      "content_review_status": "classification_only_content_review_pending",
-      "content_status_recorded_at": null
+      "content_review_status": "content_reviewed",
+      "content_status_recorded_at": "2026-12-22"
     },
     {
       "path": "docs/SECOND_BRAIN/RAG/ARCHITECTURE.md",
@@ -795,7 +750,19 @@
       "classified_at": "2026-12-17",
       "content_review_status": "classification_only_content_review_pending",
       "content_status_recorded_at": null
+    },
+    {
+      "path": "docs/LIARA.md",
+      "domain": "Liara",
+      "role": "integration_or_architecture",
+      "status": "PROPOSTA",
+      "distillation_status": "distilled_2026-12-22",
+      "canonical_source": null,
+      "note": "Consolida diagnosi storica, design di compatibilità nativa, proposta d'integrazione e piano T0-T8. Nessun runtime implementato, test recente, installazione o attivazione.",
+      "classified_at": "2026-12-22",
+      "content_review_status": "distilled",
+      "content_status_recorded_at": "2026-12-22"
     }
   ],
-  "notes": "Il catalogo contiene 66 record: tutte le voci hanno una classificazione nominale (nominal_classification_complete=true). 53 voci richiedono ancora una review sostanziale di contenuto e dipendenze; le altre 13 sono suddivise in 2 content_reviewed, 5 authored_or_reconciled, 6 distilled e 0 superseded_by_canonical. Le categorie sono stabili e indipendenti dalla data; content_status_recorded_at registra la data YYYY-MM-DD per gli stati completati ed è null per le voci ancora in attesa. content_review_complete=false. coverage.unclassified_entries=0 indica che non restano record DA_CLASSIFICARE; i conteggi della review sostanziale sono distinti e validati separatamente. Catalogo manuale: la CI verifica struttura, conteggi e copertura, non la correttezza semantica delle classificazioni."
+  "notes": "Il catalogo contiene 63 record: tutte le voci hanno una classificazione nominale (nominal_classification_complete=true). 47 voci richiedono ancora una review sostanziale di contenuto e dipendenze; le altre 16 sono suddivise in 4 content_reviewed, 5 authored_or_reconciled, 7 distilled e 0 superseded_by_canonical. Le categorie sono stabili e indipendenti dalla data; content_status_recorded_at registra la data YYYY-MM-DD per gli stati completati ed è null per le voci ancora in attesa. content_review_complete=false. coverage.unclassified_entries=0 indica che non restano record DA_CLASSIFICARE; i conteggi della review sostanziale sono distinti e validati separatamente. Catalogo manuale: la CI verifica struttura, conteggi e copertura, non la correttezza semantica delle classificazioni."
 }
