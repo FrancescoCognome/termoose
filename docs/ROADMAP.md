@@ -119,7 +119,7 @@ Aggregatore hybrid AILO + motori web + Qwen 3.5 0.8B + dossier con fonti, second
 
 ## Proposta trasversale — Runtime Liara e integrazioni personali
 
-La proposta generale è in [LIARA_INTEGRATION_PROPOSAL.md](LIARA_INTEGRATION_PROPOSAL.md); la progettazione teorica di recupero è in [LIARA_THEORETICAL_DESIGN.md](LIARA_THEORETICAL_DESIGN.md), mentre l'analisi delle prove storiche è in [LIARA_FAILURE_ANALYSIS.md](LIARA_FAILURE_ANALYSIS.md) e il protocollo ripetibile è in [LIARA_TEST_PLAN.md](LIARA_TEST_PLAN.md). È una direzione candidata, non una fase già avviata.
+La proposta consolidata, che riunisce diagnosi storica, design di compatibilità, integrazione e piano di test, è in [LIARA.md](LIARA.md). È una direzione candidata, non una fase già avviata.
 
 Ordine di dipendenze suggerito:
 1. Runtime compatibile Liara-EuroLLM-1.7B: catalogo tool unico, ChatML, `# Tools`, `<tool_call>`/`<tool_response>`, loop ReAct, validazione e security/consent gate.
