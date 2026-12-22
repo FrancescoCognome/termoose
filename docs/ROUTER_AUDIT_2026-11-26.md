@@ -80,7 +80,7 @@ L'utente ha fornito l'output redatto del file attivo `~/goose-xdg/goose/config.y
 - Estensione Developer abilitata; `GOOSE_MODE=auto`, strategia contesto `summarize`, telemetria disabilitata.
 - `GOOSE_ENABLE_ROUTER=false` riguarda il distinto selettore intelligente degli strumenti di Goose; non disabilita il provider personalizzato `kai_router`.
 
-La configurazione del provider è descritta in [GOOSE_ROUTER_INTEGRATION.md](GOOSE_ROUTER_INTEGRATION.md). Il wrapper storico impostava `KAI_ROUTER_KEY=local`, valore fittizio che non deve essere riutilizzato come credenziale reale.
+La configurazione del provider è descritta in GOOSE_ROUTER_INTEGRATION.md. Il wrapper storico impostava `KAI_ROUTER_KEY=local`, valore fittizio che non deve essere riutilizzato come credenziale reale.
 
 ## 6. Cosa non è stato verificato
 

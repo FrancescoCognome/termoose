@@ -16,7 +16,7 @@ Il prototipo V1-AA richiedeva user ID 10 e rimaneva hard-disabled. È sostituito
 - non avvia polling o retry;
 - mantiene la pubblicazione separata e limitata a branch/draft PR.
 
-La scelta non autorizza deployment, modifica della policy locale, invocazione Goose o task remoto automatico. I controlli e i limiti sono descritti in [TAB_GOOSE_SECURITY_GATE.md](TAB_GOOSE_SECURITY_GATE.md) e [TAB_GOOSE_PRIMARY_TERMUX_EXECUTOR.md](TAB_GOOSE_PRIMARY_TERMUX_EXECUTOR.md).
+La scelta non autorizza deployment, modifica della policy locale, invocazione Goose o task remoto automatico. I controlli e i limiti sono descritti in `TAB_GOOSE_SECURITY_GATE.md` e `TAB_GOOSE_PRIMARY_TERMUX_EXECUTOR.md`.
 
 
 ## Stato aggiornato — 7 dicembre 2026

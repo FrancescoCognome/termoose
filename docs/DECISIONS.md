@@ -56,7 +56,7 @@ Il 20 novembre la priorità è stata abbassata perché Groq risultava coperto da
 
 **Stato al 27 novembre:** decisione tecnica consolidata; il microservizio standalone ha test storici superati, ma il pacchetto d'integrazione non è stato installato e il router non ha una pipeline PII integrata. La cattura router del 26-11 mostra un adapter indipendente non importato dal router. Il test standalone non equivale a protezione egress.
 
-ZDR non equivale ad anonimizzazione, non copre automaticamente provider diversi da Groq e non protegge i log locali. Prima dell'implementazione occorre completare l'audit di egress, provider, tool call e log. Dettagli ed evidenze: [PII_PIPELINE_AUDIT_2026-11-27.md](PII_PIPELINE_AUDIT_2026-11-27.md).
+ZDR non equivale ad anonimizzazione, non copre automaticamente provider diversi da Groq e non protegge i log locali. Prima dell'implementazione occorre completare l'audit di egress, provider, tool call e log. Dettagli ed evidenze: [PII_PIPELINE_AUDIT_2026-11-27.md](archive/PII_PIPELINE_AUDIT_2026-11-27.md).
 
 ## D-018 — Repository proprietario e monorepo modulare
 
@@ -68,7 +68,7 @@ La decisione non autorizza la promozione automatica degli snapshot archiviati. R
 
 ## D-020 — Renderer Markdown Goose su Termux
 
-Nella conversazione del 25 novembre l'utente ha scelto rendering in tempo reale e un'estetica ibrida, chiedendo di non mostrare i marcatori Markdown grezzi nel terminale. Figlet/Gangshit restano banner opzionali, non il motore di rendering. Il design è in `docs/GOOSE_MARKDOWN_RENDERER_DESIGN_2026-11-25.md`. La decisione non autorizza modifiche al binario attuale: prima servono sorgenti Goose 1.6.0, toolchain verificata, test streaming e rollback.
+Nella conversazione del 25 novembre l'utente ha scelto rendering in tempo reale e un'estetica ibrida, chiedendo di non mostrare i marcatori Markdown grezzi nel terminale. Figlet/Gangshit restano banner opzionali, non il motore di rendering. Il design è in `docs/archive/GOOSE_MARKDOWN_RENDERER_DESIGN_2026-11-25.md`. La decisione non autorizza modifiche al binario attuale: prima servono sorgenti Goose 1.6.0, toolchain verificata, test streaming e rollback.
 
 
 ## Punti non congelati
@@ -85,7 +85,7 @@ Il 28 novembre 2026 l'utente ha approvato la progettazione di TAB con **autonomi
 
 La V1 è suddivisa in tranche: specifica/contratti; worker locale offline; Git adapter; adapter Goose; eventuale deployment rehearsal. Il worker non può modificare la propria policy, fare merge o push su `main`, né effettuare modifiche runtime. Ogni task è input non attendibile e non costituisce un'autorizzazione. Claim ambigui, errori e stati incoerenti sono fail-closed; nessun takeover automatico di claim orfani.
 
-La prima tranche V1-A contiene design, protocollo, schema JSON e policy. Non introduce codice eseguibile, non installa servizi e non modifica Termux o Goose. Le fasi successive richiedono PR, test, revisione e autorizzazione distinta per qualunque attività sul dispositivo. Riferimento: [design TAB](TERMOOSE_AGENT_BRIDGE_DESIGN.md) e [protocollo](../coordination/PROTOCOL.md).
+La prima tranche V1-A contiene design, protocollo, schema JSON e policy. Non introduce codice eseguibile, non installa servizi e non modifica Termux o Goose. Le fasi successive richiedono PR, test, revisione e autorizzazione distinta per qualunque attività sul dispositivo. Riferimento: [design TAB](archive/TERMOOSE_AGENT_BRIDGE_DESIGN.md) e [protocollo](../coordination/PROTOCOL.md).
 
 
 ## D-022 — Goose come esecutore locale su Termux
@@ -96,7 +96,7 @@ L'accesso di Goose viene progettato per capacità e per singolo incarico: reposi
 
 Questa decisione definisce il ruolo e la collocazione di Goose, ma non autorizza accesso illimitato né esecuzione automatica non confinata di task remoti. Il gate di sicurezza Goose resta obbligatorio: versione/configurazione da verificare, profilo TAB separato, confine OS dimostrato oppure TAB Git-only, dry-run e test avversariali. L'accettazione del rischio non confinato richiede una decisione informata separata. Nessun deployment o cambiamento runtime è autorizzato.
 
-Riferimento: [architettura Goose esecutore Termux](GOOSE_TERMUX_EXECUTOR_ARCHITECTURE.md).
+Riferimento: [architettura Goose esecutore Termux](archive/GOOSE_TERMUX_EXECUTOR_ARCHITECTURE.md).
 
 
 ## D-023 — Modello di fiducia e modalità di esecuzione TAB (29 novembre 2026)
@@ -109,7 +109,7 @@ Le prove indipendenti del 29 novembre mostrano che il contesto Termux testato no
 
 **Percorso proposto:** completare TAB Git-only e valutare in parallelo executor confinati alternativi senza spostare i servizi Termoose. Un executor remoto resta un'opzione subordinata a decisione esplicita e possibile revisione di D-022. Nessuna installazione, deployment, invocazione Goose, modifica runtime o accettazione del rischio non confinato è autorizzata.
 
-Riferimento: [modello di fiducia e piano TAB](TAB_EXECUTION_TRUST_MODEL.md).
+Riferimento: [modello di fiducia e piano TAB](archive/TAB_EXECUTION_TRUST_MODEL.md).
 
 
 ## D-024 — Goose automatico nel profilo Android secondario dedicato
@@ -122,12 +122,12 @@ La policy locale indipendente mantiene `allow_goose_execution=false` per default
 
 La PR V1-AA implementa l'adapter e i test sintetici, ma non installa Termux/Goose nel profilo 10 e non li invoca. Prima dell'attivazione servono installazione/configurazione autorizzata, verifica UID/HOME, assenza di canali ADB/rish/Shevery, test di isolamento cross-user e un task sintetico sul dispositivo. Nessuna modifica runtime è autorizzata da questa decisione.
 
-Dettagli operativi: [TAB_GOOSE_SECONDARY_USER_EXECUTOR.md](TAB_GOOSE_SECONDARY_USER_EXECUTOR.md).
+Dettagli operativi: [TAB_GOOSE_SECONDARY_USER_EXECUTOR.md](archive/TAB_GOOSE_SECONDARY_USER_EXECUTOR.md).
 
 
 ### Aggiornamento D-024 — 1 dicembre 2026
 
-Il bootstrap ufficiale Termux nel profilo Android secondario ID 10 non è completabile; il percorso è documentato in [TAB_TERMUX_ANDROID_SECONDARY_USER_BOOTSTRAP_BLOCKER.md](TAB_TERMUX_ANDROID_SECONDARY_USER_BOOTSTRAP_BLOCKER.md). D-024 è quindi sospesa e non costituisce un target di deployment valido. Non tentare workaround con copia del prefisso, symlink o fork non verificati.
+Il bootstrap ufficiale Termux nel profilo Android secondario ID 10 non è completabile; il percorso è documentato in [TAB_TERMUX_ANDROID_SECONDARY_USER_BOOTSTRAP_BLOCKER.md](archive/TAB_TERMUX_ANDROID_SECONDARY_USER_BOOTSTRAP_BLOCKER.md). D-024 è quindi sospesa e non costituisce un target di deployment valido. Non tentare workaround con copia del prefisso, symlink o fork non verificati.
 
 Questa nota conserva la decisione storica del 1 dicembre, ma non costituisce più una descrizione dello stato operativo corrente. Le decisioni successive D-026–D-029 hanno spostato il percorso standard su un bridge GitHub–Termux non basato su Goose. Al 17 dicembre 2026 Goose è opzionale e hard-disabled: i gate di invocazione ed esecuzione restano chiusi e non sono autorizzate invocazioni automatiche da task remoti. La cronologia della decisione viene mantenuta per provenienza, non come autorizzazione attiva.
 
@@ -140,7 +140,7 @@ Questa decisione descrive la collocazione operativa e l'accettazione del rischio
 
 Il 3 dicembre 2026 l'autorizzazione one-shot fornita dall'utente riguardava il solo task sintetico TAB-20261203-001 sul profilo principale, senza pubblicazione. Il tentativo si è fermato al preflight prima dell'avvio di Goose; lo stato riportato era claimed e goose_execution_status assente. Prima di ogni nuovo tentativo è richiesta ispezione read-only del claim. Quell'autorizzazione non si estende a task reali, invocazioni successive, polling esecutivo o pubblicazione.
 
-L'early alpha resta one-shot e supervisionata: niente daemon che esegua task, niente retry/takeover automatico, niente accesso a dati personali/ADB/rish/Shevery, niente merge o push a main. Riferimento: [TAB automation gaps](TAB_AUTOMATION_GAPS_AND_NEXT_STEPS_2026-12-07.md).
+L'early alpha resta one-shot e supervisionata: niente daemon che esegua task, niente retry/takeover automatico, niente accesso a dati personali/ADB/rish/Shevery, niente merge o push a main. Riferimento: [TAB automation gaps](archive/TAB_AUTOMATION_GAPS_AND_NEXT_STEPS_2026-12-07.md).
 
 
 
@@ -154,7 +154,7 @@ Il PAT Termux iniziale è fine-grained e limitato al solo repository: Metadata r
 
 Il polling si implementa per gradi: one-shot, foreground bounded, poi trigger Android verificato. Nessun merge, force-push, release o deployment automatico. I gate Goose invocation/execution restano chiusi; questa decisione non autorizza installazioni, task reali o operazioni su Termux.
 
-Fonte operativa e criteri di accettazione: [TAB ChatGPT → GitHub → Termux execution loop](TAB_CHATGPT_GITHUB_TERMUX_EXECUTION_LOOP_2026-12-11.md).
+Fonte operativa e criteri di accettazione: [TAB ChatGPT → GitHub → Termux execution loop](archive/TAB_CHATGPT_GITHUB_TERMUX_EXECUTION_LOOP_2026-12-11.md).
 
 
 ## D-027 — Automazione GitHub–Termux come priorità assoluta (15 dicembre 2026)

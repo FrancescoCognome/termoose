@@ -1,6 +1,6 @@
 # Baseline storica RAG local-first — proposta del 26 novembre 2026 [SUPERATA]
 
-**Stato:** [SUPERATO] — proposta storica conservata per provenienza; la specifica corrente è [SECOND_BRAIN/RAG/ARCHITECTURE.md](SECOND_BRAIN/RAG/ARCHITECTURE.md). Nessun componente RAG è dichiarato implementato o verificato.  
+**Stato:** [SUPERATO] — proposta storica conservata per provenienza; la specifica corrente è [SECOND_BRAIN/RAG/ARCHITECTURE.md](../SECOND_BRAIN/RAG/ARCHITECTURE.md). Nessun componente RAG è dichiarato implementato o verificato.  
 **Fonte:** conversazione «Creare un sistema RAG», 26-11-2026.
 
 > **Nota di storicizzazione:** le scelte tecnologiche e i candidati riportati qui fotografano la discussione del 26 novembre. Non sono decisioni correnti né vincoli per il nuovo design. In particolare, il riferimento a Embedding Gemma 2 è superato. Per responsabilità, confini, pipeline e orientamenti aggiornati fare riferimento alla specifica RAG corrente.
@@ -68,4 +68,4 @@ I dati personali o le conversazioni private non devono essere caricati su Atlas 
 
 ---
 
-Questa baseline è mantenuta esclusivamente per tracciabilità storica. In caso di conflitto prevale la specifica corrente in [SECOND_BRAIN/RAG/ARCHITECTURE.md](SECOND_BRAIN/RAG/ARCHITECTURE.md).
+Questa baseline è mantenuta esclusivamente per tracciabilità storica. In caso di conflitto prevale la specifica corrente in [SECOND_BRAIN/RAG/ARCHITECTURE.md](../SECOND_BRAIN/RAG/ARCHITECTURE.md).

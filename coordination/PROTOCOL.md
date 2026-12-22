@@ -1,6 +1,6 @@
 # TAB — protocollo Git v1 (legacy)
 
-**Stato:** protocollo storico inbox JSON / claim, nato per il percorso Goose-centered. Non è il task envelope del primo alpha PR-driven. La decisione D-026 e i documenti `docs/TAB_CHATGPT_GITHUB_TERMUX_EXECUTION_LOOP_2026-12-11.md` e `docs/CHATGPT_TERMOose_TERMUX_HYBRID_2026-12-12.md` prevalgono per il percorso corrente: la PR draft identifica il lavoro e il commit SHA; TAB usa operation ID/profili locali allowlisted. Goose resta facoltativo e differito.
+**Stato:** protocollo storico inbox JSON / claim, nato per il percorso Goose-centered. Non è il task envelope del primo alpha PR-driven. La decisione D-026 e i documenti `docs/archive/TAB_CHATGPT_GITHUB_TERMUX_EXECUTION_LOOP_2026-12-11.md` e `docs/CHATGPT_TERMOose_TERMUX_HYBRID_2026-12-12.md` prevalgono per il percorso corrente: la PR draft identifica il lavoro e il commit SHA; TAB usa operation ID/profili locali allowlisted. Goose resta facoltativo e differito.
 
 Il protocollo seguente è conservato per compatibilità, audit storico e riuso selettivo. Non attiva task execution, polling o Goose.
 
@@ -98,4 +98,4 @@ Il protocollo JSON v1 sopra descritto resta il contratto della linea TAB legacy 
 - Il PAT iniziale è fine-grained, repository-scoped e privo di Contents write: Contents read, Pull requests read, Issues write, Metadata read. Il token è disponibile solo al client API/publisher ristretto, mai a Goose o ai processi di test/build.
 - Non si eseguono task code, non si modifica il branch della PR, non si fa push a main, merge o deploy. Goose resta facoltativo e gate-closed.
 
-La specifica completa e le fasi di accettazione sono in [TAB ChatGPT → GitHub → Termux execution loop](../docs/TAB_CHATGPT_GITHUB_TERMUX_EXECUTION_LOOP_2026-12-11.md). Il supporto software per questo modello è ancora da implementare: non inferire che il vecchio `poll-once` interroghi PR label o che il publisher V1 sia già compatibile.
+La specifica completa e le fasi di accettazione sono in [TAB ChatGPT → GitHub → Termux execution loop](../docs/archive/TAB_CHATGPT_GITHUB_TERMUX_EXECUTION_LOOP_2026-12-11.md). Il supporto software per questo modello è ancora da implementare: non inferire che il vecchio `poll-once` interroghi PR label o che il publisher V1 sia già compatibile.

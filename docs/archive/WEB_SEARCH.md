@@ -1,4 +1,6 @@
-# Stato: storico, sostituito da `docs/TERMSEARCH.md`; vale D-015
+# TermSearch — sottoprogetto di ricerca web di Termoose
+
+**Stato F3:** storico, sostituito da `TERMSEARCH.md`; resta come provenienza della decisione D-015.
 
 ## Identità e repository
 
@@ -532,7 +534,7 @@ Questa sezione chiarisce e prevale su ogni formulazione precedente che potesse f
 
 ## Revisione e protocollo benchmark della pipeline — 28 novembre 2026
 
-La revisione documentale completa di tutti i candidati, i benchmark upstream disponibili, la matrice di idoneità, il protocollo di test Termux e l'ordine operativo delle prove sono in [docs/WEB_SEARCH_BENCHMARKS_2026-11.md](WEB_SEARCH_BENCHMARKS_2026-11.md).
+La revisione documentale completa di tutti i candidati, i benchmark upstream disponibili, la matrice di idoneità, il protocollo di test Termux e l'ordine operativo delle prove sono in `WEB_SEARCH_BENCHMARKS_2026-11.md`.
 
 **Stato:** benchmark documentali upstream raccolti e classificati; benchmark comparativo sul dispositivo Android/Termux non ancora eseguito. I dati dei maintainer sono esplicitamente marcati come benchmark vendor e non certificano la compatibilità sul telefono. La decisione architetturale resta provvisoria: Node fetch/undici come baseline, Trafilatura/Crawlee/Spider/CRW come prove prioritarie, Lightpanda come esperimento separato e provider cloud come adapter remoti.
 

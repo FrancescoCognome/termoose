@@ -34,7 +34,7 @@ Dalla root del repository: `python -m apps.router`. L'avvio richiede `KAI_ROUTER
 
 Il token deve essere iniettato dall'esterno del repository e condiviso con Goose. Il router non carica file `.env` né genera o persiste credenziali. Il cloud resta spento per default.
 
-**Compatibilità runtime:** questo entrypoint avvia l'applicazione mantenuta, non il servizio storico `~/kai-ecosystem/scripts/router.py`. Non sostituire il router live finché non sono verificati i backend, i processi d1/Chat, il caricamento Groq, il PII pre-egress e il piano di rollback.
+**Compatibilità runtime:** questo entrypoint avvia l'applicazione mantenuta, non il router storico avviato dal launcher legacy dell'ecosistema personale. Non sostituire il router live finché non sono verificati i backend, i processi d1/Chat, il caricamento Groq, il PII pre-egress e il piano di rollback.
 
 ## ProcessSpec Termux derivati
 
@@ -50,6 +50,12 @@ I valori sono riportati in `termux_specs.py` come argv, cwd, env, health URL, lo
 - LLaMAntino su 8081 è un launcher standalone e non una route del router storico.
 
 Queste esclusioni sono intenzionali: non si dichiara copertura completa dei processi Termux.
+
+## Router storico: contrasto di sicurezza e gate di sostituzione
+
+Il router storico osservato nelle catture read-only del 26 novembre 2026 usava un provider Goose privo di Bearer authentication, con un launcher legacy che abilita il cloud per default (`KAI_CLOUD` predefinito a `1` quando non già impostato). Il router mantenuto descritto in questo repository segue il principio opposto: richiede `KAI_ROUTER_KEY` sugli endpoint applicativi protetti e mantiene `KAI_CLOUD=0` come default, con il cloud abilitato soltanto da configurazione esplicita. I due sistemi non sono sostituzioni drop-in e la configurazione storica non va attribuita al router mantenuto.
+
+Non avviare né sostituire il servizio live sulla porta storica 8080 finché non sono completati: parità del lifecycle d1; modellazione e test del lifecycle Chat+proxy; test di compatibilità end-to-end; verifica locale di autenticazione, provider e modalità cloud; backup della configurazione e piano di rollback provato. Nessuna di queste condizioni è certificata dalla sola CI Linux.
 
 ## Confini e limitazioni
 

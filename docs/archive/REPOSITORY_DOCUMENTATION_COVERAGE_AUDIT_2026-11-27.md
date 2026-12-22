@@ -110,4 +110,4 @@ La risposta non implica che i transcript grezzi, i segreti, i dati personali, i 
 
 ## Nota di stato e gerarchia
 
-Questo audit fotografa la copertura documentale, non la migrazione del codice né il runtime. Il suo esito **SÌ** resta valido per il corpus di fonti disponibile e revisionato. I precedenti snapshot che riportavano PR aperte o CI non osservata sono storici e superati dalla tabella di merge e dalle verifiche successive sopra riportate. Per la navigazione corrente usare [l'indice documentale](README.md); per gli stati indipendenti usare `docs/manifest.json` e la roadmap esecutiva.
+Questo audit fotografa la copertura documentale, non la migrazione del codice né il runtime. Il suo esito **SÌ** resta valido per il corpus di fonti disponibile e revisionato. I precedenti snapshot che riportavano PR aperte o CI non osservata sono storici e superati dalla tabella di merge e dalle verifiche successive sopra riportate. Per la navigazione corrente usare [l'indice documentale](../README.md); per gli stati indipendenti usare `docs/manifest.json` e la roadmap esecutiva.

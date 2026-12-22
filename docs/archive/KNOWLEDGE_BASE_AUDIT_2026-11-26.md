@@ -1,6 +1,6 @@
 # Audit di convergenza della knowledge base — baseline 26 novembre, aggiornamento 27 novembre 2026
 
-> **Snapshot storico superato:** questo audit fotografa lo stato al 26 novembre e precede l'export chat del 27 novembre, il recupero separato di TermSearch (7), le PR #12/#37/#38/#39 unite e l'audit di copertura documentale finale. Le conclusioni negative qui riportate non descrivono lo stato documentale corrente. Per lo stato aggiornato consultare [KNOWLEDGE_BASE_AUDIT_2026-11-27.md](KNOWLEDGE_BASE_AUDIT_2026-11-27.md), [REPOSITORY_DOCUMENTATION_COVERAGE_AUDIT_2026-11-27.md](REPOSITORY_DOCUMENTATION_COVERAGE_AUDIT_2026-11-27.md) e [l'indice documentale](README.md).
+> **Snapshot storico superato:** questo audit fotografa lo stato al 26 novembre e precede l'export chat del 27 novembre, il recupero separato di TermSearch (7), le PR #12/#37/#38/#39 unite e l'audit di copertura documentale finale. Le conclusioni negative qui riportate non descrivono lo stato documentale corrente. Per lo stato aggiornato consultare [KNOWLEDGE_BASE_AUDIT_2026-11-27.md](KNOWLEDGE_BASE_AUDIT_2026-11-27.md), [REPOSITORY_DOCUMENTATION_COVERAGE_AUDIT_2026-11-27.md](REPOSITORY_DOCUMENTATION_COVERAGE_AUDIT_2026-11-27.md) e [l'indice documentale](../README.md).
 
 ## Risposta sintetica
 

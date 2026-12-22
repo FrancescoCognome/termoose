@@ -43,12 +43,6 @@ The curated baseline is in [docs/](docs/):
 - [Repository hygiene plan](docs/REPOSITORY_HYGIENE_PLAN.md) — staged cleanup, archival and privacy controls
 - [Segretar IA migration plan](docs/SEGRETAR_IA_MIGRATION_PLAN.md) and [M1 repository inventory](docs/SEGRETAR_IA_REPOSITORY_INVENTORY_2026-12-19.md) — current identity, live GitHub inventory and in-place reorganization recommendation
 - [Historical execution roadmap — 27 November](docs/EXECUTION_ROADMAP_2026-11-27.md) — preserved baseline and historical workstream plan
-- [Termux lean export v3 audit — 27 November](docs/TERMUX_EXPORT_V3_AUDIT_2026-11-27.md) — source integrity, router/Agenda provenance, PII source acquisition and TermSearch working tree
-- [Knowledge-base convergence audit — 27 November](docs/KNOWLEDGE_BASE_AUDIT_2026-11-27.md) — updated source coverage, provenance, conflicts and remaining gaps
-- [Repository documentation coverage audit — 27 November](docs/REPOSITORY_DOCUMENTATION_COVERAGE_AUDIT_2026-11-27.md) — source-to-canonical-document mapping and criteria for declaring the migration complete
-- [Chat chronology and decision traceability — 27 November](docs/CHAT_CHRONOLOGY_AUDIT_2026-11-27.md) — dated user decisions, confirmed tests, superseded proposals and reconciliation gaps
-- [Rizzo-PII egress pipeline audit — 27 November](docs/PII_PIPELINE_AUDIT_2026-11-27.md) — accepted Python-service decision, non-integration evidence and required security gates
-- [Model inventory audit — 27 November](docs/MODEL_INVENTORY_AUDIT_2026-11-27.md) — evidence-backed model roles, tests, launcher discrepancies and unresolved hashes
 - [Vision](docs/VISION.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [Repository structure and development boundaries](docs/REPOSITORY_STRUCTURE.md)
@@ -56,37 +50,24 @@ The curated baseline is in [docs/](docs/):
 - [Source inventory and migration gates](docs/SOURCE_INVENTORY.md)
 - [Development workflow](docs/development/DEVELOPMENT_WORKFLOW.md)
 - [Termux deployment design](docs/deployment/TERMUX_DEPLOYMENT_DESIGN.md)
-- [Routing and Decision Engine](docs/ROUTING.md)
-- [Router patch history](docs/ROUTER_PATCH_HISTORY.md)
-- [Frozen last-tested router reconstruction](docs/ROUTER_RECONSTRUCTION.md)
 - [Live router source audit — 26 November](docs/ROUTER_AUDIT_2026-11-26.md)
-- [Goose ↔ Kai Router integration](docs/GOOSE_ROUTER_INTEGRATION.md)
 - [Router application and policy core](apps/router/README.md)
 - [Router offline regression tests](tests/router/README.md)
 - [Confirmed Termux baseline](docs/TERMUX_BASELINE.md)
-- [Router v4 static review](docs/ROUTER_REVIEW.md)
-- [Reconstruction status and open gaps](docs/RECONSTRUCTION_STATUS.md)
 - [Model catalogue and launch settings](docs/MODELS.md)
 - [Model source register](docs/MODEL_SOURCES.md)
 - [config/models.yaml](config/models.yaml) — machine-readable model/runtime inventory
 - [deps/external-projects.yaml](deps/external-projects.yaml) — machine-readable external dependency register
 - [External dependency inventory](docs/DEPENDENCIES.md) — roles, status and provenance
 - [scripts/](scripts/README.md) and [archive/recovered-2026-11-22/](archive/recovered-2026-11-22/README.md) — code layout and recovered historical snapshots
-- [Agentic system and Goose](docs/AGENTIC_SYSTEM.md)
 - [Mercury Agent](docs/MERCURY_AGENT.md) — agente personale complementare a Goose; adozione documentale, non installato né attivato.
-- [TAB ChatGPT → GitHub → Termux execution loop](docs/TAB_CHATGPT_GITHUB_TERMUX_EXECUTION_LOOP_2026-12-11.md) — PR draft as work envelope, exact SHA, trusted local dispatcher and Goose deferred.
 - [Hybrid ChatGPT ↔ Termoose ↔ Termux architecture](docs/CHATGPT_TERMOose_TERMUX_HYBRID_2026-12-12.md) — explicit execution bridge, two distinct bridges, capabilities and gates.
 - [Canonical assistant system prompt](docs/CHATGPT_SYSTEM_PROMPT.md) and [short project instructions](docs/CHATGPT_PROJECT_INSTRUCTIONS.md) — current operational rules.
-- [Termoose Agent Bridge (TAB)](docs/TERMOOSE_AGENT_BRIDGE_DESIGN.md) — design iniziale Goose/inbox, mantenuto come storico; non è il percorso operativo del primo alpha.
-- [TAB integration readiness](docs/TAB_INTEGRATION_READINESS.md) — snapshot datato della linea auditor/verifier; non sostituisce lo stato live delle PR né la roadmap corrente.
-- [TAB Read-Only Auditor roadmap](docs/TAB_READ_ONLY_AUDITOR_ROADMAP_2026-12-10.md) — percorso R0–R6; bundle R3.5.4 installato in directory versionata su Termux, doctor/self-test audit-only superati, versione inattiva; audit di un checkout reale ancora da autorizzare.
 - [TAB GitHub credential setup](docs/TAB_GITHUB_PAT_SETUP_2026-12-11.md) — PAT fine-grained least-privilege e bootstrap locale; nessun token nel repository o in chat.
-- [Goose come esecutore locale su Termux](docs/GOOSE_TERMUX_EXECUTOR_ARCHITECTURE.md) — ruolo operativo, audit, accesso per capacità e gate di sicurezza.
 - [Liara-inspired integration proposals](docs/LIARA_INTEGRATION_PROPOSAL.md) — tool runtime, Android/Mindwtr, filesystem, memory, MCP, email, RAG and vision (STT/TTS excluded)
 - [Liara theoretical design](docs/LIARA_THEORETICAL_DESIGN.md)
 - [Liara test plan](docs/LIARA_TEST_PLAN.md) — staged protocol, semantic-integrity, safety and Termux benchmark plan; not an execution report
 - [Agenda, Android calendar and Mindwtr](docs/AGENDA.md)
-- [Agenda adapter static review](docs/AGENDA_REVIEW.md)
 - [Knowledge base](docs/KNOWLEDGE_BASE.md)
 - [Second Brain architecture](docs/SECOND_BRAIN_ARCHITECTURE.md) — proposed ICM-based architecture for the overall knowledge system.
 - [RAG Engine architecture](docs/SECOND_BRAIN/RAG/ARCHITECTURE.md) — proposed technical specification of the RAG subsystem.
@@ -94,7 +75,6 @@ The curated baseline is in [docs/](docs/):
 - [TermSearch — dipendenza esterna indipendente](docs/TERMSEARCH.md) — schede canoniche per architettura, provider, crawling, scraping, estrazione, AI, sicurezza e benchmark.
 - [Notex — integrazione Termux](docs/NOTEX_TERMUX_INTEGRATION_DESIGN.md) — architettura approvata, pilot gated e confini dell'adapter.
 - [Team Agricolo](docs/TEAM_AGRICOLO.md) — proposta del dominio specialistico agricolo.
-- [WEB_SEARCH.md](docs/WEB_SEARCH.md) e [benchmark 28 novembre](docs/WEB_SEARCH_BENCHMARKS_2026-11.md) — fonti storiche conservate per provenienza.
 - [Language policy](docs/LANGUAGE.md)
 - [Prompt engineering](docs/PROMPT_ENGINEERING.md)
 - [Conversation Manager and Council](docs/CONVERSATION_AND_COUNCIL.md)
@@ -142,13 +122,6 @@ The maintained router under `apps/router/` now has an HTTP application compositi
 
 ## Recent documentation reconciliation
 
-- [OpenAI project chat export audit (58/59 nello ZIP; 59/59 testuali)](docs/CHAT_EXPORT_AUDIT_2026-11-27.md)
-- [Knowledge-base convergence audit — 27 Nov](docs/KNOWLEDGE_BASE_AUDIT_2026-11-27.md)
-- [Chronology and decision trace](docs/CHAT_CHRONOLOGY_AUDIT_2026-11-27.md)
-- [Rizzo-PII pipeline audit](docs/PII_PIPELINE_AUDIT_2026-11-27.md)
-- [Historical local-first RAG proposal — superseded](docs/RAG_ARCHITECTURE_DECISION_2026-11-26.md) — retained for provenance; current specification is under docs/SECOND_BRAIN/RAG/.
-- [Model Likes and reranker candidates](docs/MODEL_CANDIDATES_AND_LIKES_2026-11-26.md)
-- [Goose Markdown renderer design](docs/GOOSE_MARKDOWN_RENDERER_DESIGN_2026-11-25.md)
 - [Local port registry](docs/PORTS.md)
 
 ## Repository direction

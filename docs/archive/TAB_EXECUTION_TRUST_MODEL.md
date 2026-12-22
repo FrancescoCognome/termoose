@@ -161,7 +161,7 @@ La review cumulativa ha rilevato che il vecchio comando V1-C `git_cli publish` p
 
 ## Aggiornamento — valutazione delle alternative executor (29 novembre 2026)
 
-La valutazione preliminare delle opzioni è registrata in [TAB_EXECUTOR_OPTIONS_ASSESSMENT_2026-11-29.md](TAB_EXECUTOR_OPTIONS_ASSESSMENT_2026-11-29.md). L'addendum del 29 novembre raccomanda di studiare prima un utente Android secondario con Termux/Goose separati; un Work Profile gestito resta alternativa. Filesystem, loopback, rete, processi, VPN e accesso tra utenti devono essere verificati sul dispositivo. Un runner GitHub-hosted effimero resta un fallback per coding repository-only, senza segreti nel job non attendibile e senza accesso ai servizi locali. Nessuna opzione è approvata o installata; D-022 resta invariata.
+La valutazione preliminare delle opzioni è registrata in [TAB_EXECUTOR_OPTIONS_ASSESSMENT_2026-11-29.md](../TAB_EXECUTOR_OPTIONS_ASSESSMENT_2026-11-29.md). L'addendum del 29 novembre raccomanda di studiare prima un utente Android secondario con Termux/Goose separati; un Work Profile gestito resta alternativa. Filesystem, loopback, rete, processi, VPN e accesso tra utenti devono essere verificati sul dispositivo. Un runner GitHub-hosted effimero resta un fallback per coding repository-only, senza segreti nel job non attendibile e senza accesso ai servizi locali. Nessuna opzione è approvata o installata; D-022 resta invariata.
 
 
 ## Addendum D-024 — executor nel profilo Android secondario (30 novembre 2026)

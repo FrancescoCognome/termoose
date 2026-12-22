@@ -131,7 +131,7 @@ Riferimenti upstream consultati:
 - I check CI verificano il repository e i test sintetici: **non** dimostrano i permessi effettivi di Goose su Android/Termux né sostituiscono le prove sul dispositivo.
 - Nessun merge, deployment, installazione o modifica al telefono deriva da questa decisione.
 
-Riferimenti: [design TAB](TERMOOSE_AGENT_BRIDGE_DESIGN.md), [gate sicurezza Goose](TAB_GOOSE_SECURITY_GATE.md), [registro decisioni](DECISIONS.md).
+Riferimenti: [design TAB](TERMOOSE_AGENT_BRIDGE_DESIGN.md), `TAB_GOOSE_SECURITY_GATE.md`, [registro decisioni](../DECISIONS.md).
 
 
 ### Esito del quarto preflight: collisione del nome pacchetto/binario (28 novembre 2026)
