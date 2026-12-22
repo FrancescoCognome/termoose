@@ -1,5 +1,7 @@
 # Infrastruttura Termux
 
+**Stato:** CANONICO
+
 ## Ambiente riportato
 
 - Dispositivo: OnePlus Nord 4 CPH2663.
