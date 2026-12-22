@@ -173,5 +173,6 @@ Sono fuori ambito: TTS/STT/VAD, porting dell'app Liara, esecuzione diretta di sh
 - [Agenda](AGENDA.md), [Architettura](ARCHITECTURE.md) e [Contratti](CONTRACTS.md) — domini e confini interni.
 - [Issue #11](https://github.com/FrancescoCognome/termoose/issues/11) — integrazione delle capacità agentiche.
 - [Issue #13](https://github.com/FrancescoCognome/termoose/issues/13) — diagnosi e recupero Liara.
+- [Analisi storica](https://github.com/FrancescoCognome/termoose/blob/cdb2dd6d78adfec6bc33f0977d4b196ebe1b7fa5/docs/LIARA_FAILURE_ANALYSIS.md), [proposta d'integrazione](https://github.com/FrancescoCognome/termoose/blob/cdb2dd6d78adfec6bc33f0977d4b196ebe1b7fa5/docs/LIARA_INTEGRATION_PROPOSAL.md), [piano di test](https://github.com/FrancescoCognome/termoose/blob/cdb2dd6d78adfec6bc33f0977d4b196ebe1b7fa5/docs/LIARA_TEST_PLAN.md) e [design teorico](https://github.com/FrancescoCognome/termoose/blob/cdb2dd6d78adfec6bc33f0977d4b196ebe1b7fa5/docs/LIARA_THEORETICAL_DESIGN.md) — fonti consolidate, consultabili alla baseline precedente alla fusione.
 
 **Esito:** questa scheda consolida diagnosi, design, proposta d'integrazione e protocollo di test. Non attesta test recenti, installazione, integrazione o attivazione di Liara su Termux.
