@@ -42,7 +42,7 @@ La prova dimostra un ciclo manuale read-only audit → report redatto su GitHub 
 
 Il gate B3 è stato completato manualmente su Termux il 21 dicembre 2026 con il bundle R3.5.4. Claude ha accettato la receipt esistente come prova del ciclo audit → report su una PR reale, senza richiedere una seconda esecuzione dopo il merge F3.
 
-- PR auditata: [#204](https://github.com/FrancescoCognome/termoose/pull/204), head `5a7ec8cc9c97081ccd37d16283ac5e504dbc55a9`, base `a18a76f829274d50aaae4c818d9c8c9cc4673d6f).
+- PR auditata: [#204](https://github.com/FrancescoCognome/termoose/pull/204), head `5a7ec8cc9c97081ccd37d16283ac5e504dbc55a9`, base `a18a76f829274d50aaae4c818d9c8c9cc4673d6f`.
 - Receipt: [report pubblicato su GitHub](https://github.com/FrancescoCognome/termoose/pull/204#issuecomment-7922809573).
 - Perimetro osservato: 300 file; 8 controlli PASS, 1 FAIL e 6 finding.
 - Triage contestuale: [revisione dei sei finding](https://github.com/FrancescoCognome/termoose/pull/204#issuecomment-7926898565). Cinque hit `high-entropy-token` e un `credential-assignment` sono stati ricondotti a ID pubblico, etichette di link Markdown e fixture sintetica di test; non sono stati identificati valori di credenziali operative.
