@@ -24,4 +24,4 @@ La suite è offline rispetto a servizi esterni:
 
 I test della policy dimostrano il comportamento delle funzioni isolate, non la loro integrazione nel relay HTTP. In particolare non certificano ancora il blocco durante SSE né un flusso di consenso sicuro.
 
-I gap noti sono registrati in [docs/ROUTER_AUDIT_2026-11-26.md](../../docs/ROUTER_AUDIT_2026-11-26.md).
+I gap noti sono registrati in [apps/router/README.md](../../apps/router/README.md).
