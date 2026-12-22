@@ -1,34 +1,47 @@
 # TAB — Android companion bridge
 
-**Stato della scheda:** ricostruzione documentale al 17 dicembre 2026; alcune evidenze non sono ancora riconciliate.
+**Stato della scheda:** aggiornata al 22 dicembre 2026; evidenza positiva storica, integrazione corrente non attiva né verificata.
 
 ## Ruolo e separazione
 
 L'Android companion bridge è un adattatore fixed-purpose separato dal bridge GitHub–Termux. Le operazioni documentate sono `status` e `isolated_probe`; non è un dispatcher di task, non riceve shell o comandi arbitrari e non abilita Goose.
 
-La prova fixed-byte della PR #173 riguarda invece il comando `bridge_smoke_cli.py` eseguito da Termux. Non va usata come prova del trasporto Android companion: sono due percorsi distinti.
+La prova fixed-byte della PR #173 riguarda invece `bridge_smoke_cli.py` eseguito da Termux. Non va usata come prova del trasporto Android companion: sono due percorsi distinti.
 
-## Evidenze disponibili
+## Evidenza storica: round-trip riuscito su Android build #167
 
-- I tentativi del 9–10 dicembre: l'ultimo risultato descritto è un timeout senza file di risposta correlato; non è stato inviato alcun task payload e Goose non è stato invocato.
-- `coordination/README.md` contiene una nota storica secondo cui una prova read-only su una build companion avrebbe completato il round-trip Python CLI → Activity → Termux RunCommand → isolated service → response writer/file → Python CLI.
-- La documentazione disponibile non collega in modo univoco questa seconda affermazione a una receipt, a un artefatto e a una specifica build/PR verificabile nella stessa catena probatoria.
+Il 10 dicembre 2026, dopo l'installazione dell'APK build #167 prodotto dalla workflow Android della PR [#142](https://github.com/FrancescoCognome/termoose/pull/142), il proprietario ha eseguito l'unico `isolated_probe` read-only autorizzato per quella build.
 
-**Stato:** la riuscita del probe companion non viene qui dichiarata né negata. Le due evidenze devono essere riconciliate prima di usare il bridge o aggiornare il suo stato operativo.
+- Workflow build #167, run ID `48439384047`, sorgente `927da3b5a4329784398b773500c077ca76e4dda6`.
+- Il Python CLI ha ricevuto la risposta correlata e restituito `status: ok`, protocollo v1.
+- La catena dimostrata per quella build è: Python CLI → Android Activity → Termux RunCommand → isolated service → response writer/file → Python CLI.
+- La prova ha dichiarato `execution=not-performed`, `goose=not-invoked`, `network=not-used`. Nessun task è stato inviato o eseguito.
 
-## Limiti non superati
+Questa evidenza supera i precedenti timeout del percorso di risposta: non è corretto descrivere l'ultimo esito come un timeout o dichiarare il probe non riconciliato. Il riepilogo storico è conservato anche in [coordination/worker/README.md](../../coordination/worker/README.md); la cronologia dettagliata è registrata nella precedente [integration readiness](../archive/TAB_INTEGRATION_READINESS.md), se disponibile nella storia della PR.
 
-- Nessun task payload, dispatch generale o workspace operation è dimostrato da queste prove.
+## Limiti di applicabilità attuale
+
+La build positiva apparteneva alla linea sperimentale della PR #142, successivamente abbandonata e chiusa senza merge secondo [issue #200](https://github.com/FrancescoCognome/termoose/issues/200). Il progetto Android `integrations/android/isolated-agent` non è presente nella tree mantenuta di `main`; il client/transport Python è invece presente come componente dormiente.
+
+Di conseguenza:
+
+- è dimostrato un round-trip storico metadata-only su quella specifica build;
+- non è dimostrata l'attuale disponibilità del companion da un checkout pulito, né la sua installazione o attivazione corrente;
+- non è dimostrata la riproducibilità con una build mantenuta;
+- il risultato non è una prova di sandbox o di isolamento OS del processo Termux.
+
+## Limiti di sicurezza
+
+- Nessun task payload, dispatch generale o workspace operation è dimostrato.
 - Nessuna invocazione o esecuzione Goose è autorizzata.
-- Il probe fixed-purpose non dimostra isolamento OS del processo Termux né controllo generale dell'egress.
+- Il probe fixed-purpose non dimostra controllo generale dell'egress né isolamento tra processi con lo stesso UID.
 - Una prova Android companion riuscita non equivale al round-trip GitHub → Termux → GitHub.
 
-## Fonti da riconciliare
+## Fonti
 
-- `coordination/README.md` (nota storica sul probe companion)
-- `coordination/worker/android_bridge.py`
-- `coordination/worker/android_bridge_transport.py`
-- Issue [#145](https://github.com/FrancescoCognome/termoose/issues/145)
-- PR Android bridge #140 e #141
+- [PR #142](https://github.com/FrancescoCognome/termoose/pull/142) — build Android sperimentale #167.
+- [PR #146](https://github.com/FrancescoCognome/termoose/pull/146) — correzione del trasporto/response writer.
+- [Issue #145](https://github.com/FrancescoCognome/termoose/issues/145) — tracciamento del probe.
+- [Issue #200](https://github.com/FrancescoCognome/termoose/issues/200) — chiusura della linea Android sperimentale.
 
-Prima di una nuova prova occorre identificare la build esatta, la relativa CI/artefatto, la receipt device e l'autorizzazione one-shot. Nessun retry o deployment è autorizzato da questa scheda.
+Una nuova prova richiede una build mantenuta, una catena di provenienza verificabile e un'autorizzazione one-shot separata. Nessun retry, deployment o task execution è autorizzato da questa scheda.
