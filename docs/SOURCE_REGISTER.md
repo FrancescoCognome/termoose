@@ -1,6 +1,7 @@
 # Registro delle fonti e provenienza
 
 **Stato:** CANONICO
+
 ## Fonti primarie
 1. **Kai + Goose - Parte 1.md** — conversazione storica iniziata il 22 ottobre 2026; contiene evoluzione iniziale, Termux/llama.cpp, modelli e prove iniziali. Molte informazioni sono superate da Parte 2 e memoria più recente.
 2. **Kai + Goose - Parte 2.md** — conversazione Claude iniziata il 16 novembre 2026; fase Goose/router, delega a MiniCPM, prove agentiche e aggiornamenti fino al 22 novembre.
