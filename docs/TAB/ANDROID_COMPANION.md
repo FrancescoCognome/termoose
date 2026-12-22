@@ -43,5 +43,6 @@ Di conseguenza:
 - [PR #146](https://github.com/FrancescoCognome/termoose/pull/146) — correzione del trasporto/response writer.
 - [Issue #145](https://github.com/FrancescoCognome/termoose/issues/145) — tracciamento del probe.
 - [Issue #200](https://github.com/FrancescoCognome/termoose/issues/200) — chiusura della linea Android sperimentale.
+- [Snapshot completo di integration readiness alla baseline F5(a)](https://github.com/FrancescoCognome/termoose/blob/2c200f59e4a2f94d0f0d4b36b7954523a676f9ff/docs/TAB_INTEGRATION_READINESS.md) — provenienza storica del probe e della build #167.
 
 Una nuova prova richiede una build mantenuta, una catena di provenienza verificabile e un'autorizzazione one-shot separata. Nessun retry, deployment o task execution è autorizzato da questa scheda.
