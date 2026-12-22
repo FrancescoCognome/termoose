@@ -56,6 +56,12 @@ Le lezioni da preservare sono:
 
 La revisione upstream segnala anche rischi da verificare: escaping JSON dei caratteri di controllo, possibile divergenza tra catalogo esportato e catalogo committato, template differenti tra famiglie di modelli e dipendenze dal contratto specifico di training.
 
+### Discrepanza del catalogo upstream (bloccante)
+
+Nella revisione fissata, `ARCHITECTURE.md` descrive 24 tool built-in, `TOOLS.md` dichiara 30 strumenti e `ToolRegistry::build` contiene 35 definizioni. Commenti nel registry segnalano inoltre un `tools_catalog.json` committato non aggiornato e un possibile disallineamento tra catalogo del dataset e selezione runtime. L'upstream descrive anche linee Qwen/Gemma e più dialetti: questo non dimostra che il GGUF Liara-EuroLLM-1.7B sia stato addestrato con lo stesso catalogo o template.
+
+La Fase 0 deve quindi ricostruire il contratto effettivamente associato alla versione del modello, confrontando model card e artefatti di training con le fonti upstream. Nessuno dei tre conteggi (24/30/35) va assunto come catalogo di training autorevole. Se il catalogo originale non è recuperabile, la compatibilità resta parziale.
+
 La scelta della revisione upstream è una base di studio, non un'approvazione del runtime né una prova di compatibilità Termux.
 
 ## 4. Architettura proposta per Segretar IA
@@ -85,7 +91,7 @@ Prima di una scrittura o di un'azione critica, il gate confronta gli argomenti c
 - non sono stati introdotti valori non supportati dalla richiesta;
 - ambiguità e conflitti portano a chiarimento o blocco.
 
-Il controllo non deve limitarsi alla validità JSON. Per i dati critici, un estrattore deterministico o uno specialista può essere preferibile al modello generativo. Nessuna scrittura deve avvenire se l'integrità semantica non è dimostrata.
+Il controllo non deve limitarsi alla validità JSON. Per dati strutturati come agenda e task, il design storico propone un estrattore specializzato sul testo originale: AILO per frasi singole semplici, gemma-cal per conversazioni o richieste multi-evento, parsing deterministico quando sufficiente. Sono ruoli candidati da verificare, non integrazioni dichiarate. Nessuna scrittura deve avvenire se l'integrità semantica non è dimostrata.
 
 ### 4.4 Loop ReAct, risultati e retry
 
