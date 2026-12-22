@@ -79,7 +79,7 @@ Questo indice è il punto di ingresso per la documentazione mantenuta in `docs/`
 
 - [SOURCE_REGISTER.md](SOURCE_REGISTER.md) — registro narrativo delle fonti e delle loro destinazioni.
 - [SOURCE_INVENTORY.md](SOURCE_INVENTORY.md) — inventario operativo di sorgenti e artefatti.
-- [documentation_catalog.json](documentation_catalog.json) — registro machine-readable della documentazione; manifest e catalogo sono validati dalla CI. Distingue classificazione nominale, review sostanziale dei contenuti e distillazione; per i conteggi correnti consultare i campi e la sezione `coverage`.
+- [documentation_catalog.json](documentation_catalog.json) — registro machine-readable della documentazione; manifest e catalogo sono validati dalla CI. I conteggi di copertura sono mantenuti nel catalogo e verificati dal validatore; non duplicarli manualmente in questo indice. Distingue classificazione nominale, review sostanziale dei contenuti e distillazione; per i conteggi correnti consultare i campi e la sezione `coverage`.
 - [manifest.json](manifest.json) — manifest machine-readable; i riferimenti esterni non implicano che gli originali siano versionati.
 - [MODELS.md](MODELS.md), [MODEL_SOURCES.md](MODEL_SOURCES.md), [DEPENDENCIES.md](DEPENDENCIES.md), [PORTS.md](PORTS.md) — registri specifici di dominio.
 
