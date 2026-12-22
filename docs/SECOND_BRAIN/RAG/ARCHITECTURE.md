@@ -46,7 +46,7 @@ Il RAG rispetta identità, domini, provenienza, classificazione e policy definit
 
 ## 3. Principi architetturali
 
-1. **Indipendenza dai consumer:** Kai, Goose e altri consumer utilizzano un contratto stabile senza dipendere dai dettagli interni.
+1. **Indipendenza dai consumer:** Goose e altri consumer approvati utilizzano un contratto stabile senza dipendere dai dettagli interni.
 2. **Indipendenza dai modelli generativi:** il RAG non è legato al modello che riceve il contesto.
 3. **Retrieval ibrido:** lessicale e semantico sono complementari; i metadati costituiscono un ulteriore canale.
 4. **Provenienza obbligatoria:** ogni risultato è riconducibile alla fonte, alla revisione e alla posizione, quando disponibili.
