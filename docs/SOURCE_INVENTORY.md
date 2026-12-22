@@ -81,12 +81,12 @@ Una sorgente può passare da archivio a codice mantenuto solo quando sono dispon
 
 ## Export v3 — 27 novembre 2026
 
-La provenienza e l'integrità della cattura sono documentate in [TERMUX_EXPORT_V3_AUDIT_2026-11-27.md](TERMUX_EXPORT_V3_AUDIT_2026-11-27.md). L'export conferma l'hash del router live già auditato, chiude il confronto del sorgente Agenda con lo snapshot archiviato e rende disponibili i sorgenti completi PII. Non contiene il checkpoint ONNX né lo stato runtime completo.
+La provenienza e l'integrità della cattura sono documentate in TERMUX_EXPORT_V3_AUDIT_2026-11-27.md. L'export conferma l'hash del router live già auditato, chiude il confronto del sorgente Agenda con lo snapshot archiviato e rende disponibili i sorgenti completi PII. Non contiene il checkpoint ONNX né lo stato runtime completo.
 
 
 ## Export chat OpenAI — 27 novembre 2026
 
-L'archivio `chat-export-openai-project-Termoose-1795774666407.zip` (SHA-256 `f90aa3d9ea749e7a97b39749e89b085013dcd9a9a035e7e327250a22ec8a4d20`) contiene 58 conversazioni su 59 dichiarate. Una conversazione TermSearch (7) è fallita. La sintesi di provenienza e la matrice di copertura sono in [CHAT_EXPORT_AUDIT_2026-11-27.md](CHAT_EXPORT_AUDIT_2026-11-27.md).
+L'archivio `chat-export-openai-project-Termoose-1795774666407.zip` (SHA-256 `f90aa3d9ea749e7a97b39749e89b085013dcd9a9a035e7e327250a22ec8a4d20`) contiene 58 conversazioni su 59 dichiarate. Una conversazione TermSearch (7) è fallita. La sintesi di provenienza e la matrice di copertura sono in CHAT_EXPORT_AUDIT_2026-11-27.md.
 
 Le conversazioni recenti aggiungono documentazione su:
 - Rizzo-PII standalone e pacchetti d'integrazione non installati;

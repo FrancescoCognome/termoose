@@ -34,7 +34,7 @@ Notex è presentato upstream come servizio documentale con notebook, fonti, note
 
 L'integrazione richiede contratti espliciti per identità, provenienza, autenticazione, accesso, aggiornamenti e risultati. La sua presenza nella progettazione non prova installazione, build o operatività.
 
-La proposta RAG local-first del 26 novembre è una baseline storica per i principi di funzionamento locale, backend intercambiabili, retrieval ibrido e provenienza. Le scelte tecniche riportate in quel documento non sono automaticamente decisioni correnti: il workstream RAG dedicato ne governa l'aggiornamento. Si veda [RAG_ARCHITECTURE_DECISION_2026-11-26.md](RAG_ARCHITECTURE_DECISION_2026-11-26.md).
+La proposta RAG local-first del 26 novembre è una baseline storica per i principi di funzionamento locale, backend intercambiabili, retrieval ibrido e provenienza. Le scelte tecniche riportate in quel documento non sono automaticamente decisioni correnti: il workstream RAG dedicato ne governa l'aggiornamento. Si veda RAG_ARCHITECTURE_DECISION_2026-11-26.md.
 
 ## Altri strumenti candidati
 

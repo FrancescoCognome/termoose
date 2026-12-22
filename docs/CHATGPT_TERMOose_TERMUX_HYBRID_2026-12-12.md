@@ -10,7 +10,7 @@ Il collegamento tra ChatGPT e Termux usa GitHub come piano di controllo asincron
 
 Non viene introdotto un endpoint pubblico né un canale entrante ChatGPT → Termux. Il canale GitHub–Termux è un execution bridge asincrono avviato dal dispositivo, con richieste dichiarative, SHA pin e dispatcher locale; non accetta comandi arbitrari. L'Android companion/RunCommand bridge resta un adapter distinto e fixed-purpose.
 
-Questa è l'applicazione della decisione D-026 e del documento [TAB — ciclo operativo ChatGPT → GitHub → Termux](TAB_CHATGPT_GITHUB_TERMUX_EXECUTION_LOOP_2026-12-11.md), non un protocollo concorrente.
+Questa è l'applicazione della decisione D-026 e del documento TAB — ciclo operativo ChatGPT → GitHub → Termux, non un protocollo concorrente.
 
 
 ## Chiarificazione del ciclo operativo — 12 dicembre 2026

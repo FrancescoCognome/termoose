@@ -50,7 +50,7 @@ Identità e permessi vanno verificati nuovamente prima di scrivere.
 
 ## Revisione del codice storico
 
-La revisione statica di agenda-v2.py è in [AGENDA_REVIEW.md](AGENDA_REVIEW.md). Lo snapshot non è approvato per la promozione finché non vengono risolti concorrenza, restore, verifica post-write, timezone e shell quoting.
+La revisione statica di agenda-v2.py è in AGENDA_REVIEW.md. Lo snapshot non è approvato per la promozione finché non vengono risolti concorrenza, restore, verifica post-write, timezone e shell quoting.
 
 ## Regole di integrità
 
