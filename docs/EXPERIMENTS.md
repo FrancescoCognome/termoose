@@ -40,7 +40,7 @@ Risultati semantici storici:
 
 Gli schemi usati erano sperimentali e non dimostrati equivalenti al catalogo del fine-tuning. Il protocollo `<tool_call>` e JSON risultava formalmente presente; ciò non prova la correttezza degli argomenti.
 
-**Piano corrente:** [LIARA_TEST_PLAN.md](LIARA_TEST_PLAN.md). È un protocollo pianificato, non un report di esecuzione. Impone Fase 0 documentale, T0 caricabilità/memoria, test protocollo, regressione storica, tool selection, fedeltà semantica, parser, ReAct, consenso e confronto standalone/Goose. I test iniziali usano soltanto fixture sintetiche e tool mock; nessuna scrittura reale su agenda o Mindwtr.
+**Piano corrente:** [LIARA.md](LIARA.md). È un protocollo pianificato, non un report di esecuzione. Impone Fase 0 documentale, T0 caricabilità/memoria, test protocollo, regressione storica, tool selection, fedeltà semantica, parser, ReAct, consenso e confronto standalone/Goose. I test iniziali usano soltanto fixture sintetiche e tool mock; nessuna scrittura reale su agenda o Mindwtr.
 
 ## Regole per nuovi benchmark
 
