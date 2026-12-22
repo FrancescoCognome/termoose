@@ -1,6 +1,6 @@
 # Disegno del deployment Termux
 
-**Stato: design generale non implementato; pilot TAB Read-Only Auditor separato in implementazione R4.** Il pilot dispone di verifier dry-run e installer versionato, ma non attiva componenti né modifica configurazioni generali. Ogni prova sul telefono richiede autorizzazione esplicita.
+**Stato: design generale non implementato; pilot TAB Read-Only Auditor implementato nel repository e validato in CI.** R3.5.4 è stato installato e verificato su Termux nel profilo audit-only; il pilot non attiva componenti né modifica configurazioni generali. Ogni nuova prova sul telefono richiede autorizzazione esplicita.
 
 ## Obiettivi
 

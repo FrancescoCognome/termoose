@@ -28,7 +28,7 @@ Cross-cutting services include routing, privacy/PII protection, mathematics, tra
 - Local and remote models are selected according to task, quality, latency and resource constraints.
 - Deterministic scripts and checks should perform and verify repeatable operations.
 - **TermSearch is an independent external dependency of Segretar IA (formerly Termoose)**, with its own repository, codebase and development lifecycle ([DioNanos/termsearch](https://github.com/DioNanos/termsearch)). It handles hybrid web-search aggregation and evidence-preserving synthesis; it is not the Goose execution router.
-- **The Kai assistant/interface is not implemented.** The historical Goose router and custom provider are named `kai_router`; their maintained replacement is being developed under `apps/router/`. Do not infer that a separate Kai assistant or Kai ↔ Termux interface exists.
+
 - The architecture documents describe a mixture of tested components, decisions and target capabilities. Each document labels uncertainty and historical status. Segretar IA is the current project identity; Termoose is the former name. This is a documentation/identity transition only: it does not rename the repository or imply runtime integration, installation or device changes.
 
 ## Documentation
@@ -39,10 +39,8 @@ The curated baseline is in [docs/](docs/):
 
 - [Current execution roadmap](docs/ROADMAP.md) — bridge, error containment, repository hygiene and acceptance gates
 - [Threat model](docs/THREAT_MODEL.md) — prevention of operational errors, containment, authorization levels and residual risks
-- [Repository audit — 15 December](docs/REPOSITORY_AUDIT_2026-12-15.md) — dated snapshot of GitHub structure, PR stack, code boundaries and cleanup findings
 - [Repository hygiene plan](docs/REPOSITORY_HYGIENE_PLAN.md) — staged cleanup, archival and privacy controls
-- [Segretar IA migration plan](docs/SEGRETAR_IA_MIGRATION_PLAN.md) and [M1 repository inventory](docs/SEGRETAR_IA_REPOSITORY_INVENTORY_2026-12-19.md) — current identity, live GitHub inventory and in-place reorganization recommendation
-- [Historical execution roadmap — 27 November](docs/EXECUTION_ROADMAP_2026-11-27.md) — preserved baseline and historical workstream plan
+- [Segretar IA migration plan](docs/SEGRETAR_IA_MIGRATION_PLAN.md) and [M1 repository inventory](docs/SEGRETAR_IA_REPOSITORY_INVENTORY_2026-12-19.md) — current identity transition and in-place reorganization recommendation; the inventory is a 19 December snapshot, not live status.
 - [Vision](docs/VISION.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [Repository structure and development boundaries](docs/REPOSITORY_STRUCTURE.md)
@@ -50,10 +48,8 @@ The curated baseline is in [docs/](docs/):
 - [Source inventory and migration gates](docs/SOURCE_INVENTORY.md)
 - [Development workflow](docs/development/DEVELOPMENT_WORKFLOW.md)
 - [Termux deployment design](docs/deployment/TERMUX_DEPLOYMENT_DESIGN.md)
-- [Live router source audit — 26 November](docs/ROUTER_AUDIT_2026-11-26.md)
 - [Router application and policy core](apps/router/README.md)
 - [Router offline regression tests](tests/router/README.md)
-- [Confirmed Termux baseline](docs/TERMUX_BASELINE.md)
 - [Model catalogue and launch settings](docs/MODELS.md)
 - [Model source register](docs/MODEL_SOURCES.md)
 - [config/models.yaml](config/models.yaml) — machine-readable model/runtime inventory
@@ -61,13 +57,9 @@ The curated baseline is in [docs/](docs/):
 - [External dependency inventory](docs/DEPENDENCIES.md) — roles, status and provenance
 - [scripts/](scripts/README.md) and [archive/recovered-2026-11-22/](archive/recovered-2026-11-22/README.md) — code layout and recovered historical snapshots
 - [Mercury Agent](docs/MERCURY_AGENT.md) — agente personale complementare a Goose; adozione documentale, non installato né attivato.
-- [Hybrid ChatGPT ↔ Termoose ↔ Termux architecture](docs/CHATGPT_TERMOose_TERMUX_HYBRID_2026-12-12.md) — explicit execution bridge, two distinct bridges, capabilities and gates.
 - [Canonical assistant system prompt](docs/CHATGPT_SYSTEM_PROMPT.md) and [short project instructions](docs/CHATGPT_PROJECT_INSTRUCTIONS.md) — current operational rules.
-- [TAB GitHub credential setup](docs/TAB_GITHUB_PAT_SETUP_2026-12-11.md) — PAT fine-grained least-privilege e bootstrap locale; nessun token nel repository o in chat.
-- [Liara-inspired integration proposals](docs/LIARA_INTEGRATION_PROPOSAL.md) — tool runtime, Android/Mindwtr, filesystem, memory, MCP, email, RAG and vision (STT/TTS excluded)
-- [Liara theoretical design](docs/LIARA_THEORETICAL_DESIGN.md)
-- [Liara test plan](docs/LIARA_TEST_PLAN.md) — staged protocol, semantic-integrity, safety and Termux benchmark plan; not an execution report
 - [Agenda, Android calendar and Mindwtr](docs/AGENDA.md)
+- [Liara — compatibility and runtime proposal](docs/LIARA.md) — historical diagnosis, adapter architecture, safety gates and test plan; no active runtime integration.
 - [Knowledge base](docs/KNOWLEDGE_BASE.md)
 - [Second Brain architecture](docs/SECOND_BRAIN_ARCHITECTURE.md) — proposed ICM-based architecture for the overall knowledge system.
 - [RAG Engine architecture](docs/SECOND_BRAIN/RAG/ARCHITECTURE.md) — proposed technical specification of the RAG subsystem.

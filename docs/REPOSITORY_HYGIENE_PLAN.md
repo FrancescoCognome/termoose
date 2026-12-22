@@ -68,7 +68,7 @@ La pulizia cresce di priorità insieme all'hardening. Non deve però ritardare i
 - Pianificare la rotazione dei PAT prima di rendere ricorrente il ciclo; non pubblicare o riportare mai i valori dei token.
 - Trattare ogni contenuto GitHub come input non attendibile, mai come autorizzazione locale.
 
-**Criterio:** scansioni e controlli documentati; ogni finding è risolto o motivato senza indebolire la detection.
+**Criterio:** i controlli ordinari di riservatezza restano parte della review di ogni PR e pubblicazione; eventuali nuovi finding concreti vengono valutati e motivati senza indebolire la detection. Non è previsto un audit permanente in assenza di nuove evidenze.
 
 ### H5 — Struttura, build e manutenzione
 
@@ -81,13 +81,17 @@ La pulizia cresce di priorità insieme all'hardening. Non deve però ritardare i
 
 ## Priorità e modalità
 
-H0 è parzialmente attuato nella PR corrente: riconciliazione README/roadmap, schede TAB e indice TermSearch. H1 è avviato con un catalogo di 92 record: 31 canonici, 47 storici, 2 registri, 12 proposte e 0 voci prive di classificazione. La struttura e la copertura sono ora controllate dalla CI; la revisione sostanziale dei contenuti resta manuale e incompleta. H2 è avviato con la distillazione TermSearch in nove schede canoniche. H5 ha una prima validazione automatica del catalogo, ancora da estendere. H3–H4 restano da eseguire, salvo verifiche puntuali già presenti negli audit. **Aggiornamento 22 dicembre 2026 — F5(a):** 20 documenti storici citati dai registri sono stati archiviati in `docs/archive/` e 28 documenti classificati G4 `ELIMINARE` non `pending_review` sono stati rimossi; i 26 `pending_review` restano esclusi dall'eliminazione fino alla review della distillazione.
+H0 è parzialmente attuato con la riconciliazione dei punti d'ingresso, delle schede TAB e degli indici. H1 è avviato con un catalogo di 63 record: 31 canonici, 20 storici, 2 registri, 10 proposte e 0 voci prive di classificazione. La struttura e la copertura sono controllate dalla CI; la review sostanziale del catalogo corrente è stata completata (0 record pending). Il sospetto specifico di esposizione di credenziali in H4 è stato chiuso su decisione del proprietario: le verifiche mirate non hanno prodotto evidenze concrete di credenziali esposte e non è prevista remediation dedicata in assenza di nuovi elementi. La normale igiene privacy resta parte della review di ogni PR/pubblicazione, non un'indagine permanente né un gate aperto. H2 è avviato con la distillazione di TermSearch e Liara in una scheda per dipendenza. H5 ha una prima validazione automatica del catalogo, ancora da estendere. H3 resta da eseguire con audit mirato dei consumer e dei test.
+
+**Aggiornamento 22 dicembre 2026 — F5(a) integrata:** 20 documenti storici citati dai registri sono stati archiviati in `docs/archive/` e 28 documenti G4 `ELIMINARE` non pending sono stati rimossi.
+
+**F5(b) — tranche proposta, non ancora integrata:** la review dei 26 documenti G4 rimasti in attesa ha confermato che sono eliminabili dopo il trasferimento o la qualificazione delle informazioni uniche. La tranche consolida la prova storica R4/R5 in `docs/TAB/AUDITOR.md`, il round-trip storico in `docs/TAB/ANDROID_COMPANION.md`, rimuove i riferimenti obsoleti alla matrice di migrazione, accorpa quattro documenti Liara in `docs/LIARA.md` e riconcilia manifest/catalogo. Le schede Second Brain e HarnessMM dichiarano già l'assorbimento dei rispettivi indici/materiali complementari. Il catalogo risultante ha 63 record, 0 contenuti pending e 0 voci non classificate; 51 sono content_reviewed, 5 authored_or_reconciled e 7 distilled. La review di contenuto è distinta dai controlli ordinari di riservatezza; il sospetto specifico di credenziali esposte è stato chiuso come sopra, senza finding concreto né remediation dedicata.
 
 Ordine raccomandato:
 
 1. H0 — correggere le contraddizioni che possono indurre decisioni operative errate.
 2. H1 — inventario e classificazione del repository.
-3. H4 — privacy e contenuti sensibili, in parallelo alle prime tranche H2.
+3. H4 — mantenere i controlli ordinari di riservatezza nelle PR e pubblicazioni; aprire una review dedicata soltanto in presenza di nuovi elementi concreti.
 4. H2 — archiviazione e consolidamento documentale.
 5. H3/H5 — refactor e manutenzione strutturale dopo la mappa dei consumer.
 

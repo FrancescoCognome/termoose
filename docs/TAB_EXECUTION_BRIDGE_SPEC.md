@@ -4,7 +4,7 @@
 **Data:** 18 dicembre 2026.  
 **Ambito:** primo round-trip manuale GitHub → Termux → GitHub, inizialmente read-only.
 
-**Riferimenti:** D-028, D-029, D-031 e D-032 in `docs/DECISIONS.md`; `docs/ROADMAP.md`; `docs/TAB_EXECUTION_TRUST_MODEL.md`. D-030 e `docs/THREAT_MODEL.md` definiscono il contenimento degli errori e prevalgono su questa specifica.
+**Riferimenti:** D-028, D-029, D-031 e D-032 in `docs/DECISIONS.md`; `docs/ROADMAP.md`; `docs/archive/TAB_EXECUTION_TRUST_MODEL.md`. D-030 e `docs/THREAT_MODEL.md` definiscono il contenimento degli errori e prevalgono su questa specifica.
 
 ## 1. Decisione e perimetro
 

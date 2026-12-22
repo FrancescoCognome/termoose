@@ -1,6 +1,6 @@
 # TAB — auditor read-only
 
-**Stato della scheda:** corrente al 17 dicembre 2026.
+**Stato della scheda:** aggiornata al 22 dicembre 2026.
 
 ## Ruolo
 
@@ -38,6 +38,51 @@ Il proprietario ha confermato che M1 è stata eseguita manualmente su Termux con
 
 La prova dimostra un ciclo manuale read-only audit → report redatto su GitHub per quella PR. Non dimostra l'esecuzione del codice della PR, né autorizza audit automatici ricorrenti.
 
+## B3 — audit read-only reale su PR #204
+
+Il gate B3 è stato completato manualmente su Termux il 21 dicembre 2026 con il bundle R3.5.4. Claude ha accettato la receipt esistente come prova del ciclo audit → report su una PR reale, senza richiedere una seconda esecuzione dopo il merge F3.
+
+- PR auditata: [#204](https://github.com/FrancescoCognome/termoose/pull/204), head `5a7ec8cc9c97081ccd37d16283ac5e504dbc55a9`, base `a18a76f829274d50aaae4c818d9c8c9cc4673d6f`.
+- Receipt: [report pubblicato su GitHub](https://github.com/FrancescoCognome/termoose/pull/204#issuecomment-7922809573).
+- Perimetro osservato: 300 file; 8 controlli PASS, 1 FAIL e 6 finding.
+- Triage contestuale: [revisione dei sei finding](https://github.com/FrancescoCognome/termoose/pull/204#issuecomment-7926898565). Cinque hit `high-entropy-token` e un `credential-assignment` sono stati ricondotti a ID pubblico, etichette di link Markdown e fixture sintetica di test; non sono stati identificati valori di credenziali operative.
+- **L'esito originale resta `findings`, con `secret-scan=failed`; non è un audit `clean`.** Il triage contestuale non ha modificato scanner, soglie, allowlist o receipt.
+- La PR #204 è stata chiusa senza merge; #178 era la precedente candidata duplicata.
+
+La prova dimostra l'audit read-only e la pubblicazione di una receipt per quella specifica revisione. Non dimostra audit ricorrenti, esecuzione del codice della PR, dispatcher generale o attivazione di Goose. La receipt resta valida per gli SHA indicati, non per un checkout successivo.
+
+## R3.3/R3.4 — audit storico e accettazione del rischio residuo R4
+
+Il report R3.4 del 11 dicembre documenta un audit read-only dello snapshot Termux identificato da HEAD `f037124555822b59598aed84946e3d575c47e35b`:
+
+- 237 file inventariati e sottoposti a scansione; 134 candidati high-entropy su 96 righe.
+- Il secret scan ha prodotto 48 finding euristici non soppressi; l'esito complessivo era `findings`, non `clean`.
+- La review contestuale redatta dell'intero insieme di 134 candidati non ha identificato materiale di autenticazione nei contesti esaminati.
+- Il proprietario ha accettato esplicitamente il rischio residuo, limitandolo a quello snapshot e a quel candidate set. Non sono state introdotte allowlist, soppressioni o riduzioni della soglia.
+
+Questa accettazione non certifica l'assenza universale di segreti e non trasforma il report in `passed` o `clean`. Nuovi candidati, checkout modificati, contesti non esaminati o anomalie richiedono una nuova review. La scansione resta euristica e non esaustiva.
+
+## R3.5.2 — limite storico della primitiva R5 su Termux
+
+La verifica device-specifica R3.5.2 del 11 dicembre ha rilevato che, su quel runtime Termux, `os.link(..., dir_fd=...)` non era disponibile:
+
+- Doctor: `blocked`, check `fs-dir_fd_link` bloccato.
+- Self-test full: `blocked`; la pubblicazione atomica no-overwrite del report store non poteva completarsi.
+- Nessun fallback a `rename`/overwrite è stato introdotto; R5 è rimasta fail-closed.
+
+R3.5.4 ha successivamente superato doctor e self-test **audit-only**, ma quel profilo non verifica le primitive usate esclusivamente dalla persistenza R5. La disponibilità attuale di `os.link(..., dir_fd=...)` sul dispositivo è quindi **non verificata**: il risultato storico non va generalizzato né considerato risolto.
+
+## R5 — implementazione repository distinta dalla verifica Termux
+
+La persistenza privata R5 è implementata nel repository:
+
+- `audit_report_store.py` e l'opzione CLI `--persist-report` sono presenti nella linea mantenuta.
+- stdout-only resta il comportamento predefinito; la persistenza è opt-in, confinata alla directory privata prevista, con controlli no-follow e pubblicazione atomica no-overwrite.
+- Un errore di storage deve produrre `blocked`, senza trasformare l'audit in `passed`.
+- CI sulla head `9c868f525787a19082ff45090e9a638cc05e00b7`: push run #2127 e pull_request run #2128 SUCCESS.
+
+L'audit R3.5.3 del 14 dicembre, eseguito con il vecchio pin dello scanner, ha restituito `findings` e non valida la nuova logica scanner della PR #154; per ripetere la verifica serve un bundle trusted pin-nato aggiornato. Questa evidenza prova implementazione e validazione CI del repository, non installazione o attivazione su Termux. Il bundle R3.5.2 da 28 moduli è stato installato ma è rimasto inattivo: doctor e self-test full hanno restituito `blocked` per la primitiva `os.link(..., dir_fd=...)` non disponibile. R3.5.4 è stata installata e verificata nel profilo audit-only; quel profilo non esercita la persistenza R5. La persistenza R5 non è quindi verificata né attiva su Termux. Una verifica device della persistenza richiede autorizzazione separata e un preflight full superato.
+
 ## CI e limiti di provenienza
 
 La CI pubblica della PR [#1](https://github.com/FrancescoCognome/termoose-public/pull/1) ha verificato una selezione curata della linea R3.5.3. Non certifica automaticamente il bundle privato R3.5.4, il repository privato completo, Termux o l'isolamento OS.
@@ -51,3 +96,13 @@ La CI privata sulla baseline consolidata e sulla PR #174 è una verifica distint
 3. Mantenere separati audit stdout-only e persistenza report R5; la persistenza non va dichiarata disponibile su Termux senza la verifica della primitiva richiesta.
 4. Non ripetere M1 come se fosse ancora da eseguire: è una prova completata e documentata.
 5. Qualunque nuovo audit su checkout reale richiede una scelta esplicita del checkout e autorizzazione separata; nessun polling o audit automatico è attivo.
+## Fonti storiche
+
+I documenti di dettaglio sono stati rimossi dalla tree corrente dopo la distillazione; restano consultabili al commit F5(a) precedente a questa tranche:
+
+- [Audit R3.4 e decisione R4](https://github.com/FrancescoCognome/termoose/blob/cdb2dd6d78adfec6bc33f0977d4b196ebe1b7fa5/docs/TAB_READ_ONLY_AUDITOR_R3_4_TERMUX_2026-12-11.md).
+- [Verifica device R3.5.2](https://github.com/FrancescoCognome/termoose/blob/cdb2dd6d78adfec6bc33f0977d4b196ebe1b7fa5/docs/TAB_READ_ONLY_AUDITOR_R3_5_2_TERMUX_2026-12-11.md).
+- [Triage R3.3 dei 134 candidati](https://github.com/FrancescoCognome/termoose/blob/cdb2dd6d78adfec6bc33f0977d4b196ebe1b7fa5/docs/TAB_SECRET_TRIAGE_R3_3_2026-12-11.md).
+- [Design e piano di verifica R5](https://github.com/FrancescoCognome/termoose/blob/cdb2dd6d78adfec6bc33f0977d4b196ebe1b7fa5/docs/TAB_READ_ONLY_AUDITOR_R5_REPORT_PERSISTENCE_DESIGN_2026-12-11.md).
+- [Triage PR verifier del 14 dicembre](https://github.com/FrancescoCognome/termoose/blob/cdb2dd6d78adfec6bc33f0977d4b196ebe1b7fa5/docs/TAB_SECRET_TRIAGE_2026-12-14.md).
+

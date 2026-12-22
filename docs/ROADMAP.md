@@ -4,7 +4,7 @@
 
 Questa sezione governa le priorità e i gate correnti. Gli audit e le roadmap datate conservano la provenienza storica e non prevalgono sullo stato live. Il [modello di rischio](THREAT_MODEL.md) definisce la priorità di prevenzione degli errori; non apre gate runtime.
 
-## Priorità operative correnti — 18 dicembre 2026
+## Priorità operative correnti — 22 dicembre 2026
 
 **P0 — ciclo GitHub → Termux → GitHub e hardening.** Proseguire il bridge deterministico sul commit GitHub esatto, con operazioni locali allowlisted e risultati legati agli SHA. Il round-trip è dimostrato soltanto per lo smoke manuale fixed-byte della PR #173; non equivale a esecuzione arbitraria o dispatch generale.
 
@@ -74,7 +74,7 @@ La roadmap è una sequenza di fasi con gate di verifica. Non implica che una fas
 
 - Valutare runtime e interfaccia HTTP.
 - Definire policy per dati personali e tecnici.
-- Integrare nel punto corretto del percorso remoto, non tra utente e Kai.
+- Integrare soltanto sul confine di egress verso provider remoti, non nel percorso locale utente→modello.
 - Preservare mapping locale solo se necessario e protetto.
 - Testare falsi positivi/negativi, numeri, nomi, percorsi e codice.
 - Verificare che log/errori non reintroducano dati originali.
@@ -107,7 +107,7 @@ Integrare agenda, AILO, traduzione, matematica, embedding e altri specialisti se
 
 ## Fase 5 — Knowledge Base e autosufficienza
 
-Agentic File Search locale, RAG con provenance, wiki strutturata (SiYuan/Graphify da valutare), Mirage per conoscenze Goose/Kai, ciclo errore-diagnosi-patch-test-formalizzazione.
+Agentic File Search locale, RAG con provenance, wiki strutturata (SiYuan/Graphify da valutare), Mirage per fonti di conoscenza autorizzate, ciclo errore-diagnosi-patch-test-formalizzazione.
 
 ## Fase 6 — Prompt, lingua e collaborazione
 
@@ -119,7 +119,7 @@ Aggregatore hybrid AILO + motori web + Qwen 3.5 0.8B + dossier con fonti, second
 
 ## Proposta trasversale — Runtime Liara e integrazioni personali
 
-La proposta generale è in [LIARA_INTEGRATION_PROPOSAL.md](LIARA_INTEGRATION_PROPOSAL.md); la progettazione teorica di recupero è in [LIARA_THEORETICAL_DESIGN.md](LIARA_THEORETICAL_DESIGN.md), mentre l'analisi delle prove storiche è in [LIARA_FAILURE_ANALYSIS.md](LIARA_FAILURE_ANALYSIS.md) e il protocollo ripetibile è in [LIARA_TEST_PLAN.md](LIARA_TEST_PLAN.md). È una direzione candidata, non una fase già avviata.
+La proposta consolidata, che riunisce diagnosi storica, design di compatibilità, integrazione e piano di test, è in [LIARA.md](LIARA.md). È una direzione candidata, non una fase già avviata.
 
 Ordine di dipendenze suggerito:
 1. Runtime compatibile Liara-EuroLLM-1.7B: catalogo tool unico, ChatML, `# Tools`, `<tool_call>`/`<tool_response>`, loop ReAct, validazione e security/consent gate.
@@ -135,7 +135,7 @@ STT, VAD e TTS sono esplicitamente fuori ambito. L'implementazione resta subordi
 
 ## Lavoro specifico su Liara
 
-L'analisi dei difetti, la progettazione teorica e il protocollo di test sono in [LIARA_FAILURE_ANALYSIS.md](LIARA_FAILURE_ANALYSIS.md), [LIARA_THEORETICAL_DESIGN.md](LIARA_THEORETICAL_DESIGN.md) e [LIARA_TEST_PLAN.md](LIARA_TEST_PLAN.md), tracciati nell'[issue #13](https://github.com/FrancescoCognome/termoose/issues/13).
+L'analisi dei difetti, il design di compatibilità e il protocollo di test sono consolidati in [LIARA.md](LIARA.md), tracciati nell'[issue #13](https://github.com/FrancescoCognome/termoose/issues/13).
 
 Sequenza obbligatoria: completare Fase 0 documentale (contratto GGUF, prompt, catalogo e provenienza); verificare inventario Termux e memoria senza modifiche; eseguire T0 caricabilità/stabilità; soltanto dopo T1-T8 con tool mock e dati sintetici. Nessuna scrittura reale agenda/Mindwtr durante i benchmark. Un prototipo Node.js isolato è ammesso solo dopo i criteri di accettazione. Nessuna scrittura agenda deve dipendere da parametri Liara non validati e non verificati rispetto al messaggio originale.
 
