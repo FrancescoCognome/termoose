@@ -1,7 +1,7 @@
 # Liara — compatibilità del modello e proposta di runtime
 
 **Stato:** [PROPOSTA] — consolidamento documentale; nessuna integrazione o modifica runtime implementata.  
-**Aggiornato:** 22 dicembre 2026.  
+**Aggiornato:** 23 dicembre 2026 — riconciliazione dei conteggi upstream e attribuzione delle licenze.  
 **Ambito:** Liara-EuroLLM-1.7B, protocollo di tool calling, architettura adapter e piano di verifica.  
 **Fonte upstream esaminata:** Liara Toolkit `adoslabsproject-gif/Liara-toolkit@4b9df4dcc0a7d00ec590f6d7b662867636f5c62a`.
 
@@ -58,9 +58,15 @@ La revisione upstream segnala anche rischi da verificare: escaping JSON dei cara
 
 ### Discrepanza del catalogo upstream (bloccante)
 
-Nella revisione fissata, `ARCHITECTURE.md` descrive 24 tool built-in, `TOOLS.md` dichiara 30 strumenti e `ToolRegistry::build` contiene 35 definizioni. Commenti nel registry segnalano inoltre un `tools_catalog.json` committato non aggiornato e un possibile disallineamento tra catalogo del dataset e selezione runtime. L'upstream descrive anche linee Qwen/Gemma e più dialetti: questo non dimostra che il GGUF Liara-EuroLLM-1.7B sia stato addestrato con lo stesso catalogo o template.
+Nella revisione fissata i tre conteggi sono stati verificati direttamente sulle fonti upstream:
 
-La Fase 0 deve quindi ricostruire il contratto effettivamente associato alla versione del modello, confrontando model card e artefatti di training con le fonti upstream. Nessuno dei tre conteggi (24/30/35) va assunto come catalogo di training autorevole. Se il catalogo originale non è recuperabile, la compatibilità resta parziale.
+- `ARCHITECTURE.md` — documento di stato del 2026-07-11, app versione 0.2.5 — elenca 24 tool built-in;
+- `TOOLS.md` dichiara 30 strumenti integrati; nella legenda le sezioni Peer e Telefono sono marcate «nuovo (0.3.0)»;
+- `ToolRegistry::build` in `app/src-tauri/src/core/tools/registry.rs` contiene 35 definizioni `Box::new`.
+
+I tre insiemi sono annidati: rispetto ai 24 di `ARCHITECTURE.md`, `TOOLS.md` aggiunge `email_send`, `peer_connect`, `peer_ask`, `peer_propose_slot`, `phone_call` e `sms_send`; rispetto ai 30, il registry aggiunge `my_location`, `calendar_update`, `contact_search`, `sms_recent` e `sms_search`. La discrepanza riflette l'evoluzione di versione upstream tra documenti diversi, non un errore di lettura. Nessuna di queste fonti identifica però il catalogo effettivo della revisione del GGUF disponibile: i commenti nel registry dichiarano un `tools_catalog.json` committato non aggiornato («versione FULL stale») e un disallineamento aperto tra catalogo del dataset (catalogo completo in ogni esempio) e selezione per-intento del runtime («mismatch reale»). La model card di Liara-EuroLLM-1.7B dichiara inoltre il fine-tuning «sui 30 strumenti dell'app»: è una dichiarazione della card, coerente con `TOOLS.md`, ma non collegata a revisione e quantizzazione del GGUF effettivamente presente. L'upstream descrive anche linee Qwen/Gemma e più dialetti: questo non dimostra che il GGUF Liara-EuroLLM-1.7B sia stato addestrato con lo stesso catalogo o template.
+
+La Fase 0 deve quindi ricostruire il contratto effettivamente associato alla versione del modello, confrontando model card e artefatti di training con le fonti upstream. Nessuno dei tre conteggi (24/30/35) va assunto come catalogo di training autorevole per la revisione del modello disponibile. Se il catalogo originale non è recuperabile, la compatibilità resta parziale.
 
 La scelta della revisione upstream è una base di studio, non un'approvazione del runtime né una prova di compatibilità Termux.
 
@@ -166,7 +172,14 @@ Le soglie sono criteri proposti, non risultati ottenuti. Una sola scrittura con 
 
 ## 7. Licenze, sicurezza e fuori ambito
 
-Il Liara Toolkit upstream è indicato con licenza PolyForm Noncommercial 1.0.0; la model card del modello dichiara Apache-2.0. Le licenze di codice, modello e pesi sono distinte: non copiare o vendorizzare codice e non redistribuire pesi senza una verifica specifica dei termini applicabili.
+**Licenze — quattro piani distinti, con fonti primarie e date:**
+
+1. **Codice del Liara Toolkit:** PolyForm Noncommercial 1.0.0, dichiarata dal `LICENSE.md` della revisione esaminata `4b9df4d` (verificato direttamente sul repository upstream, copyright Nicola). Resta valido il limite operativo: studio e confronto ammessi per scopi non commerciali, nessuna copia o vendorizzazione nel runtime Segretar IA.
+2. **Licenza dichiarata nella model card di Liara-EuroLLM-1.7B:** il tag della pagina è `license: apache-2.0` e la card afferma «Apache-2.0 (come il modello base EuroLLM)» (pagina verificata il 23 dicembre 2026). È la dichiarazione della card: non certifica da sola i termini applicabili alla specifica revisione del GGUF disponibile.
+3. **Licenza e condizioni dei pesi — conflitto di fonti non risolto:** il `LICENSE.md` del toolkit dichiara che i «trained models» sono proprietari, scaricati a runtime dal repository Hugging Face `adoslabs/liara-personal-ai`, e che «No license — commercial or noncommercial — is granted to redistribute, republish, retrain, fine-tune-derive, or otherwise reuse the model/LoRA weights». Quella dichiarazione si riferisce esplicitamente a `adoslabs/liara-personal-ai`, non a `adoslabs/liara-eurollm-1.7b`, la cui model card dichiara Apache-2.0: le due fonti non sono conciliabili senza una verifica diretta del repository dei pesi. I termini effettivi dei pesi di Liara-EuroLLM-1.7B non sono accertati; nessuna conclusione di compatibilità, redistribuzione o riuso è sostenibile dalle fonti disponibili.
+4. **Licenza e condizioni delle LoRA:** la stessa sezione del `LICENSE.md` copre i «LoRA adapters» con termini identici (proprietari, nessuna licenza concessa), sempre con riferimento a `adoslabs/liara-personal-ai`. La model card descrive Liara-EuroLLM-1.7B come fine-tuning LoRA (SFT + KTO) di `utter-project/EuroLLM-1.7B-Instruct`, senza una clausola separata sui termini delle LoRA: i termini delle LoRA per Liara-EuroLLM-1.7B non sono documentati dalle fonti disponibili.
+
+In sintesi: le fonti primarie documentano termini separati e in parte contraddittori. Nessuna conclusione di compatibilità o riuso di pesi o LoRA è sostenibile finché i termini del repository specifico `adoslabs/liara-eurollm-1.7b` non sono verificati direttamente. Non copiare o vendorizzare codice; non redistribuire o riutilizzare pesi o LoRA; qualunque uso non di studio richiede una verifica legale specifica.
 
 Il modello può proporre chiamate, ma non concede autorizzazioni. Il runtime deve applicare policy, consenso, validazione, limiti, audit minimizzato e verifica post-operazione. Prompt injection in pagine, email, documenti o immagini non può impartire autorizzazioni.
 
@@ -175,7 +188,11 @@ Sono fuori ambito: TTS/STT/VAD, porting dell'app Liara, esecuzione diretta di sh
 ## 8. Fonti e tracciabilità
 
 - [Liara Toolkit — revisione esaminata](https://github.com/adoslabsproject-gif/Liara-toolkit/tree/4b9df4dcc0a7d00ec590f6d7b662867636f5c62a).
-- [Liara-EuroLLM-1.7B — model card](https://huggingface.co/adoslabs/liara-eurollm-1.7b).
+- [Liara Toolkit — LICENSE.md alla revisione esaminata](https://github.com/adoslabsproject-gif/Liara-toolkit/blob/4b9df4dcc0a7d00ec590f6d7b662867636f5c62a/LICENSE.md) — licenza del codice PolyForm Noncommercial 1.0.0 e dichiarazione su modelli e LoRA.
+- [Liara Toolkit — ARCHITECTURE.md alla revisione esaminata](https://github.com/adoslabsproject-gif/Liara-toolkit/blob/4b9df4dcc0a7d00ec590f6d7b662867636f5c62a/ARCHITECTURE.md) — 24 tool built-in (stato 2026-07-11, app 0.2.5).
+- [Liara Toolkit — TOOLS.md alla revisione esaminata](https://github.com/adoslabsproject-gif/Liara-toolkit/blob/4b9df4dcc0a7d00ec590f6d7b662867636f5c62a/TOOLS.md) — 30 strumenti dichiarati.
+- [Liara Toolkit — registry.rs alla revisione esaminata](https://github.com/adoslabsproject-gif/Liara-toolkit/blob/4b9df4dcc0a7d00ec590f6d7b662867636f5c62a/app/src-tauri/src/core/tools/registry.rs) — 35 definizioni in `ToolRegistry::build` e commenti sul drift catalogo/dataset.
+- [Liara-EuroLLM-1.7B — model card](https://huggingface.co/adoslabs/liara-eurollm-1.7b) — tag `license: apache-2.0`; fine-tuning dichiarato «sui 30 strumenti dell'app»; LoRA (SFT + KTO) di `utter-project/EuroLLM-1.7B-Instruct`; verificata il 23 dicembre 2026.
 - [Agenda](AGENDA.md), [Architettura](ARCHITECTURE.md) e [Contratti](CONTRACTS.md) — domini e confini interni.
 - [Issue #11](https://github.com/FrancescoCognome/termoose/issues/11) — integrazione delle capacità agentiche.
 - [Issue #13](https://github.com/FrancescoCognome/termoose/issues/13) — diagnosi e recupero Liara.
