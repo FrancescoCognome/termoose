@@ -22,8 +22,8 @@
     "registry_entries": 2,
     "proposal_entries": 10,
     "unclassified_entries": 0,
-    "content_review_pending_entries": 27,
-    "content_reviewed_entries": 24,
+    "content_review_pending_entries": 0,
+    "content_reviewed_entries": 51,
     "authored_or_reconciled_entries": 5,
     "distilled_entries": 7,
     "superseded_entries": 0,
@@ -46,8 +46,9 @@
       "distillation_status": "maintain",
       "canonical_source": "docs/AGENDA.md",
       "classified_at": "2026-12-17",
-      "content_review_status": "classification_only_content_review_pending",
-      "content_status_recorded_at": null
+      "content_review_status": "content_reviewed",
+      "content_status_recorded_at": "2026-12-22",
+      "note": "Review contenuto: snapshot operativo storico, non inventario live; riferimenti locali e dati di ambiente restano soggetti al gate privacy H4."
     },
     {
       "path": "docs/ARCHITECTURE.md",
@@ -315,10 +316,10 @@
       "status": "CANONICO",
       "distillation_status": "maintain",
       "canonical_source": "docs/CHATGPT_PROJECT_INSTRUCTIONS.md",
-      "note": "istruzioni operative brevi; da mantenere allineate al prompt di progetto attivo",
+      "note": "istruzioni operative brevi; da mantenere allineate al prompt di progetto attivo Review contenuto: allineato alla priorità infrastrutturale principale ma non esclusiva; il bridge non blocca gli altri workstream.",
       "classified_at": "2026-12-17",
-      "content_review_status": "classification_only_content_review_pending",
-      "content_status_recorded_at": null
+      "content_review_status": "content_reviewed",
+      "content_status_recorded_at": "2026-12-22"
     },
     {
       "path": "docs/CHATGPT_SYSTEM_PROMPT.md",
@@ -327,10 +328,10 @@
       "status": "CANONICO",
       "distillation_status": "maintain",
       "canonical_source": "docs/CHATGPT_SYSTEM_PROMPT.md",
-      "note": "prompt esteso canonico del repository; verificare allineamento con le istruzioni attive a ogni revisione",
+      "note": "prompt esteso canonico del repository; verificare allineamento con le istruzioni attive a ogni revisione Review contenuto: corretta la priorità assoluta del bridge; ora esplicita la priorità infrastrutturale non esclusiva. Identificatori Termoose restano per migrazione graduale.",
       "classified_at": "2026-12-17",
-      "content_review_status": "classification_only_content_review_pending",
-      "content_status_recorded_at": null
+      "content_review_status": "content_reviewed",
+      "content_status_recorded_at": "2026-12-22"
     },
     {
       "path": "docs/CONTRACTS.md",
@@ -340,8 +341,9 @@
       "distillation_status": "maintain",
       "canonical_source": "docs/CONTRACTS.md",
       "classified_at": "2026-12-17",
-      "content_review_status": "classification_only_content_review_pending",
-      "content_status_recorded_at": null
+      "content_review_status": "content_reviewed",
+      "content_status_recorded_at": "2026-12-22",
+      "note": "Review contenuto: contratti ancora proposti; nessun consumer runtime dichiarato conforme. Le regole di compatibilità con additionalProperties=false sono esplicitate."
     },
     {
       "path": "docs/CONVERSATION_AND_COUNCIL.md",
@@ -350,10 +352,10 @@
       "status": "PROPOSTA",
       "distillation_status": "decision_pending",
       "canonical_source": null,
-      "note": "architettura concordata ma non implementata nella baseline descritta",
+      "note": "architettura concordata ma non implementata nella baseline descritta Review contenuto: architettura proposta, non implementata; consenso e fork non sono assunti come prova di correttezza.",
       "classified_at": "2026-12-17",
-      "content_review_status": "classification_only_content_review_pending",
-      "content_status_recorded_at": null
+      "content_review_status": "content_reviewed",
+      "content_status_recorded_at": "2026-12-22"
     },
     {
       "path": "docs/DECISIONS.md",
@@ -385,8 +387,9 @@
       "distillation_status": "maintain",
       "canonical_source": "docs/deployment/TERMUX_DEPLOYMENT_DESIGN.md",
       "classified_at": "2026-12-17",
-      "content_review_status": "classification_only_content_review_pending",
-      "content_status_recorded_at": null
+      "content_review_status": "content_reviewed",
+      "content_status_recorded_at": "2026-12-22",
+      "note": "Review contenuto: design generale non implementato; pilot TAB presente in repository/CI e R3.5.4 audit-only verificato, senza attivazione generale."
     },
     {
       "path": "docs/development/DEVELOPMENT_WORKFLOW.md",
@@ -396,8 +399,9 @@
       "distillation_status": "maintain",
       "canonical_source": "docs/development/DEVELOPMENT_WORKFLOW.md",
       "classified_at": "2026-12-17",
-      "content_review_status": "classification_only_content_review_pending",
-      "content_status_recorded_at": null
+      "content_review_status": "content_reviewed",
+      "content_status_recorded_at": "2026-12-22",
+      "note": "Review contenuto: coerente con branch dedicate, PR, test sintetici, separazione runtime e gate di deployment."
     },
     {
       "path": "docs/EXPERIMENTS.md",
@@ -407,8 +411,9 @@
       "distillation_status": "maintain",
       "canonical_source": "docs/EXPERIMENTS.md",
       "classified_at": "2026-12-17",
-      "content_review_status": "classification_only_content_review_pending",
-      "content_status_recorded_at": null
+      "content_review_status": "content_reviewed",
+      "content_status_recorded_at": "2026-12-22",
+      "note": "Review contenuto: risultati storici, non benchmark live; ogni prova conserva limiti e condizioni. Dati di porte/configurazione restano soggetti al gate privacy H4."
     },
     {
       "path": "docs/INFRASTRUCTURE.md",
@@ -418,8 +423,9 @@
       "distillation_status": "maintain",
       "canonical_source": "docs/INFRASTRUCTURE.md",
       "classified_at": "2026-12-17",
-      "content_review_status": "classification_only_content_review_pending",
-      "content_status_recorded_at": null
+      "content_review_status": "content_reviewed",
+      "content_status_recorded_at": "2026-12-22",
+      "note": "Review contenuto: fotografia storica, non stato live; include dettagli device-specific e percorsi locali da valutare nel gate privacy H4."
     },
     {
       "path": "docs/KNOWLEDGE_BASE.md",
@@ -429,8 +435,9 @@
       "distillation_status": "maintain",
       "canonical_source": "docs/KNOWLEDGE_BASE.md",
       "classified_at": "2026-12-17",
-      "content_review_status": "classification_only_content_review_pending",
-      "content_status_recorded_at": null
+      "content_review_status": "content_reviewed",
+      "content_status_recorded_at": "2026-12-22",
+      "note": "Review contenuto: KB distinta da RAG, Notex e Wiki; nessuna integrazione candidata è dichiarata operativa."
     },
     {
       "path": "docs/LANGUAGE.md",
@@ -440,8 +447,9 @@
       "distillation_status": "maintain",
       "canonical_source": "docs/LANGUAGE.md",
       "classified_at": "2026-12-17",
-      "content_review_status": "classification_only_content_review_pending",
-      "content_status_recorded_at": null
+      "content_review_status": "content_reviewed",
+      "content_status_recorded_at": "2026-12-22",
+      "note": "Review contenuto: policy e modelli di traduzione proposti; nessuna integrazione runtime dichiarata."
     },
     {
       "path": "docs/LANGUAGETOOL.md",
@@ -451,8 +459,9 @@
       "distillation_status": "reviewed_pending_decision",
       "canonical_source": null,
       "classified_at": "2026-12-17",
-      "content_review_status": "classification_only_content_review_pending",
-      "content_status_recorded_at": null
+      "content_review_status": "content_reviewed",
+      "content_status_recorded_at": "2026-12-22",
+      "note": "Review contenuto: proposta self-hosted, nessuna installazione o integrazione runtime; porta e risorse richiedono inventario live."
     },
     {
       "path": "docs/MERCURY_AGENT.md",
@@ -461,10 +470,10 @@
       "status": "REGISTRO",
       "distillation_status": "maintain",
       "canonical_source": null,
-      "note": "Profilo documentale della dipendenza Mercury Agent, adottata come componente complementare ma non installata né attivata.",
+      "note": "Profilo documentale della dipendenza Mercury Agent, adottata come componente complementare ma non installata né attivata. Review contenuto: dipendenza adottata come direzione, non installata né attiva; scheduler, bots, plugin e sub-agenti restano soggetti a gate separati.",
       "classified_at": "2026-12-18",
-      "content_review_status": "classification_only_content_review_pending",
-      "content_status_recorded_at": null
+      "content_review_status": "content_reviewed",
+      "content_status_recorded_at": "2026-12-22"
     },
     {
       "path": "docs/MODEL_SOURCES.md",
@@ -474,8 +483,9 @@
       "distillation_status": "maintain",
       "canonical_source": "docs/MODEL_SOURCES.md",
       "classified_at": "2026-12-17",
-      "content_review_status": "classification_only_content_review_pending",
-      "content_status_recorded_at": null
+      "content_review_status": "content_reviewed",
+      "content_status_recorded_at": "2026-12-22",
+      "note": "Review contenuto: registro di fonti candidate; non prova checkpoint, quantizzazione o hash dei pesi effettivamente installati."
     },
     {
       "path": "docs/MODELS.md",
@@ -485,8 +495,9 @@
       "distillation_status": "maintain",
       "canonical_source": "docs/MODELS.md",
       "classified_at": "2026-12-17",
-      "content_review_status": "classification_only_content_review_pending",
-      "content_status_recorded_at": null
+      "content_review_status": "content_reviewed",
+      "content_status_recorded_at": "2026-12-22",
+      "note": "Review contenuto: catalogo storico, non inventario live; percorsi, endpoint e dettagli hardware restano soggetti al gate privacy H4."
     },
     {
       "path": "docs/NOTEX_TERMUX_INTEGRATION_DESIGN.md",
@@ -508,8 +519,9 @@
       "distillation_status": "maintain",
       "canonical_source": "docs/PORTS.md",
       "classified_at": "2026-12-17",
-      "content_review_status": "classification_only_content_review_pending",
-      "content_status_recorded_at": null
+      "content_review_status": "content_reviewed",
+      "content_status_recorded_at": "2026-12-22",
+      "note": "Review contenuto: registro documentale, non controllo socket live; indirizzi e porte locali restano soggetti al gate privacy H4."
     },
     {
       "path": "docs/PROMPT_ENGINEERING.md",
@@ -519,8 +531,9 @@
       "distillation_status": "maintain",
       "canonical_source": "docs/PROMPT_ENGINEERING.md",
       "classified_at": "2026-12-17",
-      "content_review_status": "classification_only_content_review_pending",
-      "content_status_recorded_at": null
+      "content_review_status": "content_reviewed",
+      "content_status_recorded_at": "2026-12-22",
+      "note": "Review contenuto: architettura candidata, non implementata; selezione e budget non possono modificare policy di sicurezza."
     },
     {
       "path": "docs/README.md",
@@ -553,8 +566,9 @@
       "distillation_status": "maintain",
       "canonical_source": "docs/REPOSITORY_STRUCTURE.md",
       "classified_at": "2026-12-17",
-      "content_review_status": "classification_only_content_review_pending",
-      "content_status_recorded_at": null
+      "content_review_status": "content_reviewed",
+      "content_status_recorded_at": "2026-12-22",
+      "note": "Review contenuto: struttura target distinta dalla tree reale; moduli e adapter sono descritti con i limiti di implementazione correnti."
     },
     {
       "path": "docs/ROADMAP.md",
@@ -564,8 +578,9 @@
       "distillation_status": "maintain",
       "canonical_source": "docs/ROADMAP.md",
       "classified_at": "2026-12-17",
-      "content_review_status": "classification_only_content_review_pending",
-      "content_status_recorded_at": null
+      "content_review_status": "content_reviewed",
+      "content_status_recorded_at": "2026-12-22",
+      "note": "Review contenuto: priorità bridge, hardening e pulizia restano parallele; rimossi i riferimenti a Kai dalla roadmap corrente e aggiornata la data di revisione."
     },
     {
       "path": "docs/SECOND_BRAIN_ARCHITECTURE.md",
@@ -598,10 +613,10 @@
       "status": "PROPOSTA",
       "distillation_status": "decision_pending",
       "canonical_source": null,
-      "note": "Specifica tecnica proposta del RAG come sottosistema della Knowledge Base/Second Brain; non attesta implementazione.",
+      "note": "Specifica tecnica proposta del RAG come sottosistema della Knowledge Base/Second Brain; non attesta implementazione. Review contenuto: proposta RAG senza backend, modello o runtime scelti; provenienza, filtri di accesso e prompt injection sono esplicitati. Specifica lunga da rivalutare prima dell'implementazione.",
       "classified_at": "2026-12-18",
-      "content_review_status": "classification_only_content_review_pending",
-      "content_status_recorded_at": null
+      "content_review_status": "content_reviewed",
+      "content_status_recorded_at": "2026-12-22"
     },
     {
       "path": "docs/SEGRETAR_IA_MIGRATION_PLAN.md",
@@ -610,10 +625,10 @@
       "status": "PROPOSTA",
       "distillation_status": "decision_pending",
       "canonical_source": null,
-      "note": "Segretar IA (forma breve Segretar) è l'identità corrente del progetto; M1 e M2 sono completati e la CI Repository validation della tranche documentale è SUCCESS. Lo slug termoose e le rinomine tecniche/runtime restano subordinati ai rispettivi gate.",
+      "note": "Segretar IA (forma breve Segretar) è l'identità corrente del progetto; M1 e M2 sono completati e la CI Repository validation della tranche documentale è SUCCESS. Lo slug termoose e le rinomine tecniche/runtime restano subordinati ai rispettivi gate. Review contenuto: M0–M2 documentali distinti da M3–M5; slug, identificatori tecnici e dispositivo non sono rinominati né modificati.",
       "classified_at": "2026-12-19",
-      "content_review_status": "classification_only_content_review_pending",
-      "content_status_recorded_at": null
+      "content_review_status": "content_reviewed",
+      "content_status_recorded_at": "2026-12-22"
     },
     {
       "path": "docs/SEGRETAR_IA_REPOSITORY_INVENTORY_2026-12-19.md",
@@ -622,10 +637,10 @@
       "status": "REGISTRO",
       "distillation_status": "maintain",
       "canonical_source": "docs/SEGRETAR_IA_REPOSITORY_INVENTORY_2026-12-19.md",
-      "note": "Inventario M1 del perimetro GitHub per la transizione a Segretar IA; fotografia datata, non inventario del dispositivo e non autorizzazione a rinomine.",
+      "note": "Inventario M1 del perimetro GitHub per la transizione a Segretar IA; fotografia datata, non inventario del dispositivo e non autorizzazione a rinomine. Review contenuto: fotografia GitHub del 19 dicembre, non inventario live dopo le tranche successive; mantenuta come registro storico.",
       "classified_at": "2026-12-19",
-      "content_review_status": "classification_only_content_review_pending",
-      "content_status_recorded_at": null
+      "content_review_status": "content_reviewed",
+      "content_status_recorded_at": "2026-12-22"
     },
     {
       "path": "docs/SOURCE_INVENTORY.md",
@@ -635,8 +650,9 @@
       "distillation_status": "maintain",
       "canonical_source": "docs/SOURCE_INVENTORY.md",
       "classified_at": "2026-12-17",
-      "content_review_status": "classification_only_content_review_pending",
-      "content_status_recorded_at": null
+      "content_review_status": "content_reviewed",
+      "content_status_recorded_at": "2026-12-22",
+      "note": "Review contenuto: baseline del 27 novembre e provenienza storica; percorsi, dati device e riferimenti PII restano soggetti al gate privacy H4."
     },
     {
       "path": "docs/SOURCE_REGISTER.md",
@@ -656,10 +672,10 @@
       "status": "PROPOSTA",
       "distillation_status": "decision_pending",
       "canonical_source": null,
-      "note": "Contratto minimale proposto per il primo round-trip GitHub–Termux; non autorizza polling, dispatch o esecuzione remota.",
+      "note": "Contratto minimale proposto per il primo round-trip GitHub–Termux; non autorizza polling, dispatch o esecuzione remota. Review contenuto: proposta read-only distinta dall'eccezione fixed-byte; non autorizza shell, dispatch o esecuzione generale. Riferimento al trust model corretto verso archive.",
       "classified_at": "2026-12-18",
-      "content_review_status": "classification_only_content_review_pending",
-      "content_status_recorded_at": null
+      "content_review_status": "content_reviewed",
+      "content_status_recorded_at": "2026-12-22"
     },
     {
       "path": "docs/TAB/ANDROID_COMPANION.md",
@@ -723,10 +739,10 @@
       "status": "PROPOSTA",
       "distillation_status": "decision_pending",
       "canonical_source": null,
-      "note": "Bozza architetturale proposta, non implementata; prima istanza Salento, dominio riutilizzabile e dipendente dai servizi condivisi di Segretar IA.",
+      "note": "Bozza architetturale proposta, non implementata; prima istanza Salento, dominio riutilizzabile e dipendente dai servizi condivisi di Segretar IA. Review contenuto: proposta architetturale, non implementata; dati aziendali, fonti e raccomandazioni richiedono confini e revisione umana.",
       "classified_at": "2026-12-21",
-      "content_review_status": "classification_only_content_review_pending",
-      "content_status_recorded_at": null
+      "content_review_status": "content_reviewed",
+      "content_status_recorded_at": "2026-12-22"
     },
     {
       "path": "docs/TERMSEARCH.md",
@@ -748,10 +764,10 @@
       "status": "PROPOSTA",
       "distillation_status": "decision_pending",
       "canonical_source": null,
-      "note": "Modello proposto di rischio e contenimento degli errori; non apre gate e non certifica la sicurezza runtime.",
+      "note": "Modello proposto di rischio e contenimento degli errori; non apre gate e non certifica la sicurezza runtime. Review contenuto: modello proposto, non prova controlli attivi né apre gate; same-UID ed egress restano limiti espliciti.",
       "classified_at": "2026-12-18",
-      "content_review_status": "classification_only_content_review_pending",
-      "content_status_recorded_at": null
+      "content_review_status": "content_reviewed",
+      "content_status_recorded_at": "2026-12-22"
     },
     {
       "path": "docs/VISION.md",
@@ -761,8 +777,9 @@
       "distillation_status": "maintain",
       "canonical_source": "docs/VISION.md",
       "classified_at": "2026-12-17",
-      "content_review_status": "classification_only_content_review_pending",
-      "content_status_recorded_at": null
+      "content_review_status": "content_reviewed",
+      "content_status_recorded_at": "2026-12-22",
+      "note": "Review contenuto: visione coerente; Kai è soltanto possibile estensione futura e non parte del runtime corrente."
     },
     {
       "path": "docs/LIARA.md",
@@ -777,5 +794,5 @@
       "content_status_recorded_at": "2026-12-22"
     }
   ],
-  "notes": "Il catalogo contiene 63 record: tutte le voci hanno una classificazione nominale (nominal_classification_complete=true). 27 voci richiedono ancora una review sostanziale di contenuto e dipendenze; le altre 36 sono suddivise in 24 content_reviewed, 5 authored_or_reconciled, 7 distilled e 0 superseded_by_canonical. Le categorie sono stabili e indipendenti dalla data; content_status_recorded_at registra la data YYYY-MM-DD per gli stati completati ed è null per le voci ancora in attesa. content_review_complete=false. coverage.unclassified_entries=0 indica che non restano record DA_CLASSIFICARE; i conteggi della review sostanziale sono distinti e validati separatamente. Catalogo manuale: la CI verifica struttura, conteggi e copertura, non la correttezza semantica delle classificazioni."
+  "notes": "Il catalogo contiene 63 record: tutte le voci hanno una classificazione nominale (nominal_classification_complete=true). 0 voci richiedono ancora una review sostanziale di contenuto e dipendenze; le altre 63 sono suddivise in 51 content_reviewed, 5 authored_or_reconciled, 7 distilled e 0 superseded_by_canonical. Le categorie sono stabili e indipendenti dalla data; content_status_recorded_at registra la data YYYY-MM-DD per gli stati completati ed è null per le voci ancora in attesa. content_review_complete=true. coverage.unclassified_entries=0 indica che non restano record DA_CLASSIFICARE; i conteggi della review sostanziale sono distinti e validati separatamente. La review di contenuto non equivale a privacy clearance: i documenti con dettagli personali/device restano soggetti al gate H4. Catalogo manuale: la CI verifica struttura, conteggi e copertura, non la correttezza semantica delle classificazioni."
 }
