@@ -1,5 +1,7 @@
 # Agenda, calendario Android e Mindwtr
 
+**Stato:** CANONICO
+
 ## Componenti storici
 
 - `agenda.py` in `~/kai-ecosystem/scripts/agenda.py`, alias storico `~/.local/bin/agenda`.
