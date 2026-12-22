@@ -83,7 +83,7 @@ Repository di riferimento: [LukasSR04/SearXNG-Termux-Android-noRoot](https://git
 | [Mojeek Search API](https://www.mojeek.com/services/api/) | Motore TermSearch | Opzionale, supportato dal codice |
 | [SearXNG](https://github.com/searxng/searxng) | Metaricerca self-hosted | Backend opzionale previsto per TermSearch |
 | [SearXNG-Termux-Android-noRoot](https://github.com/LukasSR04/SearXNG-Termux-Android-noRoot) | Guida e script Termux | Pianificato; installazione non eseguita |
-| [rendergit](https://github.com/karpathy/rendergit) | Utility di review repository | Ispezione dell'albero completo e controllo dei contenuti prima del rilascio su Termux | Pianificato per review e preparazione deployment; non esegue il deployment |
+| [rendergit](https://github.com/karpathy/rendergit) | Utility di review repository | Ispezione dell’albero completo e controllo dei contenuti prima del rilascio su Termux | Pianificato per review e preparazione deployment; non esegue il deployment |
 | [MongoDB Atlas CLI](https://github.com/mongodb/mongodb-atlas-cli) | CLI cloud database | Gestione di progetti, cluster e risorse MongoDB Atlas | Rimandato alla fase RAG; non serve ora e non sostituisce driver/queries applicative |
 | [ThothDock](https://github.com/Lord1Egypt/ThothDock) | Container engine Android | Ambiente Docker-compatibile userspace basato su PRoot | Parcheggiato, bassa priorità; compatibilità workload da testare |
 | [FluxLinux](https://github.com/zenithblue-oss/fluxlinux) | Ambiente Linux Android | Workstation Linux separata con PRoot/Chroot e desktop X11 | Parcheggiato, bassa priorità; non è un'estensione diretta del Termux esistente |
