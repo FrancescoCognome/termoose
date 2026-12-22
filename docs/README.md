@@ -82,10 +82,7 @@ Quando due documenti si sovrappongono, prevale la responsabilità indicata qui: 
 ## Sviluppo e deployment
 
 - [development/DEVELOPMENT_WORKFLOW.md](development/DEVELOPMENT_WORKFLOW.md) — workflow di sviluppo.
-- [development/README.md](development/README.md) — ambito della directory di sviluppo.
-- [architecture/README.md](architecture/README.md) e [decisions/README.md](decisions/README.md) — directory predisposte, non repository di documenti già migrati.
 - [deployment/TERMUX_DEPLOYMENT_DESIGN.md](deployment/TERMUX_DEPLOYMENT_DESIGN.md) — design deployment Termux.
-- [deployment/README.md](deployment/README.md) — ambito della directory deployment.
 - [TERMUX_BASELINE.md](TERMUX_BASELINE.md) — baseline storica Termux.
 - [EXPERIMENTS.md](EXPERIMENTS.md) — esperimenti e risultati.
 
