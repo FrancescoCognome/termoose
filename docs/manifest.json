@@ -238,7 +238,7 @@
   "status_semantics": {
     "documentation_consolidation": "All relevant available project documentation and source-derived knowledge have been curated into canonical repository documents; raw private sources may remain external by design.",
     "knowledge_base_convergence": "Documentary knowledge convergence is complete for the reviewed source corpus. This does not mean every external codebase has been migrated.",
-    "code_migration": "Partial only for migration of pre-existing source code into maintained monorepo components. It excludes new feature implementation, adoption of external dependencies and adapter integration of separately maintained projects; see docs/CODE_MIGRATION_INVENTORY_2026-11-28.md.",
+    "code_migration": "Partial only for migration of pre-existing source code into maintained monorepo components. It excludes new feature implementation, adoption of external dependencies and adapter integration of separately maintained projects. A dated component matrix was removed as superseded; no current component-by-component inventory is maintained.",
     "implementation": "Partial; documented designs and decisions are not evidence of implementation.",
     "runtime_execution": "Not verified by this documentation audit; live Termux checks belong to runtime workstreams."
   },
