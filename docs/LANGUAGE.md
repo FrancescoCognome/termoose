@@ -1,5 +1,7 @@
 # Language Manager e traduzione
 
+**Stato:** CANONICO
+
 ## Principio
 
 La lingua va selezionata in funzione del modello, del compito, delle fonti, del destinatario e del costo della traduzione. L'italiano resta la lingua dell'utente, ma non deve essere imposta a ogni passaggio interno.
