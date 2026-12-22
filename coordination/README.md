@@ -18,7 +18,7 @@ Questa sezione descrive il perimetro funzionale, non uno stato live di PR, branc
 - [Documentazione TAB corrente](../docs/TAB/README.md) — schede canoniche per bridge, auditor, sicurezza e Android companion.
 - [Roadmap generale](../docs/ROADMAP.md) — priorità, pulizia repository e gate di hardening.
 - [Piano di pulizia repository](../docs/REPOSITORY_HYGIENE_PLAN.md) — metodo, tranche e criteri di completamento.
-- [Architettura ibrida ChatGPT ↔ Termoose ↔ Termux](../docs/CHATGPT_TERMOose_TERMUX_HYBRID_2026-12-12.md).
+- [TAB bridge GitHub–Termux](../docs/TAB/BRIDGE.md).
 - [Protocollo inbox/claim legacy](PROTOCOL.md), [schema task](schemas/task-v1.schema.json) e [template](templates/task-template.json).
 
 ## Percorso PR-driven
