@@ -33,7 +33,7 @@ Questo repository è la fonte di verità per il codice sviluppato direttamente p
 - GPT prepara e implementa; Claude svolge la review e, quando previsto, il merge; GLM effettua audit indipendenti. Le responsabilità non sostituiscono i gate espliciti del piano.
 - Nessun commento GitHub equivale all'autorizzazione del proprietario.
 - Prima del merge: diff completo esaminato, thread risolti, test e CI completati con successo sulla head esatta.
-- Usare merge commit quando richiesto dal piano; non usare squash o rebase se i commit storici devono restare raggiungibili.
+- Usare sempre merge commit; mai squash né rebase: i manifest richiedono che i commit storici restino raggiungibili.
 
 ## Toolchain e verifiche
 
