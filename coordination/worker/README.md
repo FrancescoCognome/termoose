@@ -20,7 +20,7 @@
 
 Il secret scanner mantiene i pattern per credenziali note e l'euristica high-entropy. La classificazione strutturale riconosce soltanto contesti specifici: ref Git, riferimenti a file/artefatti, URL, espressioni di codice non letterali e il marker sintetico esatto `synthetic-no-secret` (eventualmente preceduto da `termoose-`), ammesso soltanto come valore completo; una sottostringa non esenta il candidato. Le assegnazioni credenziali letterali restano prioritarie; i candidati ambigui continuano a produrre finding. Non vengono usate allowlist globali o esclusioni per intere directory. I valori di fixture ad alta entropia sono costruiti a runtime, non incorporati come stringhe lunghe nel sorgente.
 
-Il triage della PR #149 e l'audit read-only della PR #154 del 14 dicembre sono documentati in [TAB secret triage — PR verifier snapshot](../../docs/TAB_SECRET_TRIAGE_2026-12-14.md). L'audit R3.5.3 ha usato il vecchio pin dello scanner e ha restituito `findings`; non verifica la nuova logica scanner della PR #154. Serve una nuova versione trusted pin-nata prima di ripetere l'audit.
+Il triage della PR #149 e l'audit read-only della PR #154 del 14 dicembre restano evidenze storiche: R3.5.3 ha usato il vecchio pin dello scanner e ha restituito `findings`, quindi non verifica la nuova logica scanner della PR #154. Il riepilogo R4 e i limiti dell'evidenza sono in `docs/TAB/AUDITOR.md`. Una nuova verifica richiede un bundle trusted pin-nato aggiornato.
 
 ## Componenti
 
@@ -88,7 +88,7 @@ La tranche R5 aggiunge il modulo `audit_report_store.py` e mantiene stdout-only 
     python -m coordination.worker.readonly_auditor --delete-report REPORT_ID
     python -m coordination.worker.readonly_auditor --prune-reports --retention-days 90
 
-Il prune è manuale e limitato ai report più vecchi della retention indicata; nessuna cancellazione automatica all'avvio. Non vengono caricati report o dati su servizi remoti. Design e matrice test: `docs/TAB_READ_ONLY_AUDITOR_R5_REPORT_PERSISTENCE_DESIGN_2026-12-11.md`. CI sulla head `9c868f525787a19082ff45090e9a638cc05e00b7` superata: push #2127 e pull_request #2128 SUCCESS, inclusa la regressione dry-run del bundle R3.5. Non è stato installato o attivato su Termux.
+Il prune è manuale e limitato ai report più vecchi della retention indicata; nessuna cancellazione automatica all'avvio. Non vengono caricati report o dati su servizi remoti. Design e stato implementativo consolidati: `docs/TAB/AUDITOR.md`. CI sulla head `9c868f525787a19082ff45090e9a638cc05e00b7` superata: push #2127 e pull_request #2128 SUCCESS, inclusa la regressione dry-run del bundle R3.5. Non è stato installato o attivato su Termux.
 
 ## Limiti
 
