@@ -1,6 +1,6 @@
 # Catalogo modelli e configurazioni
 
-**Baseline storica: 22 novembre 2026; riconciliazione documentale: 27 novembre 2026.** Catalogo aggiuntivo dei Likes e candidati in MODEL_CANDIDATES_AND_LIKES_2026-11-26.md. Dati ricavati da conversazioni, memoria e cattura statica launcher del 26-11; non costituiscono un inventario live. Vedi audit probatorio modello-per-modello. I valori discordanti sono mantenuti come tali, non risolti per supposizione.
+**Baseline storica: 22 novembre 2026; riconciliazione documentale: 27 novembre 2026.** Catalogo aggiuntivo dei Likes e candidati in [MODEL_CANDIDATES_AND_LIKES_2026-11-26.md](archive/MODEL_CANDIDATES_AND_LIKES_2026-11-26.md). Dati ricavati da conversazioni, memoria e cattura statica launcher del 26-11; non costituiscono un inventario live. Vedi [audit probatorio modello-per-modello](archive/MODEL_INVENTORY_AUDIT_2026-11-27.md). I valori discordanti sono mantenuti come tali, non risolti per supposizione.
 
 ## Modelli effettivamente usati o testati
 
@@ -27,7 +27,7 @@
 
 ### Evidenza Qwen3.5 recuperata — 25 novembre 2026
 
-La conversazione TermSearch (7) dimostra che il thinking può produrre una risposta finale: con `--reasoning-budget 512` il test ha restituito reasoning separato (2.315 caratteri), content (208 caratteri) e `finish_reason=stop`. Senza budget controllato, il test con `max_tokens=3072` è terminato con 11.378 caratteri di reasoning, content vuoto e `finish_reason=length`. L'utente ha approvato 1536 come budget standard, ma il tentativo di riavvio è fallito perché la porta 8093 era ancora occupata. Vedi TERMSEARCH_QWEN_REASONING_2026-11-25.md. Non trattare il test 512 come prova che 1536 fosse attivo.
+La conversazione TermSearch (7) dimostra che il thinking può produrre una risposta finale: con `--reasoning-budget 512` il test ha restituito reasoning separato (2.315 caratteri), content (208 caratteri) e `finish_reason=stop`. Senza budget controllato, il test con `max_tokens=3072` è terminato con 11.378 caratteri di reasoning, content vuoto e `finish_reason=length`. L'utente ha approvato 1536 come budget standard, ma il tentativo di riavvio è fallito perché la porta 8093 era ancora occupata. Vedi [TERMSEARCH_QWEN_REASONING_2026-11-25.md](archive/TERMSEARCH_QWEN_REASONING_2026-11-25.md). Non trattare il test 512 come prova che 1536 fosse attivo.
 
 ## Modelli valutati o pianificati
 
@@ -49,7 +49,7 @@ Scartati nelle prove: EuroLLM-1.7B-Instruct standard (instruction following insu
 
 Qwen3-Reranker-0.6B è stato accettato come primo candidato da valutare; mxbai-rerank-large-v2 1.5B è un candidato intermedio e Qwen3-Reranker-4B un'opzione batch/offline. La scelta definitiva resta aperta e richiede benchmark italiano sul corpus Segretar IA. Non risultano installazioni o benchmark locali dei reranker nell'export.
 
-Vedi MODEL_CANDIDATES_AND_LIKES_2026-11-26.md.
+Vedi [MODEL_CANDIDATES_AND_LIKES_2026-11-26.md](archive/MODEL_CANDIDATES_AND_LIKES_2026-11-26.md).
 
 ## Configurazioni di avvio note
 
@@ -93,7 +93,7 @@ Nota: la cronologia contiene 4096 e 16384 come valori precedenti; la modifica a 
 
 ## Audit modello-per-modello
 
-Le evidenze e le discrepanze tra conversazioni, memoria e launcher del 26-11 sono raccolte in MODEL_INVENTORY_AUDIT_2026-11-27.md. In particolare, AILO ha un test JSON riuscito ma non normalizza da solo la data relativa; Gemma-Cal non ha un offload GPU dimostrato; d1-3B Q8 è stato testato sia CPU sia GPU, mentre Q4_K_M su GPU è stato scartato.
+Le evidenze e le discrepanze tra conversazioni, memoria e launcher del 26-11 sono raccolte in [MODEL_INVENTORY_AUDIT_2026-11-27.md](archive/MODEL_INVENTORY_AUDIT_2026-11-27.md). In particolare, AILO ha un test JSON riuscito ma non normalizza da solo la data relativa; Gemma-Cal non ha un offload GPU dimostrato; d1-3B Q8 è stato testato sia CPU sia GPU, mentre Q4_K_M su GPU è stato scartato.
 
 ## Regola di manutenzione
 

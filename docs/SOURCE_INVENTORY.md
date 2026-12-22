@@ -9,7 +9,7 @@
 |---|---|---|---|
 | Goose router | Ricostruzione compressa, cattura live 26-11 e export v3 del 27-11 | `scripts/router.py` v3 ha SHA-256 identico alla cattura 26-11 (`7ae3ab12...`); nessuna divergenza sorgente rilevata; nessuna nuova verifica funzionale | Hardening e test offline prima di qualsiasi promozione/runtime change |
 | Agenda | `archive/recovered-2026-11-22/agenda-v2.py`; export v3 con `scripts/agenda.py` e `agenda.json` | Git blob SHA-1 di `scripts/agenda.py` (`36676b33e89f45ff38fd6bec70e133b40451cbb8`) identico allo snapshot archiviato; la provenienza del codice è chiusa. La config è acquisita ma non ancora confrontata semanticamente | Confrontare `agenda.json`; test sintetici e correzione dei finding statici prima della promozione |
-| Script modelli | Launcher storici in `archive/recovered-2026-11-22/` e cattura read-only `termoose-launchers-audit-20261126-220758.tar.gz` analizzata in `docs/KNOWLEDGE_BASE_AUDIT_2026-11-26.md` | Argomenti Agenda/Coding derivati in `apps/router/termux_specs.py`; Chat e d1 restano multi-processo/non modellati | Test offline, lifecycle Chat + d1, poi revisione e deployment rehearsal autorizzata |
+| Script modelli | Launcher storici in `archive/recovered-2026-11-22/` e cattura read-only `termoose-launchers-audit-20261126-220758.tar.gz` analizzata in `docs/archive/KNOWLEDGE_BASE_AUDIT_2026-11-26.md` | Argomenti Agenda/Coding derivati in `apps/router/termux_specs.py`; Chat e d1 restano multi-processo/non modellati | Test offline, lifecycle Chat + d1, poi revisione e deployment rehearsal autorizzata |
 | TermSearch | Repository esterno `DioNanos/termsearch`; checkout locale separato | Sorgente esterna; audit locale ricevuto come archivio; modifiche locali da preservare | Backup e confronto del checkout prima di qualsiasi patch; integrazione tramite adapter |
 | Goose | Progetto esterno | Dipendenza; installazione/configurazione Termux documentata storicamente | Fissare versione e interfaccia d'integrazione senza vendorizzare il progetto |
 | Kai | Applicazione Android esterna | Non è parte del runtime Termoose implementato a questa baseline | Eventuale integrazione futura, separata e con contratto esplicito |
@@ -51,7 +51,7 @@
 - L'export v3 contiene la famiglia sorgente completa PII, ma esclude checkpoint e runtime data. Le chat documentano inferenza ONNX riuscita in una prova storica; hash e presenza attuale del checkpoint restano non verificati.
 - Il pacchetto d'integrazione router è stato testato su copie/mock ma non installato; il codice mantenuto non contiene ancora la pipeline PII.
 
-**Gate:** recuperare gli artefatti completi e il bundle 26-11; verificare checkpoint, pseudonymizer, dipendenze, output benchmark e flusso egress senza dati reali. Dettagli: PII_PIPELINE_AUDIT_2026-11-27.md.
+**Gate:** recuperare gli artefatti completi e il bundle 26-11; verificare checkpoint, pseudonymizer, dipendenze, output benchmark e flusso egress senza dati reali. Dettagli: [PII_PIPELINE_AUDIT_2026-11-27.md](archive/PII_PIPELINE_AUDIT_2026-11-27.md).
 
 ## TermSearch e dipendenze esterne
 
@@ -81,12 +81,12 @@ Una sorgente può passare da archivio a codice mantenuto solo quando sono dispon
 
 ## Export v3 — 27 novembre 2026
 
-La provenienza e l'integrità della cattura sono documentate in TERMUX_EXPORT_V3_AUDIT_2026-11-27.md. L'export conferma l'hash del router live già auditato, chiude il confronto del sorgente Agenda con lo snapshot archiviato e rende disponibili i sorgenti completi PII. Non contiene il checkpoint ONNX né lo stato runtime completo.
+La provenienza e l'integrità della cattura sono documentate in [TERMUX_EXPORT_V3_AUDIT_2026-11-27.md](archive/TERMUX_EXPORT_V3_AUDIT_2026-11-27.md). L'export conferma l'hash del router live già auditato, chiude il confronto del sorgente Agenda con lo snapshot archiviato e rende disponibili i sorgenti completi PII. Non contiene il checkpoint ONNX né lo stato runtime completo.
 
 
 ## Export chat OpenAI — 27 novembre 2026
 
-L'archivio `chat-export-openai-project-Termoose-1795774666407.zip` (SHA-256 `f90aa3d9ea749e7a97b39749e89b085013dcd9a9a035e7e327250a22ec8a4d20`) contiene 58 conversazioni su 59 dichiarate. Una conversazione TermSearch (7) è fallita. La sintesi di provenienza e la matrice di copertura sono in CHAT_EXPORT_AUDIT_2026-11-27.md.
+L'archivio `chat-export-openai-project-Termoose-1795774666407.zip` (SHA-256 `f90aa3d9ea749e7a97b39749e89b085013dcd9a9a035e7e327250a22ec8a4d20`) contiene 58 conversazioni su 59 dichiarate. Una conversazione TermSearch (7) è fallita. La sintesi di provenienza e la matrice di copertura sono in [CHAT_EXPORT_AUDIT_2026-11-27.md](archive/CHAT_EXPORT_AUDIT_2026-11-27.md).
 
 Le conversazioni recenti aggiungono documentazione su:
 - Rizzo-PII standalone e pacchetti d'integrazione non installati;

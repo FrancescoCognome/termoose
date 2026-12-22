@@ -10,7 +10,7 @@ Il collegamento tra ChatGPT e Termux usa GitHub come piano di controllo asincron
 
 Non viene introdotto un endpoint pubblico né un canale entrante ChatGPT → Termux. Il canale GitHub–Termux è un execution bridge asincrono avviato dal dispositivo, con richieste dichiarative, SHA pin e dispatcher locale; non accetta comandi arbitrari. L'Android companion/RunCommand bridge resta un adapter distinto e fixed-purpose.
 
-Questa è l'applicazione della decisione D-026 e del documento TAB — ciclo operativo ChatGPT → GitHub → Termux, non un protocollo concorrente.
+Questa è l'applicazione della decisione D-026 e del documento [TAB — ciclo operativo ChatGPT → GitHub → Termux](archive/TAB_CHATGPT_GITHUB_TERMUX_EXECUTION_LOOP_2026-12-11.md), non un protocollo concorrente.
 
 
 ## Chiarificazione del ciclo operativo — 12 dicembre 2026
@@ -277,4 +277,4 @@ La PR #148 ora implementa i profili `audit-only` e `full` nel doctor/self-test:
 
 Push CI `48971351530` e pull_request CI `48971354056` sulla head `ce7f36e88e4ba7e09a9c190d1e8f524647e28bc4` sono entrambi SUCCESS. La successiva aggiunta al worker README è stata fatta dopo quei run e deve essere inclusa nella verifica CI della head aggiornata.
 
-Il bundle R3.5.2 sul dispositivo non viene modificato e il PR verifier continua a usare il pin pubblicato R3.5.2. Prima di qualunque nuova prova Termux occorre generare un bundle R3.5.3 con manifest che pinni source commit, worker tree, blob SHA e dimensioni effettivi e dichiari esplicitamente il profilo `audit-only` per i gate del primo alpha. R5 full resta non supportata su questo runtime; non introdurre fallback a rename/replace.
+Il bundle R3.5.2 sul dispositivo non viene modificato e il PR verifier continua a usare il pin pubblicato R3.5.2. Prima di qualunque nuova prova Termux occorre generare un bundle R3.5.3 con manifest che pinni source commit, worker tree, blob SHA e dimensioni effettivi e dichiara esplicitamente il profilo `audit-only` per i gate del primo alpha. R5 full resta non supportata su questo runtime; non introdurre fallback a rename/replace.
