@@ -73,6 +73,34 @@ class RepositoryHygieneTests(unittest.TestCase):
         errors = self.validate(self.decisions, self.doc)
         self.assertTrue(any("exceeds 900 lines" in item for item in errors))
 
+    def test_duplicate_decision_ids_in_table_rows_fail(self) -> None:
+        self.decisions.write_text(
+            "# Decisioni\\n\\n| ID | Decisione |\\n|---|---|\\n"
+            "| D-005 | Prima voce |\\n| D-005 | Voce duplicata |\\n",
+            encoding="utf-8",
+        )
+        errors = self.validate(self.decisions, self.doc)
+        self.assertTrue(any("duplicate decision ID D-005" in item for item in errors))
+
+    def test_dated_document_without_hyphens_fails(self) -> None:
+        dated = self.docs / "AUDIT_20261230.md"
+        dated.write_text("**Stato:** STORICO\\n", encoding="utf-8")
+        errors = self.validate(self.decisions, self.doc, dated)
+        self.assertTrue(any("dated documentation filenames" in item for item in errors))
+
+    def test_real_volatile_status_formats_fail(self) -> None:
+        cases = (
+            "head corrente #91",
+            "Draft PR #181 is the consolidation candidate",
+            "CI validation run 51174235049",
+            "CI validation run #51174235049",
+        )
+        for text in cases:
+            with self.subTest(text=text):
+                self.doc.write_text(f"**Stato:** CANONICO\\n\\n{text}\\n", encoding="utf-8")
+                errors = self.validate(self.decisions, self.doc)
+                self.assertTrue(any("volatile repository status" in item for item in errors))
+
     def test_volatile_status_patterns_fail(self) -> None:
         cases = (
             "Head corrente: 0123456789abcdef0123456789abcdef01234567",
