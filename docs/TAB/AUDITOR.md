@@ -68,7 +68,7 @@ La persistenza privata R5 è implementata nel repository:
 - Un errore di storage deve produrre `blocked`, senza trasformare l'audit in `passed`.
 - CI sulla head `9c868f525787a19082ff45090e9a638cc05e00b7`: push run #2127 e pull_request run #2128 SUCCESS.
 
-L'audit R3.5.3 del 14 dicembre, eseguito con il vecchio pin dello scanner, ha restituito `findings` e non valida la nuova logica scanner della PR #154; per ripetere la verifica serve un bundle trusted pin-nato aggiornato. Questa evidenza prova implementazione e validazione CI del repository, non installazione o attivazione su Termux. Il bundle R3.5/R5 da 28 moduli non è installato né attivato sul dispositivo. R3.5.4 installato usa il profilo audit-only e non abilita la persistenza. Una verifica device della persistenza richiede autorizzazione separata e un preflight full superato.
+L'audit R3.5.3 del 14 dicembre, eseguito con il vecchio pin dello scanner, ha restituito `findings` e non valida la nuova logica scanner della PR #154; per ripetere la verifica serve un bundle trusted pin-nato aggiornato. Questa evidenza prova implementazione e validazione CI del repository, non installazione o attivazione su Termux. Il bundle R3.5.2 da 28 moduli è stato installato ma è rimasto inattivo: doctor e self-test full hanno restituito `blocked` per la primitiva `os.link(..., dir_fd=...)` non disponibile. R3.5.4 è stata installata e verificata nel profilo audit-only; quel profilo non esercita la persistenza R5. La persistenza R5 non è quindi verificata né attiva su Termux. Una verifica device della persistenza richiede autorizzazione separata e un preflight full superato.
 
 ## CI e limiti di provenienza
 
