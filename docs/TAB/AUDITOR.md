@@ -83,3 +83,13 @@ La CI privata sulla baseline consolidata e sulla PR #174 è una verifica distint
 3. Mantenere separati audit stdout-only e persistenza report R5; la persistenza non va dichiarata disponibile su Termux senza la verifica della primitiva richiesta.
 4. Non ripetere M1 come se fosse ancora da eseguire: è una prova completata e documentata.
 5. Qualunque nuovo audit su checkout reale richiede una scelta esplicita del checkout e autorizzazione separata; nessun polling o audit automatico è attivo.
+## Fonti storiche
+
+I documenti di dettaglio sono stati rimossi dalla tree corrente dopo la distillazione; restano consultabili al commit F5(a) precedente a questa tranche:
+
+- [Audit R3.4 e decisione R4](https://github.com/FrancescoCognome/termoose/blob/cdb2dd6d78adfec6bc33f0977d4b196ebe1b7fa5/docs/TAB_READ_ONLY_AUDITOR_R3_4_TERMUX_2026-12-11.md).
+- [Verifica device R3.5.2](https://github.com/FrancescoCognome/termoose/blob/cdb2dd6d78adfec6bc33f0977d4b196ebe1b7fa5/docs/TAB_READ_ONLY_AUDITOR_R3_5_2_TERMUX_2026-12-11.md).
+- [Triage R3.3 dei 134 candidati](https://github.com/FrancescoCognome/termoose/blob/cdb2dd6d78adfec6bc33f0977d4b196ebe1b7fa5/docs/TAB_SECRET_TRIAGE_R3_3_2026-12-11.md).
+- [Design e piano di verifica R5](https://github.com/FrancescoCognome/termoose/blob/cdb2dd6d78adfec6bc33f0977d4b196ebe1b7fa5/docs/TAB_READ_ONLY_AUDITOR_R5_REPORT_PERSISTENCE_DESIGN_2026-12-11.md).
+- [Triage PR verifier del 14 dicembre](https://github.com/FrancescoCognome/termoose/blob/cdb2dd6d78adfec6bc33f0977d4b196ebe1b7fa5/docs/TAB_SECRET_TRIAGE_2026-12-14.md).
+
