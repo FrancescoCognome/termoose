@@ -1,5 +1,7 @@
 # Mercury Agent — agente personale complementare
 
+**Stato:** REGISTRO
+
 **Stato della dipendenza:** adottata come componente prevista dell'ecosistema Termoose.  
 **Stato runtime:** non installata né verificata sul dispositivo in questa modifica.  
 **Data della registrazione:** 18 dicembre 2026.  
