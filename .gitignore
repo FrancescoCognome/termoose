@@ -47,3 +47,43 @@ node_modules/
 .DS_Store
 .idea/
 .vscode/
+
+# Additional local credentials and private key containers
+.envrc
+.netrc
+.npmrc
+.pypirc
+.ssh/
+.aws/
+.gnupg/
+*.p12
+*.pfx
+*.jks
+*.keystore
+id_rsa
+id_ed25519
+id_ecdsa
+id_dsa
+**/auth.json
+**/token.json
+**/tokens.json
+**/secrets*.json
+**/credentials*.json
+
+# Personal databases and local backups
+*.sqlite
+*.sqlite3
+*.db
+*.db-wal
+*.db-shm
+*.bak
+*.backup
+*.dump
+
+# Explicitly local configuration overrides
+*.local.yaml
+*.local.yml
+*.local.json
+
+# Ignore rules do not remove files already tracked by Git.
+# Audit the index before committing; never assume a new rule redacts history.
