@@ -269,7 +269,7 @@ Per questa fase non vengono rinominati repository, branch, remote, package, API,
 
 La transizione resta graduale e tracciabile. È vietata la sostituzione globale indiscriminata. Nomi upstream, identificatori tecnici e riferimenti storici restano invariati quando servono a compatibilità o provenienza. Eventuali interventi locali richiedono verifica, rollback e autorizzazione esplicita.
 
-Piano e inventario: [SEGRETAR_IA_MIGRATION_PLAN.md](SEGRETAR_IA_MIGRATION_PLAN.md), [SEGRETAR_IA_REPOSITORY_INVENTORY_2026-12-19.md](SEGRETAR_IA_REPOSITORY_INVENTORY_2026-12-19.md).
+Piano e inventario: [SEGRETAR_IA_MIGRATION_PLAN.md](SEGRETAR_IA_MIGRATION_PLAN.md), [archive/SEGRETAR_IA_REPOSITORY_INVENTORY_2026-12-19.md](archive/SEGRETAR_IA_REPOSITORY_INVENTORY_2026-12-19.md).
 
 ## D-036 — Notex come dipendenza locale gestita da Segretar IA (18 dicembre 2026)
 
