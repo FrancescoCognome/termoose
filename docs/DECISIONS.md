@@ -229,7 +229,7 @@ Questa decisione definisce il modello dei permessi, ma non autorizza provisionin
 
 ## D-033 — Mercury Agent come agente personale complementare a Goose (18 dicembre 2026)
 
-L'utente decide di adottare [Mercury Agent](https://github.com/cosmicstack-labs/mercury-agent) come nuova componente dell'ecosistema Segretar IA, con un ruolo distinto e complementare a Goose. Il modello d'uso è quello di due agenti autonomi scelti in base al compito: Goose per il lavoro operativo/tecnico e Mercury per l'assistenza personale persistente, la memoria e i canali/automazioni che verranno autorizzate.
+L'utente decide di adottare [Mercury Agent](https://github.com/cosmicstack-labs/mercury-agent) come nuova componente dell'ecosistema Segretar IA, con un ruolo distinto e complementare a Goose. Il modello d'uso è quello di due agenti autonomi scelti in base al compito: Goose per il lavoro operativo/tecnico e Mercury per l'assistenza personale persistente, la memoria e i canali/automazioni che verranno autorizzati.
 
 Mercury non sostituisce Goose, non è un plugin Goose e non è subordinato a Goose. Non viene introdotta una gerarchia, un coordinamento automatico o una condivisione implicita di memoria, credenziali, workspace e permessi. Segretar IA resta il progetto che ospita e documenta entrambi i componenti.
 

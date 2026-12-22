@@ -40,7 +40,7 @@ Le capacità sono distinte:
 - **Audit read-only:** inventario e controlli senza modifiche.
 - **Test/build:** esecuzione del codice del commit PR in worktree dedicato, con ambiente ridotto, timeout, limiti output, senza credenziali e con i trasporti Git limitati al protocollo file. Questo non disabilita l'egress di rete generale: il codice PR può ancora aprire socket/connessioni dirette e non è confinato da una sandbox OS.
 - **Implementazione/manutenzione:** operazioni che modificano un workspace esplicitamente autorizzato, con backup, allowlist dei percorsi, diff prima/dopo, verifica e rollback. Non possono modificare automaticamente il checkout personale, configurazioni sensibili, main o servizi attivi.
-- **Pubblicazione:** componente separato che trasferisce report e artefatti consentiti su GitHub; le credenziali non sono ereditate dai processi eseguiti.
+- **Pubblicazione:** componente separata che trasferisce report e artefatti consentiti su GitHub; le credenziali non sono ereditate dai processi eseguiti.
 
 L'esecuzione di codice PR è un confine di fiducia reale: il worktree separato non è una sandbox OS. Per questo test/build e implementazioni richiedono policy locale, profili/entrypoint approvati e autorizzazioni esplicite distinte. Nessun contenuto della PR può auto-concedersi capacità. Goose rimane opzionale e soggetto ai suoi due gate indipendenti.
 
