@@ -48,7 +48,7 @@ class RepositoryHygieneTests(unittest.TestCase):
             encoding="utf-8",
         )
         errors = self.validate(self.decisions, self.doc)
-        self.assertTrue(any("duplicate decision heading D-001" in item for item in errors))
+        self.assertTrue(any("duplicate decision ID D-001" in item for item in errors))
 
     def test_dated_document_outside_archive_fails(self) -> None:
         dated = self.docs / "AUDIT_2026-12-22.md"
