@@ -1,5 +1,7 @@
 # Registro decisioni
 
+**Stato:** CANONICO
+
 **Baseline storica:** 27 novembre 2026; la base runtime catturata resta riferita al 22 novembre. Le decisioni più recenti prevalgono sulle note storiche.
 
 **Interpretazione operativa corrente (17 dicembre 2026):** per TAB prevalgono D-026–D-029 e le schede canoniche in `docs/TAB/`. Il percorso standard non usa Goose: è opzionale e hard-disabled; `GOOSE_INVOCATION_GATE_PASSED` e `GOOSE_EXECUTION_GATE_PASSED` restano `False`. La sola esecuzione dimostrata è lo smoke manuale fixed-byte descritto in D-029 e in `docs/TAB/BRIDGE.md`; non dimostra esecuzione arbitraria, polling o dispatch generale. D-021/D-022 e le prime decisioni descrivono direzioni storiche, da leggere con i successivi aggiornamenti e gate. D-024 è sospesa. D-025 individua Termux principale come target, ma non apre da sola polling, dispatch, task execution o pubblicazione.
