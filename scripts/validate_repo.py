@@ -429,12 +429,70 @@ def validate_markdown_links(files: list[Path]) -> None:
                     fail(f"{rel}: cannot inspect Markdown anchor target {raw}: {exc}")
 
 
+
+def validate_repository_hygiene(files: list[Path]) -> None:
+    """Enforce lightweight anti-recidive rules for maintained documentation."""
+    docs_root = (ROOT / "docs").resolve()
+    archive_root = (docs_root / "archive").resolve()
+    decisions_path = docs_root / "DECISIONS.md"
+
+    if decisions_path.is_file():
+        headings = re.findall(
+            r"(?m)^#{2,3}\\s+(D-\\d{3})\\s*[—-]",
+            decisions_path.read_text(encoding="utf-8"),
+        )
+        seen: set[str] = set()
+        for decision_id in headings:
+            if decision_id in seen:
+                fail(f"docs/DECISIONS.md: duplicate decision heading {decision_id}")
+            seen.add(decision_id)
+
+    dated_name = re.compile(r"(?<!\\d)20\\d{2}-\\d{2}-\\d{2}(?!\\d)")
+    volatile_patterns = (
+        re.compile(r"(?im)\\bhead corrente\\b[^\\n]{0,80}\\b[0-9a-f]{7,40}\\b"),
+        re.compile(r"(?im)\\bCI\\b[^\\n]{0,40}\\brun\\s+#\\d{8,}\\b"),
+        re.compile(r"(?im)\\breview\\s+Codex\\b"),
+    )
+
+    for path in files:
+        if not path.is_file() or path.suffix.lower() != ".md":
+            continue
+        resolved = path.resolve()
+        if not resolved.is_relative_to(docs_root) or resolved.is_relative_to(archive_root):
+            continue
+
+        rel = path.relative_to(ROOT).as_posix()
+        if dated_name.search(path.name):
+            fail(f"{rel}: dated documentation filenames must be moved to docs/archive/")
+
+        try:
+            content = path.read_text(encoding="utf-8")
+        except Exception as exc:
+            fail(f"{rel}: cannot read documentation for hygiene checks: {exc}")
+            continue
+
+        lines = content.splitlines()
+        if rel != "docs/README.md":
+            header = "\\n".join(lines[:12])
+            if not re.search(r"(?im)^\\s*(?:\\*\\*)?Stato(?:\\*\\*)?\\s*:", header):
+                fail(f"{rel}: required Stato header missing from the first 12 lines")
+
+        if len(lines) > 900:
+            fail(f"{rel}: maintained document exceeds 900 lines ({len(lines)})")
+
+        for pattern in volatile_patterns:
+            if pattern.search(content):
+                fail(f"{rel}: volatile repository status must live in a PR or issue, not documentation")
+                break
+
+
 def main() -> int:
     files = tracked_files()
     validate_json_and_yaml([p for p in files if p.is_file() and p.suffix in {".json", ".yaml", ".yml"}])
     validate_manifest()
     validate_manifest_coverage(files)
     validate_documentation_catalog()
+    validate_repository_hygiene(files)
     validate_markdown_links([p for p in files if p.is_file()])
     validate_contract_examples()
 
