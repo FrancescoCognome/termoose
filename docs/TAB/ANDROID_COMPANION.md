@@ -17,7 +17,7 @@ Il 10 dicembre 2026, dopo l'installazione dell'APK build #167 prodotto dalla wor
 - La catena dimostrata per quella build è: Python CLI → Android Activity → Termux RunCommand → isolated service → response writer/file → Python CLI.
 - La prova ha dichiarato `execution=not-performed`, `goose=not-invoked`, `network=not-used`. Nessun task è stato inviato o eseguito.
 
-Questa evidenza supera i precedenti timeout del percorso di risposta: non è corretto descrivere l'ultimo esito come un timeout o dichiarare il probe non riconciliato. Il riepilogo storico è conservato anche in [coordination/worker/README.md](../../coordination/worker/README.md); la cronologia dettagliata è registrata nella precedente [integration readiness](../archive/TAB_INTEGRATION_READINESS.md), se disponibile nella storia della PR.
+Questa evidenza supera i precedenti timeout del percorso di risposta: non è corretto descrivere l'ultimo esito come un timeout o dichiarare il probe non riconciliato. Il riepilogo storico è conservato anche in [coordination/worker/README.md](../../coordination/worker/README.md); la provenienza del build e del probe è collegata alle PR e all'issue elencate nella sezione Fonti.
 
 ## Limiti di applicabilità attuale
 
