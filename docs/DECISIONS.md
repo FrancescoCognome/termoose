@@ -40,7 +40,7 @@
 | D-029 | Approved smoke manuale, limitato a una PR `tab:ready` e ai byte fixed-byte identificati dal blob SHA approvato; receipt redatta | Approvato e implementato; prova Termux ristretta, non autorizza codice arbitrario o dispatch generale |
 | D-030 | Priorità al contenimento degli errori operativi; controlli proporzionati e rischio same-UID esplicito | Consolidata, 17-12-2026 |
 | D-031 | Contratto minimale e fisso per il primo round-trip; nessun manifest remoto | Proposta approvata, 18-12-2026 |
-| D-032 | PAT read/fetch e publisher separati, con privilegi minimi | Decisione architetturale; B1: entrambi i file token superano il check locale su Termux (21-12-2026); permessi API effettivi non verificati |
+| D-032 | PAT read/fetch e publisher separati, con privilegi minimi | Decisione architetturale; 23-12-2026: READ locale + GraphQL queue + Contents read PASSED; PUBLISHER locale + Issues read + Pull Requests read PASSED; `Issues: write` esercitato tramite pubblicazione allowlisted e read-back della receipt B2 su #209. Il permesso resta repository-wide; nessuna credenziale al processo figlio. |
 | D-033 | Mercury Agent come agente personale complementare a Goose | Adozione documentale; non installato né attivato |
 | D-034 | HarnessMM come capacità di Agent Intelligence per Goose e Mercury | Direzione architetturale approvata; nessuna integrazione runtime |
 | D-035 | Segretar IA come identità corrente del progetto, con slug e identificatori tecnici separati | Decisione di identità; M2/M3/M4/M5 restano gate distinti |
