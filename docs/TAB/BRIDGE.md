@@ -12,6 +12,8 @@ Il payload usa Python `-I -S`, nonce casuale, ambiente figlio senza credenziali,
 
 Creare due fine-grained PAT, entrambi limitati a **Only select repositories → FrancescoCognome/termoose**, con scadenza breve (30 giorni per la prova iniziale).
 
+Per la rotazione del 23 dicembre 2026, il proprietario ha scelto una scadenza di **90 giorni per il nuovo PAT READ**. È una scelta esplicita del proprietario rispetto alla raccomandazione iniziale di 30 giorni; non implica che la stessa scadenza sia stata scelta per il PUBLISHER.
+
 - **Read/fetch:** Metadata read, Contents read, Pull requests read.
 - **Publisher:** Metadata read, Pull requests read, Issues read/write. Non concedere Contents write, Actions, Workflows, Administration, Secrets o Deployments.
 
