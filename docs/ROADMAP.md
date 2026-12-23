@@ -27,8 +27,8 @@ Questa sezione governa le priorità e i gate correnti. Gli audit e le roadmap da
 2. Riconciliare i branch residui senza perdere evidenze storiche e registrare il consuntivo finale.
 3. Completare la rotazione dei token TAB, azione riservata al proprietario; non richiedere né trattare segreti in chat. Il token con permessi di scrittura concesso a Claude resta attivo per decisione del proprietario e la sua revoca non è richiesta per F8.
 4. Chiudere PIANO-U1 dopo la riconciliazione dei branch, la verifica delle azioni TAB del proprietario e l'aggiornamento finale della roadmap/metriche.
-4. Soltanto dopo la chiusura di F8, valutare separatamente il proposto hardening mirato del verifier, con decisione esplicita del proprietario e nuova review. La review tecnica GLM è GO CON CONDIZIONI, non un'autorizzazione all'implementazione.
-5. Nessun dispatcher PR-driven generale, polling, dispatch automatico, Goose o esecuzione remota. I gate restano chiusi.
+5. Soltanto dopo la chiusura di F8, valutare separatamente il proposto hardening mirato del verifier, con decisione esplicita del proprietario e nuova review. La review tecnica GLM è GO CON CONDIZIONI, non un'autorizzazione all'implementazione.
+6. Nessun dispatcher PR-driven generale, polling, dispatch automatico, Goose o esecuzione remota. I gate restano chiusi.
 
 **Gate minimi non negoziabili:** task e codice PR non sono autorizzazioni; verificare repository, identità, schema, SHA e scope; nessuna shell/argv/script arbitrari remoti; credenziali non ereditate dai processi figli; timeout e output cap; report minimizzati; publisher separato; nessun deployment o modifica dispositivo automatica.
 
