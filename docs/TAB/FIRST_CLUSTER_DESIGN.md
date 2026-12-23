@@ -59,12 +59,12 @@ Gli ID seguenti sono nomi proposti per la specifica; non sono registrati, implem
 | Operation ID proposto | Classe | Effetto ammesso | Limiti |
 |---|---|---|---|
 | `tab.pr.snapshot.v1` | R — lettura | Legge metadati PR, stato/draft, repository, base/head, label e nomi dei file modificati | Nessuna scrittura; parametri e risposta bounded; nessuna fiducia nel testo descrittivo |
-| `tab.pr.prepare_audit.v1` | R — preparazione | Recupera il commit esatto e prepara il workspace detached per l'audit trusted | Non esegue file, hook, build o script della PR; rifiuta submodule/symlink o modalità non supportate secondo le regole del worker |
+| `tab.pr.prepare_audit.v1` | M — scrittura locale circoscritta | Recupera il commit esatto e crea il workspace detached nell'area TAB privata | Scrive soltanto nella cache/worktree TAB dedicata; non modifica il checkout principale e non esegue file, hook, build o script della PR; nessuna cancellazione automatica del workspace |
 | `tab.pr.audit_trusted.v1` | R — audit | Invoca esclusivamente l'auditor trusted installato separatamente | Il codice auditor non proviene dalla PR; nessun test o comando richiesto dalla PR; esito `findings` distinto da `clean` |
-| `tab.pr.publish_receipt.v1` | M — pubblicazione circoscritta | Pubblica una receipt sintetica e redatta sulla stessa PR | Solo se l'ID è incluso nel grant; PUBLISHER separato; campi e payload costruiti dal codice trusted; read-back esatto; nessun upload di file |
-| `tab.pr.reconcile_receipt.v1` | R — riconciliazione | Rilegge la PR e i commenti per risolvere un esito POST incerto | Sola lettura; mai ripetere automaticamente il POST o una DELETE |
+| `tab.pr.publish_report.v1` | M — pubblicazione circoscritta | Pubblica il report redatto, ne verifica il read-back e gestisce la label `tab:ready` secondo il lifecycle già implementato | Solo se l'ID è incluso nel grant; PUBLISHER separato; payload trusted; nessun upload. Il grant deve includere esplicitamente POST commento, DELETE label e l'eventuale POST di riaccodamento condizionato dopo head race; nessun retry del commento |
+| `tab.pr.reconcile_receipt.v1` | R — riconciliazione | Rilegge PR, label e commenti per classificare un esito incerto | Solo GET; nessun POST/DELETE e nessun richiamo a helper che possa riaccodare la label; nessun retry automatico |
 
-La prima prova integrata dovrebbe usare `snapshot`, `prepare_audit` e `audit_trusted`. La pubblicazione è un'operazione distinta e opzionale, da includere esplicitamente nel cluster autorizzato. La riconciliazione serve soltanto dopo un esito ambiguo e non autorizza un retry.
+La prima prova integrata dovrebbe usare `snapshot`, `prepare_audit` e `audit_trusted`. La preparazione del workspace è una scrittura locale reversibile e deve essere inclusa nel grant; non è una lettura pura. La pubblicazione è un'operazione distinta e opzionale, da includere esplicitamente nel cluster autorizzato con tutti i suoi effetti sulla label. La riconciliazione serve soltanto dopo un esito ambiguo e non autorizza un retry.
 
 ### Parametri ammessi
 
@@ -132,7 +132,7 @@ Il cluster deve riusare prima di tutto i componenti già presenti, senza duplica
 - `pr_report_publisher.py`: pubblicazione esplicita di report/receipt redatti con controlli e read-back;
 - `bridge_smoke_cli.py`: eccezione separata D-029, non generalizzabile.
 
-Questi componenti non equivalgono a un dispatcher per cluster. Prima di collegarli occorre una review puntuale delle interfacce e dei side effect: in particolare il lifecycle della label `tab:ready`, i marker one-shot, il lock locale e la gestione degli esiti incerti. Non modificare il verifier durante F8.
+Questi componenti non equivalgono a un dispatcher per cluster. Il publisher attuale non esegue soltanto un POST di receipt: dopo il read-back elimina `tab:ready` e, in un caso ristretto di head race rilevato dopo la DELETE, può riaggiungere la label dopo un nuovo preflight. Questi effetti devono essere tutti elencati nell'operation ID e nel grant; non descrivere il percorso come receipt-only. Un'eventuale riconciliazione separata deve essere GET-only e non invocare helper che mutano GitHub. Prima di collegare i componenti occorre una review puntuale di label lifecycle, marker one-shot, lock locale e stati incerti. Non modificare il verifier durante F8.
 
 ## 7. Fuori dal primo cluster
 
@@ -178,7 +178,8 @@ Prima di definirlo implementabile, la review deve dimostrare:
 - auditor e publisher sono sorgenti trusted separate;
 - credenziali assenti da ambiente e processi figli;
 - output e receipt sono bounded, redatti e legati agli SHA;
-- un POST ambiguo non viene ripetuto e può essere riconciliato in sola lettura;
+- un POST ambiguo non viene ripetuto e può essere riconciliato con un'operazione GET-only;
+- ogni mutazione label (DELETE e l'eventuale POST condizionato di riaccodamento) è esplicita nel registry e nel grant;
 - crash, doppia invocazione, concorrenza e scadenza non producono una seconda esecuzione o pubblicazione;
 - CI mock/offline passa sulla head esatta;
 - una prova Termux, se autorizzata, è documentata separatamente e non viene dedotta dalla CI Linux.
@@ -201,7 +202,7 @@ La configurazione va verificata con lettura indipendente dopo l'eventuale approv
 
 Non risolvere per supposizione:
 
-- se il primo cluster debba fermarsi all'audit locale o includere la pubblicazione;
+- se il primo cluster debba fermarsi all'audit locale o includere la pubblicazione con l'intero lifecycle della label;
 - durata definitiva del grant e meccanismo di revoca/consumo atomico;
 - schema preciso della receipt e limiti numerici di input/output;
 - eventuale requisito di isolamento aggiuntivo per l'auditor trusted;
