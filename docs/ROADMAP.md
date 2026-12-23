@@ -8,7 +8,7 @@ Questa sezione governa le priorità e i gate correnti. Gli audit e le roadmap da
 
 ## Priorità operative correnti — 23 dicembre 2026
 
-**P0 — completare F8 e chiudere il ciclo di consolidamento.** F7 è integrata in `main` tramite merge commit. Restano il rapporto G5 definitivo sulla nuova `main`, la riconciliazione prudente dei branch residui e le azioni sulle credenziali riservate al proprietario: revoca del token con scrittura precedentemente concesso a Claude e rotazione dei token TAB. Le decisioni G-EXEC (CI GitHub per i test delle PR reali) e G-REPO (nessuna rinomina del repository in questa fase) sono già state prese. Termux Vault resta facoltativo e non blocca F8.
+**P0 — completare F8 e chiudere il ciclo di consolidamento.** F7 è integrata in `main` tramite merge commit e il rapporto G5 definitivo post-F7 è stato acquisito da GLM: criteri PIANO-U1 raggiunti e 7/7 metriche a obiettivo, con limiti e riserve documentati nell'issue #197. Restano la riconciliazione prudente dei branch residui e la rotazione dei token TAB, azione riservata al proprietario. Il token con permessi di scrittura concesso a Claude resta attivo per decisione del proprietario; la sua eventuale revoca futura non è un gate di F8. Le decisioni G-EXEC (CI GitHub per i test delle PR reali) e G-REPO (nessuna rinomina del repository in questa fase) sono già state prese. Termux Vault resta facoltativo e non blocca F8.
 
 **P0 parallelo — mantenere il bridge limitato e verificabile.** Il ciclo B1–B5 è completato soltanto nel perimetro ristretto documentato: smoke manuale fixed-byte sulla PR #203 e audit read-only con receipt sulla PR #204. L'esito B3 è `findings`, non `clean`; le receipt documentano il ciclo ma non sostituiscono una nuova verifica del dispositivo. Non estendere il perimetro sulla base di queste prove.
 
@@ -23,9 +23,10 @@ Questa sezione governa le priorità e i gate correnti. Gli audit e le roadmap da
 - Goose è facoltativo e hard-disabled; i gate legacy restano separati e chiusi.
 
 **Sequenza di consegna:**
-1. Completare F8: acquisire G5 definitivo post-F7, riconciliare i branch residui senza perdere evidenze storiche e registrare il consuntivo finale.
-2. Attendere le sole azioni credenziali del proprietario: revoca del token con scrittura concesso a Claude e rotazione dei token TAB. Non richiedere né trattare i segreti in chat.
-3. Chiudere PIANO-U1 solo dopo la verifica delle azioni del proprietario e l'aggiornamento della roadmap/metriche.
+1. G5 definitivo post-F7 acquisito: criteri PIANO-U1 raggiunti e 7/7 metriche a obiettivo secondo il rapporto GLM nell'issue #197.
+2. Riconciliare i branch residui senza perdere evidenze storiche e registrare il consuntivo finale.
+3. Completare la rotazione dei token TAB, azione riservata al proprietario; non richiedere né trattare segreti in chat. Il token con permessi di scrittura concesso a Claude resta attivo per decisione del proprietario e la sua revoca non è richiesta per F8.
+4. Chiudere PIANO-U1 dopo la riconciliazione dei branch, la verifica delle azioni TAB del proprietario e l'aggiornamento finale della roadmap/metriche.
 4. Soltanto dopo la chiusura di F8, valutare separatamente il proposto hardening mirato del verifier, con decisione esplicita del proprietario e nuova review. La review tecnica GLM è GO CON CONDIZIONI, non un'autorizzazione all'implementazione.
 5. Nessun dispatcher PR-driven generale, polling, dispatch automatico, Goose o esecuzione remota. I gate restano chiusi.
 
