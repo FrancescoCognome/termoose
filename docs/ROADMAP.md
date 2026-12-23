@@ -1,38 +1,29 @@
-# Roadmap
+## Priorità operative correnti — 23 dicembre 2026
 
-**Stato:** CANONICO
+**P0 — completare F8 e chiudere il ciclo di consolidamento.** F7 è integrata in `main` tramite merge commit. Restano il rapporto G5 definitivo sulla nuova `main`, la riconciliazione prudente dei branch residui e le azioni sulle credenziali riservate al proprietario: revoca del token con scrittura precedentemente concesso a Claude e rotazione dei token TAB. Le decisioni G-EXEC (CI GitHub per i test delle PR reali) e G-REPO (nessuna rinomina del repository in questa fase) sono già state prese. Termux Vault resta facoltativo e non blocca F8.
 
-## Piano esecutivo corrente
+**P0 parallelo — mantenere il bridge limitato e verificabile.** Il ciclo B1–B5 è completato soltanto nel perimetro ristretto documentato: smoke manuale fixed-byte sulla PR #203 e audit read-only con receipt sulla PR #204. L'esito B3 è `findings`, non `clean`; le receipt documentano il ciclo ma non sostituiscono una nuova verifica del dispositivo. Non estendere il perimetro sulla base di queste prove.
 
-Questa sezione governa le priorità e i gate correnti. Gli audit e le roadmap datate conservano la provenienza storica e non prevalgono sullo stato live. Il [modello di rischio](THREAT_MODEL.md) definisce la priorità di prevenzione degli errori; non apre gate runtime.
-
-## Priorità operative correnti — 22 dicembre 2026
-
-**P0 — ciclo GitHub → Termux → GitHub e hardening.** Mantenere il bridge deterministico sul commit GitHub esatto, con operazioni locali allowlisted e risultati legati agli SHA. I blocchi B1–B5 del primo ciclo sono completati: smoke manuale fixed-byte sulla PR #203 e audit read-only con receipt sulla PR #204 (esito `findings`, non `clean`). Queste prove non equivalgono a esecuzione arbitraria, dispatcher generale, polling o dispatch automatico.
-
-**P0 parallelo — contenimento degli errori operativi.** Prevenire operazioni non volute, target o parametri errati, duplicazioni, stati parziali, perdita di dati ed effetti collaterali. Applicare preflight, dry-run, autorizzazioni graduate, conferme per le operazioni distruttive, backup/rollback, idempotenza, recovery, timeout e audit. La difesa contro un attaccante determinato same-UID non è il requisito primario, ma il rischio residuo resta esplicito; input remoti e dipendenze restano non attendibili. Il modello canonico è [THREAT_MODEL.md](THREAT_MODEL.md).
-
-**P0 parallelo — pulizia del repository.** Riconciliare le fonti canoniche, inventariare e classificare codice/documenti, ridurre duplicazioni e verificare privacy/manifest. La pulizia cresce di priorità insieme all'hardening: non è un'attività cosmetica né un motivo per introdurre refactor estesi senza prove. Il piano operativo è [REPOSITORY_HYGIENE_PLAN.md](REPOSITORY_HYGIENE_PLAN.md).
+**P0 parallelo — contenimento degli errori operativi.** Mantenere preflight, dry-run, autorizzazioni graduate, conferme per le operazioni distruttive, backup/rollback, idempotenza, recovery, timeout e audit. Input remoti e dipendenze restano non attendibili. Il modello canonico è [THREAT_MODEL.md](THREAT_MODEL.md).
 
 **Stato del percorso implementato:**
-- PR intake per PR draft `tab:ready`, validazione repository/base/head SHA e worktree detached: implementati; B1–B5 hanno dimostrato il ciclo limitato di allineamento, smoke fixed-byte e audit read-only, non il dispatcher generale.
-- Auditor read-only trusted R3.5.4: installato e verificato su Termux con inventory/hash, doctor e self-test audit-only; resta inattivo salvo invocazione manuale autorizzata.
-- Profili generali repo-validation/router/TAB tests: codice presente ma hard-disabled dal kill switch locale statico. Ambiente ridotto e worktree non sono sandbox OS; l'egress generale deve essere isolato prima di ogni ampliamento.
-- Publisher verifier: commenti/receipt redatti, PAT publisher distinto dal read/fetch, allowlist applicativa locale e read-back delle receipt. Non carica artefatti; il permesso GitHub `Issues: write` resta repository-wide.
-- Lock e marker one-shot impediscono retry automatici per la stessa revisione; la riconciliazione resta manuale e non distribuita.
-- Android companion bridge: operazioni fixed-purpose `status` e `isolated_probe`; non è l'execution bridge GitHub–Termux.
+- PR intake per PR draft `tab:ready`, validazione repository/base/head SHA e worktree detached: implementati; non costituiscono un dispatcher generale.
+- Auditor read-only trusted R3.5.4: installato e verificato su Termux in profilo audit-only; resta inattivo salvo invocazione manuale autorizzata.
+- Profili generali repo-validation/router/TAB tests: hard-disabled dal kill switch locale statico. Ambiente ridotto e worktree non sono sandbox OS; l'egress generale deve essere isolato prima di ogni ampliamento.
+- Publisher verifier: receipt redatte, PAT publisher distinto dal read/fetch, allowlist applicativa locale e read-back; il permesso GitHub `Issues: write` resta repository-wide.
+- Android companion bridge: operazioni fixed-purpose `status` e `isolated_probe`; distinto dal bridge GitHub–Termux.
 - Goose è facoltativo e hard-disabled; i gate legacy restano separati e chiusi.
 
 **Sequenza di consegna:**
-1. Mantenere separati i test mock/offline dalle prove manuali su Termux; B1–B5 sono completati per il perimetro ristretto e ogni nuova prova richiede scope e autorizzazione espliciti.
-2. Mantenere la documentazione consolidata dopo F5(a)/F5(b) e completare F7 anti-recidiva dopo la review prevista.
-3. Non introdurre ora un dispatcher PR-driven generale: la proposta è stata valutata NO-GO perché audit read-only e smoke fixed-byte sono già coperti da percorsi manuali distinti. Dopo la chiusura di F7 e F8, valutare separatamente il solo hardening del verifier, previa decisione del proprietario e nuova review. Nessun polling, Goose o esecuzione remota.
-4. Proseguire l'hardening: autorizzazione, separazione credenziali, fail-closed, recovery, isolamento OS ed egress.
-5. Valutare prove successive soltanto con scope, gate e autorizzazione espliciti; artefatti, polling e dispatch generali restano separati.
+1. Completare F8: acquisire G5 definitivo post-F7, riconciliare i branch residui senza perdere evidenze storiche e registrare il consuntivo finale.
+2. Attendere le sole azioni credenziali del proprietario: revoca del token con scrittura concesso a Claude e rotazione dei token TAB. Non richiedere né trattare i segreti in chat.
+3. Chiudere PIANO-U1 solo dopo la verifica delle azioni del proprietario e l'aggiornamento della roadmap/metriche.
+4. Soltanto dopo la chiusura di F8, valutare separatamente il proposto hardening mirato del verifier, con decisione esplicita del proprietario e nuova review. La review tecnica GLM è GO CON CONDIZIONI, non un'autorizzazione all'implementazione.
+5. Nessun dispatcher PR-driven generale, polling, dispatch automatico, Goose o esecuzione remota. I gate restano chiusi.
 
-**Gate minimi non negoziabili:** task e codice PR non sono autorizzazioni; schema/SHA/policy/scope verificati; operation ID allowlisted; nessuna shell/argv/script arbitrari remoti; credenziali non ereditate dai processi figli; timeout/output cap; report minimizzati; publisher separato; nessun merge, push a `main`, deployment o modifica dispositivo automatica.
+**Gate minimi non negoziabili:** task e codice PR non sono autorizzazioni; verificare repository, identità, schema, SHA e scope; nessuna shell/argv/script arbitrari remoti; credenziali non ereditate dai processi figli; timeout e output cap; report minimizzati; publisher separato; nessun deployment o modifica dispositivo automatica.
 
-La roadmap del Read-Only Auditor resta valida per il solo componente auditor e i suoi gate; non governa più da sola la priorità complessiva TAB. Goose resta opzionale e differito.
+La roadmap del Read-Only Auditor governa il solo componente auditor. Goose resta opzionale e differito.
 
 ## Workstream Second Brain / Agent Intelligence — dipendenza da SB/KB
 
