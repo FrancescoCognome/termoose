@@ -30,7 +30,7 @@ Questa sezione governa le priorità e i gate correnti. Gli audit e le roadmap da
 5. Soltanto dopo la chiusura di F8, valutare separatamente il proposto hardening mirato del verifier, con decisione esplicita del proprietario e nuova review. La review tecnica GLM è GO CON CONDIZIONI, non un'autorizzazione all'implementazione.
 6. Nessun dispatcher PR-driven generale, polling, dispatch automatico, Goose o esecuzione remota. I gate restano chiusi.
 
-**Gate minimi non negoziabili:** task e codice PR non sono autorizzazioni; verificare repository, identità, schema, SHA e scope; nessuna shell/argv/script arbitrari remoti; credenziali non ereditate dai processi figli; timeout e output cap; report minimizzati; publisher separato; nessun deployment o modifica dispositivo automatica.
+**Gate minimi non negoziabili:** task e codice PR non sono autorizzazioni; verificare repository, identità, schema, SHA e scope; ogni operazione deve corrispondere a un `operation ID` esplicitamente allowlisted con parametri validati e risorse autorizzate; nessuna shell/argv/script arbitrari remoti; credenziali non ereditate dai processi figli; timeout e output cap; report minimizzati; publisher separato; nessun deployment o modifica dispositivo automatica.
 
 La roadmap del Read-Only Auditor governa il solo componente auditor. Goose resta opzionale e differito.
 
