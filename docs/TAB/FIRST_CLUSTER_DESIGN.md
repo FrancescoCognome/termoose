@@ -27,7 +27,7 @@ Il design deve rispettare le decisioni D-028, D-029, D-031 e D-032 e le schede c
 - Repository, PR, base ref/SHA e head ref/SHA sono verificati prima di ogni fase e nuovamente prima della pubblicazione.
 - Policy, registry ed entrypoint fidati risiedono fuori dal checkout della PR e non possono essere modificati dal task.
 - Nessuna shell, argv, script inline, comando, profilo, percorso o URL arbitrario proveniente da GitHub.
-- READ e PUBLISHER restano separati. Nessun token viene passato a processi figli, auditor o codice della PR.
+- READ e PUBLISHER restano separati. Il READ può essere usato soltanto dal processo Git trusted di fetch, tramite il canale bounded già previsto; viene eliminato prima dell'audit. Il PUBLISHER resta nel processo trusted di pubblicazione. Nessun token raggiunge auditor, codice PR, test o build.
 - Nessun merge, push a `main`, deployment, modifica al dispositivo o upload generico.
 - Nessun polling, webhook, scheduler, dispatcher generale, Goose o esecuzione automatica di codice PR.
 - Worktree, PRoot, Python isolated mode, timeout e ambiente ridotto non sono sandbox OS. Il rischio same-UID e l'egress non isolato restano limiti espliciti.
@@ -176,7 +176,7 @@ Prima di definirlo implementabile, la review deve dimostrare:
 - una PR chiusa, non draft, di altro repository o con base diversa viene bloccata;
 - nessun codice, hook, build o test della PR viene eseguito;
 - auditor e publisher sono sorgenti trusted separate;
-- credenziali assenti da ambiente e processi figli;
+- il READ è disponibile soltanto al fetch Git trusted e viene azzerato prima dell'audit; il PUBLISHER non viene passato a processi figli; nessuna credenziale raggiunge auditor, codice PR, test o build;
 - output e receipt sono bounded, redatti e legati agli SHA;
 - un POST ambiguo non viene ripetuto e può essere riconciliato con un'operazione GET-only;
 - ogni mutazione label (DELETE e l'eventuale POST condizionato di riaccodamento) è esplicita nel registry e nel grant;
