@@ -186,7 +186,7 @@ Prima di definirlo implementabile, la review deve dimostrare:
 
 ## 10. Governance GitHub — prerequisito separato
 
-La ricognizione live del 23 dicembre 2026 ha rilevato `main` senza branch protection o rulesets visibili e merge commit, squash e rebase tutti abilitati, mentre `CONTRIBUTING.md` prescrive merge commit e vieta squash/rebase. Non sono state modificate impostazioni.
+La ricognizione live del 23 dicembre 2026 ha rilevato nel payload del branch `main` `protected=false`, `protection.enabled=false` e required-status-checks con enforcement `off` e lista contesti vuota; l'endpoint rulesets restituisce `[]`. La lettura diretta dell'endpoint dettagliato branch-protection restituisce 403 al connector, quindi i dettagli completi non sono verificabili con questa connessione. Sono inoltre abilitati merge commit, squash e rebase, mentre `CONTRIBUTING.md` prescrive merge commit e vieta squash/rebase. Non sono state modificate impostazioni.
 
 Prima di ampliare privilegi o automazione, proporre una modifica di governance separata che:
 
