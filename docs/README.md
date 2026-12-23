@@ -30,6 +30,7 @@ Questo indice è il punto di ingresso per la documentazione mantenuta in `docs/`
 - [TAB — documentazione operativa corrente](TAB/README.md) — indice delle schede canoniche su bridge, auditor, sicurezza e Android companion; gli snapshot estesi restano fonti storiche.
 - [TAB bridge GitHub–Termux](TAB/BRIDGE.md) · [Auditor read-only](TAB/AUDITOR.md) · [Modello di sicurezza](TAB/SECURITY.md) · [Android companion](TAB/ANDROID_COMPANION.md).
 - [TAB execution bridge specification](TAB_EXECUTION_BRIDGE_SPEC.md) — contratto minimale GitHub–Termux, identità SHA, registry e LocalPolicy; proposta, non autorizzazione runtime.
+- [Design TAB del primo cluster](TAB/FIRST_CLUSTER_DESIGN.md) — proposta del primo cluster PR-pinned, con operation ID candidati e gate invariati; non implementata.
 - [Piano di pulizia del repository](REPOSITORY_HYGIENE_PLAN.md) — tranche H0–H5 e criteri di completamento.
 
 - [TAB coordination protocol](../coordination/README.md) — documentazione del protocollo inbox/claim legacy; il percorso corrente usa PR draft e SHA esatto.
