@@ -195,18 +195,6 @@
       "note": "Audit storico di copertura, superato dagli indici e dal catalogo correnti. La review di contenuto non equivale a privacy clearance; i dettagli personali/device eventualmente presenti restano soggetti al gate H4."
     },
     {
-      "path": "docs/archive/SEGRETAR_IA_REPOSITORY_INVENTORY_2026-12-19.md",
-      "domain": "project_identity",
-      "role": "dated_audit_or_snapshot",
-      "status": "REGISTRO",
-      "distillation_status": "maintain",
-      "canonical_source": "docs/archive/SEGRETAR_IA_REPOSITORY_INVENTORY_2026-12-19.md",
-      "note": "Inventario M1 del perimetro GitHub per la transizione a Segretar IA; fotografia datata, non inventario del dispositivo e non autorizzazione a rinomine. Review contenuto: fotografia GitHub del 19 dicembre, non inventario live dopo le tranche successive; mantenuta come registro storico.",
-      "classified_at": "2026-12-19",
-      "content_review_status": "content_reviewed",
-      "content_status_recorded_at": "2026-12-22"
-    },
-    {
       "path": "docs/archive/TAB_AUTOMATION_GAPS_AND_NEXT_STEPS_2026-12-07.md",
       "domain": "TAB",
       "role": "historical_source",
@@ -476,18 +464,6 @@
       "note": "Review contenuto: proposta self-hosted, nessuna installazione o integrazione runtime; porta e risorse richiedono inventario live."
     },
     {
-      "path": "docs/LIARA.md",
-      "domain": "Liara",
-      "role": "integration_or_architecture",
-      "status": "PROPOSTA",
-      "distillation_status": "distilled_2026-12-22",
-      "canonical_source": null,
-      "note": "Consolida diagnosi storica, design di compatibilità nativa, proposta d'integrazione e piano T0-T8. Nessun runtime implementato, test recente, installazione o attivazione.",
-      "classified_at": "2026-12-22",
-      "content_review_status": "distilled",
-      "content_status_recorded_at": "2026-12-22"
-    },
-    {
       "path": "docs/MERCURY_AGENT.md",
       "domain": "agentic_system",
       "role": "dependency_profile",
@@ -655,6 +631,18 @@
       "content_status_recorded_at": "2026-12-22"
     },
     {
+      "path": "docs/archive/SEGRETAR_IA_REPOSITORY_INVENTORY_2026-12-19.md",
+      "domain": "project_identity",
+      "role": "dated_audit_or_snapshot",
+      "status": "REGISTRO",
+      "distillation_status": "maintain",
+      "canonical_source": "docs/archive/SEGRETAR_IA_REPOSITORY_INVENTORY_2026-12-19.md",
+      "note": "Inventario M1 del perimetro GitHub per la transizione a Segretar IA; fotografia datata, non inventario del dispositivo e non autorizzazione a rinomine. Review contenuto: fotografia GitHub del 19 dicembre, non inventario live dopo le tranche successive; mantenuta come registro storico.",
+      "classified_at": "2026-12-19",
+      "content_review_status": "content_reviewed",
+      "content_status_recorded_at": "2026-12-22"
+    },
+    {
       "path": "docs/SOURCE_INVENTORY.md",
       "domain": "project_core",
       "role": "canonical_or_register",
@@ -804,6 +792,18 @@
       "content_review_status": "content_reviewed",
       "content_status_recorded_at": "2026-12-22",
       "note": "Review contenuto: visione coerente; Kai è soltanto possibile estensione futura e non parte del runtime corrente."
+    },
+    {
+      "path": "docs/LIARA.md",
+      "domain": "Liara",
+      "role": "integration_or_architecture",
+      "status": "PROPOSTA",
+      "distillation_status": "distilled_2026-12-22",
+      "canonical_source": null,
+      "note": "Consolida diagnosi storica, design di compatibilità nativa, proposta d'integrazione e piano T0-T8. Nessun runtime implementato, test recente, installazione o attivazione.",
+      "classified_at": "2026-12-22",
+      "content_review_status": "distilled",
+      "content_status_recorded_at": "2026-12-22"
     }
   ],
   "notes": "Il catalogo contiene 64 record: tutte le voci hanno una classificazione nominale (nominal_classification_complete=true). 0 voci richiedono ancora una review sostanziale di contenuto e dipendenze; le altre 64 sono suddivise in 51 content_reviewed, 6 authored_or_reconciled, 7 distilled e 0 superseded_by_canonical. Le categorie sono stabili e indipendenti dalla data; content_status_recorded_at registra la data YYYY-MM-DD per gli stati completati ed è null per le voci ancora in attesa. content_review_complete=true. coverage.unclassified_entries=0 indica che non restano record DA_CLASSIFICARE; i conteggi della review sostanziale sono distinti e validati separatamente. La review di contenuto non equivale a privacy clearance: i documenti con dettagli personali/device restano soggetti al gate H4. Catalogo manuale: la CI verifica struttura, conteggi e copertura, non la correttezza semantica delle classificazioni."
