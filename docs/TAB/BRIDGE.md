@@ -12,6 +12,8 @@ Il payload usa Python `-I -S`, nonce casuale, ambiente figlio senza credenziali,
 
 Creare due fine-grained PAT, entrambi limitati a **Only select repositories → FrancescoCognome/termoose**, con scadenza breve (30 giorni per la prova iniziale).
 
+Per la rotazione del 23 dicembre 2026, il proprietario ha scelto una scadenza di **90 giorni per il nuovo PAT READ**. È una scelta esplicita del proprietario rispetto alla raccomandazione iniziale di 30 giorni; non implica che la stessa scadenza sia stata scelta per il PUBLISHER.
+
 - **Read/fetch:** Metadata read, Contents read, Pull requests read.
 - **Publisher:** Metadata read, Pull requests read, Issues read/write. Non concedere Contents write, Actions, Workflows, Administration, Secrets o Deployments.
 
@@ -39,6 +41,10 @@ python -m coordination.worker.bridge_smoke_cli --repository FrancescoCognome/ter
 ```
 
 Esito atteso: `status=passed`, `platform=android`, `label_removal.status=removed`. Verificare su GitHub la receipt e l'assenza di `tab:ready`; poi chiudere la PR di prova senza merge. Se l'esito è `blocked`, incollare il messaggio e **non rilanciare**.
+
+### Evidenza B2 post-rotazione — 23 dicembre 2026
+
+La prova manuale autorizzata è stata eseguita sulla PR [#209](https://github.com/FrancescoCognome/termoose/pull/209), head `8ed9fd3d1f58bfc8b229237e511b331d9efd057f`, base `76e2bb8f0343afa4d1fc6cc0840c8f5e5dc0a9de`, usando esclusivamente `tests/bridge_smoke/smoke.py` con blob SHA `f42fc4630badf6df64906644c733737524ac0e88`. Output: `status=passed`, `stage=published`, `platform=android`, `general_execution_gate=closed`, `goose=not-invoked`, `publication=published`; nessuna credenziale è stata passata al processo figlio. La receipt [#7998181448](https://github.com/FrancescoCognome/termoose/pull/209#issuecomment-7998181448) è stata riletta da GitHub e lega il risultato alla PR/base/head/blob esatti. Il comando ha riportato `label_removal.status=removed`; il connector non ha consentito una conferma indipendente dello stato finale della label. La PR è stata chiusa senza merge; il branch è conservato. Questa prova dimostra soltanto il percorso fixed-byte e l'uso consentito del publisher per la receipt, non apre il gate generale.
 
 ## B3 — audit read-only
 

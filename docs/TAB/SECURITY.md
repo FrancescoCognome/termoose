@@ -2,7 +2,7 @@
 
 **Stato:** CANONICO
 
-**Stato della scheda:** corrente al 18 dicembre 2026. Le proposte non implementate sono indicate separatamente.
+**Stato della scheda:** aggiornata al 23 dicembre 2026. Le proposte non implementate sono indicate separatamente.
 
 ## Principi di fiducia
 
@@ -43,6 +43,13 @@ Il lock e il marker persistente sono locali al medesimo HOME; il marker sopravvi
 Il publisher non espone le risposte HTTP grezze. La diagnostica dei rifiuti API è limitata a: metodo HTTP e nome logico dell'endpoint (`pull-request`, `issue-comments`, `issue-labels`), codice HTTP, request ID GitHub validato se presente, e campo JSON `message` normalizzato e limitato a 240 caratteri. PAT e stringhe che vi assomigliano sono redatti. Non vengono riportati URL o path grezzi, header, body arbitrari o altri campi della risposta; se il body non è JSON valido o non contiene un messaggio, resta un fallback generico. Gli errori di rete e di timeout hanno messaggio generico.
 
 Un esito incerto non dimostra che la richiesta non abbia avuto effetto. Dopo una DELETE di label con risposta ambigua, eseguire una lettura separata dello stato remoto e riconciliare il read-back prima di ogni nuova azione: non ripetere POST/DELETE alla cieca. Conservare request ID e stato locale per la diagnosi; per un 403, distinguere il permesso effettivo richiesto tramite metodo, endpoint logico e messaggio prima di qualunque nuovo tentativo.
+
+## Verifica operativa dei token TAB — 23 dicembre 2026
+
+- **READ:** check strutturale locale PASSED; query GraphQL della coda PR PASSED; lettura API `contents/README.md` alla SHA di `main` PASSED. Il vecchio READ resta conservato come backup locale e non è stato revocato su GitHub.
+- **PUBLISHER:** check strutturale locale PASSED; lettura issue e PR PASSED; pubblicazione della receipt B2 sulla PR #209 e read-back esatto PASSED. Questo ha esercitato il permesso `Issues: write` soltanto attraverso l'endpoint/payload allowlisted previsto. Non riduce lo scope repository-wide del PAT.
+- La receipt conferma che il processo figlio non ha ricevuto credenziali. Il comando ha riportato la rimozione di `tab:ready`, ma il read-back indipendente della label non è stato disponibile dal connector.
+- Queste verifiche non certificano ogni possibile scope/API, non aprono il gate generale e non autorizzano polling, dispatch, codice PR arbitrario o Goose.
 
 ## Proposta di autorizzazione globale e cluster — non implementata
 
