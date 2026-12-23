@@ -52,6 +52,10 @@ Questo è il modello architetturale, non una capacità generale già attiva. Le 
 - [Decisioni approvate](../DECISIONS.md)
 - [Piano di manutenzione documentale](../REPOSITORY_HYGIENE_PLAN.md)
 
+## Proposte in revisione
+
+- [Design del primo cluster operativo](FIRST_CLUSTER_DESIGN.md) — proposta di cluster dichiarativo PR-pinned; non implementata e non autorizza nuove capability.
+
 ## Provenienza e prevalenza
 
 Le specifiche e gli snapshot storici TAB sono tracciati nel catalogo documentale; possono contenere stati superati e non sono fonti operative. Per le decisioni prevale `docs/DECISIONS.md`, per le priorità `docs/ROADMAP.md`, per il bridge questa scheda e `BRIDGE.md`. Lo stato live di PR, branch e CI va sempre verificato su GitHub.
