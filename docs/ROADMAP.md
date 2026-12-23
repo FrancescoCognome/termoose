@@ -1,3 +1,11 @@
+# Roadmap
+
+**Stato:** CANONICO
+
+## Piano esecutivo corrente
+
+Questa sezione governa le priorità e i gate correnti. Gli audit e le roadmap datate conservano la provenienza storica e non prevalgono sullo stato live. Il [modello di rischio](THREAT_MODEL.md) definisce la priorità di prevenzione degli errori; non apre gate runtime.
+
 ## Priorità operative correnti — 23 dicembre 2026
 
 **P0 — completare F8 e chiudere il ciclo di consolidamento.** F7 è integrata in `main` tramite merge commit. Restano il rapporto G5 definitivo sulla nuova `main`, la riconciliazione prudente dei branch residui e le azioni sulle credenziali riservate al proprietario: revoca del token con scrittura precedentemente concesso a Claude e rotazione dei token TAB. Le decisioni G-EXEC (CI GitHub per i test delle PR reali) e G-REPO (nessuna rinomina del repository in questa fase) sono già state prese. Termux Vault resta facoltativo e non blocca F8.
