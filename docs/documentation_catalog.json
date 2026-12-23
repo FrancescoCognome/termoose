@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-22",
+  "updated_at": "2026-12-23",
   "baseline_repository": "FrancescoCognome/termoose",
   "baseline_commit": "2c200f59e4a2f94d0f0d4b36b7954523a676f9ff",
   "purpose": "Catalogo machine-readable della documentazione Segretar IA (precedentemente Termoose); il repository principale mantiene lo slug tecnico FrancescoCognome/termoose durante la transizione.",
@@ -14,17 +14,17 @@
     "superseded_by_canonical"
   ],
   "coverage": {
-    "manifest_document_count": 63,
-    "tracked_entries": 63,
+    "manifest_document_count": 64,
+    "tracked_entries": 64,
     "canonical_entries": 31,
     "pending_entries": 0,
-    "historical_entries": 20,
+    "historical_entries": 21,
     "registry_entries": 2,
     "proposal_entries": 10,
     "unclassified_entries": 0,
     "content_review_pending_entries": 0,
     "content_reviewed_entries": 51,
-    "authored_or_reconciled_entries": 5,
+    "authored_or_reconciled_entries": 6,
     "distilled_entries": 7,
     "superseded_entries": 0,
     "catalog_self_excluded": true
@@ -206,6 +206,18 @@
       "content_review_status": "content_reviewed",
       "content_status_recorded_at": "2026-12-22",
       "note": "Snapshot di priorità superato dalle decisioni D-026–D-028 e dalle schede TAB correnti. La review di contenuto non equivale a privacy clearance; i dettagli personali/device eventualmente presenti restano soggetti al gate H4."
+    },
+    {
+      "path": "docs/archive/TAB_B2_CREDENTIAL_CHECK.md",
+      "domain": "TAB",
+      "role": "historical_evidence",
+      "status": "EVIDENZA_STORICA",
+      "distillation_status": "temporary_test_fixture",
+      "canonical_source": null,
+      "classified_at": "2026-12-23",
+      "content_review_status": "authored_or_reconciled",
+      "content_status_recorded_at": "2026-12-23",
+      "note": "Fixture documentale temporanea per una verifica B2 manuale delle credenziali ruotate; non è codice runtime né una specifica operativa."
     },
     {
       "path": "docs/archive/TAB_CHATGPT_GITHUB_TERMUX_EXECUTION_LOOP_2026-12-11.md",
