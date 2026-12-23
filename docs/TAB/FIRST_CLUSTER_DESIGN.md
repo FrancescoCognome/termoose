@@ -92,7 +92,7 @@ WORKSPACE_PREPARED
        ↓
 AUDIT_COMPLETED (clean | findings | blocked | error)
        ├─ nessuna pubblicazione → COMPLETE_LOCAL
-       └─ publish_receipt incluso e autorizzato
+       └─ publish_report incluso e autorizzato
              ↓
           RECEIPT_POSTED
              ↓
