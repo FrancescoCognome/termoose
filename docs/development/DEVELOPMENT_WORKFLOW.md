@@ -1,5 +1,7 @@
 # Workflow di sviluppo
 
+**Stato:** CANONICO
+
 Questa guida definisce il ciclo di modifica del monorepo. Non introduce ancora un framework applicativo né una toolchain unica.
 
 ## 1. Classificare il materiale

@@ -1,5 +1,7 @@
 # Prompt Engineering e Prompt Manager
 
+**Stato:** CANONICO
+
 ## Obiettivo
 
 Costruire prompt modulari e versionati, selezionati in base a modello, task, contesto, lingua e risorse. Evitare system prompt monolitici e descrizioni di tool non pertinenti.

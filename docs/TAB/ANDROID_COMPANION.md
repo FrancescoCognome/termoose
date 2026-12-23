@@ -1,5 +1,7 @@
 # TAB — Android companion bridge
 
+**Stato:** CANONICO
+
 **Stato della scheda:** aggiornata al 22 dicembre 2026; evidenza positiva storica, integrazione corrente non attiva né verificata.
 
 ## Ruolo e separazione

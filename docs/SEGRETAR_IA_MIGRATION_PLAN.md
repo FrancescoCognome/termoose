@@ -68,7 +68,7 @@ Prima di qualsiasi sostituzione si dovranno inventariare le occorrenze e assegna
 - Inventariati branch, PR aperte, catena documentale #175 → #192 e linea di implementazione #181.
 - Eseguita code search paginata: 146 file con `Termoose`, 28 con `KAI_ROUTER_KEY`, 33 con `kai_router` e 42 con `TermSearch`; classificati identità visibile, identificatori tecnici, riferimenti infrastrutturali, upstream ed evidenza storica.
 - Registrati i confini strutturali ambigui e la raccomandazione di riorganizzare in-place, senza creare un terzo repository.
-- Rapporto completo: [Inventario M1 — repository e riferimenti](SEGRETAR_IA_REPOSITORY_INVENTORY_2026-12-19.md).
+- Rapporto completo: [Inventario M1 — repository e riferimenti](archive/SEGRETAR_IA_REPOSITORY_INVENTORY_2026-12-19.md).
 
 **Limiti:** i risultati sono file-level e non equivalgono a una revisione semantica riga per riga. L'inventario del dispositivo/Termux non è incluso; i percorsi e i riferimenti locali richiedono una verifica separata. Nessuna sostituzione automatica è autorizzata.
 

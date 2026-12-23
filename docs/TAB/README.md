@@ -1,5 +1,7 @@
 # TAB — documentazione operativa
 
+**Stato:** CANONICO
+
 **Ruolo:** indice della documentazione corrente del Termoose Agent Bridge (TAB).  
 Per lo stato live di PR, branch, commit e CI consultare GitHub; questa scheda descrive il perimetro funzionale e i limiti permanenti.
 

@@ -5,7 +5,7 @@ Questo indice è il punto di ingresso per la documentazione mantenuta in `docs/`
 ## Identità e transizione
 
 - [Piano di transizione a Segretar IA](SEGRETAR_IA_MIGRATION_PLAN.md) — identità corrente adottata nei documenti; M1 e M2 completati; slug e identificatori tecnici restano separati.
-- [Inventario M1 — repository e riferimenti](SEGRETAR_IA_REPOSITORY_INVENTORY_2026-12-19.md) — snapshot GitHub del 19 dicembre 2026 (180 branch e 108 PR aperte in quella rilevazione), occorrenze e raccomandazione di riorganizzazione in-place; non è un inventario live.
+- [Inventario M1 — repository e riferimenti](archive/SEGRETAR_IA_REPOSITORY_INVENTORY_2026-12-19.md) — snapshot GitHub del 19 dicembre 2026 (180 branch e 108 PR aperte in quella rilevazione), occorrenze e raccomandazione di riorganizzazione in-place; non è un inventario live.
 
 ## Fonti canoniche per responsabilità
 
@@ -14,7 +14,7 @@ Questo indice è il punto di ingresso per la documentazione mantenuta in `docs/`
 | Visione e architettura | [VISION.md](VISION.md), [ARCHITECTURE.md](ARCHITECTURE.md), [REPOSITORY_STRUCTURE.md](REPOSITORY_STRUCTURE.md) | Scopo, componenti, confini modulari e struttura target |
 | Decisioni | [DECISIONS.md](DECISIONS.md) | Registro delle decisioni adottate; le proposte non approvate restano nei documenti di design |
 | Piano di lavoro | [ROADMAP.md](ROADMAP.md) | Priorità operative correnti e gate del ciclo GitHub–Termux–GitHub |
-| Migrazione identità | [SEGRETAR_IA_MIGRATION_PLAN.md](SEGRETAR_IA_MIGRATION_PLAN.md), [SEGRETAR_IA_REPOSITORY_INVENTORY_2026-12-19.md](SEGRETAR_IA_REPOSITORY_INVENTORY_2026-12-19.md) | Identità corrente, piano di transizione e snapshot GitHub del 19 dicembre 2026 (non live) |
+| Migrazione identità | [SEGRETAR_IA_MIGRATION_PLAN.md](SEGRETAR_IA_MIGRATION_PLAN.md), [archive/SEGRETAR_IA_REPOSITORY_INVENTORY_2026-12-19.md](archive/SEGRETAR_IA_REPOSITORY_INVENTORY_2026-12-19.md) | Identità corrente, piano di transizione e snapshot GitHub del 19 dicembre 2026 (non live) |
 | Pulizia repository | [REPOSITORY_HYGIENE_PLAN.md](REPOSITORY_HYGIENE_PLAN.md) | Piano incrementale di classificazione, consolidamento, privacy e manutenzione |
 | Contratti | [CONTRACTS.md](CONTRACTS.md) e `packages/contracts/v1/` | Schemi versionati; restano proposte finché producer e consumer indipendenti non li validano |
 | Fonti e provenienza | [SOURCE_REGISTER.md](SOURCE_REGISTER.md), [SOURCE_INVENTORY.md](SOURCE_INVENTORY.md), [manifest.json](manifest.json) | Fonti, hash, destinazioni, file locali e provenienza esterna |
@@ -79,7 +79,7 @@ Questo indice è il punto di ingresso per la documentazione mantenuta in `docs/`
 
 - [SOURCE_REGISTER.md](SOURCE_REGISTER.md) — registro narrativo delle fonti e delle loro destinazioni.
 - [SOURCE_INVENTORY.md](SOURCE_INVENTORY.md) — inventario operativo di sorgenti e artefatti.
-- [documentation_catalog.json](documentation_catalog.json) — registro machine-readable della documentazione; manifest e catalogo sono validati dalla CI. Distingue classificazione nominale, review sostanziale dei contenuti e distillazione; per i conteggi correnti consultare i campi e la sezione `coverage`.
+- [documentation_catalog.json](documentation_catalog.json) — registro machine-readable della documentazione; manifest e catalogo sono validati dalla CI. I conteggi di copertura sono mantenuti nel catalogo e verificati dal validatore; non duplicarli manualmente in questo indice. Distingue classificazione nominale, review sostanziale dei contenuti e distillazione; per i conteggi correnti consultare i campi e la sezione `coverage`.
 - [manifest.json](manifest.json) — manifest machine-readable; i riferimenti esterni non implicano che gli originali siano versionati.
 - [MODELS.md](MODELS.md), [MODEL_SOURCES.md](MODEL_SOURCES.md), [DEPENDENCIES.md](DEPENDENCIES.md), [PORTS.md](PORTS.md) — registri specifici di dominio.
 

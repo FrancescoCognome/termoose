@@ -1,5 +1,7 @@
 # Knowledge Base e autosufficienza
 
+**Stato:** CANONICO
+
 ## Ruolo e priorità
 
 La Knowledge Base (KB) è il patrimonio informativo governato dal Second Brain (SB). Non coincide con un database, una Wiki o un indice RAG: comprende fonti registrate, conoscenza strutturata, decisioni, evidenze, procedure e rappresentazioni derivate.

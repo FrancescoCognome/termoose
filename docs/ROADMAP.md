@@ -1,19 +1,21 @@
 # Roadmap
 
+**Stato:** CANONICO
+
 ## Piano esecutivo corrente
 
 Questa sezione governa le priorità e i gate correnti. Gli audit e le roadmap datate conservano la provenienza storica e non prevalgono sullo stato live. Il [modello di rischio](THREAT_MODEL.md) definisce la priorità di prevenzione degli errori; non apre gate runtime.
 
 ## Priorità operative correnti — 22 dicembre 2026
 
-**P0 — ciclo GitHub → Termux → GitHub e hardening.** Proseguire il bridge deterministico sul commit GitHub esatto, con operazioni locali allowlisted e risultati legati agli SHA. Il round-trip è dimostrato soltanto per lo smoke manuale fixed-byte della PR #173; non equivale a esecuzione arbitraria o dispatch generale.
+**P0 — ciclo GitHub → Termux → GitHub e hardening.** Mantenere il bridge deterministico sul commit GitHub esatto, con operazioni locali allowlisted e risultati legati agli SHA. I blocchi B1–B5 del primo ciclo sono completati: smoke manuale fixed-byte sulla PR #203 e audit read-only con receipt sulla PR #204 (esito `findings`, non `clean`). Queste prove non equivalgono a esecuzione arbitraria, dispatcher generale, polling o dispatch automatico.
 
 **P0 parallelo — contenimento degli errori operativi.** Prevenire operazioni non volute, target o parametri errati, duplicazioni, stati parziali, perdita di dati ed effetti collaterali. Applicare preflight, dry-run, autorizzazioni graduate, conferme per le operazioni distruttive, backup/rollback, idempotenza, recovery, timeout e audit. La difesa contro un attaccante determinato same-UID non è il requisito primario, ma il rischio residuo resta esplicito; input remoti e dipendenze restano non attendibili. Il modello canonico è [THREAT_MODEL.md](THREAT_MODEL.md).
 
 **P0 parallelo — pulizia del repository.** Riconciliare le fonti canoniche, inventariare e classificare codice/documenti, ridurre duplicazioni e verificare privacy/manifest. La pulizia cresce di priorità insieme all'hardening: non è un'attività cosmetica né un motivo per introdurre refactor estesi senza prove. Il piano operativo è [REPOSITORY_HYGIENE_PLAN.md](REPOSITORY_HYGIENE_PLAN.md).
 
 **Stato del percorso implementato:**
-- PR intake per PR draft `tab:ready`, validazione repository/base/head SHA e worktree detached: implementati; la prova Termux resta limitata allo smoke fixed-byte manuale, non al verifier generale.
+- PR intake per PR draft `tab:ready`, validazione repository/base/head SHA e worktree detached: implementati; B1–B5 hanno dimostrato il ciclo limitato di allineamento, smoke fixed-byte e audit read-only, non il dispatcher generale.
 - Auditor read-only trusted R3.5.4: installato e verificato su Termux con inventory/hash, doctor e self-test audit-only; resta inattivo salvo invocazione manuale autorizzata.
 - Profili generali repo-validation/router/TAB tests: codice presente ma hard-disabled dal kill switch locale statico. Ambiente ridotto e worktree non sono sandbox OS; l'egress generale deve essere isolato prima di ogni ampliamento.
 - Publisher verifier: commenti/receipt redatti, PAT publisher distinto dal read/fetch, allowlist applicativa locale e read-back delle receipt. Non carica artefatti; il permesso GitHub `Issues: write` resta repository-wide.
@@ -22,9 +24,9 @@ Questa sezione governa le priorità e i gate correnti. Gli audit e le roadmap da
 - Goose è facoltativo e hard-disabled; i gate legacy restano separati e chiusi.
 
 **Sequenza di consegna:**
-1. Mantenere separati i test mock/offline dalle prove manuali su Termux; la nuova prova smoke usa esclusivamente byte fixed-byte approvati.
-2. Continuare la riconciliazione documentale e la potatura secondo il catalogo e la review sostanziale.
-3. Consolidare il contratto operation ID/parametri e il dispatcher trusted, senza ampliare le capability dello smoke fixed-byte.
+1. Mantenere separati i test mock/offline dalle prove manuali su Termux; B1–B5 sono completati per il perimetro ristretto e ogni nuova prova richiede scope e autorizzazione espliciti.
+2. Mantenere la documentazione consolidata dopo F5(a)/F5(b) e completare F7 anti-recidiva dopo la review prevista.
+3. Non introdurre ora un dispatcher PR-driven generale: la proposta è stata valutata NO-GO perché audit read-only e smoke fixed-byte sono già coperti da percorsi manuali distinti. Dopo la chiusura di F7 e F8, valutare separatamente il solo hardening del verifier, previa decisione del proprietario e nuova review. Nessun polling, Goose o esecuzione remota.
 4. Proseguire l'hardening: autorizzazione, separazione credenziali, fail-closed, recovery, isolamento OS ed egress.
 5. Valutare prove successive soltanto con scope, gate e autorizzazione espliciti; artefatti, polling e dispatch generali restano separati.
 

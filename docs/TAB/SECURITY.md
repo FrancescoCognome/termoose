@@ -1,5 +1,7 @@
 # TAB — modello di sicurezza e autorizzazioni
 
+**Stato:** CANONICO
+
 **Stato della scheda:** corrente al 18 dicembre 2026. Le proposte non implementate sono indicate separatamente.
 
 ## Principi di fiducia

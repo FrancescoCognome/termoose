@@ -1,7 +1,7 @@
 # Piano di pulizia del repository
 
 **Stato:** piano operativo approvato come direzione di lavoro; le singole tranche richiedono review e verifica.  
-**Aggiornato:** 18 dicembre 2026.
+**Aggiornato:** 22 dicembre 2026.
 
 ## Obiettivo
 
@@ -81,11 +81,13 @@ La pulizia cresce di priorità insieme all'hardening. Non deve però ritardare i
 
 ## Priorità e modalità
 
-H0 è parzialmente attuato con la riconciliazione dei punti d'ingresso, delle schede TAB e degli indici. H1 è avviato con un catalogo di 63 record: 31 canonici, 20 storici, 2 registri, 10 proposte e 0 voci prive di classificazione. La struttura e la copertura sono controllate dalla CI; la review sostanziale del catalogo corrente è stata completata (0 record pending). Il sospetto specifico di esposizione di credenziali in H4 è stato chiuso su decisione del proprietario: le verifiche mirate non hanno prodotto evidenze concrete di credenziali esposte e non è prevista remediation dedicata in assenza di nuovi elementi. La normale igiene privacy resta parte della review di ogni PR/pubblicazione, non un'indagine permanente né un gate aperto. H2 è avviato con la distillazione di TermSearch e Liara in una scheda per dipendenza. H5 ha una prima validazione automatica del catalogo, ancora da estendere. H3 resta da eseguire con audit mirato dei consumer e dei test.
+H0 è parzialmente attuato con la riconciliazione dei punti d'ingresso, delle schede TAB e degli indici. H1 è completato per la classificazione e la review sostanziale del catalogo: 63 record, 31 canonici, 20 storici, 2 registri, 10 proposte, 0 voci non classificate e 0 contenuti pending. Il sospetto specifico di esposizione di credenziali in H4 è stato chiuso su decisione del proprietario: le verifiche mirate non hanno prodotto evidenze concrete di credenziali esposte e non è prevista remediation dedicata in assenza di nuovi elementi. La normale igiene privacy resta parte della review di ogni PR/pubblicazione, non un'indagine permanente né un gate aperto. H2 è completato per le tranche F5(a) e F5(b), con distillazione e archiviazione documentale. H5 comprende anche l'estensione anti-recidiva definita in F7; i relativi controlli diventano vincolanti soltanto dopo l'integrazione della tranche. H3 resta da completare con audit mirato dei consumer e dei test.
 
 **Aggiornamento 22 dicembre 2026 — F5(a) integrata:** 20 documenti storici citati dai registri sono stati archiviati in `docs/archive/` e 28 documenti G4 `ELIMINARE` non pending sono stati rimossi.
 
-**F5(b) — tranche proposta, non ancora integrata:** la review dei 26 documenti G4 rimasti in attesa ha confermato che sono eliminabili dopo il trasferimento o la qualificazione delle informazioni uniche. La tranche consolida la prova storica R4/R5 in `docs/TAB/AUDITOR.md`, il round-trip storico in `docs/TAB/ANDROID_COMPANION.md`, rimuove i riferimenti obsoleti alla matrice di migrazione, accorpa quattro documenti Liara in `docs/LIARA.md` e riconcilia manifest/catalogo. Le schede Second Brain e HarnessMM dichiarano già l'assorbimento dei rispettivi indici/materiali complementari. Il catalogo risultante ha 63 record, 0 contenuti pending e 0 voci non classificate; 51 sono content_reviewed, 5 authored_or_reconciled e 7 distilled. La review di contenuto è distinta dai controlli ordinari di riservatezza; il sospetto specifico di credenziali esposte è stato chiuso come sopra, senza finding concreto né remediation dedicata.
+**F7 — anti-recidiva:** la tranche prevista dal piano introduce regole in `CONTRIBUTING.md`, estensioni a `.gitignore`, controlli in `scripts/validate_repo.py`, test negativi e un template PR più completo. L'accettazione richiede CI verde sulla head esatta e la review `[CLAUDE-OK]` prima del merge.
+
+**F5(b) — integrata in `main` il 22 dicembre 2026:** i 26 documenti G4 rimasti in attesa sono stati riesaminati e rimossi dopo il trasferimento o la qualificazione delle informazioni uniche. La tranche consolida la prova storica R4/R5 in `docs/TAB/AUDITOR.md`, il round-trip storico in `docs/TAB/ANDROID_COMPANION.md`, accorpa quattro documenti Liara in `docs/LIARA.md` e riconcilia manifest/catalogo. Le schede Second Brain e HarnessMM assorbono i rispettivi indici/materiali complementari. Il catalogo risultante ha 63 record, 0 contenuti pending e 0 voci non classificate; 51 sono content_reviewed, 5 authored_or_reconciled e 7 distilled. La review di contenuto è distinta dai controlli ordinari di riservatezza; il sospetto specifico di credenziali esposte è stato chiuso come sopra, senza finding concreto né remediation dedicata.
 
 Ordine raccomandato:
 
@@ -115,15 +117,19 @@ La manutenzione documentale è un processo ricorrente, non una tranche una tantu
 - **A ogni modifica sostanziale:** la PR deve indicare quali documenti sono stati aggiornati oppure motivare perché non è necessario aggiornarli.
 - **Prima di ogni decisione operativa:** verificare che la scheda usata non sia uno snapshot superato e che il suo stato sia coerente con codice e risorse live.
 - **Revisione mensile:** controllare fonti canoniche, stato delle PR aperte rilevanti, link, documenti senza data di verifica e contraddizioni note.
+- **Controllo settimanale (manuale):** PR aperte ≤ 5; nessuna draft ferma da 14 giorni (etichetta `stale`) e chiusura a 28 giorni; branch presenti = `main` + PR aperte.
+- **Audit mensile documentazione/codice:** confrontare le affermazioni delle fonti canoniche con implementazione e test, registrando le discrepanze.
 - **Revisione a ogni milestone:** rivalutare architettura, decisioni, roadmap, inventari e documenti da archiviare.
 
 La cadenza mensile è una procedura manuale prevista; **non** è attualmente implementata come automazione o promemoria schedulato.
 
 ### Catalogo e automazione futura
 
-Il catalogo `docs/documentation_catalog.json` contiene 92 record escluso il catalogo stesso e traccia percorso, dominio, ruolo, stato, distillazione, fonte canonica e data di revisione. Tutte le voci hanno una classificazione nominale; 32 record che inizialmente risultavano DA_CLASSIFICARE sono stati assegnati a una categoria. La classificazione nominale non equivale alla review sostanziale: 77 record attendono ancora una review dei contenuti; 2 sono effettivamente marcati come revisionati il 17 dicembre, 5 sono stati scritti o riconciliati, 8 distillati in schede canoniche e 0 sostituiti da documenti canonici. Queste categorie sono distinte e non vengono sommate al conteggio delle review completate. `nominal_classification_complete` è true perché non restano voci DA_CLASSIFICARE; `content_review_complete` è false perché 77 voci attendono una review sostanziale. Durante H1 si completeranno la review sostanziale, le dipendenze, la provenienza e i documenti sostituiti. La versione corrente del validatore è in `scripts/validate_repo.py`: controlla copertura esatta tra manifest Markdown e catalogo, unicità dei percorsi, esistenza dei target, vocabolario degli stati, fonti canoniche, destinazioni di distillazione e coerenza dei conteggi. Rifiuta status privi di contatore e voci di vocabolario non implementate (tra cui `SPECIFICA` e `DA_VERIFICARE`, finché non avranno semantica di copertura). I test unitari sono in `tests/docs/test_documentation_catalog.py` e il controllo è eseguito dalla CI. Restano da estendere il controllo semantico delle classificazioni, le dipendenze tra documenti e i riferimenti ai documenti archiviati. Le inclusioni/esclusioni dovranno essere esplicite per non classificare erroneamente fixture, file generati, codice vendorizzato o archivi.
+Il catalogo `docs/documentation_catalog.json` contiene 63 record, allineati ai 63 documenti Markdown del manifest: 31 canonici, 20 storici, 2 registri e 10 proposte. La classificazione nominale è completa (0 `DA_CLASSIFICARE`); anche la review sostanziale è completa (0 pending): 51 `content_reviewed`, 5 `authored_or_reconciled`, 7 `distilled` e 0 `superseded_by_canonical`. La CI controlla struttura, conteggi, copertura e riferimenti; la correttezza semantica delle classificazioni resta responsabilità della review umana.
 
-Il catalogo resta un file statico mantenuto manualmente, ma la sua struttura e la copertura rispetto al manifest sono ora controllate dalla CI. La correttezza semantica delle classificazioni richiede ancora review umana. La cadenza mensile resta manuale e non è implementata come automazione o promemoria.
+Il validatore `scripts/validate_repo.py` controlla copertura esatta tra manifest Markdown e catalogo, unicità dei percorsi, esistenza dei target, vocabolario degli stati, fonti canoniche, destinazioni di distillazione, coerenza dei conteggi, link Markdown e sintassi sorgente. La proposta F7 estende il controllo a D-ID duplicati, nomi Markdown datati fuori da `docs/archive/`, stati volatili, header `Stato` assenti e documenti mantenuti oltre 900 righe; aggiunge fixture negative per dimostrare che le violazioni bloccano la validazione. I controlli diventano parte della baseline soltanto dopo la review prevista e l'integrazione della tranche.
+
+Il catalogo resta mantenuto manualmente; la CI ne verifica coerenza e copertura, non la correttezza semantica. La cadenza mensile resta manuale e non è implementata come automazione o promemoria. Le inclusioni/esclusioni devono restare esplicite per non classificare erroneamente fixture, file generati, codice vendorizzato o archivi.
 
 ### Criterio di completamento di ogni ciclo
 
@@ -135,6 +141,8 @@ Un ciclo è concluso soltanto quando:
 - le verifiche eseguite e quelle non eseguite sono esplicitamente distinte.
 
 ## Stato iniziale osservato
+
+Questa sezione conserva la fotografia di partenza del piano e non descrive lo stato live successivo alle tranche F3/F5. Le contraddizioni qui elencate sono rilievi storici, da leggere insieme alle schede canoniche aggiornate.
 
 - Il README principale dichiarava main come snapshot storico del 30 novembre e affermava che il round-trip non fosse dimostrato: formulazioni non più coerenti con le evidenze disponibili al 17 dicembre.
 - coordination/README.md conteneva una cronologia estesa della vecchia linea Goose/inbox e affermava che il round-trip non fosse dimostrato, nonostante la receipt della prova ristretta PR #173.

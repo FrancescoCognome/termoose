@@ -1,5 +1,7 @@
 # Conversation Manager, chat fork e LLM Council
 
+**Stato:** PROPOSTA
+
 ## Obiettivo
 
 Consentire ai modelli di collaborare e alle conversazioni di ramificarsi senza perdere tracciabilità, isolamento del contesto o controllo dei costi. Capacità architetturale concordata; non risulta implementata nella baseline del 22 novembre 2026.

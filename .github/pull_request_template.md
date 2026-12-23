@@ -10,24 +10,30 @@
 ### Escluso
 -
 
+## Rimozioni e migrazioni
+
+<!-- Elencare file, contenuti, API o comportamenti rimossi/spostati; indicare destinazione e motivazione. -->
+-
+
 ## Provenienza e compatibilità
 
 <!-- Indicare sorgenti, revisioni upstream, hash o snapshot recuperati. -->
 
 ## Verifiche
 
-- [ ] CI superata
+- [ ] Validatore repository eseguito
 - [ ] Test specifici eseguiti (indicare quali)
+- [ ] CI completata con successo sulla head esatta
 - [ ] Nessun segreto, dato personale, modello o log incluso
-- [ ] Documentazione/manifest aggiornati
-- [ ] Impatto runtime esplicitato
-- [ ] Backup e rollback descritti, se applicabili
+- [ ] Documentazione, indice, manifest e catalogo aggiornati
 
-## Rischi e rollback
+## Limiti residui e rischi
 
-<!-- Indicare rischi residui e procedura di recupero. -->
+<!-- Distinguere ciò che è implementato, testato, verificato e non verificato. -->
+-
 
-## Deployment
+## Runtime, deployment e rollback
 
 - [ ] Nessun deployment (solo repository)
 - [ ] Deployment separato pianificato e autorizzato
+- [ ] Impatto runtime e procedura di rollback descritti, se applicabili

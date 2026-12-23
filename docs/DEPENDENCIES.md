@@ -1,5 +1,7 @@
 # Registro dipendenze esterne
 
+**Stato:** CANONICO
+
 **Aggiornato:** 22 dicembre 2026. Questo registro separa repository software, servizi remoti, protocolli, runtime e alternative. Un elemento citato non è automaticamente installato o attivo.
 
 ## Dipendenze adottate o storicamente presenti

@@ -631,12 +631,12 @@
       "content_status_recorded_at": "2026-12-22"
     },
     {
-      "path": "docs/SEGRETAR_IA_REPOSITORY_INVENTORY_2026-12-19.md",
+      "path": "docs/archive/SEGRETAR_IA_REPOSITORY_INVENTORY_2026-12-19.md",
       "domain": "project_identity",
       "role": "dated_audit_or_snapshot",
       "status": "REGISTRO",
       "distillation_status": "maintain",
-      "canonical_source": "docs/SEGRETAR_IA_REPOSITORY_INVENTORY_2026-12-19.md",
+      "canonical_source": "docs/archive/SEGRETAR_IA_REPOSITORY_INVENTORY_2026-12-19.md",
       "note": "Inventario M1 del perimetro GitHub per la transizione a Segretar IA; fotografia datata, non inventario del dispositivo e non autorizzazione a rinomine. Review contenuto: fotografia GitHub del 19 dicembre, non inventario live dopo le tranche successive; mantenuta come registro storico.",
       "classified_at": "2026-12-19",
       "content_review_status": "content_reviewed",

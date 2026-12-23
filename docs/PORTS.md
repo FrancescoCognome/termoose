@@ -1,5 +1,7 @@
 # Registro delle porte locali
 
+**Stato:** CANONICO
+
 **Aggiornato:** 27 novembre 2026  
 **Ambito:** Segretar IA su Android/Termux e servizi locali collegati.  
 **Natura:** registro documentale ricostruito dalle baseline e dalle conversazioni disponibili; **non è un controllo live delle socket**.

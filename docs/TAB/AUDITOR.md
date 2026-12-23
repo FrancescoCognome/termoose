@@ -1,5 +1,7 @@
 # TAB — auditor read-only
 
+**Stato:** CANONICO
+
 **Stato della scheda:** aggiornata al 22 dicembre 2026.
 
 ## Ruolo

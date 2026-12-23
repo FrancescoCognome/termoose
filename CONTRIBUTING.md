@@ -1,45 +1,62 @@
-# Contributing to Segretar IA
+# Contribuire a Segretar IA
 
-This repository is the source of truth for code developed directly for Segretar IA. External projects (including Goose and TermSearch) retain their own repositories and release histories; integrate them through adapters rather than copying their source trees.
+Questo repository è la fonte di verità per il codice sviluppato direttamente per Segretar IA. I progetti esterni mantengono repository e cicli di rilascio propri; integrarli tramite adapter, senza copiarne le sorgenti.
 
-## Before changing code
+## Prima di intervenire
 
-1. Read [the repository structure](docs/REPOSITORY_STRUCTURE.md), [architecture](docs/ARCHITECTURE.md) and [roadmap](docs/ROADMAP.md).
-2. Identify whether the target is maintained Segretar IA source, an external dependency, a recovered historical snapshot or a runtime-only artifact.
-3. For migrations, record the source path, revision or conversation provenance, hash, license where applicable, and any local modifications.
-4. Do not infer that an archived script is the current deployed version. Compare it with the latest documented and, when authorized, live state.
-5. Keep credentials, personal data, model weights, runtime logs and device-specific configuration out of Git.
+1. Leggere [struttura](docs/REPOSITORY_STRUCTURE.md), [architettura](docs/ARCHITECTURE.md), [decisioni](docs/DECISIONS.md) e [roadmap](docs/ROADMAP.md).
+2. Identificare il componente mantenuto, la dipendenza esterna, lo snapshot storico o l'artefatto runtime coinvolto.
+3. Per codice recuperato registrare provenienza, revisione, hash, licenza e modifiche locali.
+4. Non assumere che uno script archiviato sia la versione distribuita.
+5. Non inserire credenziali, dati personali, pesi, log privati, database, backup o configurazioni specifiche del dispositivo.
 
-## Change workflow
+## Ambito e dimensione
 
-- Use a focused branch and a pull request against `main`.
-- Keep changes small enough to review; separate structural changes from runtime behavior changes.
-- Explain motivation, scope, risks, tests and rollback in the pull request.
-- Update the relevant decision, roadmap, manifest and component documentation when behavior or project structure changes.
-- Do not merge a change whose required CI checks have not completed successfully.
+- Una sola PR di sviluppo alla volta verso `main`; profondità massima delle PR impilate: 1.
+- Budget indicativo per PR: 300 righe di codice oppure 400 righe di documentazione. Consolidamenti più ampi richiedono uno scope esplicito e motivato.
+- Una PR deve affrontare un obiettivo coerente; separare refactoring strutturali e modifiche di comportamento.
+- Non creare un documento se l'argomento ha già una fonte canonica.
+- Ogni dipendenza esterna ha una voce in `deps/external-projects.yaml` e, al massimo, un documento di sintesi dedicato (≤300 righe).
+- Ogni decisione usa un ID D progressivo e univoco; il testo della decisione resta entro 15 righe.
 
-## Toolchains
+## Documentazione e provenienza
 
-Python and Node.js are independent toolchains. Add dependencies only to the relevant component's manifest/lockfile. Do not introduce a repository-wide package manager solely to unify unrelated runtimes. Pin or constrain dependencies deliberately and document why a new runtime dependency is needed.
+- Le fonti esterne devono avere data di verifica e collegamento alla fonte primaria.
+- Se un dato upstream non è stato verificato, dichiararlo esplicitamente: non trasformare ipotesi o dichiarazioni in fatti.
+- Non registrare stati volatili nei documenti mantenuti: SHA della head corrente, ID delle run CI, review in corso e stati transitori appartengono alla PR o all'issue.
+- Aggiornare la fonte canonica, l'indice, il manifest e il catalogo quando cambia la struttura documentale.
+- Le evidenze storiche vanno collocate in `docs/archive/`; non presentarle come stato operativo corrente.
 
-## Validation
+## Workflow e responsabilità
 
-Run the repository validator before opening a PR:
+- Lavorare su un branch dedicato e aprire una PR verso `main`; non modificare `main` direttamente.
+- GPT prepara e implementa; Claude svolge la review e, quando previsto, il merge; GLM effettua audit indipendenti. Le responsabilità non sostituiscono i gate espliciti del piano.
+- Nessun commento GitHub equivale all'autorizzazione del proprietario.
+- Prima del merge: diff completo esaminato, thread risolti, test e CI completati con successo sulla head esatta.
+- Usare sempre merge commit; mai squash né rebase: i manifest richiedono che i commit storici restino raggiungibili.
+
+## Toolchain e verifiche
+
+Python e Node.js sono toolchain indipendenti. Aggiungere dipendenze soltanto al manifest/lockfile del componente interessato; motivare nuove dipendenze e pin.
+
+Eseguire prima della PR:
 
 ```bash
 python scripts/validate_repo.py
+python -m unittest discover -s tests/docs -p "test_*.py" -v
 ```
 
-Component-specific tests belong beside or under the component's test area and must be documented in its README. Tests must use synthetic fixtures by default; live API credentials and personal device data are not CI prerequisites.
+Aggiungere test con fixture sintetiche per ogni nuova regola. La CI Linux non certifica Termux o Android e non deve accedere a dispositivi personali o credenziali operative.
 
-## Runtime and deployment safety
+## Runtime e deployment
 
-Repository CI is not a Termux deployment test. Runtime changes require a separate plan, preflight, backup, explicit verification and rollback. Never run deployment steps from CI against a personal Android device.
+Le modifiche runtime richiedono piano separato, preflight, backup, autorizzazione esplicita, verifica e rollback. Non eseguire deployment dal workflow CI. Polling, dispatch automatico, esecuzione remota e Goose restano disabilitati finché i relativi gate non siano verificati e approvati.
 
-## Pull request checklist
+## Checklist PR
 
-- [ ] Scope and source provenance are clear.
-- [ ] No secrets, personal data, model weights or runtime logs are included.
-- [ ] Tests and static validation are recorded.
-- [ ] Documentation and manifest are updated.
-- [ ] Runtime impact and rollback are described, or explicitly marked not applicable.
+- [ ] Obiettivo, inclusioni, esclusioni e provenienza sono chiari.
+- [ ] File, contenuti o comportamenti rimossi sono elencati e motivati.
+- [ ] Nessun segreto, dato personale, peso, log o configurazione privata è incluso.
+- [ ] Test, validatore e CI sono indicati con esito sulla head esatta.
+- [ ] Indici, manifest, catalogo e documentazione sono aggiornati.
+- [ ] Rischi, limiti residui, impatto runtime e rollback sono esplicitati.

@@ -1,5 +1,7 @@
 # Fonti dei modelli
 
+**Stato:** CANONICO
+
 Questo file separa le fonti dei checkpoint dai repository software elencati in external-projects.yaml. Gli URL derivano dalle conversazioni del progetto e non certificano che il checkpoint esatto sia quello attualmente installato.
 
 ## Regole

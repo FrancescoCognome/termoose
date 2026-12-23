@@ -1,5 +1,7 @@
 # Catalogo modelli e configurazioni
 
+**Stato:** CANONICO
+
 **Baseline storica: 22 novembre 2026; riconciliazione documentale: 27 novembre 2026.** Catalogo aggiuntivo dei Likes e candidati in [MODEL_CANDIDATES_AND_LIKES_2026-11-26.md](archive/MODEL_CANDIDATES_AND_LIKES_2026-11-26.md). Dati ricavati da conversazioni, memoria e cattura statica launcher del 26-11; non costituiscono un inventario live. Vedi [audit probatorio modello-per-modello](archive/MODEL_INVENTORY_AUDIT_2026-11-27.md). I valori discordanti sono mantenuti come tali, non risolti per supposizione.
 
 ## Modelli effettivamente usati o testati

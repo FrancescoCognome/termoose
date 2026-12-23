@@ -1,5 +1,7 @@
 # Esperimenti e risultati
 
+**Stato:** CANONICO
+
 ## Router / Goose
 
 ### Elenco file e conteggio
