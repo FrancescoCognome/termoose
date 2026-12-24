@@ -158,7 +158,7 @@ L'esecuzione di test/build su contenuto PR potrà essere valutata in un cluster 
 
 ## 8. Sequenza di realizzazione proposta — linee B e C in tandem
 
-La linea B non è un prerequisito da completare interamente prima di iniziare la linea C. Le due linee avanzano per incrementi accoppiati, con una sola PR di sviluppo verso `main` alla volta. La PR #212 resta il canale documentale della linea C; il codice B sarà una PR dedicata, senza sovrapporre due PR runtime.
+La linea B non è un prerequisito da completare interamente prima di iniziare la linea C. Le due linee avanzano per incrementi accoppiati, con una sola PR di sviluppo verso `main` alla volta. La PR #212 ha introdotto il canale documentale della linea C; il codice B procede in PR dedicata, senza sovrapporre due PR runtime.
 
 | Incremento | Hardening (B) | Operatività (C) | Gate comune |
 |---|---|---|---|
