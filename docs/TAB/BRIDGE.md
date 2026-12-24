@@ -81,7 +81,19 @@ Il fetch usa profondità massima 128 e non invoca `--unshallow`. Se la relazione
 
 Questi limiti riducono il rischio di consumo accidentale e input patologici, ma non costituiscono una sandbox OS e non chiudono l'egress generale del processo Termux. La fase locale resta subordinata all'accettazione informata del rischio same-UID/egress e ai gate di isolamento previsti. Un superamento dei limiti produce `blocked`: non allargare i budget automaticamente e non riprovare con limiti maggiori.
 
-**Pinning Git locale:** il verifier PR-pinned richiede `~/.config/termoose/trusted-git.json`, schema `TAB-trusted-git-v1`, file `0600` e directory `0700`. I campi sono `executable` (path assoluto canonico), `sha256` (64 caratteri esadecimali) e `version` (output esatto di `git --version`). Il loader controlla proprietà, modalità, link, path component non scrivibili, hash e versione prima di qualsiasi intake o lettura del token. Il file è locale, non viene creato o modificato dal verifier e non è sovrascrivibile da parametri remoti. Per ispezionare il candidato locale senza scrivere configurazioni è disponibile `python -m coordination.worker.trusted_git_probe`: esegue soltanto `git --version`, calcola SHA-256 e stampa un risultato `written: false`. Il percorso e i valori devono poi essere approvati e predisposti localmente prima della prova; la configurazione mancante o divergente produce `blocked`. Il vecchio smoke B2 resta un percorso separato e continua a usare il proprio contratto storico.
+**Pinning Git locale:** il verifier PR-pinned richiede `~/.config/termoose/trusted-git.json`, schema `TAB-trusted-git-v1`, file `0600` e directory `0700`. I campi sono `executable` (path assoluto canonico), `sha256` (64 caratteri esadecimali) e `version` (output esatto di `git --version`).
+
+Esempio di struttura con placeholder (non copiare i placeholder come valori):
+
+```json
+{
+  "schema": "TAB-trusted-git-v1",
+  "executable": "<absolute-canonical-git-path>",
+  "sha256": "<64-lowercase-hex-characters>",
+  "version": "git version <exact-local-version>"
+}
+```
+ Il loader controlla proprietà, modalità, link, path component non scrivibili, hash e versione prima di qualsiasi intake o lettura del token. Il file è locale, non viene creato o modificato dal verifier e non è sovrascrivibile da parametri remoti. Per ispezionare il candidato locale senza scrivere configurazioni è disponibile `python -m coordination.worker.trusted_git_probe`: esegue soltanto `git --version`, calcola SHA-256 e stampa un risultato `written: false`. Il percorso e i valori devono poi essere approvati e predisposti localmente prima della prova; la configurazione mancante o divergente produce `blocked`. Il vecchio smoke B2 resta un percorso separato e continua a usare il proprio contratto storico.
 
 **Limiti ancora aperti:** la retention massima dei worktree non è ancora implementata; grant locale, receipt-only publisher e separazione runtime dei sette operation ID restano da realizzare. I controlli OS descritti sono limiti di processo, non una sandbox né un egress firewall. Questo incremento non certifica il completamento di B1–B5 né autorizza una prova Termux.
 
