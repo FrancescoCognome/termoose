@@ -274,10 +274,10 @@ I due schemi rifiutano proprietà sconosciute. La request non ammette comandi, a
 Gli esempi validi/non validi e i test `tests/coordination/test_tab_pr_cluster_contracts.py` sono sintetici e offline. Questa aggiunta non modifica `pr_verifier_cli.py`, il publisher, il registry, la policy o i gate; non effettua richieste GitHub dal codice di test e non abilita audit, grant, receipt publication, dequeue/requeue, polling, dispatcher, Goose o operazioni Termux.
 
 
-## 15. Correlazione e grant monouso — tranche successiva mock/offline
+## 15. Correlazione e grant monouso — specifica e helper puro
 
-La specifica proposta e la matrice di test sono in [GRANT_PROTOCOL.md](GRANT_PROTOCOL.md). Il documento definisce la correlazione incrociata request/receipt, la coerenza degli esiti, il claim monouso, la revoca, la scadenza, il recovery e i test negativi.
+La specifica e la matrice di test sono in [GRANT_PROTOCOL.md](GRANT_PROTOCOL.md). La PR #217 è integrata in `main` con merge commit `2150ea11cf3e7cdb88cf5d672ed5a6fe85b5cb2a`; definisce correlazione incrociata request/receipt, coerenza degli esiti, claim monouso, revoca, scadenza, recovery e test negativi. Il modello di grant resta esclusivamente in-memory e test-side.
 
-La validazione è esclusivamente mock/offline. Il modello di test non è importato dal runtime e non prova atomicità durevole, isolamento OS o comportamento Termux. Nessun consumer, registry, grant persistente, dispatcher o publisher receipt-only viene implementato da questa tranche.
+La tranche successiva introduce in branch dedicata `coordination/worker/pr_cluster_protocol.py`, un helper puro che rifiuta chiavi JSON duplicate/non standard e verifica la correlazione request/receipt dopo la validazione separata degli schemi. Non esegue I/O, rete, lettura credenziali, grant, registry, dispatcher o capability; non è un consumer operativo. L'integrazione è subordinata a test e CI sulla head esatta.
 
-Il TTL di 20 minuti resta un candidato non approvato. Le decisioni D-1/D-2/D-3/D-5/D-6 restano separate; non si apre alcun gate operativo.
+Il TTL di 20 minuti resta un candidato non approvato. Storage persistente, trusted clock e recovery runtime restano non decisi. Le decisioni D-1/D-2/D-3/D-5/D-6 restano separate; non si apre alcun gate operativo.
