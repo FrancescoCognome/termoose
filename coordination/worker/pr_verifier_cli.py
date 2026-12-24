@@ -88,6 +88,10 @@ def _main_unlocked(argv: list[str] | None = None) -> int:
         if type(args.pr_number) is not int or args.pr_number < 1:
             raise PrQueueError("pr-number must be a positive integer")
         base_refs = tuple(args.base_refs or ["main"])
+        home = Path(os.environ.get("HOME", "")).expanduser()
+        if not home.is_absolute():
+            raise PrQueueError("HOME must be absolute")
+        trusted_git = load_trusted_git_config(home)
         client = GitHubPrQueueClient(
             owner=owner, repo=repo,
             timeout_seconds=args.api_timeout_seconds,
@@ -102,10 +106,6 @@ def _main_unlocked(argv: list[str] | None = None) -> int:
         tree_snapshot = client.get_tree_snapshot(commit_sha=candidate.head_sha)
         repository = f"{owner}/{repo}"
 
-        home = Path(os.environ.get("HOME", "")).expanduser()
-        trusted_git = load_trusted_git_config(home)
-        if not home.is_absolute():
-            raise PrQueueError("HOME must be absolute")
         trusted_root = home / ".local" / "opt" / "termoose-auditor" / args.auditor_version
         preflight = run_trusted_auditor_preflight(
             trusted_auditor_root=trusted_root,
@@ -134,6 +134,7 @@ def _main_unlocked(argv: list[str] | None = None) -> int:
                 home=home,
                 owner=owner,
                 repo=repo,
+                git_executable=trusted_git.executable,
                 timeout_seconds=args.git_timeout_seconds,
                 allowed_base_refs=base_refs,
                 fetch_token=token,
