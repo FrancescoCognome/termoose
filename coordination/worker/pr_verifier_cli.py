@@ -103,6 +103,7 @@ def _main_unlocked(argv: list[str] | None = None) -> int:
         repository = f"{owner}/{repo}"
 
         home = Path(os.environ.get("HOME", "")).expanduser()
+        trusted_git = load_trusted_git_config(home)
         if not home.is_absolute():
             raise PrQueueError("HOME must be absolute")
         trusted_root = home / ".local" / "opt" / "termoose-auditor" / args.auditor_version
