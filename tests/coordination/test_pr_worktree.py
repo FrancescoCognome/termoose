@@ -10,7 +10,6 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from coordination.worker.pr_queue import PrTreeSnapshot
-from coordination.worker.pr_queue import PrTreeSnapshot
 from coordination.worker.pr_worktree import PrWorktreeError, PrWorktreeManager, _safe_ref
 
 
@@ -110,7 +109,7 @@ class PrWorktreeManagerTests(unittest.TestCase):
         shallow = self.git(self.manager.mirror, "rev-parse", "--is-shallow-repository")
         self.assertEqual(shallow.stdout.strip(), b"false")
 
-    def test_existing_shallow_mirror_is_unshallowed_before_prepare(self):
+    def test_existing_shallow_mirror_is_deepened_within_history_limit(self):
         self.git(
             self.manager.mirror, "fetch", "--quiet", "--no-tags", "--depth=1",
             "origin", "+refs/pull/12/head:refs/tab/pulls/12",
@@ -128,7 +127,7 @@ class PrWorktreeManagerTests(unittest.TestCase):
         )
         self.assertEqual(shallow_after.stdout.strip(), b"false")
 
-    def test_unshallow_fetch_failure_fails_closed_and_can_retry(self):
+    def test_bounded_fetch_failure_fails_closed_and_can_retry(self):
         self.git(
             self.manager.mirror, "fetch", "--quiet", "--no-tags", "--depth=1",
             "origin", "+refs/pull/12/head:refs/tab/pulls/12",
@@ -138,20 +137,18 @@ class PrWorktreeManagerTests(unittest.TestCase):
         )
         self.assertEqual(shallow_before.stdout.strip(), b"true")
 
-        original_run = subprocess.run
+        original_monitored_run = self.manager._run_monitored_git
         failed = False
 
-        def fail_first_fetch(*args, **kwargs):
+        def fail_first_fetch(command, **kwargs):
             nonlocal failed
-            command = args[0] if args else []
             if isinstance(command, (list, tuple)) and "fetch" in command and not failed:
                 failed = True
-                return SimpleNamespace(returncode=1, stdout=b"")
-            return original_run(*args, **kwargs)
+                raise PrWorktreeError("synthetic bounded fetch failure")
+            return original_monitored_run(command, **kwargs)
 
-        with patch(
-            "coordination.worker.pr_worktree.subprocess.run",
-            side_effect=fail_first_fetch,
+        with patch.object(
+            self.manager, "_run_monitored_git", side_effect=fail_first_fetch,
         ):
             with self.assertRaises(PrWorktreeError):
                 self.prepare()
