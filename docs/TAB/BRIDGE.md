@@ -67,6 +67,8 @@ Il report può restituire `findings`: leggerli e distinguerli da errori di esecu
 
 ### Budget del primo fetch PR-pinned
 
+Nel percorso PR-pinned, i GET REST di PR e tree sono anonimi perché il repository corrente è pubblico. Il file READ viene letto soltanto dopo il preflight dell'auditor trusted e il token è passato al processo Git di fetch; viene azzerato prima dell'audit PR. Il vecchio comando GraphQL di coda e lo smoke storico restano percorsi separati e autenticati: non fanno parte del primo cluster PR-pinned. 
+
 Prima del fetch Git, il verifier richiede un tree snapshot ricorsivo per lo SHA head esatto. Il preflight blocca tree troncati, path assoluti o traversal, componenti `.git`, symlink, submodule e modalità non regolari. Limiti locali correnti:
 
 - massimo 10.000 entry tree e 5.000 file;
