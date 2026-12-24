@@ -101,6 +101,38 @@ class TrustedGitConfigTests(unittest.TestCase):
             with self.assertRaisesRegex(TrustedGitError, "parent directory"):
                 load_trusted_git_config(self.home)
 
+    def test_rejects_group_writable_binary_parent_even_when_owned_by_current_user(self):
+        with tempfile.TemporaryDirectory() as temp:
+            parent = Path(temp)
+            parent.chmod(0o770)
+            executable = parent / "git"
+            executable.write_bytes(self.git.read_bytes())
+            executable.chmod(0o700)
+            digest = hashlib.sha256(executable.read_bytes()).hexdigest()
+            version = subprocess.run(
+                [str(executable), "--version"], check=True, stdout=subprocess.PIPE,
+                stderr=subprocess.DEVNULL, text=True,
+            ).stdout.strip()
+            self.write_config(executable=str(executable), sha256=digest, version=version)
+            with self.assertRaisesRegex(TrustedGitError, "parent directory"):
+                load_trusted_git_config(self.home)
+
+    def test_rejects_setuid_or_setgid_git_executable(self):
+        with tempfile.TemporaryDirectory() as temp:
+            parent = Path(temp)
+            parent.chmod(0o700)
+            executable = parent / "git"
+            executable.write_bytes(self.git.read_bytes())
+            executable.chmod(0o4700)
+            digest = hashlib.sha256(executable.read_bytes()).hexdigest()
+            version = subprocess.run(
+                [str(executable), "--version"], check=True, stdout=subprocess.PIPE,
+                stderr=subprocess.DEVNULL, text=True,
+            ).stdout.strip()
+            self.write_config(executable=str(executable), sha256=digest, version=version)
+            with self.assertRaisesRegex(TrustedGitError, "executable failed owner/mode"):
+                load_trusted_git_config(self.home)
+
     def test_rejects_symlink_executable(self):
         link = self.home / "git-link"
         link.symlink_to(self.git)
