@@ -1,6 +1,6 @@
 # TAB — correlazione request/receipt e grant monouso
 
-**Stato: PROPOSTA — HELPER PURO DI CORRELAZIONE IMPLEMENTATO; CONSUMER E GRANT RUNTIME NON IMPLEMENTATI.**
+**Stato: PROPOSTA — HELPER PURO DI CORRELAZIONE IMPLEMENTATO (PR #218, CI PR/post-merge PASSED); CONSUMER E GRANT RUNTIME NON IMPLEMENTATI.**
 
 Questo documento specifica i controlli sui contratti introdotti dalle PR #216 e #217 e definisce un modello candidato per il grant locale monouso. `coordination/worker/pr_cluster_protocol.py` implementa soltanto parsing JSON con rifiuto delle chiavi duplicate e correlazione pura request/receipt, senza I/O o effetti collaterali. Non valida da solo gli schemi, non è un consumer operativo, non crea autorizzazioni, non registra operation ID in un registry e non abilita capability.
 
