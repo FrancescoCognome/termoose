@@ -118,8 +118,9 @@ class PrWorktreeManager:
             raise PrWorktreeError("invalid HOME or repository selector")
         if type(timeout_seconds) is not int or not 1 <= timeout_seconds <= 60:
             raise PrWorktreeError("timeout_seconds must be in 1..60")
-        if not isinstance(git_executable, str) or not git_executable or "/" in git_executable:
-            raise PrWorktreeError("git executable must be a PATH-resolved name")
+        if (not isinstance(git_executable, str) or not git_executable
+                or (git_executable != "git" and not Path(git_executable).is_absolute())):
+            raise PrWorktreeError("git executable must be the legacy name or an absolute trusted path")
         self.owner = owner
         self.repo = repo
         self.repository = f"{owner}/{repo}"
