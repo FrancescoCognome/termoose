@@ -28,7 +28,7 @@ class OperationSpec:
     dispatch_enabled: bool = False
 
 
-_OPERATION_SPECS: dict[str, OperationSpec] = {
+OPERATION_SPECS: Final[Mapping[str, OperationSpec]] = MappingProxyType({
     "tab.pr.snapshot.v1": OperationSpec(
         operation_id="tab.pr.snapshot.v1",
         description="Read one explicitly pinned pull-request snapshot.",
@@ -64,12 +64,8 @@ _OPERATION_SPECS: dict[str, OperationSpec] = {
             "No GitHub access or PR-controlled executable is invoked.",
         ),
     ),
-}
-
-OPERATION_SPECS: Final[Mapping[str, OperationSpec]] = MappingProxyType(
-    _OPERATION_SPECS
-)
-REGISTERED_OPERATION_IDS: Final[tuple[str, ...]] = tuple(_OPERATION_SPECS)
+})
+REGISTERED_OPERATION_IDS: Final[tuple[str, ...]] = tuple(OPERATION_SPECS)
 
 
 def get_operation_spec(operation_id: str) -> OperationSpec:
