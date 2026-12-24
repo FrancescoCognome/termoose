@@ -20,6 +20,8 @@ Il primo traguardo è una prova end-to-end sintetica e verificata; poi un incari
 3. Autonomia locale: task store, memoria/stato persistente e dispatcher indipendenti dal trasporto GitHub; funzionamento offline e sincronizzazione senza duplicazioni.
 4. Rischio intenzionale same-UID: non è il requisito primario, ma non va dichiarato nullo. Input esterni, dipendenze e credenziali richiedono comunque controlli minimi.
 
+**Criterio di proporzionalità:** ogni controllo aggiuntivo deve rispondere a un rischio concreto, soprattutto operativo/accidentale, offrire un beneficio pratico e avere un costo giustificato. Preferire preflight chiari, target espliciti, conferme per effetti esterni o irreversibili, idempotenza, backup/rollback e recovery comprensibile. Evitare livelli ridondanti, complessità crittografica o isolamento aggiuntivo quando il beneficio non è proporzionato. Restano essenziali: niente shell remota arbitraria, niente esecuzione automatica di codice ricevuto da GitHub e Goose hard-disabled. Non modificare i gate già decisi senza una decisione esplicita del proprietario.
+
 Il modello canonico è `docs/THREAT_MODEL.md`. Questa priorità non apre gate: polling reale, dispatch generale, esecuzione automatica di codice PR e Goose restano disabilitati finché i relativi controlli e autorizzazioni non sono verificati. Non dichiarare worktree, PRoot, Python isolated mode o ambienti ridotti come sandbox OS.
 
 ## Protezioni minime obbligatorie
