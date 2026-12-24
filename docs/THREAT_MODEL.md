@@ -110,6 +110,12 @@ GitHub è inizialmente trasporto e registro, non il motore interno di Termoose. 
 
 La disconnessione è accettabile soltanto quando le funzioni essenziali continuano a operare offline e la riconnessione non perde, duplica o amplia autorizzazioni.
 
+## 9. Proporzionalità e scelta del controllo di rete — 24 dicembre 2026
+
+Ogni misura di hardening deve essere valutata rispetto a un rischio concreto, al beneficio operativo e al costo in complessità/manutenzione. La priorità è prevenire errori umani: target errati, operazioni non volute, duplicazioni, cancellazioni accidentali, pubblicazioni indesiderate e perdita di dati. Preferire controlli semplici e verificabili; evitare difese ridondanti o isolamento aggiuntivo senza un vantaggio proporzionato. Questo criterio non rimuove i limiti essenziali contro shell remota arbitraria, esecuzione automatica di codice PR e attivazione accidentale di Goose.
+
+Per la rete Android, il proprietario ha scelto RethinkDNS always-on e il relativo firewall per-app come controllo di riferimento. Il lockdown di sistema Android (“Blocca connessioni senza VPN”) resta deliberatamente disattivato per evitare incompatibilità con proxy e applicazioni escluse. È un compromesso operativo esplicito, non un'equivalenza tecnica: se RethinkDNS viene arrestato, si interrompe o viene aggirato, il solo firewall interno non garantisce il blocco di tutto il traffico. Questo rischio residuo va documentato, senza riproporre il lockdown di sistema come requisito; le restrizioni applicative del bridge restano comunque necessarie.
+
 ## Provenienza e aggiornamento
 
 Questo documento formalizza la priorità indicata dall'utente il 17 dicembre 2026: mitigare soprattutto i guai causati per errore, senza trattare la difesa da un attaccante determinato come requisito primario. Non sostituisce le decisioni operative TAB né prova che i controlli descritti siano già implementati.
