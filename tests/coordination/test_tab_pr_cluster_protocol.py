@@ -34,77 +34,17 @@ KNOWN_OPERATIONS = {
 }
 
 
-class ProtocolError(ValueError):
-    pass
+from coordination.worker.pr_cluster_protocol import (
+    ProtocolError,
+    correlate_request_receipt,
+    parse_json_without_duplicate_keys,
+)
 
 
 def load_example(kind: str, name: str) -> dict:
     return json.loads(
         (CONTRACTS / "examples" / kind / f"{name}.json").read_text(encoding="utf-8")
     )
-
-
-def _reject_duplicate_pairs(pairs):
-    result = {}
-    for key, value in pairs:
-        if key in result:
-            raise ProtocolError("duplicate JSON object key")
-        result[key] = value
-    return result
-
-
-def parse_json_without_duplicate_keys(raw: str) -> dict:
-    return json.loads(raw, object_pairs_hook=_reject_duplicate_pairs)
-
-
-def correlate_request_receipt(request: dict, receipt: dict) -> None:
-    """Raise ProtocolError unless the receipt matches the exact request."""
-    identity_pairs = (
-        (request.get("request_id"), receipt.get("request_id")),
-        (request.get("repository"), receipt.get("repository")),
-        (request.get("repository_id"), receipt.get("repository_id")),
-        (request.get("pull_request", {}).get("number"),
-         receipt.get("pull_request", {}).get("number")),
-        (request.get("pull_request", {}).get("base", {}).get("sha"),
-         receipt.get("pull_request", {}).get("base_sha")),
-        (request.get("pull_request", {}).get("head", {}).get("sha"),
-         receipt.get("pull_request", {}).get("head_sha")),
-    )
-    if any(left != right for left, right in identity_pairs):
-        raise ProtocolError("request/receipt identity mismatch")
-
-    requested = set(request.get("operation_ids", []))
-    outcomes = receipt.get("outcomes", {})
-    if not isinstance(outcomes, dict) or not outcomes:
-        raise ProtocolError("receipt outcomes are missing")
-    if not set(outcomes).issubset(requested):
-        raise ProtocolError("receipt contains an operation that was not requested")
-
-    states = [item.get("status") for item in outcomes.values() if isinstance(item, dict)]
-    if len(states) != len(outcomes) or any(
-        state not in {"succeeded", "failed", "blocked", "in_doubt"} for state in states
-    ):
-        raise ProtocolError("receipt contains an invalid operation outcome")
-
-    overall = receipt.get("status")
-    complete = set(outcomes) == requested
-    has_uncertain = "in_doubt" in states
-    has_blocked = "blocked" in states
-    has_failed = "failed" in states
-    all_succeeded = complete and all(state == "succeeded" for state in states)
-
-    if has_uncertain:
-        expected = "in_doubt"
-    elif has_blocked:
-        expected = "blocked"
-    elif complete and has_failed:
-        expected = "failed"
-    elif all_succeeded:
-        expected = "completed"
-    else:
-        raise ProtocolError("partial receipt has no blocked/in_doubt outcome")
-    if overall != expected:
-        raise ProtocolError("receipt aggregate status is inconsistent")
 
 
 class OneUseGrantModel:
@@ -306,6 +246,22 @@ class TabPrClusterProtocolModelTests(unittest.TestCase):
         }
         receipt["status"] = "completed"
         correlate_request_receipt(request, receipt)
+
+    def test_parser_rejects_non_object_roots_and_non_standard_constants(self):
+        for raw in ("[]", '"text"', '{"value":NaN}', '{"value":Infinity}'):
+            with self.subTest(raw=raw):
+                with self.assertRaises(ProtocolError):
+                    parse_json_without_duplicate_keys(raw)
+
+    def test_correlation_rejects_malformed_nested_shapes(self):
+        malformed = copy.deepcopy(self.receipt)
+        malformed["pull_request"] = []
+        with self.assertRaises(ProtocolError):
+            correlate_request_receipt(self.request, malformed)
+        malformed = copy.deepcopy(self.receipt)
+        malformed["outcomes"] = {"tab.pr.snapshot.v1": []}
+        with self.assertRaises(ProtocolError):
+            correlate_request_receipt(self.request, malformed)
 
     def test_grant_identity_and_nonce_are_unique_and_required(self):
         first = self.make_grant(operations=["tab.pr.snapshot.v1"])
