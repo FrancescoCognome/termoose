@@ -109,7 +109,15 @@ class PrVerifierCliTests(unittest.TestCase):
                 audit_call.return_value = audit or PrAuditResult(
                     status="completed", exit_code=0, duration_ms=20,
                     output_bytes=100,
-                    report={"schema": "TAB-repository-audit-v1", "status": "passed"},
+                    report={
+                        "schema": "TAB-repository-audit-v1", "status": "passed",
+                        "repository": {"head": self.candidate.head_sha},
+                        "pr_diff": {
+                            "base_sha": self.candidate.base_sha,
+                            "head_sha": self.candidate.head_sha,
+                            "whitespace_check": "passed",
+                        },
+                    },
                 )
                 preflight_call.return_value = preflight or AuditorPreflightResult(
                     status="passed",
@@ -247,7 +255,15 @@ class PrVerifierCliTests(unittest.TestCase):
             head_sha=self.candidate.head_sha,
             base_ref="main",
             base_sha=self.candidate.base_sha,
-            report={"schema": "TAB-repository-audit-v1", "status": "passed"},
+            report={
+                "schema": "TAB-repository-audit-v1", "status": "passed",
+                "repository": {"head": self.candidate.head_sha},
+                "pr_diff": {
+                    "base_sha": self.candidate.base_sha,
+                    "head_sha": self.candidate.head_sha,
+                    "whitespace_check": "passed",
+                },
+            },
             auditor_version="2026.12.14-r3.5.4",
             devtools_result=None,
         )
@@ -477,6 +493,34 @@ class PrVerifierCliTests(unittest.TestCase):
         self.assertEqual(status, 1)
         self.assertEqual(result["status"], "blocked")
         self.assertEqual(self.token_reader.call_count, 1)
+        devtools_call.assert_not_called()
+        publisher_type.return_value.publish.assert_not_called()
+
+    def test_auditor_report_for_different_head_blocks_checks_and_publication(self):
+        mismatched = PrAuditResult(
+            status="completed", exit_code=0, duration_ms=10,
+            output_bytes=50,
+            report={
+                "schema": "TAB-repository-audit-v1", "status": "passed",
+                "repository": {"head": "f" * 40},
+                "pr_diff": {
+                    "base_sha": self.candidate.base_sha,
+                    "head_sha": "f" * 40,
+                    "whitespace_check": "passed",
+                },
+            },
+        )
+        status, result, _, _, devtools_call, publisher_type = self.invoke(
+            audit=mismatched,
+            publish=True,
+            check_profile="ci-all",
+            execute_checks=True,
+            execution_gate=True,
+        )
+        self.assertEqual(status, 1)
+        self.assertEqual(result["status"], "blocked")
+        self.assertFalse(result["results"][0]["audit"]["identity_matches"])
+        self.assertIn("identity does not match", result["results"][0]["audit"]["error"])
         devtools_call.assert_not_called()
         publisher_type.return_value.publish.assert_not_called()
 
