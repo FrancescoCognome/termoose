@@ -129,8 +129,8 @@ def _validate_binary_path(raw_path: Any, owner_uid: int) -> Path:
             or any(ord(char) < 32 or ord(char) == 127 for char in raw_path)):
         raise TrustedGitError("trusted Git executable path is invalid")
     path = Path(raw_path)
-    if not path.is_absolute() or str(path) != raw_path:
-        raise TrustedGitError("trusted Git executable path must be absolute and canonical")
+    if not path.is_absolute() or str(path) != raw_path or path.name != "git":
+        raise TrustedGitError("trusted Git executable path must be absolute, canonical and named git")
     _validate_binary_file(path, owner_uid)
     current = Path("/")
     for part in path.parts[1:-1]:
