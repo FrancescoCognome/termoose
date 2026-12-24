@@ -169,6 +169,33 @@ class PrWorktreeManagerTests(unittest.TestCase):
         )
         self.assertEqual(shallow_after_retry.stdout.strip(), b"false")
 
+    def test_git_child_resource_limits_are_applied(self):
+        import json
+        import resource
+        import subprocess
+        import sys
+        from coordination.worker.pr_worktree import _apply_child_resource_limits
+        script = (
+            "import json,resource\n"
+            "print(json.dumps({"
+            "'cpu':resource.getrlimit(resource.RLIMIT_CPU),"
+            "'as':resource.getrlimit(resource.RLIMIT_AS),"
+            "'fsize':resource.getrlimit(resource.RLIMIT_FSIZE),"
+            "'nofile':resource.getrlimit(resource.RLIMIT_NOFILE),"
+            "'core':resource.getrlimit(resource.RLIMIT_CORE)}))"
+        )
+        result = subprocess.run(
+            [sys.executable, "-c", script],
+            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE, check=True, preexec_fn=_apply_child_resource_limits,
+        )
+        limits = json.loads(result.stdout.decode("utf-8"))
+        self.assertLessEqual(limits["cpu"][0], 60)
+        self.assertLessEqual(limits["as"][0], 1024 * 1024 * 1024)
+        self.assertLessEqual(limits["fsize"][0], 5 * 1024 * 1024)
+        self.assertLessEqual(limits["nofile"][0], 64)
+        self.assertEqual(limits["core"][0], 0)
+
     def test_fetch_is_depth_bounded_and_never_uses_unshallow(self):
         original_git = self.manager._git
         fetch_commands = []

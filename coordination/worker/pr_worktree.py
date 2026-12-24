@@ -63,6 +63,8 @@ def _apply_child_resource_limits(max_file_bytes: int) -> None:
 
     lower_limit(resource.RLIMIT_FSIZE, max_file_bytes)
     lower_limit(resource.RLIMIT_CPU, _MAX_GIT_CPU_SECONDS)
+    if hasattr(resource, "RLIMIT_NOFILE"):
+        lower_limit(resource.RLIMIT_NOFILE, 64)
     if hasattr(resource, "RLIMIT_CORE"):
         lower_limit(resource.RLIMIT_CORE, 0)
     if not hasattr(resource, "RLIMIT_AS"):
