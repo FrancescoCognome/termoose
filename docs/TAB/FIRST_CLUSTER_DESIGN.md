@@ -239,7 +239,7 @@ Alla data di questo documento:
 - **PROPOSTO:** design `TAB-PR-REVIEW-1`, sette operation ID separati e protocollo grant/receipt.
 - **IMPLEMENTATO:** componenti TAB elencati nella documentazione canonica; PR #214 ha completato una parte sostanziale dell'hardening B1/B2, senza implementare il runtime del cluster.
 - **TESTATO / VERIFICATO:** CI #3022 success sulla head esatta della PR #214; la suite TAB offline è dichiarata a 560 test nella PR/review. Nessun test Termux è stato eseguito da questo incremento.
-- **IMPLEMENTATO / CI-VERIFICATO:** PR #220 integra `pr_cluster_operations.py`, catalogo metadata-only dei primi tre ID (`dispatch_enabled=False`), e PR #221 (in preparazione) estrae la validazione pura dell'esito audit. Nessun handler, autorizzazione o dispatch è presente. I quattro ID differiti non sono registrati.
+- **IMPLEMENTATO / CI IN ATTESA:** PR #220 integra `pr_cluster_operations.py`, catalogo metadata-only dei primi tre ID (`dispatch_enabled=False`). La tranche corrente estrae in `pr_cluster_audit.py` la validazione pura dell'esito audit e la riusa nel verifier; nessun handler, autorizzazione o dispatch è presente. I quattro ID differiti non sono registrati.
 - **NON IMPLEMENTATO:** grant/arming del cluster, registry dispatchable dei sette ID, handler operativi, consumo atomico delle capability e workflow multi-step generico.
 - **AUTORIZZATO il 24/12:** PR dedicata per hardening mirato del verifier e avanzamento parallelo della specifica/test mock del cluster. L'autorizzazione non comprende installazione, attivazione o prove su Termux.
 - **NON AUTORIZZATO:** esecuzione di codice PR, polling, dispatcher generale, Goose, pubblicazione automatica, mutazioni GitHub dal cluster e modifiche al dispositivo.
