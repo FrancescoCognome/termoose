@@ -453,6 +453,7 @@ def run_trusted_readonly_audit(
     if operation == "audit" and base_sha is not None and report.get("status") in {"passed", "findings"}:
         whitespace_passed = _check_committed_pr_whitespace(
             repo_path, base_sha, timeout_seconds=timeout_seconds,
+            git_executable=git_executable,
         )
         report.setdefault("checks", []).append({
             "check_id": "pr-diff-check",
