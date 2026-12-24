@@ -209,6 +209,14 @@ class PrVerifierCliTests(unittest.TestCase):
         self.client_type.assert_called_once_with(
             owner="FrancescoCognome", repo="termoose", timeout_seconds=10,
         )
+        manager_type.assert_called_once_with(
+            home=self.home,
+            owner="FrancescoCognome",
+            repo="termoose",
+            timeout_seconds=30,
+            allowed_base_refs=("main",),
+            fetch_token="secret-token",
+        )
 
     def test_explicit_publish_flag_posts_report_and_removes_ready_label(self):
         status, result, _, _, _, publisher_type = self.invoke(publish=True)
@@ -263,6 +271,7 @@ class PrVerifierCliTests(unittest.TestCase):
         audit_call.assert_not_called()
         devtools_call.assert_not_called()
         publisher_type.assert_not_called()
+        self.assertEqual(self.token_reader.call_count, 0)
 
     def test_static_execution_gate_blocks_before_github_intake(self):
         status, result, manager_type, audit_call, devtools_call, publisher_type = self.invoke(
@@ -275,6 +284,7 @@ class PrVerifierCliTests(unittest.TestCase):
         audit_call.assert_not_called()
         devtools_call.assert_not_called()
         publisher_type.assert_not_called()
+        self.assertEqual(self.token_reader.call_count, 0)
 
     def test_uses_one_explicitly_pinned_pr_and_clears_read_token(self):
         status, result, manager_type, audit_call, _, publisher_type = self.invoke()
@@ -293,6 +303,17 @@ class PrVerifierCliTests(unittest.TestCase):
         audit_call.assert_called_once()
         self.assertIsNone(self.client_type.return_value.token)
         self.assertEqual(self.token_reader.call_count, 1)
+        self.client_type.assert_called_once_with(
+            owner="FrancescoCognome", repo="termoose", timeout_seconds=10,
+        )
+        manager_type.assert_called_once_with(
+            home=self.home,
+            owner="FrancescoCognome",
+            repo="termoose",
+            timeout_seconds=30,
+            allowed_base_refs=("main",),
+            fetch_token="secret-token",
+        )
         publisher_type.assert_not_called()
 
     def test_tree_preflight_failure_blocks_before_worktree(self):
