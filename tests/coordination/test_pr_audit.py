@@ -300,5 +300,60 @@ class PrAuditRunnerTests(unittest.TestCase):
         self.assertEqual(result.report["pr_diff"]["base_sha"], base_sha)
 
 
+    def test_committed_pr_whitespace_check_accepts_diverged_base_and_head(self):
+        def git(*args):
+            return subprocess.run(
+                ["git", "-C", str(self.worktree), *args],
+                stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE, check=True,
+            )
+
+        git("init", "-q", "-b", "main")
+        git("config", "user.name", "TAB synthetic test")
+        git("config", "user.email", "tab-test@example.invalid")
+        (self.worktree / "common.txt").write_text("common\\n", encoding="utf-8")
+        git("add", "common.txt")
+        git("commit", "-qm", "common ancestor")
+        git("switch", "-qc", "feat/pr-change")
+        (self.worktree / "feature.txt").write_text("feature\\n", encoding="utf-8")
+        git("add", "feature.txt")
+        git("commit", "-qm", "feature change")
+        git("switch", "main")
+        (self.worktree / "base-update.txt").write_text("base update\\n", encoding="utf-8")
+        git("add", "base-update.txt")
+        git("commit", "-qm", "base branch update")
+        base_sha = git("rev-parse", "HEAD").stdout.decode().strip()
+        git("switch", "feat/pr-change")
+
+        ancestor = subprocess.run(
+            ["git", "-C", str(self.worktree), "merge-base", "--is-ancestor",
+             base_sha, "HEAD"],
+            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL, check=False,
+        )
+        self.assertNotEqual(ancestor.returncode, 0)
+
+        self._write_module(
+            "import json\\n"
+            "print(json.dumps({'schema':'TAB-repository-audit-v1','status':'passed',"
+            "'repository':{'head':'synthetic-head'},'checks':[],'findings':[]}))\\n"
+        )
+        with patch.dict(os.environ, {"HOME": str(self.home)}):
+            result = run_trusted_readonly_audit(
+                worktree=self.worktree,
+                trusted_auditor_root=self.trusted,
+                base_sha=base_sha,
+                timeout_seconds=10,
+                git_executable=str(Path(shutil.which("git")).resolve(strict=True)),
+            )
+        self.assertEqual(result.status, "completed")
+        self.assertEqual(result.exit_code, 0)
+        check = next(item for item in result.report["checks"]
+                     if item["check_id"] == "pr-diff-check")
+        self.assertEqual(check["status"], "passed")
+        self.assertEqual(result.report["pr_diff"]["base_sha"], base_sha)
+
+
+
 if __name__ == "__main__":
     unittest.main()
