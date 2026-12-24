@@ -207,6 +207,16 @@ class PrWorktreeManagerTests(unittest.TestCase):
         with self.assertRaises(PrWorktreeError):
             self.prepare()
 
+    def test_rejects_symlinked_object_directory_before_git_inspection(self):
+        self.manager._ensure_layout()
+        self.manager._ensure_mirror()
+        objects = self.manager.mirror / "objects"
+        real_objects = self.manager.mirror / "objects-real"
+        objects.rename(real_objects)
+        objects.symlink_to(real_objects, target_is_directory=True)
+        with self.assertRaisesRegex(PrWorktreeError, "object directory"):
+            self.prepare()
+
     def test_rejects_mirror_object_alternates_before_fetch(self):
         self.manager._ensure_layout()
         self.manager._ensure_mirror()

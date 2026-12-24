@@ -431,6 +431,15 @@ class PrWorktreeManager:
                 or info.st_uid != self.uid or info.st_mode & 0o077):
             raise PrWorktreeError("bare mirror failed owner, type or mode checks")
 
+        objects_dir = self.mirror / "objects"
+        try:
+            objects_info = objects_dir.lstat()
+        except OSError:
+            raise PrWorktreeError("Git object directory is unavailable") from None
+        if (not stat.S_ISDIR(objects_info.st_mode) or stat.S_ISLNK(objects_info.st_mode)
+                or objects_info.st_uid != self.uid):
+            raise PrWorktreeError("Git object directory failed owner/type checks")
+
         for alternate in (
             self.mirror / "objects" / "info" / "alternates",
             self.mirror / "objects" / "info" / "http-alternates",
