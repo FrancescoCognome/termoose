@@ -152,8 +152,11 @@ class PrVerifierCliTests(unittest.TestCase):
                     pass
 
     def test_verifier_lock_rejects_symlink_lock_file(self):
-        lock_dir = self.home / ".config" / "termoose"
-        lock_dir.mkdir(parents=True, mode=0o700)
+        config_dir = self.home / ".config"
+        config_dir.mkdir(mode=0o700)
+        config_dir.chmod(0o700)
+        lock_dir = config_dir / "termoose"
+        lock_dir.mkdir(mode=0o700)
         outside = Path(self.temp.name) / "outside-lock"
         outside.write_text("x", encoding="ascii")
         (lock_dir / "pr-verifier.lock").symlink_to(outside)
@@ -274,7 +277,6 @@ class PrVerifierCliTests(unittest.TestCase):
         publisher_type.assert_not_called()
 
     def test_pinned_pr_identity_mismatch_blocks_before_worktree(self):
-        self.client_type = None
         output = io.StringIO()
         env_home = os.environ.get("HOME")
         os.environ["HOME"] = str(self.home)
