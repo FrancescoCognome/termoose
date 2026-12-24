@@ -373,6 +373,17 @@ class PrWorktreeManager:
             raise PrWorktreeError("free disk space is below the local verifier reserve")
 
     def _verify_tree_materialization(self, destination: Path, snapshot: PrTreeSnapshot) -> None:
+        try:
+            root_info = destination.lstat()
+            marker_info = (destination / ".git").lstat()
+        except OSError:
+            raise PrWorktreeError("cached worktree root or Git marker is unavailable") from None
+        if (not stat.S_ISDIR(root_info.st_mode) or stat.S_ISLNK(root_info.st_mode)
+                or root_info.st_uid != self.uid or root_info.st_mode & 0o077):
+            raise PrWorktreeError("cached worktree root failed owner/type/mode checks")
+        if (not stat.S_ISREG(marker_info.st_mode) or stat.S_ISLNK(marker_info.st_mode)
+                or marker_info.st_uid != self.uid or marker_info.st_nlink != 1):
+            raise PrWorktreeError("cached worktree Git marker failed validation")
         file_count = 0
         total_bytes = 0
         max_file_bytes = 0
