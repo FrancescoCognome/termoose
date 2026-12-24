@@ -1,0 +1,337 @@
+"""Mock/offline protocol model for TAB PR request/receipt and one-use grants.
+
+This file is an executable specification only. It is not imported by runtime code
+and does not prove filesystem durability, OS isolation, or Termux behavior.
+"""
+from __future__ import annotations
+
+import copy
+import json
+import re
+import threading
+import unittest
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[2]
+CONTRACTS = ROOT / "packages" / "contracts" / "v1"
+MUTATING_GITHUB = {
+    "tab.pr.publish_receipt.v1",
+    "tab.pr.dequeue_ready.v1",
+    "tab.pr.requeue_ready.v1",
+}
+KNOWN_OPERATIONS = {
+    "tab.pr.snapshot.v1",
+    "tab.pr.prepare_audit.v1",
+    "tab.pr.audit_trusted.v1",
+    "tab.pr.publish_receipt.v1",
+    "tab.pr.reconcile_receipt.v1",
+    "tab.pr.dequeue_ready.v1",
+    "tab.pr.requeue_ready.v1",
+}
+
+
+class ProtocolError(ValueError):
+    pass
+
+
+def load_example(kind: str, name: str) -> dict:
+    return json.loads(
+        (CONTRACTS / "examples" / kind / f"{name}.json").read_text(encoding="utf-8")
+    )
+
+
+def correlate_request_receipt(request: dict, receipt: dict) -> None:
+    """Raise ProtocolError unless the receipt matches the exact request."""
+    identity_pairs = (
+        (request.get("request_id"), receipt.get("request_id")),
+        (request.get("repository"), receipt.get("repository")),
+        (request.get("repository_id"), receipt.get("repository_id")),
+        (request.get("pull_request", {}).get("number"),
+         receipt.get("pull_request", {}).get("number")),
+        (request.get("pull_request", {}).get("base", {}).get("sha"),
+         receipt.get("pull_request", {}).get("base_sha")),
+        (request.get("pull_request", {}).get("head", {}).get("sha"),
+         receipt.get("pull_request", {}).get("head_sha")),
+    )
+    if any(left != right for left, right in identity_pairs):
+        raise ProtocolError("request/receipt identity mismatch")
+
+    requested = set(request.get("operation_ids", []))
+    outcomes = receipt.get("outcomes", {})
+    if not isinstance(outcomes, dict) or not outcomes:
+        raise ProtocolError("receipt outcomes are missing")
+    if not set(outcomes).issubset(requested):
+        raise ProtocolError("receipt contains an operation that was not requested")
+
+    states = [item.get("status") for item in outcomes.values() if isinstance(item, dict)]
+    if len(states) != len(outcomes) or any(
+        state not in {"succeeded", "failed", "blocked", "in_doubt"} for state in states
+    ):
+        raise ProtocolError("receipt contains an invalid operation outcome")
+
+    overall = receipt.get("status")
+    complete = set(outcomes) == requested
+    has_uncertain = "in_doubt" in states
+    has_blocked = "blocked" in states
+    has_failed = "failed" in states
+    all_succeeded = complete and all(state == "succeeded" for state in states)
+
+    if has_uncertain:
+        expected = "in_doubt"
+    elif has_blocked:
+        expected = "blocked"
+    elif complete and has_failed:
+        expected = "failed"
+    elif all_succeeded:
+        expected = "completed"
+    else:
+        raise ProtocolError("partial receipt has no blocked/in_doubt outcome")
+    if overall != expected:
+        raise ProtocolError("receipt aggregate status is inconsistent")
+
+
+class OneUseGrantModel:
+    """In-memory reference model; never used by the TAB runtime."""
+
+    def __init__(
+        self, request: dict, selected_operations: list[str], *,
+        ttl_seconds: int, now: int, policy_hash: str, component_digest: str,
+        locally_confirmed: bool,
+    ):
+        if locally_confirmed is not True:
+            raise ProtocolError("local confirmation is required")
+        if type(ttl_seconds) is not int or ttl_seconds <= 0:
+            raise ProtocolError("TTL must be a positive local integer")
+        if not re.fullmatch(r"[0-9a-f]{64}", policy_hash):
+            raise ProtocolError("invalid policy hash")
+        if not re.fullmatch(r"[0-9a-f]{64}", component_digest):
+            raise ProtocolError("invalid component digest")
+        requested = request.get("operation_ids", [])
+        if not selected_operations or len(selected_operations) != len(set(selected_operations)):
+            raise ProtocolError("grant operation list must be non-empty and unique")
+        if not set(selected_operations).issubset(requested):
+            raise ProtocolError("grant exceeds the request operation list")
+        if not set(selected_operations).issubset(KNOWN_OPERATIONS):
+            raise ProtocolError("grant includes an unregistered operation")
+        if set(selected_operations) & MUTATING_GITHUB and len(selected_operations) != 1:
+            raise ProtocolError("GitHub mutations require a separate one-operation grant")
+        self.context = {
+            "request_id": request["request_id"],
+            "repository": request["repository"],
+            "repository_id": request["repository_id"],
+            "pr_number": request["pull_request"]["number"],
+            "base_sha": request["pull_request"]["base"]["sha"],
+            "head_sha": request["pull_request"]["head"]["sha"],
+            "operation_ids": tuple(selected_operations),
+            "policy_hash": policy_hash,
+            "component_digest": component_digest,
+        }
+        self.expires_at = now + ttl_seconds
+        self.last_now = now
+        self.revoked = False
+        self.states = {operation: "available" for operation in selected_operations}
+        self.lock = threading.Lock()
+
+    def _invalidate(self, state: str) -> None:
+        self.revoked = True
+        for operation, current in tuple(self.states.items()):
+            if current == "available":
+                self.states[operation] = state
+
+    def claim(self, operation: str, context: dict, *, now: int) -> None:
+        with self.lock:
+            if now < self.last_now:
+                self._invalidate("revoked")
+                raise ProtocolError("clock moved backwards; grant invalidated")
+            self.last_now = now
+            if self.revoked:
+                raise ProtocolError("grant is revoked")
+            if now >= self.expires_at:
+                self._invalidate("expired")
+                raise ProtocolError("grant has expired")
+            if context != self.context:
+                self._invalidate("revoked")
+                raise ProtocolError("grant context changed")
+            if operation not in self.states:
+                raise ProtocolError("operation is outside the grant")
+            if self.states[operation] != "available":
+                raise ProtocolError("operation has already been claimed or consumed")
+            self.states[operation] = "claimed"
+
+    def finish(self, operation: str, outcome: str) -> None:
+        with self.lock:
+            if outcome not in {"succeeded", "failed", "blocked", "in_doubt"}:
+                raise ProtocolError("invalid terminal outcome")
+            if self.states.get(operation) != "claimed":
+                raise ProtocolError("operation is not claimed")
+            self.states[operation] = outcome
+
+    def revoke(self) -> None:
+        with self.lock:
+            self._invalidate("revoked")
+
+    def recover_after_restart(self) -> None:
+        """Invalidate authorization; preserve uncertain effects in the ledger."""
+        with self.lock:
+            for operation, current in tuple(self.states.items()):
+                if current == "claimed":
+                    self.states[operation] = "in_doubt"
+                elif current == "available":
+                    self.states[operation] = "revoked"
+            self.revoked = True
+
+
+class TabPrClusterProtocolModelTests(unittest.TestCase):
+    def setUp(self):
+        self.request = load_example("valid", "tab-pr-cluster-request")
+        self.receipt = load_example("valid", "tab-pr-cluster-receipt")
+        self.context = {
+            "request_id": self.request["request_id"],
+            "repository": self.request["repository"],
+            "repository_id": self.request["repository_id"],
+            "pr_number": self.request["pull_request"]["number"],
+            "base_sha": self.request["pull_request"]["base"]["sha"],
+            "head_sha": self.request["pull_request"]["head"]["sha"],
+            "operation_ids": tuple(self.request["operation_ids"]),
+            "policy_hash": "a" * 64,
+            "component_digest": "b" * 64,
+        }
+
+    def make_grant(self, operations=None, **overrides):
+        args = {
+            "ttl_seconds": 60,
+            "now": 100,
+            "policy_hash": "a" * 64,
+            "component_digest": "b" * 64,
+            "locally_confirmed": True,
+        }
+        args.update(overrides)
+        return OneUseGrantModel(
+            self.request, operations or list(self.request["operation_ids"]), **args
+        )
+
+    def test_valid_request_receipt_pair_correlates(self):
+        correlate_request_receipt(self.request, self.receipt)
+
+    def test_identity_mismatch_is_rejected(self):
+        for path, value in (
+            (("request_id",), "22222222-2222-4222-8222-222222222222"),
+            (("repository_id",), 1),
+        ):
+            candidate = copy.deepcopy(self.receipt)
+            candidate[path[0]] = value
+            with self.assertRaises(ProtocolError):
+                correlate_request_receipt(self.request, candidate)
+        candidate = copy.deepcopy(self.receipt)
+        candidate["pull_request"]["head_sha"] = "c" * 40
+        with self.assertRaises(ProtocolError):
+            correlate_request_receipt(self.request, candidate)
+
+    def test_unrequested_outcome_is_rejected(self):
+        candidate = copy.deepcopy(self.receipt)
+        candidate["outcomes"]["tab.pr.not_registered.v1"] = {"status": "succeeded"}
+        with self.assertRaises(ProtocolError):
+            correlate_request_receipt(self.request, candidate)
+
+    def test_partial_receipt_requires_blocked_or_in_doubt(self):
+        candidate = copy.deepcopy(self.receipt)
+        first = self.request["operation_ids"][0]
+        candidate["outcomes"] = {first: {"status": "succeeded"}}
+        candidate["status"] = "completed"
+        with self.assertRaises(ProtocolError):
+            correlate_request_receipt(self.request, candidate)
+        candidate["outcomes"][first] = {"status": "blocked"}
+        candidate["status"] = "blocked"
+        correlate_request_receipt(self.request, candidate)
+
+    def test_audit_findings_do_not_turn_success_into_execution_failure(self):
+        request = copy.deepcopy(self.request)
+        request["operation_ids"] = ["tab.pr.audit_trusted.v1"]
+        receipt = copy.deepcopy(self.receipt)
+        receipt["outcomes"] = {
+            "tab.pr.audit_trusted.v1": {
+                "status": "succeeded", "audit_status": "findings"
+            }
+        }
+        receipt["status"] = "completed"
+        correlate_request_receipt(request, receipt)
+
+    def test_grant_requires_local_confirmation_and_request_subset(self):
+        with self.assertRaises(ProtocolError):
+            self.make_grant(locally_confirmed=False)
+        with self.assertRaises(ProtocolError):
+            self.make_grant(operations=["tab.pr.execute_shell.v1"])
+
+    def test_github_mutations_require_separate_grants(self):
+        with self.assertRaises(ProtocolError):
+            self.make_grant(operations=[
+                "tab.pr.publish_receipt.v1", "tab.pr.dequeue_ready.v1"
+            ])
+        grant = self.make_grant(operations=["tab.pr.publish_receipt.v1"])
+        self.assertEqual(list(grant.states), ["tab.pr.publish_receipt.v1"])
+
+    def test_operation_can_be_claimed_only_once(self):
+        grant = self.make_grant(operations=["tab.pr.snapshot.v1"])
+        grant.claim("tab.pr.snapshot.v1", {
+            **grant.context, "operation_ids": ("tab.pr.snapshot.v1",)
+        }, now=101)
+        grant.finish("tab.pr.snapshot.v1", "succeeded")
+        with self.assertRaises(ProtocolError):
+            grant.claim("tab.pr.snapshot.v1", grant.context, now=102)
+
+    def test_context_or_component_change_invalidates_grant(self):
+        grant = self.make_grant(operations=["tab.pr.snapshot.v1"])
+        changed = dict(grant.context, component_digest="c" * 64)
+        with self.assertRaises(ProtocolError):
+            grant.claim("tab.pr.snapshot.v1", changed, now=101)
+        self.assertTrue(grant.revoked)
+
+    def test_expiry_and_clock_rollback_fail_closed(self):
+        expired = self.make_grant(operations=["tab.pr.snapshot.v1"])
+        with self.assertRaises(ProtocolError):
+            expired.claim("tab.pr.snapshot.v1", expired.context, now=160)
+        self.assertEqual(expired.states["tab.pr.snapshot.v1"], "expired")
+        rollback = self.make_grant(operations=["tab.pr.snapshot.v1"])
+        with self.assertRaises(ProtocolError):
+            rollback.claim("tab.pr.snapshot.v1", rollback.context, now=99)
+        self.assertTrue(rollback.revoked)
+
+    def test_revocation_blocks_future_claims(self):
+        grant = self.make_grant(operations=["tab.pr.snapshot.v1"])
+        grant.revoke()
+        with self.assertRaises(ProtocolError):
+            grant.claim("tab.pr.snapshot.v1", grant.context, now=101)
+
+    def test_crash_recovery_never_replays_claimed_operation(self):
+        grant = self.make_grant(operations=["tab.pr.snapshot.v1"])
+        grant.claim("tab.pr.snapshot.v1", grant.context, now=101)
+        grant.recover_after_restart()
+        self.assertEqual(grant.states["tab.pr.snapshot.v1"], "in_doubt")
+        with self.assertRaises(ProtocolError):
+            grant.claim("tab.pr.snapshot.v1", grant.context, now=102)
+
+    def test_concurrent_claim_has_exactly_one_winner_in_the_model(self):
+        grant = self.make_grant(operations=["tab.pr.snapshot.v1"])
+        barrier = threading.Barrier(3)
+        results = []
+
+        def contender():
+            barrier.wait()
+            try:
+                grant.claim("tab.pr.snapshot.v1", grant.context, now=101)
+                results.append("claimed")
+            except ProtocolError:
+                results.append("rejected")
+
+        threads = [threading.Thread(target=contender) for _ in range(2)]
+        for thread in threads:
+            thread.start()
+        barrier.wait()
+        for thread in threads:
+            thread.join()
+        self.assertCountEqual(results, ["claimed", "rejected"])
+
+
+if __name__ == "__main__":
+    unittest.main()
