@@ -242,6 +242,7 @@ class PrWorktreeManager:
         head_sha: str,
         base_ref: str,
         base_sha: str,
+        expected_tree_sha: str | None = None,
     ) -> PreparedPrWorktree:
         if type(number) is not int or number < 1:
             raise PrWorktreeError("invalid pull request number")
@@ -249,7 +250,9 @@ class PrWorktreeManager:
                 or base_ref not in self.allowed_base_refs
                 or not any(head_ref.startswith(prefix) for prefix in self.allowed_head_prefixes)
                 or not isinstance(head_sha, str) or not _SHA_RE.fullmatch(head_sha)
-                or not isinstance(base_sha, str) or not _SHA_RE.fullmatch(base_sha)):
+                or not isinstance(base_sha, str) or not _SHA_RE.fullmatch(base_sha)
+                or (expected_tree_sha is not None
+                    and (not isinstance(expected_tree_sha, str) or not _SHA_RE.fullmatch(expected_tree_sha)))):
             raise PrWorktreeError("PR ref or commit SHA failed local allowlist validation")
         if head_ref in {"main", "master"}:
             raise PrWorktreeError("protected branch cannot be used as PR head")
@@ -275,6 +278,12 @@ class PrWorktreeManager:
         fetched_base = self._git("rev-parse", "--verify", f"{base_target}^{{commit}}").decode("ascii").strip()
         if fetched_head != head_sha or fetched_base != base_sha:
             raise PrWorktreeError("GitHub PR head/base changed or did not match the fetched commit")
+        if expected_tree_sha is not None:
+            fetched_tree = self._git(
+                "rev-parse", "--verify", f"{head_sha}^{{tree}}",
+            ).decode("ascii").strip()
+            if fetched_tree != expected_tree_sha:
+                raise PrWorktreeError("fetched PR tree does not match the bounded GitHub tree snapshot")
 
         destination = self.worktrees / f"pr-{number}-{head_sha[:12]}"
         if destination.exists() or destination.is_symlink():

@@ -33,6 +33,7 @@ class PrWorktreeManagerTests(unittest.TestCase):
         (self.seed / "sample.txt").write_text("head\n", encoding="utf-8")
         self.git(self.seed, "commit", "-qam", "head")
         self.head_sha = self.git(self.seed, "rev-parse", "HEAD").stdout.decode().strip()
+        self.head_tree_sha = self.git(self.seed, "rev-parse", "HEAD^{tree}").stdout.decode().strip()
         self.git(self.root, "init", "--bare", "-q", str(self.remote))
         self.git(self.seed, "remote", "add", "origin", str(self.remote))
         self.git(self.seed, "push", "-q", "origin", "main")
@@ -69,13 +70,14 @@ class PrWorktreeManagerTests(unittest.TestCase):
             stderr=subprocess.PIPE, check=True,
         )
 
-    def prepare(self, *, head_sha=None):
+    def prepare(self, *, head_sha=None, expected_tree_sha=None):
         return self.manager.prepare(
             number=12,
             head_ref="feat/chatgpt/sample",
             head_sha=head_sha or self.head_sha,
             base_ref="main",
             base_sha=self.base_sha,
+            expected_tree_sha=expected_tree_sha or self.head_tree_sha,
         )
 
     def test_prepares_detached_private_worktree_at_exact_pr_head(self):
@@ -171,6 +173,11 @@ class PrWorktreeManagerTests(unittest.TestCase):
         self.assertEqual(len(fetch_commands), 1)
         self.assertNotIn("--unshallow", fetch_commands[0])
         self.assertNotIn("--depth=1", fetch_commands[0])
+
+    def test_rejects_tree_sha_mismatch_before_creating_worktree(self):
+        with self.assertRaisesRegex(PrWorktreeError, "tree snapshot"):
+            self.prepare(expected_tree_sha="f" * 40)
+        self.assertFalse((self.manager.worktrees / f"pr-12-{self.head_sha[:12]}").exists())
 
     def test_rejects_head_sha_mismatch_before_creating_worktree(self):
         with self.assertRaises(PrWorktreeError):
