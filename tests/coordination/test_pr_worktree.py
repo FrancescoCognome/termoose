@@ -54,6 +54,7 @@ class PrWorktreeManagerTests(unittest.TestCase):
         self.manager.mirror.chmod(0o700)
         self.git(self.manager.mirror, "init", "--bare", "-q")
         self.git(self.manager.mirror, "remote", "add", "origin", str(self.remote))
+        self.real_ensure_mirror = self.manager._ensure_mirror
         self.manager._ensure_layout = lambda: None
         self.manager._ensure_mirror = lambda: None
         self.manager._env = lambda: {
@@ -186,7 +187,8 @@ class PrWorktreeManagerTests(unittest.TestCase):
         result = subprocess.run(
             [sys.executable, "-c", script],
             stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE, check=True, preexec_fn=_apply_child_resource_limits,
+            stderr=subprocess.PIPE, check=True,
+            preexec_fn=lambda: _apply_child_resource_limits(5 * 1024 * 1024),
         )
         limits = json.loads(result.stdout.decode("utf-8"))
         self.assertLessEqual(limits["cpu"][0], 60)
@@ -267,7 +269,7 @@ class PrWorktreeManagerTests(unittest.TestCase):
     def test_existing_worktree_with_untracked_empty_directories_is_rejected(self):
         prepared = self.prepare()
         (prepared.path / "empty" / "nested").mkdir(parents=True)
-        with self.assertRaisesRegex(PrWorktreeError, "entry-count budget"):
+        with self.assertRaisesRegex(PrWorktreeError, "preflight.*budget"):
             self.prepare()
 
     def test_existing_worktree_with_untracked_file_is_rejected(self):
@@ -277,23 +279,19 @@ class PrWorktreeManagerTests(unittest.TestCase):
             self.prepare()
 
     def test_rejects_symlinked_object_directory_before_git_inspection(self):
-        self.manager._ensure_layout()
-        self.manager._ensure_mirror()
         objects = self.manager.mirror / "objects"
         real_objects = self.manager.mirror / "objects-real"
         objects.rename(real_objects)
         objects.symlink_to(real_objects, target_is_directory=True)
-        with self.assertRaisesRegex(PrWorktreeError, "object directory"):
-            self.prepare()
+        with self.assertRaisesRegex(PrWorktreeError, "Git object directory"):
+            self.real_ensure_mirror()
 
     def test_rejects_mirror_object_alternates_before_fetch(self):
-        self.manager._ensure_layout()
-        self.manager._ensure_mirror()
         alternate = self.manager.mirror / "objects" / "info" / "alternates"
         alternate.parent.mkdir(parents=True, exist_ok=True)
         alternate.write_text("/outside/object-store\\n", encoding="utf-8")
         with self.assertRaisesRegex(PrWorktreeError, "alternates"):
-            self.prepare()
+            self.real_ensure_mirror()
 
     def test_rejects_existing_worktree_destination(self):
         destination = self.manager.worktrees / f"pr-12-{self.head_sha[:12]}"
