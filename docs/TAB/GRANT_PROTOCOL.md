@@ -1,12 +1,12 @@
 # TAB — correlazione request/receipt e grant monouso
 
-**Stato: PROPOSTA MOCK/OFFLINE — NON IMPLEMENTATA NEL RUNTIME.**
+**Stato: PROPOSTA — HELPER PURO DI CORRELAZIONE IMPLEMENTATO; CONSUMER E GRANT RUNTIME NON IMPLEMENTATI.**
 
-Questo documento specifica i controlli che un futuro consumer dovrà applicare ai contratti introdotti dalla PR #216. Definisce inoltre un modello candidato per il grant locale monouso. Non crea autorizzazioni, non registra operation ID nel runtime e non abilita alcuna capability.
+Questo documento specifica i controlli sui contratti introdotti dalle PR #216 e #217 e definisce un modello candidato per il grant locale monouso. `coordination/worker/pr_cluster_protocol.py` implementa soltanto parsing JSON con rifiuto delle chiavi duplicate e correlazione pura request/receipt, senza I/O o effetti collaterali. Non valida da solo gli schemi, non è un consumer operativo, non crea autorizzazioni, non registra operation ID in un registry e non abilita capability.
 
 ## 1. Correlazione request/receipt
 
-Il JSON Schema valida ciascun documento separatamente. Il consumer deve applicare una verifica incrociata dopo la validazione di entrambi gli schemi.
+Il JSON Schema valida ciascun documento separatamente. Dopo la validazione di entrambi gli schemi, il consumer dovrà applicare una verifica incrociata. L'helper puro `correlate_request_receipt()` realizza questa sola verifica; il chiamante resta responsabile della validazione preventiva degli schemi.
 
 Devono coincidere esattamente:
 
@@ -132,8 +132,8 @@ Questa proposta non decide:
 - installazione, attivazione e prove Termux (D-5);
 - uso operativo della label `tab:ready` (D-6).
 
-Nessuna di queste decisioni viene assunta dal merge della PR #216 o dalla presente specifica.
+Nessuna di queste decisioni viene assunta dai merge delle PR #216/#217 o dalla presente specifica.
 
 ## 9. Confini
 
-Questo documento e i test mock/offline non implementano un consumer runtime, un registry, un grant persistente, un dispatcher, un publisher receipt-only, un reconcile GET-only o capability eseguibili. Non effettuano richieste GitHub dal codice di test, non leggono credenziali e non modificano Termux. Polling, dispatch automatico, codice PR, Goose, pubblicazione automatica e mutazioni label restano disabilitati/non autorizzati.
+L'helper puro di correlazione non implementa un consumer runtime, un registry, un grant persistente, un dispatcher, un publisher receipt-only, un reconcile GET-only o capability eseguibili. Non effettua richieste GitHub, non legge credenziali e non modifica Termux. Il modello di grant resta esclusivamente test-side e in-memory: non dimostra atomicità durevole, recovery filesystem o protezione same-UID. Polling, dispatch automatico, codice PR, Goose, pubblicazione automatica e mutazioni label restano disabilitati/non autorizzati.
