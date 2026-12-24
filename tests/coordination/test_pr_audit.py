@@ -343,6 +343,10 @@ class PrAuditRunnerTests(unittest.TestCase):
             stderr=subprocess.DEVNULL, check=False,
         )
         self.assertNotEqual(ancestor.returncode, 0)
+        merge_base_before_audit = git(
+            "merge-base", base_sha, "HEAD",
+        ).stdout.decode().strip()
+        self.assertRegex(merge_base_before_audit, r"^[0-9a-f]{40,64}$")
 
         self._write_module(
             "import json\\n"
@@ -357,7 +361,7 @@ class PrAuditRunnerTests(unittest.TestCase):
                 timeout_seconds=10,
                 git_executable=str(Path(shutil.which("git")).resolve(strict=True)),
             )
-        self.assertEqual(result.status, "completed")
+        self.assertEqual(result.status, "completed", result.error)
         self.assertEqual(result.exit_code, 0)
         check = next(item for item in result.report["checks"]
                      if item["check_id"] == "pr-diff-check")
