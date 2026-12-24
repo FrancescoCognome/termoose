@@ -19,6 +19,7 @@ from .pr_worktree import PrWorktreeError, PrWorktreeManager
 from .trusted_git import load_trusted_git_config
 from .pr_report_publisher import GitHubPrReportPublisher
 from .pr_cluster_audit import validate_pinned_audit_result
+from .pr_cluster_snapshot import snapshot_pinned_pr
 from .tab_devtools import (TAB_DEVTOOLS_EXECUTION_GATE_PASSED, DevtoolsError,
                            available_profiles, run_profile)
 
@@ -97,7 +98,8 @@ def _main_unlocked(argv: list[str] | None = None) -> int:
             owner=owner, repo=repo,
             timeout_seconds=args.api_timeout_seconds,
         )
-        candidate = client.get_pinned_pr(
+        candidate = snapshot_pinned_pr(
+            client=client,
             number=args.pr_number,
             repository_id=_REPOSITORY_ID,
             expected_base_sha=args.expected_base_sha,
