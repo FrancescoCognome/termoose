@@ -163,6 +163,7 @@
   ],
   "test_code": [
     "../tests/coordination/test_tab_pr_cluster_protocol.py",
+    "../tests/coordination/test_pr_cluster_operations.py",
     "../tests/router/test_termux_specs.py",
     "../tests/coordination/test_worker.py",
     "../tests/coordination/test_git_adapter.py",
