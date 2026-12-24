@@ -253,14 +253,15 @@ def _check_committed_pr_whitespace(
     ]
     timeout = min(timeout_seconds, 30)
     try:
-        ancestor = subprocess.run(
-            [*prefix, "merge-base", "--is-ancestor", base_sha, "HEAD"],
-            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+        merge_base = subprocess.run(
+            [*prefix, "merge-base", base_sha, "HEAD"],
+            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL, env=env, timeout=timeout,
             check=False, shell=False, preexec_fn=_apply_git_check_limits,
         )
-        if ancestor.returncode != 0:
-            raise PrAuditError("verified PR base SHA is not an ancestor of the worktree HEAD")
+        if (merge_base.returncode != 0
+                or not re.fullmatch(r"[0-9a-f]{40,64}", merge_base.stdout.decode("ascii", "ignore").strip())):
+            raise PrAuditError("verified PR base and worktree HEAD have no common ancestor")
         diff = subprocess.run(
             [*prefix, "diff", "--no-ext-diff", "--no-textconv", "--check",
              f"{base_sha}...HEAD"],
