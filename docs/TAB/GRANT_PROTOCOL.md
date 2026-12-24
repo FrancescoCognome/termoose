@@ -2,7 +2,7 @@
 
 **Stato: PROPOSTA — HELPER PURO DI CORRELAZIONE IMPLEMENTATO (PR #218, CI PR/post-merge PASSED); CONSUMER E GRANT RUNTIME NON IMPLEMENTATI.**
 
-Questo documento specifica i controlli sui contratti introdotti dalle PR #216 e #217 e definisce un modello candidato per il grant locale monouso. `coordination/worker/pr_cluster_protocol.py` implementa soltanto parsing JSON con rifiuto delle chiavi duplicate e correlazione pura request/receipt, senza I/O o effetti collaterali. `coordination/worker/pr_cluster_operations.py` aggiunge metadati immutabili per i primi tre ID non mutativi, ma non è un registry dispatchable: tutte le voci sono `metadata_only` e `dispatch_enabled=False`; gli ID differiti non sono registrati. Nessuno dei due moduli valida da solo gli schemi, crea autorizzazioni, consuma grant o abilita capability.
+Questo documento specifica i controlli sui contratti introdotti dalle PR #216 e #217 e definisce un modello candidato per il grant locale monouso. `coordination/worker/pr_cluster_protocol.py` implementa soltanto parsing JSON con rifiuto delle chiavi duplicate e correlazione pura request/receipt, senza I/O o effetti collaterali. `coordination/worker/pr_cluster_operations.py` aggiunge metadati immutabili per i primi tre ID non mutativi, ma non è un registry dispatchable: tutte le voci sono `metadata_only` e `dispatch_enabled=False`; gli ID differiti non sono registrati. Nessuno dei due moduli valida da solo gli schemi, crea autorizzazioni, consuma grant o abilita capability. `coordination/worker/pr_cluster_audit.py` aggiunge una validazione pura della coerenza dell'audit rispetto agli SHA fissati e al relativo exit code; non esegue l'auditor e non implementa l'handler `audit_trusted`.
 
 ## 1. Correlazione request/receipt
 
