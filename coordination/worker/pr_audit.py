@@ -269,7 +269,7 @@ def _check_committed_pr_whitespace(
         )
     except subprocess.TimeoutExpired as exc:
         raise PrAuditError("committed PR whitespace check timed out") from exc
-    except OSError as exc:
+    except (OSError, subprocess.SubprocessError) as exc:
         raise PrAuditError("committed PR whitespace check could not run") from exc
     return diff.returncode == 0
 
@@ -347,7 +347,7 @@ def run_trusted_readonly_audit(
             start_new_session=True,
             preexec_fn=_apply_auditor_limits,
         )
-    except OSError:
+    except (OSError, subprocess.SubprocessError):
         return PrAuditResult(
             status="blocked", exit_code=2, duration_ms=0, output_bytes=0,
             report=None, error="trusted auditor process could not be started",
