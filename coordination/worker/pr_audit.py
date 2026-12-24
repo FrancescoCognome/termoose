@@ -276,6 +276,47 @@ def _check_committed_pr_whitespace(
     return diff.returncode == 0
 
 
+def _build_auditor_environment(
+    *, home: str, git_executable: str | Path | None,
+) -> dict[str, str]:
+    """Build a minimal child environment; pin Git ahead of every fallback PATH entry."""
+    env = {
+        "HOME": home,
+        "GIT_TERMINAL_PROMPT": "0",
+        "GIT_OPTIONAL_LOCKS": "0",
+        "GIT_CONFIG_NOSYSTEM": "1",
+        "GIT_CONFIG_GLOBAL": os.devnull,
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "PYTHONNOUSERSITE": "1",
+    }
+    if git_executable is not None:
+        raw_path = str(git_executable)
+        git_path = Path(raw_path)
+        try:
+            resolved = git_path.resolve(strict=True)
+            info = git_path.lstat()
+        except OSError:
+            raise PrAuditError("trusted Git executable is unavailable to the auditor") from None
+        if (not git_path.is_absolute() or str(git_path) != raw_path
+                or git_path.name != "git" or resolved != git_path
+                or not stat.S_ISREG(info.st_mode) or stat.S_ISLNK(info.st_mode)
+                or info.st_mode & 0o022 or not info.st_mode & 0o111
+                or info.st_nlink != 1):
+            raise PrAuditError("trusted Git executable failed auditor path/type/mode checks")
+        # readonly_auditor resolves Git with shutil.which(); putting the verified
+        # executable's directory first makes every auditor Git call use this pin.
+        env["PATH"] = str(git_path.parent) + os.pathsep + os.defpath
+    else:
+        path = os.environ.get("PATH")
+        if path:
+            env["PATH"] = path
+    for key in ("TMPDIR", "LANG", "LC_ALL"):
+        value = os.environ.get(key)
+        if value:
+            env[key] = value
+    return env
+
+
 def run_trusted_readonly_audit(
     *,
     worktree: str | Path | None,
@@ -327,14 +368,10 @@ def run_trusted_readonly_audit(
         "runpy.run_module('coordination.worker.readonly_auditor',run_name='__main__')"
     )
     command = [interpreter, "-I", "-c", bootstrap, str(trusted_root), *operation_args]
-    env = {"HOME": os.environ.get("HOME", str(trusted_root.parent)),
-           "GIT_TERMINAL_PROMPT": "0", "GIT_OPTIONAL_LOCKS": "0",
-           "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull,
-           "PYTHONDONTWRITEBYTECODE": "1", "PYTHONNOUSERSITE": "1"}
-    for key in ("PATH", "TMPDIR", "LANG", "LC_ALL"):
-        value = os.environ.get(key)
-        if value:
-            env[key] = value
+    env = _build_auditor_environment(
+        home=os.environ.get("HOME", str(trusted_root.parent)),
+        git_executable=git_executable,
+    )
 
     started = time.monotonic()
     try:
@@ -515,12 +552,14 @@ def run_trusted_readonly_audit(
 
 def run_trusted_auditor_preflight(
     *, trusted_auditor_root: str | Path, timeout_seconds: int = 300,
+    git_executable: str | Path | None = None,
 ) -> AuditorPreflightResult:
     """Require both fixed audit-only capability and synthetic self-test gates."""
     try:
         doctor = run_trusted_readonly_audit(
             worktree=None, trusted_auditor_root=trusted_auditor_root,
             operation="doctor", timeout_seconds=timeout_seconds,
+            git_executable=git_executable,
         )
     except (PrAuditError, OSError, ValueError):
         doctor = PrAuditResult(status="blocked", exit_code=2, duration_ms=0,
@@ -537,6 +576,7 @@ def run_trusted_auditor_preflight(
         self_test = run_trusted_readonly_audit(
             worktree=None, trusted_auditor_root=trusted_auditor_root,
             operation="self-test", timeout_seconds=timeout_seconds,
+            git_executable=git_executable,
         )
     except (PrAuditError, OSError, ValueError):
         self_test = PrAuditResult(status="blocked", exit_code=2, duration_ms=0,
