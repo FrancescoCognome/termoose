@@ -1,6 +1,6 @@
 # TAB — design del primo cluster operativo
 
-**Stato: PROPOSTA IN REVISIONE — progressi B1/B2 registrati il 24 dicembre 2026**
+**Stato: PROPOSTA IN REVISIONE — PR #218 integrata; progressi B1/B2 e helper puro request/receipt registrati il 24 dicembre 2026**
 
 Questo documento traduce le decisioni TAB correnti in un primo cluster concreto di operazioni dichiarative. Non è una decisione architetturale approvata, una specifica runtime definitiva o un'autorizzazione a installare, attivare o eseguire nuove capability.
 
@@ -231,6 +231,8 @@ Il passo autorizzato successivo resta la specifica e la validazione mock/offline
 ## 12. Stato e autorizzazioni
 
 Alla data di questo documento:
+
+- **IMPLEMENTATO / CI-VERIFICATO:** PR #218 ha integrato l'helper puro `pr_cluster_protocol.py` per parsing JSON senza chiavi duplicate e correlazione request/receipt. Merge commit `165b521f6aba6c48787d3e06e3995277b892de85`; CI PR #3052 e post-merge #3053 completed/success. L'helper non valida gli schemi, non autentica il produttore della receipt e non dimostra l'esecuzione locale.
 
 - **PROPOSTO:** design `TAB-PR-REVIEW-1`, sette operation ID separati e protocollo grant/receipt.
 - **IMPLEMENTATO:** componenti TAB elencati nella documentazione canonica; PR #214 ha completato una parte sostanziale dell'hardening B1/B2, senza implementare il runtime del cluster.
