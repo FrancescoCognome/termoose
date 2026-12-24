@@ -229,16 +229,12 @@ Alla data di questo documento:
 - **AUTORIZZATO il 24/12:** PR dedicata per hardening mirato del verifier e avanzamento parallelo della specifica/test mock del cluster. L'autorizzazione non comprende installazione, attivazione o prove su Termux.
 - **NON AUTORIZZATO:** esecuzione di codice PR, polling, dispatcher generale, Goose, pubblicazione automatica, mutazioni GitHub dal cluster e modifiche al dispositivo.
 
-## 13. Sviluppo accoppiato e milestone
+## 13. Riepilogo dello sviluppo accoppiato
 
-| Incremento | Hardening (B) | Operatività (C) | Gate comune |
-|---|---|---|---|
-| 1 | Selezione singola PR, base/head SHA espliciti, repository ID numerico, lock locale dell'intera invocazione | Contratto snapshot e preflight PR-pinned; nessuna label usata come autorizzazione | Test mock negativi su repo/fork/stato/base/head e doppia invocazione |
-| 2 | Budget fetch/oggetti/pack e workspace; binario Git trusted | Specifica dei limiti del payload, path e receipt; schema chiuso | Test input ostile e limiti prima/durante materializzazione; fail-closed |
-| 3 | Retention conservativa e audit workspace bounded | Grant persistente, nonce monouso, scadenza/revoca/recovery | Test crash, replay, concorrenza, riavvio e stato IN_DOUBT |
-| 4 | Separazione sicura delle fasi e regressioni | Audit locale manuale senza pubblicazione; receipt device-reported | Review indipendente e CI sulla head esatta; Termux solo dopo D-1/D-5 |
-| 5 | Publisher esaminato e separazione effetti | POST receipt, reconcile GET-only, dequeue/requeue separati | D-2 e grant specifico; nessun retry cieco |
+La sequenza normativa e completa delle cinque milestone B/C è la tabella unica in §8. Questa sezione ne richiama il principio senza duplicarne i dettagli, così da evitare divergenze tra due piani paralleli.
 
-Nessuna milestone rende implicitamente attiva la successiva. Le decisioni D-1 (rischio same-UID/egress), D-2 (PUBLISHER Issues: write), D-3 (durata grant), D-5 (installazione/attivazione/prove Termux) e D-6 (uso della label) restano riservate al proprietario.
+Ogni incremento collega una capacità operativa C ai controlli e ai test di hardening B corrispondenti. La linea C può avanzare in specifiche e test mock/offline mentre la linea B viene implementata; resta valida la regola di una sola PR di sviluppo verso `main` alla volta. La PR #212 è documentale e non apre capacità runtime.
+
+Nessuna milestone rende implicitamente attiva la successiva. Le decisioni D-1 (rischio same-UID/egress), D-2 (PUBLISHER `Issues: write`), D-3 (durata grant), D-5 (installazione/attivazione/prove Termux) e D-6 (uso della label) restano gate separati del proprietario. In particolare, la prima prova Termux resta subordinata a D-1 e D-5 e non include pubblicazione.
 
 Questo design non modifica da solo policy o comportamento runtime. Ogni incremento implementativo richiede scope, review, test e CI sulla head esatta.
