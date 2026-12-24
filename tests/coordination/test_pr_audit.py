@@ -13,8 +13,8 @@ import unittest
 from unittest.mock import patch
 
 from coordination.worker.pr_audit import (
-    PrAuditError, _apply_auditor_limits, run_trusted_auditor_preflight,
-    run_trusted_readonly_audit,
+    PrAuditError, _apply_auditor_limits, _build_auditor_environment,
+    run_trusted_auditor_preflight, run_trusted_readonly_audit,
 )
 
 
@@ -87,6 +87,17 @@ class PrAuditRunnerTests(unittest.TestCase):
                 os.environ.pop("HOME", None)
             else:
                 os.environ["HOME"] = env_home
+
+    def test_auditor_environment_places_pinned_git_before_untrusted_path(self):
+        git_path = Path(shutil.which("git")).resolve(strict=True)
+        with patch.dict(os.environ, {"PATH": "/untrusted/bin"}):
+            env = _build_auditor_environment(
+                home=str(self.home), git_executable=str(git_path),
+            )
+        self.assertEqual(
+            env["PATH"], str(git_path.parent) + os.pathsep + os.defpath,
+        )
+        self.assertNotIn("/untrusted/bin", env["PATH"])
 
     def test_runs_installed_trusted_auditor_not_pr_module(self):
         result = self.run_audit()
