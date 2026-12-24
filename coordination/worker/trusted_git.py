@@ -15,8 +15,8 @@ _SCHEMA = "TAB-trusted-git-v1"
 _MAX_CONFIG_BYTES = 4096
 _MAX_BINARY_BYTES = 100 * 1024 * 1024
 _MAX_VERSION_OUTPUT = 512
-_SHA256_RE = re.compile(r"[0-9a-f]{64}\\Z")
-_VERSION_RE = re.compile(r"git version [A-Za-z0-9][A-Za-z0-9._+-]{0,80}\\Z")
+_SHA256_RE = re.compile(r"[0-9a-f]{64}\Z")
+_VERSION_RE = re.compile(r"git version [A-Za-z0-9][A-Za-z0-9._+-]{0,80}\Z")
 
 
 class TrustedGitError(ValueError):
