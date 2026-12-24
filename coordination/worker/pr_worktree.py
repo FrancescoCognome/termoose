@@ -600,6 +600,7 @@ class PrWorktreeManager:
         finally:
             # The fetch-only credential is not retained for checkout/audit commands.
             self.fetch_token = None
+        self._check_disk_reserve()
         fetched_head = self._git("rev-parse", "--verify", f"{head_target}^{{commit}}").decode("ascii").strip()
         fetched_base = self._git("rev-parse", "--verify", f"{base_target}^{{commit}}").decode("ascii").strip()
         if fetched_head != head_sha or fetched_base != base_sha:
@@ -632,6 +633,7 @@ class PrWorktreeManager:
                 self._verify_tree_materialization(destination, tree_snapshot)
             self._verify_existing_worktree(destination, head_sha)
 
+        self._check_disk_reserve()
         return PreparedPrWorktree(
             number=number,
             path=destination,

@@ -212,6 +212,33 @@ class PrWorktreeManagerTests(unittest.TestCase):
         self.assertNotIn("--unshallow", fetch_commands[0])
         self.assertIn("--depth=128", fetch_commands[0])
 
+    def test_post_fetch_disk_reserve_is_rechecked_before_worktree(self):
+        calls = []
+        original_git = self.manager._git
+
+        def record_git(*args, **kwargs):
+            calls.append(args)
+            return original_git(*args, **kwargs)
+
+        self.manager._git = record_git
+        with patch.object(
+            self.manager, "_check_disk_reserve",
+            side_effect=[None, PrWorktreeError("post-fetch disk reserve is below minimum")],
+        ) as reserve_check:
+            with self.assertRaisesRegex(PrWorktreeError, "post-fetch disk reserve"):
+                self.prepare()
+        self.assertEqual(reserve_check.call_count, 2)
+        self.assertFalse(any(args[:2] == ("worktree", "add") for args in calls))
+
+    def test_post_worktree_disk_reserve_is_rechecked(self):
+        with patch.object(
+            self.manager, "_check_disk_reserve",
+            side_effect=[None, None, PrWorktreeError("post-worktree disk reserve is below minimum")],
+        ) as reserve_check:
+            with self.assertRaisesRegex(PrWorktreeError, "post-worktree disk reserve"):
+                self.prepare()
+        self.assertEqual(reserve_check.call_count, 3)
+
     def test_rejects_tree_sha_mismatch_before_creating_worktree(self):
         with self.assertRaisesRegex(PrWorktreeError, "tree snapshot"):
             self.prepare(expected_tree_sha="f" * 40)
