@@ -38,7 +38,7 @@ def _main_unlocked(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--repository", required=True, help="allowlisted owner/name")
     parser.add_argument("--token-file", required=True, type=Path,
-                        help="private read-only fine-grained PAT file for queue and Git fetch")
+                        help="private read-only fine-grained PAT file for the trusted Git fetch only")
     parser.add_argument("--publisher-token-file", type=Path,
                         default=Path("~/.config/termoose/github-pr-publisher.token"),
                         help="separate least-privilege PAT file; read only with --publish-report")
