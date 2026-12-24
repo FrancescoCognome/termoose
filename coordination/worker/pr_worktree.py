@@ -622,6 +622,16 @@ class PrWorktreeManager:
         fetched_base = self._git("rev-parse", "--verify", f"{base_target}^{{commit}}").decode("ascii").strip()
         if fetched_head != head_sha or fetched_base != base_sha:
             raise PrWorktreeError("GitHub PR head/base changed or did not match the fetched commit")
+        try:
+            merge_base = self._git(
+                "merge-base", base_sha, head_sha,
+            ).decode("ascii", "strict").strip()
+        except PrWorktreeError:
+            raise PrWorktreeError(
+                "PR base/head have no common ancestor within the bounded fetch"
+            ) from None
+        if not _SHA_RE.fullmatch(merge_base):
+            raise PrWorktreeError("PR base/head merge-base result is invalid")
         objects_after, bytes_after, packs_after = self._object_database_metrics()
         if (objects_after > _MAX_GIT_OBJECTS or bytes_after > _MAX_OBJECT_DB_BYTES
                 or packs_after > _MAX_GIT_PACKS):
