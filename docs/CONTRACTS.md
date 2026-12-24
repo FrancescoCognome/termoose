@@ -26,6 +26,17 @@ Questa prima serie stabilisce formati minimi per gli adapter Segretar IA. La pre
 - `failed`, `denied` e `timeout` richiedono un oggetto `error`. Un'operazione riuscita non deve includerlo.
 - Il descrittore provider è solo configurazione pubblicabile: `api_key_env` contiene il nome della variabile, mai il segreto. Le capacità sono dichiarazioni da verificare con test, non inferenze dal nome del modello.
 
+## Contratti TAB PR cluster — proposta mock/offline
+
+Sono stati aggiunti due schemi chiusi, ancora **PROPOSTI** e non adottati da un runtime:
+
+- `tab-pr-cluster-request-v1`: identità repository (nome e ID numerico fissato)/PR/base/head e lista di operation ID richiesti.
+- `tab-pr-cluster-receipt-v1`: esiti minimizzati per operation ID, con provenienza esplicitamente `self-reported`.
+
+La request è input non attendibile, non un grant. L'inclusione di un operation ID, anche mutativo, non lo registra nel runtime e non autorizza alcuna operazione. `requested_at` e `reported_at` sono timestamp dichiarati dal mittente: non costituiscono prova temporale, scadenza del grant, freshness o protezione anti-replay. Non sono ammessi comandi, argv, script, path, URL, credenziali o campi di autorizzazione. La receipt non è attestazione crittografica del dispositivo: non dimostra che un'operazione sia stata eseguita e non deve contenere identificativi del device, percorsi locali, log grezzi o segreti. Lo stato dell'operazione e l'esito dell'audit sono distinti; `status=succeeded` con `audit_status=findings` resta un audit con finding.
+
+Gli esempi validi/non validi e i test in `tests/coordination/test_tab_pr_cluster_contracts.py` sono mock/offline. Il consumer futuro dovrà verificare indipendentemente che request e receipt coincidano su request ID, repository e ID numerico, PR, base e head SHA; dovrà inoltre verificare che ogni outcome appartenga agli operation ID richiesti e che stato complessivo e stati individuali siano coerenti. JSON Schema da solo non esegue queste correlazioni. La validazione dello schema non apre grant, registry, dispatcher, publisher o capability runtime.
+
 ## Compatibilità e versionamento
 
 1. Non cambiare il significato o il tipo di un campo esistente nella stessa versione major del contratto.
