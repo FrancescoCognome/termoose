@@ -16,6 +16,7 @@ from .pr_audit import (PrAuditError, report_exit_code_matches,
                        run_trusted_auditor_preflight, run_trusted_readonly_audit)
 from .pr_queue import GitHubPrQueueClient, PrQueueError, read_dedicated_token
 from .pr_worktree import PrWorktreeError, PrWorktreeManager
+from .trusted_git import load_trusted_git_config
 from .pr_report_publisher import GitHubPrReportPublisher
 from .tab_devtools import (TAB_DEVTOOLS_EXECUTION_GATE_PASSED, DevtoolsError,
                            available_profiles, run_profile)
@@ -37,7 +38,7 @@ def _main_unlocked(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--repository", required=True, help="allowlisted owner/name")
     parser.add_argument("--token-file", required=True, type=Path,
-                        help="private read-only fine-grained PAT file for queue and Git fetch")
+                        help="private read-only fine-grained PAT file for the trusted Git fetch only")
     parser.add_argument("--publisher-token-file", type=Path,
                         default=Path("~/.config/termoose/github-pr-publisher.token"),
                         help="separate least-privilege PAT file; read only with --publish-report")
@@ -87,6 +88,10 @@ def _main_unlocked(argv: list[str] | None = None) -> int:
         if type(args.pr_number) is not int or args.pr_number < 1:
             raise PrQueueError("pr-number must be a positive integer")
         base_refs = tuple(args.base_refs or ["main"])
+        home = Path(os.environ.get("HOME", "")).expanduser()
+        if not home.is_absolute():
+            raise PrQueueError("HOME must be absolute")
+        trusted_git = load_trusted_git_config(home)
         client = GitHubPrQueueClient(
             owner=owner, repo=repo,
             timeout_seconds=args.api_timeout_seconds,
@@ -98,15 +103,14 @@ def _main_unlocked(argv: list[str] | None = None) -> int:
             expected_head_sha=args.expected_head_sha,
             allowed_base_refs=base_refs,
         )
+        tree_snapshot = client.get_tree_snapshot(commit_sha=candidate.head_sha)
         repository = f"{owner}/{repo}"
 
-        home = Path(os.environ.get("HOME", "")).expanduser()
-        if not home.is_absolute():
-            raise PrQueueError("HOME must be absolute")
         trusted_root = home / ".local" / "opt" / "termoose-auditor" / args.auditor_version
         preflight = run_trusted_auditor_preflight(
             trusted_auditor_root=trusted_root,
             timeout_seconds=args.audit_timeout_seconds,
+            git_executable=trusted_git.executable,
         )
         if preflight.status != "passed":
             return _emit({
@@ -115,6 +119,7 @@ def _main_unlocked(argv: list[str] | None = None) -> int:
                 "reason": "trusted auditor audit-only doctor/self-test preflight did not pass",
                 "repository": repository,
                 "candidate_count": 1,
+                "tree_preflight": asdict(tree_snapshot),
                 "auditor_version": args.auditor_version,
                 "auditor_preflight": asdict(preflight),
                 "execution": "not-performed",
@@ -130,6 +135,7 @@ def _main_unlocked(argv: list[str] | None = None) -> int:
                 home=home,
                 owner=owner,
                 repo=repo,
+                git_executable=trusted_git.executable,
                 timeout_seconds=args.git_timeout_seconds,
                 allowed_base_refs=base_refs,
                 fetch_token=token,
@@ -140,6 +146,7 @@ def _main_unlocked(argv: list[str] | None = None) -> int:
                 head_sha=candidate.head_sha,
                 base_ref=candidate.base_ref,
                 base_sha=candidate.base_sha,
+                tree_snapshot=tree_snapshot,
             )
             prepared_candidates.append((candidate, worktree, None))
         except (PrWorktreeError, OSError, ValueError) as exc:
@@ -171,6 +178,7 @@ def _main_unlocked(argv: list[str] | None = None) -> int:
                     trusted_auditor_root=trusted_root,
                     base_sha=candidate.base_sha,
                     timeout_seconds=args.audit_timeout_seconds,
+                    git_executable=trusted_git.executable,
                 )
                 item = {
                     "pull_request": asdict(candidate),
@@ -186,9 +194,29 @@ def _main_unlocked(argv: list[str] | None = None) -> int:
                     },
                 }
                 report_status = audit.report.get("status") if audit.report is not None else None
+                report_repository = (
+                    audit.report.get("repository") if isinstance(audit.report, dict) else None
+                )
+                report_pr_diff = (
+                    audit.report.get("pr_diff") if isinstance(audit.report, dict) else None
+                )
+                audit_identity_matches = (
+                    isinstance(report_repository, dict)
+                    and report_repository.get("head") == candidate.head_sha
+                    and isinstance(report_pr_diff, dict)
+                    and report_pr_diff.get("base_sha") == candidate.base_sha
+                    and report_pr_diff.get("head_sha") == candidate.head_sha
+                    and report_pr_diff.get("whitespace_check") in {"passed", "failed"}
+                )
+                item["audit"]["identity_matches"] = audit_identity_matches
+                if audit.report is not None and not audit_identity_matches:
+                    item["audit"]["error"] = (
+                        "trusted auditor report base/head identity does not match pinned PR"
+                    )
                 audit_consistent = (
                     audit.status == "completed"
                     and audit.report is not None
+                    and audit_identity_matches
                     and report_exit_code_matches("audit", report_status, audit.exit_code)
                 )
                 if not audit_consistent or report_status == "blocked":
@@ -278,6 +306,7 @@ def _main_unlocked(argv: list[str] | None = None) -> int:
             "repository": repository,
             "scanned": 1,
             "candidate_count": 1,
+            "tree_preflight": asdict(tree_snapshot),
             "auditor_version": args.auditor_version,
             "auditor_preflight": asdict(preflight),
             "results": results,

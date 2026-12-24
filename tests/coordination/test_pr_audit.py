@@ -5,13 +5,17 @@ import json
 import os
 from pathlib import Path
 import py_compile
+import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
 
-from coordination.worker.pr_audit import (PrAuditError, run_trusted_auditor_preflight,
-                                            run_trusted_readonly_audit)
+from coordination.worker.pr_audit import (
+    PrAuditError, _apply_auditor_limits, _build_auditor_environment,
+    run_trusted_auditor_preflight, run_trusted_readonly_audit,
+)
 
 
 class PrAuditRunnerTests(unittest.TestCase):
@@ -84,6 +88,17 @@ class PrAuditRunnerTests(unittest.TestCase):
             else:
                 os.environ["HOME"] = env_home
 
+    def test_auditor_environment_places_pinned_git_before_untrusted_path(self):
+        git_path = Path(shutil.which("git")).resolve(strict=True)
+        with patch.dict(os.environ, {"PATH": "/untrusted/bin"}):
+            env = _build_auditor_environment(
+                home=str(self.home), git_executable=str(git_path),
+            )
+        self.assertEqual(
+            env["PATH"], str(git_path.parent) + os.pathsep + os.defpath,
+        )
+        self.assertNotIn("/untrusted/bin", env["PATH"])
+
     def test_runs_installed_trusted_auditor_not_pr_module(self):
         result = self.run_audit()
         self.assertEqual(result.status, "completed")
@@ -133,7 +148,10 @@ class PrAuditRunnerTests(unittest.TestCase):
         env_home = os.environ.get("HOME")
         os.environ["HOME"] = str(self.home)
         try:
-            result = run_trusted_auditor_preflight(trusted_auditor_root=self.trusted)
+            result = run_trusted_auditor_preflight(
+                trusted_auditor_root=self.trusted,
+                git_executable=str(Path(shutil.which("git")).resolve(strict=True)),
+            )
         finally:
             if env_home is None:
                 os.environ.pop("HOME", None)
@@ -154,7 +172,10 @@ class PrAuditRunnerTests(unittest.TestCase):
         env_home = os.environ.get("HOME")
         os.environ["HOME"] = str(self.home)
         try:
-            result = run_trusted_auditor_preflight(trusted_auditor_root=self.trusted)
+            result = run_trusted_auditor_preflight(
+                trusted_auditor_root=self.trusted,
+                git_executable=str(Path(shutil.which("git")).resolve(strict=True)),
+            )
         finally:
             if env_home is None:
                 os.environ.pop("HOME", None)
@@ -232,6 +253,28 @@ class PrAuditRunnerTests(unittest.TestCase):
                 self.assertIn("exit code does not match", result.error)
 
 
+    def test_auditor_child_resource_limits_are_applied(self):
+        script = (
+            "import json,resource\n"
+            "print(json.dumps({"
+            "'cpu':resource.getrlimit(resource.RLIMIT_CPU),"
+            "'as':resource.getrlimit(resource.RLIMIT_AS),"
+            "'fsize':resource.getrlimit(resource.RLIMIT_FSIZE),"
+            "'nofile':resource.getrlimit(resource.RLIMIT_NOFILE),"
+            "'core':resource.getrlimit(resource.RLIMIT_CORE)}))"
+        )
+        result = subprocess.run(
+            [sys.executable, "-c", script],
+            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE, check=True, preexec_fn=_apply_auditor_limits,
+        )
+        limits = json.loads(result.stdout.decode("utf-8"))
+        self.assertLessEqual(limits["cpu"][0], 300)
+        self.assertLessEqual(limits["as"][0], 1024 * 1024 * 1024)
+        self.assertLessEqual(limits["fsize"][0], 2 * 1024 * 1024)
+        self.assertLessEqual(limits["nofile"][0], 64)
+        self.assertEqual(limits["core"][0], 0)
+
     def test_committed_pr_whitespace_check_uses_verified_base_sha(self):
         def git(*args):
             return subprocess.run(
@@ -263,6 +306,7 @@ class PrAuditRunnerTests(unittest.TestCase):
                 trusted_auditor_root=self.trusted,
                 base_sha=base_sha,
                 timeout_seconds=10,
+                git_executable=str(Path(shutil.which("git")).resolve(strict=True)),
             )
         self.assertEqual(result.status, "completed")
         self.assertEqual(result.exit_code, 1)
@@ -271,6 +315,65 @@ class PrAuditRunnerTests(unittest.TestCase):
                      if item["check_id"] == "pr-diff-check")
         self.assertEqual(check["status"], "failed")
         self.assertEqual(result.report["pr_diff"]["base_sha"], base_sha)
+
+
+    def test_committed_pr_whitespace_check_accepts_diverged_base_and_head(self):
+        def git(*args):
+            return subprocess.run(
+                ["git", "-C", str(self.worktree), *args],
+                stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE, check=True,
+            )
+
+        git("init", "-q", "-b", "main")
+        git("config", "user.name", "TAB synthetic test")
+        git("config", "user.email", "tab-test@example.invalid")
+        (self.worktree / "common.txt").write_text("common\n", encoding="utf-8")
+        git("add", "common.txt")
+        git("commit", "-qm", "common ancestor")
+        git("switch", "-qc", "feat/pr-change")
+        (self.worktree / "feature.txt").write_text("feature\n", encoding="utf-8")
+        git("add", "feature.txt")
+        git("commit", "-qm", "feature change")
+        git("switch", "main")
+        (self.worktree / "base-update.txt").write_text("base update\n", encoding="utf-8")
+        git("add", "base-update.txt")
+        git("commit", "-qm", "base branch update")
+        base_sha = git("rev-parse", "HEAD").stdout.decode().strip()
+        git("switch", "feat/pr-change")
+
+        ancestor = subprocess.run(
+            ["git", "-C", str(self.worktree), "merge-base", "--is-ancestor",
+             base_sha, "HEAD"],
+            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL, check=False,
+        )
+        self.assertNotEqual(ancestor.returncode, 0)
+        merge_base_before_audit = git(
+            "merge-base", base_sha, "HEAD",
+        ).stdout.decode().strip()
+        self.assertRegex(merge_base_before_audit, r"^[0-9a-f]{40,64}$")
+
+        self._write_module(
+            "import json\n"
+            "print(json.dumps({'schema':'TAB-repository-audit-v1','status':'passed',"
+            "'repository':{'head':'synthetic-head'},'checks':[],'findings':[]}))\n"
+        )
+        with patch.dict(os.environ, {"HOME": str(self.home)}):
+            result = run_trusted_readonly_audit(
+                worktree=self.worktree,
+                trusted_auditor_root=self.trusted,
+                base_sha=base_sha,
+                timeout_seconds=10,
+                git_executable=str(Path(shutil.which("git")).resolve(strict=True)),
+            )
+        self.assertEqual(result.status, "completed", result.error)
+        self.assertEqual(result.exit_code, 0)
+        check = next(item for item in result.report["checks"]
+                     if item["check_id"] == "pr-diff-check")
+        self.assertEqual(check["status"], "passed")
+        self.assertEqual(result.report["pr_diff"]["base_sha"], base_sha)
+
 
 
 if __name__ == "__main__":

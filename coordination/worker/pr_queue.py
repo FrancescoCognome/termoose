@@ -22,6 +22,12 @@ _SHA_RE = re.compile(r"^[0-9a-f]{40}$")
 _BRANCH_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/-]{0,119}$")
 _TOKEN_RE = re.compile(r"^github_pat_[A-Za-z0-9_]{20,500}$")
 _MAX_RESPONSE_BYTES = 1024 * 1024
+_MAX_TREE_ENTRIES = 10000
+_MAX_TREE_FILES = 5000
+_MAX_TREE_FILE_BYTES = 5 * 1024 * 1024
+_MAX_TREE_TOTAL_BYTES = 50 * 1024 * 1024
+_MAX_TREE_PATH_DEPTH = 32
+_MAX_TREE_PATH_BYTES = 1024
 _MAX_TOKEN_BYTES = 4096
 _MAX_PULL_REQUESTS = 4
 _API_ROOT = "https://api.github.com"
@@ -80,6 +86,17 @@ class PrQueueSnapshot:
     candidates: tuple[ReadyPullRequest, ...]
     scanned: int
     truncated: bool
+
+
+@dataclass(frozen=True)
+class PrTreeSnapshot:
+    commit_sha: str
+    tree_sha: str
+    entry_count: int
+    file_count: int
+    total_file_bytes: int
+    max_file_bytes: int
+    max_path_depth: int
 
 
 class _NoRedirect(HTTPRedirectHandler):
@@ -290,6 +307,82 @@ def parse_pinned_pull_request(
     return candidate
 
 
+
+def parse_pr_tree_snapshot(payload: Any, *, commit_sha: str) -> PrTreeSnapshot:
+    """Validate a recursive Git tree against conservative path and materialization budgets."""
+    if not isinstance(commit_sha, str) or not _SHA_RE.fullmatch(commit_sha):
+        raise PrQueueError("tree snapshot commit SHA is invalid")
+    if not isinstance(payload, dict) or payload.get("truncated") is not False:
+        raise PrQueueError("GitHub tree snapshot is truncated or has an invalid shape")
+    tree_sha = payload.get("sha")
+    entries = payload.get("tree")
+    if not isinstance(tree_sha, str) or not _SHA_RE.fullmatch(tree_sha):
+        raise PrQueueError("GitHub tree snapshot SHA is invalid")
+    if not isinstance(entries, list) or len(entries) > _MAX_TREE_ENTRIES:
+        raise PrQueueError("GitHub tree snapshot exceeds the entry-count limit")
+
+    seen_paths: set[str] = set()
+    file_count = 0
+    total_file_bytes = 0
+    max_file_bytes = 0
+    max_path_depth = 0
+    for entry in entries:
+        if not isinstance(entry, dict):
+            raise PrQueueError("Git tree entry has an invalid shape")
+        path = entry.get("path")
+        if (not isinstance(path, str) or not path or path.startswith("/")
+                or "\\" in path or "\x00" in path
+                or any(ord(char) < 0x20 or ord(char) == 0x7f for char in path)):
+            raise PrQueueError("Git tree path is invalid")
+        try:
+            path_bytes = path.encode("utf-8")
+        except UnicodeEncodeError:
+            raise PrQueueError("Git tree path is not valid UTF-8") from None
+        if len(path_bytes) > _MAX_TREE_PATH_BYTES:
+            raise PrQueueError("Git tree path exceeds the path-length limit")
+        parts = path.split("/")
+        if any(part.lower() == ".git" for part in parts):
+            raise PrQueueError("Git tree path uses the reserved .git component")
+        if any(part in {"", ".", ".."} for part in parts):
+            raise PrQueueError("Git tree path contains an unsafe component")
+        depth = len(parts)
+        max_path_depth = max(max_path_depth, depth)
+        if depth > _MAX_TREE_PATH_DEPTH:
+            raise PrQueueError("Git tree path exceeds the directory-depth limit")
+        if path in seen_paths:
+            raise PrQueueError("Git tree contains a duplicate path")
+        seen_paths.add(path)
+
+        mode = entry.get("mode")
+        entry_type = entry.get("type")
+        object_sha = entry.get("sha")
+        if not isinstance(object_sha, str) or not _SHA_RE.fullmatch(object_sha):
+            raise PrQueueError("Git tree entry object SHA is invalid")
+        if entry_type == "tree" and mode == "040000":
+            continue
+        if entry_type != "blob" or mode not in {"100644", "100755"}:
+            raise PrQueueError("Git tree contains a symlink, submodule or unsupported file mode")
+
+        size = entry.get("size")
+        if type(size) is not int or size < 0 or size > _MAX_TREE_FILE_BYTES:
+            raise PrQueueError("Git tree file exceeds the per-file size limit")
+        file_count += 1
+        total_file_bytes += size
+        max_file_bytes = max(max_file_bytes, size)
+        if file_count > _MAX_TREE_FILES or total_file_bytes > _MAX_TREE_TOTAL_BYTES:
+            raise PrQueueError("Git tree exceeds the aggregate file-count or byte limit")
+
+    return PrTreeSnapshot(
+        commit_sha=commit_sha,
+        tree_sha=tree_sha,
+        entry_count=len(entries),
+        file_count=file_count,
+        total_file_bytes=total_file_bytes,
+        max_file_bytes=max_file_bytes,
+        max_path_depth=max_path_depth,
+    )
+
+
 def _normalise_graphql_pr_response(payload: Any) -> tuple[list[dict[str, Any]], bool]:
     """Convert a bounded, minimal GraphQL response to the validated REST-like shape."""
     if not isinstance(payload, dict) or payload.get("errors"):
@@ -350,7 +443,7 @@ def _normalise_graphql_pr_response(payload: Any) -> tuple[list[dict[str, Any]], 
 
 
 class GitHubPrQueueClient:
-    """Read-only GitHub client; pinned REST intake may be anonymous, legacy GraphQL queue needs a token."""
+    """Read-only GitHub client; REST snapshots may be unauthenticated, GraphQL queue requires a token."""
 
     def __init__(
         self,
@@ -418,6 +511,54 @@ class GitHubPrQueueClient:
             expected_head_sha=expected_head_sha,
             allowed_base_refs=allowed_base_refs,
         )
+
+
+    def get_tree_snapshot(self, *, commit_sha: str) -> PrTreeSnapshot:
+        """Resolve a commit to its tree, then GET one bounded recursive tree snapshot."""
+        if not isinstance(commit_sha, str) or not _SHA_RE.fullmatch(commit_sha):
+            raise PrQueueError("tree snapshot commit SHA is invalid")
+        headers = {
+            "Accept": "application/vnd.github+json",
+            "X-GitHub-Api-Version": "2022-11-28",
+            "User-Agent": "Termoose-TAB-Tree-Snapshot",
+        }
+        if self.token is not None:
+            headers["Authorization"] = f"Bearer {self.token}"
+
+        def get_bounded_json(url: str, *, resource_name: str) -> Any:
+            request = Request(url, headers=headers, method="GET")
+            try:
+                response = self.opener.open(request, timeout=self.timeout_seconds)
+                with response:
+                    raw = response.read(_MAX_RESPONSE_BYTES + 1)
+            except HTTPError as exc:
+                raise PrQueueError(
+                    f"GitHub {resource_name} API request failed with HTTP {exc.code}"
+                ) from None
+            except (URLError, TimeoutError, OSError):
+                raise PrQueueError(f"GitHub {resource_name} lookup failed or timed out") from None
+            if len(raw) > _MAX_RESPONSE_BYTES:
+                raise PrQueueError(f"GitHub {resource_name} response exceeded the local size limit")
+            try:
+                return json.loads(raw.decode("utf-8"))
+            except (UnicodeDecodeError, json.JSONDecodeError):
+                raise PrQueueError(
+                    f"GitHub {resource_name} response was not valid bounded UTF-8 JSON"
+                ) from None
+
+        commit_url = f"{_API_ROOT}/repos/{self.owner}/{self.repo}/git/commits/{commit_sha}"
+        commit_payload = get_bounded_json(commit_url, resource_name="commit")
+        tree = commit_payload.get("tree") if isinstance(commit_payload, dict) else None
+        tree_sha = tree.get("sha") if isinstance(tree, dict) else None
+        if (not isinstance(commit_payload, dict) or commit_payload.get("sha") != commit_sha
+                or not isinstance(tree_sha, str) or not _SHA_RE.fullmatch(tree_sha)):
+            raise PrQueueError("GitHub commit response does not identify the requested commit tree")
+
+        tree_url = f"{_API_ROOT}/repos/{self.owner}/{self.repo}/git/trees/{tree_sha}?recursive=1"
+        payload = get_bounded_json(tree_url, resource_name="tree")
+        if not isinstance(payload, dict) or payload.get("sha") != tree_sha:
+            raise PrQueueError("GitHub tree response does not match the commit's tree SHA")
+        return parse_pr_tree_snapshot(payload, commit_sha=commit_sha)
 
     def list_ready(self, *, allowed_base_refs: tuple[str, ...] = ("main",)) -> PrQueueSnapshot:
         if self.token is None:

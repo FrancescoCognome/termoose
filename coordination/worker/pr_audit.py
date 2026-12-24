@@ -10,7 +10,7 @@ import json
 import os
 from pathlib import Path
 import re
-import shutil
+import resource
 import selectors
 import signal
 import stat
@@ -21,6 +21,44 @@ from typing import Any
 
 
 _MAX_AUDIT_OUTPUT = 2 * 1024 * 1024
+
+_AUDITOR_CPU_SECONDS = 300
+_AUDITOR_ADDRESS_SPACE = 1024 * 1024 * 1024
+_AUDITOR_FILE_SIZE = 2 * 1024 * 1024
+_AUDITOR_NOFILE = 64
+_GIT_CHECK_CPU_SECONDS = 30
+_GIT_CHECK_ADDRESS_SPACE = 512 * 1024 * 1024
+_GIT_CHECK_FILE_SIZE = 1024 * 1024
+_GIT_CHECK_NOFILE = 32
+
+
+def _lower_resource_limit(kind: int, maximum: int) -> None:
+    soft, hard = resource.getrlimit(kind)
+    new_hard = maximum if hard == resource.RLIM_INFINITY else min(hard, maximum)
+    new_soft = maximum if soft == resource.RLIM_INFINITY else min(soft, maximum)
+    resource.setrlimit(kind, (min(new_soft, new_hard), new_hard))
+
+
+def _apply_auditor_limits() -> None:
+    _lower_resource_limit(resource.RLIMIT_CPU, _AUDITOR_CPU_SECONDS)
+    _lower_resource_limit(resource.RLIMIT_FSIZE, _AUDITOR_FILE_SIZE)
+    _lower_resource_limit(resource.RLIMIT_NOFILE, _AUDITOR_NOFILE)
+    if hasattr(resource, "RLIMIT_CORE"):
+        _lower_resource_limit(resource.RLIMIT_CORE, 0)
+    if not hasattr(resource, "RLIMIT_AS"):
+        raise OSError("address-space resource limit is unavailable")
+    _lower_resource_limit(resource.RLIMIT_AS, _AUDITOR_ADDRESS_SPACE)
+
+
+def _apply_git_check_limits() -> None:
+    _lower_resource_limit(resource.RLIMIT_CPU, _GIT_CHECK_CPU_SECONDS)
+    _lower_resource_limit(resource.RLIMIT_FSIZE, _GIT_CHECK_FILE_SIZE)
+    _lower_resource_limit(resource.RLIMIT_NOFILE, _GIT_CHECK_NOFILE)
+    if hasattr(resource, "RLIMIT_CORE"):
+        _lower_resource_limit(resource.RLIMIT_CORE, 0)
+    if not hasattr(resource, "RLIMIT_AS"):
+        raise OSError("address-space resource limit is unavailable")
+    _lower_resource_limit(resource.RLIMIT_AS, _GIT_CHECK_ADDRESS_SPACE)
 _READ_CHUNK = 64 * 1024
 
 _EXPECTED_EXIT_CODES = {
@@ -178,14 +216,24 @@ def _terminate_process_group(process: subprocess.Popen[bytes]) -> None:
 
 def _check_committed_pr_whitespace(
     worktree: Path, base_sha: str, *, timeout_seconds: int,
+    git_executable: str | Path,
 ) -> bool:
     """Check committed PR changes, not merely the clean worktree/index diff."""
     if not re.fullmatch(r"[0-9a-f]{40,64}", base_sha):
         raise PrAuditError("PR base SHA is malformed")
-    git = shutil.which("git")
-    if git is None:
-        raise PrAuditError("Git is unavailable for the committed PR diff check")
-    git = str(Path(git).resolve(strict=True))
+    if not isinstance(git_executable, (str, Path)):
+        raise PrAuditError("trusted Git executable is required for the committed PR diff check")
+    git_path = Path(git_executable)
+    try:
+        resolved_git = git_path.resolve(strict=True)
+        git_info = git_path.lstat()
+    except OSError:
+        raise PrAuditError("trusted Git executable is unavailable for the committed PR diff check") from None
+    if (not git_path.is_absolute() or resolved_git != git_path
+            or not stat.S_ISREG(git_info.st_mode) or stat.S_ISLNK(git_info.st_mode)
+            or git_info.st_mode & 0o022 or not git_info.st_mode & 0o111):
+        raise PrAuditError("trusted Git executable failed path/type/mode checks")
+    git = str(git_path)
     env = {
         "PATH": str(Path(git).parent) + os.pathsep + os.defpath,
         "GIT_CONFIG_NOSYSTEM": "1",
@@ -205,26 +253,68 @@ def _check_committed_pr_whitespace(
     ]
     timeout = min(timeout_seconds, 30)
     try:
-        ancestor = subprocess.run(
-            [*prefix, "merge-base", "--is-ancestor", base_sha, "HEAD"],
-            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+        merge_base = subprocess.run(
+            [*prefix, "merge-base", base_sha, "HEAD"],
+            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL, env=env, timeout=timeout,
-            check=False, shell=False,
+            check=False, shell=False, preexec_fn=_apply_git_check_limits,
         )
-        if ancestor.returncode != 0:
-            raise PrAuditError("verified PR base SHA is not an ancestor of the worktree HEAD")
+        if (merge_base.returncode != 0
+                or not re.fullmatch(r"[0-9a-f]{40,64}", merge_base.stdout.decode("ascii", "ignore").strip())):
+            raise PrAuditError("verified PR base and worktree HEAD have no common ancestor")
         diff = subprocess.run(
             [*prefix, "diff", "--no-ext-diff", "--no-textconv", "--check",
              f"{base_sha}...HEAD"],
             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL, env=env, timeout=timeout,
-            check=False, shell=False,
+            check=False, shell=False, preexec_fn=_apply_git_check_limits,
         )
     except subprocess.TimeoutExpired as exc:
         raise PrAuditError("committed PR whitespace check timed out") from exc
-    except OSError as exc:
+    except (OSError, subprocess.SubprocessError) as exc:
         raise PrAuditError("committed PR whitespace check could not run") from exc
     return diff.returncode == 0
+
+
+def _build_auditor_environment(
+    *, home: str, git_executable: str | Path | None,
+) -> dict[str, str]:
+    """Build a minimal child environment; pin Git ahead of every fallback PATH entry."""
+    env = {
+        "HOME": home,
+        "GIT_TERMINAL_PROMPT": "0",
+        "GIT_OPTIONAL_LOCKS": "0",
+        "GIT_CONFIG_NOSYSTEM": "1",
+        "GIT_CONFIG_GLOBAL": os.devnull,
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "PYTHONNOUSERSITE": "1",
+    }
+    if git_executable is not None:
+        raw_path = str(git_executable)
+        git_path = Path(raw_path)
+        try:
+            resolved = git_path.resolve(strict=True)
+            info = git_path.lstat()
+        except OSError:
+            raise PrAuditError("trusted Git executable is unavailable to the auditor") from None
+        if (not git_path.is_absolute() or str(git_path) != raw_path
+                or git_path.name != "git" or resolved != git_path
+                or not stat.S_ISREG(info.st_mode) or stat.S_ISLNK(info.st_mode)
+                or info.st_mode & 0o022 or not info.st_mode & 0o111
+                or info.st_nlink != 1 or info.st_uid not in {0, os.getuid()}):
+            raise PrAuditError("trusted Git executable failed auditor path/type/mode checks")
+        # readonly_auditor resolves Git with shutil.which(); putting the verified
+        # executable's directory first makes every auditor Git call use this pin.
+        env["PATH"] = str(git_path.parent) + os.pathsep + os.defpath
+    else:
+        path = os.environ.get("PATH")
+        if path:
+            env["PATH"] = path
+    for key in ("TMPDIR", "LANG", "LC_ALL"):
+        value = os.environ.get(key)
+        if value:
+            env[key] = value
+    return env
 
 
 def run_trusted_readonly_audit(
@@ -235,6 +325,7 @@ def run_trusted_readonly_audit(
     base_sha: str | None = None,
     timeout_seconds: int = 300,
     max_output_bytes: int = _MAX_AUDIT_OUTPUT,
+    git_executable: str | Path | None = None,
 ) -> PrAuditResult:
     """Run one fixed trusted auditor operation with bounded output/time."""
     repo_path = Path(worktree).expanduser() if worktree is not None else None
@@ -243,6 +334,8 @@ def run_trusted_readonly_audit(
         raise PrAuditError("unsupported trusted auditor operation")
     if base_sha is not None and operation != "audit":
         raise PrAuditError("base_sha is valid only for repository audit")
+    if base_sha is not None and git_executable is None:
+        raise PrAuditError("pinned Git executable is required for PR audit")
     if not trusted_root.is_absolute() or (operation == "audit" and (repo_path is None or not repo_path.is_absolute())):
         raise PrAuditError("worktree and trusted auditor paths must be absolute")
     if type(timeout_seconds) is not int or not 1 <= timeout_seconds <= 600:
@@ -277,14 +370,10 @@ def run_trusted_readonly_audit(
         "runpy.run_module('coordination.worker.readonly_auditor',run_name='__main__')"
     )
     command = [interpreter, "-I", "-c", bootstrap, str(trusted_root), *operation_args]
-    env = {"HOME": os.environ.get("HOME", str(trusted_root.parent)),
-           "GIT_TERMINAL_PROMPT": "0", "GIT_OPTIONAL_LOCKS": "0",
-           "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull,
-           "PYTHONDONTWRITEBYTECODE": "1", "PYTHONNOUSERSITE": "1"}
-    for key in ("PATH", "TMPDIR", "LANG", "LC_ALL"):
-        value = os.environ.get(key)
-        if value:
-            env[key] = value
+    env = _build_auditor_environment(
+        home=os.environ.get("HOME", str(trusted_root.parent)),
+        git_executable=git_executable,
+    )
 
     started = time.monotonic()
     try:
@@ -297,8 +386,9 @@ def run_trusted_readonly_audit(
             stderr=subprocess.DEVNULL,
             close_fds=True,
             start_new_session=True,
+            preexec_fn=_apply_auditor_limits,
         )
-    except OSError:
+    except (OSError, subprocess.SubprocessError):
         return PrAuditResult(
             status="blocked", exit_code=2, duration_ms=0, output_bytes=0,
             report=None, error="trusted auditor process could not be started",
@@ -403,6 +493,7 @@ def run_trusted_readonly_audit(
     if operation == "audit" and base_sha is not None and report.get("status") in {"passed", "findings"}:
         whitespace_passed = _check_committed_pr_whitespace(
             repo_path, base_sha, timeout_seconds=timeout_seconds,
+            git_executable=git_executable,
         )
         report.setdefault("checks", []).append({
             "check_id": "pr-diff-check",
@@ -462,13 +553,15 @@ def run_trusted_readonly_audit(
 
 
 def run_trusted_auditor_preflight(
-    *, trusted_auditor_root: str | Path, timeout_seconds: int = 300,
+    *, trusted_auditor_root: str | Path, git_executable: str | Path,
+    timeout_seconds: int = 300,
 ) -> AuditorPreflightResult:
     """Require both fixed audit-only capability and synthetic self-test gates."""
     try:
         doctor = run_trusted_readonly_audit(
             worktree=None, trusted_auditor_root=trusted_auditor_root,
             operation="doctor", timeout_seconds=timeout_seconds,
+            git_executable=git_executable,
         )
     except (PrAuditError, OSError, ValueError):
         doctor = PrAuditResult(status="blocked", exit_code=2, duration_ms=0,
@@ -485,6 +578,7 @@ def run_trusted_auditor_preflight(
         self_test = run_trusted_readonly_audit(
             worktree=None, trusted_auditor_root=trusted_auditor_root,
             operation="self-test", timeout_seconds=timeout_seconds,
+            git_executable=git_executable,
         )
     except (PrAuditError, OSError, ValueError):
         self_test = PrAuditResult(status="blocked", exit_code=2, duration_ms=0,

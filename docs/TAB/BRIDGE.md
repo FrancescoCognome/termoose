@@ -48,8 +48,6 @@ La prova manuale autorizzata è stata eseguita sulla PR [#209](https://github.co
 
 ## B3 — audit read-only
 
-Nel flusso PR-pinned i GET REST di PR sono anonimi perché il repository corrente è pubblico; il READ token viene letto dopo il preflight e usato soltanto dal processo Git trusted per il fetch. Il vecchio intake GraphQL resta un percorso separato autenticato e non è usato dal verifier PR-pinned.
-
 Su una PR reale autorizzata, verificare repository, stato open/draft, base `main`, head SHA e prefisso branch (`feat/`, `feature/`, `fix/`, `docs/`, `chore/`). Copiare il numero PR e gli SHA completi di base e head dalla stessa revisione live. Il verifier non usa più la coda `tab:ready`: la label non è un'autorizzazione e non è richiesta per questa selezione PR-pinned.
 
 ```bash
@@ -66,6 +64,38 @@ Sostituire `N`, `BASE_SHA` e `HEAD_SHA` con i valori verificati della PR selezio
 Il lock `~/.config/termoose/pr-verifier.lock` serializza l'intera invocazione tra processi che condividono lo stesso HOME. È un lock locale, non distribuito: non coordina altri dispositivi e non offre exactly-once cross-device. Il file è persistente e non va cancellato mentre il verifier è attivo.
 
 Il report può restituire `findings`: leggerli e distinguerli da errori di esecuzione. La receipt non trasforma un audit con finding in un audit `clean`.
+
+### Budget del primo fetch PR-pinned
+
+Nel percorso PR-pinned, i GET REST di PR, commit metadata e tree sono anonimi perché il repository corrente è pubblico. Il file READ viene letto soltanto dopo il preflight dell'auditor trusted e il token è passato al processo Git di fetch; i riferimenti applicativi al token vengono rimossi prima dell'audit PR, senza garanzia di zeroizzazione fisica della memoria Python. Il vecchio comando GraphQL di coda e lo smoke storico restano percorsi separati e autenticati: non fanno parte del primo cluster PR-pinned. 
+
+Prima del fetch Git, il verifier risolve lo SHA del tree dal commit head (`GET /git/commits/{head_sha}`) e richiede un tree snapshot ricorsivo per quello SHA (`GET /git/trees/{tree_sha}?recursive=1`). Il preflight blocca tree troncati, path assoluti o traversal, componenti `.git`, symlink, submodule e modalità non regolari. Limiti locali correnti:
+
+- massimo 10.000 entry tree e 5.000 file;
+- massimo 5 MiB per file e 50 MiB aggregati;
+- profondità massima 32 componenti e path massimo 1.024 byte UTF-8;
+- lo SHA del tree restituito da GitHub deve coincidere con `HEAD^{tree}` dopo il fetch;
+- la materializzazione viene controllata durante e dopo il checkout: conteggio e byte effettivi devono coincidere con il preflight.
+
+Su un mirror nuovo il fetch usa `--depth=128`; se il mirror esistente è già shallow, usa una sola richiesta `--deepen=128` per quella invocazione, senza invocare `--unshallow`. La profondità incrementale è limitata a 128 commit per richiesta; se la relazione di ancestry base/head non è verificabile dopo il fetch, il controllo si blocca. Non sono previsti retry o approfondimenti automatici successivi. I processi Git hanno limiti OS locali (file singolo 64 MiB per il fetch, 5 MiB per gli altri processi, CPU 60 s, spazio indirizzi 1 GiB) e timeout applicativo. Il pack singolo è limitato durante la scrittura; la directory degli oggetti è monitorata durante il fetch con budget aggregato 128 MiB. Dopo il fetch vengono verificati anche massimo 50.000 oggetti e 16 pack. Il margine minimo di 256 MiB viene ricontrollato prima del fetch, dopo il fetch e dopo la materializzazione del worktree; se scende sotto soglia, il verifier si blocca senza cleanup o retry automatici. Il subprocess dell'auditor trusted è limitato a CPU 300 s, spazio indirizzi 1 GiB, file singolo 2 MiB e 64 file descriptor; il controllo Git del diff ha limiti più stretti (CPU 30 s, spazio indirizzi 512 MiB, file 1 MiB, 32 descriptor).
+
+Questi limiti riducono il rischio di consumo accidentale e input patologici, ma non costituiscono una sandbox OS e non chiudono l'egress generale del processo Termux. La fase locale resta subordinata all'accettazione informata del rischio same-UID/egress e ai gate di isolamento previsti. Un superamento dei limiti produce `blocked`: non allargare i budget automaticamente e non riprovare con limiti maggiori.
+
+**Pinning Git locale:** il verifier PR-pinned richiede `~/.config/termoose/trusted-git.json`, schema `TAB-trusted-git-v1`, file `0600` e directory `0700`. I campi sono `executable` (path assoluto canonico del file eseguibile denominato `git`), `sha256` (64 caratteri esadecimali) e `version` (output esatto di `git --version`).
+
+Esempio di struttura con placeholder (non copiare i placeholder come valori):
+
+```json
+{
+  "schema": "TAB-trusted-git-v1",
+  "executable": "<absolute-canonical-git-path>",
+  "sha256": "<64-lowercase-hex-characters>",
+  "version": "git version <exact-local-version>"
+}
+```
+Il loader controlla proprietà, modalità, link, path component non scrivibili, hash e versione prima di qualsiasi intake o lettura del token. Il percorso assoluto verificato viene passato anche al preflight e all'auditor trusted: l'ambiente del processo figlio antepone la directory del binario pin-nato al `PATH` ambientale, così `shutil.which("git")` risolve lo stesso eseguibile per doctor, self-test e audit; non c'è fallback al Git trovato casualmente nell'ambiente. Il file è locale, non viene creato o modificato dal verifier e non è sovrascrivibile da parametri remoti. Per ispezionare il candidato locale senza scrivere configurazioni è disponibile `python -m coordination.worker.trusted_git_probe`: calcola SHA-256 e stampa `written: false` e `provenance_verified: false`; per ottenere la versione esegue il candidato con `git --version`. Il probe non certifica la provenienza: prima di lanciarlo, il proprietario deve verificare manualmente che il path punti al binario autentico del pacchetto Termux Git. Il probe non può garantire l'assenza di effetti collaterali di un eseguibile non attendibile. Il pin SHA-256 copre soltanto l'eseguibile `git`: non hash-pinna helper esterni (per esempio `git-remote-https`) né librerie dinamiche. La verifica manuale deve quindi coprire il pacchetto Termux Git completo e le sue dipendenze; il pin non attesta l'integrità dell'intero stack. Il percorso e i valori devono poi essere approvati e predisposti localmente prima della prova; la configurazione mancante o divergente produce `blocked`. Il vecchio smoke B2 resta un percorso separato e continua a usare il proprio contratto storico.
+
+**Limiti ancora aperti:** la retention massima dei worktree non è ancora implementata; grant locale, receipt-only publisher e separazione runtime dei sette operation ID restano da realizzare. I controlli OS descritti sono limiti di processo, non una sandbox né un egress firewall. Questo incremento non certifica il completamento di B1–B5 né autorizza una prova Termux.
 
 ## Marker e recupero
 

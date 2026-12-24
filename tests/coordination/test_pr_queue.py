@@ -12,6 +12,7 @@ from coordination.worker.pr_queue import (
     TokenFileError,
     parse_ready_pull_requests,
     parse_pinned_pull_request,
+    parse_pr_tree_snapshot,
     read_dedicated_token,
 )
 
@@ -141,6 +142,83 @@ class TokenFileTests(unittest.TestCase):
 
 
 class PullRequestParsingTests(unittest.TestCase):
+    def test_accepts_bounded_recursive_tree_snapshot(self):
+        payload = {
+            "sha": "3" * 40,
+            "truncated": False,
+            "tree": [
+                {"path": "src", "mode": "040000", "type": "tree", "sha": "4" * 40},
+                {"path": "src/main.py", "mode": "100644", "type": "blob", "sha": "5" * 40, "size": 2048},
+                {"path": "run.sh", "mode": "100755", "type": "blob", "sha": "6" * 40, "size": 128},
+            ],
+        }
+        result = parse_pr_tree_snapshot(payload, commit_sha=HEAD_SHA)
+        self.assertEqual(result.commit_sha, HEAD_SHA)
+        self.assertEqual(result.tree_sha, "3" * 40)
+        self.assertEqual(result.entry_count, 3)
+        self.assertEqual(result.file_count, 2)
+        self.assertEqual(result.total_file_bytes, 2176)
+        self.assertEqual(result.max_path_depth, 2)
+
+    def test_rejects_truncated_tree_snapshot(self):
+        with self.assertRaisesRegex(PrQueueError, "truncated"):
+            parse_pr_tree_snapshot(
+                {"sha": "3" * 40, "truncated": True, "tree": []},
+                commit_sha=HEAD_SHA,
+            )
+
+    def test_rejects_symlink_and_submodule_entries(self):
+        for mode, entry_type in (("120000", "blob"), ("160000", "commit")):
+            with self.subTest(mode=mode):
+                with self.assertRaisesRegex(PrQueueError, "symlink, submodule"):
+                    parse_pr_tree_snapshot(
+                        {"sha": "3" * 40, "truncated": False, "tree": [
+                            {"path": "unsafe", "mode": mode, "type": entry_type, "sha": "4" * 40, "size": 1},
+                        ]},
+                        commit_sha=HEAD_SHA,
+                    )
+
+    def test_rejects_unsafe_and_overdeep_paths(self):
+        for path in ("../escape", "/absolute", "a//b", "a/./b", "a\\b",
+                     ".git/config", "a/.git/index", "bad\\ud800",
+                     "/".join(["d"] * 33 + ["file"])):
+            with self.subTest(path=path):
+                with self.assertRaises(PrQueueError):
+                    parse_pr_tree_snapshot(
+                        {"sha": "3" * 40, "truncated": False, "tree": [
+                            {"path": path, "mode": "100644", "type": "blob", "sha": "4" * 40, "size": 1},
+                        ]},
+                        commit_sha=HEAD_SHA,
+                    )
+
+    def test_rejects_duplicate_tree_paths(self):
+        entry = {"path": "same.txt", "mode": "100644", "type": "blob", "sha": "4" * 40, "size": 1}
+        with self.assertRaisesRegex(PrQueueError, "duplicate"):
+            parse_pr_tree_snapshot(
+                {"sha": "3" * 40, "truncated": False, "tree": [entry, entry]},
+                commit_sha=HEAD_SHA,
+            )
+
+    def test_rejects_per_file_and_aggregate_tree_budgets(self):
+        from coordination.worker import pr_queue
+        large = {"path": "large.bin", "mode": "100644", "type": "blob", "sha": "4" * 40,
+                 "size": pr_queue._MAX_TREE_FILE_BYTES + 1}
+        with self.assertRaisesRegex(PrQueueError, "per-file"):
+            parse_pr_tree_snapshot(
+                {"sha": "3" * 40, "truncated": False, "tree": [large]},
+                commit_sha=HEAD_SHA,
+            )
+        aggregate = [
+            {"path": f"f{index}.bin", "mode": "100644", "type": "blob",
+             "sha": f"{index + 10:040x}", "size": pr_queue._MAX_TREE_FILE_BYTES}
+            for index in range(11)
+        ]
+        with self.assertRaisesRegex(PrQueueError, "aggregate"):
+            parse_pr_tree_snapshot(
+                {"sha": "3" * 40, "truncated": False, "tree": aggregate},
+                commit_sha=HEAD_SHA,
+            )
+
     def test_accepts_exact_pinned_pr_without_ready_label(self):
         item = make_pr(labels=["triage"])
         result = parse_pinned_pull_request(
@@ -286,6 +364,20 @@ class FakeOpener:
         return self.response
 
 
+class FakeSequenceOpener:
+    def __init__(self, responses):
+        self.responses = list(responses)
+        self.requests = []
+        self.timeouts = []
+
+    def open(self, request, timeout):
+        self.requests.append(request)
+        self.timeouts.append(timeout)
+        if not self.responses:
+            raise AssertionError("unexpected additional HTTP request")
+        return self.responses.pop(0)
+
+
 class GitHubClientTests(unittest.TestCase):
     def make_client(self, response):
         opener = FakeOpener(response)
@@ -335,6 +427,44 @@ class GitHubClientTests(unittest.TestCase):
         self.assertEqual(opener.request.get_header("Authorization"), f"Bearer {TOKEN}")
         self.assertEqual(opener.timeout, 10)
 
+    def test_get_tree_snapshot_resolves_commit_then_uses_bounded_tree_get(self):
+        tree_sha = "3" * 40
+        commit_payload = {"sha": HEAD_SHA, "tree": {"sha": tree_sha}}
+        tree_payload = {"sha": tree_sha, "truncated": False, "tree": []}
+        opener = FakeSequenceOpener([
+            FakeResponse(json.dumps(commit_payload).encode("utf-8")),
+            FakeResponse(json.dumps(tree_payload).encode("utf-8")),
+        ])
+        client = GitHubPrQueueClient(
+            owner="FrancescoCognome", repo="termoose", token=TOKEN, opener=opener,
+        )
+        result = client.get_tree_snapshot(commit_sha=HEAD_SHA)
+        self.assertEqual(result.commit_sha, HEAD_SHA)
+        self.assertEqual(result.tree_sha, tree_sha)
+        self.assertEqual(len(opener.requests), 2)
+        self.assertEqual(
+            opener.requests[0].full_url,
+            f"https://api.github.com/repos/FrancescoCognome/termoose/git/commits/{HEAD_SHA}",
+        )
+        self.assertEqual(
+            opener.requests[1].full_url,
+            f"https://api.github.com/repos/FrancescoCognome/termoose/git/trees/{tree_sha}?recursive=1",
+        )
+        self.assertTrue(all(request.get_method() == "GET" for request in opener.requests))
+        self.assertTrue(all(request.get_header("Authorization") == f"Bearer {TOKEN}"
+                            for request in opener.requests))
+        self.assertEqual(opener.timeouts, [10, 10])
+
+    def test_get_tree_snapshot_rejects_commit_response_identity_mismatch(self):
+        commit_payload = {"sha": "4" * 40, "tree": {"sha": "3" * 40}}
+        opener = FakeSequenceOpener([FakeResponse(json.dumps(commit_payload).encode("utf-8"))])
+        client = GitHubPrQueueClient(
+            owner="FrancescoCognome", repo="termoose", token=TOKEN, opener=opener,
+        )
+        with self.assertRaisesRegex(PrQueueError, "does not identify"):
+            client.get_tree_snapshot(commit_sha=HEAD_SHA)
+        self.assertEqual(len(opener.requests), 1)
+
     def test_get_pinned_pr_supports_unauthenticated_public_rest_get(self):
         response = json.dumps(make_pr(labels=["triage"])).encode("utf-8")
         client, opener = self.make_public_client(FakeResponse(response))
@@ -344,6 +474,38 @@ class GitHubClientTests(unittest.TestCase):
         )
         self.assertEqual(result.number, 12)
         self.assertIsNone(opener.request.get_header("Authorization"))
+
+    def test_get_tree_snapshot_rejects_tree_response_identity_mismatch(self):
+        tree_sha = "3" * 40
+        commit_payload = {"sha": HEAD_SHA, "tree": {"sha": tree_sha}}
+        tree_payload = {"sha": "4" * 40, "truncated": False, "tree": []}
+        opener = FakeSequenceOpener([
+            FakeResponse(json.dumps(commit_payload).encode("utf-8")),
+            FakeResponse(json.dumps(tree_payload).encode("utf-8")),
+        ])
+        client = GitHubPrQueueClient(
+            owner="FrancescoCognome", repo="termoose", token=TOKEN, opener=opener,
+        )
+        with self.assertRaisesRegex(PrQueueError, "does not match"):
+            client.get_tree_snapshot(commit_sha=HEAD_SHA)
+        self.assertEqual(len(opener.requests), 2)
+
+    def test_get_tree_snapshot_supports_unauthenticated_public_rest_get(self):
+        tree_sha = "3" * 40
+        commit_payload = {"sha": HEAD_SHA, "tree": {"sha": tree_sha}}
+        tree_payload = {"sha": tree_sha, "truncated": False, "tree": []}
+        opener = FakeSequenceOpener([
+            FakeResponse(json.dumps(commit_payload).encode("utf-8")),
+            FakeResponse(json.dumps(tree_payload).encode("utf-8")),
+        ])
+        client = GitHubPrQueueClient(
+            owner="FrancescoCognome", repo="termoose", opener=opener,
+        )
+        result = client.get_tree_snapshot(commit_sha=HEAD_SHA)
+        self.assertEqual(result.tree_sha, tree_sha)
+        self.assertEqual(len(opener.requests), 2)
+        self.assertTrue(all(request.get_header("Authorization") is None
+                            for request in opener.requests))
 
     def test_legacy_graphql_queue_requires_authenticated_token(self):
         client, opener = self.make_public_client(FakeResponse(make_graphql_response()))

@@ -9,6 +9,7 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 
+from coordination.worker.pr_queue import PrTreeSnapshot
 from coordination.worker.pr_worktree import PrWorktreeError, PrWorktreeManager, _safe_ref
 
 
@@ -33,6 +34,12 @@ class PrWorktreeManagerTests(unittest.TestCase):
         (self.seed / "sample.txt").write_text("head\n", encoding="utf-8")
         self.git(self.seed, "commit", "-qam", "head")
         self.head_sha = self.git(self.seed, "rev-parse", "HEAD").stdout.decode().strip()
+        self.head_tree_sha = self.git(self.seed, "rev-parse", "HEAD^{tree}").stdout.decode().strip()
+        self.tree_snapshot = PrTreeSnapshot(
+            commit_sha=self.head_sha, tree_sha=self.head_tree_sha,
+            entry_count=1, file_count=1, total_file_bytes=5,
+            max_file_bytes=5, max_path_depth=1,
+        )
         self.git(self.root, "init", "--bare", "-q", str(self.remote))
         self.git(self.seed, "remote", "add", "origin", str(self.remote))
         self.git(self.seed, "push", "-q", "origin", "main")
@@ -47,6 +54,7 @@ class PrWorktreeManagerTests(unittest.TestCase):
         self.manager.mirror.chmod(0o700)
         self.git(self.manager.mirror, "init", "--bare", "-q")
         self.git(self.manager.mirror, "remote", "add", "origin", str(self.remote))
+        self.real_ensure_mirror = self.manager._ensure_mirror
         self.manager._ensure_layout = lambda: None
         self.manager._ensure_mirror = lambda: None
         self.manager._env = lambda: {
@@ -69,13 +77,21 @@ class PrWorktreeManagerTests(unittest.TestCase):
             stderr=subprocess.PIPE, check=True,
         )
 
-    def prepare(self, *, head_sha=None):
+    def prepare(self, *, head_sha=None, expected_tree_sha=None):
+        snapshot = self.tree_snapshot
+        if expected_tree_sha is not None:
+            snapshot = PrTreeSnapshot(
+                commit_sha=self.head_sha, tree_sha=expected_tree_sha,
+                entry_count=1, file_count=1, total_file_bytes=5,
+                max_file_bytes=5, max_path_depth=1,
+            )
         return self.manager.prepare(
             number=12,
             head_ref="feat/chatgpt/sample",
             head_sha=head_sha or self.head_sha,
             base_ref="main",
             base_sha=self.base_sha,
+            tree_snapshot=snapshot,
         )
 
     def test_prepares_detached_private_worktree_at_exact_pr_head(self):
@@ -88,13 +104,36 @@ class PrWorktreeManagerTests(unittest.TestCase):
         self.assertEqual(result.path.stat().st_mode & 0o777, 0o700)
         self.assertEqual((result.path / "sample.txt").read_text(encoding="utf-8"), "head\n")
 
-    def test_new_mirror_fetch_preserves_full_history_for_base_ancestry(self):
+    def test_bounded_fetch_preserves_base_ancestry_within_depth_limit(self):
         result = self.prepare()
         self.git(result.path, "merge-base", "--is-ancestor", self.base_sha, "HEAD")
         shallow = self.git(self.manager.mirror, "rev-parse", "--is-shallow-repository")
         self.assertEqual(shallow.stdout.strip(), b"false")
 
-    def test_existing_shallow_mirror_is_unshallowed_before_prepare(self):
+    def test_accepts_diverged_base_with_a_verified_common_ancestor(self):
+        self.git(self.seed, "switch", "main")
+        (self.seed / "base-update.txt").write_text("base update\\n", encoding="utf-8")
+        self.git(self.seed, "add", "base-update.txt")
+        self.git(self.seed, "commit", "-qm", "advance base branch")
+        new_base_sha = self.git(self.seed, "rev-parse", "HEAD").stdout.decode().strip()
+        self.git(self.seed, "push", "-q", "origin", "main")
+        self.git(self.seed, "switch", "feat/chatgpt/sample")
+
+        result = self.manager.prepare(
+            number=12,
+            head_ref="feat/chatgpt/sample",
+            head_sha=self.head_sha,
+            base_ref="main",
+            base_sha=new_base_sha,
+            tree_snapshot=self.tree_snapshot,
+        )
+        merge_base = self.git(
+            result.path, "merge-base", new_base_sha, "HEAD",
+        ).stdout.decode().strip()
+        self.assertEqual(merge_base, self.base_sha)
+        self.assertNotEqual(new_base_sha, self.head_sha)
+
+    def test_existing_shallow_mirror_without_common_ancestor_blocks_before_worktree(self):
         self.git(
             self.manager.mirror, "fetch", "--quiet", "--no-tags", "--depth=1",
             "origin", "+refs/pull/12/head:refs/tab/pulls/12",
@@ -104,15 +143,16 @@ class PrWorktreeManagerTests(unittest.TestCase):
         )
         self.assertEqual(shallow_before.stdout.strip(), b"true")
 
-        result = self.prepare()
+        with self.assertRaisesRegex(
+            PrWorktreeError, "no common ancestor within the bounded fetch",
+        ):
+            self.prepare()
 
-        self.git(result.path, "merge-base", "--is-ancestor", self.base_sha, "HEAD")
-        shallow_after = self.git(
-            self.manager.mirror, "rev-parse", "--is-shallow-repository",
+        self.assertFalse(
+            (self.manager.worktrees / f"pr-12-{self.head_sha[:12]}").exists()
         )
-        self.assertEqual(shallow_after.stdout.strip(), b"false")
 
-    def test_unshallow_fetch_failure_fails_closed_and_can_retry(self):
+    def test_bounded_fetch_failure_fails_closed_and_can_retry(self):
         self.git(
             self.manager.mirror, "fetch", "--quiet", "--no-tags", "--depth=1",
             "origin", "+refs/pull/12/head:refs/tab/pulls/12",
@@ -122,20 +162,18 @@ class PrWorktreeManagerTests(unittest.TestCase):
         )
         self.assertEqual(shallow_before.stdout.strip(), b"true")
 
-        original_run = subprocess.run
+        original_monitored_run = self.manager._run_monitored_git
         failed = False
 
-        def fail_first_fetch(*args, **kwargs):
+        def fail_first_fetch(command, **kwargs):
             nonlocal failed
-            command = args[0] if args else []
             if isinstance(command, (list, tuple)) and "fetch" in command and not failed:
                 failed = True
-                return SimpleNamespace(returncode=1, stdout=b"")
-            return original_run(*args, **kwargs)
+                raise PrWorktreeError("synthetic bounded fetch failure")
+            return original_monitored_run(command, **kwargs)
 
-        with patch(
-            "coordination.worker.pr_worktree.subprocess.run",
-            side_effect=fail_first_fetch,
+        with patch.object(
+            self.manager, "_run_monitored_git", side_effect=fail_first_fetch,
         ):
             with self.assertRaises(PrWorktreeError):
                 self.prepare()
@@ -149,14 +187,42 @@ class PrWorktreeManagerTests(unittest.TestCase):
         )
         self.assertEqual(shallow_after_failure.stdout.strip(), b"true")
 
-        result = self.prepare()
-        self.git(result.path, "merge-base", "--is-ancestor", self.base_sha, "HEAD")
-        shallow_after_retry = self.git(
-            self.manager.mirror, "rev-parse", "--is-shallow-repository",
+        with self.assertRaisesRegex(
+            PrWorktreeError, "no common ancestor within the bounded fetch",
+        ):
+            self.prepare()
+        self.assertFalse(
+            (self.manager.worktrees / f"pr-12-{self.head_sha[:12]}").exists()
         )
-        self.assertEqual(shallow_after_retry.stdout.strip(), b"false")
 
-    def test_full_mirror_fetch_does_not_use_unshallow(self):
+    def test_git_child_resource_limits_are_applied(self):
+        import json
+        import subprocess
+        import sys
+        from coordination.worker.pr_worktree import _apply_child_resource_limits
+        script = (
+            "import json,resource\n"
+            "print(json.dumps({"
+            "'cpu':resource.getrlimit(resource.RLIMIT_CPU),"
+            "'as':resource.getrlimit(resource.RLIMIT_AS),"
+            "'fsize':resource.getrlimit(resource.RLIMIT_FSIZE),"
+            "'nofile':resource.getrlimit(resource.RLIMIT_NOFILE),"
+            "'core':resource.getrlimit(resource.RLIMIT_CORE)}))"
+        )
+        result = subprocess.run(
+            [sys.executable, "-c", script],
+            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE, check=True,
+            preexec_fn=lambda: _apply_child_resource_limits(5 * 1024 * 1024),
+        )
+        limits = json.loads(result.stdout.decode("utf-8"))
+        self.assertLessEqual(limits["cpu"][0], 60)
+        self.assertLessEqual(limits["as"][0], 1024 * 1024 * 1024)
+        self.assertLessEqual(limits["fsize"][0], 5 * 1024 * 1024)
+        self.assertLessEqual(limits["nofile"][0], 64)
+        self.assertEqual(limits["core"][0], 0)
+
+    def test_fetch_is_depth_bounded_and_never_uses_unshallow(self):
         original_git = self.manager._git
         fetch_commands = []
 
@@ -170,7 +236,39 @@ class PrWorktreeManagerTests(unittest.TestCase):
 
         self.assertEqual(len(fetch_commands), 1)
         self.assertNotIn("--unshallow", fetch_commands[0])
-        self.assertNotIn("--depth=1", fetch_commands[0])
+        self.assertIn("--depth=128", fetch_commands[0])
+
+    def test_post_fetch_disk_reserve_is_rechecked_before_worktree(self):
+        calls = []
+        original_git = self.manager._git
+
+        def record_git(*args, **kwargs):
+            calls.append(args)
+            return original_git(*args, **kwargs)
+
+        self.manager._git = record_git
+        with patch.object(
+            self.manager, "_check_disk_reserve",
+            side_effect=[None, PrWorktreeError("post-fetch disk reserve is below minimum")],
+        ) as reserve_check:
+            with self.assertRaisesRegex(PrWorktreeError, "post-fetch disk reserve"):
+                self.prepare()
+        self.assertEqual(reserve_check.call_count, 2)
+        self.assertFalse(any(args[:2] == ("worktree", "add") for args in calls))
+
+    def test_post_worktree_disk_reserve_is_rechecked(self):
+        with patch.object(
+            self.manager, "_check_disk_reserve",
+            side_effect=[None, None, PrWorktreeError("post-worktree disk reserve is below minimum")],
+        ) as reserve_check:
+            with self.assertRaisesRegex(PrWorktreeError, "post-worktree disk reserve"):
+                self.prepare()
+        self.assertEqual(reserve_check.call_count, 3)
+
+    def test_rejects_tree_sha_mismatch_before_creating_worktree(self):
+        with self.assertRaisesRegex(PrWorktreeError, "tree snapshot"):
+            self.prepare(expected_tree_sha="f" * 40)
+        self.assertFalse((self.manager.worktrees / f"pr-12-{self.head_sha[:12]}").exists())
 
     def test_rejects_head_sha_mismatch_before_creating_worktree(self):
         with self.assertRaises(PrWorktreeError):
@@ -183,11 +281,42 @@ class PrWorktreeManagerTests(unittest.TestCase):
         self.assertEqual(first.path, second.path)
         self.assertEqual(second.head_sha, self.head_sha)
 
+    def test_existing_oversized_worktree_is_rejected_before_git_status(self):
+        prepared = self.prepare()
+        (prepared.path / "extra.bin").write_bytes(b"x" * (6 * 1024 * 1024))
+        with patch.object(self.manager, "_verify_existing_worktree") as verify, \
+             patch.object(self.manager, "_run_monitored_git") as monitored:
+            with self.assertRaises(PrWorktreeError):
+                self.prepare()
+            verify.assert_not_called()
+            monitored.assert_not_called()
+
+    def test_existing_worktree_with_untracked_empty_directories_is_rejected(self):
+        prepared = self.prepare()
+        (prepared.path / "empty" / "nested").mkdir(parents=True)
+        with self.assertRaisesRegex(PrWorktreeError, "preflight.*budget"):
+            self.prepare()
+
     def test_existing_worktree_with_untracked_file_is_rejected(self):
         first = self.prepare()
         (first.path / "unexpected.txt").write_text("unexpected\\n", encoding="utf-8")
         with self.assertRaises(PrWorktreeError):
             self.prepare()
+
+    def test_rejects_symlinked_object_directory_before_git_inspection(self):
+        objects = self.manager.mirror / "objects"
+        real_objects = self.manager.mirror / "objects-real"
+        objects.rename(real_objects)
+        objects.symlink_to(real_objects, target_is_directory=True)
+        with self.assertRaisesRegex(PrWorktreeError, "Git object directory"):
+            self.real_ensure_mirror()
+
+    def test_rejects_mirror_object_alternates_before_fetch(self):
+        alternate = self.manager.mirror / "objects" / "info" / "alternates"
+        alternate.parent.mkdir(parents=True, exist_ok=True)
+        alternate.write_text("/outside/object-store\\n", encoding="utf-8")
+        with self.assertRaisesRegex(PrWorktreeError, "alternates"):
+            self.real_ensure_mirror()
 
     def test_rejects_existing_worktree_destination(self):
         destination = self.manager.worktrees / f"pr-12-{self.head_sha[:12]}"

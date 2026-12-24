@@ -10,7 +10,8 @@ import unittest
 from unittest.mock import patch
 
 from coordination.worker import pr_verifier_cli
-from coordination.worker.pr_queue import ReadyPullRequest
+from coordination.worker.pr_queue import PrTreeSnapshot, ReadyPullRequest
+from coordination.worker.trusted_git import TrustedGit, TrustedGitError
 from coordination.worker.pr_worktree import PreparedPrWorktree
 from coordination.worker.pr_audit import AuditorPreflightResult, PrAuditResult
 from coordination.worker.pr_report_publisher import PrPublishResult
@@ -63,7 +64,7 @@ class PrVerifierCliTests(unittest.TestCase):
     def invoke(self, *, audit=None,
                publish=False, publication=None, check_profile=None,
                execute_checks=False, execution_gate=False, publisher_token_error=False,
-               worktrees=None, devtools=None, preflight=None):
+               worktrees=None, devtools=None, preflight=None, trusted_git_error=None):
         output = io.StringIO()
         env_home = os.environ.get("HOME")
         os.environ["HOME"] = str(self.home)
@@ -75,6 +76,11 @@ class PrVerifierCliTests(unittest.TestCase):
                     return "publisher-token"
                 return "secret-token"
             with patch.object(pr_verifier_cli, "read_dedicated_token", side_effect=read_token) as token_reader, \
+                 patch.object(
+                     pr_verifier_cli, "load_trusted_git_config",
+                     return_value=TrustedGit("/trusted/bin/git", "a" * 64, "git version 2.56.1"),
+                     side_effect=trusted_git_error,
+                 ) as trusted_git_loader, \
                  patch.object(pr_verifier_cli, "GitHubPrQueueClient") as client_type, \
                  patch.object(pr_verifier_cli, "PrWorktreeManager") as manager_type, \
                  patch.object(pr_verifier_cli, "run_trusted_readonly_audit") as audit_call, \
@@ -84,15 +90,34 @@ class PrVerifierCliTests(unittest.TestCase):
                  patch.object(pr_verifier_cli, "GitHubPrReportPublisher") as publisher_type, \
                  redirect_stdout(output):
                 self.token_reader = token_reader
+                self.trusted_git_loader = trusted_git_loader
+                self.preflight_call = preflight_call
                 self.client_type = client_type
                 client_type.return_value.get_pinned_pr.return_value = self.candidate
+                client_type.return_value.get_tree_snapshot.return_value = PrTreeSnapshot(
+                    commit_sha=self.candidate.head_sha,
+                    tree_sha="d" * 40,
+                    entry_count=3,
+                    file_count=2,
+                    total_file_bytes=128,
+                    max_file_bytes=96,
+                    max_path_depth=2,
+                )
                 manager_type.return_value.prepare.return_value = self.worktree
                 if worktrees is not None:
                     manager_type.return_value.prepare.side_effect = worktrees
                 audit_call.return_value = audit or PrAuditResult(
                     status="completed", exit_code=0, duration_ms=20,
                     output_bytes=100,
-                    report={"schema": "TAB-repository-audit-v1", "status": "passed"},
+                    report={
+                        "schema": "TAB-repository-audit-v1", "status": "passed",
+                        "repository": {"head": self.candidate.head_sha},
+                        "pr_diff": {
+                            "base_sha": self.candidate.base_sha,
+                            "head_sha": self.candidate.head_sha,
+                            "whitespace_check": "passed",
+                        },
+                    },
                 )
                 preflight_call.return_value = preflight or AuditorPreflightResult(
                     status="passed",
@@ -180,12 +205,20 @@ class PrVerifierCliTests(unittest.TestCase):
         self.assertFalse(result["report_publication_enabled"])
         self.assertTrue(result["local_worktrees_retained"])
         self.assertNotIn("secret-token", json.dumps(result))
-        manager_type.return_value.prepare.assert_called_once()
+        manager_type.return_value.prepare.assert_called_once_with(
+            number=12,
+            head_ref=self.candidate.head_ref,
+            head_sha=self.candidate.head_sha,
+            base_ref="main",
+            base_sha=self.candidate.base_sha,
+            tree_snapshot=self.client_type.return_value.get_tree_snapshot.return_value,
+        )
         audit_call.assert_called_once_with(
             worktree=self.worktree.path,
             trusted_auditor_root=self.home / ".local" / "opt" / "termoose-auditor" / "2026.12.14-r3.5.4",
             base_sha=self.candidate.base_sha,
             timeout_seconds=300,
+            git_executable="/trusted/bin/git",
         )
         devtools_call.assert_not_called()
         publisher_type.assert_not_called()
@@ -200,6 +233,7 @@ class PrVerifierCliTests(unittest.TestCase):
             timeout_seconds=30,
             allowed_base_refs=("main",),
             fetch_token="secret-token",
+            git_executable="/trusted/bin/git",
         )
 
     def test_explicit_publish_flag_posts_report_and_removes_ready_label(self):
@@ -221,7 +255,15 @@ class PrVerifierCliTests(unittest.TestCase):
             head_sha=self.candidate.head_sha,
             base_ref="main",
             base_sha=self.candidate.base_sha,
-            report={"schema": "TAB-repository-audit-v1", "status": "passed"},
+            report={
+                "schema": "TAB-repository-audit-v1", "status": "passed",
+                "repository": {"head": self.candidate.head_sha},
+                "pr_diff": {
+                    "base_sha": self.candidate.base_sha,
+                    "head_sha": self.candidate.head_sha,
+                    "whitespace_check": "passed",
+                },
+            },
             auditor_version="2026.12.14-r3.5.4",
             devtools_result=None,
         )
@@ -255,6 +297,7 @@ class PrVerifierCliTests(unittest.TestCase):
         audit_call.assert_not_called()
         devtools_call.assert_not_called()
         publisher_type.assert_not_called()
+        self.assertEqual(self.token_reader.call_count, 0)
 
     def test_static_execution_gate_blocks_before_github_intake(self):
         status, result, manager_type, audit_call, devtools_call, publisher_type = self.invoke(
@@ -267,6 +310,7 @@ class PrVerifierCliTests(unittest.TestCase):
         audit_call.assert_not_called()
         devtools_call.assert_not_called()
         publisher_type.assert_not_called()
+        self.assertEqual(self.token_reader.call_count, 0)
 
     def test_uses_one_explicitly_pinned_pr_and_clears_read_token(self):
         status, result, manager_type, audit_call, _, publisher_type = self.invoke()
@@ -285,6 +329,71 @@ class PrVerifierCliTests(unittest.TestCase):
         audit_call.assert_called_once()
         self.assertIsNone(self.client_type.return_value.token)
         self.assertEqual(self.token_reader.call_count, 1)
+        self.client_type.assert_called_once_with(
+            owner="FrancescoCognome", repo="termoose", timeout_seconds=10,
+        )
+        manager_type.assert_called_once_with(
+            home=self.home,
+            owner="FrancescoCognome",
+            repo="termoose",
+            git_executable="/trusted/bin/git",
+            timeout_seconds=30,
+            allowed_base_refs=("main",),
+            fetch_token="secret-token",
+        )
+        self.assertEqual(
+            self.preflight_call.call_args.kwargs["git_executable"],
+            "/trusted/bin/git",
+        )
+        publisher_type.assert_not_called()
+
+    def test_tree_preflight_failure_blocks_before_worktree(self):
+        output = io.StringIO()
+        env_home = os.environ.get("HOME")
+        os.environ["HOME"] = str(self.home)
+        try:
+            with patch.object(pr_verifier_cli, "read_dedicated_token", return_value="secret-token") as token_reader, \
+                 patch.object(
+                     pr_verifier_cli, "load_trusted_git_config",
+                     return_value=TrustedGit("/trusted/bin/git", "a" * 64, "git version 2.56.1"),
+                 ), \
+                 patch.object(pr_verifier_cli, "GitHubPrQueueClient") as client_type, \
+                 patch.object(pr_verifier_cli, "PrWorktreeManager") as manager_type, \
+                 redirect_stdout(output):
+                client_type.return_value.get_pinned_pr.return_value = self.candidate
+                client_type.return_value.get_tree_snapshot.side_effect = pr_verifier_cli.PrQueueError(
+                    "GitHub tree exceeds the aggregate file-count or byte limit"
+                )
+                status = pr_verifier_cli.main([
+                    "--repository", "FrancescoCognome/termoose",
+                    "--token-file", str(self.home / ".config/token"),
+                    "--pr-number", "12",
+                    "--expected-base-sha", "b" * 40,
+                    "--expected-head-sha", "a" * 40,
+                ])
+        finally:
+            if env_home is None:
+                os.environ.pop("HOME", None)
+            else:
+                os.environ["HOME"] = env_home
+        result = json.loads(output.getvalue())
+        self.assertEqual(status, 2)
+        self.assertEqual(result["status"], "blocked")
+        client_type.return_value.get_tree_snapshot.assert_called_once()
+        manager_type.assert_not_called()
+        self.assertEqual(token_reader.call_count, 0)
+
+    def test_missing_trusted_git_config_blocks_before_read_token_or_api(self):
+        status, result, manager_type, audit_call, devtools_call, publisher_type = self.invoke(
+            trusted_git_error=TrustedGitError("missing trusted Git config"),
+        )
+        self.assertEqual(status, 2)
+        self.assertEqual(result["status"], "blocked")
+        self.assertEqual(self.token_reader.call_count, 0)
+        self.client_type.assert_not_called()
+        manager_type.assert_not_called()
+        audit_call.assert_not_called()
+        devtools_call.assert_not_called()
         publisher_type.assert_not_called()
 
     def test_pinned_pr_identity_mismatch_blocks_before_worktree(self):
@@ -293,6 +402,10 @@ class PrVerifierCliTests(unittest.TestCase):
         os.environ["HOME"] = str(self.home)
         try:
             with patch.object(pr_verifier_cli, "read_dedicated_token", return_value="secret-token") as token_reader, \
+                 patch.object(
+                     pr_verifier_cli, "load_trusted_git_config",
+                     return_value=TrustedGit("/trusted/bin/git", "a" * 64, "git version 2.56.1"),
+                 ), \
                  patch.object(pr_verifier_cli, "GitHubPrQueueClient") as client_type, \
                  patch.object(pr_verifier_cli, "PrWorktreeManager") as manager_type, \
                  redirect_stdout(output):
@@ -362,7 +475,16 @@ class PrVerifierCliTests(unittest.TestCase):
     def test_audit_findings_are_not_reported_as_passed(self):
         audit = PrAuditResult(
             status="completed", exit_code=1, duration_ms=10,
-            output_bytes=50, report={"schema": "TAB-repository-audit-v1", "status": "findings"},
+            output_bytes=50,
+            report={
+                "schema": "TAB-repository-audit-v1", "status": "findings",
+                "repository": {"head": self.candidate.head_sha},
+                "pr_diff": {
+                    "base_sha": self.candidate.base_sha,
+                    "head_sha": self.candidate.head_sha,
+                    "whitespace_check": "passed",
+                },
+            },
         )
         status, result, _, _, devtools_call, _ = self.invoke(audit=audit)
         self.assertEqual(status, 1)
@@ -383,11 +505,47 @@ class PrVerifierCliTests(unittest.TestCase):
         devtools_call.assert_not_called()
         publisher_type.return_value.publish.assert_not_called()
 
+    def test_auditor_report_for_different_head_blocks_checks_and_publication(self):
+        mismatched = PrAuditResult(
+            status="completed", exit_code=0, duration_ms=10,
+            output_bytes=50,
+            report={
+                "schema": "TAB-repository-audit-v1", "status": "passed",
+                "repository": {"head": "f" * 40},
+                "pr_diff": {
+                    "base_sha": self.candidate.base_sha,
+                    "head_sha": "f" * 40,
+                    "whitespace_check": "passed",
+                },
+            },
+        )
+        status, result, _, _, devtools_call, publisher_type = self.invoke(
+            audit=mismatched,
+            publish=True,
+            check_profile="ci-all",
+            execute_checks=True,
+            execution_gate=True,
+        )
+        self.assertEqual(status, 1)
+        self.assertEqual(result["status"], "blocked")
+        self.assertFalse(result["results"][0]["audit"]["identity_matches"])
+        self.assertIn("identity does not match", result["results"][0]["audit"]["error"])
+        devtools_call.assert_not_called()
+        publisher_type.return_value.publish.assert_not_called()
+
     def test_report_exit_code_mismatch_blocks_checks_and_publication(self):
         mismatched = PrAuditResult(
             status="completed", exit_code=1, duration_ms=10,
             output_bytes=50,
-            report={"schema": "TAB-repository-audit-v1", "status": "passed"},
+            report={
+                "schema": "TAB-repository-audit-v1", "status": "passed",
+                "repository": {"head": self.candidate.head_sha},
+                "pr_diff": {
+                    "base_sha": self.candidate.base_sha,
+                    "head_sha": self.candidate.head_sha,
+                    "whitespace_check": "passed",
+                },
+            },
         )
         status, result, _, _, devtools_call, publisher_type = self.invoke(
             audit=mismatched,
