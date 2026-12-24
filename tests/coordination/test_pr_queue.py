@@ -475,6 +475,21 @@ class GitHubClientTests(unittest.TestCase):
         self.assertEqual(result.number, 12)
         self.assertIsNone(opener.request.get_header("Authorization"))
 
+    def test_get_tree_snapshot_rejects_tree_response_identity_mismatch(self):
+        tree_sha = "3" * 40
+        commit_payload = {"sha": HEAD_SHA, "tree": {"sha": tree_sha}}
+        tree_payload = {"sha": "4" * 40, "truncated": False, "tree": []}
+        opener = FakeSequenceOpener([
+            FakeResponse(json.dumps(commit_payload).encode("utf-8")),
+            FakeResponse(json.dumps(tree_payload).encode("utf-8")),
+        ])
+        client = GitHubPrQueueClient(
+            owner="FrancescoCognome", repo="termoose", token=TOKEN, opener=opener,
+        )
+        with self.assertRaisesRegex(PrQueueError, "does not match"):
+            client.get_tree_snapshot(commit_sha=HEAD_SHA)
+        self.assertEqual(len(opener.requests), 2)
+
     def test_get_tree_snapshot_supports_unauthenticated_public_rest_get(self):
         tree_sha = "3" * 40
         commit_payload = {"sha": HEAD_SHA, "tree": {"sha": tree_sha}}
