@@ -6,6 +6,7 @@ and does not prove filesystem durability, OS isolation, or Termux behavior.
 from __future__ import annotations
 
 import copy
+import hashlib
 import json
 import re
 import threading
@@ -39,6 +40,19 @@ def load_example(kind: str, name: str) -> dict:
     return json.loads(
         (CONTRACTS / "examples" / kind / f"{name}.json").read_text(encoding="utf-8")
     )
+
+
+def _reject_duplicate_pairs(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ProtocolError("duplicate JSON object key")
+        result[key] = value
+    return result
+
+
+def parse_json_without_duplicate_keys(raw: str) -> dict:
+    return json.loads(raw, object_pairs_hook=_reject_duplicate_pairs)
 
 
 def correlate_request_receipt(request: dict, receipt: dict) -> None:
@@ -122,7 +136,13 @@ class OneUseGrantModel:
             "repository_id": request["repository_id"],
             "pr_number": request["pull_request"]["number"],
             "base_sha": request["pull_request"]["base"]["sha"],
+            "head_ref": request["pull_request"]["head"]["ref"],
             "head_sha": request["pull_request"]["head"]["sha"],
+            "request_fingerprint": hashlib.sha256(
+                json.dumps(
+                    request, ensure_ascii=False, sort_keys=True, separators=(",", ":")
+                ).encode("utf-8")
+            ).hexdigest(),
             "operation_ids": tuple(selected_operations),
             "policy_hash": policy_hash,
             "component_digest": component_digest,
@@ -237,6 +257,12 @@ class TabPrClusterProtocolModelTests(unittest.TestCase):
         with self.assertRaises(ProtocolError):
             correlate_request_receipt(self.request, candidate)
 
+    def test_duplicate_json_object_keys_are_rejected_before_correlation(self):
+        with self.assertRaises(ProtocolError):
+            parse_json_without_duplicate_keys(
+                '{"request_id":"first","request_id":"second"}'
+            )
+
     def test_partial_receipt_requires_blocked_or_in_doubt(self):
         candidate = copy.deepcopy(self.receipt)
         first = self.request["operation_ids"][0]
@@ -295,6 +321,21 @@ class TabPrClusterProtocolModelTests(unittest.TestCase):
         changed = dict(grant.context, component_digest="c" * 64)
         with self.assertRaises(ProtocolError):
             grant.claim("tab.pr.snapshot.v1", changed, now=101)
+        self.assertTrue(grant.revoked)
+
+    def test_request_ref_change_invalidates_grant_even_with_same_sha(self):
+        grant = self.make_grant(operations=["tab.pr.snapshot.v1"])
+        changed_request = copy.deepcopy(self.request)
+        changed_request["pull_request"]["head"]["ref"] = "feat/another-ref"
+        changed_context = dict(grant.context)
+        changed_context["head_ref"] = changed_request["pull_request"]["head"]["ref"]
+        changed_context["request_fingerprint"] = hashlib.sha256(
+            json.dumps(
+                changed_request, ensure_ascii=False, sort_keys=True, separators=(",", ":")
+            ).encode("utf-8")
+        ).hexdigest()
+        with self.assertRaises(ProtocolError):
+            grant.claim("tab.pr.snapshot.v1", changed_context, now=101)
         self.assertTrue(grant.revoked)
 
     def test_expiry_and_clock_rollback_fail_closed(self):
