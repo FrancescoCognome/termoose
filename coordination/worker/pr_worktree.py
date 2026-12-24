@@ -443,6 +443,11 @@ class PrWorktreeManager:
                 raise PrWorktreeError("Git object alternate configuration could not be inspected") from None
             raise PrWorktreeError("Git object alternates are not permitted by the local fetch budget")
 
+        self._directory_usage(
+            self.mirror / "objects",
+            max_bytes=_MAX_OBJECT_DB_BYTES,
+            max_files=_MAX_OBJECT_DB_FILES,
+        )
         bare = self._git("rev-parse", "--is-bare-repository").decode("ascii", "strict").strip()
         if bare != "true":
             raise PrWorktreeError("local mirror is not a bare repository")
