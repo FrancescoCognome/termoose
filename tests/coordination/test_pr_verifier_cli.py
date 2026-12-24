@@ -324,6 +324,10 @@ class PrVerifierCliTests(unittest.TestCase):
             allowed_base_refs=("main",),
             fetch_token="secret-token",
         )
+        self.assertEqual(
+            self.preflight_call.call_args.kwargs["git_executable"],
+            "/trusted/bin/git",
+        )
         publisher_type.assert_not_called()
 
     def test_tree_preflight_failure_blocks_before_worktree(self):
