@@ -194,9 +194,29 @@ def _main_unlocked(argv: list[str] | None = None) -> int:
                     },
                 }
                 report_status = audit.report.get("status") if audit.report is not None else None
+                report_repository = (
+                    audit.report.get("repository") if isinstance(audit.report, dict) else None
+                )
+                report_pr_diff = (
+                    audit.report.get("pr_diff") if isinstance(audit.report, dict) else None
+                )
+                audit_identity_matches = (
+                    isinstance(report_repository, dict)
+                    and report_repository.get("head") == candidate.head_sha
+                    and isinstance(report_pr_diff, dict)
+                    and report_pr_diff.get("base_sha") == candidate.base_sha
+                    and report_pr_diff.get("head_sha") == candidate.head_sha
+                    and report_pr_diff.get("whitespace_check") in {"passed", "failed"}
+                )
+                item["audit"]["identity_matches"] = audit_identity_matches
+                if audit.report is not None and not audit_identity_matches:
+                    item["audit"]["error"] = (
+                        "trusted auditor report base/head identity does not match pinned PR"
+                    )
                 audit_consistent = (
                     audit.status == "completed"
                     and audit.report is not None
+                    and audit_identity_matches
                     and report_exit_code_matches("audit", report_status, audit.exit_code)
                 )
                 if not audit_consistent or report_status == "blocked":
