@@ -319,6 +319,7 @@ class PrVerifierCliTests(unittest.TestCase):
             home=self.home,
             owner="FrancescoCognome",
             repo="termoose",
+            git_executable="/trusted/bin/git",
             timeout_seconds=30,
             allowed_base_refs=("main",),
             fetch_token="secret-token",
