@@ -19,6 +19,7 @@ def main() -> int:
         "version": candidate.version,
         "config_file": "~/.config/termoose/trusted-git.json",
         "written": False,
+        "provenance_verified": False,
     }, sort_keys=True))
     return 0
 
