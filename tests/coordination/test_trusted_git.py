@@ -88,6 +88,7 @@ class TrustedGitConfigTests(unittest.TestCase):
     def test_rejects_world_writable_binary_parent(self):
         with tempfile.TemporaryDirectory() as temp:
             parent = Path(temp)
+            parent.chmod(0o777)
             executable = parent / "git"
             executable.write_bytes(self.git.read_bytes())
             executable.chmod(0o700)
