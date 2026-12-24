@@ -145,6 +145,7 @@
     "../coordination/worker/pr_audit.py",
     "../coordination/worker/pr_verifier_cli.py",
     "../coordination/worker/pr_cluster_protocol.py",
+    "../coordination/worker/pr_cluster_operations.py",
     "../coordination/worker/pr_report_publisher.py",
     "../coordination/worker/pr_token_setup.py",
     "../coordination/worker/bridge_smoke_cli.py",
