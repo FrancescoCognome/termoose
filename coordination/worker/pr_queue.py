@@ -443,14 +443,14 @@ def _normalise_graphql_pr_response(payload: Any) -> tuple[list[dict[str, Any]], 
 
 
 class GitHubPrQueueClient:
-    """Read-only GitHub GraphQL client; token is never passed to child processes."""
+    """Read-only GitHub client; REST snapshots may be unauthenticated, GraphQL queue requires a token."""
 
     def __init__(
         self,
         *,
         owner: str,
         repo: str,
-        token: str,
+        token: str | None = None,
         timeout_seconds: int = 10,
         opener: Any | None = None,
     ):
@@ -458,7 +458,7 @@ class GitHubPrQueueClient:
             raise PrQueueError("invalid repository selector")
         if type(timeout_seconds) is not int or not 1 <= timeout_seconds <= 30:
             raise PrQueueError("timeout_seconds must be in 1..30")
-        if not isinstance(token, str) or not _TOKEN_RE.fullmatch(token):
+        if token is not None and (not isinstance(token, str) or not _TOKEN_RE.fullmatch(token)):
             raise PrQueueError("invalid dedicated fine-grained PAT")
         self.owner = owner
         self.repo = repo
@@ -479,16 +479,14 @@ class GitHubPrQueueClient:
         if type(number) is not int or number < 1:
             raise PrQueueError("pull request number is invalid")
         path = f"{_API_ROOT}/repos/{self.owner}/{self.repo}/pulls/{number}"
-        request = Request(
-            path,
-            headers={
-                "Accept": "application/vnd.github+json",
-                "Authorization": f"Bearer {self.token}",
-                "X-GitHub-Api-Version": "2022-11-28",
-                "User-Agent": "Termoose-TAB-PR-Verifier",
-            },
-            method="GET",
-        )
+        headers = {
+            "Accept": "application/vnd.github+json",
+            "X-GitHub-Api-Version": "2022-11-28",
+            "User-Agent": "Termoose-TAB-PR-Verifier",
+        }
+        if self.token is not None:
+            headers["Authorization"] = f"Bearer {self.token}"
+        request = Request(path, headers=headers, method="GET")
         try:
             response = self.opener.open(request, timeout=self.timeout_seconds)
             with response:
@@ -520,16 +518,14 @@ class GitHubPrQueueClient:
         if not isinstance(commit_sha, str) or not _SHA_RE.fullmatch(commit_sha):
             raise PrQueueError("tree snapshot commit SHA is invalid")
         path = f"{_API_ROOT}/repos/{self.owner}/{self.repo}/git/trees/{commit_sha}?recursive=1"
-        request = Request(
-            path,
-            headers={
-                "Accept": "application/vnd.github+json",
-                "Authorization": f"Bearer {self.token}",
-                "X-GitHub-Api-Version": "2022-11-28",
-                "User-Agent": "Termoose-TAB-Tree-Snapshot",
-            },
-            method="GET",
-        )
+        headers = {
+            "Accept": "application/vnd.github+json",
+            "X-GitHub-Api-Version": "2022-11-28",
+            "User-Agent": "Termoose-TAB-Tree-Snapshot",
+        }
+        if self.token is not None:
+            headers["Authorization"] = f"Bearer {self.token}"
+        request = Request(path, headers=headers, method="GET")
         try:
             response = self.opener.open(request, timeout=self.timeout_seconds)
             with response:
@@ -547,6 +543,8 @@ class GitHubPrQueueClient:
         return parse_pr_tree_snapshot(payload, commit_sha=commit_sha)
 
     def list_ready(self, *, allowed_base_refs: tuple[str, ...] = ("main",)) -> PrQueueSnapshot:
+        if self.token is None:
+            raise PrQueueError("authenticated READ token is required for the legacy GraphQL queue")
         repository = f"{self.owner}/{self.repo}"
         body = json.dumps({
             "query": _GRAPHQL_QUERY,

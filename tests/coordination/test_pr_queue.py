@@ -372,6 +372,13 @@ class GitHubClientTests(unittest.TestCase):
         )
         return client, opener
 
+    def make_public_client(self, response):
+        opener = FakeOpener(response)
+        client = GitHubPrQueueClient(
+            owner="FrancescoCognome", repo="termoose", opener=opener,
+        )
+        return client, opener
+
     def test_uses_minimal_read_only_graphql_request_and_reports_candidates(self):
         client, opener = self.make_client(FakeResponse(make_graphql_response()))
         result = client.list_ready()
@@ -418,6 +425,29 @@ class GitHubClientTests(unittest.TestCase):
             f"https://api.github.com/repos/FrancescoCognome/termoose/git/trees/{HEAD_SHA}?recursive=1",
         )
         self.assertEqual(opener.request.get_header("Authorization"), f"Bearer {TOKEN}")
+
+    def test_get_pinned_pr_supports_unauthenticated_public_rest_get(self):
+        response = json.dumps(make_pr(labels=["triage"])).encode("utf-8")
+        client, opener = self.make_public_client(FakeResponse(response))
+        result = client.get_pinned_pr(
+            number=12, repository_id=1473002773,
+            expected_base_sha=BASE_SHA, expected_head_sha=HEAD_SHA,
+        )
+        self.assertEqual(result.number, 12)
+        self.assertIsNone(opener.request.get_header("Authorization"))
+
+    def test_get_tree_snapshot_supports_unauthenticated_public_rest_get(self):
+        payload = {"sha": "3" * 40, "truncated": False, "tree": []}
+        client, opener = self.make_public_client(FakeResponse(json.dumps(payload).encode("utf-8")))
+        result = client.get_tree_snapshot(commit_sha=HEAD_SHA)
+        self.assertEqual(result.tree_sha, "3" * 40)
+        self.assertIsNone(opener.request.get_header("Authorization"))
+
+    def test_legacy_graphql_queue_requires_authenticated_token(self):
+        client, opener = self.make_public_client(FakeResponse(make_graphql_response()))
+        with self.assertRaisesRegex(PrQueueError, "READ token"):
+            client.list_ready()
+        self.assertIsNone(opener.request)
 
     def test_marks_graphql_page_truncated_when_more_prs_exist(self):
         client, _ = self.make_client(FakeResponse(make_graphql_response(has_next=True)))
