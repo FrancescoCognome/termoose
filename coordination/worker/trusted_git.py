@@ -97,7 +97,8 @@ def _read_config(path: Path, owner_uid: int) -> dict[str, Any]:
 
 def _validate_binary_path(raw_path: Any, owner_uid: int) -> Path:
     if (not isinstance(raw_path, str) or not raw_path or len(raw_path) > 4096
-            or "\x00" in raw_path):
+            or "\x00" in raw_path
+            or any(ord(char) < 32 or ord(char) == 127 for char in raw_path)):
         raise TrustedGitError("trusted Git executable path is invalid")
     path = Path(raw_path)
     if not path.is_absolute() or str(path) != raw_path:
