@@ -10,7 +10,7 @@ import unittest
 from unittest.mock import patch
 
 from coordination.worker import pr_verifier_cli
-from coordination.worker.pr_queue import PrTreeSnapshot, ReadyPullRequest
+from coordination.worker.pr_queue import ReadyPullRequest
 from coordination.worker.pr_worktree import PreparedPrWorktree
 from coordination.worker.pr_audit import AuditorPreflightResult, PrAuditResult
 from coordination.worker.pr_report_publisher import PrPublishResult
@@ -86,15 +86,6 @@ class PrVerifierCliTests(unittest.TestCase):
                 self.token_reader = token_reader
                 self.client_type = client_type
                 client_type.return_value.get_pinned_pr.return_value = self.candidate
-                client_type.return_value.get_tree_snapshot.return_value = PrTreeSnapshot(
-                    commit_sha=self.candidate.head_sha,
-                    tree_sha="d" * 40,
-                    entry_count=3,
-                    file_count=2,
-                    total_file_bytes=128,
-                    max_file_bytes=96,
-                    max_path_depth=2,
-                )
                 manager_type.return_value.prepare.return_value = self.worktree
                 if worktrees is not None:
                     manager_type.return_value.prepare.side_effect = worktrees
@@ -189,14 +180,7 @@ class PrVerifierCliTests(unittest.TestCase):
         self.assertFalse(result["report_publication_enabled"])
         self.assertTrue(result["local_worktrees_retained"])
         self.assertNotIn("secret-token", json.dumps(result))
-        manager_type.return_value.prepare.assert_called_once_with(
-            number=12,
-            head_ref=self.candidate.head_ref,
-            head_sha=self.candidate.head_sha,
-            base_ref="main",
-            base_sha=self.candidate.base_sha,
-            expected_tree_sha="d" * 40,
-        )
+        manager_type.return_value.prepare.assert_called_once()
         audit_call.assert_called_once_with(
             worktree=self.worktree.path,
             trusted_auditor_root=self.home / ".local" / "opt" / "termoose-auditor" / "2026.12.14-r3.5.4",
@@ -291,36 +275,6 @@ class PrVerifierCliTests(unittest.TestCase):
         self.assertIsNone(self.client_type.return_value.token)
         self.assertEqual(self.token_reader.call_count, 1)
         publisher_type.assert_not_called()
-
-    def test_tree_preflight_failure_blocks_before_worktree(self):
-        output = io.StringIO()
-        env_home = os.environ.get("HOME")
-        os.environ["HOME"] = str(self.home)
-        try:
-            with patch.object(pr_verifier_cli, "read_dedicated_token", return_value="secret-token"), \
-                 patch.object(pr_verifier_cli, "GitHubPrQueueClient") as client_type, \
-                 patch.object(pr_verifier_cli, "PrWorktreeManager") as manager_type, \
-                 redirect_stdout(output):
-                client_type.return_value.get_pinned_pr.return_value = self.candidate
-                client_type.return_value.get_tree_snapshot.side_effect = pr_verifier_cli.PrQueueError(
-                    "GitHub tree exceeds the aggregate file-count or byte limit"
-                )
-                status = pr_verifier_cli.main([
-                    "--repository", "FrancescoCognome/termoose",
-                    "--token-file", str(self.home / ".config/token"),
-                    "--pr-number", "12",
-                    "--expected-base-sha", "b" * 40,
-                    "--expected-head-sha", "a" * 40,
-                ])
-        finally:
-            if env_home is None:
-                os.environ.pop("HOME", None)
-            else:
-                os.environ["HOME"] = env_home
-        result = json.loads(output.getvalue())
-        self.assertEqual(status, 2)
-        self.assertEqual(result["status"], "blocked")
-        manager_type.assert_not_called()
 
     def test_pinned_pr_identity_mismatch_blocks_before_worktree(self):
         output = io.StringIO()

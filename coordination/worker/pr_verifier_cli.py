@@ -99,7 +99,6 @@ def _main_unlocked(argv: list[str] | None = None) -> int:
             expected_head_sha=args.expected_head_sha,
             allowed_base_refs=base_refs,
         )
-        tree_snapshot = client.get_tree_snapshot(commit_sha=candidate.head_sha)
         repository = f"{owner}/{repo}"
 
         home = Path(os.environ.get("HOME", "")).expanduser()
@@ -117,7 +116,6 @@ def _main_unlocked(argv: list[str] | None = None) -> int:
                 "reason": "trusted auditor audit-only doctor/self-test preflight did not pass",
                 "repository": repository,
                 "candidate_count": 1,
-                "tree_preflight": asdict(tree_snapshot),
                 "auditor_version": args.auditor_version,
                 "auditor_preflight": asdict(preflight),
                 "execution": "not-performed",
@@ -142,7 +140,6 @@ def _main_unlocked(argv: list[str] | None = None) -> int:
                 head_sha=candidate.head_sha,
                 base_ref=candidate.base_ref,
                 base_sha=candidate.base_sha,
-                expected_tree_sha=tree_snapshot.tree_sha,
             )
             prepared_candidates.append((candidate, worktree, None))
         except (PrWorktreeError, OSError, ValueError) as exc:
@@ -281,7 +278,6 @@ def _main_unlocked(argv: list[str] | None = None) -> int:
             "repository": repository,
             "scanned": 1,
             "candidate_count": 1,
-            "tree_preflight": asdict(tree_snapshot),
             "auditor_version": args.auditor_version,
             "auditor_preflight": asdict(preflight),
             "results": results,
