@@ -21,6 +21,44 @@ from typing import Any
 
 
 _MAX_AUDIT_OUTPUT = 2 * 1024 * 1024
+
+_AUDITOR_CPU_SECONDS = 300
+_AUDITOR_ADDRESS_SPACE = 1024 * 1024 * 1024
+_AUDITOR_FILE_SIZE = 2 * 1024 * 1024
+_AUDITOR_NOFILE = 64
+_GIT_CHECK_CPU_SECONDS = 30
+_GIT_CHECK_ADDRESS_SPACE = 512 * 1024 * 1024
+_GIT_CHECK_FILE_SIZE = 1024 * 1024
+_GIT_CHECK_NOFILE = 32
+
+
+def _lower_resource_limit(kind: int, maximum: int) -> None:
+    soft, hard = resource.getrlimit(kind)
+    new_hard = maximum if hard == resource.RLIM_INFINITY else min(hard, maximum)
+    new_soft = maximum if soft == resource.RLIM_INFINITY else min(soft, maximum)
+    resource.setrlimit(kind, (min(new_soft, new_hard), new_hard))
+
+
+def _apply_auditor_limits() -> None:
+    _lower_resource_limit(resource.RLIMIT_CPU, _AUDITOR_CPU_SECONDS)
+    _lower_resource_limit(resource.RLIMIT_FSIZE, _AUDITOR_FILE_SIZE)
+    _lower_resource_limit(resource.RLIMIT_NOFILE, _AUDITOR_NOFILE)
+    if hasattr(resource, "RLIMIT_CORE"):
+        _lower_resource_limit(resource.RLIMIT_CORE, 0)
+    if not hasattr(resource, "RLIMIT_AS"):
+        raise OSError("address-space resource limit is unavailable")
+    _lower_resource_limit(resource.RLIMIT_AS, _AUDITOR_ADDRESS_SPACE)
+
+
+def _apply_git_check_limits() -> None:
+    _lower_resource_limit(resource.RLIMIT_CPU, _GIT_CHECK_CPU_SECONDS)
+    _lower_resource_limit(resource.RLIMIT_FSIZE, _GIT_CHECK_FILE_SIZE)
+    _lower_resource_limit(resource.RLIMIT_NOFILE, _GIT_CHECK_NOFILE)
+    if hasattr(resource, "RLIMIT_CORE"):
+        _lower_resource_limit(resource.RLIMIT_CORE, 0)
+    if not hasattr(resource, "RLIMIT_AS"):
+        raise OSError("address-space resource limit is unavailable")
+    _lower_resource_limit(resource.RLIMIT_AS, _GIT_CHECK_ADDRESS_SPACE)
 _READ_CHUNK = 64 * 1024
 
 _EXPECTED_EXIT_CODES = {
@@ -178,14 +216,24 @@ def _terminate_process_group(process: subprocess.Popen[bytes]) -> None:
 
 def _check_committed_pr_whitespace(
     worktree: Path, base_sha: str, *, timeout_seconds: int,
+    git_executable: str | Path,
 ) -> bool:
     """Check committed PR changes, not merely the clean worktree/index diff."""
     if not re.fullmatch(r"[0-9a-f]{40,64}", base_sha):
         raise PrAuditError("PR base SHA is malformed")
-    git = shutil.which("git")
-    if git is None:
-        raise PrAuditError("Git is unavailable for the committed PR diff check")
-    git = str(Path(git).resolve(strict=True))
+    if not isinstance(git_executable, (str, Path)):
+        raise PrAuditError("trusted Git executable is required for the committed PR diff check")
+    git_path = Path(git_executable)
+    try:
+        resolved_git = git_path.resolve(strict=True)
+        git_info = git_path.lstat()
+    except OSError:
+        raise PrAuditError("trusted Git executable is unavailable for the committed PR diff check") from None
+    if (not git_path.is_absolute() or resolved_git != git_path
+            or not stat.S_ISREG(git_info.st_mode) or stat.S_ISLNK(git_info.st_mode)
+            or git_info.st_mode & 0o022 or not git_info.st_mode & 0o111):
+        raise PrAuditError("trusted Git executable failed path/type/mode checks")
+    git = str(git_path)
     env = {
         "PATH": str(Path(git).parent) + os.pathsep + os.defpath,
         "GIT_CONFIG_NOSYSTEM": "1",
@@ -209,7 +257,7 @@ def _check_committed_pr_whitespace(
             [*prefix, "merge-base", "--is-ancestor", base_sha, "HEAD"],
             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL, env=env, timeout=timeout,
-            check=False, shell=False,
+            check=False, shell=False, preexec_fn=_apply_git_check_limits,
         )
         if ancestor.returncode != 0:
             raise PrAuditError("verified PR base SHA is not an ancestor of the worktree HEAD")
@@ -218,7 +266,7 @@ def _check_committed_pr_whitespace(
              f"{base_sha}...HEAD"],
             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL, env=env, timeout=timeout,
-            check=False, shell=False,
+            check=False, shell=False, preexec_fn=_apply_git_check_limits,
         )
     except subprocess.TimeoutExpired as exc:
         raise PrAuditError("committed PR whitespace check timed out") from exc
@@ -235,6 +283,7 @@ def run_trusted_readonly_audit(
     base_sha: str | None = None,
     timeout_seconds: int = 300,
     max_output_bytes: int = _MAX_AUDIT_OUTPUT,
+    git_executable: str | Path | None = None,
 ) -> PrAuditResult:
     """Run one fixed trusted auditor operation with bounded output/time."""
     repo_path = Path(worktree).expanduser() if worktree is not None else None
@@ -297,6 +346,7 @@ def run_trusted_readonly_audit(
             stderr=subprocess.DEVNULL,
             close_fds=True,
             start_new_session=True,
+            preexec_fn=_apply_auditor_limits,
         )
     except OSError:
         return PrAuditResult(
