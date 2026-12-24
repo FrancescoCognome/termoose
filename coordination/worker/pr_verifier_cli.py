@@ -12,12 +12,13 @@ from pathlib import Path
 import sys
 from typing import Any, Iterator
 
-from .pr_audit import (PrAuditError, report_exit_code_matches,
+from .pr_audit import (PrAuditError,
                        run_trusted_auditor_preflight, run_trusted_readonly_audit)
 from .pr_queue import GitHubPrQueueClient, PrQueueError, read_dedicated_token
 from .pr_worktree import PrWorktreeError, PrWorktreeManager
 from .trusted_git import load_trusted_git_config
 from .pr_report_publisher import GitHubPrReportPublisher
+from .pr_cluster_audit import validate_pinned_audit_result
 from .tab_devtools import (TAB_DEVTOOLS_EXECUTION_GATE_PASSED, DevtoolsError,
                            available_profiles, run_profile)
 
@@ -193,32 +194,19 @@ def _main_unlocked(argv: list[str] | None = None) -> int:
                         "report": audit.report,
                     },
                 }
-                report_status = audit.report.get("status") if audit.report is not None else None
-                report_repository = (
-                    audit.report.get("repository") if isinstance(audit.report, dict) else None
+                audit_validation = validate_pinned_audit_result(
+                    audit=audit,
+                    expected_base_sha=candidate.base_sha,
+                    expected_head_sha=candidate.head_sha,
                 )
-                report_pr_diff = (
-                    audit.report.get("pr_diff") if isinstance(audit.report, dict) else None
-                )
-                audit_identity_matches = (
-                    isinstance(report_repository, dict)
-                    and report_repository.get("head") == candidate.head_sha
-                    and isinstance(report_pr_diff, dict)
-                    and report_pr_diff.get("base_sha") == candidate.base_sha
-                    and report_pr_diff.get("head_sha") == candidate.head_sha
-                    and report_pr_diff.get("whitespace_check") in {"passed", "failed"}
-                )
+                report_status = audit_validation.report_status
+                audit_identity_matches = audit_validation.identity_matches
                 item["audit"]["identity_matches"] = audit_identity_matches
                 if audit.report is not None and not audit_identity_matches:
                     item["audit"]["error"] = (
                         "trusted auditor report base/head identity does not match pinned PR"
                     )
-                audit_consistent = (
-                    audit.status == "completed"
-                    and audit.report is not None
-                    and audit_identity_matches
-                    and report_exit_code_matches("audit", report_status, audit.exit_code)
-                )
+                audit_consistent = audit_validation.consistent
                 if not audit_consistent or report_status == "blocked":
                     aggregate = "blocked"
                 elif report_status != "passed" and aggregate != "blocked":
