@@ -322,15 +322,15 @@ class PrAuditRunnerTests(unittest.TestCase):
         git("init", "-q", "-b", "main")
         git("config", "user.name", "TAB synthetic test")
         git("config", "user.email", "tab-test@example.invalid")
-        (self.worktree / "common.txt").write_text("common\\n", encoding="utf-8")
+        (self.worktree / "common.txt").write_text("common\n", encoding="utf-8")
         git("add", "common.txt")
         git("commit", "-qm", "common ancestor")
         git("switch", "-qc", "feat/pr-change")
-        (self.worktree / "feature.txt").write_text("feature\\n", encoding="utf-8")
+        (self.worktree / "feature.txt").write_text("feature\n", encoding="utf-8")
         git("add", "feature.txt")
         git("commit", "-qm", "feature change")
         git("switch", "main")
-        (self.worktree / "base-update.txt").write_text("base update\\n", encoding="utf-8")
+        (self.worktree / "base-update.txt").write_text("base update\n", encoding="utf-8")
         git("add", "base-update.txt")
         git("commit", "-qm", "base branch update")
         base_sha = git("rev-parse", "HEAD").stdout.decode().strip()
@@ -349,9 +349,9 @@ class PrAuditRunnerTests(unittest.TestCase):
         self.assertRegex(merge_base_before_audit, r"^[0-9a-f]{40,64}$")
 
         self._write_module(
-            "import json\\n"
+            "import json\n"
             "print(json.dumps({'schema':'TAB-repository-audit-v1','status':'passed',"
-            "'repository':{'head':'synthetic-head'},'checks':[],'findings':[]}))\\n"
+            "'repository':{'head':'synthetic-head'},'checks':[],'findings':[]}))\n"
         )
         with patch.dict(os.environ, {"HOME": str(self.home)}):
             result = run_trusted_readonly_audit(
