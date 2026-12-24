@@ -229,7 +229,8 @@ class PrWorktreeManager:
                     info = path.lstat()
                 except OSError:
                     raise PrWorktreeError("materialized worktree directory could not be inspected") from None
-                if not stat.S_ISDIR(info.st_mode) or stat.S_ISLNK(info.st_mode):
+                if (not stat.S_ISDIR(info.st_mode) or stat.S_ISLNK(info.st_mode)
+                        or info.st_uid != self.uid):
                     raise PrWorktreeError("materialized worktree contains a symlink or special directory")
             for name in files:
                 if relative_root == Path(".") and name == ".git":
@@ -240,6 +241,7 @@ class PrWorktreeManager:
                 except OSError:
                     raise PrWorktreeError("materialized worktree file could not be inspected") from None
                 if (not stat.S_ISREG(info.st_mode) or stat.S_ISLNK(info.st_mode)
+                        or info.st_uid != self.uid or info.st_nlink != 1
                         or info.st_size > _MAX_GIT_FILE_BYTES):
                     raise PrWorktreeError("materialized worktree contains a symlink, special or oversized file")
                 file_count += 1
@@ -304,8 +306,9 @@ class PrWorktreeManager:
                     stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                     stderr=subprocess.DEVNULL, env=self._env(),
                     timeout=self.timeout_seconds, check=False,
+                    preexec_fn=lambda: _apply_child_resource_limits(_MAX_GIT_FILE_BYTES),
                 )
-            except (OSError, subprocess.TimeoutExpired):
+            except (OSError, subprocess.SubprocessError, subprocess.TimeoutExpired):
                 raise PrWorktreeError("PR worktree verification failed or timed out") from None
             if result.returncode != 0 or len(result.stdout) > _MAX_GIT_OUTPUT:
                 raise PrWorktreeError("PR worktree verification returned an invalid result")
@@ -346,7 +349,17 @@ class PrWorktreeManager:
                 or (tree_snapshot is not None
                     and (not isinstance(tree_snapshot, PrTreeSnapshot)
                          or tree_snapshot.commit_sha != head_sha
-                         or not _SHA_RE.fullmatch(tree_snapshot.tree_sha)))):
+                         or not _SHA_RE.fullmatch(tree_snapshot.tree_sha)
+                         or type(tree_snapshot.entry_count) is not int
+                         or not 0 <= tree_snapshot.entry_count <= 10000
+                         or type(tree_snapshot.file_count) is not int
+                         or not 0 <= tree_snapshot.file_count <= 5000
+                         or type(tree_snapshot.total_file_bytes) is not int
+                         or not 0 <= tree_snapshot.total_file_bytes <= 50 * 1024 * 1024
+                         or type(tree_snapshot.max_file_bytes) is not int
+                         or not 0 <= tree_snapshot.max_file_bytes <= _MAX_GIT_FILE_BYTES
+                         or type(tree_snapshot.max_path_depth) is not int
+                         or not 0 <= tree_snapshot.max_path_depth <= 32))):
             raise PrWorktreeError("PR ref or commit SHA failed local allowlist validation")
         if head_ref in {"main", "master"}:
             raise PrWorktreeError("protected branch cannot be used as PR head")

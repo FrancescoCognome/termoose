@@ -332,13 +332,21 @@ def parse_pr_tree_snapshot(payload: Any, *, commit_sha: str) -> PrTreeSnapshot:
         path = entry.get("path")
         if (not isinstance(path, str) or not path or path.startswith("/")
                 or "\\" in path or "\x00" in path
-                or any(ord(char) < 0x20 or ord(char) == 0x7f for char in path)
-                or len(path.encode("utf-8")) > _MAX_TREE_PATH_BYTES):
-            raise PrQueueError("Git tree path is invalid or exceeds the path-length limit")
+                or any(ord(char) < 0x20 or ord(char) == 0x7f for char in path)):
+            raise PrQueueError("Git tree path is invalid")
+        try:
+            path_bytes = path.encode("utf-8")
+        except UnicodeEncodeError:
+            raise PrQueueError("Git tree path is not valid UTF-8") from None
+        if len(path_bytes) > _MAX_TREE_PATH_BYTES:
+            raise PrQueueError("Git tree path exceeds the path-length limit")
         parts = path.split("/")
+        if any(part.lower() == ".git" for part in parts):
+            raise PrQueueError("Git tree path uses the reserved .git component")
         if any(part in {"", ".", ".."} for part in parts):
             raise PrQueueError("Git tree path contains an unsafe component")
         depth = len(parts)
+        max_path_depth = max(max_path_depth, depth)
         if depth > _MAX_TREE_PATH_DEPTH:
             raise PrQueueError("Git tree path exceeds the directory-depth limit")
         if path in seen_paths:
@@ -361,7 +369,6 @@ def parse_pr_tree_snapshot(payload: Any, *, commit_sha: str) -> PrTreeSnapshot:
         file_count += 1
         total_file_bytes += size
         max_file_bytes = max(max_file_bytes, size)
-        max_path_depth = max(max_path_depth, depth)
         if file_count > _MAX_TREE_FILES or total_file_bytes > _MAX_TREE_TOTAL_BYTES:
             raise PrQueueError("Git tree exceeds the aggregate file-count or byte limit")
 
