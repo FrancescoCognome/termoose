@@ -556,6 +556,8 @@ class GitHubPrQueueClient:
 
         tree_url = f"{_API_ROOT}/repos/{self.owner}/{self.repo}/git/trees/{tree_sha}?recursive=1"
         payload = get_bounded_json(tree_url, resource_name="tree")
+        if not isinstance(payload, dict) or payload.get("sha") != tree_sha:
+            raise PrQueueError("GitHub tree response does not match the commit's tree SHA")
         return parse_pr_tree_snapshot(payload, commit_sha=commit_sha)
 
     def list_ready(self, *, allowed_base_refs: tuple[str, ...] = ("main",)) -> PrQueueSnapshot:
