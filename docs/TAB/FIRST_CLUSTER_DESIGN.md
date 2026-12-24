@@ -252,6 +252,8 @@ Questo design non modifica da solo policy o comportamento runtime. Ogni incremen
 
 ## 14. Contratti mock/offline — proposta iniziale
 
+**Aggiornamento 24 dicembre 2026:** la PR #216 è stata unita in `main` con merge commit `900ad06c36af9ffa728f794a32a8cf880bae6d4a`. Gli schemi restano proposte non consumate da un runtime.
+
 **Stato: PROPOSTO / VALIDATO STATICAMENTE IN CI; NON ADOTTATO DA UN RUNTIME.**
 
 Sono stati aggiunti in `packages/contracts/v1/`:
@@ -270,3 +272,12 @@ I due schemi rifiutano proprietà sconosciute. La request non ammette comandi, a
 5. I campi, gli array e gli identificatori sono vincolati dallo schema; i budget operativi definitivi e il formato di evidenza restano da approvare prima di un consumer reale.
 
 Gli esempi validi/non validi e i test `tests/coordination/test_tab_pr_cluster_contracts.py` sono sintetici e offline. Questa aggiunta non modifica `pr_verifier_cli.py`, il publisher, il registry, la policy o i gate; non effettua richieste GitHub dal codice di test e non abilita audit, grant, receipt publication, dequeue/requeue, polling, dispatcher, Goose o operazioni Termux.
+
+
+## 15. Correlazione e grant monouso — tranche successiva mock/offline
+
+La specifica proposta e la matrice di test sono in [GRANT_PROTOCOL.md](GRANT_PROTOCOL.md). Il documento definisce la correlazione incrociata request/receipt, la coerenza degli esiti, il claim monouso, la revoca, la scadenza, il recovery e i test negativi.
+
+La validazione è esclusivamente mock/offline. Il modello di test non è importato dal runtime e non prova atomicità durevole, isolamento OS o comportamento Termux. Nessun consumer, registry, grant persistente, dispatcher o publisher receipt-only viene implementato da questa tranche.
+
+Il TTL di 20 minuti resta un candidato non approvato. Le decisioni D-1/D-2/D-3/D-5/D-6 restano separate; non si apre alcun gate operativo.
