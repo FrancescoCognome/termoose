@@ -387,6 +387,7 @@ class PrWorktreeManager:
         if (not stat.S_ISREG(marker_info.st_mode) or stat.S_ISLNK(marker_info.st_mode)
                 or marker_info.st_uid != self.uid or marker_info.st_nlink != 1):
             raise PrWorktreeError("cached worktree Git marker failed validation")
+        entry_count = 0
         file_count = 0
         total_bytes = 0
         max_file_bytes = 0
@@ -410,6 +411,9 @@ class PrWorktreeManager:
                 if (not stat.S_ISDIR(info.st_mode) or stat.S_ISLNK(info.st_mode)
                         or info.st_uid != self.uid):
                     raise PrWorktreeError("materialized worktree contains a symlink or special directory")
+                entry_count += 1
+                if entry_count > snapshot.entry_count:
+                    raise PrWorktreeError("materialized worktree exceeded its preflight entry-count budget")
             for name in files:
                 if relative_root == Path(".") and name == ".git":
                     continue
@@ -422,18 +426,21 @@ class PrWorktreeManager:
                         or info.st_uid != self.uid or info.st_nlink != 1
                         or info.st_size > _MAX_GIT_FILE_BYTES):
                     raise PrWorktreeError("materialized worktree contains a symlink, special or oversized file")
+                entry_count += 1
                 file_count += 1
                 total_bytes += info.st_size
                 max_file_bytes = max(max_file_bytes, info.st_size)
                 depth = len((relative_root / name).parts)
                 max_depth = max(max_depth, depth)
-                if (file_count > snapshot.file_count or total_bytes > snapshot.total_file_bytes
+                if (entry_count > snapshot.entry_count or file_count > snapshot.file_count
+                        or total_bytes > snapshot.total_file_bytes
                         or max_file_bytes > snapshot.max_file_bytes
                         or max_depth > snapshot.max_path_depth):
                     raise PrWorktreeError("materialized worktree exceeded its preflight tree budget")
-        if (file_count != snapshot.file_count or total_bytes != snapshot.total_file_bytes
+        if (entry_count != snapshot.entry_count or file_count != snapshot.file_count
+                or total_bytes != snapshot.total_file_bytes
                 or max_file_bytes != snapshot.max_file_bytes):
-            raise PrWorktreeError("materialized worktree does not match the preflight tree counts and bytes")
+            raise PrWorktreeError("materialized worktree does not match the preflight tree entries, counts and bytes")
 
     def _ensure_mirror(self) -> None:
         try:
