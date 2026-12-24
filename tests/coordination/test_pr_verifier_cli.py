@@ -190,6 +190,17 @@ class PrVerifierCliTests(unittest.TestCase):
         devtools_call.assert_not_called()
         publisher_type.assert_not_called()
         self.assertEqual(self.token_reader.call_count, 1)
+        self.client_type.assert_called_once_with(
+            owner="FrancescoCognome", repo="termoose", timeout_seconds=10,
+        )
+        manager_type.assert_called_once_with(
+            home=self.home,
+            owner="FrancescoCognome",
+            repo="termoose",
+            timeout_seconds=30,
+            allowed_base_refs=("main",),
+            fetch_token="secret-token",
+        )
 
     def test_explicit_publish_flag_posts_report_and_removes_ready_label(self):
         status, result, _, _, _, publisher_type = self.invoke(publish=True)
@@ -304,6 +315,7 @@ class PrVerifierCliTests(unittest.TestCase):
         self.assertEqual(status, 2)
         self.assertEqual(result["status"], "blocked")
         manager_type.assert_not_called()
+        self.assertEqual(self.token_reader.call_count, 0)
 
     def test_check_profile_requires_explicit_execution_flag(self):
         status, result, manager_type, audit_call, devtools_call, publisher_type = self.invoke(

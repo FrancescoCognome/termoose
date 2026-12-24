@@ -48,6 +48,8 @@ La prova manuale autorizzata è stata eseguita sulla PR [#209](https://github.co
 
 ## B3 — audit read-only
 
+Nel flusso PR-pinned i GET REST di PR sono anonimi perché il repository corrente è pubblico; il READ token viene letto dopo il preflight e usato soltanto dal processo Git trusted per il fetch. Il vecchio intake GraphQL resta un percorso separato autenticato e non è usato dal verifier PR-pinned.
+
 Su una PR reale autorizzata, verificare repository, stato open/draft, base `main`, head SHA e prefisso branch (`feat/`, `feature/`, `fix/`, `docs/`, `chore/`). Copiare il numero PR e gli SHA completi di base e head dalla stessa revisione live. Il verifier non usa più la coda `tab:ready`: la label non è un'autorizzazione e non è richiesta per questa selezione PR-pinned.
 
 ```bash

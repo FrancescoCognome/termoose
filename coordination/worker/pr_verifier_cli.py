@@ -87,9 +87,8 @@ def _main_unlocked(argv: list[str] | None = None) -> int:
         if type(args.pr_number) is not int or args.pr_number < 1:
             raise PrQueueError("pr-number must be a positive integer")
         base_refs = tuple(args.base_refs or ["main"])
-        token = read_dedicated_token(args.token_file)
         client = GitHubPrQueueClient(
-            owner=owner, repo=repo, token=token,
+            owner=owner, repo=repo,
             timeout_seconds=args.api_timeout_seconds,
         )
         candidate = client.get_pinned_pr(
@@ -123,6 +122,7 @@ def _main_unlocked(argv: list[str] | None = None) -> int:
                 "goose": "not-invoked",
                 "github_mutations": "none",
             }, 2)
+        token = read_dedicated_token(args.token_file)
         prepared_candidates = []
         manager = None
         try:
