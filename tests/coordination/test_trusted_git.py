@@ -114,7 +114,7 @@ class TrustedGitConfigTests(unittest.TestCase):
         link = self.home / "git-link"
         link.symlink_to(self.git)
         self.write_config(executable=str(link))
-        with self.assertRaisesRegex(TrustedGitError, "absolute and canonical|non-symlink"):
+        with self.assertRaisesRegex(TrustedGitError, "absolute, canonical and named git|non-symlink"):
             load_trusted_git_config(self.home)
 
     def test_read_only_probe_returns_candidate_without_writing_config(self):
