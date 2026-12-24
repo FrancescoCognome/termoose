@@ -33,6 +33,15 @@ class PrClusterOperationCatalogTests(unittest.TestCase):
                 self.assertTrue(spec.effects)
                 self.assertTrue(spec.preconditions)
 
+    def test_prepare_metadata_covers_existing_bounded_preflight(self):
+        spec = get_operation_spec("tab.pr.prepare_audit.v1")
+        effects = " ".join(spec.effects)
+        preconditions = " ".join(spec.preconditions)
+        self.assertIn("recursive tree snapshot", effects)
+        self.assertIn("doctor and synthetic self-test", effects)
+        self.assertIn("dedicated READ token", effects)
+        self.assertIn("audit-only preflight must pass", preconditions)
+
     def test_catalog_mapping_and_specs_are_immutable(self):
         spec = get_operation_spec("tab.pr.snapshot.v1")
         with self.assertRaises(TypeError):
