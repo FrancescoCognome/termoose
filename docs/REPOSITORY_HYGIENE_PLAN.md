@@ -1,7 +1,7 @@
 # Piano di pulizia del repository
 
 **Stato:** piano operativo approvato come direzione di lavoro; le singole tranche richiedono review e verifica.  
-**Aggiornato:** 22 dicembre 2026.
+**Aggiornato:** 24 dicembre 2026.
 
 ## Obiettivo
 
