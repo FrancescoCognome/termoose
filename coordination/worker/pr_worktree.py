@@ -8,8 +8,10 @@ from pathlib import Path
 import re
 import resource
 import shutil
+import signal
 import stat
 import subprocess
+import time
 
 from .pr_queue import PrTreeSnapshot, _TOKEN_RE
 
@@ -28,6 +30,10 @@ _MAX_HISTORY_DEPTH = 128
 _MAX_DISK_FREE_RESERVE = 256 * 1024 * 1024
 _MAX_GIT_CPU_SECONDS = 60
 _MAX_GIT_ADDRESS_SPACE = 1024 * 1024 * 1024
+_MAX_WORKTREE_TOTAL_BYTES = 50 * 1024 * 1024
+_MAX_WORKTREE_FILES = 5000
+_MAX_OBJECT_DB_FILES = 100000
+_MONITOR_INTERVAL_SECONDS = 0.2
 
 
 class PrWorktreeError(RuntimeError):
@@ -157,7 +163,8 @@ class PrWorktreeManager:
         return env
 
     def _git(self, *args: str, git_dir: bool = True, include_fetch_token: bool = False,
-             file_size_limit: int = _MAX_GIT_FILE_BYTES) -> bytes:
+             file_size_limit: int = _MAX_GIT_FILE_BYTES, monitor: str | None = None,
+             monitor_path: Path | None = None) -> bytes:
         prefix = [self.git_executable]
         if git_dir:
             prefix.extend(["--git-dir", str(self.mirror)])
@@ -172,9 +179,21 @@ class PrWorktreeManager:
                 f"x-access-token:{self.fetch_token}".encode("ascii")
             ).decode("ascii")
             env["GIT_CONFIG_VALUE_0"] = f"AUTHORIZATION: Basic {basic_payload}"
+        command = [*prefix, *args]
+        if monitor is not None:
+            if monitor_path is None or monitor not in {"objects", "worktree"}:
+                raise PrWorktreeError("monitored Git operation has an invalid local monitor")
+            max_bytes = _MAX_OBJECT_DB_BYTES if monitor == "objects" else _MAX_WORKTREE_TOTAL_BYTES
+            max_files = _MAX_OBJECT_DB_FILES if monitor == "objects" else _MAX_WORKTREE_FILES
+            self._run_monitored_git(
+                command, env=env, file_size_limit=file_size_limit,
+                monitor_path=monitor_path, max_bytes=max_bytes,
+                max_files=max_files, ignore_git_marker=monitor == "worktree",
+            )
+            return b""
         try:
             result = subprocess.run(
-                [*prefix, *args],
+                command,
                 stdin=subprocess.DEVNULL,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.DEVNULL,
@@ -190,6 +209,132 @@ class PrWorktreeManager:
         if len(result.stdout) > _MAX_GIT_OUTPUT:
             raise PrWorktreeError("Git output exceeded the local bound")
         return result.stdout
+
+    def _directory_usage(
+        self,
+        path: Path,
+        *,
+        max_files: int,
+        ignore_git_marker: bool = False,
+    ) -> tuple[int, int]:
+        if not path.exists():
+            return 0, 0
+        try:
+            root_info = path.lstat()
+        except OSError:
+            raise PrWorktreeError("monitored directory could not be inspected") from None
+        if not stat.S_ISDIR(root_info.st_mode) or stat.S_ISLNK(root_info.st_mode) or root_info.st_uid != self.uid:
+            raise PrWorktreeError("monitored path is not a trusted local directory")
+        total_bytes = 0
+        file_count = 0
+        for root, dirs, files in os.walk(path, topdown=True, followlinks=False):
+            root_path = Path(root)
+            relative_root = root_path.relative_to(path)
+            for name in list(dirs):
+                item = root_path / name
+                try:
+                    info = item.lstat()
+                except FileNotFoundError:
+                    dirs.remove(name)
+                    continue
+                except OSError:
+                    raise PrWorktreeError("monitored directory entry could not be inspected") from None
+                if not stat.S_ISDIR(info.st_mode) or stat.S_ISLNK(info.st_mode) or info.st_uid != self.uid:
+                    raise PrWorktreeError("monitored tree contains a symlink or untrusted directory")
+            for name in files:
+                if ignore_git_marker and relative_root == Path(".") and name == ".git":
+                    continue
+                item = root_path / name
+                try:
+                    info = item.lstat()
+                except FileNotFoundError:
+                    continue
+                except OSError:
+                    raise PrWorktreeError("monitored file entry could not be inspected") from None
+                if (not stat.S_ISREG(info.st_mode) or stat.S_ISLNK(info.st_mode)
+                        or info.st_uid != self.uid or info.st_nlink != 1):
+                    raise PrWorktreeError("monitored tree contains a symlink, special or untrusted file")
+                total_bytes += info.st_size
+                file_count += 1
+                if total_bytes > _MAX_OBJECT_DB_BYTES or file_count > max_files:
+                    raise PrWorktreeError("monitored tree exceeded its aggregate byte or file-count budget")
+        return total_bytes, file_count
+
+    @staticmethod
+    def _terminate_process_group(process: subprocess.Popen[bytes]) -> None:
+        try:
+            os.killpg(process.pid, signal.SIGTERM)
+        except ProcessLookupError:
+            return
+        try:
+            process.wait(timeout=1)
+        except subprocess.TimeoutExpired:
+            pass
+        try:
+            os.killpg(process.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        try:
+            process.wait(timeout=2)
+        except subprocess.TimeoutExpired:
+            pass
+
+    def _run_monitored_git(
+        self,
+        command: list[str],
+        *,
+        env: dict[str, str],
+        file_size_limit: int,
+        monitor_path: Path,
+        max_bytes: int,
+        max_files: int,
+        ignore_git_marker: bool = False,
+    ) -> None:
+        try:
+            process = subprocess.Popen(
+                command,
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                env=env,
+                close_fds=True,
+                start_new_session=True,
+                preexec_fn=lambda: _apply_child_resource_limits(file_size_limit),
+            )
+        except (OSError, subprocess.SubprocessError):
+            raise PrWorktreeError("monitored Git operation could not start") from None
+        deadline = time.monotonic() + self.timeout_seconds
+        blocked_reason: str | None = None
+        try:
+            while process.poll() is None:
+                if time.monotonic() >= deadline:
+                    blocked_reason = "monitored Git operation timed out"
+                    break
+                total_bytes, file_count = self._directory_usage(
+                    monitor_path, max_files=max_files,
+                    ignore_git_marker=ignore_git_marker,
+                )
+                if total_bytes > max_bytes or file_count > max_files:
+                    blocked_reason = "monitored Git operation exceeded its aggregate resource budget"
+                    break
+                time.sleep(_MONITOR_INTERVAL_SECONDS)
+            if blocked_reason:
+                self._terminate_process_group(process)
+                raise PrWorktreeError(blocked_reason)
+            return_code = process.wait(timeout=2)
+        except PrWorktreeError:
+            raise
+        except (OSError, subprocess.SubprocessError):
+            self._terminate_process_group(process)
+            raise PrWorktreeError("monitored Git operation failed or timed out") from None
+        total_bytes, file_count = self._directory_usage(
+            monitor_path, max_files=max_files,
+            ignore_git_marker=ignore_git_marker,
+        )
+        if total_bytes > max_bytes or file_count > max_files:
+            raise PrWorktreeError("monitored Git operation exceeded its final resource budget")
+        if return_code != 0:
+            raise PrWorktreeError("monitored Git operation returned a failure status")
 
     def _object_database_metrics(self) -> tuple[int, int, int]:
         output = self._git("count-objects", "-v").decode("ascii", "strict")
@@ -388,6 +533,8 @@ class PrWorktreeManager:
                 f"+refs/heads/{base_ref}:{base_target}",
                 include_fetch_token=True,
                 file_size_limit=_MAX_FETCH_PACK_BYTES,
+                monitor="objects",
+                monitor_path=self.mirror / "objects",
             )
         finally:
             # The fetch-only credential is not retained for checkout/audit commands.
@@ -411,7 +558,10 @@ class PrWorktreeManager:
         if destination.exists() or destination.is_symlink():
             self._verify_existing_worktree(destination, head_sha)
         else:
-            self._git("worktree", "add", "--detach", "--quiet", str(destination), head_sha)
+            self._git(
+                "worktree", "add", "--detach", "--quiet", str(destination), head_sha,
+                monitor="worktree", monitor_path=destination,
+            )
             try:
                 destination.chmod(0o700)
             except OSError:
