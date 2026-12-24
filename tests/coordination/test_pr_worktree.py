@@ -110,6 +110,29 @@ class PrWorktreeManagerTests(unittest.TestCase):
         shallow = self.git(self.manager.mirror, "rev-parse", "--is-shallow-repository")
         self.assertEqual(shallow.stdout.strip(), b"false")
 
+    def test_accepts_diverged_base_with_a_verified_common_ancestor(self):
+        self.git(self.seed, "switch", "main")
+        (self.seed / "base-update.txt").write_text("base update\\n", encoding="utf-8")
+        self.git(self.seed, "add", "base-update.txt")
+        self.git(self.seed, "commit", "-qm", "advance base branch")
+        new_base_sha = self.git(self.seed, "rev-parse", "HEAD").stdout.decode().strip()
+        self.git(self.seed, "push", "-q", "origin", "main")
+        self.git(self.seed, "switch", "feat/chatgpt/sample")
+
+        result = self.manager.prepare(
+            number=12,
+            head_ref="feat/chatgpt/sample",
+            head_sha=self.head_sha,
+            base_ref="main",
+            base_sha=new_base_sha,
+            tree_snapshot=self.tree_snapshot,
+        )
+        merge_base = self.git(
+            result.path, "merge-base", new_base_sha, "HEAD",
+        ).stdout.decode().strip()
+        self.assertEqual(merge_base, self.base_sha)
+        self.assertNotEqual(new_base_sha, self.head_sha)
+
     def test_existing_shallow_mirror_without_common_ancestor_blocks_before_worktree(self):
         self.git(
             self.manager.mirror, "fetch", "--quiet", "--no-tags", "--depth=1",
