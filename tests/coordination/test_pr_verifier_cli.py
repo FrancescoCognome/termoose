@@ -330,7 +330,11 @@ class PrVerifierCliTests(unittest.TestCase):
         env_home = os.environ.get("HOME")
         os.environ["HOME"] = str(self.home)
         try:
-            with patch.object(pr_verifier_cli, "read_dedicated_token", return_value="secret-token"), \
+            with patch.object(pr_verifier_cli, "read_dedicated_token", return_value="secret-token") as token_reader, \
+                 patch.object(
+                     pr_verifier_cli, "load_trusted_git_config",
+                     return_value=TrustedGit("/trusted/bin/git", "a" * 64, "git version 2.56.1"),
+                 ), \
                  patch.object(pr_verifier_cli, "GitHubPrQueueClient") as client_type, \
                  patch.object(pr_verifier_cli, "PrWorktreeManager") as manager_type, \
                  redirect_stdout(output):
@@ -353,8 +357,9 @@ class PrVerifierCliTests(unittest.TestCase):
         result = json.loads(output.getvalue())
         self.assertEqual(status, 2)
         self.assertEqual(result["status"], "blocked")
+        client_type.return_value.get_tree_snapshot.assert_called_once()
         manager_type.assert_not_called()
-        self.assertEqual(self.token_reader.call_count, 0)
+        self.assertEqual(token_reader.call_count, 0)
 
     def test_missing_trusted_git_config_blocks_before_read_token_or_api(self):
         status, result, manager_type, audit_call, devtools_call, publisher_type = self.invoke(
@@ -374,7 +379,11 @@ class PrVerifierCliTests(unittest.TestCase):
         env_home = os.environ.get("HOME")
         os.environ["HOME"] = str(self.home)
         try:
-            with patch.object(pr_verifier_cli, "read_dedicated_token", return_value="secret-token"), \
+            with patch.object(pr_verifier_cli, "read_dedicated_token", return_value="secret-token") as token_reader, \
+                 patch.object(
+                     pr_verifier_cli, "load_trusted_git_config",
+                     return_value=TrustedGit("/trusted/bin/git", "a" * 64, "git version 2.56.1"),
+                 ), \
                  patch.object(pr_verifier_cli, "GitHubPrQueueClient") as client_type, \
                  patch.object(pr_verifier_cli, "PrWorktreeManager") as manager_type, \
                  redirect_stdout(output):
@@ -397,7 +406,7 @@ class PrVerifierCliTests(unittest.TestCase):
         self.assertEqual(status, 2)
         self.assertEqual(result["status"], "blocked")
         manager_type.assert_not_called()
-        self.assertEqual(self.token_reader.call_count, 0)
+        self.assertEqual(token_reader.call_count, 0)
 
     def test_check_profile_requires_explicit_execution_flag(self):
         status, result, manager_type, audit_call, devtools_call, publisher_type = self.invoke(
