@@ -5,9 +5,9 @@ import json
 import os
 import re
 import resource
+import shutil
 import stat
 import subprocess
-import shutil
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any

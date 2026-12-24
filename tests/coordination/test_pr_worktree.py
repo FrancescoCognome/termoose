@@ -171,7 +171,6 @@ class PrWorktreeManagerTests(unittest.TestCase):
 
     def test_git_child_resource_limits_are_applied(self):
         import json
-        import resource
         import subprocess
         import sys
         from coordination.worker.pr_worktree import _apply_child_resource_limits
