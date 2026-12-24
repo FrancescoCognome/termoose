@@ -128,6 +128,23 @@ class PrVerifierCliTests(unittest.TestCase):
                 os.environ["HOME"] = env_home
         return status, json.loads(output.getvalue()), manager_type, audit_call, devtools_call, publisher_type
 
+    def test_cli_requires_explicit_pr_number_and_expected_shas(self):
+        output = io.StringIO()
+        env_home = os.environ.get("HOME")
+        os.environ["HOME"] = str(self.home)
+        try:
+            with redirect_stdout(output):
+                with self.assertRaises(SystemExit):
+                    pr_verifier_cli.main([
+                        "--repository", "FrancescoCognome/termoose",
+                        "--token-file", str(self.home / ".config/token"),
+                    ])
+        finally:
+            if env_home is None:
+                os.environ.pop("HOME", None)
+            else:
+                os.environ["HOME"] = env_home
+
     def test_verifier_lock_serializes_same_home_invocations(self):
         with pr_verifier_cli._verifier_lock(self.home):
             with self.assertRaisesRegex(pr_verifier_cli.PrQueueError, "already active"):

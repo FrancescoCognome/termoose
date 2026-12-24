@@ -25,7 +25,8 @@ def make_pr(*, number=12, labels=None, draft=True, state="open",
             base_ref="main", head_ref="feat/chatgpt/add-feature",
             base_repo="FrancescoCognome/termoose",
             head_repo="FrancescoCognome/termoose",
-            base_sha=BASE_SHA, head_sha=HEAD_SHA):
+            base_sha=BASE_SHA, head_sha=HEAD_SHA,
+            base_repo_id=1473002773, head_repo_id=1473002773):
     return {
         "number": number,
         "title": "Add feature",
