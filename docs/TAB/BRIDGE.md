@@ -65,6 +65,20 @@ Il lock `~/.config/termoose/pr-verifier.lock` serializza l'intera invocazione tr
 
 Il report può restituire `findings`: leggerli e distinguerli da errori di esecuzione. La receipt non trasforma un audit con finding in un audit `clean`.
 
+### Budget del primo fetch PR-pinned
+
+Prima del fetch Git, il verifier richiede un tree snapshot ricorsivo per lo SHA head esatto. Il preflight blocca tree troncati, path assoluti o traversal, componenti `.git`, symlink, submodule e modalità non regolari. Limiti locali correnti:
+
+- massimo 10.000 entry tree e 5.000 file;
+- massimo 5 MiB per file e 50 MiB aggregati;
+- profondità massima 32 componenti e path massimo 1.024 byte UTF-8;
+- lo SHA del tree restituito da GitHub deve coincidere con `HEAD^{tree}` dopo il fetch;
+- la materializzazione viene controllata durante e dopo il checkout: conteggio e byte effettivi devono coincidere con il preflight.
+
+Il fetch usa profondità massima 128 e non invoca `--unshallow`. I processi Git hanno limiti OS locali (file singolo 64 MiB per il fetch, 5 MiB per gli altri processi, CPU 60 s, spazio indirizzi 1 GiB) e timeout applicativo. Il pack singolo è limitato durante la scrittura; la directory degli oggetti è monitorata durante il fetch con budget aggregato 128 MiB. Dopo il fetch vengono verificati anche massimo 50.000 oggetti e 16 pack. Prima del fetch sono richiesti almeno 256 MiB liberi.
+
+Questi limiti riducono il rischio di consumo accidentale e input patologici, ma non costituiscono una sandbox OS e non chiudono l'egress generale del processo Termux. La fase locale resta subordinata all'accettazione informata del rischio same-UID/egress e ai gate di isolamento previsti. Un superamento dei limiti produce `blocked`: non allargare i budget automaticamente e non riprovare con limiti maggiori.
+
 ## Marker e recupero
 
 Il marker one-shot è conservato in una directory privata locale di stato; l'identità comprende repository, PR, head SHA e base SHA separati da newline. Sopravvive a errori e crash e blocca il retry. Dopo la terminazione del processo, verificare manualmente PR, SHA, esito e receipt: rimuovere soltanto quel marker specifico se l'esito è certo; altrimenti lasciarlo. **Non rimuovere il file .lock.**
