@@ -85,7 +85,7 @@ Le operazioni GitHub mutative `publish_receipt`, `dequeue_ready` e `requeue_read
 
 Il grant viene invalidato se cambia anche uno solo dei seguenti elementi:
 
-- request ID o impronta canonica della request;
+- request ID, head ref e impronta SHA-256 della request serializzata in UTF-8 con chiavi JSON ordinate e separatori compatti; il parser rifiuta chiavi duplicate;
 - repository, ID repository, PR, base SHA o head SHA;
 - insieme o ordine canonico degli operation ID autorizzati;
 - hash della policy locale;
