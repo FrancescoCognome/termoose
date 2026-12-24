@@ -1,0 +1,108 @@
+"""Inert metadata catalog for the first TAB PR-cluster operations.
+
+This module describes three non-mutating operation envelopes. It does not provide
+handlers, authorization, dispatch, GitHub access, workspace creation or auditing.
+"""
+from __future__ import annotations
+
+from collections.abc import Sequence
+from dataclasses import dataclass
+from types import MappingProxyType
+from typing import Final, Mapping
+
+
+class OperationRegistryError(ValueError):
+    """A requested operation is invalid or is not registered locally."""
+
+
+@dataclass(frozen=True, slots=True)
+class OperationSpec:
+    """Immutable descriptive metadata; never an executable capability."""
+
+    operation_id: str
+    description: str
+    effect_class: str
+    effects: tuple[str, ...]
+    preconditions: tuple[str, ...]
+    implementation_status: str = "metadata_only"
+    dispatch_enabled: bool = False
+
+
+OPERATION_SPECS: Final[Mapping[str, OperationSpec]] = MappingProxyType({
+    "tab.pr.snapshot.v1": OperationSpec(
+        operation_id="tab.pr.snapshot.v1",
+        description="Read one explicitly pinned pull-request snapshot.",
+        effect_class="github_read",
+        effects=("GitHub REST GET for one PR; no remote or local mutation.",),
+        preconditions=(
+            "Repository identity is fixed by trusted local configuration.",
+            "PR number and expected base/head SHAs are supplied explicitly.",
+        ),
+    ),
+    "tab.pr.prepare_audit.v1": OperationSpec(
+        operation_id="tab.pr.prepare_audit.v1",
+        description="Prepare a private detached workspace from the exact pinned commit.",
+        effect_class="network_read_local_write",
+        effects=(
+            "GitHub GET of the exact commit and its bounded recursive tree snapshot.",
+            "Trusted auditor doctor and synthetic self-test preflight.",
+            "Trusted Git fetch using the dedicated READ token, discarded after fetch.",
+            "Create bounded private local workspace data.",
+        ),
+        preconditions=(
+            "A matching PR snapshot has passed identity and SHA preflight.",
+            "Tree, fetch and workspace limits plus trusted Git configuration are local.",
+            "The trusted auditor package and audit-only preflight must pass.",
+            "No PR code, hook, test, build or script is executed.",
+        ),
+    ),
+    "tab.pr.audit_trusted.v1": OperationSpec(
+        operation_id="tab.pr.audit_trusted.v1",
+        description="Run the trusted read-only auditor on an already prepared workspace.",
+        effect_class="local_read",
+        effects=("Read the prepared workspace and produce a bounded audit result.",),
+        preconditions=(
+            "The workspace was prepared by the trusted local preparation step.",
+            "The auditor implementation and limits are selected locally.",
+            "No GitHub access or PR-controlled executable is invoked.",
+        ),
+    ),
+})
+REGISTERED_OPERATION_IDS: Final[tuple[str, ...]] = tuple(OPERATION_SPECS)
+
+
+def get_operation_spec(operation_id: str) -> OperationSpec:
+    """Return registered metadata or fail closed for every unregistered ID."""
+    if not isinstance(operation_id, str) or not operation_id:
+        raise OperationRegistryError("operation identifier is invalid")
+    try:
+        return OPERATION_SPECS[operation_id]
+    except KeyError:
+        raise OperationRegistryError("operation identifier is not registered") from None
+
+
+def validate_registered_operations(
+    operation_ids: Sequence[str],
+) -> tuple[OperationSpec, ...]:
+    """Resolve a non-empty, unique list of locally registered operation IDs.
+
+    This validates metadata membership only. It does not authorize or execute
+    any operation, and intentionally rejects the four deferred cluster IDs.
+    """
+    if (
+        isinstance(operation_ids, (str, bytes))
+        or not isinstance(operation_ids, Sequence)
+        or not operation_ids
+    ):
+        raise OperationRegistryError("operation list must be a non-empty sequence")
+
+    resolved: list[OperationSpec] = []
+    seen: set[str] = set()
+    for operation_id in operation_ids:
+        if not isinstance(operation_id, str) or not operation_id:
+            raise OperationRegistryError("operation identifier is invalid")
+        if operation_id in seen:
+            raise OperationRegistryError("operation list contains a duplicate")
+        seen.add(operation_id)
+        resolved.append(get_operation_spec(operation_id))
+    return tuple(resolved)
