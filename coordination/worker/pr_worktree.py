@@ -593,9 +593,19 @@ class PrWorktreeManager:
 
         head_target = f"refs/tab/pulls/{number}"
         base_target = f"refs/tab/bases/{base_ref}"
+        shallow_state = self._git(
+            "rev-parse", "--is-shallow-repository",
+        ).decode("ascii", "strict").strip()
+        if shallow_state not in {"true", "false"}:
+            raise PrWorktreeError("Git mirror shallow state is invalid")
+        history_limit = (
+            f"--deepen={_MAX_HISTORY_DEPTH}"
+            if shallow_state == "true"
+            else f"--depth={_MAX_HISTORY_DEPTH}"
+        )
         try:
             self._git(
-                "fetch", "--quiet", "--no-tags", f"--depth={_MAX_HISTORY_DEPTH}",
+                "fetch", "--quiet", "--no-tags", history_limit,
                 "origin",
                 f"+refs/pull/{number}/head:{head_target}",
                 f"+refs/heads/{base_ref}:{base_target}",
