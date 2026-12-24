@@ -204,10 +204,12 @@ class PrWorktreeManagerTests(unittest.TestCase):
     def test_existing_oversized_worktree_is_rejected_before_git_status(self):
         prepared = self.prepare()
         (prepared.path / "extra.bin").write_bytes(b"x" * (6 * 1024 * 1024))
-        with patch.object(self.manager, "_verify_existing_worktree") as verify:
+        with patch.object(self.manager, "_verify_existing_worktree") as verify, \
+             patch.object(self.manager, "_run_monitored_git") as monitored:
             with self.assertRaises(PrWorktreeError):
                 self.prepare()
             verify.assert_not_called()
+            monitored.assert_not_called()
 
     def test_existing_worktree_with_untracked_file_is_rejected(self):
         first = self.prepare()

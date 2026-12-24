@@ -562,6 +562,9 @@ class PrWorktreeManager:
         self._ensure_layout()
         self._ensure_mirror()
         self._check_disk_reserve()
+        destination = self.worktrees / f"pr-{number}-{head_sha[:12]}"
+        if (destination.exists() or destination.is_symlink()) and tree_snapshot is not None:
+            self._verify_tree_materialization(destination, tree_snapshot)
         objects_before, bytes_before, packs_before = self._object_database_metrics()
         if (objects_before > _MAX_GIT_OBJECTS or bytes_before > _MAX_OBJECT_DB_BYTES
                 or packs_before > _MAX_GIT_PACKS):
@@ -598,7 +601,6 @@ class PrWorktreeManager:
             if fetched_tree != tree_snapshot.tree_sha:
                 raise PrWorktreeError("fetched PR tree does not match the bounded GitHub tree snapshot")
 
-        destination = self.worktrees / f"pr-{number}-{head_sha[:12]}"
         if destination.exists() or destination.is_symlink():
             if tree_snapshot is not None:
                 self._verify_tree_materialization(destination, tree_snapshot)
