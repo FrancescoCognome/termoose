@@ -7,6 +7,7 @@ import re
 import resource
 import stat
 import subprocess
+import shutil
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -153,7 +154,7 @@ def _sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
-def _verify_version(path: Path, expected: str, home: Path) -> None:
+def _read_version(path: Path, home: Path) -> str:
     env = {
         "HOME": str(home),
         "PATH": os.defpath,
@@ -184,8 +185,29 @@ def _verify_version(path: Path, expected: str, home: Path) -> None:
         actual = result.stdout.decode("ascii", "strict").strip()
     except UnicodeDecodeError:
         raise TrustedGitError("trusted Git version output is not ASCII") from None
-    if actual != expected:
+    if not _VERSION_RE.fullmatch(actual):
+        raise TrustedGitError("trusted Git version output is invalid")
+    return actual
+
+
+def _verify_version(path: Path, expected: str, home: Path) -> None:
+    if _read_version(path, home) != expected:
         raise TrustedGitError("trusted Git version does not match local configuration")
+
+
+def probe_git_candidate() -> TrustedGit:
+    """Read-only probe for preparing local trusted-git.json; writes no files."""
+    candidate = shutil.which("git")
+    if candidate is None:
+        raise TrustedGitError("Git was not found on the local PATH")
+    try:
+        path = Path(candidate).resolve(strict=True)
+    except OSError:
+        raise TrustedGitError("PATH Git candidate is unavailable") from None
+    path = _validate_binary_path(str(path), os.getuid())
+    digest = _sha256_file(path)
+    version = _read_version(path, Path.home())
+    return TrustedGit(executable=str(path), sha256=digest, version=version)
 
 
 def load_trusted_git_config(home: str | Path) -> TrustedGit:

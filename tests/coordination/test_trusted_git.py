@@ -92,6 +92,16 @@ class TrustedGitConfigTests(unittest.TestCase):
         with self.assertRaisesRegex(TrustedGitError, "absolute and canonical|non-symlink"):
             load_trusted_git_config(self.home)
 
+    def test_read_only_probe_returns_candidate_without_writing_config(self):
+        from unittest.mock import patch
+        from coordination.worker.trusted_git import probe_git_candidate
+        with patch("coordination.worker.trusted_git.shutil.which", return_value=str(self.git)):
+            result = probe_git_candidate()
+        self.assertEqual(result.executable, str(self.git))
+        self.assertEqual(result.sha256, self.sha256)
+        self.assertEqual(result.version, self.version)
+        self.assertFalse(self.config_path.exists())
+
     def test_rejects_missing_config(self):
         with self.assertRaises(TrustedGitError):
             load_trusted_git_config(self.home)
