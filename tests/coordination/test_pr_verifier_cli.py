@@ -475,7 +475,16 @@ class PrVerifierCliTests(unittest.TestCase):
     def test_audit_findings_are_not_reported_as_passed(self):
         audit = PrAuditResult(
             status="completed", exit_code=1, duration_ms=10,
-            output_bytes=50, report={"schema": "TAB-repository-audit-v1", "status": "findings"},
+            output_bytes=50,
+            report={
+                "schema": "TAB-repository-audit-v1", "status": "findings",
+                "repository": {"head": self.candidate.head_sha},
+                "pr_diff": {
+                    "base_sha": self.candidate.base_sha,
+                    "head_sha": self.candidate.head_sha,
+                    "whitespace_check": "passed",
+                },
+            },
         )
         status, result, _, _, devtools_call, _ = self.invoke(audit=audit)
         self.assertEqual(status, 1)
@@ -528,7 +537,15 @@ class PrVerifierCliTests(unittest.TestCase):
         mismatched = PrAuditResult(
             status="completed", exit_code=1, duration_ms=10,
             output_bytes=50,
-            report={"schema": "TAB-repository-audit-v1", "status": "passed"},
+            report={
+                "schema": "TAB-repository-audit-v1", "status": "passed",
+                "repository": {"head": self.candidate.head_sha},
+                "pr_diff": {
+                    "base_sha": self.candidate.base_sha,
+                    "head_sha": self.candidate.head_sha,
+                    "whitespace_check": "passed",
+                },
+            },
         )
         status, result, _, _, devtools_call, publisher_type = self.invoke(
             audit=mismatched,
