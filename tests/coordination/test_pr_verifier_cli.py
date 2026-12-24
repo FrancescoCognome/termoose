@@ -11,6 +11,7 @@ from unittest.mock import patch
 
 from coordination.worker import pr_verifier_cli
 from coordination.worker.pr_queue import PrTreeSnapshot, ReadyPullRequest
+from coordination.worker.trusted_git import TrustedGit, TrustedGitError
 from coordination.worker.pr_worktree import PreparedPrWorktree
 from coordination.worker.pr_audit import AuditorPreflightResult, PrAuditResult
 from coordination.worker.pr_report_publisher import PrPublishResult
@@ -63,7 +64,7 @@ class PrVerifierCliTests(unittest.TestCase):
     def invoke(self, *, audit=None,
                publish=False, publication=None, check_profile=None,
                execute_checks=False, execution_gate=False, publisher_token_error=False,
-               worktrees=None, devtools=None, preflight=None):
+               worktrees=None, devtools=None, preflight=None, trusted_git_error=None):
         output = io.StringIO()
         env_home = os.environ.get("HOME")
         os.environ["HOME"] = str(self.home)
@@ -75,6 +76,11 @@ class PrVerifierCliTests(unittest.TestCase):
                     return "publisher-token"
                 return "secret-token"
             with patch.object(pr_verifier_cli, "read_dedicated_token", side_effect=read_token) as token_reader, \
+                 patch.object(
+                     pr_verifier_cli, "load_trusted_git_config",
+                     return_value=TrustedGit("/trusted/bin/git", "a" * 64, "git version 2.56.1"),
+                     side_effect=trusted_git_error,
+                 ) as trusted_git_loader, \
                  patch.object(pr_verifier_cli, "GitHubPrQueueClient") as client_type, \
                  patch.object(pr_verifier_cli, "PrWorktreeManager") as manager_type, \
                  patch.object(pr_verifier_cli, "run_trusted_readonly_audit") as audit_call, \
@@ -84,6 +90,7 @@ class PrVerifierCliTests(unittest.TestCase):
                  patch.object(pr_verifier_cli, "GitHubPrReportPublisher") as publisher_type, \
                  redirect_stdout(output):
                 self.token_reader = token_reader
+                self.trusted_git_loader = trusted_git_loader
                 self.client_type = client_type
                 client_type.return_value.get_pinned_pr.return_value = self.candidate
                 client_type.return_value.get_tree_snapshot.return_value = PrTreeSnapshot(
@@ -202,6 +209,7 @@ class PrVerifierCliTests(unittest.TestCase):
             trusted_auditor_root=self.home / ".local" / "opt" / "termoose-auditor" / "2026.12.14-r3.5.4",
             base_sha=self.candidate.base_sha,
             timeout_seconds=300,
+            git_executable="/trusted/bin/git",
         )
         devtools_call.assert_not_called()
         publisher_type.assert_not_called()
@@ -216,6 +224,7 @@ class PrVerifierCliTests(unittest.TestCase):
             timeout_seconds=30,
             allowed_base_refs=("main",),
             fetch_token="secret-token",
+            git_executable="/trusted/bin/git",
         )
 
     def test_explicit_publish_flag_posts_report_and_removes_ready_label(self):
@@ -346,6 +355,19 @@ class PrVerifierCliTests(unittest.TestCase):
         self.assertEqual(result["status"], "blocked")
         manager_type.assert_not_called()
         self.assertEqual(self.token_reader.call_count, 0)
+
+    def test_missing_trusted_git_config_blocks_before_read_token_or_api(self):
+        status, result, manager_type, audit_call, devtools_call, publisher_type = self.invoke(
+            trusted_git_error=TrustedGitError("missing trusted Git config"),
+        )
+        self.assertEqual(status, 2)
+        self.assertEqual(result["status"], "blocked")
+        self.assertEqual(self.token_reader.call_count, 0)
+        self.client_type.assert_not_called()
+        manager_type.assert_not_called()
+        audit_call.assert_not_called()
+        devtools_call.assert_not_called()
+        publisher_type.assert_not_called()
 
     def test_pinned_pr_identity_mismatch_blocks_before_worktree(self):
         output = io.StringIO()

@@ -16,6 +16,7 @@ from .pr_audit import (PrAuditError, report_exit_code_matches,
                        run_trusted_auditor_preflight, run_trusted_readonly_audit)
 from .pr_queue import GitHubPrQueueClient, PrQueueError, read_dedicated_token
 from .pr_worktree import PrWorktreeError, PrWorktreeManager
+from .trusted_git import load_trusted_git_config
 from .pr_report_publisher import GitHubPrReportPublisher
 from .tab_devtools import (TAB_DEVTOOLS_EXECUTION_GATE_PASSED, DevtoolsError,
                            available_profiles, run_profile)
@@ -174,6 +175,7 @@ def _main_unlocked(argv: list[str] | None = None) -> int:
                     trusted_auditor_root=trusted_root,
                     base_sha=candidate.base_sha,
                     timeout_seconds=args.audit_timeout_seconds,
+                    git_executable=trusted_git.executable,
                 )
                 item = {
                     "pull_request": asdict(candidate),
