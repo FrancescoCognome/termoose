@@ -198,7 +198,8 @@ class TabPrClusterProtocolModelTests(unittest.TestCase):
             "component_digest": "b" * 64,
         }
 
-    def make_grant(self, operations=None, **overrides):
+    def make_grant(self, operations=None, request=None, **overrides):
+        selected_request = request or self.request
         args = {
             "ttl_seconds": 60,
             "now": 100,
@@ -208,7 +209,9 @@ class TabPrClusterProtocolModelTests(unittest.TestCase):
         }
         args.update(overrides)
         return OneUseGrantModel(
-            self.request, operations or list(self.request["operation_ids"]), **args
+            selected_request,
+            operations or list(selected_request["operation_ids"]),
+            **args,
         )
 
     def test_valid_request_receipt_pair_correlates(self):
@@ -264,11 +267,18 @@ class TabPrClusterProtocolModelTests(unittest.TestCase):
             self.make_grant(operations=["tab.pr.execute_shell.v1"])
 
     def test_github_mutations_require_separate_grants(self):
+        request = copy.deepcopy(self.request)
+        request["operation_ids"].extend([
+            "tab.pr.publish_receipt.v1", "tab.pr.dequeue_ready.v1"
+        ])
         with self.assertRaises(ProtocolError):
-            self.make_grant(operations=[
-                "tab.pr.publish_receipt.v1", "tab.pr.dequeue_ready.v1"
-            ])
-        grant = self.make_grant(operations=["tab.pr.publish_receipt.v1"])
+            self.make_grant(
+                operations=["tab.pr.publish_receipt.v1", "tab.pr.dequeue_ready.v1"],
+                request=request,
+            )
+        grant = self.make_grant(
+            operations=["tab.pr.publish_receipt.v1"], request=request
+        )
         self.assertEqual(list(grant.states), ["tab.pr.publish_receipt.v1"])
 
     def test_operation_can_be_claimed_only_once(self):
