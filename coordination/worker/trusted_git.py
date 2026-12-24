@@ -95,14 +95,7 @@ def _read_config(path: Path, owner_uid: int) -> dict[str, Any]:
     return value
 
 
-def _validate_binary_path(raw_path: Any, owner_uid: int) -> Path:
-    if (not isinstance(raw_path, str) or not raw_path or len(raw_path) > 4096
-            or "\x00" in raw_path
-            or any(ord(char) < 32 or ord(char) == 127 for char in raw_path)):
-        raise TrustedGitError("trusted Git executable path is invalid")
-    path = Path(raw_path)
-    if not path.is_absolute() or str(path) != raw_path:
-        raise TrustedGitError("trusted Git executable path must be absolute and canonical")
+def _validate_binary_file(path: Path, owner_uid: int) -> Path:
     try:
         resolved = path.resolve(strict=True)
         info = path.lstat()
@@ -115,18 +108,34 @@ def _validate_binary_path(raw_path: Any, owner_uid: int) -> Path:
             or not info.st_mode & 0o111 or info.st_nlink != 1
             or not 1 <= info.st_size <= _MAX_BINARY_BYTES):
         raise TrustedGitError("trusted Git executable failed owner/mode/link/size checks")
+    return path
+
+
+def _validate_binary_parent_directory(path: Path, owner_uid: int) -> None:
+    try:
+        info = path.lstat()
+    except OSError:
+        raise TrustedGitError("trusted Git executable parent directory is unavailable") from None
+    trusted_parent_owner = info.st_uid in {0, 1000, owner_uid}
+    writable_by_others = bool(info.st_mode & 0o022)
+    if (not stat.S_ISDIR(info.st_mode) or stat.S_ISLNK(info.st_mode)
+            or not trusted_parent_owner or writable_by_others):
+        raise TrustedGitError("trusted Git executable parent directory is writable or unsafe")
+
+
+def _validate_binary_path(raw_path: Any, owner_uid: int) -> Path:
+    if (not isinstance(raw_path, str) or not raw_path or len(raw_path) > 4096
+            or "\x00" in raw_path
+            or any(ord(char) < 32 or ord(char) == 127 for char in raw_path)):
+        raise TrustedGitError("trusted Git executable path is invalid")
+    path = Path(raw_path)
+    if not path.is_absolute() or str(path) != raw_path:
+        raise TrustedGitError("trusted Git executable path must be absolute and canonical")
+    _validate_binary_file(path, owner_uid)
     current = Path("/")
     for part in path.parts[1:-1]:
         current = current / part
-        try:
-            parent_info = current.lstat()
-        except OSError:
-            raise TrustedGitError("trusted Git executable parent directory is unavailable") from None
-        trusted_parent_owner = parent_info.st_uid in {0, 1000, owner_uid}
-        writable_by_others = bool(parent_info.st_mode & 0o022)
-        if (not stat.S_ISDIR(parent_info.st_mode) or stat.S_ISLNK(parent_info.st_mode)
-                or not trusted_parent_owner or writable_by_others):
-            raise TrustedGitError("trusted Git executable parent directory is writable or unsafe")
+        _validate_binary_parent_directory(current, owner_uid)
     return path
 
 
