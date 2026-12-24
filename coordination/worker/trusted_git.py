@@ -120,8 +120,11 @@ def _validate_binary_path(raw_path: Any, owner_uid: int) -> Path:
             parent_info = current.lstat()
         except OSError:
             raise TrustedGitError("trusted Git executable parent directory is unavailable") from None
+        trusted_parent_owner = parent_info.st_uid in {0, 1000, owner_uid}
+        world_writable = bool(parent_info.st_mode & 0o002)
+        untrusted_group_write = bool(parent_info.st_mode & 0o020) and not trusted_parent_owner
         if (not stat.S_ISDIR(parent_info.st_mode) or stat.S_ISLNK(parent_info.st_mode)
-                or parent_info.st_mode & 0o022):
+                or not trusted_parent_owner or world_writable or untrusted_group_write):
             raise TrustedGitError("trusted Git executable parent directory is writable or unsafe")
     return path
 

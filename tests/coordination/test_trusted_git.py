@@ -85,6 +85,21 @@ class TrustedGitConfigTests(unittest.TestCase):
         with self.assertRaisesRegex(TrustedGitError, "directory"):
             load_trusted_git_config(self.home)
 
+    def test_rejects_world_writable_binary_parent(self):
+        with tempfile.TemporaryDirectory() as temp:
+            parent = Path(temp)
+            executable = parent / "git"
+            executable.write_bytes(self.git.read_bytes())
+            executable.chmod(0o700)
+            digest = hashlib.sha256(executable.read_bytes()).hexdigest()
+            version = subprocess.run(
+                [str(executable), "--version"], check=True, stdout=subprocess.PIPE,
+                stderr=subprocess.DEVNULL, text=True,
+            ).stdout.strip()
+            self.write_config(executable=str(executable), sha256=digest, version=version)
+            with self.assertRaisesRegex(TrustedGitError, "parent directory"):
+                load_trusted_git_config(self.home)
+
     def test_rejects_symlink_executable(self):
         link = self.home / "git-link"
         link.symlink_to(self.git)
