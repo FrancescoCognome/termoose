@@ -217,10 +217,10 @@ class PrWorktreeManager:
         max_files: int,
         ignore_git_marker: bool = False,
     ) -> tuple[int, int]:
-        if not path.exists():
-            return 0, 0
         try:
             root_info = path.lstat()
+        except FileNotFoundError:
+            return 0, 0
         except OSError:
             raise PrWorktreeError("monitored directory could not be inspected") from None
         if not stat.S_ISDIR(root_info.st_mode) or stat.S_ISLNK(root_info.st_mode) or root_info.st_uid != self.uid:
@@ -323,6 +323,7 @@ class PrWorktreeManager:
                 raise PrWorktreeError(blocked_reason)
             return_code = process.wait(timeout=2)
         except PrWorktreeError:
+            self._terminate_process_group(process)
             raise
         except (OSError, subprocess.SubprocessError):
             self._terminate_process_group(process)
