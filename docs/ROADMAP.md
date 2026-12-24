@@ -21,7 +21,7 @@ La documentazione F8 è stata riconciliata con il merge della PR #210; la CI PR 
 **Stato del primo cluster B/C:**
 - L'hardening della milestone B1/B2 è avanzato con la PR #214, ma ciò non equivale al completamento del cluster operativo.
 - Gli operation ID `tab.pr.snapshot.v1`, `tab.pr.prepare_audit.v1`, `tab.pr.audit_trusted.v1`, `tab.pr.publish_receipt.v1`, `tab.pr.reconcile_receipt.v1`, `tab.pr.dequeue_ready.v1` e `tab.pr.requeue_ready.v1` restano proposti, non registrati in un registry runtime.
-- Grant persistente, nonce/consumo atomico, receipt-only publisher e reconcile GET-only non sono implementati.
+- Grant persistente, nonce/consumo atomico, receipt-only publisher e reconcile GET-only non sono implementati. L'helper puro #218 è implementato, ma non costituisce un consumer operativo.
 - La PR #214 non è stata installata né testata su Termux; `trusted-git.json` non è stato predisposto. Il verifier non è quindi dichiarato pronto all'uso sul dispositivo.
 
 **Stato del percorso implementato:**
@@ -40,8 +40,9 @@ La documentazione F8 è stata riconciliata con il merge della PR #210; la CI PR 
 5. Il prossimo incremento autorizzato è la specifica e la validazione mock/offline del primo cluster B/C, senza implementare ancora grant/arming, dispatcher generale, mutazioni GitHub o pubblicazione automatica. La durata del grant, D-1/D-2/D-3/D-5/D-6 e l'accettazione del rischio same-UID/egress restano decisioni separate del proprietario.
 6. La [PR #216](https://github.com/FrancescoCognome/termoose/pull/216) è stata unita in `main` il 24 dicembre 2026 con merge commit `900ad06c36af9ffa728f794a32a8cf880bae6d4a`. I contratti request/receipt chiusi, gli esempi sintetici e i test mock/offline sono integrati, ma restano proposte non consumate da un runtime.
 7. La [PR #217](https://github.com/FrancescoCognome/termoose/pull/217) ha completato la specifica mock/offline della correlazione request/receipt e del grant monouso; è integrata in `main` con merge commit `2150ea11cf3e7cdb88cf5d672ed5a6fe85b5cb2a`. La specifica non approva TTL, storage, clock, recovery o grant runtime.
-8. Il passo successivo in lavorazione è un helper Python puro per parsing JSON senza chiavi duplicate e correlazione request/receipt, senza I/O, credenziali, rete o autorizzazioni. È sviluppato in branch dedicata; non costituisce consumer operativo, registry o capability.
-9. Nessun polling, dispatch automatico, codice PR arbitrario, Goose o modifica del dispositivo è autorizzato. Ogni incremento resta in branch dedicata e PR draft; nessun merge è implicito.
+8. La PR #218 ha integrato `coordination/worker/pr_cluster_protocol.py`: parsing JSON senza chiavi duplicate e correlazione pura request/receipt, senza I/O, credenziali, rete, autorizzazioni o dispatch. Merge commit `165b521f6aba6c48787d3e06e3995277b892de85`; CI PR #3052 e post-merge #3053 **completed/success** sulla head/merge esatti. Questo helper non valida autonomamente gli schemi, non autentica la receipt e non prova l'esecuzione locale.
+9. Il prossimo incremento utile resta la preparazione dei primi tre operation ID non mutativi (`snapshot`, `prepare_audit`, `audit_trusted`) con registry locale e test, senza attivare dispatch o grant persistenti finché i relativi contratti e decisioni non sono pronti. La pubblicazione e le mutazioni label restano separate e differite: D-2 è ancora aperta.
+10. Nessun polling, dispatch automatico, codice PR arbitrario, Goose o modifica del dispositivo è autorizzato. Ogni incremento resta in branch dedicata e PR draft; nessun merge è implicito.
 
 **Gate minimi non negoziabili:** task e codice PR non sono autorizzazioni; verificare repository, identità, schema, SHA e scope; ogni operazione deve corrispondere a un `operation ID` esplicitamente allowlisted con parametri validati e risorse autorizzate; nessuna shell/argv/script arbitrari remoti; credenziali non ereditate dai processi figli; timeout e output cap; report minimizzati; publisher separato; nessun deployment o modifica dispositivo automatica.
 
