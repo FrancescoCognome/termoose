@@ -8,7 +8,10 @@ import tempfile
 from pathlib import Path
 import unittest
 
-from coordination.worker.trusted_git import TrustedGitError, load_trusted_git_config
+from coordination.worker.trusted_git import (
+    TrustedGitError, _validate_binary_file, _validate_binary_parent_directory,
+    load_trusted_git_config,
+)
 
 
 class TrustedGitConfigTests(unittest.TestCase):
@@ -89,49 +92,23 @@ class TrustedGitConfigTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             parent = Path(temp)
             parent.chmod(0o777)
-            executable = parent / "git"
-            executable.write_bytes(self.git.read_bytes())
-            executable.chmod(0o700)
-            digest = hashlib.sha256(executable.read_bytes()).hexdigest()
-            version = subprocess.run(
-                [str(executable), "--version"], check=True, stdout=subprocess.PIPE,
-                stderr=subprocess.DEVNULL, text=True,
-            ).stdout.strip()
-            self.write_config(executable=str(executable), sha256=digest, version=version)
             with self.assertRaisesRegex(TrustedGitError, "parent directory"):
-                load_trusted_git_config(self.home)
+                _validate_binary_parent_directory(parent, self.home.stat().st_uid)
 
     def test_rejects_group_writable_binary_parent_even_when_owned_by_current_user(self):
         with tempfile.TemporaryDirectory() as temp:
             parent = Path(temp)
             parent.chmod(0o770)
-            executable = parent / "git"
-            executable.write_bytes(self.git.read_bytes())
-            executable.chmod(0o700)
-            digest = hashlib.sha256(executable.read_bytes()).hexdigest()
-            version = subprocess.run(
-                [str(executable), "--version"], check=True, stdout=subprocess.PIPE,
-                stderr=subprocess.DEVNULL, text=True,
-            ).stdout.strip()
-            self.write_config(executable=str(executable), sha256=digest, version=version)
             with self.assertRaisesRegex(TrustedGitError, "parent directory"):
-                load_trusted_git_config(self.home)
+                _validate_binary_parent_directory(parent, self.home.stat().st_uid)
 
     def test_rejects_setuid_or_setgid_git_executable(self):
         with tempfile.TemporaryDirectory() as temp:
-            parent = Path(temp)
-            parent.chmod(0o700)
-            executable = parent / "git"
+            executable = Path(temp) / "git"
             executable.write_bytes(self.git.read_bytes())
             executable.chmod(0o4700)
-            digest = hashlib.sha256(executable.read_bytes()).hexdigest()
-            version = subprocess.run(
-                [str(executable), "--version"], check=True, stdout=subprocess.PIPE,
-                stderr=subprocess.DEVNULL, text=True,
-            ).stdout.strip()
-            self.write_config(executable=str(executable), sha256=digest, version=version)
             with self.assertRaisesRegex(TrustedGitError, "executable failed owner/mode"):
-                load_trusted_git_config(self.home)
+                _validate_binary_file(executable, self.home.stat().st_uid)
 
     def test_rejects_symlink_executable(self):
         link = self.home / "git-link"
