@@ -364,6 +364,20 @@ class FakeOpener:
         return self.response
 
 
+class FakeSequenceOpener:
+    def __init__(self, responses):
+        self.responses = list(responses)
+        self.requests = []
+        self.timeouts = []
+
+    def open(self, request, timeout):
+        self.requests.append(request)
+        self.timeouts.append(timeout)
+        if not self.responses:
+            raise AssertionError("unexpected additional HTTP request")
+        return self.responses.pop(0)
+
+
 class GitHubClientTests(unittest.TestCase):
     def make_client(self, response):
         opener = FakeOpener(response)
@@ -413,18 +427,43 @@ class GitHubClientTests(unittest.TestCase):
         self.assertEqual(opener.request.get_header("Authorization"), f"Bearer {TOKEN}")
         self.assertEqual(opener.timeout, 10)
 
-    def test_get_tree_snapshot_uses_bounded_read_only_rest_get(self):
-        payload = {"sha": "3" * 40, "truncated": False, "tree": []}
-        client, opener = self.make_client(FakeResponse(json.dumps(payload).encode("utf-8")))
+    def test_get_tree_snapshot_resolves_commit_then_uses_bounded_tree_get(self):
+        tree_sha = "3" * 40
+        commit_payload = {"sha": HEAD_SHA, "tree": {"sha": tree_sha}}
+        tree_payload = {"sha": tree_sha, "truncated": False, "tree": []}
+        opener = FakeSequenceOpener([
+            FakeResponse(json.dumps(commit_payload).encode("utf-8")),
+            FakeResponse(json.dumps(tree_payload).encode("utf-8")),
+        ])
+        client = GitHubPrQueueClient(
+            owner="FrancescoCognome", repo="termoose", token=TOKEN, opener=opener,
+        )
         result = client.get_tree_snapshot(commit_sha=HEAD_SHA)
         self.assertEqual(result.commit_sha, HEAD_SHA)
-        self.assertEqual(result.tree_sha, "3" * 40)
-        self.assertEqual(opener.request.get_method(), "GET")
+        self.assertEqual(result.tree_sha, tree_sha)
+        self.assertEqual(len(opener.requests), 2)
         self.assertEqual(
-            opener.request.full_url,
-            f"https://api.github.com/repos/FrancescoCognome/termoose/git/trees/{HEAD_SHA}?recursive=1",
+            opener.requests[0].full_url,
+            f"https://api.github.com/repos/FrancescoCognome/termoose/git/commits/{HEAD_SHA}",
         )
-        self.assertEqual(opener.request.get_header("Authorization"), f"Bearer {TOKEN}")
+        self.assertEqual(
+            opener.requests[1].full_url,
+            f"https://api.github.com/repos/FrancescoCognome/termoose/git/trees/{tree_sha}?recursive=1",
+        )
+        self.assertTrue(all(request.get_method() == "GET" for request in opener.requests))
+        self.assertTrue(all(request.get_header("Authorization") == f"Bearer {TOKEN}"
+                            for request in opener.requests))
+        self.assertEqual(opener.timeouts, [10, 10])
+
+    def test_get_tree_snapshot_rejects_commit_response_identity_mismatch(self):
+        commit_payload = {"sha": "4" * 40, "tree": {"sha": "3" * 40}}
+        opener = FakeSequenceOpener([FakeResponse(json.dumps(commit_payload).encode("utf-8"))])
+        client = GitHubPrQueueClient(
+            owner="FrancescoCognome", repo="termoose", token=TOKEN, opener=opener,
+        )
+        with self.assertRaisesRegex(PrQueueError, "does not identify"):
+            client.get_tree_snapshot(commit_sha=HEAD_SHA)
+        self.assertEqual(len(opener.requests), 1)
 
     def test_get_pinned_pr_supports_unauthenticated_public_rest_get(self):
         response = json.dumps(make_pr(labels=["triage"])).encode("utf-8")
@@ -437,11 +476,21 @@ class GitHubClientTests(unittest.TestCase):
         self.assertIsNone(opener.request.get_header("Authorization"))
 
     def test_get_tree_snapshot_supports_unauthenticated_public_rest_get(self):
-        payload = {"sha": "3" * 40, "truncated": False, "tree": []}
-        client, opener = self.make_public_client(FakeResponse(json.dumps(payload).encode("utf-8")))
+        tree_sha = "3" * 40
+        commit_payload = {"sha": HEAD_SHA, "tree": {"sha": tree_sha}}
+        tree_payload = {"sha": tree_sha, "truncated": False, "tree": []}
+        opener = FakeSequenceOpener([
+            FakeResponse(json.dumps(commit_payload).encode("utf-8")),
+            FakeResponse(json.dumps(tree_payload).encode("utf-8")),
+        ])
+        client = GitHubPrQueueClient(
+            owner="FrancescoCognome", repo="termoose", opener=opener,
+        )
         result = client.get_tree_snapshot(commit_sha=HEAD_SHA)
-        self.assertEqual(result.tree_sha, "3" * 40)
-        self.assertIsNone(opener.request.get_header("Authorization"))
+        self.assertEqual(result.tree_sha, tree_sha)
+        self.assertEqual(len(opener.requests), 2)
+        self.assertTrue(all(request.get_header("Authorization") is None
+                            for request in opener.requests))
 
     def test_legacy_graphql_queue_requires_authenticated_token(self):
         client, opener = self.make_public_client(FakeResponse(make_graphql_response()))
