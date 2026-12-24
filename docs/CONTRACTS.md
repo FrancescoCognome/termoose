@@ -28,7 +28,7 @@ Questa prima serie stabilisce formati minimi per gli adapter Segretar IA. La pre
 
 ## Contratti TAB PR cluster — proposta mock/offline
 
-Sono stati aggiunti due schemi chiusi, ancora **PROPOSTI** e non adottati da un runtime:
+La PR #216 è stata unita in `main` il 24 dicembre 2026 e ha aggiunto due schemi chiusi, ancora **PROPOSTI** e non adottati da un runtime:
 
 - `tab-pr-cluster-request-v1`: identità repository (nome e ID numerico fissato)/PR/base/head e lista di operation ID richiesti.
 - `tab-pr-cluster-receipt-v1`: esiti minimizzati per operation ID, con provenienza esplicitamente `self-reported`.
