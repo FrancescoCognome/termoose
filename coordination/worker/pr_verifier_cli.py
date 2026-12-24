@@ -268,7 +268,7 @@ def _main_unlocked(argv: list[str] | None = None) -> int:
         return _emit({
             "schema": "TAB-pr-verifier-v1",
             "status": aggregate,
-            "repository": queue.repository,
+            "repository": repository,
             "scanned": 1,
             "candidate_count": 1,
             "auditor_version": args.auditor_version,
