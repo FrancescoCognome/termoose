@@ -301,7 +301,7 @@ def _build_auditor_environment(
                 or git_path.name != "git" or resolved != git_path
                 or not stat.S_ISREG(info.st_mode) or stat.S_ISLNK(info.st_mode)
                 or info.st_mode & 0o022 or not info.st_mode & 0o111
-                or info.st_nlink != 1):
+                or info.st_nlink != 1 or info.st_uid not in {0, os.getuid()}):
             raise PrAuditError("trusted Git executable failed auditor path/type/mode checks")
         # readonly_auditor resolves Git with shutil.which(); putting the verified
         # executable's directory first makes every auditor Git call use this pin.
@@ -334,6 +334,8 @@ def run_trusted_readonly_audit(
         raise PrAuditError("unsupported trusted auditor operation")
     if base_sha is not None and operation != "audit":
         raise PrAuditError("base_sha is valid only for repository audit")
+    if base_sha is not None and git_executable is None:
+        raise PrAuditError("pinned Git executable is required for PR audit")
     if not trusted_root.is_absolute() or (operation == "audit" and (repo_path is None or not repo_path.is_absolute())):
         raise PrAuditError("worktree and trusted auditor paths must be absolute")
     if type(timeout_seconds) is not int or not 1 <= timeout_seconds <= 600:
@@ -551,8 +553,8 @@ def run_trusted_readonly_audit(
 
 
 def run_trusted_auditor_preflight(
-    *, trusted_auditor_root: str | Path, timeout_seconds: int = 300,
-    git_executable: str | Path | None = None,
+    *, trusted_auditor_root: str | Path, git_executable: str | Path,
+    timeout_seconds: int = 300,
 ) -> AuditorPreflightResult:
     """Require both fixed audit-only capability and synthetic self-test gates."""
     try:
