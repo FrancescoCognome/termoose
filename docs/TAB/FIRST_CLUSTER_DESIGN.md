@@ -165,7 +165,7 @@ La linea B non è un prerequisito da completare interamente prima di iniziare la
 | 1 — identità e serializzazione | Selezione singola PR; `--expected-base-sha` e `--expected-head-sha`; repository ID numerico; lock locale sull'intera invocazione | Contratto snapshot e preflight PR-pinned; label non usata come autorizzazione | Test negativi repo/fork/stato/base/head e doppia invocazione |
 | 2 — contenuti e risorse | Budget fetch/oggetti/pack e workspace; binario Git trusted; limiti parser/auditor | Schema chiuso per payload e receipt; limiti file/path/conteggi | Test input ostile e limiti applicati prima/durante materializzazione; fail-closed |
 | 3 — lifecycle locale | Retention conservativa dei worktree e cleanup fail-closed | Grant persistente, nonce monouso, scadenza/revoca/recovery | Test crash, replay, concorrenza, riavvio e stato `IN_DOUBT` |
-| 4 — audit manuale | Separazione delle fasi e regressioni; nessun codice PR eseguito | Audit locale manuale senza pubblicazione; receipt `device-reported` solo come evidenza dichiarativa | Review indipendente e CI sulla head esatta; Termux solo dopo D-1/D-5 |
+| 4 — audit manuale | Separazione delle fasi e regressioni; nessun codice PR eseguito | Audit locale manuale senza pubblicazione; receipt `self-reported` solo come evidenza dichiarativa | Review indipendente e CI sulla head esatta; Termux solo dopo D-1/D-5 |
 | 5 — pubblicazione separata | Refactor del publisher solo dopo review puntuale del lifecycle esistente | POST receipt, reconcile GET-only, dequeue/requeue separati | D-2 e grant specifico; nessun retry cieco |
 
 ### Review preventiva del publisher (C2)
@@ -248,3 +248,25 @@ Ogni incremento collega una capacità operativa C ai controlli e ai test di hard
 Nessuna milestone rende implicitamente attiva la successiva. Le decisioni D-1 (rischio same-UID/egress), D-2 (PUBLISHER `Issues: write`), D-3 (durata grant), D-5 (installazione/attivazione/prove Termux) e D-6 (uso della label) restano gate separati del proprietario. In particolare, la prima prova Termux resta subordinata a D-1 e D-5 e non include pubblicazione.
 
 Questo design non modifica da solo policy o comportamento runtime. Ogni incremento implementativo richiede scope, review, test e CI sulla head esatta.
+
+
+## 14. Contratti mock/offline — proposta iniziale
+
+**Stato: PROPOSTO / VALIDATO STATICAMENTE IN CI; NON ADOTTATO DA UN RUNTIME.**
+
+Sono stati aggiunti in `packages/contracts/v1/`:
+
+- `tab-pr-cluster-request-v1.schema.json`: richiesta dichiarativa con nome e ID numerico del repository fissati, numero PR, base `main`, ref/SHA head e lista chiusa dei sette operation ID proposti.
+- `tab-pr-cluster-receipt-v1.schema.json`: receipt minimale legata a request ID, repository, PR e SHA, con esiti per operation ID e provenienza `self-reported`.
+
+I due schemi rifiutano proprietà sconosciute. La request non ammette comandi, argv, script, path, URL, token, grant o campi di autorizzazione. La receipt non ammette path locali, identificativi del dispositivo, log grezzi o segreti. L'esito di esecuzione è distinto dall'esito dell'audit: un'operazione audit può essere `succeeded` mentre `audit_status=findings`.
+
+**Limiti deliberati:**
+
+1. La request resta non attendibile; elencare un operation ID non lo registra nel runtime e non concede permessi, neppure per gli ID mutativi. `requested_at` e `reported_at` sono timestamp auto-dichiarati, non una fonte di tempo fidata, una scadenza del grant o una protezione anti-replay.
+2. `provenance=self-reported` è un'autodichiarazione, non una firma, attestazione del dispositivo o prova dell'esecuzione.
+3. Il consumer futuro dovrà confrontare request ID, nome e ID numerico del repository, numero PR, base SHA e head SHA tra request e receipt; dovrà anche verificare che gli outcome corrispondano agli operation ID richiesti e che gli stati siano coerenti. La validazione JSON Schema non effettua correlazioni tra documenti.
+4. Nessun token, grant, nonce, policy hash, percorso locale, contenuto del report o dettaglio device è incluso.
+5. I campi, gli array e gli identificatori sono vincolati dallo schema; i budget operativi definitivi e il formato di evidenza restano da approvare prima di un consumer reale.
+
+Gli esempi validi/non validi e i test `tests/coordination/test_tab_pr_cluster_contracts.py` sono sintetici e offline. Questa aggiunta non modifica `pr_verifier_cli.py`, il publisher, il registry, la policy o i gate; non effettua richieste GitHub dal codice di test e non abilita audit, grant, receipt publication, dequeue/requeue, polling, dispatcher, Goose o operazioni Termux.

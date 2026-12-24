@@ -1,0 +1,114 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.segretaria.invalid/tab/pr-cluster-request-v1.schema.json",
+  "title": "TAB PR cluster request v1",
+  "description": "Untrusted declarative request only. It is not a local grant, authorization, workflow, command, or execution instruction.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract",
+    "contract_version",
+    "request_id",
+    "requested_at",
+    "repository",
+    "repository_id",
+    "pull_request",
+    "operation_ids"
+  ],
+  "properties": {
+    "contract": {
+      "const": "tab.pr-cluster-request"
+    },
+    "contract_version": {
+      "const": "1.0"
+    },
+    "request_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "requested_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "repository": {
+      "const": "FrancescoCognome/termoose"
+    },
+    "pull_request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "number",
+        "base",
+        "head"
+      ],
+      "properties": {
+        "number": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "base": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "ref",
+            "sha"
+          ],
+          "properties": {
+            "ref": {
+              "const": "main"
+            },
+            "sha": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{40}$",
+              "description": "Full lowercase Git commit SHA."
+            }
+          }
+        },
+        "head": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "ref",
+            "sha"
+          ],
+          "properties": {
+            "ref": {
+              "type": "string",
+              "minLength": 6,
+              "maxLength": 120,
+              "pattern": "^(?!.*\\.\\.)(?!.*@\\{)(?!.*\\/\\.)(?!.*\\.lock(?:\\/|$))(?:feat|feature|fix|docs|chore)\\/[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9_-])?(?:\\/[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9_-])?)*$"
+            },
+            "sha": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{40}$",
+              "description": "Full lowercase Git commit SHA."
+            }
+          }
+        }
+      }
+    },
+    "operation_ids": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 7,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "tab.pr.snapshot.v1",
+          "tab.pr.prepare_audit.v1",
+          "tab.pr.audit_trusted.v1",
+          "tab.pr.publish_receipt.v1",
+          "tab.pr.reconcile_receipt.v1",
+          "tab.pr.dequeue_ready.v1",
+          "tab.pr.requeue_ready.v1"
+        ]
+      },
+      "description": "Requested operation IDs only; listing one never authorizes or enables it."
+    },
+    "repository_id": {
+      "const": 1473002773,
+      "description": "Stable GitHub repository ID; verify against the local allowlist."
+    }
+  }
+}

@@ -55,7 +55,7 @@ Questo è il modello architetturale, non una capacità generale già attiva. Le 
 
 ## Proposte in revisione
 
-- [Design del primo cluster operativo](FIRST_CLUSTER_DESIGN.md) — proposta di cluster dichiarativo PR-pinned; il relativo hardening B1/B2 è avanzato con PR #214, ma registry runtime, grant e operazioni C restano non implementati e non autorizzano nuove capability.
+- [Design del primo cluster operativo](FIRST_CLUSTER_DESIGN.md) — proposta di cluster dichiarativo PR-pinned; il relativo hardening B1/B2 è avanzato con PR #214; la PR draft #216 propone i primi contratti request/receipt mock/offline, ancora non adottati da un runtime. Registry runtime, grant e operazioni C restano non implementati e non autorizzano nuove capability.
 
 ## Provenienza e prevalenza
 
