@@ -44,12 +44,15 @@ OPERATION_SPECS: Final[Mapping[str, OperationSpec]] = MappingProxyType({
         description="Prepare a private detached workspace from the exact pinned commit.",
         effect_class="network_read_local_write",
         effects=(
-            "Trusted Git fetch from the configured repository.",
+            "GitHub GET of the exact commit and its bounded recursive tree snapshot.",
+            "Trusted auditor doctor and synthetic self-test preflight.",
+            "Trusted Git fetch using the dedicated READ token, discarded after fetch.",
             "Create bounded private local workspace data.",
         ),
         preconditions=(
             "A matching PR snapshot has passed identity and SHA preflight.",
-            "Workspace limits and trusted Git configuration are local.",
+            "Tree, fetch and workspace limits plus trusted Git configuration are local.",
+            "The trusted auditor package and audit-only preflight must pass.",
             "No PR code, hook, test, build or script is executed.",
         ),
     ),
