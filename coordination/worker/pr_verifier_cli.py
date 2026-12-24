@@ -110,6 +110,7 @@ def _main_unlocked(argv: list[str] | None = None) -> int:
         preflight = run_trusted_auditor_preflight(
             trusted_auditor_root=trusted_root,
             timeout_seconds=args.audit_timeout_seconds,
+            git_executable=trusted_git.executable,
         )
         if preflight.status != "passed":
             return _emit({
