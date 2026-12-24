@@ -9,8 +9,10 @@ import copy
 import hashlib
 import json
 import re
+import secrets
 import threading
 import unittest
+import uuid
 from pathlib import Path
 
 
@@ -147,6 +149,8 @@ class OneUseGrantModel:
             "policy_hash": policy_hash,
             "component_digest": component_digest,
         }
+        self.grant_id = str(uuid.uuid4())
+        self.nonce = secrets.token_urlsafe(32)
         self.expires_at = now + ttl_seconds
         self.last_now = now
         self.revoked = False
@@ -159,8 +163,17 @@ class OneUseGrantModel:
             if current == "available":
                 self.states[operation] = state
 
-    def claim(self, operation: str, context: dict, *, now: int) -> None:
+    def claim(
+        self, operation: str, context: dict, *, now: int, grant_id: str, nonce: str
+    ) -> None:
         with self.lock:
+            if (
+                not isinstance(grant_id, str)
+                or not isinstance(nonce, str)
+                or not secrets.compare_digest(grant_id, self.grant_id)
+                or not secrets.compare_digest(nonce, self.nonce)
+            ):
+                raise ProtocolError("grant identity or nonce mismatch")
             if now < self.last_now:
                 self._invalidate("revoked")
                 raise ProtocolError("clock moved backwards; grant invalidated")
@@ -230,7 +243,7 @@ class TabPrClusterProtocolModelTests(unittest.TestCase):
         args.update(overrides)
         return OneUseGrantModel(
             selected_request,
-            operations or list(selected_request["operation_ids"]),
+            list(selected_request["operation_ids"]) if operations is None else operations,
             **args,
         )
 
@@ -240,10 +253,18 @@ class TabPrClusterProtocolModelTests(unittest.TestCase):
     def test_identity_mismatch_is_rejected(self):
         for path, value in (
             (("request_id",), "22222222-2222-4222-8222-222222222222"),
+            (("repository",), "attacker/fork"),
             (("repository_id",), 1),
+            (("pull_request", "number"), 999),
+            (("pull_request", "base_sha"), "c" * 40),
         ):
             candidate = copy.deepcopy(self.receipt)
-            candidate[path[0]] = value
+            if len(path) == 1:
+                candidate[path[0]] = value
+            elif path == ("pull_request", "number"):
+                candidate["pull_request"]["number"] = value
+            else:
+                candidate["pull_request"][path[1]] = value
             with self.assertRaises(ProtocolError):
                 correlate_request_receipt(self.request, candidate)
         candidate = copy.deepcopy(self.receipt)
@@ -286,6 +307,26 @@ class TabPrClusterProtocolModelTests(unittest.TestCase):
         receipt["status"] = "completed"
         correlate_request_receipt(request, receipt)
 
+    def test_grant_identity_and_nonce_are_unique_and_required(self):
+        first = self.make_grant(operations=["tab.pr.snapshot.v1"])
+        second = self.make_grant(operations=["tab.pr.snapshot.v1"])
+        self.assertNotEqual(first.grant_id, second.grant_id)
+        self.assertNotEqual(first.nonce, second.nonce)
+        with self.assertRaises(ProtocolError):
+            first.claim(
+                "tab.pr.snapshot.v1", first.context, now=101,
+                grant_id=second.grant_id, nonce=second.nonce,
+            )
+        self.assertEqual(first.states["tab.pr.snapshot.v1"], "available")
+        first.claim(
+            "tab.pr.snapshot.v1", first.context, now=101,
+            grant_id=first.grant_id, nonce=first.nonce,
+        )
+
+    def test_empty_grant_operation_list_is_rejected(self):
+        with self.assertRaises(ProtocolError):
+            self.make_grant(operations=[])
+
     def test_grant_requires_local_confirmation_and_request_subset(self):
         with self.assertRaises(ProtocolError):
             self.make_grant(locally_confirmed=False)
@@ -309,18 +350,25 @@ class TabPrClusterProtocolModelTests(unittest.TestCase):
 
     def test_operation_can_be_claimed_only_once(self):
         grant = self.make_grant(operations=["tab.pr.snapshot.v1"])
-        grant.claim("tab.pr.snapshot.v1", {
-            **grant.context, "operation_ids": ("tab.pr.snapshot.v1",)
-        }, now=101)
+        grant.claim(
+            "tab.pr.snapshot.v1", grant.context, now=101,
+            grant_id=grant.grant_id, nonce=grant.nonce,
+        )
         grant.finish("tab.pr.snapshot.v1", "succeeded")
         with self.assertRaises(ProtocolError):
-            grant.claim("tab.pr.snapshot.v1", grant.context, now=102)
+            grant.claim(
+                "tab.pr.snapshot.v1", grant.context, now=102,
+                grant_id=grant.grant_id, nonce=grant.nonce,
+            )
 
     def test_context_or_component_change_invalidates_grant(self):
         grant = self.make_grant(operations=["tab.pr.snapshot.v1"])
         changed = dict(grant.context, component_digest="c" * 64)
         with self.assertRaises(ProtocolError):
-            grant.claim("tab.pr.snapshot.v1", changed, now=101)
+            grant.claim(
+                "tab.pr.snapshot.v1", changed, now=101,
+                grant_id=grant.grant_id, nonce=grant.nonce,
+            )
         self.assertTrue(grant.revoked)
 
     def test_request_ref_change_invalidates_grant_even_with_same_sha(self):
@@ -335,32 +383,50 @@ class TabPrClusterProtocolModelTests(unittest.TestCase):
             ).encode("utf-8")
         ).hexdigest()
         with self.assertRaises(ProtocolError):
-            grant.claim("tab.pr.snapshot.v1", changed_context, now=101)
+            grant.claim(
+                "tab.pr.snapshot.v1", changed_context, now=101,
+                grant_id=grant.grant_id, nonce=grant.nonce,
+            )
         self.assertTrue(grant.revoked)
 
     def test_expiry_and_clock_rollback_fail_closed(self):
         expired = self.make_grant(operations=["tab.pr.snapshot.v1"])
         with self.assertRaises(ProtocolError):
-            expired.claim("tab.pr.snapshot.v1", expired.context, now=160)
+            expired.claim(
+                "tab.pr.snapshot.v1", expired.context, now=160,
+                grant_id=expired.grant_id, nonce=expired.nonce,
+            )
         self.assertEqual(expired.states["tab.pr.snapshot.v1"], "expired")
         rollback = self.make_grant(operations=["tab.pr.snapshot.v1"])
         with self.assertRaises(ProtocolError):
-            rollback.claim("tab.pr.snapshot.v1", rollback.context, now=99)
+            rollback.claim(
+                "tab.pr.snapshot.v1", rollback.context, now=99,
+                grant_id=rollback.grant_id, nonce=rollback.nonce,
+            )
         self.assertTrue(rollback.revoked)
 
     def test_revocation_blocks_future_claims(self):
         grant = self.make_grant(operations=["tab.pr.snapshot.v1"])
         grant.revoke()
         with self.assertRaises(ProtocolError):
-            grant.claim("tab.pr.snapshot.v1", grant.context, now=101)
+            grant.claim(
+                "tab.pr.snapshot.v1", grant.context, now=101,
+                grant_id=grant.grant_id, nonce=grant.nonce,
+            )
 
     def test_crash_recovery_never_replays_claimed_operation(self):
         grant = self.make_grant(operations=["tab.pr.snapshot.v1"])
-        grant.claim("tab.pr.snapshot.v1", grant.context, now=101)
+        grant.claim(
+            "tab.pr.snapshot.v1", grant.context, now=101,
+            grant_id=grant.grant_id, nonce=grant.nonce,
+        )
         grant.recover_after_restart()
         self.assertEqual(grant.states["tab.pr.snapshot.v1"], "in_doubt")
         with self.assertRaises(ProtocolError):
-            grant.claim("tab.pr.snapshot.v1", grant.context, now=102)
+            grant.claim(
+                "tab.pr.snapshot.v1", grant.context, now=102,
+                grant_id=grant.grant_id, nonce=grant.nonce,
+            )
 
     def test_concurrent_claim_has_exactly_one_winner_in_the_model(self):
         grant = self.make_grant(operations=["tab.pr.snapshot.v1"])
@@ -370,7 +436,10 @@ class TabPrClusterProtocolModelTests(unittest.TestCase):
         def contender():
             barrier.wait()
             try:
-                grant.claim("tab.pr.snapshot.v1", grant.context, now=101)
+                grant.claim(
+                    "tab.pr.snapshot.v1", grant.context, now=101,
+                    grant_id=grant.grant_id, nonce=grant.nonce,
+                )
                 results.append("claimed")
             except ProtocolError:
                 results.append("rejected")
