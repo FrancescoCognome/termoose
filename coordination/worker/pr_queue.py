@@ -514,10 +514,9 @@ class GitHubPrQueueClient:
 
 
     def get_tree_snapshot(self, *, commit_sha: str) -> PrTreeSnapshot:
-        """GET one recursive tree and reject truncated or over-budget PR contents."""
+        """Resolve a commit to its tree, then GET one bounded recursive tree snapshot."""
         if not isinstance(commit_sha, str) or not _SHA_RE.fullmatch(commit_sha):
             raise PrQueueError("tree snapshot commit SHA is invalid")
-        path = f"{_API_ROOT}/repos/{self.owner}/{self.repo}/git/trees/{commit_sha}?recursive=1"
         headers = {
             "Accept": "application/vnd.github+json",
             "X-GitHub-Api-Version": "2022-11-28",
@@ -525,21 +524,38 @@ class GitHubPrQueueClient:
         }
         if self.token is not None:
             headers["Authorization"] = f"Bearer {self.token}"
-        request = Request(path, headers=headers, method="GET")
-        try:
-            response = self.opener.open(request, timeout=self.timeout_seconds)
-            with response:
-                raw = response.read(_MAX_RESPONSE_BYTES + 1)
-        except HTTPError as exc:
-            raise PrQueueError(f"GitHub tree API request failed with HTTP {exc.code}") from None
-        except (URLError, TimeoutError, OSError):
-            raise PrQueueError("GitHub tree lookup failed or timed out") from None
-        if len(raw) > _MAX_RESPONSE_BYTES:
-            raise PrQueueError("GitHub tree response exceeded the local size limit")
-        try:
-            payload = json.loads(raw.decode("utf-8"))
-        except (UnicodeDecodeError, json.JSONDecodeError):
-            raise PrQueueError("GitHub tree response was not valid bounded UTF-8 JSON") from None
+
+        def get_bounded_json(url: str, *, resource_name: str) -> Any:
+            request = Request(url, headers=headers, method="GET")
+            try:
+                response = self.opener.open(request, timeout=self.timeout_seconds)
+                with response:
+                    raw = response.read(_MAX_RESPONSE_BYTES + 1)
+            except HTTPError as exc:
+                raise PrQueueError(
+                    f"GitHub {resource_name} API request failed with HTTP {exc.code}"
+                ) from None
+            except (URLError, TimeoutError, OSError):
+                raise PrQueueError(f"GitHub {resource_name} lookup failed or timed out") from None
+            if len(raw) > _MAX_RESPONSE_BYTES:
+                raise PrQueueError(f"GitHub {resource_name} response exceeded the local size limit")
+            try:
+                return json.loads(raw.decode("utf-8"))
+            except (UnicodeDecodeError, json.JSONDecodeError):
+                raise PrQueueError(
+                    f"GitHub {resource_name} response was not valid bounded UTF-8 JSON"
+                ) from None
+
+        commit_url = f"{_API_ROOT}/repos/{self.owner}/{self.repo}/git/commits/{commit_sha}"
+        commit_payload = get_bounded_json(commit_url, resource_name="commit")
+        tree = commit_payload.get("tree") if isinstance(commit_payload, dict) else None
+        tree_sha = tree.get("sha") if isinstance(tree, dict) else None
+        if (not isinstance(commit_payload, dict) or commit_payload.get("sha") != commit_sha
+                or not isinstance(tree_sha, str) or not _SHA_RE.fullmatch(tree_sha)):
+            raise PrQueueError("GitHub commit response does not identify the requested commit tree")
+
+        tree_url = f"{_API_ROOT}/repos/{self.owner}/{self.repo}/git/trees/{tree_sha}?recursive=1"
+        payload = get_bounded_json(tree_url, resource_name="tree")
         return parse_pr_tree_snapshot(payload, commit_sha=commit_sha)
 
     def list_ready(self, *, allowed_base_refs: tuple[str, ...] = ("main",)) -> PrQueueSnapshot:
