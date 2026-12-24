@@ -111,6 +111,7 @@ def _validate_binary_path(raw_path: Any, owner_uid: int) -> Path:
     if resolved != path or stat.S_ISLNK(info.st_mode) or not stat.S_ISREG(info.st_mode):
         raise TrustedGitError("trusted Git executable must be a regular non-symlink file")
     if (info.st_uid not in {0, owner_uid} or info.st_mode & 0o022
+            or info.st_mode & (stat.S_ISUID | stat.S_ISGID)
             or not info.st_mode & 0o111 or info.st_nlink != 1
             or not 1 <= info.st_size <= _MAX_BINARY_BYTES):
         raise TrustedGitError("trusted Git executable failed owner/mode/link/size checks")
@@ -122,10 +123,9 @@ def _validate_binary_path(raw_path: Any, owner_uid: int) -> Path:
         except OSError:
             raise TrustedGitError("trusted Git executable parent directory is unavailable") from None
         trusted_parent_owner = parent_info.st_uid in {0, 1000, owner_uid}
-        world_writable = bool(parent_info.st_mode & 0o002)
-        untrusted_group_write = bool(parent_info.st_mode & 0o020) and not trusted_parent_owner
+        writable_by_others = bool(parent_info.st_mode & 0o022)
         if (not stat.S_ISDIR(parent_info.st_mode) or stat.S_ISLNK(parent_info.st_mode)
-                or not trusted_parent_owner or world_writable or untrusted_group_write):
+                or not trusted_parent_owner or writable_by_others):
             raise TrustedGitError("trusted Git executable parent directory is writable or unsafe")
     return path
 
