@@ -1,7 +1,7 @@
-"""Mock/offline protocol model for TAB PR request/receipt and one-use grants.
+"""Mock/offline tests for PR-cluster correlation and the in-memory grant model.
 
-This file is an executable specification only. It is not imported by runtime code
-and does not prove filesystem durability, OS isolation, or Termux behavior.
+The grant model is test-only and does not prove filesystem durability, OS isolation,
+or Termux behavior. The pure correlation helper is separately imported by runtime.
 """
 from __future__ import annotations
 
@@ -14,6 +14,12 @@ import threading
 import unittest
 import uuid
 from pathlib import Path
+
+from coordination.worker.pr_cluster_protocol import (
+    ProtocolError,
+    correlate_request_receipt,
+    parse_json_without_duplicate_keys,
+)
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -32,13 +38,6 @@ KNOWN_OPERATIONS = {
     "tab.pr.dequeue_ready.v1",
     "tab.pr.requeue_ready.v1",
 }
-
-
-from coordination.worker.pr_cluster_protocol import (
-    ProtocolError,
-    correlate_request_receipt,
-    parse_json_without_duplicate_keys,
-)
 
 
 def load_example(kind: str, name: str) -> dict:
@@ -262,6 +261,14 @@ class TabPrClusterProtocolModelTests(unittest.TestCase):
         malformed["outcomes"] = {"tab.pr.snapshot.v1": []}
         with self.assertRaises(ProtocolError):
             correlate_request_receipt(self.request, malformed)
+        malformed = copy.deepcopy(self.receipt)
+        malformed["outcomes"]["tab.pr.snapshot.v1"]["status"] = []
+        with self.assertRaises(ProtocolError):
+            correlate_request_receipt(self.request, malformed)
+        malformed_request = copy.deepcopy(self.request)
+        malformed_request["operation_ids"].append(malformed_request["operation_ids"][0])
+        with self.assertRaises(ProtocolError):
+            correlate_request_receipt(malformed_request, self.receipt)
 
     def test_grant_identity_and_nonce_are_unique_and_required(self):
         first = self.make_grant(operations=["tab.pr.snapshot.v1"])
