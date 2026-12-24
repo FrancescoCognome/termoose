@@ -5,13 +5,17 @@ import json
 import os
 from pathlib import Path
 import py_compile
+import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
 
-from coordination.worker.pr_audit import (PrAuditError, run_trusted_auditor_preflight,
-                                            run_trusted_readonly_audit)
+from coordination.worker.pr_audit import (
+    PrAuditError, _apply_auditor_limits, run_trusted_auditor_preflight,
+    run_trusted_readonly_audit,
+)
 
 
 class PrAuditRunnerTests(unittest.TestCase):
@@ -232,6 +236,28 @@ class PrAuditRunnerTests(unittest.TestCase):
                 self.assertIn("exit code does not match", result.error)
 
 
+    def test_auditor_child_resource_limits_are_applied(self):
+        script = (
+            "import json,resource\n"
+            "print(json.dumps({"
+            "'cpu':resource.getrlimit(resource.RLIMIT_CPU),"
+            "'as':resource.getrlimit(resource.RLIMIT_AS),"
+            "'fsize':resource.getrlimit(resource.RLIMIT_FSIZE),"
+            "'nofile':resource.getrlimit(resource.RLIMIT_NOFILE),"
+            "'core':resource.getrlimit(resource.RLIMIT_CORE)}))"
+        )
+        result = subprocess.run(
+            [sys.executable, "-c", script],
+            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE, check=True, preexec_fn=_apply_auditor_limits,
+        )
+        limits = json.loads(result.stdout.decode("utf-8"))
+        self.assertLessEqual(limits["cpu"][0], 300)
+        self.assertLessEqual(limits["as"][0], 1024 * 1024 * 1024)
+        self.assertLessEqual(limits["fsize"][0], 2 * 1024 * 1024)
+        self.assertLessEqual(limits["nofile"][0], 64)
+        self.assertEqual(limits["core"][0], 0)
+
     def test_committed_pr_whitespace_check_uses_verified_base_sha(self):
         def git(*args):
             return subprocess.run(
@@ -263,6 +289,7 @@ class PrAuditRunnerTests(unittest.TestCase):
                 trusted_auditor_root=self.trusted,
                 base_sha=base_sha,
                 timeout_seconds=10,
+                git_executable=str(Path(shutil.which("git")).resolve(strict=True)),
             )
         self.assertEqual(result.status, "completed")
         self.assertEqual(result.exit_code, 1)
