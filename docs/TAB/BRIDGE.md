@@ -81,7 +81,7 @@ Su un mirror nuovo il fetch usa `--depth=128`; se il mirror esistente è già sh
 
 Questi limiti riducono il rischio di consumo accidentale e input patologici, ma non costituiscono una sandbox OS e non chiudono l'egress generale del processo Termux. La fase locale resta subordinata all'accettazione informata del rischio same-UID/egress e ai gate di isolamento previsti. Un superamento dei limiti produce `blocked`: non allargare i budget automaticamente e non riprovare con limiti maggiori.
 
-**Pinning Git locale:** il verifier PR-pinned richiede `~/.config/termoose/trusted-git.json`, schema `TAB-trusted-git-v1`, file `0600` e directory `0700`. I campi sono `executable` (path assoluto canonico), `sha256` (64 caratteri esadecimali) e `version` (output esatto di `git --version`).
+**Pinning Git locale:** il verifier PR-pinned richiede `~/.config/termoose/trusted-git.json`, schema `TAB-trusted-git-v1`, file `0600` e directory `0700`. I campi sono `executable` (path assoluto canonico del file eseguibile denominato `git`), `sha256` (64 caratteri esadecimali) e `version` (output esatto di `git --version`).
 
 Esempio di struttura con placeholder (non copiare i placeholder come valori):
 
