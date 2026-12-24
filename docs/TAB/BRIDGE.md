@@ -79,6 +79,8 @@ Il fetch usa profondità massima 128 e non invoca `--unshallow`. I processi Git 
 
 Questi limiti riducono il rischio di consumo accidentale e input patologici, ma non costituiscono una sandbox OS e non chiudono l'egress generale del processo Termux. La fase locale resta subordinata all'accettazione informata del rischio same-UID/egress e ai gate di isolamento previsti. Un superamento dei limiti produce `blocked`: non allargare i budget automaticamente e non riprovare con limiti maggiori.
 
+**Limiti ancora aperti:** il binario Git è ancora risolto dal `PATH` locale e non è ancora pinning verificato per percorso/hash/versione; il subprocess dell'auditor trusted non ha ancora gli stessi limiti CPU/memoria; la retention massima dei worktree non è ancora implementata; grant locale, receipt-only publisher e separazione runtime dei sette operation ID restano da realizzare. Questo incremento non chiude B1–B5 né autorizza una prova Termux.
+
 ## Marker e recupero
 
 Il marker one-shot è conservato in una directory privata locale di stato; l'identità comprende repository, PR, head SHA e base SHA separati da newline. Sopravvive a errori e crash e blocca il retry. Dopo la terminazione del processo, verificare manualmente PR, SHA, esito e receipt: rimuovere soltanto quel marker specifico se l'esito è certo; altrimenti lasciarlo. **Non rimuovere il file .lock.**
