@@ -110,7 +110,7 @@ class PrWorktreeManagerTests(unittest.TestCase):
         shallow = self.git(self.manager.mirror, "rev-parse", "--is-shallow-repository")
         self.assertEqual(shallow.stdout.strip(), b"false")
 
-    def test_existing_shallow_mirror_is_deepened_within_history_limit(self):
+    def test_existing_shallow_mirror_without_common_ancestor_blocks_before_worktree(self):
         self.git(
             self.manager.mirror, "fetch", "--quiet", "--no-tags", "--depth=1",
             "origin", "+refs/pull/12/head:refs/tab/pulls/12",
@@ -120,13 +120,14 @@ class PrWorktreeManagerTests(unittest.TestCase):
         )
         self.assertEqual(shallow_before.stdout.strip(), b"true")
 
-        result = self.prepare()
+        with self.assertRaisesRegex(
+            PrWorktreeError, "no common ancestor within the bounded fetch",
+        ):
+            self.prepare()
 
-        self.git(result.path, "merge-base", "--is-ancestor", self.base_sha, "HEAD")
-        shallow_after = self.git(
-            self.manager.mirror, "rev-parse", "--is-shallow-repository",
+        self.assertFalse(
+            (self.manager.worktrees / f"pr-12-{self.head_sha[:12]}").exists()
         )
-        self.assertEqual(shallow_after.stdout.strip(), b"false")
 
     def test_bounded_fetch_failure_fails_closed_and_can_retry(self):
         self.git(
@@ -163,12 +164,13 @@ class PrWorktreeManagerTests(unittest.TestCase):
         )
         self.assertEqual(shallow_after_failure.stdout.strip(), b"true")
 
-        result = self.prepare()
-        self.git(result.path, "merge-base", "--is-ancestor", self.base_sha, "HEAD")
-        shallow_after_retry = self.git(
-            self.manager.mirror, "rev-parse", "--is-shallow-repository",
+        with self.assertRaisesRegex(
+            PrWorktreeError, "no common ancestor within the bounded fetch",
+        ):
+            self.prepare()
+        self.assertFalse(
+            (self.manager.worktrees / f"pr-12-{self.head_sha[:12]}").exists()
         )
-        self.assertEqual(shallow_after_retry.stdout.strip(), b"false")
 
     def test_git_child_resource_limits_are_applied(self):
         import json
