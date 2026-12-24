@@ -78,6 +78,12 @@ def _main_unlocked(argv: list[str] | None = None) -> int:
             raise PrQueueError(
                 "fixed PR-code execution is hard-disabled until OS isolation and egress are verified and authorized"
             )
+        if type(args.api_timeout_seconds) is not int or not 1 <= args.api_timeout_seconds <= 30:
+            raise PrQueueError("api-timeout-seconds must be in 1..30")
+        if type(args.git_timeout_seconds) is not int or not 1 <= args.git_timeout_seconds <= 60:
+            raise PrQueueError("git-timeout-seconds must be in 1..60")
+        if type(args.audit_timeout_seconds) is not int or not 1 <= args.audit_timeout_seconds <= 600:
+            raise PrQueueError("audit-timeout-seconds must be in 1..600")
         if type(args.pr_number) is not int or args.pr_number < 1:
             raise PrQueueError("pr-number must be a positive integer")
         base_refs = tuple(args.base_refs or ["main"])

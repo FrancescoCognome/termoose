@@ -57,6 +57,7 @@ def make_graphql_node(*, number=12, labels=None, draft=True, state="OPEN",
         number=number, labels=labels, draft=draft, state="open",
         base_ref=base_ref, head_ref=head_ref, base_repo=base_repo,
         head_repo=head_repo, base_sha=base_sha, head_sha=head_sha,
+        base_repo_id=base_repo_id, head_repo_id=head_repo_id,
     )
     return {
         "number": item["number"],
