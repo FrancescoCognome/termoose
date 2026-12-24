@@ -1,6 +1,6 @@
 # TAB — design del primo cluster operativo
 
-**Stato: PROPOSTA IN REVISIONE — PR #218 e #220 integrate; helper puri request/receipt e validazione audit presenti; fasi runtime ancora da separare (24 dicembre 2026)**
+**Stato: PROPOSTA IN REVISIONE — PR #218, #220 e #221 integrate; helper puri request/receipt, validazione audit e snapshot PR presenti; fasi runtime ancora da separare (24 dicembre 2026)**
 
 Questo documento traduce le decisioni TAB correnti in un primo cluster concreto di operazioni dichiarative. Non è una decisione architetturale approvata, una specifica runtime definitiva o un'autorizzazione a installare, attivare o eseguire nuove capability.
 
@@ -140,6 +140,8 @@ Il cluster deve riusare prima di tutto i componenti già presenti, senza duplica
 
 **Primo seam estratto:** `pr_cluster_audit.py` contiene ora la funzione pura `validate_pinned_audit_result()`, riutilizzata dal verifier per controllare corrispondenza degli SHA e coerenza report/exit-code. La funzione rifiuta forme malformate senza eccezioni non gestite; non invoca l'auditor, non accede a rete/filesystem e non costituisce ancora l'handler `audit_trusted`. La separazione delle fasi `snapshot`, `prepare_audit` e `audit_trusted` resta da implementare.
 
+**Stage snapshot estratto:** `pr_cluster_snapshot.py` espone `snapshot_pinned_pr()`, che delega al client esistente il GET e la validazione di una sola PR con numero, repository ID e SHA esplicitamente fissati. Non seleziona candidati, non recupera il tree, non legge token e non crea workspace. Il verifier lo riusa; la fase `prepare_audit` e l'handler `audit_trusted` restano da separare.
+
 Questi componenti non equivalgono a un dispatcher per cluster. Il fatto che i file PR siano trattati come dati e non importati/eseguiti riduce il rischio, ma non crea un confine OS: Git e l'auditor trusted elaborano contenuti controllati da una fonte non attendibile sotto l'UID Termux. Il cluster conserva quindi il rischio same-UID e l'assenza di un egress firewall generale; se questo rischio non è accettato per l'audit read-only precisamente circoscritto, la fase locale deve restare disabilitata. Il publisher attuale non esegue soltanto un POST di receipt: dopo il read-back elimina `tab:ready` e, in un caso ristretto di head race rilevato dopo la DELETE, può riaggiungere la label dopo un nuovo preflight. Questi effetti devono essere tutti elencati nell'operation ID e nel grant; non descrivere il percorso come receipt-only. Un'eventuale riconciliazione separata deve essere GET-only e non invocare helper che mutano GitHub. Prima di collegare i componenti occorre una review puntuale di label lifecycle, marker one-shot, lock locale e stati incerti. Il lock corrente coordina soltanto processi sullo stesso HOME: non esiste lock distribuito né garanzia exactly-once tra dispositivi. Il primo cluster deve quindi essere limitato a una sola sessione Termux locale e non può essere avviato in parallelo da un secondo dispositivo sulla stessa PR/revisione. Durante F8 il verifier non doveva essere modificato; F8 è ora chiusa e l'hardening è autorizzato in una PR dedicata, senza aprire gate runtime.
 
 ## 7. Fuori dal primo cluster
@@ -241,7 +243,7 @@ Alla data di questo documento:
 - **PROPOSTO:** design `TAB-PR-REVIEW-1`, sette operation ID separati e protocollo grant/receipt.
 - **IMPLEMENTATO:** componenti TAB elencati nella documentazione canonica; PR #214 ha completato una parte sostanziale dell'hardening B1/B2, senza implementare il runtime del cluster.
 - **TESTATO / VERIFICATO:** CI #3022 success sulla head esatta della PR #214; la suite TAB offline è dichiarata a 560 test nella PR/review. Nessun test Termux è stato eseguito da questo incremento.
-- **IMPLEMENTATO / CI IN ATTESA:** PR #220 integra `pr_cluster_operations.py`, catalogo metadata-only dei primi tre ID (`dispatch_enabled=False`). La tranche corrente estrae in `pr_cluster_audit.py` la validazione pura dell'esito audit e la riusa nel verifier; nessun handler, autorizzazione o dispatch è presente. I quattro ID differiti non sono registrati.
+- **IMPLEMENTATO / CI-VERIFICATO:** PR #220 integra il catalogo metadata-only dei primi tre ID (`dispatch_enabled=False`); PR #221 integra la validazione pura dell'audit e CI #3060 (28 documentazione, 111 router, 608 TAB offline) sulla head esatta. La tranche corrente aggiunge lo stage read-only `snapshot_pinned_pr()`; CI di questa tranche è in attesa. Nessun handler dispatchable, autorizzazione o grant runtime è presente. I quattro ID differiti non sono registrati.
 - **NON IMPLEMENTATO:** grant/arming del cluster, registry dispatchable dei sette ID, handler operativi, consumo atomico delle capability e workflow multi-step generico.
 - **AUTORIZZATO il 24/12:** PR dedicata per hardening mirato del verifier e avanzamento parallelo della specifica/test mock del cluster. L'autorizzazione non comprende installazione, attivazione o prove su Termux.
 - **NON AUTORIZZATO:** esecuzione di codice PR, polling, dispatcher generale, Goose, pubblicazione automatica, mutazioni GitHub dal cluster e modifiche al dispositivo.
