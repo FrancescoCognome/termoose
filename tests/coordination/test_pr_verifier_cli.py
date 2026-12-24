@@ -292,7 +292,7 @@ class PrVerifierCliTests(unittest.TestCase):
         env_home = os.environ.get("HOME")
         os.environ["HOME"] = str(self.home)
         try:
-            with patch.object(pr_verifier_cli, "read_dedicated_token", return_value="secret-token"), \
+            with patch.object(pr_verifier_cli, "read_dedicated_token", return_value="secret-token") as token_reader, \
                  patch.object(pr_verifier_cli, "GitHubPrQueueClient") as client_type, \
                  patch.object(pr_verifier_cli, "PrWorktreeManager") as manager_type, \
                  redirect_stdout(output):
@@ -315,7 +315,7 @@ class PrVerifierCliTests(unittest.TestCase):
         self.assertEqual(status, 2)
         self.assertEqual(result["status"], "blocked")
         manager_type.assert_not_called()
-        self.assertEqual(self.token_reader.call_count, 0)
+        self.assertEqual(token_reader.call_count, 0)
 
     def test_check_profile_requires_explicit_execution_flag(self):
         status, result, manager_type, audit_call, devtools_call, publisher_type = self.invoke(
