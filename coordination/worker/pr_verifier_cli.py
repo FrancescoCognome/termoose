@@ -7,6 +7,7 @@ from contextlib import contextmanager
 from dataclasses import asdict
 import json
 import os
+import stat
 from pathlib import Path
 import sys
 from typing import Any, Iterator
@@ -302,7 +303,7 @@ def _verifier_lock(home: Path) -> Iterator[None]:
         home_info = home.lstat()
     except OSError:
         raise PrQueueError("HOME is unavailable for verifier lock") from None
-    if (not home.is_absolute() or not home_info or not os.path.isdir(home)
+    if (not home.is_absolute() or not stat.S_ISDIR(home_info.st_mode)
             or os.path.islink(home) or home_info.st_uid != uid
             or home_info.st_mode & 0o022):
         raise PrQueueError("HOME failed verifier lock owner/type/permission checks")
@@ -320,7 +321,7 @@ def _verifier_lock(home: Path) -> Iterator[None]:
             info = current.lstat()
         except OSError:
             raise PrQueueError("verifier lock directory is unavailable") from None
-        if (not os.path.isdir(current) or os.path.islink(current)
+        if (not stat.S_ISDIR(info.st_mode) or os.path.islink(current)
                 or info.st_uid != uid or info.st_mode & 0o077):
             raise PrQueueError("verifier lock directory failed private owner/type/mode checks")
 
@@ -335,9 +336,6 @@ def _verifier_lock(home: Path) -> Iterator[None]:
         raise PrQueueError("verifier lock file could not be opened safely") from None
     try:
         info = os.fstat(fd)
-        if (not os.path.stat.S_ISREG(info.st_mode) if False else False):
-            raise PrQueueError("unreachable")
-        import stat
         if (not stat.S_ISREG(info.st_mode) or info.st_uid != uid
                 or info.st_mode & 0o077 or info.st_nlink != 1):
             raise PrQueueError("verifier lock file failed private owner/type/mode checks")

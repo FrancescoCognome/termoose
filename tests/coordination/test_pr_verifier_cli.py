@@ -32,12 +32,6 @@ class PrVerifierCliTests(unittest.TestCase):
             base_sha="b" * 40,
             labels=("tab:ready",),
         )
-        self.snapshot = PrQueueSnapshot(
-            repository="FrancescoCognome/termoose",
-            candidates=(self.candidate,),
-            scanned=1,
-            truncated=False,
-        )
         self.worktree = PreparedPrWorktree(
             number=12,
             path=self.home / ".local/share/termoose/tab/worktrees/pr-12-aaaaaaaaaaaa",
