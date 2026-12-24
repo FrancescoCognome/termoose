@@ -207,6 +207,15 @@ class PrWorktreeManagerTests(unittest.TestCase):
         with self.assertRaises(PrWorktreeError):
             self.prepare()
 
+    def test_rejects_mirror_object_alternates_before_fetch(self):
+        self.manager._ensure_layout()
+        self.manager._ensure_mirror()
+        alternate = self.manager.mirror / "objects" / "info" / "alternates"
+        alternate.parent.mkdir(parents=True, exist_ok=True)
+        alternate.write_text("/outside/object-store\\n", encoding="utf-8")
+        with self.assertRaisesRegex(PrWorktreeError, "alternates"):
+            self.prepare()
+
     def test_rejects_existing_worktree_destination(self):
         destination = self.manager.worktrees / f"pr-12-{self.head_sha[:12]}"
         destination.mkdir(mode=0o700)

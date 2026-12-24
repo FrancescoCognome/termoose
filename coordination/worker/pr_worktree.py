@@ -431,6 +431,18 @@ class PrWorktreeManager:
                 or info.st_uid != self.uid or info.st_mode & 0o077):
             raise PrWorktreeError("bare mirror failed owner, type or mode checks")
 
+        for alternate in (
+            self.mirror / "objects" / "info" / "alternates",
+            self.mirror / "objects" / "info" / "http-alternates",
+        ):
+            try:
+                alternate.lstat()
+            except FileNotFoundError:
+                continue
+            except OSError:
+                raise PrWorktreeError("Git object alternate configuration could not be inspected") from None
+            raise PrWorktreeError("Git object alternates are not permitted by the local fetch budget")
+
         bare = self._git("rev-parse", "--is-bare-repository").decode("ascii", "strict").strip()
         if bare != "true":
             raise PrWorktreeError("local mirror is not a bare repository")
