@@ -12,6 +12,7 @@ from coordination.worker.pr_queue import (
     TokenFileError,
     parse_ready_pull_requests,
     parse_pinned_pull_request,
+    parse_pr_tree_snapshot,
     read_dedicated_token,
 )
 
@@ -141,6 +142,82 @@ class TokenFileTests(unittest.TestCase):
 
 
 class PullRequestParsingTests(unittest.TestCase):
+    def test_accepts_bounded_recursive_tree_snapshot(self):
+        payload = {
+            "sha": "3" * 40,
+            "truncated": False,
+            "tree": [
+                {"path": "src", "mode": "040000", "type": "tree", "sha": "4" * 40},
+                {"path": "src/main.py", "mode": "100644", "type": "blob", "sha": "5" * 40, "size": 2048},
+                {"path": "run.sh", "mode": "100755", "type": "blob", "sha": "6" * 40, "size": 128},
+            ],
+        }
+        result = parse_pr_tree_snapshot(payload, commit_sha=HEAD_SHA)
+        self.assertEqual(result.commit_sha, HEAD_SHA)
+        self.assertEqual(result.tree_sha, "3" * 40)
+        self.assertEqual(result.entry_count, 3)
+        self.assertEqual(result.file_count, 2)
+        self.assertEqual(result.total_file_bytes, 2176)
+        self.assertEqual(result.max_path_depth, 2)
+
+    def test_rejects_truncated_tree_snapshot(self):
+        with self.assertRaisesRegex(PrQueueError, "truncated"):
+            parse_pr_tree_snapshot(
+                {"sha": "3" * 40, "truncated": True, "tree": []},
+                commit_sha=HEAD_SHA,
+            )
+
+    def test_rejects_symlink_and_submodule_entries(self):
+        for mode, entry_type in (("120000", "blob"), ("160000", "commit")):
+            with self.subTest(mode=mode):
+                with self.assertRaisesRegex(PrQueueError, "symlink, submodule"):
+                    parse_pr_tree_snapshot(
+                        {"sha": "3" * 40, "truncated": False, "tree": [
+                            {"path": "unsafe", "mode": mode, "type": entry_type, "sha": "4" * 40, "size": 1},
+                        ]},
+                        commit_sha=HEAD_SHA,
+                    )
+
+    def test_rejects_unsafe_and_overdeep_paths(self):
+        for path in ("../escape", "/absolute", "a//b", "a/./b", "a\\b",
+                     "/".join(["d"] * 33 + ["file"])):
+            with self.subTest(path=path):
+                with self.assertRaises(PrQueueError):
+                    parse_pr_tree_snapshot(
+                        {"sha": "3" * 40, "truncated": False, "tree": [
+                            {"path": path, "mode": "100644", "type": "blob", "sha": "4" * 40, "size": 1},
+                        ]},
+                        commit_sha=HEAD_SHA,
+                    )
+
+    def test_rejects_duplicate_tree_paths(self):
+        entry = {"path": "same.txt", "mode": "100644", "type": "blob", "sha": "4" * 40, "size": 1}
+        with self.assertRaisesRegex(PrQueueError, "duplicate"):
+            parse_pr_tree_snapshot(
+                {"sha": "3" * 40, "truncated": False, "tree": [entry, entry]},
+                commit_sha=HEAD_SHA,
+            )
+
+    def test_rejects_per_file_and_aggregate_tree_budgets(self):
+        from coordination.worker import pr_queue
+        large = {"path": "large.bin", "mode": "100644", "type": "blob", "sha": "4" * 40,
+                 "size": pr_queue._MAX_TREE_FILE_BYTES + 1}
+        with self.assertRaisesRegex(PrQueueError, "per-file"):
+            parse_pr_tree_snapshot(
+                {"sha": "3" * 40, "truncated": False, "tree": [large]},
+                commit_sha=HEAD_SHA,
+            )
+        aggregate = [
+            {"path": f"f{index}.bin", "mode": "100644", "type": "blob",
+             "sha": f"{index + 10:040x}", "size": pr_queue._MAX_TREE_FILE_BYTES}
+            for index in range(11)
+        ]
+        with self.assertRaisesRegex(PrQueueError, "aggregate"):
+            parse_pr_tree_snapshot(
+                {"sha": "3" * 40, "truncated": False, "tree": aggregate},
+                commit_sha=HEAD_SHA,
+            )
+
     def test_accepts_exact_pinned_pr_without_ready_label(self):
         item = make_pr(labels=["triage"])
         result = parse_pinned_pull_request(
@@ -327,6 +404,19 @@ class GitHubClientTests(unittest.TestCase):
         )
         self.assertEqual(opener.request.get_header("Authorization"), f"Bearer {TOKEN}")
         self.assertEqual(opener.timeout, 10)
+
+    def test_get_tree_snapshot_uses_bounded_read_only_rest_get(self):
+        payload = {"sha": "3" * 40, "truncated": False, "tree": []}
+        client, opener = self.make_client(FakeResponse(json.dumps(payload).encode("utf-8")))
+        result = client.get_tree_snapshot(commit_sha=HEAD_SHA)
+        self.assertEqual(result.commit_sha, HEAD_SHA)
+        self.assertEqual(result.tree_sha, "3" * 40)
+        self.assertEqual(opener.request.get_method(), "GET")
+        self.assertEqual(
+            opener.request.full_url,
+            f"https://api.github.com/repos/FrancescoCognome/termoose/git/trees/{HEAD_SHA}?recursive=1",
+        )
+        self.assertEqual(opener.request.get_header("Authorization"), f"Bearer {TOKEN}")
 
     def test_marks_graphql_page_truncated_when_more_prs_exist(self):
         client, _ = self.make_client(FakeResponse(make_graphql_response(has_next=True)))
