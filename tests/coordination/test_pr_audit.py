@@ -172,7 +172,10 @@ class PrAuditRunnerTests(unittest.TestCase):
         env_home = os.environ.get("HOME")
         os.environ["HOME"] = str(self.home)
         try:
-            result = run_trusted_auditor_preflight(trusted_auditor_root=self.trusted)
+            result = run_trusted_auditor_preflight(
+                trusted_auditor_root=self.trusted,
+                git_executable=str(Path(shutil.which("git")).resolve(strict=True)),
+            )
         finally:
             if env_home is None:
                 os.environ.pop("HOME", None)
