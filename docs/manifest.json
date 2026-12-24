@@ -1,6 +1,6 @@
 {
   "title": "Segretar IA documentation and source baseline",
-  "baseline_date": "2026-12-22",
+  "baseline_date": "2026-12-24",
   "language": "it",
   "project_name": "Segretar IA",
   "documentation": [
@@ -62,6 +62,7 @@
     "TAB/AUDITOR.md",
     "TAB/BRIDGE.md",
     "TAB/FIRST_CLUSTER_DESIGN.md",
+    "TAB/GRANT_PROTOCOL.md",
     "TAB/README.md",
     "TAB/SECURITY.md",
     "TEAM_AGRICOLO.md",
@@ -159,6 +160,7 @@
     "../scripts/validate_repo.py"
   ],
   "test_code": [
+    "../tests/coordination/test_tab_pr_cluster_protocol.py",
     "../tests/router/test_termux_specs.py",
     "../tests/coordination/test_worker.py",
     "../tests/coordination/test_git_adapter.py",
