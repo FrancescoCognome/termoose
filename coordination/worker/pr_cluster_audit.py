@@ -39,6 +39,7 @@ def validate_pinned_audit_result(
         and isinstance(pr_diff, dict)
         and pr_diff.get("base_sha") == expected_base_sha
         and pr_diff.get("head_sha") == expected_head_sha
+        and isinstance(pr_diff.get("whitespace_check"), str)
         and pr_diff.get("whitespace_check") in {"passed", "failed"}
     )
     consistent = (
