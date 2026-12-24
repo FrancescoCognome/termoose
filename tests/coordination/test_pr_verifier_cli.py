@@ -91,6 +91,7 @@ class PrVerifierCliTests(unittest.TestCase):
                  redirect_stdout(output):
                 self.token_reader = token_reader
                 self.trusted_git_loader = trusted_git_loader
+                self.preflight_call = preflight_call
                 self.client_type = client_type
                 client_type.return_value.get_pinned_pr.return_value = self.candidate
                 client_type.return_value.get_tree_snapshot.return_value = PrTreeSnapshot(
