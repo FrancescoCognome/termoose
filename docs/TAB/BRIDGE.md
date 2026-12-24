@@ -48,11 +48,20 @@ La prova manuale autorizzata è stata eseguita sulla PR [#209](https://github.co
 
 ## B3 — audit read-only
 
-Su una PR reale autorizzata, verificare repository, stato open/draft, base `main`, head SHA e prefisso branch (`feat/`, `feature/`, `fix/`, `docs/`, `chore/`). Se un requisito non coincide, STOP: non aggiungere `tab:ready` e non lanciare il verifier. Solo dopo il preflight aggiungere la label e poi:
+Su una PR reale autorizzata, verificare repository, stato open/draft, base `main`, head SHA e prefisso branch (`feat/`, `feature/`, `fix/`, `docs/`, `chore/`). Copiare il numero PR e gli SHA completi di base e head dalla stessa revisione live. Il verifier non usa più la coda `tab:ready`: la label non è un'autorizzazione e non è richiesta per questa selezione PR-pinned.
 
 ```bash
-python -m coordination.worker.pr_verifier_cli --repository FrancescoCognome/termoose --token-file "$READ_TOKEN_FILE" --publish-report
+python -m coordination.worker.pr_verifier_cli \
+  --repository FrancescoCognome/termoose \
+  --pr-number N \
+  --expected-base-sha BASE_SHA \
+  --expected-head-sha HEAD_SHA \
+  --token-file "$READ_TOKEN_FILE"
 ```
+
+Sostituire `N`, `BASE_SHA` e `HEAD_SHA` con i valori verificati della PR selezionata. Non aggiungere `--publish-report` alla prima prova integrata: il percorso resta audit locale senza pubblicazione. Se uno SHA cambia tra preflight e fetch, il verifier deve bloccarsi; non ripetere con SHA aggiornati senza una nuova verifica umana.
+
+Il lock `~/.config/termoose/pr-verifier.lock` serializza l'intera invocazione tra processi che condividono lo stesso HOME. È un lock locale, non distribuito: non coordina altri dispositivi e non offre exactly-once cross-device. Il file è persistente e non va cancellato mentre il verifier è attivo.
 
 Il report può restituire `findings`: leggerli e distinguerli da errori di esecuzione. La receipt non trasforma un audit con finding in un audit `clean`.
 
