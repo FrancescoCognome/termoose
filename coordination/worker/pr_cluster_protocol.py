@@ -106,7 +106,7 @@ def correlate_request_receipt(
         if not isinstance(item, dict):
             raise ProtocolError("receipt contains an invalid operation outcome")
         state = item.get("status")
-        if state not in {"succeeded", "failed", "blocked", "in_doubt"}:
+        if not isinstance(state, str) or state not in {"succeeded", "failed", "blocked", "in_doubt"}:
             raise ProtocolError("receipt contains an invalid operation outcome")
         states.append(state)
 
