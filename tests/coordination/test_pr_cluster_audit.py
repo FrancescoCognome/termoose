@@ -68,6 +68,23 @@ class PinnedAuditValidationTests(unittest.TestCase):
         self.assertFalse(result.identity_matches)
         self.assertFalse(result.consistent)
 
+    def test_non_string_whitespace_status_is_rejected_without_exception(self):
+        audit = PrAuditResult(
+            status="completed", exit_code=0, duration_ms=1,
+            output_bytes=1,
+            report={
+                "status": "passed",
+                "repository": {"head": "a" * 40},
+                "pr_diff": {
+                    "base_sha": "b" * 40, "head_sha": "a" * 40,
+                    "whitespace_check": [],
+                },
+            },
+        )
+        result = self.validate(audit)
+        self.assertFalse(result.identity_matches)
+        self.assertFalse(result.consistent)
+
     def test_non_string_status_is_rejected_without_exception(self):
         audit = PrAuditResult(
             status="completed", exit_code=0, duration_ms=1,
