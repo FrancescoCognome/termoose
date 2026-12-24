@@ -379,7 +379,7 @@ class PrWorktreeManager:
             raise PrWorktreeError("GitHub PR head/base changed or did not match the fetched commit")
         objects_after, bytes_after, packs_after = self._object_database_metrics()
         if (objects_after > _MAX_GIT_OBJECTS or bytes_after > _MAX_OBJECT_DB_BYTES
-                or packs_after > _MAX_GIT_PACKS or bytes_after < bytes_before):
+                or packs_after > _MAX_GIT_PACKS):
             raise PrWorktreeError("fetched Git object database exceeded local object/byte/pack budgets")
         if tree_snapshot is not None:
             fetched_tree = self._git(

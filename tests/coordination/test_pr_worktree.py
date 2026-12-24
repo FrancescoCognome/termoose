@@ -9,6 +9,7 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 
+from coordination.worker.pr_queue import PrTreeSnapshot
 from coordination.worker.pr_worktree import PrWorktreeError, PrWorktreeManager, _safe_ref
 
 
@@ -170,7 +171,7 @@ class PrWorktreeManagerTests(unittest.TestCase):
 
         self.assertEqual(len(fetch_commands), 1)
         self.assertNotIn("--unshallow", fetch_commands[0])
-        self.assertNotIn("--depth=1", fetch_commands[0])
+        self.assertIn("--depth=128", fetch_commands[0])
 
     def test_rejects_head_sha_mismatch_before_creating_worktree(self):
         with self.assertRaises(PrWorktreeError):
