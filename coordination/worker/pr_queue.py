@@ -172,6 +172,7 @@ def parse_ready_pull_requests(
     repo: str,
     allowed_base_refs: tuple[str, ...] = ("main",),
     allowed_head_prefixes: tuple[str, ...] = ("feat/", "feature/", "fix/", "docs/", "chore/"),
+    require_ready_label: bool = True,
 ) -> tuple[ReadyPullRequest, ...]:
     """Filter and validate PR entries normalised from the bounded GitHub GraphQL response."""
     if not _OWNER_RE.fullmatch(owner) or not _REPO_RE.fullmatch(repo):
@@ -185,7 +186,7 @@ def parse_ready_pull_requests(
         if not isinstance(item, dict):
             raise PrQueueError("GitHub PR entry has an invalid shape")
         labels = _label_names(item.get("labels"))
-        if "tab:ready" not in labels:
+        if require_ready_label and "tab:ready" not in labels:
             continue
         if item.get("state") != "open" or item.get("draft") is not True:
             continue
@@ -240,6 +241,53 @@ def parse_ready_pull_requests(
         ))
 
     return tuple(sorted(ready, key=lambda pr: pr.number))
+
+
+
+def parse_pinned_pull_request(
+    payload: Any,
+    *,
+    owner: str,
+    repo: str,
+    repository_id: int,
+    number: int,
+    expected_base_sha: str,
+    expected_head_sha: str,
+    allowed_base_refs: tuple[str, ...] = ("main",),
+    allowed_head_prefixes: tuple[str, ...] = ("feat/", "feature/", "fix/", "docs/", "chore/"),
+) -> ReadyPullRequest:
+    """Validate one REST PR against the local repository ID and caller-pinned identity."""
+    if type(repository_id) is not int or repository_id < 1:
+        raise PrQueueError("numeric repository ID is invalid")
+    if type(number) is not int or number < 1:
+        raise PrQueueError("pull request number is invalid")
+    if (not isinstance(expected_base_sha, str) or not _SHA_RE.fullmatch(expected_base_sha)
+            or not isinstance(expected_head_sha, str) or not _SHA_RE.fullmatch(expected_head_sha)):
+        raise PrQueueError("expected base/head SHA must be complete lowercase Git SHAs")
+    if not isinstance(payload, dict) or type(payload.get("number")) is not int or payload.get("number") != number:
+        raise PrQueueError("GitHub returned a different pull request number")
+    for side in ("base", "head"):
+        ref = payload.get(side)
+        repository = ref.get("repo") if isinstance(ref, dict) else None
+        if (not isinstance(repository, dict)
+                or type(repository.get("id")) is not int
+                or repository.get("id") != repository_id
+                or repository.get("full_name") != f"{owner}/{repo}"):
+            raise PrQueueError(f"PR {side} repository identity does not match the pinned numeric repository ID")
+    candidates = parse_ready_pull_requests(
+        [payload],
+        owner=owner,
+        repo=repo,
+        allowed_base_refs=allowed_base_refs,
+        allowed_head_prefixes=allowed_head_prefixes,
+        require_ready_label=False,
+    )
+    if len(candidates) != 1:
+        raise PrQueueError("selected PR is not open, draft, same-repository and allowlisted")
+    candidate = candidates[0]
+    if candidate.base_sha != expected_base_sha or candidate.head_sha != expected_head_sha:
+        raise PrQueueError("live PR base/head SHA does not match the explicit pinned identity")
+    return candidate
 
 
 def _normalise_graphql_pr_response(payload: Any) -> tuple[list[dict[str, Any]], bool]:
@@ -324,6 +372,54 @@ class GitHubPrQueueClient:
         self.token = token
         self.timeout_seconds = timeout_seconds
         self.opener = opener or build_opener(_NoRedirect())
+
+    def get_pinned_pr(
+        self,
+        *,
+        number: int,
+        repository_id: int,
+        expected_base_sha: str,
+        expected_head_sha: str,
+        allowed_base_refs: tuple[str, ...] = ("main",),
+    ) -> ReadyPullRequest:
+        """GET one PR and reject any repository, state, base or head mismatch."""
+        if type(number) is not int or number < 1:
+            raise PrQueueError("pull request number is invalid")
+        path = f"{_API_ROOT}/repos/{self.owner}/{self.repo}/pulls/{number}"
+        request = Request(
+            path,
+            headers={
+                "Accept": "application/vnd.github+json",
+                "Authorization": f"Bearer {self.token}",
+                "X-GitHub-Api-Version": "2022-11-28",
+                "User-Agent": "Termoose-TAB-PR-Verifier",
+            },
+            method="GET",
+        )
+        try:
+            response = self.opener.open(request, timeout=self.timeout_seconds)
+            with response:
+                raw = response.read(_MAX_RESPONSE_BYTES + 1)
+        except HTTPError as exc:
+            raise PrQueueError(f"GitHub API request failed with HTTP {exc.code}") from None
+        except (URLError, TimeoutError, OSError):
+            raise PrQueueError("GitHub PR lookup failed or timed out") from None
+        if len(raw) > _MAX_RESPONSE_BYTES:
+            raise PrQueueError("GitHub PR response exceeded the local size limit")
+        try:
+            payload = json.loads(raw.decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            raise PrQueueError("GitHub PR response was not valid bounded UTF-8 JSON") from None
+        return parse_pinned_pull_request(
+            payload,
+            owner=self.owner,
+            repo=self.repo,
+            repository_id=repository_id,
+            number=number,
+            expected_base_sha=expected_base_sha,
+            expected_head_sha=expected_head_sha,
+            allowed_base_refs=allowed_base_refs,
+        )
 
     def list_ready(self, *, allowed_base_refs: tuple[str, ...] = ("main",)) -> PrQueueSnapshot:
         repository = f"{self.owner}/{self.repo}"
