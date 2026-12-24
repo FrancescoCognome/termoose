@@ -60,7 +60,7 @@ Gli ID seguenti sono nomi proposti per la specifica; non sono registrati, implem
 |---|---|---|---|
 | `tab.pr.snapshot.v1` | R — GitHub | GET della singola PR: stato, draft, base/head ref e SHA, label e nomi file modificati | Nessuna mutazione; risposta bounded; testo descrittivo non attendibile |
 | `tab.pr.prepare_audit.v1` | M — locale + rete READ | Fetch del commit esatto e workspace detached privato | Budget B1; nessuna esecuzione PR; nessuna cancellazione automatica; READ confinato al fetch trusted |
-| `tab.pr.audit_trusted.v1` | R GitHub / elaborazione locale | Invoca l'auditor trusted sul workspace già preparato | Non legge GitHub; nessun test/build/script PR; READ già azzerato; limiti B4; `findings` distinto da `clean` |
+| `tab.pr.audit_trusted.v1` | R — elaborazione locale | Invoca l'auditor trusted sul workspace già preparato | Non legge GitHub; nessun test/build/script PR; READ già azzerato; limiti B4; `findings` distinto da `clean` |
 | `tab.pr.publish_receipt.v1` | M — GitHub | Un solo POST della receipt redatta e read-back GET | Nessuna modifica label; nessun retry POST; PUBLISHER separato; consenso/grant separato |
 | `tab.pr.reconcile_receipt.v1` | R — GitHub | GET-only: verifica esistenza e identità della receipt | Nessun POST/DELETE; nessun helper con effetti collaterali; nessun retry |
 | `tab.pr.dequeue_ready.v1` | M — GitHub, opzionale | Rimozione esplicita della label `tab:ready` | Separata dalla receipt; grant autonomo; solo dopo receipt verificata |
@@ -96,7 +96,7 @@ WORKSPACE_PREPARED
        ↓
 AUDIT_COMPLETED (clean | findings | blocked | error)
        ├─ nessuna pubblicazione → COMPLETE_LOCAL
-       └─ publish_report incluso e autorizzato
+       └─ publish_receipt incluso e autorizzato
              ↓
           RECEIPT_POSTED
              ↓
@@ -158,17 +158,21 @@ L'esecuzione di test/build su contenuto PR potrà essere valutata in un cluster 
 
 ## 8. Sequenza di realizzazione proposta — linee B e C in tandem
 
-| Fase | Lavoro | Condizione di ingresso | Evidenza richiesta |
-|---|---|---|---|
-| A | Chiudere F8 e acquisire la revisione indipendente della documentazione | Checklist finale del supervisore e riconciliazione prevista | Stato F8 formalizzato dal supervisore |
-| B | Review e hardening mirato del verifier | F8 chiusa e nuova autorizzazione del proprietario | PR dedicata, test mirati, review e CI |
-| C | Specifica finale del grant/cluster | Contratto e rischi revisionati | Schema locale, state machine, threat analysis, casi di recovery |
-| D | Implementazione mock/offline | Specifica approvata e branch dedicato | Test su mismatch SHA, input ostile, replay, crash, concorrenza, revoca e scadenza |
-| E | Prova read-only manuale su Termux | Build verificata, autorizzazione esplicita e preflight dispositivo | Receipt locale/GitHub legata alla versione e agli SHA esatti |
-| F | Pubblicazione circoscritta | Separazione credenziali e percorso POST/read-back verificati | Receipt redatta, read-back esatto e gestione degli esiti incerti |
-| G | Valutazione di un cluster successivo | Evidenze precedenti e gate OS/egress appropriati | Decisione separata; nessuna espansione implicita |
+La linea B non è un prerequisito da completare interamente prima di iniziare la linea C. Le due linee avanzano per incrementi accoppiati, con una sola PR di sviluppo verso `main` alla volta. La PR #212 resta il canale documentale della linea C; il codice B sarà una PR dedicata, senza sovrapporre due PR runtime.
 
-Le fasi A e B non vengono saltate perché Claude è temporaneamente indisponibile. Le attività di design e test sintetici possono procedere in parallelo, ma non autorizzano implementazione del verifier o modifiche al dispositivo.
+| Incremento | Hardening (B) | Operatività (C) | Gate comune |
+|---|---|---|---|
+| 1 — identità e serializzazione | Selezione singola PR; `--expected-base-sha` e `--expected-head-sha`; repository ID numerico; lock locale sull'intera invocazione | Contratto snapshot e preflight PR-pinned; label non usata come autorizzazione | Test negativi repo/fork/stato/base/head e doppia invocazione |
+| 2 — contenuti e risorse | Budget fetch/oggetti/pack e workspace; binario Git trusted; limiti parser/auditor | Schema chiuso per payload e receipt; limiti file/path/conteggi | Test input ostile e limiti applicati prima/durante materializzazione; fail-closed |
+| 3 — lifecycle locale | Retention conservativa dei worktree e cleanup fail-closed | Grant persistente, nonce monouso, scadenza/revoca/recovery | Test crash, replay, concorrenza, riavvio e stato `IN_DOUBT` |
+| 4 — audit manuale | Separazione delle fasi e regressioni; nessun codice PR eseguito | Audit locale manuale senza pubblicazione; receipt `device-reported` solo come evidenza dichiarativa | Review indipendente e CI sulla head esatta; Termux solo dopo D-1/D-5 |
+| 5 — pubblicazione separata | Refactor del publisher solo dopo review puntuale del lifecycle esistente | POST receipt, reconcile GET-only, dequeue/requeue separati | D-2 e grant specifico; nessun retry cieco |
+
+### Review preventiva del publisher (C2)
+
+La review del codice corrente conferma che `publish()` non è receipt-only: esegue preflight PR, ricerca marker/commento, POST singolo, read-back esatto, nuovo preflight, DELETE di `tab:ready`, verifica post-DELETE e, in caso di esito ambiguo, può richiamare la riconciliazione che effettua GET e potenzialmente POST di riaccodamento dopo un head race. Questi effetti sono reali e non vanno nascosti sotto un unico operation ID. **Non è stato effettuato alcun refactor**: la separazione dei sette ID deve essere implementata e testata in una fase successiva, senza riutilizzare il helper mutativo come reconcile GET-only.
+
+Le decisioni D-1 (rischio same-UID/egress), D-2 (PUBLISHER `Issues: write`), D-3 (durata grant), D-5 (installazione/attivazione/prove Termux) e D-6 (uso della label) restano riservate al proprietario. La durata di 20 minuti resta una proposta, non una scelta approvata. Nessuna milestone rende implicitamente attiva la successiva.
 
 ## 9. Criteri di accettazione del primo cluster
 
