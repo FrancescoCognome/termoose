@@ -264,6 +264,12 @@ class PrWorktreeManagerTests(unittest.TestCase):
             verify.assert_not_called()
             monitored.assert_not_called()
 
+    def test_existing_worktree_with_untracked_empty_directories_is_rejected(self):
+        prepared = self.prepare()
+        (prepared.path / "empty" / "nested").mkdir(parents=True)
+        with self.assertRaisesRegex(PrWorktreeError, "entry-count budget"):
+            self.prepare()
+
     def test_existing_worktree_with_untracked_file_is_rejected(self):
         first = self.prepare()
         (first.path / "unexpected.txt").write_text("unexpected\\n", encoding="utf-8")
