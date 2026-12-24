@@ -128,6 +128,22 @@ class PrVerifierCliTests(unittest.TestCase):
                 os.environ["HOME"] = env_home
         return status, json.loads(output.getvalue()), manager_type, audit_call, devtools_call, publisher_type
 
+    def test_verifier_lock_serializes_same_home_invocations(self):
+        with pr_verifier_cli._verifier_lock(self.home):
+            with self.assertRaisesRegex(pr_verifier_cli.PrQueueError, "already active"):
+                with pr_verifier_cli._verifier_lock(self.home):
+                    pass
+
+    def test_verifier_lock_rejects_symlink_lock_file(self):
+        lock_dir = self.home / ".config" / "termoose"
+        lock_dir.mkdir(parents=True, mode=0o700)
+        outside = Path(self.temp.name) / "outside-lock"
+        outside.write_text("x", encoding="ascii")
+        (lock_dir / "pr-verifier.lock").symlink_to(outside)
+        with self.assertRaises(pr_verifier_cli.PrQueueError):
+            with pr_verifier_cli._verifier_lock(self.home):
+                pass
+
     def test_runs_read_only_audit_without_publishing_by_default(self):
         status, result, manager_type, audit_call, devtools_call, publisher_type = self.invoke()
         self.assertEqual(status, 0)
