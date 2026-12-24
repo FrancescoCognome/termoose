@@ -1,6 +1,6 @@
 # TAB — design del primo cluster operativo
 
-**Stato: PROPOSTA — 23 dicembre 2026**
+**Stato: PROPOSTA IN REVISIONE — aggiornata il 24 dicembre 2026**
 
 Questo documento traduce le decisioni TAB correnti in un primo cluster concreto di operazioni dichiarative. Non è una decisione architetturale approvata, una specifica runtime definitiva o un'autorizzazione a installare, attivare o eseguire nuove capability.
 
@@ -58,13 +58,17 @@ Gli ID seguenti sono nomi proposti per la specifica; non sono registrati, implem
 
 | Operation ID proposto | Classe | Effetto ammesso | Limiti |
 |---|---|---|---|
-| `tab.pr.snapshot.v1` | R — lettura | Legge metadati PR, stato/draft, repository, base/head, label e nomi dei file modificati | Nessuna scrittura; parametri e risposta bounded; nessuna fiducia nel testo descrittivo |
-| `tab.pr.prepare_audit.v1` | M — scrittura locale circoscritta | Recupera il commit esatto e crea il workspace detached nell'area TAB privata | Scrive soltanto nella cache/worktree TAB dedicata; non modifica il checkout principale e non esegue file, hook, build o script della PR; nessuna cancellazione automatica del workspace |
-| `tab.pr.audit_trusted.v1` | R — audit | Invoca esclusivamente l'auditor trusted installato separatamente | Il codice auditor non proviene dalla PR; nessun test o comando richiesto dalla PR; esito `findings` distinto da `clean` |
-| `tab.pr.publish_report.v1` | M — pubblicazione circoscritta | Pubblica il report redatto, ne verifica il read-back e gestisce la label `tab:ready` secondo il lifecycle già implementato | Solo se l'ID è incluso nel grant; PUBLISHER separato; payload trusted; nessun upload. Il grant deve includere esplicitamente POST commento, DELETE label e l'eventuale POST di riaccodamento condizionato dopo head race; nessun retry del commento |
-| `tab.pr.reconcile_receipt.v1` | R — riconciliazione | Rilegge PR, label e commenti per classificare un esito incerto | Solo GET; nessun POST/DELETE e nessun richiamo a helper che possa riaccodare la label; nessun retry automatico |
+| `tab.pr.snapshot.v1` | R — GitHub | GET della singola PR: stato, draft, base/head ref e SHA, label e nomi file modificati | Nessuna mutazione; risposta bounded; testo descrittivo non attendibile |
+| `tab.pr.prepare_audit.v1` | M — locale + rete READ | Fetch del commit esatto e workspace detached privato | Budget B1; nessuna esecuzione PR; nessuna cancellazione automatica; READ confinato al fetch trusted |
+| `tab.pr.audit_trusted.v1` | R GitHub / elaborazione locale | Invoca l'auditor trusted sul workspace già preparato | Non legge GitHub; nessun test/build/script PR; READ già azzerato; limiti B4; `findings` distinto da `clean` |
+| `tab.pr.publish_receipt.v1` | M — GitHub | Un solo POST della receipt redatta e read-back GET | Nessuna modifica label; nessun retry POST; PUBLISHER separato; consenso/grant separato |
+| `tab.pr.reconcile_receipt.v1` | R — GitHub | GET-only: verifica esistenza e identità della receipt | Nessun POST/DELETE; nessun helper con effetti collaterali; nessun retry |
+| `tab.pr.dequeue_ready.v1` | M — GitHub, opzionale | Rimozione esplicita della label `tab:ready` | Separata dalla receipt; grant autonomo; solo dopo receipt verificata |
+| `tab.pr.requeue_ready.v1` | M — GitHub, opzionale | Riaccodamento dopo nuovo preflight e nuova identità | Mai effetto implicito di reconcile; head race = `IN_DOUBT`, decisione umana |
 
-La prima prova integrata dovrebbe usare `snapshot`, `prepare_audit` e `audit_trusted`. La preparazione del workspace è una scrittura locale reversibile e deve essere inclusa nel grant; non è una lettura pura. La pubblicazione è un'operazione distinta e opzionale, da includere esplicitamente nel cluster autorizzato con tutti i suoi effetti sulla label. La riconciliazione serve soltanto dopo un esito ambiguo e non autorizza un retry.
+La separazione in sette ID evita di accorpare POST receipt, read-back, DELETE label e possibile POST di riaccodamento. La label `tab:ready` è una coda, non un'autorizzazione: per una PR puntuale l'eleggibilità deve derivare da preflight esplicito su repository, stato, base/head e SHA. Il suo mantenimento come requisito resta una scelta di workflow, non un controllo di sicurezza.
+
+La prima prova integrata locale usa `snapshot`, `prepare_audit` e `audit_trusted`; non include pubblicazione né mutazioni label. La preparazione del workspace è una scrittura locale e deve essere autorizzata. Ogni successiva operazione remota mutativa ha grant e consenso distinti. La riconciliazione è rigorosamente GET-only.
 
 ### Parametri ammessi
 
@@ -132,7 +136,7 @@ Il cluster deve riusare prima di tutto i componenti già presenti, senza duplica
 - `pr_report_publisher.py`: pubblicazione esplicita di report/receipt redatti con controlli e read-back;
 - `bridge_smoke_cli.py`: eccezione separata D-029, non generalizzabile.
 
-Questi componenti non equivalgono a un dispatcher per cluster. Il fatto che i file PR siano trattati come dati e non importati/eseguiti riduce il rischio, ma non crea un confine OS: Git e l'auditor trusted elaborano contenuti controllati da una fonte non attendibile sotto l'UID Termux. Il cluster conserva quindi il rischio same-UID e l'assenza di un egress firewall generale; se questo rischio non è accettato per l'audit read-only precisamente circoscritto, la fase locale deve restare disabilitata. Il publisher attuale non esegue soltanto un POST di receipt: dopo il read-back elimina `tab:ready` e, in un caso ristretto di head race rilevato dopo la DELETE, può riaggiungere la label dopo un nuovo preflight. Questi effetti devono essere tutti elencati nell'operation ID e nel grant; non descrivere il percorso come receipt-only. Un'eventuale riconciliazione separata deve essere GET-only e non invocare helper che mutano GitHub. Prima di collegare i componenti occorre una review puntuale di label lifecycle, marker one-shot, lock locale e stati incerti. Il lock corrente coordina soltanto processi sullo stesso HOME: non esiste lock distribuito né garanzia exactly-once tra dispositivi. Il primo cluster deve quindi essere limitato a una sola sessione Termux locale e non può essere avviato in parallelo da un secondo dispositivo sulla stessa PR/revisione. Non modificare il verifier durante F8.
+Questi componenti non equivalgono a un dispatcher per cluster. Il fatto che i file PR siano trattati come dati e non importati/eseguiti riduce il rischio, ma non crea un confine OS: Git e l'auditor trusted elaborano contenuti controllati da una fonte non attendibile sotto l'UID Termux. Il cluster conserva quindi il rischio same-UID e l'assenza di un egress firewall generale; se questo rischio non è accettato per l'audit read-only precisamente circoscritto, la fase locale deve restare disabilitata. Il publisher attuale non esegue soltanto un POST di receipt: dopo il read-back elimina `tab:ready` e, in un caso ristretto di head race rilevato dopo la DELETE, può riaggiungere la label dopo un nuovo preflight. Questi effetti devono essere tutti elencati nell'operation ID e nel grant; non descrivere il percorso come receipt-only. Un'eventuale riconciliazione separata deve essere GET-only e non invocare helper che mutano GitHub. Prima di collegare i componenti occorre una review puntuale di label lifecycle, marker one-shot, lock locale e stati incerti. Il lock corrente coordina soltanto processi sullo stesso HOME: non esiste lock distribuito né garanzia exactly-once tra dispositivi. Il primo cluster deve quindi essere limitato a una sola sessione Termux locale e non può essere avviato in parallelo da un secondo dispositivo sulla stessa PR/revisione. Durante F8 il verifier non doveva essere modificato; F8 è ora chiusa e l'hardening è autorizzato in una PR dedicata, senza aprire gate runtime.
 
 ## 7. Fuori dal primo cluster
 
@@ -152,7 +156,7 @@ Sono esclusi:
 
 L'esecuzione di test/build su contenuto PR potrà essere valutata in un cluster successivo soltanto dopo una dimostrazione indipendente di isolamento OS ed egress adeguati, oppure dopo una decisione esplicita e informata su una singola operazione e sul rischio same-UID. Worktree e ambiente ridotto non soddisfano quel requisito.
 
-## 8. Sequenza di realizzazione proposta
+## 8. Sequenza di realizzazione proposta — linee B e C in tandem
 
 | Fase | Lavoro | Condizione di ingresso | Evidenza richiesta |
 |---|---|---|---|
@@ -214,10 +218,23 @@ Non risolvere per supposizione:
 
 Alla data di questo documento:
 
-- **PROPOSTO:** design `TAB-PR-REVIEW-1` e operation ID candidati.
+- **PROPOSTO:** design `TAB-PR-REVIEW-1`, sette operation ID separati e protocollo grant/receipt.
 - **IMPLEMENTATO:** componenti TAB elencati nella documentazione canonica, con i rispettivi limiti.
 - **TESTATO / VERIFICATO:** soltanto le evidenze già registrate nelle schede TAB e nelle receipt GitHub; questo documento non aggiunge test.
-- **NON IMPLEMENTATO:** grant/arming del cluster, dispatcher per cluster, consumo atomico delle capability e workflow multi-step generico.
-- **NON AUTORIZZATO:** hardening del verifier prima della chiusura F8 e nuova autorizzazione; esecuzione di codice PR, polling, dispatcher generale, Goose e modifiche al dispositivo.
+- **NON IMPLEMENTATO:** grant/arming del cluster, registry runtime dei sette ID, consumo atomico delle capability e workflow multi-step generico.
+- **AUTORIZZATO il 24/12:** PR dedicata per hardening mirato del verifier e avanzamento parallelo della specifica/test mock del cluster. L'autorizzazione non comprende installazione, attivazione o prove su Termux.
+- **NON AUTORIZZATO:** esecuzione di codice PR, polling, dispatcher generale, Goose, pubblicazione automatica, mutazioni GitHub dal cluster e modifiche al dispositivo.
 
-Questo design non modifica decisioni, policy, gate o comportamento runtime. Ogni fase implementativa richiede scope, review e autorizzazione coerenti con le istruzioni di progetto.
+## 13. Sviluppo accoppiato e milestone
+
+| Incremento | Hardening (B) | Operatività (C) | Gate comune |
+|---|---|---|---|
+| 1 | Selezione singola PR, base/head SHA espliciti, repository ID numerico, lock locale dell'intera invocazione | Contratto snapshot e preflight PR-pinned; nessuna label usata come autorizzazione | Test mock negativi su repo/fork/stato/base/head e doppia invocazione |
+| 2 | Budget fetch/oggetti/pack e workspace; binario Git trusted | Specifica dei limiti del payload, path e receipt; schema chiuso | Test input ostile e limiti prima/durante materializzazione; fail-closed |
+| 3 | Retention conservativa e audit workspace bounded | Grant persistente, nonce monouso, scadenza/revoca/recovery | Test crash, replay, concorrenza, riavvio e stato IN_DOUBT |
+| 4 | Separazione sicura delle fasi e regressioni | Audit locale manuale senza pubblicazione; receipt device-reported | Review indipendente e CI sulla head esatta; Termux solo dopo D-1/D-5 |
+| 5 | Publisher esaminato e separazione effetti | POST receipt, reconcile GET-only, dequeue/requeue separati | D-2 e grant specifico; nessun retry cieco |
+
+Nessuna milestone rende implicitamente attiva la successiva. Le decisioni D-1 (rischio same-UID/egress), D-2 (PUBLISHER Issues: write), D-3 (durata grant), D-5 (installazione/attivazione/prove Termux) e D-6 (uso della label) restano riservate al proprietario.
+
+Questo design non modifica da solo policy o comportamento runtime. Ogni incremento implementativo richiede scope, review, test e CI sulla head esatta.
