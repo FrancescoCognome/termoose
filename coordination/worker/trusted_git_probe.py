@@ -1,8 +1,6 @@
 from __future__ import annotations
 
 import json
-import sys
-
 from .trusted_git import TrustedGitError, probe_git_candidate
 
 

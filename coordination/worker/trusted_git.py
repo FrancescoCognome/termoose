@@ -240,4 +240,6 @@ def load_trusted_git_config(home: str | Path) -> TrustedGit:
     if actual_sha != expected_sha:
         raise TrustedGitError("trusted Git SHA-256 does not match local configuration")
     _verify_version(executable, expected_version, home_path)
+    if _sha256_file(executable) != actual_sha:
+        raise TrustedGitError("trusted Git executable changed during version verification")
     return TrustedGit(executable=str(executable), sha256=actual_sha, version=expected_version)
