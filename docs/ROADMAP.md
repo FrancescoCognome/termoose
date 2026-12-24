@@ -8,7 +8,7 @@ Questa sezione governa le priorità e i gate correnti. Gli audit e le roadmap da
 
 ## Priorità operative correnti — 24 dicembre 2026
 
-**P0 — completare il consuntivo F8 senza ampliare i gate.** F7 è integrata in `main`; il rapporto G5 definitivo post-F7 è stato acquisito da GLM: criteri PIANO-U1 raggiunti e 7/7 metriche a obiettivo, con limiti e riserve non bloccanti registrati nell'issue #197. La rotazione TAB e i controlli post-rotazione sono stati completati: READ verificato via GraphQL queue e Contents API; PUBLISHER verificato con letture API e pubblicazione/read-back della receipt B2. La prova B2 manuale su Android ha eseguito esclusivamente il blob fixed-byte approvato e la receipt è stata riletta da GitHub. La cronologia eventi GitHub della PR #209 registra `unlabeled` per `tab:ready` dopo la receipt: è evidenza dell'evento, non un GET indipendente dello stato della label. B3 resta l'audit read-only su #204 con esito `findings`, non `clean`.
+**P0 — F8 chiusa; preservare le evidenze senza ampliare i gate.** L'issue #197 è chiusa. F7 è integrata in `main`; il rapporto G5 definitivo post-F7 è stato acquisito da GLM: criteri PIANO-U1 raggiunti e 7/7 metriche a obiettivo, con limiti e riserve non bloccanti registrati nell'issue #197. La rotazione TAB e i controlli post-rotazione sono stati completati: READ verificato via GraphQL queue e Contents API; PUBLISHER verificato con letture API e pubblicazione/read-back della receipt B2. La prova B2 manuale su Android ha eseguito esclusivamente il blob fixed-byte approvato e la receipt è stata riletta da GitHub. La cronologia eventi GitHub della PR #209 registra `unlabeled` per `tab:ready` dopo la receipt: è evidenza dell'evento, non un GET indipendente dello stato della label. B3 resta l'audit read-only su #204 con esito `findings`, non `clean`.
 
 La documentazione F8 è stata riconciliata con il merge della PR #210; la CI PR e post-merge sono verificate. Il proprietario ha deciso di conservare i due report unici nel branch `audit/codebase-bridge-reports-2026-12-17`, senza ulteriore pubblicazione, integrazione o cancellazione. I branch residui sono classificati nell'issue #197: non integrare branch storici/duplicati né riprodurre materiale legacy del router. La pulizia dei riferimenti residui resta subordinata alla classificazione, alla conservazione delle evidenze e all'autorizzazione esplicita del proprietario. L'eventuale indisponibilità di `delete-ref` in una specifica integrazione è un limite dello strumento, non un divieto generale del repository; usare soltanto capacità GitHub autorizzate, senza aggirare i controlli. Questa PR non autorizza cancellazioni.
 
@@ -18,6 +18,12 @@ La documentazione F8 è stata riconciliata con il merge della PR #210; la CI PR 
 
 **P0 parallelo — contenimento degli errori operativi.** Mantenere preflight, dry-run, autorizzazioni graduate, conferme per le operazioni distruttive, backup/rollback, idempotenza, recovery, timeout e audit. Input remoti e dipendenze restano non attendibili. Il modello canonico è [THREAT_MODEL.md](THREAT_MODEL.md).
 
+**Stato del primo cluster B/C:**
+- L'hardening della milestone B1/B2 è avanzato con la PR #214, ma ciò non equivale al completamento del cluster operativo.
+- Gli operation ID `tab.pr.snapshot.v1`, `tab.pr.prepare_audit.v1`, `tab.pr.audit_trusted.v1`, `tab.pr.publish_receipt.v1`, `tab.pr.reconcile_receipt.v1`, `tab.pr.dequeue_ready.v1` e `tab.pr.requeue_ready.v1` restano proposti, non registrati in un registry runtime.
+- Grant persistente, nonce/consumo atomico, receipt-only publisher e reconcile GET-only non sono implementati.
+- La PR #214 non è stata installata né testata su Termux; `trusted-git.json` non è stato predisposto. Il verifier non è quindi dichiarato pronto all'uso sul dispositivo.
+
 **Stato del percorso implementato:**
 - PR intake per PR draft `tab:ready`, validazione repository/base/head SHA e worktree detached: implementati; non costituiscono un dispatcher generale.
 - Auditor read-only trusted R3.5.4: installato e verificato su Termux in profilo audit-only; resta inattivo salvo invocazione manuale autorizzata.
@@ -26,15 +32,13 @@ La documentazione F8 è stata riconciliata con il merge della PR #210; la CI PR 
 - Android companion bridge: operazioni fixed-purpose `status` e `isolated_probe`; distinto dal bridge GitHub–Termux.
 - Goose è facoltativo e hard-disabled; i gate legacy restano separati e chiusi.
 
-**Sequenza di consegna F8:**
-1. G5 definitivo post-F7 acquisito: criteri PIANO-U1 raggiunti e 7/7 metriche a obiettivo secondo il rapporto GLM nell'issue #197.
-2. Rotazione TAB e verifiche post-rotazione completate: READ verificato via GraphQL queue e Contents API; il percorso PUBLISHER è stato verificato tramite letture API e pubblicazione/read-back della receipt B2. Le credenziali operative sono gestite dal proprietario fuori dal repository e non devono essere riportate in chat o documentazione pubblica.
-3. Decisione proprietario sui report storici acquisita: conservarli nel branch dedicato senza ulteriore pubblicazione, integrazione o cancellazione.
-4. PR #210 unita con merge commit; CI PR e post-merge PASSED. Documentazione F8 aggiornata con le evidenze e i limiti verificati.
-5. Completare la riconciliazione dei riferimenti branch residui tramite il responsabile e gli strumenti GitHub autorizzati; conservare i report per decisione del proprietario e non integrare i branch legacy/duplicati. Registrare nel consuntivo ogni residuo non eliminabile e la relativa motivazione.
-6. Il supervisore responsabile completa la checklist finale riservata e il consuntivo nell'issue #197; solo allora PIANO-U1 può essere chiuso.
-7. Soltanto dopo la chiusura di F8, valutare separatamente il proposto hardening mirato del verifier, con decisione esplicita del proprietario e nuova review. La review tecnica GLM è GO CON CONDIZIONI, non un'autorizzazione all'implementazione.
-8. Nessun dispatcher PR-driven generale, polling, dispatch automatico, Goose o esecuzione remota. I gate restano chiusi.
+**Consuntivo F8 e passaggio al primo cluster TAB:**
+1. F8 è stata chiusa nell'issue [#197](https://github.com/FrancescoCognome/termoose/issues/197) il 24 dicembre 2026. Le evidenze storiche restano conservate nel branch dedicato e non vengono ripubblicate.
+2. Dopo la chiusura di F8, il proprietario ha autorizzato una PR dedicata di hardening mirato del verifier. La [PR #214](https://github.com/FrancescoCognome/termoose/pull/214) è stata unita con merge commit `ce66214544ee16b2fc10c84c72a2a47a2c60a0c9`; la head verificata era `1bdcf8f824ab6a17b69db4eba94b7c1eb0b5643b`.
+3. La CI #3022 / run `51609638015` è **completed / success** sulla head esatta della PR. Il corpo PR e la review GLM riportano 560 test TAB offline superati; non è una prova Termux. Il merge commit è verificato da GitHub.
+4. Il lavoro hardening B ha aggiunto preflight tree bounded, fetch/worktree e auditor con budget, pinning del binario Git e verifica d'identità del report. Restano esplicitamente aperti: provenance completa del pacchetto Git e helper/librerie, retention massima worktree, grant locale monouso, receipt-only publisher, registry runtime dei sette operation ID, same-UID/egress e prova Termux.
+5. Il prossimo incremento autorizzato è la specifica e la validazione mock/offline del primo cluster B/C, senza implementare ancora grant/arming, dispatcher generale, mutazioni GitHub o pubblicazione automatica. La durata del grant, D-1/D-2/D-3/D-5/D-6 e l'accettazione del rischio same-UID/egress restano decisioni separate del proprietario.
+6. Nessun polling, dispatch automatico, codice PR arbitrario, Goose o modifica del dispositivo è autorizzato. Ogni incremento resta in branch dedicata e PR draft; nessun merge è implicito.
 
 **Gate minimi non negoziabili:** task e codice PR non sono autorizzazioni; verificare repository, identità, schema, SHA e scope; ogni operazione deve corrispondere a un `operation ID` esplicitamente allowlisted con parametri validati e risorse autorizzate; nessuna shell/argv/script arbitrari remoti; credenziali non ereditate dai processi figli; timeout e output cap; report minimizzati; publisher separato; nessun deployment o modifica dispositivo automatica.
 

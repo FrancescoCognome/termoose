@@ -1,6 +1,6 @@
 # TAB — design del primo cluster operativo
 
-**Stato: PROPOSTA IN REVISIONE — aggiornata il 24 dicembre 2026**
+**Stato: PROPOSTA IN REVISIONE — progressi B1/B2 registrati il 24 dicembre 2026**
 
 Questo documento traduce le decisioni TAB correnti in un primo cluster concreto di operazioni dichiarative. Non è una decisione architetturale approvata, una specifica runtime definitiva o un'autorizzazione a installare, attivare o eseguire nuove capability.
 
@@ -218,13 +218,23 @@ Non risolvere per supposizione:
 - comportamento di governance e bypass amministrativi;
 - condizioni per un successivo cluster di test/build.
 
+### Avanzamento verificato dopo PR #214 — 24 dicembre 2026
+
+La [PR #214](https://github.com/FrancescoCognome/termoose/pull/214) è stata unita in `main` con merge commit `ce66214544ee16b2fc10c84c72a2a47a2c60a0c9`, dalla head `1bdcf8f824ab6a17b69db4eba94b7c1eb0b5643b`. La CI #3022 / run `51609638015` risulta completed/success sulla head esatta. La review GLM finale ha dato **GO**, senza finding bloccanti; le osservazioni non bloccanti O1–O5 restano da gestire proporzionalmente. Il conteggio di 560 test TAB offline è riportato nella PR/review, non è una prova eseguita su Termux.
+
+La PR ha realizzato una parte sostanziale dell'hardening B1/B2: identità tree commit→tree, limiti su fetch/oggetti/worktree, riserva disco, pin locale del solo eseguibile Git, limiti dei processi auditor e legame del report agli SHA della PR. Non ha implementato il registry dei sette operation ID, il grant monouso, il lifecycle della receipt o una capability dispatcher. Non è stata installata su Termux e non ha creato `trusted-git.json`.
+
+Osservazioni residue da non trasformare in gate impliciti: O1 (prefissi branch `hardening/*` esclusi dal verifier), O2 (limite effettivo 1 MiB della risposta REST), O3 (UID 1000 ammesso nei parent path del Git pin), O4 (overshoot temporale del monitor fetch) e O5 (test non rieseguiti localmente dal revisore). O1 richiede una decisione del proprietario prima di ampliare i prefissi; non modificarli per comodità.
+
+Il passo autorizzato successivo resta la specifica e la validazione mock/offline del contratto B/C. Le decisioni D-1/D-2/D-3/D-5/D-6 e l'attivazione locale restano separate. La durata di 20 minuti è ancora proposta, non approvata come parametro runtime.
+
 ## 12. Stato e autorizzazioni
 
 Alla data di questo documento:
 
 - **PROPOSTO:** design `TAB-PR-REVIEW-1`, sette operation ID separati e protocollo grant/receipt.
-- **IMPLEMENTATO:** componenti TAB elencati nella documentazione canonica, con i rispettivi limiti.
-- **TESTATO / VERIFICATO:** soltanto le evidenze già registrate nelle schede TAB e nelle receipt GitHub; questo documento non aggiunge test.
+- **IMPLEMENTATO:** componenti TAB elencati nella documentazione canonica; PR #214 ha completato una parte sostanziale dell'hardening B1/B2, senza implementare il runtime del cluster.
+- **TESTATO / VERIFICATO:** CI #3022 success sulla head esatta della PR #214; la suite TAB offline è dichiarata a 560 test nella PR/review. Nessun test Termux è stato eseguito da questo incremento.
 - **NON IMPLEMENTATO:** grant/arming del cluster, registry runtime dei sette ID, consumo atomico delle capability e workflow multi-step generico.
 - **AUTORIZZATO il 24/12:** PR dedicata per hardening mirato del verifier e avanzamento parallelo della specifica/test mock del cluster. L'autorizzazione non comprende installazione, attivazione o prove su Termux.
 - **NON AUTORIZZATO:** esecuzione di codice PR, polling, dispatcher generale, Goose, pubblicazione automatica, mutazioni GitHub dal cluster e modifiche al dispositivo.
