@@ -219,6 +219,7 @@ class PrWorktreeManager:
     def _verify_tree_materialization(self, destination: Path, snapshot: PrTreeSnapshot) -> None:
         file_count = 0
         total_bytes = 0
+        max_file_bytes = 0
         max_depth = 0
         for root, dirs, files in os.walk(destination, topdown=True, followlinks=False):
             root_path = Path(root)
@@ -246,12 +247,15 @@ class PrWorktreeManager:
                     raise PrWorktreeError("materialized worktree contains a symlink, special or oversized file")
                 file_count += 1
                 total_bytes += info.st_size
+                max_file_bytes = max(max_file_bytes, info.st_size)
                 depth = len((relative_root / name).parts)
                 max_depth = max(max_depth, depth)
                 if (file_count > snapshot.file_count or total_bytes > snapshot.total_file_bytes
+                        or max_file_bytes > snapshot.max_file_bytes
                         or max_depth > snapshot.max_path_depth):
                     raise PrWorktreeError("materialized worktree exceeded its preflight tree budget")
-        if file_count != snapshot.file_count or total_bytes != snapshot.total_file_bytes:
+        if (file_count != snapshot.file_count or total_bytes != snapshot.total_file_bytes
+                or max_file_bytes != snapshot.max_file_bytes):
             raise PrWorktreeError("materialized worktree does not match the preflight tree counts and bytes")
 
     def _ensure_mirror(self) -> None:
@@ -358,6 +362,8 @@ class PrWorktreeManager:
                          or not 0 <= tree_snapshot.total_file_bytes <= 50 * 1024 * 1024
                          or type(tree_snapshot.max_file_bytes) is not int
                          or not 0 <= tree_snapshot.max_file_bytes <= _MAX_GIT_FILE_BYTES
+                         or tree_snapshot.file_count > tree_snapshot.entry_count
+                         or tree_snapshot.max_file_bytes > tree_snapshot.total_file_bytes
                          or type(tree_snapshot.max_path_depth) is not int
                          or not 0 <= tree_snapshot.max_path_depth <= 32))):
             raise PrWorktreeError("PR ref or commit SHA failed local allowlist validation")

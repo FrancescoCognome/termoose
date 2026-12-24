@@ -180,6 +180,7 @@ class PullRequestParsingTests(unittest.TestCase):
 
     def test_rejects_unsafe_and_overdeep_paths(self):
         for path in ("../escape", "/absolute", "a//b", "a/./b", "a\\b",
+                     ".git/config", "a/.git/index", "bad\\ud800",
                      "/".join(["d"] * 33 + ["file"])):
             with self.subTest(path=path):
                 with self.assertRaises(PrQueueError):
