@@ -11,6 +11,7 @@ from coordination.worker.pr_queue import (
     PrQueueError,
     TokenFileError,
     parse_ready_pull_requests,
+    parse_pinned_pull_request,
     read_dedicated_token,
 )
 
@@ -24,7 +25,8 @@ def make_pr(*, number=12, labels=None, draft=True, state="open",
             base_ref="main", head_ref="feat/chatgpt/add-feature",
             base_repo="FrancescoCognome/termoose",
             head_repo="FrancescoCognome/termoose",
-            base_sha=BASE_SHA, head_sha=HEAD_SHA):
+            base_sha=BASE_SHA, head_sha=HEAD_SHA,
+            base_repo_id=1473002773, head_repo_id=1473002773):
     return {
         "number": number,
         "title": "Add feature",
@@ -35,12 +37,12 @@ def make_pr(*, number=12, labels=None, draft=True, state="open",
         "base": {
             "ref": base_ref,
             "sha": base_sha,
-            "repo": {"full_name": base_repo},
+            "repo": {"full_name": base_repo, "id": base_repo_id},
         },
         "head": {
             "ref": head_ref,
             "sha": head_sha,
-            "repo": {"full_name": head_repo},
+            "repo": {"full_name": head_repo, "id": head_repo_id},
         },
     }
 
@@ -49,11 +51,13 @@ def make_graphql_node(*, number=12, labels=None, draft=True, state="OPEN",
                       base_ref="main", head_ref="feat/chatgpt/add-feature",
                       base_repo="FrancescoCognome/termoose",
                       head_repo="FrancescoCognome/termoose",
-                      base_sha=BASE_SHA, head_sha=HEAD_SHA):
+                      base_sha=BASE_SHA, head_sha=HEAD_SHA,
+             base_repo_id=1473002773, head_repo_id=1473002773):
     item = make_pr(
         number=number, labels=labels, draft=draft, state="open",
         base_ref=base_ref, head_ref=head_ref, base_repo=base_repo,
         head_repo=head_repo, base_sha=base_sha, head_sha=head_sha,
+        base_repo_id=base_repo_id, head_repo_id=head_repo_id,
     )
     return {
         "number": item["number"],
@@ -137,6 +141,61 @@ class TokenFileTests(unittest.TestCase):
 
 
 class PullRequestParsingTests(unittest.TestCase):
+    def test_accepts_exact_pinned_pr_without_ready_label(self):
+        item = make_pr(labels=["triage"])
+        result = parse_pinned_pull_request(
+            item, owner="FrancescoCognome", repo="termoose",
+            repository_id=1473002773, number=12,
+            expected_base_sha=BASE_SHA, expected_head_sha=HEAD_SHA,
+        )
+        self.assertEqual(result.number, 12)
+        self.assertEqual(result.labels, ("triage",))
+
+    def test_rejects_wrong_numeric_repository_id_even_when_name_matches(self):
+        for kwargs in (
+            {"base_repo_id": 1473002774},
+            {"head_repo_id": 1473002774},
+        ):
+            with self.subTest(kwargs=kwargs):
+                with self.assertRaisesRegex(PrQueueError, "numeric repository ID"):
+                    parse_pinned_pull_request(
+                        make_pr(**kwargs), owner="FrancescoCognome", repo="termoose",
+                        repository_id=1473002773, number=12,
+                        expected_base_sha=BASE_SHA, expected_head_sha=HEAD_SHA,
+                    )
+
+    def test_rejects_mismatched_expected_base_or_head_sha(self):
+        for expected_base, expected_head in (
+            ("3" * 40, HEAD_SHA),
+            (BASE_SHA, "4" * 40),
+        ):
+            with self.subTest(expected_base=expected_base, expected_head=expected_head):
+                with self.assertRaisesRegex(PrQueueError, "does not match"):
+                    parse_pinned_pull_request(
+                        make_pr(), owner="FrancescoCognome", repo="termoose",
+                        repository_id=1473002773, number=12,
+                        expected_base_sha=expected_base, expected_head_sha=expected_head,
+                    )
+
+    def test_rejects_closed_or_non_draft_pinned_pr(self):
+        for kwargs in ({"state": "closed"}, {"draft": False}):
+            with self.subTest(kwargs=kwargs):
+                with self.assertRaises(PrQueueError):
+                    parse_pinned_pull_request(
+                        make_pr(**kwargs), owner="FrancescoCognome", repo="termoose",
+                        repository_id=1473002773, number=12,
+                        expected_base_sha=BASE_SHA, expected_head_sha=HEAD_SHA,
+                    )
+
+    def test_rejects_fork_even_if_expected_numeric_id_is_supplied(self):
+        with self.assertRaises(PrQueueError):
+            parse_pinned_pull_request(
+                make_pr(head_repo="attacker/termoose", head_repo_id=998877),
+                owner="FrancescoCognome", repo="termoose",
+                repository_id=1473002773, number=12,
+                expected_base_sha=BASE_SHA, expected_head_sha=HEAD_SHA,
+            )
+
     def test_accepts_only_open_draft_ready_same_repository_pr(self):
         payload = [
             make_pr(number=12),
@@ -235,6 +294,13 @@ class GitHubClientTests(unittest.TestCase):
         )
         return client, opener
 
+    def make_public_client(self, response):
+        opener = FakeOpener(response)
+        client = GitHubPrQueueClient(
+            owner="FrancescoCognome", repo="termoose", opener=opener,
+        )
+        return client, opener
+
     def test_uses_minimal_read_only_graphql_request_and_reports_candidates(self):
         client, opener = self.make_client(FakeResponse(make_graphql_response()))
         result = client.list_ready()
@@ -252,6 +318,38 @@ class GitHubClientTests(unittest.TestCase):
         self.assertIn("labels(first: 20)", request_body["query"])
         self.assertIn("repo:FrancescoCognome/termoose is:pr is:open draft:true label:tab:ready", request_body["variables"]["query"])
         self.assertNotIn("body", request_body["query"].lower())
+
+    def test_get_pinned_pr_uses_one_read_only_rest_get(self):
+        response = json.dumps(make_pr(labels=["triage"])).encode("utf-8")
+        client, opener = self.make_client(FakeResponse(response))
+        result = client.get_pinned_pr(
+            number=12, repository_id=1473002773,
+            expected_base_sha=BASE_SHA, expected_head_sha=HEAD_SHA,
+        )
+        self.assertEqual(result.number, 12)
+        self.assertEqual(opener.request.get_method(), "GET")
+        self.assertEqual(
+            opener.request.full_url,
+            "https://api.github.com/repos/FrancescoCognome/termoose/pulls/12",
+        )
+        self.assertEqual(opener.request.get_header("Authorization"), f"Bearer {TOKEN}")
+        self.assertEqual(opener.timeout, 10)
+
+    def test_get_pinned_pr_supports_unauthenticated_public_rest_get(self):
+        response = json.dumps(make_pr(labels=["triage"])).encode("utf-8")
+        client, opener = self.make_public_client(FakeResponse(response))
+        result = client.get_pinned_pr(
+            number=12, repository_id=1473002773,
+            expected_base_sha=BASE_SHA, expected_head_sha=HEAD_SHA,
+        )
+        self.assertEqual(result.number, 12)
+        self.assertIsNone(opener.request.get_header("Authorization"))
+
+    def test_legacy_graphql_queue_requires_authenticated_token(self):
+        client, opener = self.make_public_client(FakeResponse(make_graphql_response()))
+        with self.assertRaisesRegex(PrQueueError, "READ token"):
+            client.list_ready()
+        self.assertIsNone(opener.request)
 
     def test_marks_graphql_page_truncated_when_more_prs_exist(self):
         client, _ = self.make_client(FakeResponse(make_graphql_response(has_next=True)))

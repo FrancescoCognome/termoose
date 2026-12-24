@@ -10,7 +10,7 @@ import unittest
 from unittest.mock import patch
 
 from coordination.worker import pr_verifier_cli
-from coordination.worker.pr_queue import PrQueueSnapshot, ReadyPullRequest
+from coordination.worker.pr_queue import ReadyPullRequest
 from coordination.worker.pr_worktree import PreparedPrWorktree
 from coordination.worker.pr_audit import AuditorPreflightResult, PrAuditResult
 from coordination.worker.pr_report_publisher import PrPublishResult
@@ -31,12 +31,6 @@ class PrVerifierCliTests(unittest.TestCase):
             base_ref="main",
             base_sha="b" * 40,
             labels=("tab:ready",),
-        )
-        self.snapshot = PrQueueSnapshot(
-            repository="FrancescoCognome/termoose",
-            candidates=(self.candidate,),
-            scanned=1,
-            truncated=False,
         )
         self.worktree = PreparedPrWorktree(
             number=12,
@@ -66,7 +60,7 @@ class PrVerifierCliTests(unittest.TestCase):
     def tearDown(self):
         self.temp.cleanup()
 
-    def invoke(self, *, snapshot=None, audit=None, max_prs="1",
+    def invoke(self, *, audit=None,
                publish=False, publication=None, check_profile=None,
                execute_checks=False, execution_gate=False, publisher_token_error=False,
                worktrees=None, devtools=None, preflight=None):
@@ -91,7 +85,7 @@ class PrVerifierCliTests(unittest.TestCase):
                  redirect_stdout(output):
                 self.token_reader = token_reader
                 self.client_type = client_type
-                client_type.return_value.list_ready.return_value = snapshot or self.snapshot
+                client_type.return_value.get_pinned_pr.return_value = self.candidate
                 manager_type.return_value.prepare.return_value = self.worktree
                 if worktrees is not None:
                     manager_type.return_value.prepare.side_effect = worktrees
@@ -116,7 +110,9 @@ class PrVerifierCliTests(unittest.TestCase):
                 args = [
                     "--repository", "FrancescoCognome/termoose",
                     "--token-file", str(self.home / ".config/token"),
-                    "--max-prs", max_prs,
+                    "--pr-number", str(self.candidate.number),
+                    "--expected-base-sha", self.candidate.base_sha,
+                    "--expected-head-sha", self.candidate.head_sha,
                 ]
                 if publish:
                     args.append("--publish-report")
@@ -131,6 +127,42 @@ class PrVerifierCliTests(unittest.TestCase):
             else:
                 os.environ["HOME"] = env_home
         return status, json.loads(output.getvalue()), manager_type, audit_call, devtools_call, publisher_type
+
+    def test_cli_requires_explicit_pr_number_and_expected_shas(self):
+        output = io.StringIO()
+        env_home = os.environ.get("HOME")
+        os.environ["HOME"] = str(self.home)
+        try:
+            with redirect_stdout(output):
+                with self.assertRaises(SystemExit):
+                    pr_verifier_cli.main([
+                        "--repository", "FrancescoCognome/termoose",
+                        "--token-file", str(self.home / ".config/token"),
+                    ])
+        finally:
+            if env_home is None:
+                os.environ.pop("HOME", None)
+            else:
+                os.environ["HOME"] = env_home
+
+    def test_verifier_lock_serializes_same_home_invocations(self):
+        with pr_verifier_cli._verifier_lock(self.home):
+            with self.assertRaisesRegex(pr_verifier_cli.PrQueueError, "already active"):
+                with pr_verifier_cli._verifier_lock(self.home):
+                    pass
+
+    def test_verifier_lock_rejects_symlink_lock_file(self):
+        config_dir = self.home / ".config"
+        config_dir.mkdir(mode=0o700)
+        config_dir.chmod(0o700)
+        lock_dir = config_dir / "termoose"
+        lock_dir.mkdir(mode=0o700)
+        outside = Path(self.temp.name) / "outside-lock"
+        outside.write_text("x", encoding="ascii")
+        (lock_dir / "pr-verifier.lock").symlink_to(outside)
+        with self.assertRaises(pr_verifier_cli.PrQueueError):
+            with pr_verifier_cli._verifier_lock(self.home):
+                pass
 
     def test_runs_read_only_audit_without_publishing_by_default(self):
         status, result, manager_type, audit_call, devtools_call, publisher_type = self.invoke()
@@ -158,6 +190,17 @@ class PrVerifierCliTests(unittest.TestCase):
         devtools_call.assert_not_called()
         publisher_type.assert_not_called()
         self.assertEqual(self.token_reader.call_count, 1)
+        self.client_type.assert_called_once_with(
+            owner="FrancescoCognome", repo="termoose", timeout_seconds=10,
+        )
+        manager_type.assert_called_once_with(
+            home=self.home,
+            owner="FrancescoCognome",
+            repo="termoose",
+            timeout_seconds=30,
+            allowed_base_refs=("main",),
+            fetch_token="secret-token",
+        )
 
     def test_explicit_publish_flag_posts_report_and_removes_ready_label(self):
         status, result, _, _, _, publisher_type = self.invoke(publish=True)
@@ -225,44 +268,54 @@ class PrVerifierCliTests(unittest.TestCase):
         devtools_call.assert_not_called()
         publisher_type.assert_not_called()
 
-    def test_multiple_candidates_use_fresh_fetch_manager_and_clear_read_token(self):
-        second = ReadyPullRequest(
-            number=13,
-            title="Second feature",
-            url="https://github.com/FrancescoCognome/termoose/pull/13",
-            head_ref="feat/chatgpt/second-feature",
-            head_sha="c" * 40,
-            base_ref="main",
-            base_sha="b" * 40,
-            labels=("tab:ready",),
-        )
-        second_worktree = PreparedPrWorktree(
-            number=13,
-            path=self.home / ".local/share/termoose/tab/worktrees/pr-13-cccccccccccc",
-            head_sha="c" * 40,
-            base_sha="b" * 40,
-            head_ref=second.head_ref,
-            base_ref="main",
-        )
-        snapshot = PrQueueSnapshot(
-            repository="FrancescoCognome/termoose",
-            candidates=(self.candidate, second),
-            scanned=2,
-            truncated=False,
-        )
-        status, result, manager_type, audit_call, _, publisher_type = self.invoke(
-            snapshot=snapshot, max_prs="2", worktrees=[self.worktree, second_worktree],
-        )
+    def test_uses_one_explicitly_pinned_pr_and_clears_read_token(self):
+        status, result, manager_type, audit_call, _, publisher_type = self.invoke()
         self.assertEqual(status, 0)
-        self.assertEqual(result["candidate_count"], 2)
-        self.assertEqual(manager_type.call_count, 2)
-        self.assertEqual(manager_type.call_args_list[0].kwargs["fetch_token"], "secret-token")
-        self.assertEqual(manager_type.call_args_list[1].kwargs["fetch_token"], "secret-token")
-        self.assertEqual(manager_type.return_value.prepare.call_count, 2)
-        self.assertEqual(audit_call.call_count, 2)
+        self.assertEqual(result["candidate_count"], 1)
+        self.client_type.return_value.get_pinned_pr.assert_called_once_with(
+            number=12,
+            repository_id=1473002773,
+            expected_base_sha="b" * 40,
+            expected_head_sha="a" * 40,
+            allowed_base_refs=("main",),
+        )
+        self.client_type.return_value.list_ready.assert_not_called()
+        manager_type.assert_called_once()
+        manager_type.return_value.prepare.assert_called_once()
+        audit_call.assert_called_once()
         self.assertIsNone(self.client_type.return_value.token)
         self.assertEqual(self.token_reader.call_count, 1)
         publisher_type.assert_not_called()
+
+    def test_pinned_pr_identity_mismatch_blocks_before_worktree(self):
+        output = io.StringIO()
+        env_home = os.environ.get("HOME")
+        os.environ["HOME"] = str(self.home)
+        try:
+            with patch.object(pr_verifier_cli, "read_dedicated_token", return_value="secret-token") as token_reader, \
+                 patch.object(pr_verifier_cli, "GitHubPrQueueClient") as client_type, \
+                 patch.object(pr_verifier_cli, "PrWorktreeManager") as manager_type, \
+                 redirect_stdout(output):
+                client_type.return_value.get_pinned_pr.side_effect = pr_verifier_cli.PrQueueError(
+                    "live PR base/head SHA does not match the explicit pinned identity"
+                )
+                status = pr_verifier_cli.main([
+                    "--repository", "FrancescoCognome/termoose",
+                    "--token-file", str(self.home / ".config/token"),
+                    "--pr-number", "12",
+                    "--expected-base-sha", "b" * 40,
+                    "--expected-head-sha", "a" * 40,
+                ])
+        finally:
+            if env_home is None:
+                os.environ.pop("HOME", None)
+            else:
+                os.environ["HOME"] = env_home
+        result = json.loads(output.getvalue())
+        self.assertEqual(status, 2)
+        self.assertEqual(result["status"], "blocked")
+        manager_type.assert_not_called()
+        self.assertEqual(token_reader.call_count, 0)
 
     def test_check_profile_requires_explicit_execution_flag(self):
         status, result, manager_type, audit_call, devtools_call, publisher_type = self.invoke(
@@ -329,52 +382,6 @@ class PrVerifierCliTests(unittest.TestCase):
         self.assertEqual(self.token_reader.call_count, 1)
         devtools_call.assert_not_called()
         publisher_type.return_value.publish.assert_not_called()
-
-    def test_truncated_queue_stops_before_worktree(self):
-        snapshot = PrQueueSnapshot(
-            repository="FrancescoCognome/termoose",
-            candidates=(self.candidate,),
-            scanned=100,
-            truncated=True,
-        )
-        status, result, manager_type, audit_call, devtools_call, publisher_type = self.invoke(snapshot=snapshot)
-        self.assertEqual(status, 2)
-        self.assertEqual(result["status"], "blocked")
-        manager_type.return_value.prepare.assert_not_called()
-        audit_call.assert_not_called()
-        devtools_call.assert_not_called()
-        publisher_type.assert_not_called()
-
-    def test_candidate_budget_excess_stops_before_worktree(self):
-        snapshot = PrQueueSnapshot(
-            repository="FrancescoCognome/termoose",
-            candidates=(self.candidate, self.candidate),
-            scanned=2,
-            truncated=False,
-        )
-        status, result, manager_type, audit_call, devtools_call, publisher_type = self.invoke(snapshot=snapshot, max_prs="1")
-        self.assertEqual(status, 2)
-        self.assertEqual(result["status"], "blocked")
-        manager_type.return_value.prepare.assert_not_called()
-        audit_call.assert_not_called()
-        devtools_call.assert_not_called()
-        publisher_type.assert_not_called()
-
-    def test_empty_queue_is_idle(self):
-        snapshot = PrQueueSnapshot(
-            repository="FrancescoCognome/termoose",
-            candidates=(),
-            scanned=0,
-            truncated=False,
-        )
-        status, result, manager_type, audit_call, devtools_call, publisher_type = self.invoke(snapshot=snapshot)
-        self.assertEqual(status, 0)
-        self.assertEqual(result["status"], "idle")
-        manager_type.assert_not_called()
-        audit_call.assert_not_called()
-        devtools_call.assert_not_called()
-        publisher_type.assert_not_called()
-
 
     def test_report_exit_code_mismatch_blocks_checks_and_publication(self):
         mismatched = PrAuditResult(

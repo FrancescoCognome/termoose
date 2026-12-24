@@ -2,12 +2,15 @@
 from __future__ import annotations
 
 import argparse
+import fcntl
+from contextlib import contextmanager
 from dataclasses import asdict
 import json
 import os
+import stat
 from pathlib import Path
 import sys
-from typing import Any
+from typing import Any, Iterator
 
 from .pr_audit import (PrAuditError, report_exit_code_matches,
                        run_trusted_auditor_preflight, run_trusted_readonly_audit)
@@ -19,7 +22,7 @@ from .tab_devtools import (TAB_DEVTOOLS_EXECUTION_GATE_PASSED, DevtoolsError,
 
 
 _TRUSTED_AUDITOR_VERSIONS = ("2026.12.13-r3.5.3", "2026.12.14-r3.5.4")
-_MAX_PR_COUNT = 3
+_REPOSITORY_ID = 1473002773
 _ALLOWED_REPOSITORY = "FrancescoCognome/termoose"
 
 
@@ -28,7 +31,7 @@ def _emit(value: dict[str, Any], exit_code: int) -> int:
     return exit_code
 
 
-def main(argv: list[str] | None = None) -> int:
+def _main_unlocked(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="One-shot TAB PR verifier; read-only by default; fixed PR-code checks require a separate local OS/egress gate and explicit opt-in"
     )
@@ -40,7 +43,12 @@ def main(argv: list[str] | None = None) -> int:
                         help="separate least-privilege PAT file; read only with --publish-report")
     parser.add_argument("--base-ref", action="append", dest="base_refs",
                         help="allowlisted PR base branch; may be repeated (default: main)")
-    parser.add_argument("--max-prs", type=int, default=1)
+    parser.add_argument("--pr-number", type=int, required=True,
+                        help="one explicitly selected pull request number")
+    parser.add_argument("--expected-base-sha", required=True,
+                        help="complete expected base commit SHA")
+    parser.add_argument("--expected-head-sha", required=True,
+                        help="complete expected head commit SHA")
     parser.add_argument("--api-timeout-seconds", type=int, default=10)
     parser.add_argument("--git-timeout-seconds", type=int, default=30)
     parser.add_argument("--audit-timeout-seconds", type=int, default=300)
@@ -70,60 +78,27 @@ def main(argv: list[str] | None = None) -> int:
             raise PrQueueError(
                 "fixed PR-code execution is hard-disabled until OS isolation and egress are verified and authorized"
             )
-        if type(args.max_prs) is not int or not 1 <= args.max_prs <= _MAX_PR_COUNT:
-            raise PrQueueError(f"max-prs must be in 1..{_MAX_PR_COUNT}")
         if type(args.api_timeout_seconds) is not int or not 1 <= args.api_timeout_seconds <= 30:
             raise PrQueueError("api-timeout-seconds must be in 1..30")
         if type(args.git_timeout_seconds) is not int or not 1 <= args.git_timeout_seconds <= 60:
             raise PrQueueError("git-timeout-seconds must be in 1..60")
         if type(args.audit_timeout_seconds) is not int or not 1 <= args.audit_timeout_seconds <= 600:
             raise PrQueueError("audit-timeout-seconds must be in 1..600")
-
+        if type(args.pr_number) is not int or args.pr_number < 1:
+            raise PrQueueError("pr-number must be a positive integer")
         base_refs = tuple(args.base_refs or ["main"])
-        token = read_dedicated_token(args.token_file)
         client = GitHubPrQueueClient(
-            owner=owner, repo=repo, token=token,
+            owner=owner, repo=repo,
             timeout_seconds=args.api_timeout_seconds,
         )
-        queue = client.list_ready(allowed_base_refs=base_refs)
-        if queue.truncated:
-            return _emit({
-                "schema": "TAB-pr-verifier-v1",
-                "status": "blocked",
-                "reason": "GitHub PR queue is paginated; no candidate was processed",
-                "repository": queue.repository,
-                "scanned": queue.scanned,
-                "candidate_count": len(queue.candidates),
-                "truncated": True,
-                "execution": "not-performed",
-                "source_code_execution": "not-performed",
-                "goose": "not-invoked",
-                "github_mutations": "none",
-            }, 2)
-        if len(queue.candidates) > args.max_prs:
-            return _emit({
-                "schema": "TAB-pr-verifier-v1",
-                "status": "blocked",
-                "reason": "candidate count exceeds the one-shot local budget",
-                "repository": queue.repository,
-                "scanned": queue.scanned,
-                "candidate_count": len(queue.candidates),
-                "max_prs": args.max_prs,
-                "execution": "not-performed",
-                "goose": "not-invoked",
-                "github_mutations": "none",
-            }, 2)
-        if not queue.candidates:
-            return _emit({
-                "schema": "TAB-pr-verifier-v1",
-                "status": "idle",
-                "repository": queue.repository,
-                "scanned": queue.scanned,
-                "candidate_count": 0,
-                "execution": "not-performed",
-                "goose": "not-invoked",
-                "github_mutations": "none",
-            }, 0)
+        candidate = client.get_pinned_pr(
+            number=args.pr_number,
+            repository_id=_REPOSITORY_ID,
+            expected_base_sha=args.expected_base_sha,
+            expected_head_sha=args.expected_head_sha,
+            allowed_base_refs=base_refs,
+        )
+        repository = f"{owner}/{repo}"
 
         home = Path(os.environ.get("HOME", "")).expanduser()
         if not home.is_absolute():
@@ -138,8 +113,8 @@ def main(argv: list[str] | None = None) -> int:
                 "schema": "TAB-pr-verifier-v1",
                 "status": "blocked",
                 "reason": "trusted auditor audit-only doctor/self-test preflight did not pass",
-                "repository": queue.repository,
-                "candidate_count": len(queue.candidates),
+                "repository": repository,
+                "candidate_count": 1,
                 "auditor_version": args.auditor_version,
                 "auditor_preflight": asdict(preflight),
                 "execution": "not-performed",
@@ -147,30 +122,30 @@ def main(argv: list[str] | None = None) -> int:
                 "goose": "not-invoked",
                 "github_mutations": "none",
             }, 2)
+        token = read_dedicated_token(args.token_file)
         prepared_candidates = []
-        for candidate in queue.candidates:
+        manager = None
+        try:
+            manager = PrWorktreeManager(
+                home=home,
+                owner=owner,
+                repo=repo,
+                timeout_seconds=args.git_timeout_seconds,
+                allowed_base_refs=base_refs,
+                fetch_token=token,
+            )
+            worktree = manager.prepare(
+                number=candidate.number,
+                head_ref=candidate.head_ref,
+                head_sha=candidate.head_sha,
+                base_ref=candidate.base_ref,
+                base_sha=candidate.base_sha,
+            )
+            prepared_candidates.append((candidate, worktree, None))
+        except (PrWorktreeError, OSError, ValueError) as exc:
+            prepared_candidates.append((candidate, None, str(exc)))
+        finally:
             manager = None
-            try:
-                manager = PrWorktreeManager(
-                    home=home,
-                    owner=owner,
-                    repo=repo,
-                    timeout_seconds=args.git_timeout_seconds,
-                    allowed_base_refs=base_refs,
-                    fetch_token=token,
-                )
-                worktree = manager.prepare(
-                    number=candidate.number,
-                    head_ref=candidate.head_ref,
-                    head_sha=candidate.head_sha,
-                    base_ref=candidate.base_ref,
-                    base_sha=candidate.base_sha,
-                )
-                prepared_candidates.append((candidate, worktree, None))
-            except (PrWorktreeError, OSError, ValueError) as exc:
-                prepared_candidates.append((candidate, None, str(exc)))
-            finally:
-                manager = None
 
         # All Git fetches are complete. Drop read credentials before any
         # PR-controlled audit/check subprocess is started.
@@ -300,9 +275,9 @@ def main(argv: list[str] | None = None) -> int:
         return _emit({
             "schema": "TAB-pr-verifier-v1",
             "status": aggregate,
-            "repository": queue.repository,
-            "scanned": queue.scanned,
-            "candidate_count": len(queue.candidates),
+            "repository": repository,
+            "scanned": 1,
+            "candidate_count": 1,
             "auditor_version": args.auditor_version,
             "auditor_preflight": asdict(preflight),
             "results": results,
@@ -313,6 +288,77 @@ def main(argv: list[str] | None = None) -> int:
             "report_publication_enabled": publisher is not None,
             "local_worktrees_retained": True,
         }, 0 if aggregate in {"passed", "idle"} else 1)
+    except PrQueueError as exc:
+        return _emit({
+            "schema": "TAB-pr-verifier-v1",
+            "status": "blocked",
+            "error": str(exc),
+            "execution": "not-performed",
+            "source_code_execution": "not-performed",
+            "goose": "not-invoked",
+            "github_mutations": "none",
+        }, 2)
+
+
+
+@contextmanager
+def _verifier_lock(home: Path) -> Iterator[None]:
+    """Serialize the full verifier invocation for processes sharing this HOME."""
+    uid = os.getuid()
+    try:
+        home_info = home.lstat()
+    except OSError:
+        raise PrQueueError("HOME is unavailable for verifier lock") from None
+    if (not home.is_absolute() or not stat.S_ISDIR(home_info.st_mode)
+            or os.path.islink(home) or home_info.st_uid != uid
+            or home_info.st_mode & 0o022):
+        raise PrQueueError("HOME failed verifier lock owner/type/permission checks")
+
+    current = home
+    for part in (".config", "termoose"):
+        current = current / part
+        try:
+            current.mkdir(mode=0o700)
+        except FileExistsError:
+            pass
+        except OSError:
+            raise PrQueueError("verifier lock directory could not be created") from None
+        try:
+            info = current.lstat()
+        except OSError:
+            raise PrQueueError("verifier lock directory is unavailable") from None
+        if (not stat.S_ISDIR(info.st_mode) or os.path.islink(current)
+                or info.st_uid != uid or info.st_mode & 0o077):
+            raise PrQueueError("verifier lock directory failed private owner/type/mode checks")
+
+    lock_path = current / "pr-verifier.lock"
+    nofollow = getattr(os, "O_NOFOLLOW", None)
+    if nofollow is None:
+        raise PrQueueError("platform does not expose O_NOFOLLOW for verifier lock")
+    flags = os.O_CREAT | os.O_RDWR | nofollow | getattr(os, "O_CLOEXEC", 0)
+    try:
+        fd = os.open(lock_path, flags, 0o600)
+    except OSError:
+        raise PrQueueError("verifier lock file could not be opened safely") from None
+    try:
+        info = os.fstat(fd)
+        if (not stat.S_ISREG(info.st_mode) or info.st_uid != uid
+                or info.st_mode & 0o077 or info.st_nlink != 1):
+            raise PrQueueError("verifier lock file failed private owner/type/mode checks")
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise PrQueueError("another PR verifier invocation is already active for this HOME") from None
+        yield
+    finally:
+        os.close(fd)
+
+
+def main(argv: list[str] | None = None) -> int:
+    home = Path(os.environ.get("HOME", "")).expanduser()
+    try:
+        with _verifier_lock(home):
+            return _main_unlocked(argv)
     except PrQueueError as exc:
         return _emit({
             "schema": "TAB-pr-verifier-v1",
