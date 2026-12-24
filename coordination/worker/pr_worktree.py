@@ -214,6 +214,7 @@ class PrWorktreeManager:
         self,
         path: Path,
         *,
+        max_bytes: int,
         max_files: int,
         ignore_git_marker: bool = False,
     ) -> tuple[int, int]:
@@ -261,7 +262,7 @@ class PrWorktreeManager:
                     raise PrWorktreeError("monitored tree contains a symlink, special or untrusted file")
                 total_bytes += info.st_size
                 file_count += 1
-                if total_bytes > _MAX_OBJECT_DB_BYTES or file_count > max_files:
+                if total_bytes > max_bytes or file_count > max_files:
                     raise PrWorktreeError("monitored tree exceeded its aggregate byte or file-count budget")
         return total_bytes, file_count
 
@@ -316,7 +317,7 @@ class PrWorktreeManager:
                     blocked_reason = "monitored Git operation timed out"
                     break
                 total_bytes, file_count = self._directory_usage(
-                    monitor_path, max_files=max_files,
+                    monitor_path, max_bytes=max_bytes, max_files=max_files,
                     ignore_git_marker=ignore_git_marker,
                 )
                 if total_bytes > max_bytes or file_count > max_files:
@@ -334,7 +335,7 @@ class PrWorktreeManager:
             self._terminate_process_group(process)
             raise PrWorktreeError("monitored Git operation failed or timed out") from None
         total_bytes, file_count = self._directory_usage(
-            monitor_path, max_files=max_files,
+            monitor_path, max_bytes=max_bytes, max_files=max_files,
             ignore_git_marker=ignore_git_marker,
         )
         if total_bytes > max_bytes or file_count > max_files:
