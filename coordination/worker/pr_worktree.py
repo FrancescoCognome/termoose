@@ -227,7 +227,12 @@ class PrWorktreeManager:
             raise PrWorktreeError("monitored path is not a trusted local directory")
         total_bytes = 0
         file_count = 0
-        for root, dirs, files in os.walk(path, topdown=True, followlinks=False):
+        def walk_error(_error: OSError) -> None:
+            raise PrWorktreeError("monitored tree could not be enumerated")
+
+        for root, dirs, files in os.walk(
+            path, topdown=True, followlinks=False, onerror=walk_error,
+        ):
             root_path = Path(root)
             relative_root = root_path.relative_to(path)
             for name in list(dirs):
@@ -367,7 +372,12 @@ class PrWorktreeManager:
         total_bytes = 0
         max_file_bytes = 0
         max_depth = 0
-        for root, dirs, files in os.walk(destination, topdown=True, followlinks=False):
+        def walk_error(_error: OSError) -> None:
+            raise PrWorktreeError("materialized worktree could not be enumerated")
+
+        for root, dirs, files in os.walk(
+            destination, topdown=True, followlinks=False, onerror=walk_error,
+        ):
             root_path = Path(root)
             relative_root = root_path.relative_to(destination)
             for name in list(dirs):

@@ -103,7 +103,7 @@ class PrWorktreeManagerTests(unittest.TestCase):
         self.assertEqual(result.path.stat().st_mode & 0o777, 0o700)
         self.assertEqual((result.path / "sample.txt").read_text(encoding="utf-8"), "head\n")
 
-    def test_new_mirror_fetch_preserves_full_history_for_base_ancestry(self):
+    def test_bounded_fetch_preserves_base_ancestry_within_depth_limit(self):
         result = self.prepare()
         self.git(result.path, "merge-base", "--is-ancestor", self.base_sha, "HEAD")
         shallow = self.git(self.manager.mirror, "rev-parse", "--is-shallow-repository")
@@ -169,7 +169,7 @@ class PrWorktreeManagerTests(unittest.TestCase):
         )
         self.assertEqual(shallow_after_retry.stdout.strip(), b"false")
 
-    def test_full_mirror_fetch_does_not_use_unshallow(self):
+    def test_fetch_is_depth_bounded_and_never_uses_unshallow(self):
         original_git = self.manager._git
         fetch_commands = []
 
