@@ -239,6 +239,8 @@ class PrWorktreeManager:
             root_path = Path(root)
             relative_root = root_path.relative_to(path)
             for name in list(dirs):
+                if ignore_git_marker and relative_root == Path(".") and name == ".git":
+                    raise PrWorktreeError("worktree Git marker must be a regular file, not a directory")
                 item = root_path / name
                 try:
                     info = item.lstat()
@@ -384,6 +386,8 @@ class PrWorktreeManager:
             root_path = Path(root)
             relative_root = root_path.relative_to(destination)
             for name in list(dirs):
+                if relative_root == Path(".") and name == ".git":
+                    raise PrWorktreeError("materialized worktree Git marker must be a regular file")
                 path = root_path / name
                 try:
                     info = path.lstat()
@@ -596,6 +600,8 @@ class PrWorktreeManager:
 
         destination = self.worktrees / f"pr-{number}-{head_sha[:12]}"
         if destination.exists() or destination.is_symlink():
+            if tree_snapshot is not None:
+                self._verify_tree_materialization(destination, tree_snapshot)
             self._verify_existing_worktree(destination, head_sha)
         else:
             self._git(
@@ -606,9 +612,9 @@ class PrWorktreeManager:
                 destination.chmod(0o700)
             except OSError:
                 raise PrWorktreeError("created PR worktree could not be secured") from None
+            if tree_snapshot is not None:
+                self._verify_tree_materialization(destination, tree_snapshot)
             self._verify_existing_worktree(destination, head_sha)
-        if tree_snapshot is not None:
-            self._verify_tree_materialization(destination, tree_snapshot)
 
         return PreparedPrWorktree(
             number=number,

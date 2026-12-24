@@ -201,6 +201,14 @@ class PrWorktreeManagerTests(unittest.TestCase):
         self.assertEqual(first.path, second.path)
         self.assertEqual(second.head_sha, self.head_sha)
 
+    def test_existing_oversized_worktree_is_rejected_before_git_status(self):
+        prepared = self.prepare()
+        (prepared.path / "extra.bin").write_bytes(b"x" * (6 * 1024 * 1024))
+        with patch.object(self.manager, "_verify_existing_worktree") as verify:
+            with self.assertRaises(PrWorktreeError):
+                self.prepare()
+            verify.assert_not_called()
+
     def test_existing_worktree_with_untracked_file_is_rejected(self):
         first = self.prepare()
         (first.path / "unexpected.txt").write_text("unexpected\\n", encoding="utf-8")
