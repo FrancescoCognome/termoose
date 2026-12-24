@@ -1,0 +1,139 @@
+# TAB — correlazione request/receipt e grant monouso
+
+**Stato: PROPOSTA MOCK/OFFLINE — NON IMPLEMENTATA NEL RUNTIME.**
+
+Questo documento specifica i controlli che un futuro consumer dovrà applicare ai contratti introdotti dalla PR #216. Definisce inoltre un modello candidato per il grant locale monouso. Non crea autorizzazioni, non registra operation ID nel runtime e non abilita alcuna capability.
+
+## 1. Correlazione request/receipt
+
+Il JSON Schema valida ciascun documento separatamente. Il consumer deve applicare una verifica incrociata dopo la validazione di entrambi gli schemi.
+
+Devono coincidere esattamente:
+
+| Request | Receipt |
+|---|---|
+| `request_id` | `request_id` |
+| `repository` | `repository` |
+| `repository_id` | `repository_id` |
+| `pull_request.number` | `pull_request.number` |
+| `pull_request.base.sha` | `pull_request.base_sha` |
+| `pull_request.head.sha` | `pull_request.head_sha` |
+
+Ulteriori invarianti:
+
+1. Ogni chiave di `receipt.outcomes` deve appartenere a `request.operation_ids`.
+2. Un outcome non può comparire due volte; il formato JSON object già garantisce chiavi univoche dopo il parsing, ma il parser deve rifiutare chiavi duplicate nel testo JSON.
+3. La receipt può riportare un sottoinsieme degli operation ID richiesti soltanto quando il flusso è stato bloccato o è in dubbio. Una receipt `completed` o `failed` deve avere un outcome per ogni operation ID richiesto.
+4. La semantica proposta per lo stato aggregato è: `in_doubt` prevale su tutto; altrimenti `blocked` prevale su `failed`; `failed` richiede tutti gli outcome e almeno un esito `failed`; `completed` richiede tutti gli outcome `succeeded`.
+5. `audit_status=findings` non equivale a un errore di esecuzione: un audit può terminare `succeeded` e riportare `findings`.
+6. Una receipt non correlata, incompleta in modo incompatibile con lo stato dichiarato o con outcome non richiesti viene rifiutata. Non deve essere corretta automaticamente.
+
+La correlazione prova soltanto che i due documenti dichiarano la stessa identità. Non autentica il produttore della receipt e non dimostra che l'operazione sia stata eseguita.
+
+## 2. Contenuto del grant locale
+
+Il grant non è un campo della request GitHub e non deve essere pubblicato nella receipt. È un record locale creato soltanto dopo una conferma manuale che mostri almeno:
+
+- repository e ID numerico;
+- numero PR, base ref/SHA e head ref/SHA;
+- operation ID esatti, descrizione leggibile ed effetti;
+- classe di rischio e credenziali eventualmente coinvolte;
+- hash della policy locale e digest/versione dei componenti trusted;
+- durata effettiva del grant e conseguenza della scadenza;
+- indicazione esplicita che il grant non autorizza codice PR, shell, test/build PR, Goose o operazioni non elencate.
+
+Il grant lega questi dati a un identificatore locale non riutilizzabile e a un nonce casuale. Il nonce non è un segreto da inserire nei task remoti; serve soltanto a impedire il riuso del record locale. La request remota non può scegliere TTL, policy, componenti, nonce, storage o operation ID aggiuntivi.
+
+Il grant è valido solo se l'elenco autorizzato è un sottoinsieme degli operation ID richiesti e ogni ID è presente nel registry locale fidato. Un ID richiesto ma non registrato, disabilitato o non consentito dalla policy causa un blocco.
+
+## 3. Consumo monouso
+
+Modello candidato per ogni operation ID autorizzato:
+
+```text
+AVAILABLE
+   │ preflight locale superato
+   ▼
+CLAIMED  ─────► SUCCEEDED
+   │           FAILED
+   │           BLOCKED (solo se il blocco avviene dopo il claim)
+   └─ crash/risultato ambiguo ─► IN_DOUBT
+```
+
+Regole:
+
+- Il claim deve essere registrato in modo durevole e atomico **prima** dell'effetto operativo.
+- Due invocazioni concorrenti non possono acquisire lo stesso operation ID: una sola può passare da `AVAILABLE` a `CLAIMED`.
+- Dopo il claim non è ammesso un secondo tentativo con lo stesso grant, anche se il processo termina con errore.
+- Un crash o un esito non riconciliabile dopo il claim diventa `IN_DOUBT`; non si ripete l'operazione automaticamente.
+- Il recovery può leggere e classificare lo stato, ma non riportare un'operazione a `AVAILABLE`.
+- Un nuovo tentativo richiede una nuova selezione locale e un nuovo grant, dopo avere risolto lo stato precedente.
+- Un controllo di precondizioni senza effetti può fallire prima del claim e non consuma l'operation ID. Il confine tra preflight e inizio dell'effetto deve essere esplicito e testato.
+
+Le operazioni GitHub mutative `publish_receipt`, `dequeue_ready` e `requeue_ready` richiedono grant e consenso distinti: non devono essere autorizzate insieme da un unico grant di cluster. La pubblicazione non implica la rimozione della label; la rimozione non implica il riaccodamento.
+
+## 4. Revoca, scadenza e riavvio
+
+- La revoca locale impedisce nuovi claim immediatamente. Non può garantire l'annullamento di un'operazione già in corso; questa resta tracciata fino a esito certo o `IN_DOUBT`.
+- La scadenza impedisce nuovi claim quando il tempo locale raggiunge il limite. Non trasforma un'operazione già avviata in un'operazione mai avvenuta.
+- La durata deve essere definita dalla policy locale, mai dalla request. **20 minuti resta una proposta, non un parametro approvato.**
+- I timestamp `requested_at` e `reported_at` remoti non sono usati per calcolare la scadenza.
+- La scelta della fonte temporale e il comportamento in caso di rollback dell'orologio devono essere specificati prima del runtime. Il modello preferibile è fail-closed; non si deve dedurre una scadenza affidabile da un timestamp remoto.
+- Dopo il riavvio del processo o del dispositivo, nessun grant attivo deve essere ripreso automaticamente. Le operazioni rimaste `CLAIMED` vengono recuperate come `IN_DOUBT`; quelle non ancora acquisite diventano non utilizzabili e richiedono nuova conferma. La conservazione del ledger non equivale alla persistenza dell'autorizzazione.
+
+## 5. Invalidazione del contesto
+
+Il grant viene invalidato se cambia anche uno solo dei seguenti elementi:
+
+- request ID o impronta canonica della request;
+- repository, ID repository, PR, base SHA o head SHA;
+- insieme o ordine canonico degli operation ID autorizzati;
+- hash della policy locale;
+- versione/digest del consumer, registry, dispatcher, auditor o publisher coinvolto;
+- stato locale di revoca, scadenza o recovery.
+
+Una nuova head o base non aggiorna il grant: richiede un nuovo preflight e una nuova conferma.
+
+## 6. Persistenza e concorrenza — requisiti, non implementazione
+
+Il runtime futuro dovrà usare un archivio locale privato con transazioni atomiche, lock e persistenza verificabile. La sequenza minima è: validazione del contesto → controllo grant → scrittura durevole del claim → effetto → scrittura durevole dell'esito. Se non è possibile stabilire se la scrittura o l'effetto siano avvenuti, lo stato diventa `IN_DOUBT`.
+
+Un semplice lock in memoria o un file scritto senza garanzie di atomicità/durabilità non soddisfa il requisito. Il modello Python dei test è soltanto una simulazione in-process: non dimostra comportamento SQLite/filesystem, protezione contro processi con lo stesso UID o sopravvivenza a un crash reale.
+
+## 7. Matrice minima di test mock/offline
+
+| Caso | Esito richiesto |
+|---|---|
+| Identità request/receipt identica | Accettata |
+| Request ID, repository ID, PR o SHA differenti | Rifiutata |
+| Outcome non richiesto | Rifiutato |
+| Receipt `completed` parziale o con outcome non riuscito | Rifiutata |
+| Receipt `in_doubt` con almeno un outcome incerto | Accettata come stato incerto, mai come successo |
+| Grant per operation ID non richiesto/non registrato | Rifiutato |
+| Policy/component digest diverso | Grant invalidato |
+| Secondo claim dello stesso operation ID | Rifiutato |
+| Due claim concorrenti | Esattamente uno può riuscire |
+| Scadenza raggiunta o revoca | Nessun nuovo claim |
+| Crash dopo claim | `IN_DOUBT`, nessun retry |
+| Riavvio con grant attivo | Grant non ripreso; nuova conferma necessaria |
+| Rollback dell'orologio | Fail-closed |
+| Operazione mutativa GitHub insieme ad altre mutazioni nello stesso grant | Rifiutata |
+
+## 8. Decisioni ancora riservate al proprietario
+
+Questa proposta non decide:
+
+- TTL definitivo (20 minuti è soltanto il valore candidato già discusso);
+- storage runtime concreto e strategia di recovery;
+- fonte temporale e protezione dal rollback;
+- modalità UX della conferma locale;
+- accettazione del rischio same-UID/egress (D-1);
+- scope effettivo del PUBLISHER GitHub (D-2);
+- installazione, attivazione e prove Termux (D-5);
+- uso operativo della label `tab:ready` (D-6).
+
+Nessuna di queste decisioni viene assunta dal merge della PR #216 o dalla presente specifica.
+
+## 9. Confini
+
+Questo documento e i test mock/offline non implementano un consumer runtime, un registry, un grant persistente, un dispatcher, un publisher receipt-only, un reconcile GET-only o capability eseguibili. Non effettuano richieste GitHub dal codice di test, non leggono credenziali e non modificano Termux. Polling, dispatch automatico, codice PR, Goose, pubblicazione automatica e mutazioni label restano disabilitati/non autorizzati.
