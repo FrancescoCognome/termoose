@@ -152,6 +152,7 @@ class PrepareAuditStageTests(unittest.TestCase):
         token_reader_error=None,
         preflight=None,
         trusted_git_error=None,
+        invocation_lock_error=None,
     ):
         client = FakeClient(
             candidate=candidate if candidate is not None else self.candidate,
@@ -200,6 +201,18 @@ class PrepareAuditStageTests(unittest.TestCase):
             manager.fetch_token = kwargs.get("fetch_token")
             return manager
 
+        class FailingInvocationLock:
+            def __enter__(self):
+                raise invocation_lock_error
+
+            def __exit__(self, exc_type, exc, traceback):
+                return False
+
+        def invocation_lock(path):
+            if invocation_lock_error is not None:
+                return FailingInvocationLock()
+            return pr_cluster_lock(path)
+
         result = prepare_audit_workspace(
             client=client,
             home=self.home,
@@ -215,6 +228,7 @@ class PrepareAuditStageTests(unittest.TestCase):
             trusted_git_loader=trusted_git_loader,
             auditor_preflight_runner=preflight_runner,
             worktree_manager_factory=worktree_manager_factory,
+            invocation_lock=invocation_lock,
         )
         return SimpleNamespace(
             result=result, client=client, manager=manager, factory_calls=factory_calls,
@@ -451,6 +465,20 @@ class PrepareAuditStageTests(unittest.TestCase):
         self.assertNotIn(_TOKEN, payload)
         self.assertIsNone(run.manager.fetch_token)
 
+    def test_unexpected_manager_error_returns_sanitized_blocked_result_and_cleans_token(self):
+        run = self.invoke(prepare_error=RuntimeError(
+            f"unexpected local failure containing {_TOKEN} and {self.home}"
+        ))
+        self.assertEqual(run.result.status, "blocked")
+        self.assertEqual(run.result.reason, "prepare_audit blocked on an unexpected local error")
+        self.assertEqual(run.result.fetch_credential, "discarded")
+        self.assertEqual(run.token_calls, [self.token_file])
+        self.assertTrue(run.manager.prepare_saw_credential)
+        self.assertIsNone(run.manager.fetch_token)
+        payload = json.dumps(asdict(run.result))
+        self.assertNotIn(_TOKEN, payload)
+        self.assertNotIn(str(self.home), payload)
+
     def test_manager_retaining_credential_is_rejected_fail_closed(self):
         run = self.invoke(retain_token=True)
         self.assertEqual(run.result.status, "blocked")
@@ -506,6 +534,18 @@ class PrepareAuditStageTests(unittest.TestCase):
         self.assertNotIn(str(self.home), payload)
         self.assertNotIn(_TOKEN, payload)
         self.assertEqual(run.factory_calls, [])
+
+    def test_unexpected_invocation_lock_error_returns_sanitized_blocked_result(self):
+        run = self.invoke(invocation_lock_error=RuntimeError(
+            f"unexpected lock failure containing {_TOKEN} and {self.home}"
+        ))
+        self.assertEqual(run.result.status, "blocked")
+        self.assertEqual(run.result.reason, "prepare_audit blocked on an unexpected local error")
+        self.assertEqual(run.result.fetch_credential, "not-read")
+        payload = json.dumps(asdict(run.result))
+        self.assertNotIn(_TOKEN, payload)
+        self.assertNotIn(str(self.home), payload)
+        self.assertEqual(run.token_calls, [])
 
     def test_invalid_explicit_selection_blocks_with_structured_result(self):
         base = dict(
