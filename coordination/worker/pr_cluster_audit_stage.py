@@ -1,0 +1,272 @@
+"""Read-only trusted audit stage for one already prepared, pinned PR workspace.
+
+This stage never fetches, creates, repairs or mutates a workspace. It verifies
+that the supplied PreparedPrWorktree is the deterministic private workspace
+inside the trusted TAB mirror, checks the trusted Git pin and auditor package,
+then invokes only the fixed trusted read-only audit operation. PR-controlled
+code, hooks, tests, builds and scripts are never executed.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+import os
+from pathlib import Path
+import re
+import stat
+from typing import Any, Callable
+
+from .pr_audit import (
+    AuditorPreflightResult,
+    PrAuditError,
+    PrAuditResult,
+    run_trusted_auditor_preflight,
+    run_trusted_readonly_audit,
+)
+from .pr_cluster_audit import validate_pinned_audit_result
+from .pr_worktree import (
+    PreparedPrWorktree,
+    PrWorktreeError,
+    PrWorktreeManager,
+    _SHA_RE,
+    _safe_ref,
+)
+from .trusted_git import load_trusted_git_config
+
+OPERATION_ID = "tab.pr.audit_trusted.v1"
+AUDIT_TRUSTED_SCHEMA = "TAB-pr-audit-trusted-v1"
+_MAX_REASON_CHARS = 240
+
+
+class AuditTrustedStageError(RuntimeError):
+    """The trusted local audit stage failed a required precondition."""
+
+
+@dataclass(frozen=True, slots=True)
+class AuditTrustedResult:
+    """Sanitized audit receipt; never contains local paths or report contents."""
+
+    schema: str
+    operation_id: str
+    status: str
+    repository: str | None
+    pull_request_number: int | None
+    base_sha: str | None
+    head_sha: str | None
+    workspace_name: str | None
+    auditor_preflight: str
+    audit_status: str
+    exit_code: int | None
+    duration_ms: int | None
+    output_bytes: int | None
+    identity_matches: bool
+    findings_count: int | None
+    checks_count: int | None
+    github_access: str
+    workspace_mutations: str
+    reason: str | None
+
+
+def _safe_reason(exc: BaseException) -> str:
+    if isinstance(exc, (AuditTrustedStageError, PrWorktreeError, PrAuditError)):
+        message = str(exc).strip()
+    else:
+        message = ""
+    if not message or len(message) > _MAX_REASON_CHARS:
+        return "audit_trusted blocked by a local precondition or unexpected error"
+    # Error strings are authored by trusted local components; still reject
+    # path-like output rather than risk disclosing local filesystem details.
+    if "/" in message or "\\\\" in message:
+        return "audit_trusted blocked by a local precondition"
+    return message
+
+
+def _private_directory(path: Path, *, uid: int, require_private_mode: bool = True) -> None:
+    try:
+        info = path.lstat()
+    except OSError:
+        raise AuditTrustedStageError("required private TAB directory is unavailable") from None
+    if (not stat.S_ISDIR(info.st_mode) or stat.S_ISLNK(info.st_mode)
+            or info.st_uid != uid
+            or (require_private_mode and info.st_mode & 0o077)):
+        raise AuditTrustedStageError("TAB directory failed owner, type or permission checks")
+
+
+def _verify_directory_chain(home: Path, target: Path, *, uid: int) -> None:
+    try:
+        relative = target.relative_to(home)
+    except ValueError:
+        raise AuditTrustedStageError("workspace is outside the fixed private HOME location") from None
+    _private_directory(home, uid=uid)
+    current = home
+    for part in relative.parts:
+        current = current / part
+        _private_directory(current, uid=uid)
+
+
+def _verify_mirror(manager: PrWorktreeManager, *, owner: str, repo: str) -> None:
+    _private_directory(manager.mirror, uid=manager.uid)
+    objects = manager.mirror / "objects"
+    _private_directory(objects, uid=manager.uid, require_private_mode=False)
+    for alternate in (
+        objects / "info" / "alternates",
+        objects / "info" / "http-alternates",
+    ):
+        try:
+            alternate.lstat()
+        except FileNotFoundError:
+            continue
+        except OSError:
+            raise AuditTrustedStageError("Git object alternate configuration could not be inspected") from None
+        raise AuditTrustedStageError("Git object alternates are not permitted")
+    try:
+        bare = manager._git("rev-parse", "--is-bare-repository").decode("ascii", "strict").strip()
+        origin = manager._git("remote", "get-url", "origin").decode("utf-8", "strict").strip()
+    except (PrWorktreeError, UnicodeDecodeError):
+        raise AuditTrustedStageError("trusted Git mirror could not be verified") from None
+    if bare != "true" or origin != f"https://github.com/{owner}/{repo}.git":
+        raise AuditTrustedStageError("trusted Git mirror identity does not match the repository")
+
+
+def audit_trusted_workspace(
+    *,
+    prepared_worktree: PreparedPrWorktree,
+    home: str | Path,
+    owner: str,
+    repo: str,
+    number: int,
+    base_ref: str,
+    head_ref: str,
+    base_sha: str,
+    head_sha: str,
+    trusted_auditor_root: str | Path,
+    git_timeout_seconds: int = 30,
+    audit_timeout_seconds: int = 300,
+    trusted_git_loader: Callable[[str | Path], Any] = load_trusted_git_config,
+    auditor_preflight_runner: Callable[..., AuditorPreflightResult] = run_trusted_auditor_preflight,
+    audit_runner: Callable[..., PrAuditResult] = run_trusted_readonly_audit,
+    worktree_manager_factory: Callable[..., Any] = PrWorktreeManager,
+) -> AuditTrustedResult:
+    """Verify and audit one prepared workspace without network or workspace writes."""
+    repository = f"{owner}/{repo}" if isinstance(owner, str) and isinstance(repo, str) else None
+    workspace_name: str | None = None
+    preflight_status = "not-run"
+    audit: PrAuditResult | None = None
+    identity_matches = False
+    try:
+        if not isinstance(owner, str) or not re.fullmatch(r"[A-Za-z0-9_.-]{1,100}", owner):
+            raise AuditTrustedStageError("repository owner is invalid")
+        if not isinstance(repo, str) or not re.fullmatch(r"[A-Za-z0-9_.-]{1,100}", repo):
+            raise AuditTrustedStageError("repository name is invalid")
+        if type(number) is not int or number < 1:
+            raise AuditTrustedStageError("pull request number is invalid")
+        if not _safe_ref(base_ref) or base_ref != "main" or not _safe_ref(head_ref):
+            raise AuditTrustedStageError("pinned PR refs are invalid or not allowlisted")
+        if (not isinstance(base_sha, str) or not _SHA_RE.fullmatch(base_sha)
+                or not isinstance(head_sha, str) or not _SHA_RE.fullmatch(head_sha)):
+            raise AuditTrustedStageError("pinned base/head SHA is invalid")
+        if not isinstance(prepared_worktree, PreparedPrWorktree):
+            raise AuditTrustedStageError("prepared workspace has an invalid trusted type")
+        if (prepared_worktree.number != number
+                or prepared_worktree.base_ref != base_ref
+                or prepared_worktree.head_ref != head_ref
+                or prepared_worktree.base_sha != base_sha
+                or prepared_worktree.head_sha != head_sha):
+            raise AuditTrustedStageError("prepared workspace identity does not match the pinned PR")
+        home_path = Path(home).expanduser()
+        auditor_root = Path(trusted_auditor_root).expanduser()
+        if not home_path.is_absolute() or not auditor_root.is_absolute():
+            raise AuditTrustedStageError("HOME and trusted auditor root must be absolute")
+        if type(git_timeout_seconds) is not int or not 1 <= git_timeout_seconds <= 60:
+            raise AuditTrustedStageError("git_timeout_seconds must be in 1..60")
+        if type(audit_timeout_seconds) is not int or not 1 <= audit_timeout_seconds <= 600:
+            raise AuditTrustedStageError("audit_timeout_seconds must be in 1..600")
+
+        expected_root = home_path / ".local" / "share" / "termoose" / "tab"
+        expected_worktrees = expected_root / "worktrees"
+        expected_path = expected_worktrees / f"pr-{number}-{head_sha[:12]}"
+        supplied_path = Path(prepared_worktree.path)
+        if not supplied_path.is_absolute() or supplied_path != expected_path:
+            raise AuditTrustedStageError("workspace path is not the deterministic pinned PR location")
+        workspace_name = expected_path.name
+        uid = os.getuid()
+        _verify_directory_chain(home_path, expected_worktrees, uid=uid)
+        _verify_directory_chain(home_path, expected_path, uid=uid)
+        _private_directory(expected_path, uid=uid)
+        
+        trusted_git = trusted_git_loader(home_path)
+        manager = worktree_manager_factory(
+            home=home_path,
+            owner=owner,
+            repo=repo,
+            git_executable=trusted_git.executable,
+            timeout_seconds=git_timeout_seconds,
+            allowed_base_refs=(base_ref,),
+            fetch_token=None,
+        )
+        _verify_mirror(manager, owner=owner, repo=repo)
+        # This existing verifier is strictly observational: bounded Git reads
+        # only; it checks worktree owner/mode, Git dir inside the mirror,
+        # exact HEAD, detached state and a clean status.
+        manager._verify_existing_worktree(expected_path, head_sha)
+
+        preflight = auditor_preflight_runner(
+            trusted_auditor_root=auditor_root,
+            git_executable=trusted_git.executable,
+            timeout_seconds=audit_timeout_seconds,
+        )
+        preflight_status = preflight.status if preflight.status in {"passed", "blocked"} else "blocked"
+        if preflight.status != "passed":
+            raise AuditTrustedStageError("trusted auditor audit-only doctor/self-test preflight did not pass")
+
+        audit = audit_runner(
+            worktree=expected_path,
+            trusted_auditor_root=auditor_root,
+            operation="audit",
+            base_sha=base_sha,
+            timeout_seconds=audit_timeout_seconds,
+            git_executable=trusted_git.executable,
+        )
+        validation = validate_pinned_audit_result(
+            audit=audit,
+            expected_base_sha=base_sha,
+            expected_head_sha=head_sha,
+        )
+        identity_matches = validation.identity_matches
+        report = audit.report if isinstance(audit.report, dict) else {}
+        findings = report.get("findings")
+        checks = report.get("checks")
+        findings_count = len(findings) if isinstance(findings, list) else None
+        checks_count = len(checks) if isinstance(checks, list) else None
+        if not validation.consistent:
+            raise AuditTrustedStageError("trusted auditor result failed pinned identity or exit-code validation")
+        if validation.report_status == "passed":
+            status = "passed"
+        elif validation.report_status == "findings":
+            status = "findings"
+        else:
+            raise AuditTrustedStageError("trusted auditor returned an unsupported audit status")
+        return AuditTrustedResult(
+            schema=AUDIT_TRUSTED_SCHEMA, operation_id=OPERATION_ID,
+            status=status, repository=repository, pull_request_number=number,
+            base_sha=base_sha, head_sha=head_sha, workspace_name=workspace_name,
+            auditor_preflight=preflight_status, audit_status=status,
+            exit_code=audit.exit_code, duration_ms=audit.duration_ms,
+            output_bytes=audit.output_bytes, identity_matches=identity_matches,
+            findings_count=findings_count, checks_count=checks_count,
+            github_access="none", workspace_mutations="none", reason=None,
+        )
+    except Exception as exc:
+        return AuditTrustedResult(
+            schema=AUDIT_TRUSTED_SCHEMA, operation_id=OPERATION_ID,
+            status="blocked", repository=repository,
+            pull_request_number=number if type(number) is int else None,
+            base_sha=base_sha if isinstance(base_sha, str) and _SHA_RE.fullmatch(base_sha) else None,
+            head_sha=head_sha if isinstance(head_sha, str) and _SHA_RE.fullmatch(head_sha) else None,
+            workspace_name=workspace_name, auditor_preflight=preflight_status,
+            audit_status="blocked",
+            exit_code=audit.exit_code if audit is not None and type(audit.exit_code) is int else None,
+            duration_ms=audit.duration_ms if audit is not None and type(audit.duration_ms) is int else None,
+            output_bytes=audit.output_bytes if audit is not None and type(audit.output_bytes) is int else None,
+            identity_matches=identity_matches, findings_count=None, checks_count=None,
+            github_access="none", workspace_mutations="none", reason=_safe_reason(exc),
+        )
