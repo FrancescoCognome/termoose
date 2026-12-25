@@ -293,3 +293,12 @@ La specifica e la matrice di test sono in [GRANT_PROTOCOL.md](GRANT_PROTOCOL.md)
 La PR #218 ha integrato `coordination/worker/pr_cluster_protocol.py`, helper puro che rifiuta chiavi JSON duplicate/non standard e verifica la correlazione request/receipt dopo la validazione separata degli schemi. La tranche successiva aggiunge `coordination/worker/pr_cluster_operations.py`: un catalogo descrittivo e immutabile limitato ai tre ID non mutativi. Le voci restano `metadata_only`, con `dispatch_enabled=False`; i quattro ID di pubblicazione/reconcile/label sono rifiutati. Non esistono handler, I/O, rete, lettura credenziali, grant, dispatcher o capability. Il catalogo non è collegato al verifier e non è un consumer operativo.
 
 Il TTL di 20 minuti resta un candidato non approvato. Storage persistente, trusted clock e recovery runtime restano non decisi. Le decisioni D-1/D-2/D-3/D-5/D-6 restano separate; non si apre alcun gate operativo.
+
+
+## 16. Read-back receipt v1 — 25 dicembre 2026
+
+La PR #230 è integrata in `main`: `pr_cluster_receipt_transport.py` definisce l'envelope canonico e gli helper puri. La tranche successiva implementa `pr_cluster_receipt_readback.py` per l'operation ID `tab.pr.reconcile_receipt.v1`: una PR selezionata localmente, GET anonimi, cinque pagine massime da 100 commenti, risposta bounded e validazione rigorosa di ogni link di paginazione.
+
+Gli esiti `found` e `missing` sono ammessi soltanto dopo una scansione completa; il raggiungimento del cap con una pagina successiva produce `incomplete`. Marker duplicati o envelope non correlati producono `conflict`; problemi di trasporto o risposta producono `blocked`. La receipt trovata mantiene provenienza `self-reported`.
+
+Il catalogo registra ora il quarto ID non mutativo, ma soltanto come `metadata_only` con `dispatch_enabled=False`. L'adapter non usa token, non modifica GitHub, non invoca il publisher, non crea grant e non attiva consumer, dispatcher o polling. I test sono mock/offline; nessun test Termux o API live è implicato. D-2, D-3 e D-6 restano decisioni separate.

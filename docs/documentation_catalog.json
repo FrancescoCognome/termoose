@@ -14,17 +14,17 @@
     "superseded_by_canonical"
   ],
   "coverage": {
-    "manifest_document_count": 66,
-    "tracked_entries": 66,
+    "manifest_document_count": 67,
+    "tracked_entries": 67,
     "canonical_entries": 31,
     "pending_entries": 0,
     "historical_entries": 20,
     "registry_entries": 2,
-    "proposal_entries": 13,
+    "proposal_entries": 14,
     "unclassified_entries": 0,
     "content_review_pending_entries": 1,
     "content_reviewed_entries": 51,
-    "authored_or_reconciled_entries": 7,
+    "authored_or_reconciled_entries": 8,
     "distilled_entries": 7,
     "superseded_entries": 0,
     "catalog_self_excluded": true
@@ -827,7 +827,19 @@
       "content_review_status": "authored_or_reconciled",
       "content_status_recorded_at": "2026-12-25",
       "note": "Specifica del trasporto commento per receipt v1 e helper puri/offline; non implementa read-back GitHub, publisher o capability runtime."
+    },
+    {
+      "path": "docs/TAB/RECEIPT_READBACK.md",
+      "domain": "TAB",
+      "role": "protocol_specification",
+      "status": "PROPOSTA",
+      "distillation_status": "authored_2026-12-25",
+      "canonical_source": null,
+      "classified_at": "2026-12-25",
+      "content_review_status": "authored_or_reconciled",
+      "content_status_recorded_at": "2026-12-25",
+      "note": "Specifica dell'adapter read-back GET-only bounded per receipt v1; nessun token, publisher, mutazione GitHub, grant o dispatch."
     }
   ],
-  "notes": "Il catalogo contiene 66 record: tutte le voci hanno una classificazione nominale (nominal_classification_complete=true). 1 voce richiede ancora una review sostanziale di contenuto e dipendenze; le altre 65 sono suddivise in 51 content_reviewed, 7 authored_or_reconciled, 7 distilled e 0 superseded_by_canonical. Le categorie sono stabili e indipendenti dalla data; content_status_recorded_at registra la data YYYY-MM-DD per gli stati completati ed è null per le voci ancora in attesa. content_review_complete=false. coverage.unclassified_entries=0 indica che non restano record DA_CLASSIFICARE; i conteggi della review sostanziale sono distinti e validati separatamente. La review di contenuto non equivale a privacy clearance: i documenti con dettagli personali/device restano soggetti al gate H4. Catalogo manuale: la CI verifica struttura, conteggi e copertura, non la correttezza semantica delle classificazioni."
+  "notes": "Il catalogo contiene 67 record: tutte le voci hanno una classificazione nominale (nominal_classification_complete=true). 1 voce richiede ancora una review sostanziale di contenuto; le altre 66 sono suddivise in 51 content_reviewed, 8 authored_or_reconciled, 7 distilled e 0 superseded_by_canonical. Le categorie sono stabili e indipendenti dalla data; content_status_recorded_at registra la data YYYY-MM-DD per gli stati completati ed è null per le voci ancora in attesa. content_review_complete=false. coverage.unclassified_entries=0 indica che non restano record DA_CLASSIFICARE; i conteggi della review sostanziale sono distinti e validati separatamente. La review di contenuto non equivale a privacy clearance: i documenti con dettagli personali/device restano soggetti al gate H4. Catalogo manuale: la CI verifica struttura, conteggi e copertura, non la correttezza semantica delle classificazioni."
 }

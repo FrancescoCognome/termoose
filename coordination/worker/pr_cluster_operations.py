@@ -1,6 +1,6 @@
 """Inert metadata catalog for the first TAB PR-cluster operations.
 
-This module describes three non-mutating operation envelopes. It does not provide
+This module describes four non-mutating operation envelopes. It does not provide
 handlers, authorization, dispatch, GitHub access, workspace creation or auditing.
 """
 from __future__ import annotations
@@ -78,6 +78,23 @@ OPERATION_SPECS: Final[Mapping[str, OperationSpec]] = MappingProxyType({
         ),
         # Implemented as a local read-only stage; it remains non-dispatchable.
         implementation_status="implemented_readonly_local",
+    ),
+    "tab.pr.reconcile_receipt.v1": OperationSpec(
+        operation_id="tab.pr.reconcile_receipt.v1",
+        description="Read back one explicitly selected PR receipt using bounded anonymous GET requests.",
+        effect_class="github_read",
+        effects=(
+            "Anonymous GitHub REST GET of at most five pages of issue comments for one PR.",
+            "Validate a unique receipt envelope against the locally supplied request and JSON Schemas.",
+            "No GitHub mutation, credential, retry, label operation or local persistence.",
+        ),
+        preconditions=(
+            "Repository, PR number, request document and schema validators are selected locally.",
+            "The client is anonymous and fixed to the same repository.",
+            "Pagination remains on the exact GitHub issue-comments endpoint and within local byte/page limits.",
+            "A complete scan is required before reporting found or missing; capped scans are incomplete.",
+            "A found receipt remains self-reported and is not proof of local execution.",
+        ),
     ),
 })
 REGISTERED_OPERATION_IDS: Final[tuple[str, ...]] = tuple(OPERATION_SPECS)

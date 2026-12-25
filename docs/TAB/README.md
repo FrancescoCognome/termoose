@@ -55,7 +55,7 @@ Questo è il modello architetturale, non una capacità generale già attiva. Le 
 
 ## Proposte in revisione
 
-- [Design del primo cluster operativo](FIRST_CLUSTER_DESIGN.md) — proposta di cluster dichiarativo PR-pinned; hardening B1/B2 (#214), contratti request/receipt (#216) e specifica correlazione/grant (#217) sono integrati in `main`, ma non costituiscono un consumer operativo. [Correlazione e grant monouso](GRANT_PROTOCOL.md) documenta i confini: il solo helper puro è proposto nella PR draft #218; registry runtime, grant persistente e operazioni C restano non implementati.
+- [Design del primo cluster operativo](FIRST_CLUSTER_DESIGN.md) — proposta di cluster dichiarativo PR-pinned; gli stage locali read-only e il read-back receipt GET-only restano separati da grant, consumer e dispatcher. [Correlazione e grant monouso](GRANT_PROTOCOL.md), [trasporto receipt](RECEIPT_TRANSPORT.md) e [read-back GET-only](RECEIPT_READBACK.md) documentano i contratti e i limiti. Nessuna di queste tranche abilita dispatch o mutazioni GitHub.
 
 ## Provenienza e prevalenza
 
