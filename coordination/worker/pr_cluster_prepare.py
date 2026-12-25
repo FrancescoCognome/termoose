@@ -24,7 +24,9 @@ Boundary properties, all delegated to existing components:
 - READ token: read only after all preflights pass, passed only to the worktree
   manager for the trusted fetch, never to the client, the auditor, child
   processes other than the fetch, output or the workspace; discarded on every
-  path. The workspace never stores credentials.
+  path. The workspace never stores credentials. The result receipt declares a
+  completed fetch only when the bounded fetch pipeline provably returned and
+  stays neutral about the fetch otherwise.
 - Workspace: private, detached on the exact head SHA, budget-checked
   (fetch, object database, disk reserve, materialization) by the existing
   `PrWorktreeManager`; no PR code, hook, test, build or script is executed.
@@ -116,6 +118,9 @@ class PrepareAuditResult:
     workspace_detached: bool
     workspace_private: bool
     github_mutations: str
+    # Receipt states: "not-read" (token never read), "discarded" (token was
+    # read and destroyed, but a completed fetch is not proven) and
+    # "discarded-after-fetch" (the bounded fetch pipeline provably completed).
     fetch_credential: str
     reason: str | None
 
@@ -129,6 +134,20 @@ def _bounded_reason(exc: BaseException) -> str:
     if not text:
         text = "prepare_audit blocked on an unexpected local error"
     return text[:_MAX_REASON_CHARS]
+
+
+def _fetch_credential_state(*, token_was_read: bool, fetch_completed: bool) -> str:
+    """Sanitized, truthful receipt for the READ credential.
+
+    `not-read` when the token was never read; `discarded` when the token was
+    read and destroyed but a completed fetch is not proven (manager factory
+    failure, or the bounded fetch pipeline did not return);
+    `discarded-after-fetch` only when the bounded fetch pipeline provably
+    returned. The receipt never claims a fetch that did not happen.
+    """
+    if not token_was_read:
+        return "not-read"
+    return "discarded-after-fetch" if fetch_completed else "discarded"
 
 
 def _validate_explicit_selection(
@@ -316,7 +335,8 @@ def prepare_audit_workspace(
             workspace_detached=False,
             workspace_private=False,
             github_mutations="none",
-            fetch_credential="discarded-after-fetch" if token_was_read else "not-read",
+            fetch_credential=_fetch_credential_state(
+                token_was_read=token_was_read, fetch_completed=False),
             reason=_bounded_reason(exc),
         )
 
@@ -346,6 +366,7 @@ def _prepare_unlocked(
     tree_snapshot: PrTreeSnapshot | None = None
     preflight_status = "not-run"
     token_was_read = False
+    fetch_completed = False
     manager: Any = None
     token: str | None = None
     try:
@@ -404,6 +425,9 @@ def _prepare_unlocked(
             base_sha=candidate.base_sha,
             tree_snapshot=tree_snapshot,
         )
+        # The bounded fetch pipeline returned: only now is a completed fetch
+        # proven for the receipt.
+        fetch_completed = True
         # 7. Fail-closed verification after preparation.
         if getattr(manager, "fetch_token", None) is not None:
             raise PrepareAuditStageError(
@@ -472,7 +496,8 @@ def _prepare_unlocked(
             workspace_detached=False,
             workspace_private=False,
             github_mutations="none",
-            fetch_credential="discarded-after-fetch" if token_was_read else "not-read",
+            fetch_credential=_fetch_credential_state(
+                token_was_read=token_was_read, fetch_completed=fetch_completed),
             reason=_bounded_reason(exc),
         )
     finally:
