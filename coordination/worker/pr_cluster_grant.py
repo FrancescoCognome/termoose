@@ -99,12 +99,15 @@ class RunIdentity:
             validate_registered_operations(self.operation_ids)
         except Exception:
             raise GrantLedgerError("operation list is not registered locally") from None
-        if not _SHA256_RE.fullmatch(self.request_digest) or not _SHA256_RE.fullmatch(self.component_digest):
+        if (not isinstance(self.request_digest, str) or not _SHA256_RE.fullmatch(self.request_digest)
+                or not isinstance(self.component_digest, str) or not _SHA256_RE.fullmatch(self.component_digest)):
             raise GrantLedgerError("request or component digest is invalid")
 
 
 def identity_from_request(request: dict[str, Any], *, component_digest: str) -> RunIdentity:
     """Bind the grant to the complete canonical request and pinned PR identity."""
+    if not isinstance(request, dict) or not isinstance(request.get("operation_ids"), list):
+        raise GrantLedgerError("request and operation list must be objects and an array")
     try:
         raw = json.dumps(request, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False).encode("utf-8")
         pull = request["pull_request"]
