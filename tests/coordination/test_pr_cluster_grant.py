@@ -7,7 +7,9 @@ import unittest
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from coordination.worker.pr_cluster_grant import GrantLedgerError, GrantPolicy, RunGrantLedger, identity_from_request
+from coordination.worker.pr_cluster_grant import (
+    GrantLedgerError, GrantPolicy, RunGrantLedger, identity_from_request, preview_grant,
+)
 from coordination.worker.pr_cluster_prepare import OPERATION_ID as PREPARE_ID
 from coordination.worker.pr_cluster_audit_stage import OPERATION_ID as AUDIT_ID
 from coordination.worker.pr_cluster_lock import pr_cluster_session_lock
@@ -56,15 +58,33 @@ class GrantLedgerTests(unittest.TestCase):
         return RunGrantLedger(self.home, clock_ns=self.clock.clock, boot_id_reader=self.clock.boot_id)
 
     def issue(self, *, ttl=None, request=None, confirmed=True):
+        selected = REQUEST if request is None else request
+        preview = preview_grant(
+            selected, policy=self.policy, component_digest=DIGEST,
+            requested_ttl_seconds=ttl,
+        )
         return self.ledger.issue_grant(
-            REQUEST if request is None else request, policy=self.policy, component_digest=DIGEST,
+            selected, policy=self.policy, component_digest=DIGEST,
             requested_ttl_seconds=ttl, confirmed=confirmed,
+            confirmation_digest=preview["summary_digest"],
         )
 
     def claim(self, grant_id, *, request=None):
         return self.ledger.claim_run(
             grant_id, REQUEST if request is None else request, policy=self.policy, component_digest=DIGEST,
         )
+
+    def test_preview_shows_effective_ttl_and_confirmation_is_bound_to_summary(self):
+        preview = preview_grant(REQUEST, policy=self.policy, component_digest=DIGEST, requested_ttl_seconds=3600)
+        self.assertEqual(preview["effective_ttl_seconds"], 3600)
+        self.assertEqual(preview["policy_version"], self.policy.version)
+        with self.assertRaises(GrantLedgerError):
+            self.ledger.issue_grant(
+                REQUEST, policy=self.policy, component_digest=DIGEST,
+                requested_ttl_seconds=3600, confirmed=True,
+                confirmation_digest="0" * 64,
+            )
+        self.assertTrue(self.issue(ttl=3600))
 
     def test_explicit_confirmation_and_private_database(self):
         with self.assertRaises(GrantLedgerError):
