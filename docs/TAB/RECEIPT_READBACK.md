@@ -22,13 +22,14 @@ Owner, repository, numero PR, request e validator sono parametri locali esplicit
 - Si segue esclusivamente Link: rel="next". Il target deve essere un URL assoluto HTTPS su api.github.com, con path esatto della stessa repository/PR, query allowlistata e pagina immediatamente successiva.
 - Redirect, host/path diversi, query duplicate o inattese, paginazione non sequenziale, JSON/shape malformati, commenti non testuali, timeout ed errori HTTP bloccano la riconciliazione.
 - Se alla quinta pagina esiste ancora rel="next", il risultato è incomplete, anche se un marker valido è già stato visto. Non si dichiara unicità senza scansione completa.
+- La paginazione GitHub non è uno snapshot atomico: commenti creati o cancellati durante la scansione possono spostare i confini tra pagine. Gli stati descrivono ciò che è stato osservato nelle risposte bounded, non una garanzia transazionale contro modifiche concorrenti.
 
 ## Stati restituiti
 
 | Stato | Significato |
 |---|---|
-| found | Scansione completa; un solo marker; envelope, schema e correlazione validi. |
-| missing | Scansione completa; nessun marker per il request ID selezionato. |
+| found | Scansione completa; un solo marker osservato; envelope, schema e correlazione validi. |
+| missing | Scansione completa; nessun marker osservato per il request ID selezionato. |
 | conflict | Marker duplicati oppure unico candidato malformato/non correlato. |
 | incomplete | Il limite di pagine è stato raggiunto mentre esiste una pagina successiva. |
 | blocked | Selezione, trasporto, paginazione o risposta non superano i controlli fail-closed. |
