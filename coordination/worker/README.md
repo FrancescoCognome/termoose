@@ -264,17 +264,17 @@ Gli errori HTTP del publisher riportano soltanto metodo, endpoint logico, status
 
 `pr_cluster_consumer.py` espone `run_audit_only_cluster()` come coordinatore esplicito in-process: valida una request già fornita dal chiamante locale, acquisisce un solo lease HOME, invoca prepare, handoff e audit nell'ordine canonico e costruisce la receipt locale v1 con il builder puro. Il lease viene passato a entrambi gli stage; non si eseguono snapshot duplicati perché prepare include già il preflight pinned.
 
-La funzione non legge una coda, non scarica richieste, non persiste stato, non crea grant, non effettua polling, non espone CLI/dispatcher e non pubblica receipt. Il chiamante deve fornire localmente request, selezione repository, validator degli schemi, ID receipt e timestamp. Il client GitHub deve essere anonimo; il solo accesso remoto è quello GET bounded già implementato da prepare. Gli effetti locali restano la workspace privata bounded e la fixture sintetica temporanea del doctor/self-test.
+La funzione non legge una coda, non scarica richieste, non effettua polling, non espone CLI/dispatcher e non pubblica receipt. Richiede un grant locale già confermato e registra il claim e gli outcome nel ledger SQLite. Il chiamante deve fornire localmente request, selezione repository, validator degli schemi, ID receipt e timestamp. Il client GitHub deve essere anonimo; il solo accesso remoto è quello GET bounded già implementato da prepare. Gli effetti locali restano la workspace privata bounded e la fixture sintetica temporanea del doctor/self-test.
 
 La receipt resta in memoria e `provenance=self-reported`; non è attestazione del dispositivo. In caso di blocco del prepare, la receipt registra il solo outcome prepare. Un errore di handoff diventa un outcome audit `blocked`, senza retry. Se la validazione iniziale, il lock o la costruzione della receipt falliscono, il consumer restituisce `blocked` senza inventare una receipt.
 
-Il consumer è un seam locale manualmente invocabile, non una capability remota: nessun grant, ledger durevole, dispatcher, polling, publisher, mutazione GitHub, Goose o operazione Termux viene introdotta.
+Il consumer è un seam locale manualmente invocabile, non una capability remota: il grant è locale e monouso; dispatcher, polling, publisher, mutazioni GitHub, Goose e operazioni Termux restano esclusi.
 
 ### Confine B preflight/materializzazione
 
-Il proprietario ha approvato la separazione tra preflight_pinned_request() e materialize_prepared_workspace(). Il primo esegue soltanto verifiche bounded PR-pinned, pin Git e doctor/self-test; non legge il token READ, non effettua fetch Git e non crea la workspace PR. Il secondo accetta il risultato tipizzato e coerente del preflight e costituisce il confine del primo effetto persistente sulla workspace. prepare_audit_workspace() mantiene la compatibilità componendo entrambe le fasi sotto un solo lease HOME. Il claim durevole, quando progettato e approvato, dovrà collocarsi tra le due fasi.
+Il proprietario ha approvato la separazione tra preflight_pinned_request() e materialize_prepared_workspace(). Il primo esegue verifiche bounded PR-pinned, pin Git e doctor/self-test senza token/fetch/workspace PR. Il secondo accetta il risultato tipizzato del preflight. La PR Draft #246 colloca il claim durevole tra le due fasi, mantenendo un solo lease HOME.
 
-Il refactor non implementa grant, ledger, SQLite, TTL runtime, clock, recovery, dispatcher, polling, publisher, operazioni label o attivazione Termux. Tutti gli operation ID restano non-dispatchable; la CI Linux non certifica il runtime Android/Termux.
+Il ledger SQLite/TTL/clock/recovery è implementato nella PR Draft #246 ma resta da validare in CI e su Termux. Tutti gli operation ID restano non-dispatchable; dispatcher, polling, publisher, operazioni label e attivazione Termux restano esclusi. La CI Linux non certifica il runtime Android/Termux.
 
 
 ## Ledger grant persistente
