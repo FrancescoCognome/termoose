@@ -259,3 +259,13 @@ Gli errori HTTP del publisher riportano soltanto metodo, endpoint logico, status
 
 
 **Receipt v1:** `pr_cluster_receipt_transport.py` implementa envelope canonico, parsing e correlazione puri. `pr_cluster_receipt_readback.py` aggiunge il solo adapter GET anonimo per una PR esplicitamente selezionata: cinque pagine da 100 commenti al massimo, response byte-bounded, Link URL verificati, nessun redirect e nessun header Authorization. Il risultato distingue found/missing/conflict/incomplete/blocked e conserva `provenance=self-reported`. L'ID `tab.pr.reconcile_receipt.v1` è registrato soltanto come metadata-only e resta `dispatch_enabled=False`; non esistono publisher receipt-only, grant runtime o consumer.
+
+## Consumer locale audit-only del cluster PR
+
+`pr_cluster_consumer.py` espone `run_audit_only_cluster()` come coordinatore esplicito in-process: valida una request già fornita dal chiamante locale, acquisisce un solo lease HOME, invoca prepare, handoff e audit nell'ordine canonico e costruisce la receipt locale v1 con il builder puro. Il lease viene passato a entrambi gli stage; non si eseguono snapshot duplicati perché prepare include già il preflight pinned.
+
+La funzione non legge una coda, non scarica richieste, non persiste stato, non crea grant, non effettua polling, non espone CLI/dispatcher e non pubblica receipt. Il chiamante deve fornire localmente request, selezione repository, validator degli schemi, ID receipt e timestamp. Il client GitHub deve essere anonimo; il solo accesso remoto è quello GET bounded già implementato da prepare. Gli effetti locali restano la workspace privata bounded e la fixture sintetica temporanea del doctor/self-test.
+
+La receipt resta in memoria e `provenance=self-reported`; non è attestazione del dispositivo. In caso di blocco del prepare, la receipt registra il solo outcome prepare. Un errore di handoff diventa un outcome audit `blocked`, senza retry. Se la validazione iniziale, il lock o la costruzione della receipt falliscono, il consumer restituisce `blocked` senza inventare una receipt.
+
+Il consumer è un seam locale manualmente invocabile, non una capability remota: nessun grant, ledger durevole, dispatcher, polling, publisher, mutazione GitHub, Goose o operazione Termux viene introdotta.
