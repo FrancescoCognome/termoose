@@ -14,6 +14,12 @@ from coordination.worker.pr_cluster_audit_stage import (
     AUDIT_TRUSTED_SCHEMA,
     audit_trusted_workspace,
 )
+from coordination.worker.pr_cluster_handoff import prepared_worktree_from_result
+from coordination.worker.pr_cluster_prepare import (
+    OPERATION_ID as PREPARE_OPERATION_ID,
+    PREPARE_AUDIT_SCHEMA,
+    PrepareAuditResult,
+)
 from coordination.worker.pr_worktree import PreparedPrWorktree
 from coordination.worker.trusted_git import TrustedGit
 
@@ -136,6 +142,51 @@ class AuditTrustedStageTests(unittest.TestCase):
         self.assertEqual(git_env["GIT_CONFIG_VALUE_2"], "")
         self.assertEqual(git_env["GIT_CONFIG_VALUE_3"], "never")
         self.assertNotIn("token", self.audit_calls[0])
+
+    def test_prepare_handoff_output_is_accepted_by_trusted_audit_stage(self):
+        prepared_result = PrepareAuditResult(
+            schema=PREPARE_AUDIT_SCHEMA,
+            operation_id=PREPARE_OPERATION_ID,
+            status="prepared",
+            repository="FrancescoCognome/termoose",
+            repository_id=1473002773,
+            pull_request_number=12,
+            base_ref="main",
+            base_sha="b" * 40,
+            head_ref="feat/chatgpt/test",
+            head_sha="a" * 40,
+            tree_sha="d" * 40,
+            tree_entry_count=3,
+            tree_file_count=2,
+            tree_total_file_bytes=128,
+            tree_max_file_bytes=96,
+            tree_max_path_depth=2,
+            auditor_preflight="passed",
+            workspace_name="pr-12-" + "a" * 12,
+            workspace_head_sha="a" * 40,
+            workspace_detached=True,
+            workspace_private=True,
+            github_mutations="none",
+            fetch_credential="discarded-after-fetch",
+            reason=None,
+        )
+        prepared = prepared_worktree_from_result(
+            prepared_result,
+            home=self.home,
+            owner="FrancescoCognome",
+            repo="termoose",
+            repository_id=1473002773,
+            number=12,
+            base_ref="main",
+            base_sha="b" * 40,
+            head_ref="feat/chatgpt/test",
+            head_sha="a" * 40,
+        )
+        result = self.invoke(prepared_worktree=prepared)
+        self.assertEqual(result.status, "passed")
+        self.assertTrue(result.identity_matches)
+        self.assertEqual(self.manager.verify_calls, [(self.destination, "a" * 40)])
+        self.assertEqual(len(self.audit_calls), 1)
 
     def test_findings_are_a_valid_non_blocked_outcome(self):
         report = dict(self.audit.report)
