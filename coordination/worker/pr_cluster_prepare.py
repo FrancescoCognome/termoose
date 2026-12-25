@@ -50,7 +50,7 @@ import re
 from typing import Any, Callable, Protocol
 
 from .pr_audit import AuditorPreflightResult, PrAuditError, run_trusted_auditor_preflight
-from .pr_cluster_lock import pr_cluster_lock
+from .pr_cluster_lock import PrClusterLockLease, pr_cluster_lock, use_pr_cluster_lock_lease
 from .pr_cluster_snapshot import snapshot_pinned_pr
 from .pr_queue import PrQueueError, PrTreeSnapshot, ReadyPullRequest, read_dedicated_token
 from .pr_worktree import PrWorktreeError, PrWorktreeManager, _safe_ref
@@ -268,6 +268,7 @@ def prepare_audit_workspace(
     auditor_preflight_runner: Callable[..., AuditorPreflightResult] = run_trusted_auditor_preflight,
     worktree_manager_factory: Callable[..., Any] = PrWorktreeManager,
     invocation_lock: Callable[[Path], Any] = pr_cluster_lock,
+    lock_lease: PrClusterLockLease | None = None,
 ) -> PrepareAuditResult:
     """Prepare one explicitly pinned PR workspace, read-only towards GitHub.
 
@@ -297,7 +298,12 @@ def prepare_audit_workspace(
             raise PrepareAuditStageError(
                 "prepare_audit requires an anonymous read-only GitHub client"
             )
-        with invocation_lock(home_path):
+        lock_context = (
+            invocation_lock(home_path)
+            if lock_lease is None
+            else use_pr_cluster_lock_lease(lock_lease, home_path)
+        )
+        with lock_context:
             return _prepare_unlocked(
                 client=client, home_path=home_path, owner=owner, repo=repo,
                 repository_id=repository_id, number=number,
