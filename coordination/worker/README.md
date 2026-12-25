@@ -275,3 +275,10 @@ Il consumer è un seam locale manualmente invocabile, non una capability remota:
 Il proprietario ha approvato la separazione tra preflight_pinned_request() e materialize_prepared_workspace(). Il primo esegue soltanto verifiche bounded PR-pinned, pin Git e doctor/self-test; non legge il token READ, non effettua fetch Git e non crea la workspace PR. Il secondo accetta il risultato tipizzato e coerente del preflight e costituisce il confine del primo effetto persistente sulla workspace. prepare_audit_workspace() mantiene la compatibilità componendo entrambe le fasi sotto un solo lease HOME. Il claim durevole, quando progettato e approvato, dovrà collocarsi tra le due fasi.
 
 Il refactor non implementa grant, ledger, SQLite, TTL runtime, clock, recovery, dispatcher, polling, publisher, operazioni label o attivazione Termux. Tutti gli operation ID restano non-dispatchable; la CI Linux non certifica il runtime Android/Termux.
+
+
+## Ledger grant persistente
+
+`pr_cluster_grant.py` implementa un ledger SQLite locale in WAL con `synchronous=FULL`, policy TTL e claim atomico per run. Il claim include l'identità completa della request e la sequenza ordinata degli operation ID; gli esiti di stage sono transizioni monotone. Il consumer `run_audit_only_cluster()` richiede un grant locale già confermato, esegue il claim dopo il preflight e prima della materializzazione, quindi registra prepare/audit separatamente. La recovery `recover_abandoned_runs()` va chiamata solo sotto il lock HOME esclusivo e rende `IN_DOUBT` i run non terminali della sessione precedente.
+
+Questo codice non fornisce una UI/CLI di conferma e non abilita dispatch o polling. I test sono mock/offline; il runtime Termux e la durabilità su dispositivo non sono verificati. Consultare `docs/TAB/GRANT_PROTOCOL.md` per il contratto e i limiti.
