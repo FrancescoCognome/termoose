@@ -163,6 +163,7 @@ class AuditTrustedStageTests(unittest.TestCase):
     def test_symlinked_workspace_is_rejected(self):
         outside = Path(self.temp.name) / "outside"
         outside.mkdir()
+        (self.destination / ".git").unlink()
         self.destination.rmdir()
         self.destination.symlink_to(outside, target_is_directory=True)
         result = self.invoke()
