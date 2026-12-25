@@ -6,7 +6,7 @@ Questo documento specifica i controlli sui contratti introdotti dalle PR #216 e 
 
 ## 1. Correlazione request/receipt
 
-Il JSON Schema valida ciascun documento separatamente. Dopo la validazione di entrambi gli schemi, il consumer dovrà applicare una verifica incrociata. L'helper puro `correlate_request_receipt()` realizza questa sola verifica; il chiamante resta responsabile della validazione preventiva degli schemi.
+Il JSON Schema valida ciascun documento separatamente. Dopo la validazione di entrambi gli schemi, il builder receipt v1 usato dal consumer applica la verifica incrociata tramite l'helper puro `correlate_request_receipt()`. Il builder valida entrambi i documenti prima della correlazione.
 
 Devono coincidere esattamente:
 
@@ -141,7 +141,7 @@ L'helper puro di correlazione non implementa un consumer runtime, un grant persi
  
 ## 10. Stato degli stage locali — 25 dicembre 2026
 
-Gli stage `prepare_audit` e `audit_trusted` sono componenti locali separati, non un consumer. `prepare_audit` crea una workspace privata bounded: non muta GitHub, ma comporta una scrittura locale esplicita. `audit_trusted` riceve una `PreparedPrWorktree` già prodotta dal percorso trusted, ri-verifica identità e integrità della workspace, acquisisce il lock condiviso per-HOME e invoca soltanto l'auditor trusted in modalità read-only. Il doctor/self-test preliminare può creare dati sintetici temporanei fuori dalla workspace e li rimuove al termine; la workspace PR non viene modificata. Il lock coordina le operazioni TAB sullo stesso HOME; non è un grant, non autorizza operazioni remote e non offre coordinamento tra dispositivi. La receipt dell'audit è minimizzata e non contiene report grezzo o path locali.
+Gli stage `prepare_audit` e `audit_trusted` sono componenti locali separati, non un consumer. `prepare_audit` crea una workspace privata bounded: non muta GitHub, ma comporta una scrittura locale esplicita. `audit_trusted` riceve una `PreparedPrWorktree` già prodotta dal percorso trusted e ri-verifica identità e integrità della workspace; se riceve un lease attivo lo riusa, altrimenti acquisisce autonomamente il lock per-HOME. Il consumer #241 passa lo stesso lease a prepare e audit per mantenere l'ownership durante l'intera sequenza. Lo stage invoca soltanto l'auditor trusted in modalità read-only. Il doctor/self-test preliminare può creare dati sintetici temporanei fuori dalla workspace e li rimuove al termine; la workspace PR non viene modificata. Il lock coordina le operazioni TAB sullo stesso HOME; non è un grant, non autorizza operazioni remote e non offre coordinamento tra dispositivi. La receipt dell'audit è minimizzata e non contiene report grezzo o path locali.
 
 La presenza degli stage nel codice e nel catalogo con `implementation_status="implemented_readonly_local"` non equivale a una capability dispatchable: `dispatch_enabled=False` resta invariato. La PR Draft #241 propone un consumer locale audit-only in-process, ma non introduce grant persistente, claim/consumo atomico, dispatcher, polling o publisher receipt-only e non è collegata al catalogo. Il read-back GET-only esiste come adapter isolato e metadata-only; il consumer del cluster 1 non lo invoca. Nessuna autorizzazione runtime o prova Termux deriva da questi componenti.
 
