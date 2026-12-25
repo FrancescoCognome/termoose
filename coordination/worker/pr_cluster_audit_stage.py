@@ -107,6 +107,16 @@ def _verify_mirror(manager: PrWorktreeManager, *, owner: str, repo: str) -> None
     _private_directory(manager.mirror, uid=manager.uid)
     objects = manager.mirror / "objects"
     _private_directory(objects, uid=manager.uid, require_private_mode=False)
+    info_dir = objects / "info"
+    try:
+        info = info_dir.lstat()
+    except FileNotFoundError:
+        info = None
+    except OSError:
+        raise AuditTrustedStageError("Git object info directory could not be inspected") from None
+    if info is not None and (not stat.S_ISDIR(info.st_mode) or stat.S_ISLNK(info.st_mode)
+                             or info.st_uid != manager.uid):
+        raise AuditTrustedStageError("Git object info directory failed owner/type checks")
     for alternate in (
         objects / "info" / "alternates",
         objects / "info" / "http-alternates",
