@@ -286,7 +286,7 @@ class LocalReceiptBuilderTests(unittest.TestCase):
 
     def test_rejects_noncanonical_receipt_uuid_and_invalid_timestamp(self):
         with self.assertRaises(ProtocolError):
-            self.build(receipt_id=_RECEIPT_ID.upper())
+            self.build(receipt_id="AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAAAA")
         with self.assertRaises(ProtocolError):
             self.build(reported_at="not-a-timestamp")
 
