@@ -4,7 +4,9 @@ This stage never fetches, creates, repairs or mutates a workspace. It verifies
 that the supplied PreparedPrWorktree is the deterministic private workspace
 inside the trusted TAB mirror, checks the trusted Git pin and auditor package,
 then invokes only the fixed trusted read-only audit operation. PR-controlled
-code, hooks, tests, builds and scripts are never executed.
+code, hooks, tests, builds and scripts are never executed. Standalone calls
+acquire the HOME lock; a trusted coordinator can pass an active lock lease to
+keep a multi-stage prepare→handoff→audit sequence under one ownership.
 """
 from __future__ import annotations
 
