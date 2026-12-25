@@ -56,8 +56,8 @@ def prepared_worktree_from_result(
     if not isinstance(home, (str, Path)):
         raise PrepareAuditHandoffError("HOME has an invalid type")
     home_path = Path(home)
-    if not home_path.is_absolute():
-        raise PrepareAuditHandoffError("HOME must be absolute")
+    if not home_path.is_absolute() or ".." in home_path.parts:
+        raise PrepareAuditHandoffError("HOME must be absolute and traversal-free")
     if (not isinstance(owner, str) or not _OWNER_RE.fullmatch(owner)
             or not isinstance(repo, str) or not _REPO_RE.fullmatch(repo)):
         raise PrepareAuditHandoffError("repository selector is invalid")
