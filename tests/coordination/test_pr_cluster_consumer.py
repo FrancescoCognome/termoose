@@ -35,7 +35,7 @@ from coordination.worker.pr_cluster_receipt_transport import (
     parse_receipt_comment,
     serialize_receipt_comment,
 )
-from coordination.worker.pr_cluster_grant import GrantPolicy, RunGrantLedger
+from coordination.worker.pr_cluster_grant import GrantPolicy, RunGrantLedger, preview_grant
 
 ROOT = Path(__file__).resolve().parents[2]
 CONTRACTS = ROOT / "packages" / "contracts" / "v1"
@@ -197,11 +197,15 @@ class ConsumerTests(unittest.TestCase):
             7200,
         )
         ledger = RunGrantLedger(self.home)
+        preview = preview_grant(
+            selected_request, policy=policy, component_digest=component_digest
+        )
         grant_id = ledger.issue_grant(
             selected_request,
             policy=policy,
             component_digest=component_digest,
             confirmed=True,
+            confirmation_digest=preview["summary_digest"],
         )
         args = {
             "request": selected_request,
@@ -426,11 +430,15 @@ class ConsumerTests(unittest.TestCase):
             7200,
         )
         grant_ledger = RunGrantLedger(self.home)
+        grant_preview = preview_grant(
+            selected_request, policy=grant_policy, component_digest=component_digest
+        )
         grant_id = grant_ledger.issue_grant(
             selected_request,
             policy=grant_policy,
             component_digest=component_digest,
             confirmed=True,
+            confirmation_digest=grant_preview["summary_digest"],
         )
         original_claim = grant_ledger.claim_run
 
