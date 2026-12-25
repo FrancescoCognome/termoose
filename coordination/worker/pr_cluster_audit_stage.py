@@ -216,6 +216,24 @@ def audit_trusted_workspace(
                 allowed_base_refs=(base_ref,),
                 fetch_token=None,
             )
+            base_environment = manager._env
+
+            def _audit_git_environment() -> dict[str, str]:
+                environment = base_environment()
+                environment.update({
+                    "GIT_CONFIG_COUNT": "4",
+                    "GIT_CONFIG_KEY_0": "core.fsmonitor",
+                    "GIT_CONFIG_VALUE_0": "false",
+                    "GIT_CONFIG_KEY_1": "core.hooksPath",
+                    "GIT_CONFIG_VALUE_1": os.devnull,
+                    "GIT_CONFIG_KEY_2": "credential.helper",
+                    "GIT_CONFIG_VALUE_2": "",
+                    "GIT_CONFIG_KEY_3": "protocol.ext.allow",
+                    "GIT_CONFIG_VALUE_3": "never",
+                })
+                return environment
+
+            manager._env = _audit_git_environment
             _verify_mirror(manager, owner=owner, repo=repo)
             # This existing verifier is strictly observational: bounded Git reads
             # only; it checks worktree owner/mode, Git dir inside the mirror,
