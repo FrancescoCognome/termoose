@@ -176,6 +176,41 @@ class AuditTrustedStageTests(unittest.TestCase):
         self.assertEqual(self.manager.verify_calls, [])
         self.manager._git = original
 
+    def test_existing_attached_or_dirty_workspace_is_rejected_by_shared_verifier(self):
+        for reason in ("movable branch", "not clean"):
+            with self.subTest(reason=reason):
+                self.manager._verify_existing_worktree = lambda *args, _reason=reason: (_ for _ in ()).throw(
+                    RuntimeError(_reason)
+                )
+                result = self.invoke()
+                self.assertEqual(result.status, "blocked")
+                self.assertEqual(self.audit_calls, [])
+                self.manager._verify_existing_worktree = lambda destination, head: None
+                self.audit_calls.clear()
+
+    def test_missing_trusted_git_pin_blocks_before_audit(self):
+        result = self.invoke(
+            trusted_git_loader=lambda home: (_ for _ in ()).throw(RuntimeError("pin missing")),
+        )
+        self.assertEqual(result.status, "blocked")
+        self.assertEqual(self.audit_calls, [])
+
+    def test_object_alternates_are_rejected(self):
+        info = self.mirror / "objects" / "info"
+        info.mkdir()
+        (info / "alternates").write_text("/outside/objects", encoding="utf-8")
+        result = self.invoke()
+        self.assertEqual(result.status, "blocked")
+        self.assertEqual(self.manager.verify_calls, [])
+
+    def test_mirror_symlink_is_rejected(self):
+        real = self.mirror.with_name("mirror-real")
+        self.mirror.rename(real)
+        self.mirror.symlink_to(real, target_is_directory=True)
+        result = self.invoke()
+        self.assertEqual(result.status, "blocked")
+        self.assertEqual(self.manager.verify_calls, [])
+
     def test_preflight_failure_blocks_without_running_audit(self):
         self.preflight = AuditorPreflightResult(
             status="blocked",
