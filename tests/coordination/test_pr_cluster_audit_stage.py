@@ -192,6 +192,23 @@ class AuditTrustedStageTests(unittest.TestCase):
         self.assertEqual(self.manager.verify_calls, [])
         self.manager._git = original
 
+    def test_base_commit_mismatch_in_mirror_blocks(self):
+        original = self.manager._git
+        self.manager._git = lambda *args: (
+            b"c" * 40 if len(args) == 3 and args[0] == "rev-parse"
+            else original(*args)
+        )
+        result = self.invoke()
+        self.assertEqual(result.status, "blocked")
+        self.assertEqual(self.manager.verify_calls, [])
+
+    def test_manager_with_fetch_credential_is_rejected(self):
+        self.manager.fetch_token = "unexpected"
+        result = self.invoke()
+        self.assertEqual(result.status, "blocked")
+        self.assertEqual(self.manager.verify_calls, [])
+        self.manager.fetch_token = None
+
     def test_existing_attached_or_dirty_workspace_is_rejected_by_shared_verifier(self):
         for reason in ("movable branch", "not clean"):
             with self.subTest(reason=reason):
