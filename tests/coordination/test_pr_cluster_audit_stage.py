@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+from contextlib import nullcontext
 from pathlib import Path
 import tempfile
 import unittest
@@ -97,6 +98,7 @@ class AuditTrustedStageTests(unittest.TestCase):
             "worktree_manager_factory": lambda **kwargs: self.manager,
             "auditor_preflight_runner": lambda **kwargs: self.preflight_calls.append(kwargs) or self.preflight,
             "audit_runner": lambda **kwargs: self.audit_calls.append(kwargs) or self.audit,
+            "invocation_lock": lambda home: nullcontext(),
         }
         args.update(overrides)
         return audit_trusted_workspace(**args)
@@ -210,6 +212,19 @@ class AuditTrustedStageTests(unittest.TestCase):
         result = self.invoke()
         self.assertEqual(result.status, "blocked")
         self.assertEqual(self.manager.verify_calls, [])
+
+    def test_invocation_lock_is_held_for_the_audit(self):
+        calls = []
+        result = self.invoke(invocation_lock=lambda home: calls.append(home) or nullcontext())
+        self.assertEqual(result.status, "passed")
+        self.assertEqual(calls, [self.home])
+
+    def test_lock_failure_blocks_before_audit(self):
+        result = self.invoke(
+            invocation_lock=lambda home: (_ for _ in ()).throw(RuntimeError("lock busy")),
+        )
+        self.assertEqual(result.status, "blocked")
+        self.assertEqual(self.audit_calls, [])
 
     def test_preflight_failure_blocks_without_running_audit(self):
         self.preflight = AuditorPreflightResult(
