@@ -2,7 +2,7 @@
 
 **Stato: IN REVISIONE — PR #214, #216–#222, #226, #228, #230, #232, #235, #241 e #243 integrate in `main`. Il consumer locale audit-only e il confine B preflight→materializzazione sono implementati e coperti da CI offline (PR #3198 e post-merge #3199 PASSED). Quattro operation ID restano non-dispatchable. Grant persistente, claim durevole, dispatcher, polling e publisher receipt-only non sono implementati. La riconciliazione documentale #242 resta Draft separata e non mergeabile senza aggiornamento della base.
 
-Questo documento traduce le decisioni TAB correnti in un primo cluster concreto di operazioni dichiarative. Non è una decisione architetturale approvata, una specifica runtime definitiva o un'autorizzazione a installare, attivare o eseguire nuove capability.
+Questo documento raccoglie le decisioni del proprietario già approvate e il design ancora in revisione per un primo cluster concreto di operazioni dichiarative. Non costituisce una specifica runtime definitiva né un'autorizzazione a installare, attivare o eseguire nuove capability.
 
 ## Decisione di composizione: primo cluster come base riutilizzabile del secondo
 
