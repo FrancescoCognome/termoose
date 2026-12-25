@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 import tempfile
 import unittest
-from dataclasses import replace
+from dataclasses import asdict, replace
 from pathlib import Path
 
 from jsonschema import Draft202012Validator, FormatChecker
@@ -252,7 +252,7 @@ class ConsumerTests(unittest.TestCase):
             result.receipt["outcomes"][AUDIT_OPERATION_ID],
             {"status": "blocked", "audit_status": "blocked"},
         )
-        self.assertNotIn(str(self.home), json.dumps(result))
+        self.assertNotIn(str(self.home), json.dumps(asdict(result)))
 
     def test_invalid_operation_order_is_rejected_before_stage_invocation(self):
         result = self.invoke(request=_request([AUDIT_OPERATION_ID, PREPARE_OPERATION_ID]))
@@ -275,7 +275,7 @@ class ConsumerTests(unittest.TestCase):
         self.assertEqual(result.status, "blocked")
         self.assertIsNone(result.receipt)
         self.assertEqual(self.calls, [])
-        self.assertNotIn("must-not-be-read", json.dumps(result))
+        self.assertNotIn("must-not-be-read", json.dumps(asdict(result)))
 
     def test_unexpected_prepare_exception_is_sanitized_and_does_not_echo_paths(self):
         def explode(**kwargs):
@@ -284,8 +284,8 @@ class ConsumerTests(unittest.TestCase):
         result = self.invoke(prepare_runner=explode)
         self.assertEqual(result.status, "blocked")
         self.assertIsNone(result.receipt)
-        self.assertNotIn(str(self.home), json.dumps(result))
-        self.assertNotIn("hidden", json.dumps(result))
+        self.assertNotIn(str(self.home), json.dumps(asdict(result)))
+        self.assertNotIn("hidden", json.dumps(asdict(result)))
 
 
 if __name__ == "__main__":
