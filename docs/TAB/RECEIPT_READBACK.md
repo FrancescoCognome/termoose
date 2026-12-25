@@ -1,6 +1,6 @@
 # TAB — read-back GET-only della receipt v1
 
-**Stato: IMPLEMENTATO NELLA PR DRAFT #232; CI MOCK/OFFLINE IN CORSO; METADATA-ONLY, NON DISPATCHABLE.**
+**Stato: IMPLEMENTATO NELLA PR #232; test mock/offline; stato CI live tracciato sulla PR; METADATA-ONLY, NON DISPATCHABLE.**
 **Operation ID:** tab.pr.reconcile_receipt.v1.
 
 ## Scopo e perimetro
