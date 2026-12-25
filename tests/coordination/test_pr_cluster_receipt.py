@@ -124,16 +124,19 @@ def _audit_result(**changes):
     return replace(result, **changes)
 
 
+_DEFAULT_AUDIT = object()
+
+
 class LocalReceiptBuilderTests(unittest.TestCase):
     def setUp(self):
         self.request_validator = _validator("tab-pr-cluster-request")
         self.receipt_validator = _validator("tab-pr-cluster-receipt")
 
-    def build(self, request=None, prepare=None, audit=None, **overrides):
+    def build(self, request=None, prepare=None, audit=_DEFAULT_AUDIT, **overrides):
         args = {
             "request": _request() if request is None else request,
             "prepare_result": _prepare_result() if prepare is None else prepare,
-            "audit_result": _audit_result() if audit is None else audit,
+            "audit_result": _audit_result() if audit is _DEFAULT_AUDIT else audit,
             "receipt_id": _RECEIPT_ID,
             "reported_at": _REPORTED_AT,
             "request_validator": self.request_validator,
