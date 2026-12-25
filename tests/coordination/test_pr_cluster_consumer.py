@@ -432,6 +432,13 @@ class ConsumerTests(unittest.TestCase):
             component_digest=component_digest,
             confirmed=True,
         )
+        original_claim = grant_ledger.claim_run
+
+        def observed_claim(*args, **kwargs):
+            events.append("claim")
+            return original_claim(*args, **kwargs)
+
+        grant_ledger.claim_run = observed_claim
         result = run_audit_only_cluster(
             selected_request,
             home=self.home,
@@ -467,7 +474,7 @@ class ConsumerTests(unittest.TestCase):
             ["get_pinned_pr", "get_tree_snapshot"],
         )
         self.assertEqual(Manager.factory_token_state, ["synthetic-read-token", None])
-        self.assertEqual(events, ["preflight", "token", "manager", "fetch", "manager", "preflight", "audit"])
+        self.assertEqual(events, ["preflight", "claim", "token", "manager", "fetch", "manager", "preflight", "audit"])
         self.assertEqual(result.receipt["status"], "completed")
 
     def test_prepare_blocked_skips_handoff_and_audit_and_returns_blocked_receipt(self):
