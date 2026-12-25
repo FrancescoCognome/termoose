@@ -3,8 +3,9 @@
 A trusted local caller may issue a grant only after explicit operator
 confirmation. One SQLite transaction consumes the grant and creates one
 ordered run claim before workspace materialization. Stage outcomes are
-monotonic. A newly opened ledger marks every unfinished prior run IN_DOUBT;
-it never resumes or replays work. This module is not a dispatcher.
+monotonic. A new session must call recover_abandoned_runs() under the
+exclusive HOME lease; unfinished prior runs become IN_DOUBT and are never
+resumed or replayed. This module is not a dispatcher.
 """
 from __future__ import annotations
 
@@ -202,7 +203,7 @@ def _private_dir(path: Path, *, uid: int, create: bool) -> None:
 
 
 class RunGrantLedger:
-    """SQLite WAL ledger; instantiate once per exclusive HOME-locked session."""
+    """SQLite WAL ledger; use one instance per session and recover under HOME lock."""
 
     def __init__(
         self, home: str | Path, *,
