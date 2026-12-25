@@ -16,6 +16,9 @@ from coordination.worker.pr_cluster_lock import (
 from coordination.worker.pr_queue import PrQueueError
 
 
+ROOT = Path(__file__).resolve().parents[2]
+
+
 class PrClusterLockLeaseTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
