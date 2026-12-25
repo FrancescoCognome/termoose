@@ -244,6 +244,18 @@ class LocalReceiptBuilderTests(unittest.TestCase):
         with self.assertRaises(ProtocolError):
             self.build(prepare=_prepare_result(head_sha="d" * 40))
 
+    def test_rejects_incomplete_or_over_budget_prepared_tree_metadata(self):
+        for changes in (
+            {"tree_sha": "short"},
+            {"tree_entry_count": None},
+            {"tree_file_count": 5001},
+            {"tree_total_file_bytes": -1},
+            {"tree_max_file_bytes": 6 * 1024 * 1024},
+            {"tree_max_path_depth": 33},
+        ):
+            with self.subTest(changes=changes), self.assertRaises(ProtocolError):
+                self.build(prepare=_prepare_result(**changes))
+
     def test_rejects_audit_identity_mismatch(self):
         with self.assertRaises(ProtocolError):
             self.build(audit=_audit_result(base_sha="d" * 40))
