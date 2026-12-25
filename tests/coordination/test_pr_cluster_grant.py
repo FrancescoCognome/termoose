@@ -96,8 +96,17 @@ class GrantLedgerTests(unittest.TestCase):
     def test_explicit_confirmation_and_private_database(self):
         with self.assertRaises(GrantLedgerError):
             self.issue(confirmed=False)
-        self.issue()
+        grant_id = self.issue()
         self.assertEqual(self.ledger.path.stat().st_mode & 0o777, 0o600)
+        with self.ledger._db() as db:
+            row = db.execute(
+                "SELECT policy_version,ttl_seconds,confirmation_digest,status FROM grants WHERE grant_id=?",
+                (grant_id,),
+            ).fetchone()
+        self.assertEqual(row["policy_version"], self.policy.version)
+        self.assertEqual(row["ttl_seconds"], 1200)
+        self.assertEqual(row["status"], "available")
+        self.assertRegex(row["confirmation_digest"], r"^[0-9a-f]{64}$")
         self.assertEqual(self.ledger.directory.stat().st_mode & 0o777, 0o700)
         with self.ledger._db() as db:
             self.assertEqual(str(db.execute("PRAGMA journal_mode").fetchone()[0]).lower(), "wal")
