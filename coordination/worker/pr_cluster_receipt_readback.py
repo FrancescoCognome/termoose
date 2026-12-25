@@ -289,6 +289,8 @@ def readback_receipt(
         request_id = _validate_request(
             request, request_validator, owner=owner, repo=repo, number=number
         )
+        if not callable(getattr(receipt_validator, "validate", None)):
+            raise ReceiptReadbackError("receipt schema validator is unavailable")
         bodies: list[str] = []
         page = 1
         while True:
