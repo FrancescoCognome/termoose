@@ -340,7 +340,7 @@ class PrWorktreeManagerTests(unittest.TestCase):
         prepared = self.prepare()
         exclude = self.manager.mirror / "info" / "exclude"
         exclude.parent.mkdir(exist_ok=True)
-        exclude.write_text("ignored-local.tmp\\n", encoding="utf-8")
+        exclude.write_text("ignored-local.tmp\n", encoding="utf-8")
         (prepared.path / "ignored-local.tmp").write_text("local-only", encoding="utf-8")
         with self.assertRaisesRegex(PrWorktreeError, "not clean"):
             self.manager._verify_existing_worktree(prepared.path, self.head_sha)
