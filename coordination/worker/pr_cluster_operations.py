@@ -63,8 +63,12 @@ OPERATION_SPECS: Final[Mapping[str, OperationSpec]] = MappingProxyType({
     "tab.pr.audit_trusted.v1": OperationSpec(
         operation_id="tab.pr.audit_trusted.v1",
         description="Run the trusted read-only auditor on an already prepared workspace.",
-        effect_class="local_read_with_home_lock",
-        effects=("Acquire the existing per-HOME PR-operation lock; read the prepared workspace and produce a bounded audit result.",),
+        effect_class="local_read_with_ephemeral_write_and_home_lock",
+        effects=(
+            "Acquire the existing per-HOME PR-operation lock.",
+            "Run trusted auditor doctor/self-test against bounded temporary synthetic data; the fixture is removed.",
+            "Read the prepared workspace and produce a bounded audit result without modifying it.",
+        ),
         preconditions=(
             "The workspace was prepared by the trusted local preparation step.",
             "The deterministic workspace path, private owner/mode, trusted mirror, detached HEAD and clean state are re-verified.",
