@@ -37,7 +37,7 @@ class PrClusterOperationCatalogTests(unittest.TestCase):
         )
         self.assertEqual(
             get_operation_spec("tab.pr.audit_trusted.v1").implementation_status,
-            "metadata_only",
+            "implemented_readonly_local",
         )
         self.assertEqual(
             get_operation_spec("tab.pr.prepare_audit.v1").implementation_status,
@@ -51,6 +51,14 @@ class PrClusterOperationCatalogTests(unittest.TestCase):
         from coordination.worker import pr_cluster_prepare
         self.assertEqual(pr_cluster_prepare.OPERATION_ID, spec.operation_id)
         self.assertTrue(callable(pr_cluster_prepare.prepare_audit_workspace))
+
+    def test_audit_trusted_status_matches_the_implemented_local_stage(self):
+        spec = get_operation_spec("tab.pr.audit_trusted.v1")
+        self.assertEqual(spec.implementation_status, "implemented_readonly_local")
+        self.assertFalse(spec.dispatch_enabled)
+        from coordination.worker import pr_cluster_audit_stage
+        self.assertEqual(pr_cluster_audit_stage.OPERATION_ID, spec.operation_id)
+        self.assertTrue(callable(pr_cluster_audit_stage.audit_trusted_workspace))
 
     def test_prepare_metadata_covers_existing_bounded_preflight(self):
         spec = get_operation_spec("tab.pr.prepare_audit.v1")
