@@ -27,7 +27,7 @@ Il limite è **16.384 byte UTF-8 sull'intero commento**, marker e delimitatori i
 
 ## 3. Validazione e correlazione
 
-Il chiamante costruisce i validator per entrambi gli schemi con JSON Schema Draft 2020-12 e FormatChecker, poi li passa agli helper. L'ordine obbligatorio è:
+Il chiamante costruisce i validator per entrambi gli schemi con JSON Schema Draft 2020-12 e FormatChecker, poi li passa agli helper. Per rendere effettivo il controllo RFC 3339 di date-time anche negli ambienti in cui jsonschema tratta i checker esterni come opzionali, l'ambiente di validazione installa esplicitamente rfc3339-validator. L'ordine obbligatorio è:
 
 1. validare la request;
 2. estrarre il marker e confrontarlo con request_id;
