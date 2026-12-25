@@ -39,6 +39,7 @@ from .pr_cluster_prepare import (
 )
 from .pr_cluster_protocol import ProtocolError
 from .pr_cluster_receipt import build_local_receipt
+from .pr_cluster_grant import GrantLedgerError, GrantPolicy, RunGrantLedger
 
 
 _REPOSITORY_ID = 1473002773
@@ -170,7 +171,10 @@ def run_audit_only_cluster(
     reported_at: str,
     request_validator: Any,
     receipt_validator: Any,
-    prepare_runner: Callable[..., PrepareAuditResult] | None = None,
+    grant_ledger: RunGrantLedger,
+    grant_id: str,
+    grant_policy: GrantPolicy,
+    component_digest: str,
     preflight_runner: Callable[..., PinnedPrPreflightResult] = preflight_pinned_request,
     materialize_runner: Callable[..., PrepareAuditResult] = materialize_prepared_workspace,
     handoff_builder: Callable[..., Any] = prepared_worktree_from_result,
@@ -184,12 +188,15 @@ def run_audit_only_cluster(
 ) -> PrClusterConsumerResult:
     """Run one explicit audit-only request under a single HOME lock lease.
 
-    The caller supplies receipt UUID/time and trusted schema validators. This
-    keeps clock access and identifier generation outside the pure receipt
-    contract. No request is fetched, queued, persisted, dispatched or polled.
+    The caller supplies a previously confirmed local grant and trusted schema
+    validators. The durable run claim is committed after preflight and before
+    token access, fetch or workspace materialization. No request is queued,
+    dispatched or polled.
     """
     prepare_result: PrepareAuditResult | None = None
     audit_result: AuditTrustedResult | None = None
+    run_id: str | None = None
+    claimed_stage: str | None = None
     try:
         _validate_document(request, request_validator, "request")
         number, base_ref, base_sha, head_ref, head_sha, audit_requested = _request_selection(
@@ -197,40 +204,43 @@ def run_audit_only_cluster(
         )
         if getattr(client, "token", None) is not None:
             raise PrClusterConsumerError("consumer requires an anonymous read-only GitHub client")
-
-        prepare_kwargs: dict[str, Any] = {
-            "client": client,
-            "home": home,
-            "owner": owner,
-            "repo": repo,
-            "repository_id": repository_id,
-            "number": number,
-            "expected_base_sha": base_sha,
-            "expected_head_sha": head_sha,
-            "allowed_base_refs": (base_ref,),
-            "trusted_auditor_root": trusted_auditor_root,
-            "token_file": token_file,
-        }
-        if token_reader is not None:
-            prepare_kwargs["token_reader"] = token_reader
-        if trusted_git_loader is not None:
-            prepare_kwargs["trusted_git_loader"] = trusted_git_loader
-        if auditor_preflight_runner is not None:
-            prepare_kwargs["auditor_preflight_runner"] = auditor_preflight_runner
-        if worktree_manager_factory is not None:
-            prepare_kwargs["worktree_manager_factory"] = worktree_manager_factory
+        if not isinstance(grant_ledger, RunGrantLedger) or not isinstance(grant_policy, GrantPolicy):
+            raise PrClusterConsumerError("a trusted local grant ledger and policy are required")
+        if not isinstance(grant_id, str) or not grant_id:
+            raise PrClusterConsumerError("a previously confirmed grant ID is required")
+        if Path(grant_ledger.home).expanduser() != Path(home).expanduser():
+            raise PrClusterConsumerError("grant ledger belongs to a different HOME")
 
         with session_lock(home) as lease:
             lease.assert_active(home)
-            if prepare_runner is not None:
-                # Compatibility injection for callers still exercising the
-                # former one-call prepare boundary. The production default
-                # below uses the explicit B stages so a future durable claim
-                # can be inserted between preflight and materialization.
-                prepare_result = prepare_runner(**prepare_kwargs, lock_lease=lease)
-            else:
-                preflight_kwargs: dict[str, Any] = {
-                    "client": client,
+            grant_ledger.recover_abandoned_runs()
+            preflight_kwargs: dict[str, Any] = {
+                "client": client,
+                "home": home,
+                "owner": owner,
+                "repo": repo,
+                "repository_id": repository_id,
+                "number": number,
+                "expected_base_sha": base_sha,
+                "expected_head_sha": head_sha,
+                "allowed_base_refs": (base_ref,),
+                "trusted_auditor_root": trusted_auditor_root,
+                "lock_lease": lease,
+            }
+            if trusted_git_loader is not None:
+                preflight_kwargs["trusted_git_loader"] = trusted_git_loader
+            if auditor_preflight_runner is not None:
+                preflight_kwargs["auditor_preflight_runner"] = auditor_preflight_runner
+            preflight_result = preflight_runner(**preflight_kwargs)
+            lease.assert_active(home)
+            if not isinstance(preflight_result, PinnedPrPreflightResult):
+                raise PrClusterConsumerError("preflight stage returned an invalid result type")
+            if preflight_result.status == "passed":
+                run_id = grant_ledger.claim_run(
+                    grant_id, request, policy=grant_policy, component_digest=component_digest
+                )
+                claimed_stage = PREPARE_OPERATION_ID
+                materialize_kwargs: dict[str, Any] = {
                     "home": home,
                     "owner": owner,
                     "repo": repo,
@@ -239,51 +249,44 @@ def run_audit_only_cluster(
                     "expected_base_sha": base_sha,
                     "expected_head_sha": head_sha,
                     "allowed_base_refs": (base_ref,),
-                    "trusted_auditor_root": trusted_auditor_root,
+                    "token_file": token_file,
                     "lock_lease": lease,
                 }
-                if trusted_git_loader is not None:
-                    preflight_kwargs["trusted_git_loader"] = trusted_git_loader
-                if auditor_preflight_runner is not None:
-                    preflight_kwargs["auditor_preflight_runner"] = auditor_preflight_runner
-                preflight_result = preflight_runner(**preflight_kwargs)
-                lease.assert_active(home)
-                if not isinstance(preflight_result, PinnedPrPreflightResult):
-                    raise PrClusterConsumerError("preflight stage returned an invalid result type")
-                if preflight_result.status == "passed":
-                    materialize_kwargs: dict[str, Any] = {
-                        "home": home,
-                        "owner": owner,
-                        "repo": repo,
-                        "repository_id": repository_id,
-                        "number": number,
-                        "expected_base_sha": base_sha,
-                        "expected_head_sha": head_sha,
-                        "allowed_base_refs": (base_ref,),
-                        "token_file": token_file,
-                        "lock_lease": lease,
-                    }
-                    if token_reader is not None:
-                        materialize_kwargs["token_reader"] = token_reader
-                    if worktree_manager_factory is not None:
-                        materialize_kwargs["worktree_manager_factory"] = worktree_manager_factory
+                if token_reader is not None:
+                    materialize_kwargs["token_reader"] = token_reader
+                if worktree_manager_factory is not None:
+                    materialize_kwargs["worktree_manager_factory"] = worktree_manager_factory
+                try:
                     prepare_result = materialize_runner(preflight_result, **materialize_kwargs)
-                elif preflight_result.status == "blocked":
-                    prepare_result = blocked_prepare_result_from_preflight(
-                        preflight_result,
-                        owner=owner,
-                        repo=repo,
-                        repository_id=repository_id,
-                        number=number,
-                        expected_base_sha=base_sha,
-                        expected_head_sha=head_sha,
-                    )
-                else:
-                    raise PrClusterConsumerError("preflight stage returned an unsupported status")
+                except Exception:
+                    grant_ledger.record_stage_outcome(run_id, PREPARE_OPERATION_ID, "in_doubt")
+                    claimed_stage = None
+                    raise
+            elif preflight_result.status == "blocked":
+                prepare_result = blocked_prepare_result_from_preflight(
+                    preflight_result,
+                    owner=owner,
+                    repo=repo,
+                    repository_id=repository_id,
+                    number=number,
+                    expected_base_sha=base_sha,
+                    expected_head_sha=head_sha,
+                )
+            else:
+                raise PrClusterConsumerError("preflight stage returned an unsupported status")
             lease.assert_active(home)
 
             if not isinstance(prepare_result, PrepareAuditResult):
+                if run_id is not None:
+                    grant_ledger.record_stage_outcome(run_id, PREPARE_OPERATION_ID, "in_doubt")
+                    claimed_stage = None
                 raise PrClusterConsumerError("prepare stage returned an invalid result type")
+            if run_id is not None:
+                grant_ledger.record_stage_outcome(
+                    run_id, PREPARE_OPERATION_ID,
+                    "succeeded" if prepare_result.status == "prepared" else "blocked",
+                )
+                claimed_stage = AUDIT_OPERATION_ID if audit_requested else None
             if prepare_result.status == "prepared" and audit_requested:
                 try:
                     prepared_worktree = handoff_builder(
@@ -344,8 +347,21 @@ def run_audit_only_cluster(
                 audit_result = None
             elif prepare_result.status == "blocked":
                 audit_result = None
+                if run_id is not None and audit_requested:
+                    grant_ledger.record_stage_outcome(run_id, AUDIT_OPERATION_ID, "blocked")
+                    claimed_stage = None
             else:
                 raise PrClusterConsumerError("prepare stage returned an unsupported status")
+
+            if run_id is not None and audit_requested and prepare_result.status == "prepared":
+                audit_state = (
+                    "succeeded"
+                    if isinstance(audit_result, AuditTrustedResult)
+                    and audit_result.status in {"passed", "findings"}
+                    else "blocked"
+                )
+                grant_ledger.record_stage_outcome(run_id, AUDIT_OPERATION_ID, audit_state)
+                claimed_stage = None
 
             lease.assert_active(home)
 
@@ -366,6 +382,11 @@ def run_audit_only_cluster(
             reason=None,
         )
     except Exception as exc:
+        if run_id is not None and claimed_stage is not None:
+            try:
+                grant_ledger.record_stage_outcome(run_id, claimed_stage, "in_doubt")
+            except Exception:
+                pass
         # Never echo arbitrary exception text: injected/local dependencies may
         # include credentials or absolute paths in their messages.
         if isinstance(exc, PrClusterConsumerError):
