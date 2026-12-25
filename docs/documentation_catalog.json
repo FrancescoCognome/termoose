@@ -707,8 +707,8 @@
       "distillation_status": "distilled_2026-12-17",
       "canonical_source": "docs/TAB/BRIDGE.md",
       "classified_at": "2026-12-17",
-      "content_review_status": "distilled",
-      "content_status_recorded_at": "2026-12-17"
+      "content_review_status": "authored_or_reconciled",
+      "content_status_recorded_at": "2026-12-25"
     },
     {
       "path": "docs/TAB/FIRST_CLUSTER_DESIGN.md",
