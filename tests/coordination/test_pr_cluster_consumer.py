@@ -27,6 +27,7 @@ from coordination.worker.trusted_git import TrustedGit
 from coordination.worker.pr_cluster_prepare import (
     OPERATION_ID as PREPARE_OPERATION_ID,
     PREPARE_AUDIT_SCHEMA,
+    PinnedPrPreflightResult,
     PrepareAuditResult,
 )
 from coordination.worker.pr_cluster_receipt_transport import (
@@ -212,6 +213,49 @@ class ConsumerTests(unittest.TestCase):
         )
         self.assertEqual(parsed, result.receipt)
 
+    def test_blocked_preflight_never_enters_materialization_or_reads_token(self):
+        calls = []
+
+        def preflight_runner(**kwargs):
+            kwargs["lock_lease"].assert_active(self.home)
+            calls.append("preflight")
+            return PinnedPrPreflightResult(
+                schema="TAB-pr-pinned-preflight-v1",
+                operation_id="tab.pr.prepare_audit.v1",
+                status="blocked",
+                repository=_REPOSITORY,
+                repository_id=_REPOSITORY_ID,
+                pull_request_number=_NUMBER,
+                base_ref=_BASE_REF,
+                base_sha=_BASE_SHA,
+                head_ref=_HEAD_REF,
+                head_sha=_HEAD_SHA,
+                auditor_preflight="blocked",
+                reason="trusted auditor preflight blocked",
+            )
+
+        def materialize_runner(*args, **kwargs):
+            calls.append("materialize")
+            raise AssertionError("blocked preflight must not enter materialization")
+
+        def token_reader(path):
+            calls.append("token")
+            return "must-not-be-read"
+
+        result = self.invoke(
+            prepare_runner=None,
+            preflight_runner=preflight_runner,
+            materialize_runner=materialize_runner,
+            token_reader=token_reader,
+        )
+
+        self.assertEqual(result.status, "blocked")
+        self.assertEqual(calls, ["preflight"])
+        self.assertEqual(
+            result.receipt["outcomes"],
+            {PREPARE_OPERATION_ID: {"status": "blocked"}},
+        )
+
     def test_real_prepare_and_audit_stages_compose_offline_under_one_lease(self):
         candidate = ReadyPullRequest(
             number=_NUMBER,
@@ -276,6 +320,7 @@ class ConsumerTests(unittest.TestCase):
             factory_token_state = []
 
             def prepare(self, **kwargs):
+                events.append("fetch")
                 self.path.mkdir(mode=0o700, exist_ok=True)
                 self.fetch_token = None
                 return PreparedPrWorktree(
@@ -304,6 +349,7 @@ class ConsumerTests(unittest.TestCase):
                     raise AssertionError("audit stage received a different pinned worktree")
 
         client = Client()
+        events = []
         preflight = AuditorPreflightResult(
             status="passed",
             doctor=PrAuditResult(
@@ -328,6 +374,7 @@ class ConsumerTests(unittest.TestCase):
         }
 
         def trusted_audit_runner(**kwargs):
+            events.append("audit")
             with self.assertRaises(PrQueueError):
                 with pr_cluster_session_lock(self.home):
                     self.fail("the HOME lease was released before the audit")
@@ -346,14 +393,14 @@ class ConsumerTests(unittest.TestCase):
             reported_at=_REPORTED_AT,
             request_validator=self.request_validator,
             receipt_validator=self.receipt_validator,
-            token_reader=lambda path: "synthetic-read-token",
+            token_reader=lambda path: (events.append("token") or "synthetic-read-token"),
             trusted_git_loader=lambda home: TrustedGit(
                 executable="/usr/bin/git",
                 sha256="d" * 64,
                 version="git version test",
             ),
-            auditor_preflight_runner=lambda **kwargs: preflight,
-            worktree_manager_factory=lambda **kwargs: Manager(**kwargs),
+            auditor_preflight_runner=lambda **kwargs: (events.append("preflight") or preflight),
+            worktree_manager_factory=lambda **kwargs: (events.append("manager") or Manager(**kwargs)),
             audit_runner_impl=trusted_audit_runner,
         )
         self.assertEqual(result.status, "completed")
@@ -364,6 +411,7 @@ class ConsumerTests(unittest.TestCase):
             ["get_pinned_pr", "get_tree_snapshot"],
         )
         self.assertEqual(Manager.factory_token_state, ["synthetic-read-token", None])
+        self.assertEqual(events, ["preflight", "token", "manager", "fetch", "manager", "preflight", "audit"])
         self.assertEqual(result.receipt["status"], "completed")
 
     def test_prepare_blocked_skips_handoff_and_audit_and_returns_blocked_receipt(self):
