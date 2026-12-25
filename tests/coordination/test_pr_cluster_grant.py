@@ -85,12 +85,28 @@ class GrantLedgerTests(unittest.TestCase):
                 confirmation_digest="0" * 64,
             )
         self.assertTrue(self.issue(ttl=3600))
+        changed_request = {**REQUEST, "request_id": "different"}
+        with self.assertRaises(GrantLedgerError):
+            self.ledger.issue_grant(
+                changed_request, policy=self.policy, component_digest=DIGEST,
+                requested_ttl_seconds=3600, confirmed=True,
+                confirmation_digest=preview["summary_digest"],
+            )
 
     def test_explicit_confirmation_and_private_database(self):
         with self.assertRaises(GrantLedgerError):
             self.issue(confirmed=False)
         self.issue()
         self.assertEqual(self.ledger.path.stat().st_mode & 0o777, 0o600)
+        self.assertEqual(self.ledger.directory.stat().st_mode & 0o777, 0o700)
+        with self.ledger._db() as db:
+            self.assertEqual(str(db.execute("PRAGMA journal_mode").fetchone()[0]).lower(), "wal")
+            self.assertEqual(db.execute("PRAGMA synchronous").fetchone()[0], 2)
+
+    def test_policy_cannot_silently_change_the_approved_default(self):
+        changed = GrantPolicy("test-v2", DIGEST, 600, 7200)
+        with self.assertRaises(GrantLedgerError):
+            changed.validate()
 
     def test_ttl_override_is_positive_and_policy_bounded(self):
         self.issue(ttl=7200)
