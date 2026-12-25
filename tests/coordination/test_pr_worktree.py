@@ -112,7 +112,7 @@ class PrWorktreeManagerTests(unittest.TestCase):
 
     def test_accepts_diverged_base_with_a_verified_common_ancestor(self):
         self.git(self.seed, "switch", "main")
-        (self.seed / "base-update.txt").write_text("base update\n", encoding="utf-8")
+        (self.seed / "base-update.txt").write_text("base update\\n", encoding="utf-8")
         self.git(self.seed, "add", "base-update.txt")
         self.git(self.seed, "commit", "-qm", "advance base branch")
         new_base_sha = self.git(self.seed, "rev-parse", "HEAD").stdout.decode().strip()
@@ -315,7 +315,7 @@ class PrWorktreeManagerTests(unittest.TestCase):
 
     def test_existing_worktree_with_untracked_file_is_rejected(self):
         first = self.prepare()
-        (first.path / "unexpected.txt").write_text("unexpected\n", encoding="utf-8")
+        (first.path / "unexpected.txt").write_text("unexpected\\n", encoding="utf-8")
         with self.assertRaises(PrWorktreeError):
             self.prepare()
 
@@ -330,7 +330,7 @@ class PrWorktreeManagerTests(unittest.TestCase):
     def test_rejects_mirror_object_alternates_before_fetch(self):
         alternate = self.manager.mirror / "objects" / "info" / "alternates"
         alternate.parent.mkdir(parents=True, exist_ok=True)
-        alternate.write_text("/outside/object-store\n", encoding="utf-8")
+        alternate.write_text("/outside/object-store\\n", encoding="utf-8")
         with self.assertRaisesRegex(PrWorktreeError, "alternates"):
             self.real_ensure_mirror()
 
