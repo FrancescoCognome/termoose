@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import os
+import stat
 from contextlib import nullcontext
 from pathlib import Path
+from types import SimpleNamespace
 import tempfile
 import unittest
 
@@ -170,13 +172,27 @@ class AuditTrustedStageTests(unittest.TestCase):
         self.assertEqual(result.status, "blocked")
         self.assertEqual(self.manager.verify_calls, [])
 
+    def test_workspace_with_wrong_owner_is_rejected(self):
+        real_lstat = Path.lstat
+
+        def wrong_owner_lstat(path):
+            info = real_lstat(path)
+            if path == self.destination:
+                return SimpleNamespace(st_mode=info.st_mode, st_uid=os.getuid() + 1)
+            return info
+
+        with patch.object(Path, "lstat", wrong_owner_lstat):
+            result = self.invoke()
+        self.assertEqual(result.status, "blocked")
+        self.assertEqual(self.manager.verify_calls, [])
+
     def test_workspace_with_group_or_world_permissions_is_rejected(self):
         self.destination.chmod(0o755)
         result = self.invoke()
         self.assertEqual(result.status, "blocked")
         self.assertEqual(self.manager.verify_calls, [])
 
-    def test_workspace_owner_and_type_checks_precede_auditor(self):
+    def test_missing_workspace_blocks_before_preflight(self):
         self.destination.rename(self.destination.with_name("old"))
         result = self.invoke()
         self.assertEqual(result.status, "blocked")
