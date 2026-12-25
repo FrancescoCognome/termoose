@@ -1,6 +1,6 @@
 # TAB — design del primo cluster operativo
 
-**Stato: PROPOSTA IN REVISIONE — PR #218, #220, #221, #222 e #226 integrate; stage read-only `snapshot`, `prepare_audit` e `audit_trusted` presenti; grant, dispatch e consumer runtime restano da separare (25 dicembre 2026)**
+**Stato: PROPOSTA IN REVISIONE — PR #214, #216–#222, #226, #228 e #230 integrate; PR #232 in draft; stage read-only `snapshot`, `prepare_audit`, `audit_trusted` e read-back receipt presenti; grant, dispatch, consumer runtime e publisher restano da separare (25 dicembre 2026)**
 
 Questo documento traduce le decisioni TAB correnti in un primo cluster concreto di operazioni dichiarative. Non è una decisione architetturale approvata, una specifica runtime definitiva o un'autorizzazione a installare, attivare o eseguire nuove capability.
 
@@ -54,7 +54,7 @@ Ogni SHA deve essere un identificatore Git completo e validato. Il cluster non p
 
 ### Registro locale candidato
 
-Gli ID seguenti sono nomi proposti per la specifica; non sono registrati, implementati o invocabili oggi.
+Gli ID seguenti definiscono il contratto. `snapshot`, `prepare_audit`, `audit_trusted` e `reconcile_receipt` sono ora registrati soltanto come metadati non dispatchable; le operazioni mutative restano non registrate e non invocabili.
 
 | Operation ID proposto | Classe | Effetto ammesso | Limiti |
 |---|---|---|---|
@@ -178,7 +178,7 @@ La linea B non è un prerequisito da completare interamente prima di iniziare la
 
 ### Review preventiva del publisher (C2)
 
-La review del codice corrente conferma che `publish()` non è receipt-only: esegue preflight PR, ricerca marker/commento, POST singolo, read-back esatto, nuovo preflight, DELETE di `tab:ready`, verifica post-DELETE e, in caso di esito ambiguo, può richiamare la riconciliazione che effettua GET e potenzialmente POST di riaccodamento dopo un head race. Questi effetti sono reali e non vanno nascosti sotto un unico operation ID. **Non è stato effettuato alcun refactor**: la separazione dei sette ID deve essere implementata e testata in una fase successiva, senza riutilizzare il helper mutativo come reconcile GET-only.
+La review del codice corrente conferma che `publish()` non è receipt-only: esegue preflight PR, ricerca marker/commento, POST singolo, read-back esatto, nuovo preflight, DELETE di `tab:ready`, verifica post-DELETE e, in caso di esito ambiguo, può richiamare la riconciliazione che effettua GET e potenzialmente POST di riaccodamento dopo un head race. Questi effetti sono reali e non vanno nascosti sotto un unico operation ID. **Non è stato effettuato alcun refactor**: il nuovo adapter GET-only di receipt è isolato e non viene riutilizzato dal publisher legacy; la separazione runtime dei sette ID resta una fase successiva.
 
 Le decisioni D-1 (rischio same-UID/egress), D-2 (PUBLISHER `Issues: write`), D-3 (durata grant), D-5 (installazione/attivazione/prove Termux) e D-6 (uso della label) restano riservate al proprietario. La durata di 20 minuti resta una proposta, non una scelta approvata. Nessuna milestone rende implicitamente attiva la successiva.
 
@@ -245,7 +245,7 @@ Alla data di questo documento:
 - **PROPOSTO:** design `TAB-PR-REVIEW-1`, sette operation ID separati e protocollo grant/receipt.
 - **IMPLEMENTATO:** componenti TAB elencati nella documentazione canonica; PR #214 ha completato una parte sostanziale dell'hardening B1/B2, senza implementare il runtime del cluster.
 - **TESTATO / VERIFICATO:** CI #3022 success sulla head esatta della PR #214; la suite TAB offline è dichiarata a 560 test nella PR/review. Nessun test Termux è stato eseguito da questo incremento.
-- **IMPLEMENTATO / CI-VERIFICATO:** PR #220 integra il catalogo metadata-only dei primi tre ID (`dispatch_enabled=False`); PR #221 integra la validazione pura dell'audit e CI #3060 (28 documentazione, 111 router, 608 TAB offline) sulla head esatta. La tranche corrente aggiunge lo stage read-only `snapshot_pinned_pr()`; CI di questa tranche è in attesa. Nessun handler dispatchable, autorizzazione o grant runtime è presente. I quattro ID differiti non sono registrati.
+- **IMPLEMENTATO / CI-VERIFICATO:** PR #220 integra il catalogo metadata-only dei primi tre ID iniziali (`dispatch_enabled=False`); PR #221 integra la validazione pura dell'audit e CI #3060 (28 documentazione, 111 router, 608 TAB offline) sulla head esatta. La tranche corrente aggiunge lo stage read-only `snapshot_pinned_pr()`; CI di questa tranche è in attesa. Nessun handler dispatchable, autorizzazione o grant runtime è presente. I tre ID mutativi publisher/dequeue/requeue non sono registrati; reconcile receipt è stato aggiunto successivamente come metadato GET-only.
 - **IMPLEMENTATO (test mock/offline):** `coordination/worker/pr_cluster_prepare.py` implementa lo stage read-only `tab.pr.prepare_audit.v1` per una sola PR esplicitamente selezionata: catena di identità esistente riusata senza una seconda via, GitHub GET-only con client anonimo, tree bounded verificato prima del fetch, preflight del pin Git trusted e dell'auditor audit-only, token READ letto solo per il fetch trusted e scartato su ogni percorso, workspace privata detached sul commit esatto con verifica di HEAD detached anche sul riuso, lock di invocazione HOME e risultato sanitizzato legato agli SHA. Nessun grant, dispatcher, consumer, pubblicazione, esecuzione di codice PR o prova Termux; lo stato CI della tranche è riportato nella PR dedicata.
 - **NON IMPLEMENTATO:** grant/arming del cluster, registry dispatchable dei sette ID, handler dispatchable, consumer operativo, consumo atomico delle capability e workflow multi-step generico.
 - **AUTORIZZATO il 24/12:** PR dedicata per hardening mirato del verifier e avanzamento parallelo della specifica/test mock del cluster. L'autorizzazione non comprende installazione, attivazione o prove su Termux.
@@ -290,6 +290,15 @@ Gli esempi validi/non validi e i test `tests/coordination/test_tab_pr_cluster_co
 
 La specifica e la matrice di test sono in [GRANT_PROTOCOL.md](GRANT_PROTOCOL.md). La PR #217 è integrata in `main` con merge commit `2150ea11cf3e7cdb88cf5d672ed5a6fe85b5cb2a`; definisce correlazione incrociata request/receipt, coerenza degli esiti, claim monouso, revoca, scadenza, recovery e test negativi. Il modello di grant resta esclusivamente in-memory e test-side.
 
-La PR #218 ha integrato `coordination/worker/pr_cluster_protocol.py`, helper puro che rifiuta chiavi JSON duplicate/non standard e verifica la correlazione request/receipt dopo la validazione separata degli schemi. La tranche successiva aggiunge `coordination/worker/pr_cluster_operations.py`: un catalogo descrittivo e immutabile limitato ai tre ID non mutativi. Le voci restano `metadata_only`, con `dispatch_enabled=False`; i quattro ID di pubblicazione/reconcile/label sono rifiutati. Non esistono handler, I/O, rete, lettura credenziali, grant, dispatcher o capability. Il catalogo non è collegato al verifier e non è un consumer operativo.
+La PR #218 ha integrato `coordination/worker/pr_cluster_protocol.py`, helper puro che rifiuta chiavi JSON duplicate/non standard e verifica la correlazione request/receipt dopo la validazione separata degli schemi. La tranche successiva aggiunge `coordination/worker/pr_cluster_operations.py`: un catalogo descrittivo e immutabile inizialmente limitato ai tre ID non mutativi. La PR #232 aggiunge reconcile receipt come quarto ID metadata-only, sempre con `dispatch_enabled=False`; publisher e le due operazioni label mutative restano non registrati. Non esistono handler, I/O, rete, lettura credenziali, grant, dispatcher o capability. Il catalogo non è collegato al verifier e non è un consumer operativo.
 
 Il TTL di 20 minuti resta un candidato non approvato. Storage persistente, trusted clock e recovery runtime restano non decisi. Le decisioni D-1/D-2/D-3/D-5/D-6 restano separate; non si apre alcun gate operativo.
+
+
+## 16. Read-back receipt v1 — 25 dicembre 2026
+
+La PR #230 è integrata in `main`: `pr_cluster_receipt_transport.py` definisce l'envelope canonico e gli helper puri. La PR draft #232 implementa `pr_cluster_receipt_readback.py` per l'operation ID `tab.pr.reconcile_receipt.v1`: una PR selezionata localmente, GET anonimi, cinque pagine massime da 100 commenti, risposta bounded e validazione rigorosa di ogni link di paginazione.
+
+Gli esiti `found` e `missing` sono ammessi soltanto dopo una scansione completa; il raggiungimento del cap con una pagina successiva produce `incomplete`. Marker duplicati o envelope non correlati producono `conflict`; problemi di trasporto o risposta producono `blocked`. La receipt trovata mantiene provenienza `self-reported`.
+
+Il catalogo della PR #232 registra il quarto ID non mutativo soltanto come `metadata_only` con `dispatch_enabled=False`. L'adapter non usa token, non modifica GitHub, non invoca il publisher, non crea grant e non attiva consumer, dispatcher o polling. I test sono mock/offline; nessun test Termux o API live è implicato. D-2, D-3 e D-6 restano decisioni separate.

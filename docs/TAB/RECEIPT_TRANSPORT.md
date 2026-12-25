@@ -1,6 +1,6 @@
 # Trasporto GitHub della receipt TAB PR-cluster v1
 
-**Stato:** PROPOSTA; helper puro implementato e verificato in test mock/offline.  
+**Stato:** PROPOSTA; helper puro integrato nella PR #230. L'adapter read-back GET-only è implementato nella PR draft #232; CI mock/offline in corso. Resta metadata-only e non dispatchable.  
 **Contratto:** tab-pr-cluster-request-v1 e tab-pr-cluster-receipt-v1.  
 **Ambito:** serializzazione, selezione e parsing di un commento; nessuna API GitHub.
 
@@ -15,7 +15,7 @@ Il commento contiene esattamente due parti, senza testo libero prima o dopo:
 ~~~
 ~~~~
 
-Il marker contiene il request_id in forma UUID canonica minuscola e deve coincidere sia con request.request_id sia con receipt.request_id. Il marker serve soltanto a selezionare un commento durante un futuro read-back: non autentica l'autore, non dimostra l'origine sul dispositivo e non attesta che un'operazione sia stata eseguita.
+Il marker contiene il request_id in forma UUID canonica minuscola e deve coincidere sia con request.request_id sia con receipt.request_id. Il marker serve soltanto a selezionare un commento durante il read-back: non autentica l'autore, non dimostra l'origine sul dispositivo e non attesta che un'operazione sia stata eseguita.
 
 ## 2. Serializzazione JSON
 
@@ -39,17 +39,17 @@ Il chiamante costruisce i validator per entrambi gli schemi con JSON Schema Draf
 
 Gli helper sono in coordination/worker/pr_cluster_receipt_transport.py. serialize_receipt_comment() produce l'envelope solo dopo validazione e correlazione; parse_receipt_comment() restituisce la receipt validata o solleva ProtocolError. Le eccezioni di validazione sono normalizzate e non includono il payload.
 
-## 4. Selezione per il futuro read-back
+## 4. Selezione per il read-back bounded
 
 find_receipt_comment() riceve i body già raccolti dal chiamante e un request ID. Restituisce None se il marker esatto non compare, restituisce il body se compare una sola volta e solleva ProtocolError se compare più di una volta, anche nello stesso commento.
 
-Il chiamante del futuro adapter GitHub dovrà applicare prima una finestra di paginazione/numero commenti bounded; questo helper non effettua richieste e non impone un limite di rete. Il body selezionato deve poi passare integralmente parse_receipt_comment().
+Il chiamante applica prima una finestra bounded. L'adapter GET-only in `pr_cluster_receipt_readback.py` limita la scansione a cinque pagine da 100 commenti, 1 MiB per risposta e 5 MiB complessivi; segue soltanto `Link: rel="next"` dopo aver validato host, path, query e pagina sequenziale. Il body selezionato passa integralmente a `parse_receipt_comment()`.
 
-Un POST con esito ambiguo **non deve essere ripetuto**. Il read-back futuro dovrà cercare il marker con GET bounded e classificare assenza, singolo candidato o conflitto; questa tranche non implementa il GET.
+Un POST con esito ambiguo **non deve essere ripetuto**. Il read-back GET-only separato cerca il marker con GET bounded e classifica assenza, candidato unico o conflitto; non pubblica né ripete un POST ambiguo.
 
 ## 5. Confini e sicurezza
 
-- Nessun publisher, GET/POST GitHub, token, rete, Git, filesystem, lock, grant, dispatcher o label operation.
+- Gli helper di questo modulo non usano publisher, GitHub, token, rete, Git, filesystem, lock, grant, dispatcher o label operation. Il client separato `pr_cluster_receipt_readback.py` esegue soltanto GET anonimi bounded.
 - Nessuna modifica a pr_report_publisher.py o al publisher legacy.
 - Nessuna decisione sulle questioni D-2 (scope/permessi publisher), D-3 (grant durevole, clock, recovery, TTL) o D-6 (tab:ready).
 - provenance=self-reported resta un'autodichiarazione, non una prova crittografica.
