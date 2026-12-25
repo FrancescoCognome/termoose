@@ -125,7 +125,7 @@ class ReceiptReadbackTests(unittest.TestCase):
         self.assertEqual(result.receipt, self.receipt)
         self.assertEqual(result.provenance, "self-reported")
         self.assertEqual((result.pages_scanned, result.comments_scanned), (1, 1))
-        self.assertEqual(client.calls, [(7, 1)])
+        self.assertEqual(client.calls, [(self.number, 1)])
 
     def test_complete_scan_without_marker_is_missing(self):
         result = self.run_readback(FakeClient({1: [{"body": "ordinary comment"}]}))
@@ -183,7 +183,7 @@ class ReceiptReadbackTests(unittest.TestCase):
         )
         result = self.run_readback(client)
         self.assertEqual(result.status, "found")
-        self.assertEqual(client.calls, [(7, 1), (7, 2)])
+        self.assertEqual(client.calls, [(self.number, 1), (self.number, 2)])
 
     def test_page_cap_is_incomplete_even_when_marker_was_seen(self):
         pages = {
