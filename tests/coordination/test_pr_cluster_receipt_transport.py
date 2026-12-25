@@ -131,7 +131,7 @@ class ReceiptTransportTests(unittest.TestCase):
 
     def test_schema_invalid_receipt_is_rejected(self):
         candidate = copy.deepcopy(self.receipt)
-        candidate["reported_at"] = "not-a-date"
+        candidate["repository"] = "attacker/other-repo"
         with self.assertRaises(ProtocolError):
             self.serialize(receipt=candidate)
 
