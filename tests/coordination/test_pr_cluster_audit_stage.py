@@ -5,7 +5,6 @@ from contextlib import nullcontext
 from pathlib import Path
 import tempfile
 import unittest
-from types import SimpleNamespace
 from unittest.mock import patch
 
 from coordination.worker.pr_audit import AuditorPreflightResult, PrAuditResult
@@ -14,6 +13,7 @@ from coordination.worker.pr_cluster_audit_stage import (
     audit_trusted_workspace,
 )
 from coordination.worker.pr_worktree import PreparedPrWorktree
+from coordination.worker.trusted_git import TrustedGit
 
 
 class FakeManager:
@@ -21,6 +21,10 @@ class FakeManager:
         self.mirror = mirror
         self.uid = os.getuid()
         self.verify_calls = []
+        self.worktrees = mirror.parent / "worktrees"
+        self.repository = "FrancescoCognome/termoose"
+        self.git_executable = "/usr/bin/git"
+        self.fetch_token = None
         self.environment = {"HOME": "/tmp/test-home"}
 
     def _env(self):
@@ -98,7 +102,7 @@ class AuditTrustedStageTests(unittest.TestCase):
             "base_sha": "b" * 40,
             "head_sha": "a" * 40,
             "trusted_auditor_root": self.home / ".local/opt/termoose-auditor/r3",
-            "trusted_git_loader": lambda home: self.loader_calls.append(home) or SimpleNamespace(executable="/usr/bin/git"),
+            "trusted_git_loader": lambda home: self.loader_calls.append(home) or TrustedGit(executable="/usr/bin/git", sha256="0" * 64, version="git version 2.0"),
             "worktree_manager_factory": lambda **kwargs: self.manager,
             "auditor_preflight_runner": lambda **kwargs: self.preflight_calls.append(kwargs) or self.preflight,
             "audit_runner": lambda **kwargs: self.audit_calls.append(kwargs) or self.audit,
