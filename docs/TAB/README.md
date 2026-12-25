@@ -33,6 +33,7 @@ Questo è il modello architetturale, non una capacità generale già attiva. Le 
 - **Hardening:** preflight dei due token prima della worktree; il read token viene rimosso dal client prima dell'audit e nessuna credenziale passa ai processi figli. Lock e marker persistenti impediscono tentativi simultanei o retry automatici per la stessa revisione.
 - **Publisher:** usa un'allowlist locale di endpoint, metodi e payload; receipt e report sono verificati con read-back. La rimozione di `tab:ready` avviene soltanto dopo receipt verificata. I test CI sono mock/offline e non dimostrano i permessi API effettivi o il runtime Termux.
 - **Artefatti:** upload generalizzato non implementato né verificato.
+- **Lock multi-stage:** `pr_cluster_session_lock()` espone un lease locale process/thread-bound che prepare e audit possono condividere per mantenere una sola ownership HOME senza lock annidati. Il consumer che coordina l'intera sequenza, il claim durevole e il grant persistente non sono ancora implementati.
 
 ## Gate e capability
 
