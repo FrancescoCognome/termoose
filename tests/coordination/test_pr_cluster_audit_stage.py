@@ -34,6 +34,8 @@ class FakeManager:
             return b"true"
         if args == ("remote", "get-url", "origin"):
             return b"https://github.com/FrancescoCognome/termoose.git"
+        if len(args) == 3 and args[0] == "rev-parse" and args[1] == "--verify":
+            return b"b" * 40
         raise AssertionError(f"unexpected Git read: {args}")
 
     def _verify_existing_worktree(self, destination, expected_head):
