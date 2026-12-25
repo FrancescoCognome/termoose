@@ -485,6 +485,31 @@ def _blocked_materialization(
     )
 
 
+
+def blocked_prepare_result_from_preflight(
+    preflight: PinnedPrPreflightResult,
+    *,
+    owner: str,
+    repo: str,
+    repository_id: int,
+    number: int,
+    expected_base_sha: str,
+    expected_head_sha: str,
+) -> PrepareAuditResult:
+    """Create a sanitized blocked prepare outcome without entering materialization."""
+    reason = "pinned PR preflight blocked"
+    return _blocked_materialization(
+        preflight if isinstance(preflight, PinnedPrPreflightResult) else None,
+        owner=owner,
+        repo=repo,
+        repository_id=repository_id,
+        number=number,
+        expected_base_sha=expected_base_sha,
+        expected_head_sha=expected_head_sha,
+        reason=reason,
+    )
+
+
 def materialize_prepared_workspace(
     preflight: PinnedPrPreflightResult,
     *,

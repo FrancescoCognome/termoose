@@ -1,7 +1,8 @@
 """Local-only coordinator for the first TAB PR-cluster audit path.
 
-This module composes the existing pinned prepare, pure handoff, trusted audit,
-and local receipt builder. It is an explicit in-process API, not a CLI,
+This module composes explicit pinned preflight and workspace materialization,
+pure handoff, trusted audit, and the local receipt builder. It is an explicit
+in-process API, not a CLI,
 dispatcher, poller, grant, persistent ledger, publisher, or remote capability.
 The request is untrusted declarative input and must be supplied by a trusted
 local caller together with local repository selection and schema validators.
@@ -26,16 +27,15 @@ from .pr_cluster_audit_stage import (
     AuditTrustedResult,
     audit_trusted_workspace,
 )
-from .pr_cluster_handoff import (
-    PrepareAuditHandoffError,
-    prepared_worktree_from_result,
-)
+from .pr_cluster_handoff import prepared_worktree_from_result
 from .pr_cluster_lock import PrClusterLockLease, pr_cluster_session_lock
 from .pr_cluster_prepare import (
     OPERATION_ID as PREPARE_OPERATION_ID,
-    PREPARE_AUDIT_SCHEMA,
+    PinnedPrPreflightResult,
     PrepareAuditResult,
-    prepare_audit_workspace,
+    blocked_prepare_result_from_preflight,
+    materialize_prepared_workspace,
+    preflight_pinned_request,
 )
 from .pr_cluster_protocol import ProtocolError
 from .pr_cluster_receipt import build_local_receipt
@@ -170,7 +170,9 @@ def run_audit_only_cluster(
     reported_at: str,
     request_validator: Any,
     receipt_validator: Any,
-    prepare_runner: Callable[..., PrepareAuditResult] = prepare_audit_workspace,
+    prepare_runner: Callable[..., PrepareAuditResult] | None = None,
+    preflight_runner: Callable[..., PinnedPrPreflightResult] = preflight_pinned_request,
+    materialize_runner: Callable[..., PrepareAuditResult] = materialize_prepared_workspace,
     handoff_builder: Callable[..., Any] = prepared_worktree_from_result,
     audit_runner: Callable[..., AuditTrustedResult] = audit_trusted_workspace,
     session_lock: Callable[[str | Path], AbstractContextManager[PrClusterLockLease]] = pr_cluster_session_lock,
@@ -220,7 +222,64 @@ def run_audit_only_cluster(
 
         with session_lock(home) as lease:
             lease.assert_active(home)
-            prepare_result = prepare_runner(**prepare_kwargs, lock_lease=lease)
+            if prepare_runner is not None:
+                # Compatibility injection for callers still exercising the
+                # former one-call prepare boundary. The production default
+                # below uses the explicit B stages so a future durable claim
+                # can be inserted between preflight and materialization.
+                prepare_result = prepare_runner(**prepare_kwargs, lock_lease=lease)
+            else:
+                preflight_kwargs: dict[str, Any] = {
+                    "client": client,
+                    "home": home,
+                    "owner": owner,
+                    "repo": repo,
+                    "repository_id": repository_id,
+                    "number": number,
+                    "expected_base_sha": base_sha,
+                    "expected_head_sha": head_sha,
+                    "allowed_base_refs": (base_ref,),
+                    "trusted_auditor_root": trusted_auditor_root,
+                    "lock_lease": lease,
+                }
+                if trusted_git_loader is not None:
+                    preflight_kwargs["trusted_git_loader"] = trusted_git_loader
+                if auditor_preflight_runner is not None:
+                    preflight_kwargs["auditor_preflight_runner"] = auditor_preflight_runner
+                preflight_result = preflight_runner(**preflight_kwargs)
+                lease.assert_active(home)
+                if not isinstance(preflight_result, PinnedPrPreflightResult):
+                    raise PrClusterConsumerError("preflight stage returned an invalid result type")
+                if preflight_result.status == "passed":
+                    materialize_kwargs: dict[str, Any] = {
+                        "home": home,
+                        "owner": owner,
+                        "repo": repo,
+                        "repository_id": repository_id,
+                        "number": number,
+                        "expected_base_sha": base_sha,
+                        "expected_head_sha": head_sha,
+                        "allowed_base_refs": (base_ref,),
+                        "token_file": token_file,
+                        "lock_lease": lease,
+                    }
+                    if token_reader is not None:
+                        materialize_kwargs["token_reader"] = token_reader
+                    if worktree_manager_factory is not None:
+                        materialize_kwargs["worktree_manager_factory"] = worktree_manager_factory
+                    prepare_result = materialize_runner(preflight_result, **materialize_kwargs)
+                elif preflight_result.status == "blocked":
+                    prepare_result = blocked_prepare_result_from_preflight(
+                        preflight_result,
+                        owner=owner,
+                        repo=repo,
+                        repository_id=repository_id,
+                        number=number,
+                        expected_base_sha=base_sha,
+                        expected_head_sha=head_sha,
+                    )
+                else:
+                    raise PrClusterConsumerError("preflight stage returned an unsupported status")
             lease.assert_active(home)
 
             if not isinstance(prepare_result, PrepareAuditResult):
