@@ -194,7 +194,9 @@ def _next_page(
     return next_pages[0] if next_pages else None
 
 
-def _validate_request(\n    request: Any, validator: Any, *, owner: str, repo: str, number: int,\n) -> str:
+def _validate_request(
+    request: Any, validator: Any, *, owner: str, repo: str, number: int,
+) -> str:
     if not isinstance(request, dict):
         raise ReceiptReadbackError("request document is invalid")
     validate = getattr(validator, "validate", None)
@@ -284,7 +286,9 @@ def readback_receipt(
             raise ReceiptReadbackError("read-back client repository does not match local selection")
         if getattr(client, "token", None) is not None:
             raise ReceiptReadbackError("read-back client must not carry credentials")
-        request_id = _validate_request(\n            request, request_validator, owner=owner, repo=repo, number=number\n        )
+        request_id = _validate_request(
+            request, request_validator, owner=owner, repo=repo, number=number
+        )
         bodies: list[str] = []
         page = 1
         while True:
