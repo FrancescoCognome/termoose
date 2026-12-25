@@ -115,6 +115,8 @@ class GrantLedgerTests(unittest.TestCase):
     def test_new_ledger_session_marks_unfinished_run_in_doubt_even_same_boot(self):
         run = self.claim(self.issue())
         self.ledger = self.make_ledger()
+        with self.assertRaises(GrantLedgerError):
+            self.ledger.recover_abandoned_runs(lock_lease=None)
         with pr_cluster_session_lock(self.home) as lease:
             self.ledger.recover_abandoned_runs(lock_lease=lease)
         result = self.ledger.get_run(run)
@@ -140,6 +142,14 @@ class GrantLedgerTests(unittest.TestCase):
         self.clock.now += 1_000_000_000
         with self.assertRaises(GrantLedgerError):
             self.claim(grant)
+
+    def test_ttl_expiry_does_not_cancel_a_run_already_claimed(self):
+        grant = self.issue(ttl=1)
+        self.clock.now += 500_000_000
+        run = self.claim(grant)
+        self.clock.now += 2_000_000_000
+        self.assertEqual(self.ledger.record_stage_outcome(run, PREPARE_ID, "succeeded"), "claimed")
+        self.assertEqual(self.ledger.record_stage_outcome(run, AUDIT_ID, "succeeded"), "completed")
 
     def test_policy_request_and_component_changes_invalidate_grant(self):
         grant = self.issue()
