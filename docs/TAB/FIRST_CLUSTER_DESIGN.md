@@ -10,7 +10,7 @@ Questo documento traduce le decisioni TAB correnti in un primo cluster concreto 
 
 Requisiti vincolanti di progettazione:
 
-1. Il consumer del primo cluster deve essere modulare e orchestrare gli stage già estratti (snapshot, prepare_audit, audit_trusted) tramite contratti tipizzati e operation ID, senza duplicarne la logica.
+1. Il consumer del primo cluster deve essere modulare e orchestrare gli stage tramite contratti tipizzati e operation ID, senza duplicarne la logica. Nel percorso integrato, `prepare_audit` esegue già il preflight snapshot pinned: il consumer non deve invocare prima un secondo snapshot identico, salvo un uso autonomo giustificato. Deve quindi passare il risultato di prepare attraverso l'handoff tipizzato a `audit_trusted`; il coordinamento prepare→handoff→audit e il relativo lock sono tracciati nell'issue [#238](https://github.com/FrancescoCognome/termoose/issues/238).
 2. Il risultato locale deve essere una receipt minimizzata conforme al contratto/schema receipt v1 già introdotto, correlata alla request tramite gli helper puri esistenti. Non si deve inventare un secondo formato locale incompatibile.
 3. Il consumer, il registry, la macchina a stati, il ledger/claim, la correlazione request/receipt e la gestione IN_DOUBT devono essere progettati per accettare in seguito un adapter di trasporto, senza dipendere da GitHub per completare il cluster 1.
 4. Il cluster 2 deve aggiungere il solo confine di pubblicazione receipt-only e il relativo grant/consenso mutativo separato, riusando consumer, receipt, correlation ID, schema, serializer, parser e read-back GET-only. Non deve riscrivere il percorso snapshot→prepare→audit né introdurre un secondo consumer.
