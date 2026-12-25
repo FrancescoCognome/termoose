@@ -281,6 +281,29 @@ class PrWorktreeManagerTests(unittest.TestCase):
         self.assertEqual(first.path, second.path)
         self.assertEqual(second.head_sha, self.head_sha)
 
+    def test_existing_worktree_git_dir_outside_trusted_mirror_is_rejected(self):
+        prepared = self.prepare()
+        outside_git_dir = self.root / "outside.git"
+        outside_git_dir.mkdir(mode=0o700)
+
+        def fake_run(command, **kwargs):
+            git_args = command[3:]
+            if git_args == ["rev-parse", "--show-toplevel"]:
+                return SimpleNamespace(returncode=0, stdout=(str(prepared.path) + "\n").encode())
+            if git_args == ["rev-parse", "--git-dir"]:
+                return SimpleNamespace(returncode=0, stdout=(str(outside_git_dir) + "\n").encode())
+            if git_args == ["rev-parse", "--verify", "HEAD"]:
+                return SimpleNamespace(returncode=0, stdout=(self.head_sha + "\n").encode())
+            if git_args == ["symbolic-ref", "--quiet", "HEAD"]:
+                return SimpleNamespace(returncode=1, stdout=b"")
+            if git_args == ["status", "--porcelain", "--untracked-files=all", "--ignored=matching"]:
+                return SimpleNamespace(returncode=0, stdout=b"")
+            raise AssertionError(f"unexpected Git verification command: {git_args}")
+
+        with patch("coordination.worker.pr_worktree.subprocess.run", side_effect=fake_run):
+            with self.assertRaisesRegex(PrWorktreeError, "identity could not be verified"):
+                self.manager._verify_existing_worktree(prepared.path, self.head_sha)
+
     def test_reuse_rejects_head_attached_to_a_movable_branch(self):
         prepared = self.prepare()
         self.git(self.manager.mirror, "branch", "feat/chatgpt/sample-copy", self.head_sha)
@@ -312,6 +335,15 @@ class PrWorktreeManagerTests(unittest.TestCase):
         (prepared.path / "empty" / "nested").mkdir(parents=True)
         with self.assertRaisesRegex(PrWorktreeError, "preflight.*budget"):
             self.prepare()
+
+    def test_existing_worktree_with_ignored_file_is_rejected(self):
+        prepared = self.prepare()
+        exclude = self.manager.mirror / "info" / "exclude"
+        exclude.parent.mkdir(exist_ok=True)
+        exclude.write_text("ignored-local.tmp\n", encoding="utf-8")
+        (prepared.path / "ignored-local.tmp").write_text("local-only", encoding="utf-8")
+        with self.assertRaisesRegex(PrWorktreeError, "not clean"):
+            self.manager._verify_existing_worktree(prepared.path, self.head_sha)
 
     def test_existing_worktree_with_untracked_file_is_rejected(self):
         first = self.prepare()

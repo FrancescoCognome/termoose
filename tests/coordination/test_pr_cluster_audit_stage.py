@@ -1,0 +1,344 @@
+from __future__ import annotations
+
+import os
+import stat
+from contextlib import nullcontext
+from pathlib import Path
+from types import SimpleNamespace
+import tempfile
+import unittest
+from unittest.mock import patch
+
+from coordination.worker.pr_audit import AuditorPreflightResult, PrAuditResult
+from coordination.worker.pr_cluster_audit_stage import (
+    AUDIT_TRUSTED_SCHEMA,
+    audit_trusted_workspace,
+)
+from coordination.worker.pr_worktree import PreparedPrWorktree
+from coordination.worker.trusted_git import TrustedGit
+
+
+class FakeManager:
+    def __init__(self, *, mirror: Path):
+        self.mirror = mirror
+        self.uid = os.getuid()
+        self.verify_calls = []
+        self.worktrees = mirror.parent / "worktrees"
+        self.repository = "FrancescoCognome/termoose"
+        self.git_executable = "/usr/bin/git"
+        self.fetch_token = None
+        self.environment = {"HOME": "/tmp/test-home"}
+
+    def _env(self):
+        return dict(self.environment)
+
+    def _git(self, *args):
+        if args == ("rev-parse", "--is-bare-repository"):
+            return b"true"
+        if args == ("remote", "get-url", "origin"):
+            return b"https://github.com/FrancescoCognome/termoose.git"
+        if len(args) == 3 and args[0] == "rev-parse" and args[1] == "--verify":
+            return b"b" * 40
+        raise AssertionError(f"unexpected Git read: {args}")
+
+    def _verify_existing_worktree(self, destination, expected_head):
+        self.verify_calls.append((destination, expected_head))
+
+
+class AuditTrustedStageTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.home = Path(self.temp.name) / "home"
+        self.home.mkdir(mode=0o700)
+        self.root = self.home / ".local" / "share" / "termoose" / "tab"
+        self.worktrees = self.root / "worktrees"
+        self.worktrees.mkdir(parents=True, mode=0o700)
+        for path in (self.home / ".local", self.home / ".local/share",
+                     self.home / ".local/share/termoose", self.root, self.worktrees):
+            path.chmod(0o700)
+        self.mirror = self.root / "mirror.git"
+        self.mirror.mkdir(mode=0o700)
+        (self.mirror / "objects").mkdir(mode=0o700)
+        self.destination = self.worktrees / ("pr-12-" + "a" * 12)
+        self.destination.mkdir(mode=0o700)
+        (self.destination / ".git").write_text("gitdir: ../mirror.git/worktrees/pr-12\n", encoding="utf-8")
+        (self.destination / ".git").chmod(0o600)
+        self.prepared = PreparedPrWorktree(
+            number=12, path=self.destination, head_sha="a" * 40, base_sha="b" * 40,
+            head_ref="feat/chatgpt/test", base_ref="main",
+        )
+        self.manager = FakeManager(mirror=self.mirror)
+        self.preflight = AuditorPreflightResult(
+            status="passed",
+            doctor=PrAuditResult("completed", 0, 1, 1, {"status": "passed"}),
+            self_test=PrAuditResult("completed", 0, 1, 1, {"status": "passed"}),
+        )
+        self.audit = PrAuditResult(
+            "completed", 0, 10, 128,
+            {
+                "status": "passed",
+                "repository": {"head": "a" * 40},
+                "pr_diff": {
+                    "base_sha": "b" * 40, "head_sha": "a" * 40,
+                    "whitespace_check": "passed",
+                },
+                "findings": [],
+                "checks": [{"id": "sample", "status": "passed"}],
+                "local_path": str(self.home / "private"),
+            },
+        )
+        self.loader_calls = []
+        self.preflight_calls = []
+        self.audit_calls = []
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def invoke(self, **overrides):
+        args = {
+            "prepared_worktree": self.prepared,
+            "home": self.home,
+            "owner": "FrancescoCognome",
+            "repo": "termoose",
+            "number": 12,
+            "base_ref": "main",
+            "head_ref": "feat/chatgpt/test",
+            "base_sha": "b" * 40,
+            "head_sha": "a" * 40,
+            "trusted_auditor_root": self.home / ".local/opt/termoose-auditor/r3",
+            "trusted_git_loader": lambda home: self.loader_calls.append(home) or TrustedGit(executable="/usr/bin/git", sha256="0" * 64, version="git version 2.0"),
+            "worktree_manager_factory": lambda **kwargs: self.manager,
+            "auditor_preflight_runner": lambda **kwargs: self.preflight_calls.append(kwargs) or self.preflight,
+            "audit_runner": lambda **kwargs: self.audit_calls.append(kwargs) or self.audit,
+            "invocation_lock": lambda home: nullcontext(),
+        }
+        args.update(overrides)
+        return audit_trusted_workspace(**args)
+
+    def test_passes_only_after_pinned_workspace_and_report_validation(self):
+        result = self.invoke()
+        self.assertEqual(result.status, "passed")
+        self.assertEqual(result.schema, AUDIT_TRUSTED_SCHEMA)
+        self.assertEqual(result.operation_id, "tab.pr.audit_trusted.v1")
+        self.assertTrue(result.identity_matches)
+        self.assertEqual(result.findings_count, 0)
+        self.assertEqual(result.checks_count, 1)
+        self.assertEqual(result.github_access, "none")
+        self.assertEqual(result.workspace_mutations, "none")
+        self.assertEqual(len(self.manager.verify_calls), 1)
+        self.assertEqual(self.manager.verify_calls[0], (self.destination, "a" * 40))
+        self.assertEqual(len(self.audit_calls), 1)
+        self.assertEqual(self.audit_calls[0]["operation"], "audit")
+        self.assertEqual(self.audit_calls[0]["base_sha"], "b" * 40)
+        git_env = self.manager._env()
+        self.assertEqual(git_env["GIT_CONFIG_VALUE_0"], "false")
+        self.assertEqual(git_env["GIT_CONFIG_VALUE_1"], os.devnull)
+        self.assertEqual(git_env["GIT_CONFIG_VALUE_2"], "")
+        self.assertEqual(git_env["GIT_CONFIG_VALUE_3"], "never")
+        self.assertNotIn("token", self.audit_calls[0])
+
+    def test_findings_are_a_valid_non_blocked_outcome(self):
+        report = dict(self.audit.report)
+        report["status"] = "findings"
+        report["findings"] = [{"id": "F-1"}]
+        self.audit = PrAuditResult("completed", 1, 10, 128, report)
+        result = self.invoke()
+        self.assertEqual(result.status, "findings")
+        self.assertEqual(result.findings_count, 1)
+
+    def test_missing_workspace_blocks_before_trusted_components(self):
+        self.destination.rename(self.destination.with_name("moved"))
+        result = self.invoke()
+        self.assertEqual(result.status, "blocked")
+        self.assertEqual(self.loader_calls, [])
+        self.assertEqual(self.audit_calls, [])
+
+    def test_non_deterministic_workspace_path_is_rejected(self):
+        other = self.worktrees / "pr-12-other"
+        self.prepared = PreparedPrWorktree(
+            number=12, path=other, head_sha="a" * 40, base_sha="b" * 40,
+            head_ref="feat/chatgpt/test", base_ref="main",
+        )
+        result = self.invoke()
+        self.assertEqual(result.status, "blocked")
+        self.assertEqual(self.manager.verify_calls, [])
+
+    def test_symlinked_workspace_is_rejected(self):
+        outside = Path(self.temp.name) / "outside"
+        outside.mkdir()
+        (self.destination / ".git").unlink()
+        self.destination.rmdir()
+        self.destination.symlink_to(outside, target_is_directory=True)
+        result = self.invoke()
+        self.assertEqual(result.status, "blocked")
+        self.assertEqual(self.manager.verify_calls, [])
+
+    def test_workspace_with_wrong_owner_is_rejected(self):
+        real_lstat = Path.lstat
+
+        def wrong_owner_lstat(path):
+            info = real_lstat(path)
+            if path == self.destination:
+                return SimpleNamespace(st_mode=info.st_mode, st_uid=os.getuid() + 1)
+            return info
+
+        with patch.object(Path, "lstat", wrong_owner_lstat):
+            result = self.invoke()
+        self.assertEqual(result.status, "blocked")
+        self.assertEqual(self.manager.verify_calls, [])
+
+    def test_workspace_with_group_or_world_permissions_is_rejected(self):
+        self.destination.chmod(0o755)
+        result = self.invoke()
+        self.assertEqual(result.status, "blocked")
+        self.assertEqual(self.manager.verify_calls, [])
+
+    def test_missing_workspace_blocks_before_preflight(self):
+        self.destination.rename(self.destination.with_name("old"))
+        result = self.invoke()
+        self.assertEqual(result.status, "blocked")
+        self.assertEqual(self.preflight_calls, [])
+
+    def test_mirror_origin_mismatch_blocks(self):
+        original = self.manager._git
+        self.manager._git = lambda *args: (
+            b"true" if args == ("rev-parse", "--is-bare-repository")
+            else b"https://github.com/other/repo.git"
+        )
+        result = self.invoke()
+        self.assertEqual(result.status, "blocked")
+        self.assertEqual(self.manager.verify_calls, [])
+        self.manager._git = original
+
+    def test_base_commit_mismatch_in_mirror_blocks(self):
+        original = self.manager._git
+        self.manager._git = lambda *args: (
+            b"c" * 40 if len(args) == 3 and args[0] == "rev-parse"
+            else original(*args)
+        )
+        result = self.invoke()
+        self.assertEqual(result.status, "blocked")
+        self.assertEqual(self.manager.verify_calls, [])
+
+    def test_manager_with_fetch_credential_is_rejected(self):
+        self.manager.fetch_token = "unexpected"
+        result = self.invoke()
+        self.assertEqual(result.status, "blocked")
+        self.assertEqual(self.manager.verify_calls, [])
+        self.manager.fetch_token = None
+
+    def test_existing_attached_or_dirty_workspace_is_rejected_by_shared_verifier(self):
+        for reason in ("movable branch", "not clean"):
+            with self.subTest(reason=reason):
+                self.manager._verify_existing_worktree = lambda *args, _reason=reason: (_ for _ in ()).throw(
+                    RuntimeError(_reason)
+                )
+                result = self.invoke()
+                self.assertEqual(result.status, "blocked")
+                self.assertEqual(self.audit_calls, [])
+                self.manager._verify_existing_worktree = lambda destination, head: None
+                self.audit_calls.clear()
+
+    def test_missing_trusted_git_pin_blocks_before_audit(self):
+        result = self.invoke(
+            trusted_git_loader=lambda home: (_ for _ in ()).throw(RuntimeError("pin missing")),
+        )
+        self.assertEqual(result.status, "blocked")
+        self.assertEqual(self.audit_calls, [])
+
+    def test_object_alternates_are_rejected(self):
+        info = self.mirror / "objects" / "info"
+        info.mkdir()
+        (info / "alternates").write_text("/outside/objects", encoding="utf-8")
+        result = self.invoke()
+        self.assertEqual(result.status, "blocked")
+        self.assertEqual(self.manager.verify_calls, [])
+
+    def test_mirror_symlink_is_rejected(self):
+        real = self.mirror.with_name("mirror-real")
+        self.mirror.rename(real)
+        self.mirror.symlink_to(real, target_is_directory=True)
+        result = self.invoke()
+        self.assertEqual(result.status, "blocked")
+        self.assertEqual(self.manager.verify_calls, [])
+
+    def test_invocation_lock_is_held_for_the_audit(self):
+        calls = []
+        result = self.invoke(invocation_lock=lambda home: calls.append(home) or nullcontext())
+        self.assertEqual(result.status, "passed")
+        self.assertEqual(calls, [self.home])
+
+    def test_lock_failure_blocks_before_audit(self):
+        result = self.invoke(
+            invocation_lock=lambda home: (_ for _ in ()).throw(RuntimeError("lock busy")),
+        )
+        self.assertEqual(result.status, "blocked")
+        self.assertEqual(self.audit_calls, [])
+
+    def test_preflight_failure_blocks_without_running_audit(self):
+        self.preflight = AuditorPreflightResult(
+            status="blocked",
+            doctor=PrAuditResult("blocked", 2, 1, 0, None),
+            self_test=PrAuditResult("not-run", 2, 0, 0, None),
+        )
+        result = self.invoke()
+        self.assertEqual(result.status, "blocked")
+        self.assertEqual(self.audit_calls, [])
+
+    def test_report_sha_mismatch_is_blocked(self):
+        report = dict(self.audit.report)
+        report["repository"] = {"head": "c" * 40}
+        self.audit = PrAuditResult("completed", 0, 10, 128, report)
+        result = self.invoke()
+        self.assertEqual(result.status, "blocked")
+        self.assertFalse(result.identity_matches)
+
+    def test_timeout_or_output_limit_result_is_blocked(self):
+        self.audit = PrAuditResult("blocked", 2, 300000, 2 * 1024 * 1024, None,
+                                   "trusted auditor timed out")
+        result = self.invoke()
+        self.assertEqual(result.status, "blocked")
+        self.assertEqual(result.audit_status, "blocked")
+
+    def test_malformed_report_schema_is_blocked(self):
+        report = {
+            "status": "passed",
+            "repository": {"head": "a" * 40},
+            "pr_diff": {
+                "base_sha": "b" * 40, "head_sha": "a" * 40,
+                "whitespace_check": "passed",
+            },
+        }
+        self.audit = PrAuditResult("completed", 0, 10, 128, report)
+        result = self.invoke()
+        self.assertEqual(result.status, "blocked")
+        self.assertIn("schema", result.reason or "")
+
+    def test_exit_code_inconsistency_is_blocked(self):
+        self.audit = PrAuditResult("completed", 1, 10, 128, self.audit.report)
+        result = self.invoke()
+        self.assertEqual(result.status, "blocked")
+
+    def test_unexpected_error_is_returned_as_sanitized_blocked_result(self):
+        result = self.invoke(
+            trusted_git_loader=lambda home: (_ for _ in ()).throw(RuntimeError(str(self.home / "secret"))),
+        )
+        self.assertEqual(result.status, "blocked")
+        self.assertNotIn(str(self.home), result.reason or "")
+        self.assertNotIn("secret", result.reason or "")
+
+    def test_receipt_never_contains_absolute_paths_or_raw_report(self):
+        result = self.invoke()
+        rendered = repr(result)
+        self.assertNotIn(str(self.home), rendered)
+        self.assertNotIn("local_path", rendered)
+        self.assertNotIn("private", rendered)
+
+    def test_pinned_input_mismatch_blocks(self):
+        result = self.invoke(head_sha="c" * 40)
+        self.assertEqual(result.status, "blocked")
+        self.assertEqual(self.audit_calls, [])
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -535,7 +535,7 @@ class PrWorktreeManager:
             # Detached HEAD is required: exit status 1 with no output means HEAD
             # is not attached to any movable branch.
             detached_code, detached_ref = run_git("symbolic-ref", "--quiet", "HEAD", permitted_codes=(0, 1))
-            status = run_git("status", "--porcelain", "--untracked-files=all")[1]
+            status = run_git("status", "--porcelain", "--untracked-files=all", "--ignored=matching")[1]
             expected_top = destination.resolve(strict=True)
             expected_git_root = self.mirror.resolve(strict=True)
             git_dir.relative_to(expected_git_root)
