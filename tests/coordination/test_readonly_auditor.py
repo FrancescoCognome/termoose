@@ -355,6 +355,27 @@ class ReadOnlyAuditorTests(unittest.TestCase):
         self.assertIn("head-index-source-unchanged", report["checks"])
         self.assertNotIn("private-report-store-roundtrip", report["checks"])
 
+    def test_audit_only_self_test_removes_its_temporary_repository(self):
+        from coordination.worker.readonly_auditor import self_test_report
+
+        real_temporary_directory = tempfile.TemporaryDirectory
+        created_paths = []
+
+        def tracking_temporary_directory(*args, **kwargs):
+            temporary = real_temporary_directory(*args, **kwargs)
+            created_paths.append(Path(temporary.name))
+            return temporary
+
+        with patch(
+            "coordination.worker.readonly_auditor.tempfile.TemporaryDirectory",
+            side_effect=tracking_temporary_directory,
+        ):
+            report = self_test_report(profile="audit-only")
+
+        self.assertEqual(report["status"], "passed")
+        self.assertEqual(len(created_paths), 1)
+        self.assertFalse(created_paths[0].exists())
+
     def test_synthetic_self_test_uses_only_temporary_repository(self):
         from coordination.worker.readonly_auditor import self_test_report
         from coordination.worker.audit_report_store import ReportStoreError

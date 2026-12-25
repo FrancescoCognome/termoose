@@ -14,7 +14,7 @@ import shutil
 import subprocess
 import tempfile
 import unittest
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -23,6 +23,8 @@ from coordination.worker.pr_cluster_lock import pr_cluster_lock, pr_cluster_sess
 from coordination.worker.pr_cluster_prepare import (
     OPERATION_ID,
     PREPARE_AUDIT_SCHEMA,
+    materialize_prepared_workspace,
+    preflight_pinned_request,
     prepare_audit_workspace,
 )
 from coordination.worker.pr_queue import PrQueueError, PrTreeSnapshot, ReadyPullRequest
@@ -212,7 +214,7 @@ class PrepareAuditStageTests(unittest.TestCase):
         def invocation_lock(path):
             if invocation_lock_error is not None:
                 return FailingInvocationLock()
-            return pr_cluster_lock(path)
+            return pr_cluster_session_lock(path)
 
         result = prepare_audit_workspace(
             client=client,
@@ -238,6 +240,128 @@ class PrepareAuditStageTests(unittest.TestCase):
         )
 
     # --- success and reuse of the existing chain ---
+
+    def _run_preflight(self, *, preflight=None):
+        client = FakeClient(candidate=self.candidate, tree_snapshot=self.tree_snapshot)
+        calls = {"token": 0, "factory": 0}
+
+        def token_reader(path):
+            calls["token"] += 1
+            return _TOKEN
+
+        def manager_factory(**kwargs):
+            calls["factory"] += 1
+            return FakeManager(prepared=self.worktree)
+
+        result = preflight_pinned_request(
+            client=client,
+            home=self.home,
+            owner="FrancescoCognome",
+            repo="termoose",
+            repository_id=_REPOSITORY_ID,
+            number=12,
+            expected_base_sha="b" * 40,
+            expected_head_sha="a" * 40,
+            trusted_auditor_root=self.auditor_root,
+            trusted_git_loader=lambda home: TrustedGit(
+                "/trusted/bin/git", "e" * 64, "git version 2.56.1"
+            ),
+            auditor_preflight_runner=(
+                (lambda **kwargs: preflight) if preflight is not None
+                else (lambda **kwargs: _passed_preflight())
+            ),
+        )
+        return result, client, calls, token_reader, manager_factory
+
+    def test_preflight_has_no_token_fetch_or_workspace_effects(self):
+        result, client, calls, _, _ = self._run_preflight()
+        self.assertEqual(result.status, "passed")
+        self.assertEqual(result.auditor_preflight, "passed")
+        self.assertEqual([name for name, _ in client.calls],
+                         ["get_pinned_pr", "get_tree_snapshot"])
+        self.assertEqual(calls, {"token": 0, "factory": 0})
+        self.assertFalse(self.worktree.path.exists())
+        self.assertIsNone(result.reason)
+
+    def test_materialization_requires_matching_passed_preflight(self):
+        result, _, calls, token_reader, manager_factory = self._run_preflight()
+        altered = replace(result, head_sha="c" * 40)
+        materialized = materialize_prepared_workspace(
+            altered,
+            home=self.home,
+            owner="FrancescoCognome",
+            repo="termoose",
+            repository_id=_REPOSITORY_ID,
+            number=12,
+            expected_base_sha="b" * 40,
+            expected_head_sha="a" * 40,
+            token_file=self.token_file,
+            token_reader=token_reader,
+            worktree_manager_factory=manager_factory,
+        )
+        self.assertEqual(materialized.status, "blocked")
+        self.assertEqual(calls, {"token": 0, "factory": 0})
+        self.assertFalse(self.worktree.path.exists())
+
+    def test_preflight_cannot_be_reused_under_another_home(self):
+        result, _, calls, token_reader, manager_factory = self._run_preflight()
+        other_home = self.home.parent / "other-home"
+        other_home.mkdir(mode=0o700)
+        materialized = materialize_prepared_workspace(
+            result,
+            home=other_home,
+            owner="FrancescoCognome",
+            repo="termoose",
+            repository_id=_REPOSITORY_ID,
+            number=12,
+            expected_base_sha="b" * 40,
+            expected_head_sha="a" * 40,
+            token_file=self.token_file,
+            token_reader=token_reader,
+            worktree_manager_factory=manager_factory,
+        )
+        self.assertEqual(materialized.status, "blocked")
+        self.assertEqual(calls, {"token": 0, "factory": 0})
+
+    def test_failed_preflight_cannot_reach_materialization(self):
+        blocked = replace(_passed_preflight(), status="blocked")
+        result, _, calls, token_reader, manager_factory = self._run_preflight(preflight=blocked)
+        self.assertEqual(result.status, "blocked")
+        materialized = materialize_prepared_workspace(
+            result,
+            home=self.home,
+            owner="FrancescoCognome",
+            repo="termoose",
+            repository_id=_REPOSITORY_ID,
+            number=12,
+            expected_base_sha="b" * 40,
+            expected_head_sha="a" * 40,
+            token_file=self.token_file,
+            token_reader=token_reader,
+            worktree_manager_factory=manager_factory,
+        )
+        self.assertEqual(materialized.status, "blocked")
+        self.assertEqual(calls, {"token": 0, "factory": 0})
+        self.assertFalse(self.worktree.path.exists())
+
+    def test_materialization_uses_preflight_pin_then_discards_token(self):
+        result, _, calls, token_reader, manager_factory = self._run_preflight()
+        materialized = materialize_prepared_workspace(
+            result,
+            home=self.home,
+            owner="FrancescoCognome",
+            repo="termoose",
+            repository_id=_REPOSITORY_ID,
+            number=12,
+            expected_base_sha="b" * 40,
+            expected_head_sha="a" * 40,
+            token_file=self.token_file,
+            token_reader=token_reader,
+            worktree_manager_factory=manager_factory,
+        )
+        self.assertEqual(materialized.status, "prepared")
+        self.assertEqual(materialized.fetch_credential, "discarded-after-fetch")
+        self.assertEqual(calls, {"token": 1, "factory": 1})
 
     def test_success_returns_sanitized_result_tied_to_expected_shas(self):
         run = self.invoke()
