@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 from pathlib import Path
+import subprocess
+import sys
 import tempfile
 import threading
 import unittest
@@ -49,6 +51,31 @@ class PrClusterLockLeaseTests(unittest.TestCase):
             with self.assertRaises(PrQueueError):
                 with pr_cluster_session_lock(self.home):
                     self.fail("a second session unexpectedly acquired the lock")
+
+    def test_second_process_cannot_acquire_same_home_lock(self):
+        script = """
+from pathlib import Path
+import sys
+from coordination.worker.pr_cluster_lock import pr_cluster_session_lock
+from coordination.worker.pr_queue import PrQueueError
+
+try:
+    with pr_cluster_session_lock(Path(sys.argv[1])):
+        raise SystemExit(2)
+except PrQueueError:
+    raise SystemExit(0)
+raise SystemExit(3)
+"""
+        with pr_cluster_session_lock(self.home):
+            result = subprocess.run(
+                [sys.executable, "-c", script, str(self.home)],
+                cwd=ROOT,
+                capture_output=True,
+                text=True,
+                timeout=10,
+                check=False,
+            )
+        self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_legacy_single_stage_lock_remains_compatible(self):
         with pr_cluster_lock(self.home):
