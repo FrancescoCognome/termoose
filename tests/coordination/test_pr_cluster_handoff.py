@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from dataclasses import replace
 from pathlib import Path
-import tempfile
 import unittest
 
 from coordination.worker.pr_cluster_handoff import (
@@ -96,6 +95,10 @@ class PrepareAuditHandoffTests(unittest.TestCase):
     def test_rejects_relative_home(self):
         with self.assertRaises(PrepareAuditHandoffError):
             self._handoff(home="relative/home")
+
+    def test_rejects_home_path_traversal(self):
+        with self.assertRaises(PrepareAuditHandoffError):
+            self._handoff(home="/private/../outside/home")
 
     def test_rejects_invalid_schema(self):
         with self.assertRaises(PrepareAuditHandoffError):
