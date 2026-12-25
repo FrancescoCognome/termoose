@@ -24,14 +24,33 @@ class PrClusterOperationCatalogTests(unittest.TestCase):
             ),
         )
 
-    def test_every_registered_entry_is_metadata_only_and_not_dispatchable(self):
+    def test_every_registered_entry_is_not_dispatchable_and_status_is_real(self):
         for spec in OPERATION_SPECS.values():
             with self.subTest(operation=spec.operation_id):
-                self.assertEqual(spec.implementation_status, "metadata_only")
                 self.assertFalse(spec.dispatch_enabled)
                 self.assertTrue(spec.description)
                 self.assertTrue(spec.effects)
                 self.assertTrue(spec.preconditions)
+        self.assertEqual(
+            get_operation_spec("tab.pr.snapshot.v1").implementation_status,
+            "metadata_only",
+        )
+        self.assertEqual(
+            get_operation_spec("tab.pr.audit_trusted.v1").implementation_status,
+            "metadata_only",
+        )
+        self.assertEqual(
+            get_operation_spec("tab.pr.prepare_audit.v1").implementation_status,
+            "implemented_readonly_local",
+        )
+
+    def test_prepare_audit_status_matches_the_implemented_local_stage(self):
+        spec = get_operation_spec("tab.pr.prepare_audit.v1")
+        self.assertEqual(spec.implementation_status, "implemented_readonly_local")
+        self.assertFalse(spec.dispatch_enabled)
+        from coordination.worker import pr_cluster_prepare
+        self.assertEqual(pr_cluster_prepare.OPERATION_ID, spec.operation_id)
+        self.assertTrue(callable(pr_cluster_prepare.prepare_audit_workspace))
 
     def test_prepare_metadata_covers_existing_bounded_preflight(self):
         spec = get_operation_spec("tab.pr.prepare_audit.v1")

@@ -55,6 +55,10 @@ OPERATION_SPECS: Final[Mapping[str, OperationSpec]] = MappingProxyType({
             "The trusted auditor package and audit-only preflight must pass.",
             "No PR code, hook, test, build or script is executed.",
         ),
+        # The read-only local stage exists (coordination/worker/pr_cluster_prepare.py)
+        # with offline tests; the entry remains non-dispatchable: no dispatcher,
+        # grant or runtime consumer exists.
+        implementation_status="implemented_readonly_local",
     ),
     "tab.pr.audit_trusted.v1": OperationSpec(
         operation_id="tab.pr.audit_trusted.v1",
