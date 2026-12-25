@@ -96,7 +96,8 @@ class FakeManager:
         self.prepare_calls.append(kwargs)
         self.prepare_saw_credential = self.fetch_token is not None
         if self._prepare_error is not None:
-            self.fetch_token = None
+            if not self._retain_token:
+                self.fetch_token = None
             raise self._prepare_error
         if not self._retain_token:
             self.fetch_token = None
@@ -466,9 +467,12 @@ class PrepareAuditStageTests(unittest.TestCase):
         self.assertIsNone(run.manager.fetch_token)
 
     def test_unexpected_manager_error_returns_sanitized_blocked_result_and_cleans_token(self):
-        run = self.invoke(prepare_error=RuntimeError(
-            f"unexpected local failure containing {_TOKEN} and {self.home}"
-        ))
+        run = self.invoke(
+            prepare_error=RuntimeError(
+                f"unexpected local failure containing {_TOKEN} and {self.home}"
+            ),
+            retain_token=True,
+        )
         self.assertEqual(run.result.status, "blocked")
         self.assertEqual(run.result.reason, "prepare_audit blocked on an unexpected local error")
         self.assertEqual(run.result.fetch_credential, "discarded")
