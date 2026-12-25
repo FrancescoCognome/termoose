@@ -1,6 +1,6 @@
 # Trasporto GitHub della receipt TAB PR-cluster v1
 
-**Stato:** PROPOSTA; helper puro e adapter read-back GET-only implementati e verificati in test mock/offline. L'adapter resta metadata-only e non dispatchable.  
+**Stato:** PROPOSTA; helper puro integrato nella PR #230. L'adapter read-back GET-only è implementato nella PR draft #232; CI mock/offline in corso. Resta metadata-only e non dispatchable.  
 **Contratto:** tab-pr-cluster-request-v1 e tab-pr-cluster-receipt-v1.  
 **Ambito:** serializzazione, selezione e parsing di un commento; nessuna API GitHub.
 
@@ -39,13 +39,13 @@ Il chiamante costruisce i validator per entrambi gli schemi con JSON Schema Draf
 
 Gli helper sono in coordination/worker/pr_cluster_receipt_transport.py. serialize_receipt_comment() produce l'envelope solo dopo validazione e correlazione; parse_receipt_comment() restituisce la receipt validata o solleva ProtocolError. Le eccezioni di validazione sono normalizzate e non includono il payload.
 
-## 4. Selezione per il futuro read-back
+## 4. Selezione per il read-back bounded
 
 find_receipt_comment() riceve i body già raccolti dal chiamante e un request ID. Restituisce None se il marker esatto non compare, restituisce il body se compare una sola volta e solleva ProtocolError se compare più di una volta, anche nello stesso commento.
 
 Il chiamante applica prima una finestra bounded. L'adapter GET-only in `pr_cluster_receipt_readback.py` limita la scansione a cinque pagine da 100 commenti, 1 MiB per risposta e 5 MiB complessivi; segue soltanto `Link: rel="next"` dopo aver validato host, path, query e pagina sequenziale. Il body selezionato passa integralmente a `parse_receipt_comment()`.
 
-Un POST con esito ambiguo **non deve essere ripetuto**. Il read-back futuro dovrà cercare il marker con GET bounded e classificare assenza, singolo candidato o conflitto; il read-back GET-only è implementato separatamente, ma non è collegato a un publisher.
+Un POST con esito ambiguo **non deve essere ripetuto**. Il read-back GET-only separato cerca il marker con GET bounded e classifica assenza, candidato unico o conflitto; non pubblica né ripete un POST ambiguo.
 
 ## 5. Confini e sicurezza
 
