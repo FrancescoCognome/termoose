@@ -125,6 +125,41 @@ def identity_from_request(request: dict[str, Any], *, component_digest: str) -> 
     return identity
 
 
+def preview_grant(
+    request: dict[str, Any],
+    *,
+    policy: GrantPolicy,
+    component_digest: str,
+    requested_ttl_seconds: int | None = None,
+) -> dict[str, Any]:
+    """Build the exact non-secret summary a local operator must review."""
+    policy.validate()
+    identity = identity_from_request(request, component_digest=component_digest)
+    ttl = policy.default_ttl_seconds if requested_ttl_seconds is None else requested_ttl_seconds
+    if type(ttl) is not int or not 1 <= ttl <= policy.max_ttl_seconds:
+        raise GrantLedgerError("requested TTL is outside the trusted local policy")
+    summary = {
+        "request_id": identity.request_id,
+        "repository": identity.repository,
+        "repository_id": identity.repository_id,
+        "pull_request_number": identity.pull_request_number,
+        "base_ref": identity.base_ref,
+        "base_sha": identity.base_sha,
+        "head_ref": identity.head_ref,
+        "head_sha": identity.head_sha,
+        "operation_ids": list(identity.operation_ids),
+        "request_digest": identity.request_digest,
+        "component_digest": identity.component_digest,
+        "policy_version": policy.version,
+        "policy_digest": policy.digest,
+        "requested_ttl_seconds": requested_ttl_seconds,
+        "effective_ttl_seconds": ttl,
+        "max_ttl_seconds": policy.max_ttl_seconds,
+    }
+    canonical = json.dumps(summary, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    return {**summary, "summary_digest": hashlib.sha256(canonical).hexdigest()}
+
+
 def _boottime_ns() -> int:
     clock_id = getattr(time, "CLOCK_BOOTTIME", None)
     if clock_id is None:
@@ -316,16 +351,19 @@ class RunGrantLedger:
 
     def issue_grant(
         self, request: dict[str, Any], *, policy: GrantPolicy, component_digest: str,
-        requested_ttl_seconds: int | None = None, confirmed: bool = False,
+        requested_ttl_seconds: int | None = None,
+        confirmed: bool = False,
+        confirmation_digest: str | None = None,
     ) -> str:
-        """Persist a grant after explicit local confirmation of its full summary."""
-        policy.validate()
-        if confirmed is not True:
-            raise GrantLedgerError("explicit local operator confirmation is required")
+        """Persist a grant only when confirmation binds the exact preview summary."""
+        preview = preview_grant(
+            request, policy=policy, component_digest=component_digest,
+            requested_ttl_seconds=requested_ttl_seconds,
+        )
+        if confirmed is not True or confirmation_digest != preview["summary_digest"]:
+            raise GrantLedgerError("explicit confirmation of the current grant summary is required")
         identity = identity_from_request(request, component_digest=component_digest)
-        ttl = policy.default_ttl_seconds if requested_ttl_seconds is None else requested_ttl_seconds
-        if type(ttl) is not int or not 1 <= ttl <= policy.max_ttl_seconds:
-            raise GrantLedgerError("requested TTL is outside the trusted local policy")
+        ttl = preview["effective_ttl_seconds"]
         boot, now = self.boot_id_reader(), self.clock_ns()
         if not isinstance(boot, str) or not _BOOT_RE.fullmatch(boot) or type(now) is not int or now < 0:
             raise GrantLedgerError("boot identity or CLOCK_BOOTTIME is invalid")
