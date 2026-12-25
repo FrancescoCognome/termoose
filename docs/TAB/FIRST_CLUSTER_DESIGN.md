@@ -1,6 +1,6 @@
 # TAB — design del primo cluster operativo
 
-**Stato: PROPOSTA IN REVISIONE — PR #214, #216–#222, #226, #228, #230, #232 e #235 integrate in main. Le PR Draft #239–#241 propongono builder receipt locale, lease lock multi-stage e consumer locale audit-only; CI da verificare sulle head correnti. Quattro operation ID restano non-dispatchable. Grant persistente, claim durevole, dispatcher, polling e publisher receipt-only non sono implementati.**
+**Stato: PROPOSTA IN REVISIONE — PR #214, #216–#222, #226, #228, #230, #232 e #235 integrate in main. Le PR Draft #239–#241 propongono builder receipt locale, lease lock multi-stage e consumer locale audit-only; CI PASSED sulle head esatte #3156, #3157 e #3172. Quattro operation ID restano non-dispatchable. Grant persistente, claim durevole, dispatcher, polling e publisher receipt-only non sono implementati.**
 
 Questo documento traduce le decisioni TAB correnti in un primo cluster concreto di operazioni dichiarative. Non è una decisione architetturale approvata, una specifica runtime definitiva o un'autorizzazione a installare, attivare o eseguire nuove capability.
 
@@ -321,7 +321,7 @@ Le PR Draft #239, #240 e #241 propongono una tranche coerente sopra le basi già
 
 Il consumer accetta soltanto l'operazione prepare, eventualmente seguita da audit, nell'ordine canonico e per il repository fisso allowlisted. Richiede un client GitHub anonimo e validator dei contratti forniti localmente. Non legge una coda, non recupera request da GitHub, non persiste receipt, non crea/consuma grant, non esegue polling, non pubblica, non muta GitHub e non esegue codice PR. Errori di handoff/audit diventano outcome blocked senza retry; se falliscono validazione iniziale, lock o costruzione della receipt, non viene inventata una receipt.
 
-Le tre PR sono Draft e non mergeate. La CI va valutata sulla head esatta prima di qualsiasi promozione; nessuna compatibilità Termux è implicata. Il consumer è un seam locale manualmente invocabile, non una capability remota né un dispatcher.
+Le tre PR sono Draft e non mergeate; CI PASSED sulle head esatte #3156, #3157 e #3172. Nessuna compatibilità Termux è implicata. Il consumer è un seam locale manualmente invocabile, non una capability remota né un dispatcher.
 
 **TTL approvato:** default iniziale 1200 secondi (20 minuti); la durata richiesta per singola esecuzione deve essere configurabile localmente, anche fino a 2 ore quando la policy trusted lo consente. La policy locale stabilisce il massimo; nessun dato remoto può impostare o aumentare la durata. Implementazione runtime e ledger restano TODO in #237.
 
