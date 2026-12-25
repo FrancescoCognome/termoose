@@ -720,7 +720,7 @@
       "note": "Proposta PR-pinned aggiornata dopo le PR #228/#230/#232: quattro ID registrati ma non dispatchable; due stage locali senza mutazioni GitHub (prepare scrive workspace privata bounded; audit usa fixture temporanea) e read-back GET-only presenti. Grant persistente, consumer, dispatcher e publisher receipt-only non implementati.",
       "classified_at": "2026-12-23",
       "content_review_status": "authored_or_reconciled",
-      "content_status_recorded_at": "2026-12-23"
+      "content_status_recorded_at": "2026-12-25"
     },
     {
       "path": "docs/TAB/GRANT_PROTOCOL.md",
