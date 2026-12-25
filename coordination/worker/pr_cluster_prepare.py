@@ -32,9 +32,11 @@ Boundary properties, all delegated to existing components:
 - Workspace: private, detached on the exact head SHA, budget-checked
   (fetch, object database, disk reserve, materialization) by the existing
   `PrWorktreeManager`; no PR code, hook, test, build or script is executed.
-- Concurrency: the existing HOME invocation lock serializes this stage with
-  the verifier CLI for processes sharing the same HOME. The lock is not
-  distributed; single-session policy still applies across devices.
+- Concurrency: standalone calls acquire the HOME invocation lock. A trusted
+  coordinator may pass an active lease from pr_cluster_session_lock() so
+  prepare and the following audit share one lock without nested flock calls.
+  The lease is process/thread-bound, not distributed; single-session policy
+  still applies across devices.
 
 The returned result is minimal and sanitized: no credentials, no absolute
 local paths and no device data; the workspace is identified by its
