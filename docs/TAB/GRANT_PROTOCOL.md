@@ -202,7 +202,7 @@ Questa sezione aggiorna e, in caso di conflitto, sostituisce le precedenti propo
 Il modulo `coordination/worker/pr_cluster_grant.py` introduce:
 
 - `GrantPolicy` e `RunIdentity`, con TTL e identità legati alla request canonica, repository/PR/base/head, operation IDs ordinati, policy digest e component digest;
-- `preview_grant()`, che espone un riepilogo non segreto con TTL effettivo, versione/digest policy, PR fissata e operation ID; `issue_grant()` richiede il digest del riepilogo confermato, così una modifica tra anteprima ed emissione invalida la conferma;
+- `preview_grant()`, che espone un riepilogo non segreto con TTL effettivo, versione/digest policy, PR fissata e operation ID; `issue_grant()` richiede il digest del riepilogo confermato e lo persiste nel ledger, così una modifica tra anteprima ed emissione invalida la conferma;
 - ledger privato in `$HOME/.local/state/termoose/tab/run-grants.sqlite3`, con directory 0700 e database/sidecar SQLite 0600;
 - claim atomico in `BEGIN IMMEDIATE`, vincolo univoco sul grant consumato e creazione transazionale del run e dei relativi stage;
 - transizioni monotone per stage: `pending` → `succeeded`, `failed`, `blocked` o `in_doubt`;
