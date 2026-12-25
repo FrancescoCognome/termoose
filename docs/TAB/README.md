@@ -66,6 +66,6 @@ Le specifiche e gli snapshot storici TAB sono tracciati nel catalogo documentale
 
 ## Grant persistente del cluster locale
 
-Il branch `feat/tab-persistent-run-grant-20261225` aggiunge il ledger SQLite WAL + `synchronous=FULL` e un claim durevole unico per run. Il consumer locale richiede un grant già confermato, lo consuma dopo il preflight e prima della materializzazione, quindi registra gli outcome di prepare e audit separatamente. TTL default 20 minuti con override locale bounded; clock `CLOCK_BOOTTIME` e boot ID; recovery senza replay, con gli stage pendenti in `IN_DOUBT`.
+Il branch `feat/tab-persistent-run-grant-20261225` aggiunge `preview_grant()` per mostrare il riepilogo con TTL effettivo e policy, `issue_grant()` vincolato al digest di conferma, il ledger SQLite WAL + `synchronous=FULL` e un claim durevole unico per run. Il consumer locale richiede un grant già confermato, lo consuma dopo il preflight e prima della materializzazione, quindi registra gli outcome di prepare e audit separatamente. TTL default 20 minuti con override locale bounded; clock `CLOCK_BOOTTIME` e boot ID; recovery senza replay, con gli stage pendenti in `IN_DOUBT`.
 
 La tranche è ancora in revisione e non è una capability dispatchable. Mancano UI/CLI locale per la conferma, CI sulla head finale e verifica read-only su Termux di SQLite/WAL, BOOTTIME e boot ID. Dispatcher, polling, publisher, Goose e modifiche al dispositivo restano esclusi.
