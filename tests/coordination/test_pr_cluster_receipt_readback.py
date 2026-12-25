@@ -281,6 +281,16 @@ class ReceiptReadbackTests(unittest.TestCase):
         self.assertEqual(result.status, "blocked")
         self.assertEqual(client.calls, [])
 
+    def test_receipt_schema_validator_is_required_before_network(self):
+        client = FakeClient({1: []})
+        result = readback_receipt(
+            client=client, owner=self.owner, repo=self.repo, number=self.number,
+            request=self.request, request_validator=self.request_validator,
+            receipt_validator=None,
+        )
+        self.assertEqual(result.status, "blocked")
+        self.assertEqual(client.calls, [])
+
     def test_http_client_uses_only_anonymous_get_to_fixed_endpoint(self):
         response = FakeResponse(b"[]")
         opener = FakeOpener(response)
