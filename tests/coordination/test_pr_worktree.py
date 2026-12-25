@@ -336,6 +336,15 @@ class PrWorktreeManagerTests(unittest.TestCase):
         with self.assertRaisesRegex(PrWorktreeError, "preflight.*budget"):
             self.prepare()
 
+    def test_existing_worktree_with_ignored_file_is_rejected(self):
+        prepared = self.prepare()
+        exclude = self.manager.mirror / "info" / "exclude"
+        exclude.parent.mkdir(exist_ok=True)
+        exclude.write_text("ignored-local.tmp\\n", encoding="utf-8")
+        (prepared.path / "ignored-local.tmp").write_text("local-only", encoding="utf-8")
+        with self.assertRaisesRegex(PrWorktreeError, "not clean"):
+            self.manager._verify_existing_worktree(prepared.path, self.head_sha)
+
     def test_existing_worktree_with_untracked_file_is_rejected(self):
         first = self.prepare()
         (first.path / "unexpected.txt").write_text("unexpected\\n", encoding="utf-8")
