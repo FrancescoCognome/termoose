@@ -19,7 +19,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from coordination.worker.pr_audit import AuditorPreflightResult, PrAuditResult
-from coordination.worker.pr_cluster_lock import pr_cluster_lock
+from coordination.worker.pr_cluster_lock import pr_cluster_lock, pr_cluster_session_lock
 from coordination.worker.pr_cluster_prepare import (
     OPERATION_ID,
     PREPARE_AUDIT_SCHEMA,
@@ -686,24 +686,26 @@ class PrepareStageRealGitTests(unittest.TestCase):
             manager._run_monitored_git = fail_first_fetch
         return manager
 
-    def invoke_stage(self):
+    def invoke_stage(self, **overrides):
         client = FakeClient(candidate=self.candidate, tree_snapshot=self.tree_snapshot)
-        return client, prepare_audit_workspace(
-            client=client,
-            home=self.home,
-            owner="FrancescoCognome",
-            repo="termoose",
-            repository_id=_REPOSITORY_ID,
-            number=12,
-            expected_base_sha=self.base_sha,
-            expected_head_sha=self.head_sha,
-            trusted_auditor_root=self.home / ".local/opt/termoose-auditor/2026.12.14-r3.5.4",
-            token_file=self.home / ".config/termoose/github-pr-read.token",
-            token_reader=lambda path: _TOKEN,
-            trusted_git_loader=lambda home: self.trusted_git,
-            auditor_preflight_runner=lambda **kwargs: _passed_preflight(),
-            worktree_manager_factory=self.worktree_manager_factory,
-        )
+        args = {
+            "client": client,
+            "home": self.home,
+            "owner": "FrancescoCognome",
+            "repo": "termoose",
+            "repository_id": _REPOSITORY_ID,
+            "number": 12,
+            "expected_base_sha": self.base_sha,
+            "expected_head_sha": self.head_sha,
+            "trusted_auditor_root": self.home / ".local/opt/termoose-auditor/2026.12.14-r3.5.4",
+            "token_file": self.home / ".config/termoose/github-pr-read.token",
+            "token_reader": lambda path: _TOKEN,
+            "trusted_git_loader": lambda home: self.trusted_git,
+            "auditor_preflight_runner": lambda **kwargs: _passed_preflight(),
+            "worktree_manager_factory": self.worktree_manager_factory,
+        }
+        args.update(overrides)
+        return client, prepare_audit_workspace(**args)
 
     def destination(self) -> Path:
         return self.worktrees / f"pr-12-{self.head_sha[:12]}"
@@ -715,6 +717,21 @@ class PrepareStageRealGitTests(unittest.TestCase):
             if path.is_file():
                 self.assertNotIn(_TOKEN, path.read_text(encoding="utf-8", errors="ignore"),
                                  f"credential materialized in {path}")
+
+    def test_prepare_can_borrow_active_session_lock_without_nested_flock(self):
+        with pr_cluster_session_lock(self.home) as lease:
+            client, result = self.invoke_stage(
+                lock_lease=lease,
+                invocation_lock=lambda home: (_ for _ in ()).throw(
+                    AssertionError("borrowed lease must not acquire a second lock")
+                ),
+            )
+            lease.assert_active(self.home)
+        self.assertEqual(result.status, "prepared")
+        self.assertEqual(
+            [name for name, _ in client.calls],
+            ["get_pinned_pr", "get_tree_snapshot"],
+        )
 
     def test_end_to_end_prepare_creates_private_detached_workspace_offline(self):
         client, result = self.invoke_stage()

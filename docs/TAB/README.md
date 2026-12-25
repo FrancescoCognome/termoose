@@ -33,6 +33,7 @@ Questo è il modello architetturale, non una capacità generale già attiva. Le 
 - **Hardening:** preflight dei due token prima della worktree; il read token viene rimosso dal client prima dell'audit e nessuna credenziale passa ai processi figli. Lock e marker persistenti impediscono tentativi simultanei o retry automatici per la stessa revisione.
 - **Publisher:** usa un'allowlist locale di endpoint, metodi e payload; receipt e report sono verificati con read-back. La rimozione di `tab:ready` avviene soltanto dopo receipt verificata. I test CI sono mock/offline e non dimostrano i permessi API effettivi o il runtime Termux.
 - **Artefatti:** upload generalizzato non implementato né verificato.
+- **Composizione cluster 1:** la PR Draft [#241](https://github.com/FrancescoCognome/termoose/pull/241) aggiunge `run_audit_only_cluster()`, consumer locale in-process che valida una request già fornita dal chiamante, mantiene un solo lease HOME su prepare→handoff→audit e produce una receipt v1 in memoria. Riusa il builder della receipt e il lock lease proposti rispettivamente nelle PR Draft [#239](https://github.com/FrancescoCognome/termoose/pull/239) e [#240](https://github.com/FrancescoCognome/termoose/pull/240). La composizione ha CI PASSED sulla head esatta #3172 ma non è ancora mergeata né verificata su Termux; non introduce grant, ledger, dispatcher, polling, publisher o mutazioni GitHub.
 
 ## Gate e capability
 
@@ -55,7 +56,7 @@ Questo è il modello architetturale, non una capacità generale già attiva. Le 
 
 ## Proposte in revisione
 
-- [Design del primo cluster operativo](FIRST_CLUSTER_DESIGN.md) — proposta PR-pinned aggiornata dopo le PR #228, #230 e #232: quattro ID registrati, tutti non-dispatchable; due stage locali implementati senza mutazioni GitHub (prepare crea una workspace privata bounded; audit usa solo una fixture sintetica temporanea) e read-back receipt GET-only implementato. [Correlazione e grant monouso](GRANT_PROTOCOL.md), [trasporto receipt](RECEIPT_TRANSPORT.md) e [read-back GET-only](RECEIPT_READBACK.md) documentano i contratti e i limiti. Grant persistente, consumer, dispatcher e publisher receipt-only non sono implementati.
+- [Design del primo cluster operativo](FIRST_CLUSTER_DESIGN.md) — proposta PR-pinned: quattro ID registrati, tutti non-dispatchable; prepare e audit locali implementati; read-back receipt GET-only isolato; builder receipt v1 e lease lock multi-stage proposti in PR #239/#240; consumer locale audit-only proposto in PR #241. Queste PR sono Draft e non mergeate; CI PASSED sulle head esatte #3156 (receipt builder), #3157 (lock lease) e #3172 (consumer). Il consumer non è collegato a dispatcher, polling, grant, ledger persistente o publisher. [Correlazione e grant monouso](GRANT_PROTOCOL.md), [trasporto receipt](RECEIPT_TRANSPORT.md) e [read-back GET-only](RECEIPT_READBACK.md) documentano i contratti e i limiti.
 
 ## Provenienza e prevalenza
 

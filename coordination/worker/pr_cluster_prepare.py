@@ -32,9 +32,11 @@ Boundary properties, all delegated to existing components:
 - Workspace: private, detached on the exact head SHA, budget-checked
   (fetch, object database, disk reserve, materialization) by the existing
   `PrWorktreeManager`; no PR code, hook, test, build or script is executed.
-- Concurrency: the existing HOME invocation lock serializes this stage with
-  the verifier CLI for processes sharing the same HOME. The lock is not
-  distributed; single-session policy still applies across devices.
+- Concurrency: standalone calls acquire the HOME invocation lock. A trusted
+  coordinator may pass an active lease from pr_cluster_session_lock() so
+  prepare and the following audit share one lock without nested flock calls.
+  The lease is process/thread-bound, not distributed; single-session policy
+  still applies across devices.
 
 The returned result is minimal and sanitized: no credentials, no absolute
 local paths and no device data; the workspace is identified by its
@@ -50,7 +52,7 @@ import re
 from typing import Any, Callable, Protocol
 
 from .pr_audit import AuditorPreflightResult, PrAuditError, run_trusted_auditor_preflight
-from .pr_cluster_lock import pr_cluster_lock
+from .pr_cluster_lock import PrClusterLockLease, pr_cluster_lock, use_pr_cluster_lock_lease
 from .pr_cluster_snapshot import snapshot_pinned_pr
 from .pr_queue import PrQueueError, PrTreeSnapshot, ReadyPullRequest, read_dedicated_token
 from .pr_worktree import PrWorktreeError, PrWorktreeManager, _safe_ref
@@ -268,6 +270,7 @@ def prepare_audit_workspace(
     auditor_preflight_runner: Callable[..., AuditorPreflightResult] = run_trusted_auditor_preflight,
     worktree_manager_factory: Callable[..., Any] = PrWorktreeManager,
     invocation_lock: Callable[[Path], Any] = pr_cluster_lock,
+    lock_lease: PrClusterLockLease | None = None,
 ) -> PrepareAuditResult:
     """Prepare one explicitly pinned PR workspace, read-only towards GitHub.
 
@@ -297,7 +300,12 @@ def prepare_audit_workspace(
             raise PrepareAuditStageError(
                 "prepare_audit requires an anonymous read-only GitHub client"
             )
-        with invocation_lock(home_path):
+        lock_context = (
+            invocation_lock(home_path)
+            if lock_lease is None
+            else use_pr_cluster_lock_lease(lock_lease, home_path)
+        )
+        with lock_context:
             return _prepare_unlocked(
                 client=client, home_path=home_path, owner=owner, repo=repo,
                 repository_id=repository_id, number=number,

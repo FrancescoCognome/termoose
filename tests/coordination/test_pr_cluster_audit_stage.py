@@ -15,6 +15,7 @@ from coordination.worker.pr_cluster_audit_stage import (
     audit_trusted_workspace,
 )
 from coordination.worker.pr_cluster_handoff import prepared_worktree_from_result
+from coordination.worker.pr_cluster_lock import pr_cluster_session_lock
 from coordination.worker.pr_cluster_prepare import (
     OPERATION_ID as PREPARE_OPERATION_ID,
     PREPARE_AUDIT_SCHEMA,
@@ -318,6 +319,26 @@ class AuditTrustedStageTests(unittest.TestCase):
         result = self.invoke(invocation_lock=lambda home: calls.append(home) or nullcontext())
         self.assertEqual(result.status, "passed")
         self.assertEqual(calls, [self.home])
+
+    def test_audit_can_borrow_one_active_session_lock_without_nested_flock(self):
+        with pr_cluster_session_lock(self.home) as lease:
+            result = self.invoke(
+                lock_lease=lease,
+                invocation_lock=lambda home: (_ for _ in ()).throw(
+                    AssertionError("borrowed lease must not acquire a second lock")
+                ),
+            )
+            lease.assert_active(self.home)
+        self.assertEqual(result.status, "passed")
+        self.assertEqual(len(self.audit_calls), 1)
+
+    def test_audit_rejects_a_lease_owned_by_another_home(self):
+        other_home = Path(self.temp.name) / "other-home"
+        other_home.mkdir(mode=0o700)
+        with pr_cluster_session_lock(other_home) as lease:
+            result = self.invoke(lock_lease=lease)
+        self.assertEqual(result.status, "blocked")
+        self.assertEqual(self.audit_calls, [])
 
     def test_lock_failure_blocks_before_audit(self):
         result = self.invoke(

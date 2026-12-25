@@ -167,7 +167,10 @@
     "../scripts/validate_repo.py",
     "../coordination/worker/pr_cluster_receipt_transport.py",
     "../coordination/worker/pr_cluster_receipt_readback.py",
-    "../coordination/worker/pr_cluster_handoff.py"
+    "../coordination/worker/pr_cluster_handoff.py",
+    "../coordination/worker/pr_cluster_lock.py",
+    "../coordination/worker/pr_cluster_receipt.py",
+    "../coordination/worker/pr_cluster_consumer.py"
   ],
   "test_code": [
     "../tests/coordination/test_tab_pr_cluster_protocol.py",
@@ -228,7 +231,10 @@
     "../tests/docs/test_documentation_catalog.py",
     "../tests/coordination/test_pr_cluster_receipt_transport.py",
     "../tests/coordination/test_pr_cluster_receipt_readback.py",
-    "../tests/coordination/test_pr_cluster_handoff.py"
+    "../tests/coordination/test_pr_cluster_handoff.py",
+    "../tests/coordination/test_pr_cluster_lock.py",
+    "../tests/coordination/test_pr_cluster_receipt.py",
+    "../tests/coordination/test_pr_cluster_consumer.py"
   ],
   "source_references": [
     "Kai + Goose - Parte 1.md",

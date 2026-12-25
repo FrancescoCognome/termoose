@@ -4,7 +4,9 @@ This stage never fetches, creates, repairs or mutates a workspace. It verifies
 that the supplied PreparedPrWorktree is the deterministic private workspace
 inside the trusted TAB mirror, checks the trusted Git pin and auditor package,
 then invokes only the fixed trusted read-only audit operation. PR-controlled
-code, hooks, tests, builds and scripts are never executed.
+code, hooks, tests, builds and scripts are never executed. Standalone calls
+acquire the HOME lock; a trusted coordinator can pass an active lock lease to
+keep a multi-stage prepare→handoff→audit sequence under one ownership.
 """
 from __future__ import annotations
 
@@ -30,7 +32,7 @@ from .pr_worktree import (
     _SHA_RE,
     _safe_ref,
 )
-from .pr_cluster_lock import pr_cluster_lock
+from .pr_cluster_lock import PrClusterLockLease, pr_cluster_lock, use_pr_cluster_lock_lease
 from .trusted_git import TrustedGit, load_trusted_git_config
 
 OPERATION_ID = "tab.pr.audit_trusted.v1"
@@ -157,6 +159,7 @@ def audit_trusted_workspace(
     audit_runner: Callable[..., PrAuditResult] = run_trusted_readonly_audit,
     worktree_manager_factory: Callable[..., Any] = PrWorktreeManager,
     invocation_lock: Callable[[Path], Any] = pr_cluster_lock,
+    lock_lease: PrClusterLockLease | None = None,
 ) -> AuditTrustedResult:
     """Verify and audit one prepared workspace without network or workspace writes."""
     repository = f"{owner}/{repo}" if isinstance(owner, str) and isinstance(repo, str) else None
@@ -200,7 +203,12 @@ def audit_trusted_workspace(
         if not supplied_path.is_absolute() or supplied_path != expected_path:
             raise AuditTrustedStageError("workspace path is not the deterministic pinned PR location")
         workspace_name = expected_path.name
-        with invocation_lock(home_path):
+        lock_context = (
+            invocation_lock(home_path)
+            if lock_lease is None
+            else use_pr_cluster_lock_lease(lock_lease, home_path)
+        )
+        with lock_context:
             uid = os.getuid()
             _verify_directory_chain(home_path, expected_worktrees, uid=uid)
             _verify_directory_chain(home_path, expected_path, uid=uid)
