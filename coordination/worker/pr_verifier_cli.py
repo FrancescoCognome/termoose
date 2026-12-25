@@ -2,15 +2,12 @@
 from __future__ import annotations
 
 import argparse
-import fcntl
-from contextlib import contextmanager
 from dataclasses import asdict
 import json
 import os
-import stat
 from pathlib import Path
 import sys
-from typing import Any, Iterator
+from typing import Any
 
 from .pr_audit import (PrAuditError,
                        run_trusted_auditor_preflight, run_trusted_readonly_audit)
@@ -19,6 +16,7 @@ from .pr_worktree import PrWorktreeError, PrWorktreeManager
 from .trusted_git import load_trusted_git_config
 from .pr_report_publisher import GitHubPrReportPublisher
 from .pr_cluster_audit import validate_pinned_audit_result
+from .pr_cluster_lock import pr_cluster_lock as _verifier_lock
 from .pr_cluster_snapshot import snapshot_pinned_pr
 from .tab_devtools import (TAB_DEVTOOLS_EXECUTION_GATE_PASSED, DevtoolsError,
                            available_profiles, run_profile)
@@ -318,59 +316,6 @@ def _main_unlocked(argv: list[str] | None = None) -> int:
             "github_mutations": "none",
         }, 2)
 
-
-
-@contextmanager
-def _verifier_lock(home: Path) -> Iterator[None]:
-    """Serialize the full verifier invocation for processes sharing this HOME."""
-    uid = os.getuid()
-    try:
-        home_info = home.lstat()
-    except OSError:
-        raise PrQueueError("HOME is unavailable for verifier lock") from None
-    if (not home.is_absolute() or not stat.S_ISDIR(home_info.st_mode)
-            or os.path.islink(home) or home_info.st_uid != uid
-            or home_info.st_mode & 0o022):
-        raise PrQueueError("HOME failed verifier lock owner/type/permission checks")
-
-    current = home
-    for part in (".config", "termoose"):
-        current = current / part
-        try:
-            current.mkdir(mode=0o700)
-        except FileExistsError:
-            pass
-        except OSError:
-            raise PrQueueError("verifier lock directory could not be created") from None
-        try:
-            info = current.lstat()
-        except OSError:
-            raise PrQueueError("verifier lock directory is unavailable") from None
-        if (not stat.S_ISDIR(info.st_mode) or os.path.islink(current)
-                or info.st_uid != uid or info.st_mode & 0o077):
-            raise PrQueueError("verifier lock directory failed private owner/type/mode checks")
-
-    lock_path = current / "pr-verifier.lock"
-    nofollow = getattr(os, "O_NOFOLLOW", None)
-    if nofollow is None:
-        raise PrQueueError("platform does not expose O_NOFOLLOW for verifier lock")
-    flags = os.O_CREAT | os.O_RDWR | nofollow | getattr(os, "O_CLOEXEC", 0)
-    try:
-        fd = os.open(lock_path, flags, 0o600)
-    except OSError:
-        raise PrQueueError("verifier lock file could not be opened safely") from None
-    try:
-        info = os.fstat(fd)
-        if (not stat.S_ISREG(info.st_mode) or info.st_uid != uid
-                or info.st_mode & 0o077 or info.st_nlink != 1):
-            raise PrQueueError("verifier lock file failed private owner/type/mode checks")
-        try:
-            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError:
-            raise PrQueueError("another PR verifier invocation is already active for this HOME") from None
-        yield
-    finally:
-        os.close(fd)
 
 
 def main(argv: list[str] | None = None) -> int:

@@ -281,6 +281,22 @@ class PrWorktreeManagerTests(unittest.TestCase):
         self.assertEqual(first.path, second.path)
         self.assertEqual(second.head_sha, self.head_sha)
 
+    def test_reuse_rejects_head_attached_to_a_movable_branch(self):
+        prepared = self.prepare()
+        self.git(self.manager.mirror, "branch", "feat/chatgpt/sample-copy", self.head_sha)
+        self.git(prepared.path, "checkout", "-q", "feat/chatgpt/sample-copy")
+        attached = self.git(prepared.path, "symbolic-ref", "--quiet", "HEAD")
+        self.assertEqual(attached.returncode, 0)
+        with self.assertRaisesRegex(PrWorktreeError, "movable branch"):
+            self.prepare()
+
+    def test_freshly_created_worktree_is_verified_detached(self):
+        result = self.prepare()
+        self.assertEqual(
+            self.git(result.path, "rev-parse", "--abbrev-ref", "HEAD").stdout.decode().strip(),
+            "HEAD",
+        )
+
     def test_existing_oversized_worktree_is_rejected_before_git_status(self):
         prepared = self.prepare()
         (prepared.path / "extra.bin").write_bytes(b"x" * (6 * 1024 * 1024))
