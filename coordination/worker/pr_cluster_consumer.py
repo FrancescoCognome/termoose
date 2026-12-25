@@ -1,0 +1,321 @@
+"""Local-only coordinator for the first TAB PR-cluster audit path.
+
+This module composes the existing pinned prepare, pure handoff, trusted audit,
+and local receipt builder. It is an explicit in-process API, not a CLI,
+dispatcher, poller, grant, persistent ledger, publisher, or remote capability.
+The request is untrusted declarative input and must be supplied by a trusted
+local caller together with local repository selection and schema validators.
+
+Effects are limited to those already documented by the stages: anonymous
+GitHub GETs, a dedicated READ credential used only by the trusted fetch,
+bounded private workspace creation, trusted local audit, and a temporary
+synthetic auditor fixture. No GitHub mutation or PR-controlled code execution.
+"""
+
+from __future__ import annotations
+
+from contextlib import AbstractContextManager
+from dataclasses import dataclass
+from pathlib import Path
+import re
+from typing import Any, Callable
+
+from .pr_cluster_audit_stage import (
+    AUDIT_TRUSTED_SCHEMA,
+    OPERATION_ID as AUDIT_OPERATION_ID,
+    AuditTrustedResult,
+    audit_trusted_workspace,
+)
+from .pr_cluster_handoff import (
+    PrepareAuditHandoffError,
+    prepared_worktree_from_result,
+)
+from .pr_cluster_lock import PrClusterLockLease, pr_cluster_session_lock
+from .pr_cluster_prepare import (
+    OPERATION_ID as PREPARE_OPERATION_ID,
+    PREPARE_AUDIT_SCHEMA,
+    PrepareAuditResult,
+    prepare_audit_workspace,
+)
+from .pr_cluster_protocol import ProtocolError
+from .pr_cluster_receipt import build_local_receipt
+
+
+_REPOSITORY_ID = 1473002773
+_REPOSITORY = "FrancescoCognome/termoose"
+_SHA_RE = re.compile(r"^[0-9a-f]{40}$")
+_OWNER_RE = re.compile(r"^[A-Za-z0-9_.-]{1,100}$")
+_REPO_RE = re.compile(r"^[A-Za-z0-9_.-]{1,100}$")
+_MAX_REASON_CHARS = 240
+
+
+class PrClusterConsumerError(ValueError):
+    """The local request or consumer configuration is invalid."""
+
+
+@dataclass(frozen=True, slots=True)
+class PrClusterConsumerResult:
+    """Sanitized in-memory outcome; no persistence or local path is included."""
+
+    status: str
+    prepare_result: PrepareAuditResult | None
+    audit_result: AuditTrustedResult | None
+    receipt: dict[str, Any] | None
+    reason: str | None
+
+
+def _validate_document(document: Any, validator: Any, label: str) -> None:
+    if not isinstance(document, dict):
+        raise PrClusterConsumerError(f"{label} must be an object")
+    validate = getattr(validator, "validate", None)
+    if not callable(validate):
+        raise PrClusterConsumerError(f"{label} schema validator is required")
+    try:
+        validate(document)
+    except Exception:
+        raise PrClusterConsumerError(f"{label} does not match its JSON Schema") from None
+
+
+def _request_selection(
+    request: dict[str, Any],
+    *,
+    owner: str,
+    repo: str,
+    repository_id: int,
+) -> tuple[int, str, str, str, str, bool]:
+    if not isinstance(owner, str) or not _OWNER_RE.fullmatch(owner):
+        raise PrClusterConsumerError("local repository owner is invalid")
+    if not isinstance(repo, str) or not _REPO_RE.fullmatch(repo):
+        raise PrClusterConsumerError("local repository name is invalid")
+    if type(repository_id) is not int or repository_id != _REPOSITORY_ID:
+        raise PrClusterConsumerError("local repository ID is not allowlisted")
+    if f"{owner}/{repo}" != _REPOSITORY:
+        raise PrClusterConsumerError("local repository selector is not allowlisted")
+
+    if request.get("repository") != _REPOSITORY or request.get("repository_id") != _REPOSITORY_ID:
+        raise PrClusterConsumerError("request repository identity does not match local configuration")
+    pull_request = request.get("pull_request")
+    if not isinstance(pull_request, dict):
+        raise PrClusterConsumerError("request pull_request is invalid")
+    number = pull_request.get("number")
+    base = pull_request.get("base")
+    head = pull_request.get("head")
+    if type(number) is not int or number < 1:
+        raise PrClusterConsumerError("request pull request number is invalid")
+    if not isinstance(base, dict) or not isinstance(head, dict):
+        raise PrClusterConsumerError("request base/head identity is invalid")
+    base_ref, base_sha = base.get("ref"), base.get("sha")
+    head_ref, head_sha = head.get("ref"), head.get("sha")
+    if base_ref != "main":
+        raise PrClusterConsumerError("request base ref is not the fixed main branch")
+    if (not isinstance(base_sha, str) or not _SHA_RE.fullmatch(base_sha)
+            or not isinstance(head_ref, str) or not isinstance(head_sha, str)
+            or not _SHA_RE.fullmatch(head_sha)):
+        raise PrClusterConsumerError("request base/head identity is invalid")
+    requested = request.get("operation_ids")
+    if requested == [PREPARE_OPERATION_ID]:
+        audit_requested = False
+    elif requested == [PREPARE_OPERATION_ID, AUDIT_OPERATION_ID]:
+        audit_requested = True
+    else:
+        raise PrClusterConsumerError(
+            "cluster-1 consumer accepts prepare, optionally followed by audit, in canonical order"
+        )
+    return number, base_ref, base_sha, head_ref, head_sha, audit_requested
+
+
+def _blocked_audit(
+    *,
+    repository: str,
+    number: int,
+    base_sha: str,
+    head_sha: str,
+    workspace_name: str | None,
+) -> AuditTrustedResult:
+    """Represent a local handoff/audit exception without leaking its details."""
+    return AuditTrustedResult(
+        schema=AUDIT_TRUSTED_SCHEMA,
+        operation_id=AUDIT_OPERATION_ID,
+        status="blocked",
+        repository=repository,
+        pull_request_number=number,
+        base_sha=base_sha,
+        head_sha=head_sha,
+        workspace_name=workspace_name,
+        auditor_preflight="not-run",
+        audit_status="blocked",
+        exit_code=None,
+        duration_ms=None,
+        output_bytes=None,
+        identity_matches=False,
+        findings_count=None,
+        checks_count=None,
+        github_access="none",
+        workspace_mutations="none",
+        reason="local cluster handoff or audit stage failed",
+    )
+
+
+def run_audit_only_cluster(
+    request: dict[str, Any],
+    *,
+    home: str | Path,
+    owner: str,
+    repo: str,
+    repository_id: int,
+    client: Any,
+    trusted_auditor_root: str | Path,
+    token_file: str | Path,
+    receipt_id: str,
+    reported_at: str,
+    request_validator: Any,
+    receipt_validator: Any,
+    prepare_runner: Callable[..., PrepareAuditResult] = prepare_audit_workspace,
+    handoff_builder: Callable[..., Any] = prepared_worktree_from_result,
+    audit_runner: Callable[..., AuditTrustedResult] = audit_trusted_workspace,
+    session_lock: Callable[[str | Path], AbstractContextManager[PrClusterLockLease]] = pr_cluster_session_lock,
+    token_reader: Callable[[str | Path], str] | None = None,
+    trusted_git_loader: Callable[[str | Path], Any] | None = None,
+    auditor_preflight_runner: Callable[..., Any] | None = None,
+    worktree_manager_factory: Callable[..., Any] | None = None,
+    audit_runner_impl: Callable[..., Any] | None = None,
+) -> PrClusterConsumerResult:
+    """Run one explicit audit-only request under a single HOME lock lease.
+
+    The caller supplies receipt UUID/time and trusted schema validators. This
+    keeps clock access and identifier generation outside the pure receipt
+    contract. No request is fetched, queued, persisted, dispatched or polled.
+    """
+    prepare_result: PrepareAuditResult | None = None
+    audit_result: AuditTrustedResult | None = None
+    try:
+        _validate_document(request, request_validator, "request")
+        number, base_ref, base_sha, head_ref, head_sha, audit_requested = _request_selection(
+            request, owner=owner, repo=repo, repository_id=repository_id
+        )
+        if getattr(client, "token", None) is not None:
+            raise PrClusterConsumerError("consumer requires an anonymous read-only GitHub client")
+
+        prepare_kwargs: dict[str, Any] = {
+            "client": client,
+            "home": home,
+            "owner": owner,
+            "repo": repo,
+            "repository_id": repository_id,
+            "number": number,
+            "expected_base_sha": base_sha,
+            "expected_head_sha": head_sha,
+            "allowed_base_refs": (base_ref,),
+            "trusted_auditor_root": trusted_auditor_root,
+            "token_file": token_file,
+        }
+        if token_reader is not None:
+            prepare_kwargs["token_reader"] = token_reader
+        if trusted_git_loader is not None:
+            prepare_kwargs["trusted_git_loader"] = trusted_git_loader
+        if auditor_preflight_runner is not None:
+            prepare_kwargs["auditor_preflight_runner"] = auditor_preflight_runner
+        if worktree_manager_factory is not None:
+            prepare_kwargs["worktree_manager_factory"] = worktree_manager_factory
+
+        with session_lock(home) as lease:
+            lease.assert_active(home)
+            prepare_result = prepare_runner(**prepare_kwargs, lock_lease=lease)
+            lease.assert_active(home)
+
+            if not isinstance(prepare_result, PrepareAuditResult):
+                raise PrClusterConsumerError("prepare stage returned an invalid result type")
+            if prepare_result.status == "prepared" and audit_requested:
+                try:
+                    prepared_worktree = handoff_builder(
+                        prepare_result,
+                        home=home,
+                        owner=owner,
+                        repo=repo,
+                        repository_id=repository_id,
+                        number=number,
+                        base_ref=base_ref,
+                        base_sha=base_sha,
+                        head_ref=head_ref,
+                        head_sha=head_sha,
+                    )
+                except Exception:
+                    audit_result = _blocked_audit(
+                        repository=_REPOSITORY,
+                        number=number,
+                        base_sha=base_sha,
+                        head_sha=head_sha,
+                        workspace_name=prepare_result.workspace_name,
+                    )
+                else:
+                    audit_kwargs: dict[str, Any] = {
+                        "prepared_worktree": prepared_worktree,
+                        "home": home,
+                        "owner": owner,
+                        "repo": repo,
+                        "number": number,
+                        "base_ref": base_ref,
+                        "head_ref": head_ref,
+                        "base_sha": base_sha,
+                        "head_sha": head_sha,
+                        "trusted_auditor_root": trusted_auditor_root,
+                        "lock_lease": lease,
+                    }
+                    if trusted_git_loader is not None:
+                        audit_kwargs["trusted_git_loader"] = trusted_git_loader
+                    if auditor_preflight_runner is not None:
+                        audit_kwargs["auditor_preflight_runner"] = auditor_preflight_runner
+                    if audit_runner_impl is not None:
+                        audit_kwargs["audit_runner"] = audit_runner_impl
+                    if worktree_manager_factory is not None:
+                        audit_kwargs["worktree_manager_factory"] = worktree_manager_factory
+                    audit_result = audit_runner(**audit_kwargs)
+                    if not isinstance(audit_result, AuditTrustedResult):
+                        audit_result = _blocked_audit(
+                            repository=_REPOSITORY,
+                            number=number,
+                            base_sha=base_sha,
+                            head_sha=head_sha,
+                            workspace_name=prepare_result.workspace_name,
+                        )
+            elif prepare_result.status == "prepared" and not audit_requested:
+                audit_result = None
+            elif prepare_result.status == "blocked":
+                audit_result = None
+            else:
+                raise PrClusterConsumerError("prepare stage returned an unsupported status")
+
+            lease.assert_active(home)
+
+        receipt = build_local_receipt(
+            request,
+            prepare_result=prepare_result,
+            audit_result=audit_result,
+            receipt_id=receipt_id,
+            reported_at=reported_at,
+            request_validator=request_validator,
+            receipt_validator=receipt_validator,
+        )
+        return PrClusterConsumerResult(
+            status=receipt["status"],
+            prepare_result=prepare_result,
+            audit_result=audit_result,
+            receipt=receipt,
+            reason=None,
+        )
+    except Exception as exc:
+        # Never echo arbitrary exception text: injected/local dependencies may
+        # include credentials or absolute paths in their messages.
+        if isinstance(exc, PrClusterConsumerError):
+            reason = str(exc)[:_MAX_REASON_CHARS]
+        elif isinstance(exc, ProtocolError):
+            reason = str(exc)[:_MAX_REASON_CHARS]
+        else:
+            reason = "cluster-1 consumer blocked by a local precondition or unexpected error"
+        return PrClusterConsumerResult(
+            status="blocked",
+            prepare_result=prepare_result,
+            audit_result=audit_result,
+            receipt=None,
+            reason=reason,
+        )
