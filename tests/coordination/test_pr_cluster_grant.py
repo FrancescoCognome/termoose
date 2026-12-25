@@ -114,6 +114,7 @@ class GrantLedgerTests(unittest.TestCase):
     def test_new_ledger_session_marks_unfinished_run_in_doubt_even_same_boot(self):
         run = self.claim(self.issue())
         self.ledger = self.make_ledger()
+        self.ledger.recover_abandoned_runs()
         result = self.ledger.get_run(run)
         self.assertEqual(result["status"], "in_doubt")
         self.assertEqual([x["status"] for x in result["stages"]], ["in_doubt", "in_doubt"])
@@ -124,6 +125,7 @@ class GrantLedgerTests(unittest.TestCase):
         self.ledger.record_stage_outcome(run, PREPARE_ID, "succeeded")
         self.clock.boot = BOOT_B
         self.ledger = self.make_ledger()
+        self.ledger.recover_abandoned_runs()
         with self.assertRaises(GrantLedgerError):
             self.claim(unused)
         result = self.ledger.get_run(run)
