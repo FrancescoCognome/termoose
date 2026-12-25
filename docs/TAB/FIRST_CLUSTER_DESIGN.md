@@ -1,6 +1,6 @@
 # TAB — design del primo cluster operativo
 
-**Stato: PROPOSTA IN REVISIONE — PR #214, #216–#222, #226, #228, #230 e #232 integrate in main (25 dicembre 2026). Quattro operation ID sono registrati ma tutti non-dispatchable: snapshot e reconcile_receipt metadata-only; prepare_audit e audit_trusted hanno stage locali read-only implementati. Grant persistente, consumer, dispatcher e publisher receipt-only non sono implementati.**
+**Stato: PROPOSTA IN REVISIONE — PR #214, #216–#222, #226, #228, #230 e #232 integrate in main (25 dicembre 2026). Quattro operation ID sono registrati ma tutti non-dispatchable: snapshot e reconcile_receipt metadata-only; prepare_audit e audit_trusted hanno stage locali implementati senza mutazioni GitHub. Grant persistente, consumer, dispatcher e publisher receipt-only non sono implementati.**
 
 Questo documento traduce le decisioni TAB correnti in un primo cluster concreto di operazioni dichiarative. Non è una decisione architetturale approvata, una specifica runtime definitiva o un'autorizzazione a installare, attivare o eseguire nuove capability.
 
@@ -305,4 +305,6 @@ La PR #232 è integrata in main e implementa `pr_cluster_receipt_readback.py` pe
 
 Il registry contiene quattro ID: `snapshot` e `reconcile_receipt` sono `metadata_only`; `prepare_audit` e `audit_trusted` sono `implemented_readonly_local`; tutti hanno `dispatch_enabled=False`. `publish_receipt`, `dequeue_ready` e `requeue_ready` non sono registrati. Non esistono grant persistente, claim atomico durevole, consumer, dispatcher o publisher receipt-only.
 
-Il modello `OneUseGrantModel` resta in-memory e test-only. La prossima attività autonoma è l'analisi read-only dei confini di composizione e dei casi di recovery; non si implementano storage, TTL, clock, UX di conferma, dispatch, publisher o operazioni label finché le decisioni D-1/D-2/D-3/D-5/D-6 non sono risolte. Nessun test Termux è implicato.
+Il modello `OneUseGrantModel` resta in-memory e test-only.
+
+**Chiarimento sugli effetti locali:** `prepare_audit` crea una workspace privata bounded (scrittura locale); `audit_trusted` acquisisce il lock HOME e il doctor/self-test usa una fixture sintetica temporanea che viene rimossa. L'espressione read-only descrive l'assenza di mutazioni GitHub e di esecuzione del codice PR, non l'assenza assoluta di scritture locali. La prossima attività autonoma è l'analisi read-only dei confini di composizione e dei casi di recovery; non si implementano storage, TTL, clock, UX di conferma, dispatch, publisher o operazioni label finché le decisioni D-1/D-2/D-3/D-5/D-6 non sono risolte. Nessun test Termux è implicato.
