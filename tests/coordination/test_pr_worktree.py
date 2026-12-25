@@ -289,11 +289,11 @@ class PrWorktreeManagerTests(unittest.TestCase):
         def fake_run(command, **kwargs):
             git_args = command[3:]
             if git_args == ["rev-parse", "--show-toplevel"]:
-                return SimpleNamespace(returncode=0, stdout=(str(prepared.path) + "\\n").encode())
+                return SimpleNamespace(returncode=0, stdout=(str(prepared.path) + "\n").encode())
             if git_args == ["rev-parse", "--git-dir"]:
-                return SimpleNamespace(returncode=0, stdout=(str(outside_git_dir) + "\\n").encode())
+                return SimpleNamespace(returncode=0, stdout=(str(outside_git_dir) + "\n").encode())
             if git_args == ["rev-parse", "--verify", "HEAD"]:
-                return SimpleNamespace(returncode=0, stdout=(self.head_sha + "\\n").encode())
+                return SimpleNamespace(returncode=0, stdout=(self.head_sha + "\n").encode())
             if git_args == ["symbolic-ref", "--quiet", "HEAD"]:
                 return SimpleNamespace(returncode=1, stdout=b"")
             if git_args == ["status", "--porcelain", "--untracked-files=all"]:
