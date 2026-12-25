@@ -7,12 +7,14 @@ import json
 import unittest
 from pathlib import Path
 from urllib.error import HTTPError, URLError
+from urllib.request import HTTPRedirectHandler
 
 from jsonschema import Draft202012Validator, FormatChecker
 
 from coordination.worker.pr_cluster_receipt_readback import (
     GitHubReceiptReadbackClient,
     ReceiptReadbackResult,
+    _NoRedirect,
     _MAX_COMMENT_PAGES,
     _MAX_RESPONSE_BYTES,
     readback_receipt,
@@ -306,6 +308,19 @@ class ReceiptReadbackTests(unittest.TestCase):
         self.assertIn("per_page=100", opener.request.full_url)
         self.assertEqual(opener.timeout, 9)
         self.assertEqual(response.read_limit, _MAX_RESPONSE_BYTES + 1)
+
+    def test_default_opener_installs_only_the_no_redirect_handler(self):
+        client = GitHubReceiptReadbackClient(
+            owner=self.owner, repo=self.repo
+        )
+        handlers = [
+            handler for handler in client.opener.handlers
+            if isinstance(handler, HTTPRedirectHandler)
+        ]
+        self.assertEqual(len(handlers), 1)
+        self.assertIsInstance(handlers[0], _NoRedirect)
+        self.assertIsNone(handlers[0].redirect_request(None, None, 302, "", {}, "https://attacker.example/"))
+        self.assertFalse(hasattr(client, "token"))
 
     def test_http_redirect_is_rejected(self):
         error = HTTPError(
