@@ -717,7 +717,7 @@
       "status": "PROPOSTA",
       "distillation_status": "authored_2026-12-23",
       "canonical_source": null,
-      "note": "Proposta del primo cluster PR-pinned con operation ID candidati, state machine e gate espliciti; non è implementata, non modifica decisioni e non autorizza capability runtime.",
+      "note": "Proposta PR-pinned aggiornata dopo le PR #228/#230/#232: quattro ID registrati ma non dispatchable; due stage locali read-only e read-back GET-only presenti. Grant persistente, consumer, dispatcher e publisher receipt-only non implementati.",
       "classified_at": "2026-12-23",
       "content_review_status": "authored_or_reconciled",
       "content_status_recorded_at": "2026-12-23"
@@ -731,7 +731,7 @@
       "canonical_source": null,
       "classified_at": "2026-12-24",
       "content_review_status": "classification_only_content_review_pending",
-      "note": "Specifica mock/offline per correlazione request/receipt e grant monouso; non implementa consumer, grant persistente o capability runtime."
+      "note": "Specifica candidata per correlazione request/receipt e grant monouso. Il modello grant resta in-memory e test-only; non esistono grant persistente, consumer o dispatcher. TTL, storage, clock, recovery e gate runtime restano da decidere."
     },
     {
       "path": "docs/TAB/README.md",
@@ -826,7 +826,7 @@
       "classified_at": "2026-12-25",
       "content_review_status": "authored_or_reconciled",
       "content_status_recorded_at": "2026-12-25",
-      "note": "Specifica del trasporto commento per receipt v1 e helper puri/offline; il read-back GET-only è implementato separatamente nella PR #232, senza publisher o capability runtime."
+      "note": "Contratto e helper puri per receipt v1 integrati nella PR #230; nessun publisher o capability runtime."
     },
     {
       "path": "docs/TAB/RECEIPT_READBACK.md",
@@ -838,7 +838,7 @@
       "classified_at": "2026-12-25",
       "content_review_status": "authored_or_reconciled",
       "content_status_recorded_at": "2026-12-25",
-      "note": "Specifica dell'adapter read-back GET-only bounded per receipt v1; nessun token, publisher, mutazione GitHub, grant o dispatch."
+      "note": "Adapter GET-only anonimo bounded integrato nella PR #232; metadata-only/non-dispatchable, self-reported, senza token, mutazioni, grant o consumer."
     }
   ],
   "notes": "Il catalogo contiene 67 record: tutte le voci hanno una classificazione nominale (nominal_classification_complete=true). 1 voce richiede ancora una review sostanziale di contenuto; le altre 66 sono suddivise in 51 content_reviewed, 8 authored_or_reconciled, 7 distilled e 0 superseded_by_canonical. Le categorie sono stabili e indipendenti dalla data; content_status_recorded_at registra la data YYYY-MM-DD per gli stati completati ed è null per le voci ancora in attesa. content_review_complete=false. coverage.unclassified_entries=0 indica che non restano record DA_CLASSIFICARE; i conteggi della review sostanziale sono distinti e validati separatamente. La review di contenuto non equivale a privacy clearance: i documenti con dettagli personali/device restano soggetti al gate H4. Catalogo manuale: la CI verifica struttura, conteggi e copertura, non la correttezza semantica delle classificazioni."
