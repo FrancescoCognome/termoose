@@ -56,6 +56,7 @@ Questo è il modello architetturale, non una capacità generale già attiva. Le 
 ## Proposte in revisione
 
 - [Design del primo cluster operativo](FIRST_CLUSTER_DESIGN.md) — proposta PR-pinned aggiornata dopo le PR #228, #230 e #232: quattro ID registrati, tutti non-dispatchable; due stage locali implementati senza mutazioni GitHub (prepare crea una workspace privata bounded; audit usa solo una fixture sintetica temporanea) e read-back receipt GET-only implementato. [Correlazione e grant monouso](GRANT_PROTOCOL.md), [trasporto receipt](RECEIPT_TRANSPORT.md) e [read-back GET-only](RECEIPT_READBACK.md) documentano i contratti e i limiti. Grant persistente, consumer, dispatcher e publisher receipt-only non sono implementati.
+- **Receipt locale v1:** `pr_cluster_receipt.py` aggiunge un builder puro che combina i risultati tipizzati di prepare/audit nel contratto receipt v1 esistente, verifica schema e correlazione e conserva `findings` come audit riuscito con finding. Non genera UUID/timestamp, non accede a rete/filesystem, non persiste, non autorizza e non dispatcha; il consumer e il grant runtime restano non implementati.
 
 ## Provenienza e prevalenza
 
