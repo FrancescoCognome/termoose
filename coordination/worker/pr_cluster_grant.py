@@ -308,6 +308,7 @@ class RunGrantLedger:
                     policy_version TEXT NOT NULL, policy_digest TEXT NOT NULL,
                     ttl_seconds INTEGER NOT NULL CHECK(ttl_seconds>0),
                     boot_id TEXT NOT NULL, issued_ns INTEGER NOT NULL CHECK(issued_ns>=0),
+                    confirmation_digest TEXT NOT NULL,
                     status TEXT NOT NULL CHECK(status IN ('available','claimed','expired','consumed','revoked'))
                 );
                 CREATE TABLE IF NOT EXISTS runs(
@@ -372,9 +373,9 @@ class RunGrantLedger:
         grant_id = str(uuid.uuid4())
         with self._tx() as db:
             db.execute(
-                "INSERT INTO grants VALUES(?,?,?,?,?,?,?,'available')",
+                "INSERT INTO grants VALUES(?,?,?,?,?,?,?,?,'available')",
                 (grant_id, json.dumps(identity.as_dict(), sort_keys=True, separators=(",", ":")),
-                 policy.version, policy.digest, ttl, boot, now),
+                 policy.version, policy.digest, ttl, boot, now, preview["summary_digest"]),
             )
         return grant_id
 
