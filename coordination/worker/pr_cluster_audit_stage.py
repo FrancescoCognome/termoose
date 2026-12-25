@@ -275,8 +275,10 @@ def audit_trusted_workspace(
             report = audit.report if isinstance(audit.report, dict) else {}
             findings = report.get("findings")
             checks = report.get("checks")
-            findings_count = len(findings) if isinstance(findings, list) else None
-            checks_count = len(checks) if isinstance(checks, list) else None
+            if not isinstance(findings, list) or not isinstance(checks, list):
+                raise AuditTrustedStageError("trusted auditor report schema is incomplete")
+            findings_count = len(findings)
+            checks_count = len(checks)
             if not validation.consistent:
                 raise AuditTrustedStageError("trusted auditor result failed pinned identity or exit-code validation")
             if validation.report_status == "passed":
