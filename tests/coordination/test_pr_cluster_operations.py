@@ -52,6 +52,13 @@ class PrClusterOperationCatalogTests(unittest.TestCase):
         self.assertEqual(pr_cluster_prepare.OPERATION_ID, spec.operation_id)
         self.assertTrue(callable(pr_cluster_prepare.prepare_audit_workspace))
 
+    def test_audit_metadata_discloses_ephemeral_preflight_writes(self):
+        spec = get_operation_spec("tab.pr.audit_trusted.v1")
+        self.assertEqual(spec.effect_class, "local_read_with_ephemeral_write_and_home_lock")
+        effects = " ".join(spec.effects)
+        self.assertIn("temporary synthetic data", effects)
+        self.assertIn("fixture is removed", effects)
+
     def test_audit_trusted_status_matches_the_implemented_local_stage(self):
         spec = get_operation_spec("tab.pr.audit_trusted.v1")
         self.assertEqual(spec.implementation_status, "implemented_readonly_local")
