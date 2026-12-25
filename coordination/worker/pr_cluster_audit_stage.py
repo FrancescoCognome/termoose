@@ -31,6 +31,7 @@ from .pr_worktree import (
     _safe_ref,
 )
 from .trusted_git import load_trusted_git_config
+from .pr_cluster_lock import pr_cluster_lock
 
 OPERATION_ID = "tab.pr.audit_trusted.v1"
 AUDIT_TRUSTED_SCHEMA = "TAB-pr-audit-trusted-v1"
@@ -155,6 +156,7 @@ def audit_trusted_workspace(
     auditor_preflight_runner: Callable[..., AuditorPreflightResult] = run_trusted_auditor_preflight,
     audit_runner: Callable[..., PrAuditResult] = run_trusted_readonly_audit,
     worktree_manager_factory: Callable[..., Any] = PrWorktreeManager,
+    invocation_lock: Callable[[Path], Any] = pr_cluster_lock,
 ) -> AuditTrustedResult:
     """Verify and audit one prepared workspace without network or workspace writes."""
     repository = f"{owner}/{repo}" if isinstance(owner, str) and isinstance(repo, str) else None
@@ -198,73 +200,74 @@ def audit_trusted_workspace(
         if not supplied_path.is_absolute() or supplied_path != expected_path:
             raise AuditTrustedStageError("workspace path is not the deterministic pinned PR location")
         workspace_name = expected_path.name
-        uid = os.getuid()
-        _verify_directory_chain(home_path, expected_worktrees, uid=uid)
-        _verify_directory_chain(home_path, expected_path, uid=uid)
-        _private_directory(expected_path, uid=uid)
-        
-        trusted_git = trusted_git_loader(home_path)
-        manager = worktree_manager_factory(
-            home=home_path,
-            owner=owner,
-            repo=repo,
-            git_executable=trusted_git.executable,
-            timeout_seconds=git_timeout_seconds,
-            allowed_base_refs=(base_ref,),
-            fetch_token=None,
-        )
-        _verify_mirror(manager, owner=owner, repo=repo)
-        # This existing verifier is strictly observational: bounded Git reads
-        # only; it checks worktree owner/mode, Git dir inside the mirror,
-        # exact HEAD, detached state and a clean status.
-        manager._verify_existing_worktree(expected_path, head_sha)
-
-        preflight = auditor_preflight_runner(
-            trusted_auditor_root=auditor_root,
-            git_executable=trusted_git.executable,
-            timeout_seconds=audit_timeout_seconds,
-        )
-        preflight_status = preflight.status if preflight.status in {"passed", "blocked"} else "blocked"
-        if preflight.status != "passed":
-            raise AuditTrustedStageError("trusted auditor audit-only doctor/self-test preflight did not pass")
-
-        audit = audit_runner(
-            worktree=expected_path,
-            trusted_auditor_root=auditor_root,
-            operation="audit",
-            base_sha=base_sha,
-            timeout_seconds=audit_timeout_seconds,
-            git_executable=trusted_git.executable,
-        )
-        validation = validate_pinned_audit_result(
-            audit=audit,
-            expected_base_sha=base_sha,
-            expected_head_sha=head_sha,
-        )
-        identity_matches = validation.identity_matches
-        report = audit.report if isinstance(audit.report, dict) else {}
-        findings = report.get("findings")
-        checks = report.get("checks")
-        findings_count = len(findings) if isinstance(findings, list) else None
-        checks_count = len(checks) if isinstance(checks, list) else None
-        if not validation.consistent:
-            raise AuditTrustedStageError("trusted auditor result failed pinned identity or exit-code validation")
-        if validation.report_status == "passed":
-            status = "passed"
-        elif validation.report_status == "findings":
-            status = "findings"
-        else:
-            raise AuditTrustedStageError("trusted auditor returned an unsupported audit status")
-        return AuditTrustedResult(
-            schema=AUDIT_TRUSTED_SCHEMA, operation_id=OPERATION_ID,
-            status=status, repository=repository, pull_request_number=number,
-            base_sha=base_sha, head_sha=head_sha, workspace_name=workspace_name,
-            auditor_preflight=preflight_status, audit_status=status,
-            exit_code=audit.exit_code, duration_ms=audit.duration_ms,
-            output_bytes=audit.output_bytes, identity_matches=identity_matches,
-            findings_count=findings_count, checks_count=checks_count,
-            github_access="none", workspace_mutations="none", reason=None,
-        )
+        with invocation_lock(home_path):
+            uid = os.getuid()
+            _verify_directory_chain(home_path, expected_worktrees, uid=uid)
+            _verify_directory_chain(home_path, expected_path, uid=uid)
+            _private_directory(expected_path, uid=uid)
+            
+            trusted_git = trusted_git_loader(home_path)
+            manager = worktree_manager_factory(
+                home=home_path,
+                owner=owner,
+                repo=repo,
+                git_executable=trusted_git.executable,
+                timeout_seconds=git_timeout_seconds,
+                allowed_base_refs=(base_ref,),
+                fetch_token=None,
+            )
+            _verify_mirror(manager, owner=owner, repo=repo)
+            # This existing verifier is strictly observational: bounded Git reads
+            # only; it checks worktree owner/mode, Git dir inside the mirror,
+            # exact HEAD, detached state and a clean status.
+            manager._verify_existing_worktree(expected_path, head_sha)
+    
+            preflight = auditor_preflight_runner(
+                trusted_auditor_root=auditor_root,
+                git_executable=trusted_git.executable,
+                timeout_seconds=audit_timeout_seconds,
+            )
+            preflight_status = preflight.status if preflight.status in {"passed", "blocked"} else "blocked"
+            if preflight.status != "passed":
+                raise AuditTrustedStageError("trusted auditor audit-only doctor/self-test preflight did not pass")
+    
+            audit = audit_runner(
+                worktree=expected_path,
+                trusted_auditor_root=auditor_root,
+                operation="audit",
+                base_sha=base_sha,
+                timeout_seconds=audit_timeout_seconds,
+                git_executable=trusted_git.executable,
+            )
+            validation = validate_pinned_audit_result(
+                audit=audit,
+                expected_base_sha=base_sha,
+                expected_head_sha=head_sha,
+            )
+            identity_matches = validation.identity_matches
+            report = audit.report if isinstance(audit.report, dict) else {}
+            findings = report.get("findings")
+            checks = report.get("checks")
+            findings_count = len(findings) if isinstance(findings, list) else None
+            checks_count = len(checks) if isinstance(checks, list) else None
+            if not validation.consistent:
+                raise AuditTrustedStageError("trusted auditor result failed pinned identity or exit-code validation")
+            if validation.report_status == "passed":
+                status = "passed"
+            elif validation.report_status == "findings":
+                status = "findings"
+            else:
+                raise AuditTrustedStageError("trusted auditor returned an unsupported audit status")
+            return AuditTrustedResult(
+                schema=AUDIT_TRUSTED_SCHEMA, operation_id=OPERATION_ID,
+                status=status, repository=repository, pull_request_number=number,
+                base_sha=base_sha, head_sha=head_sha, workspace_name=workspace_name,
+                auditor_preflight=preflight_status, audit_status=status,
+                exit_code=audit.exit_code, duration_ms=audit.duration_ms,
+                output_bytes=audit.output_bytes, identity_matches=identity_matches,
+                findings_count=findings_count, checks_count=checks_count,
+                github_access="none", workspace_mutations="none", reason=None,
+            )
     except Exception as exc:
         return AuditTrustedResult(
             schema=AUDIT_TRUSTED_SCHEMA, operation_id=OPERATION_ID,
