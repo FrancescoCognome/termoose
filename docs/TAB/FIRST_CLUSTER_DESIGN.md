@@ -19,7 +19,7 @@ Requisiti vincolanti di progettazione:
 
 **Criterio di accettazione del cluster 1:** un test end-to-end mock/offline deve dimostrare che la receipt locale prodotta dal consumer può essere passata senza trasformazioni semantiche al serializer v1 e correlata alla request. Il test non deve effettuare chiamate GitHub reali né pubblicare. Il lavoro del cluster 2 deve poter concentrarsi sull'adapter POST receipt-only, sul suo grant separato e sui test di read-back/recovery.
 
-Questa decisione non approva TTL, storage, clock, UX del grant, installazione/attivazione Termux o accettazione del rischio same-UID/egress: restano decisioni separate.
+La decisione sul TTL è riportata nella sezione 16: default di 20 minuti e override dichiarativo per singola esecuzione, scelto localmente e limitato dalla policy fidata. Restano separate le decisioni su storage, clock, UX completa del grant, installazione/attivazione Termux e accettazione del rischio same-UID/egress.
 
 ## 1. Obiettivo
 
@@ -128,7 +128,7 @@ Il completamento dell'audit non implica `clean`: `findings` è un risultato vali
 
 ## 5. Autorizzazione locale
 
-La direzione discussa prevede un'attivazione manuale sul telefono, default `DISABLED`, con grant limitato a un cluster dichiarativo e a una singola identità PR/base/head. È stata discussa una durata iniziale di 20 minuti senza rinnovo automatico; durata, modalità di conferma, storage, nonce e consumo atomico non costituiscono ancora una specifica finale.
+La direzione prevede un'attivazione manuale sul telefono, default `DISABLED`, con grant limitato a un cluster dichiarativo e a una singola identità PR/base/head. Il TTL iniziale approvato è 20 minuti, con override dichiarativo per singola esecuzione scelto localmente e limitato dalla policy fidata (sezione 16 e issue #237). Modalità completa di conferma, storage, clock, nonce e consumo atomico richiedono ancora specifica e test.
 
 Prima dell'implementazione occorre decidere e testare almeno:
 
@@ -199,7 +199,7 @@ La linea B non è un prerequisito da completare interamente prima di iniziare la
 
 La review del codice corrente conferma che `publish()` non è receipt-only: esegue preflight PR, ricerca marker/commento, POST singolo, read-back esatto, nuovo preflight, DELETE di `tab:ready`, verifica post-DELETE e, in caso di esito ambiguo, può richiamare la riconciliazione che effettua GET e potenzialmente POST di riaccodamento dopo un head race. Questi effetti sono reali e non vanno nascosti sotto un unico operation ID. **Non è stato effettuato alcun refactor**: il nuovo adapter GET-only di receipt è isolato e non viene riutilizzato dal publisher legacy; la separazione runtime dei sette ID resta una fase successiva.
 
-Le decisioni D-1 (rischio same-UID/egress), D-2 (PUBLISHER `Issues: write`), D-3 (durata grant), D-5 (installazione/attivazione/prove Termux) e D-6 (uso della label) restano riservate al proprietario. La durata di 20 minuti resta una proposta, non una scelta approvata. Nessuna milestone rende implicitamente attiva la successiva.
+Restano riservate al proprietario le decisioni D-1 (rischio same-UID/egress), D-2 (PUBLISHER `Issues: write`), D-5 (installazione/attivazione/prove Termux) e D-6 (uso della label). Per D-3 è approvato il default di 20 minuti e il requisito di override dichiarativo locale; storage, clock, recovery e implementazione runtime restano da definire nell'issue #237. Nessuna milestone rende implicitamente attiva la successiva.
 
 ## 9. Criteri di accettazione del primo cluster
 
@@ -253,7 +253,7 @@ La PR ha realizzato una parte sostanziale dell'hardening B1/B2: identità tree c
 
 Osservazioni residue da non trasformare in gate impliciti: O1 (prefissi branch `hardening/*` esclusi dal verifier), O2 (limite effettivo 1 MiB della risposta REST), O3 (UID 1000 ammesso nei parent path del Git pin), O4 (overshoot temporale del monitor fetch) e O5 (test non rieseguiti localmente dal revisore). O1 richiede una decisione del proprietario prima di ampliare i prefissi; non modificarli per comodità.
 
-Il passo autorizzato successivo resta la specifica e la validazione mock/offline del contratto B/C. Le decisioni D-1/D-2/D-3/D-5/D-6 e l'attivazione locale restano separate. La durata di 20 minuti è ancora proposta, non approvata come parametro runtime.
+Il passo successivo resta la specifica e la validazione mock/offline del contratto B/C. D-1/D-2/D-5/D-6 e l'attivazione locale restano separate. Per D-3 sono approvati il default di 20 minuti e il requisito di override locale; l'implementazione runtime resta TODO nell'issue #237.
 
 ## 12. Stato e autorizzazioni
 
@@ -326,4 +326,4 @@ Il registry contiene quattro ID: `snapshot` e `reconcile_receipt` sono `metadata
 
 Il modello `OneUseGrantModel` resta in-memory e test-only.
 
-**Chiarimento sugli effetti locali:** `prepare_audit` crea una workspace privata bounded (scrittura locale); `audit_trusted` acquisisce il lock HOME e il doctor/self-test usa una fixture sintetica temporanea che viene rimossa. L'espressione read-only descrive l'assenza di mutazioni GitHub e di esecuzione del codice PR, non l'assenza assoluta di scritture locali. La prossima attività autonoma è l'analisi read-only dei confini di composizione e dei casi di recovery; non si implementano storage, TTL, clock, UX di conferma, dispatch, publisher o operazioni label finché le decisioni D-1/D-2/D-3/D-5/D-6 non sono risolte. Nessun test Termux è implicato.
+**Chiarimento sugli effetti locali:** `prepare_audit` crea una workspace privata bounded (scrittura locale); `audit_trusted` acquisisce il lock HOME e il doctor/self-test usa una fixture sintetica temporanea che viene rimossa. L'espressione read-only descrive l'assenza di mutazioni GitHub e di esecuzione del codice PR, non l'assenza assoluta di scritture locali. La prossima attività autonoma è l'analisi read-only dei confini di composizione e dei casi di recovery. L'implementazione di storage, TTL configurabile, clock e UX di conferma resta subordinata alle specifiche e ai gate; dispatch, publisher e operazioni label restano esclusi. Nessun test Termux è implicato.
