@@ -199,6 +199,8 @@ La linea B non è un prerequisito da completare interamente prima di iniziare la
 
 La review del codice corrente conferma che `publish()` non è receipt-only: esegue preflight PR, ricerca marker/commento, POST singolo, read-back esatto, nuovo preflight, DELETE di `tab:ready`, verifica post-DELETE e, in caso di esito ambiguo, può richiamare la riconciliazione che effettua GET e potenzialmente POST di riaccodamento dopo un head race. Questi effetti sono reali e non vanno nascosti sotto un unico operation ID. **Non è stato effettuato alcun refactor**: il nuovo adapter GET-only di receipt è isolato e non viene riutilizzato dal publisher legacy; la separazione runtime dei sette ID resta una fase successiva.
 
+**Mitigazione rete già scelta:** RethinkDNS resta always-on come riferimento di controllo rete. L'opzione Android «Blocca connessioni senza VPN» non viene adottata per incompatibilità con proxy/app escluse. Questa scelta non equivale a un firewall egress né a isolamento OS; D-1 resta aperta per l'accettazione esplicita del rischio same-UID/egress e per le prove runtime.
+
 Restano riservate al proprietario le decisioni D-1 (rischio same-UID/egress), D-2 (PUBLISHER `Issues: write`), D-5 (installazione/attivazione/prove Termux) e D-6 (uso della label). Per D-3 è approvato il default di 20 minuti e il requisito di override dichiarativo locale; storage, clock, recovery e implementazione runtime restano da definire nell'issue #237. Nessuna milestone rende implicitamente attiva la successiva.
 
 ## 9. Criteri di accettazione del primo cluster
