@@ -513,7 +513,7 @@ class PrWorktreeManager:
                 or marker_info.st_uid != self.uid or marker_info.st_nlink != 1):
             raise PrWorktreeError("PR worktree Git marker failed validation")
 
-        def run_git(*args: str) -> bytes:
+        def run_git(*args: str, permitted_codes: tuple[int, ...] = (0,)) -> tuple[int, bytes]:
             try:
                 result = subprocess.run(
                     [self.git_executable, "-C", str(destination), *args],
@@ -524,15 +524,18 @@ class PrWorktreeManager:
                 )
             except (OSError, subprocess.SubprocessError, subprocess.TimeoutExpired):
                 raise PrWorktreeError("PR worktree verification failed or timed out") from None
-            if result.returncode != 0 or len(result.stdout) > _MAX_GIT_OUTPUT:
+            if result.returncode not in permitted_codes or len(result.stdout) > _MAX_GIT_OUTPUT:
                 raise PrWorktreeError("PR worktree verification returned an invalid result")
-            return result.stdout
+            return result.returncode, result.stdout
 
         try:
-            top = Path(run_git("rev-parse", "--show-toplevel").decode("utf-8", "strict").strip()).resolve(strict=True)
-            git_dir = Path(run_git("rev-parse", "--git-dir").decode("utf-8", "strict").strip()).resolve(strict=True)
-            head = run_git("rev-parse", "--verify", "HEAD").decode("ascii", "strict").strip()
-            status = run_git("status", "--porcelain", "--untracked-files=all")
+            top = Path(run_git("rev-parse", "--show-toplevel")[1].decode("utf-8", "strict").strip()).resolve(strict=True)
+            git_dir = Path(run_git("rev-parse", "--git-dir")[1].decode("utf-8", "strict").strip()).resolve(strict=True)
+            head = run_git("rev-parse", "--verify", "HEAD")[1].decode("ascii", "strict").strip()
+            # Detached HEAD is required: exit status 1 with no output means HEAD
+            # is not attached to any movable branch.
+            detached_code, detached_ref = run_git("symbolic-ref", "--quiet", "HEAD", permitted_codes=(0, 1))
+            status = run_git("status", "--porcelain", "--untracked-files=all")[1]
             expected_top = destination.resolve(strict=True)
             expected_git_root = self.mirror.resolve(strict=True)
             git_dir.relative_to(expected_git_root)
@@ -540,6 +543,8 @@ class PrWorktreeManager:
             raise PrWorktreeError("PR worktree identity could not be verified") from None
         if top != expected_top or head != expected_head:
             raise PrWorktreeError("PR worktree identity or HEAD does not match the requested commit")
+        if detached_code != 1 or detached_ref.strip():
+            raise PrWorktreeError("PR worktree HEAD is attached to a movable branch")
         if status:
             raise PrWorktreeError("PR worktree is not clean")
 
