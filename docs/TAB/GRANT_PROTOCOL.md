@@ -76,7 +76,7 @@ Le operazioni GitHub mutative `publish_receipt`, `dequeue_ready` e `requeue_read
 
 - La revoca locale impedisce nuovi claim immediatamente. Non può garantire l'annullamento di un'operazione già in corso; questa resta tracciata fino a esito certo o `IN_DOUBT`.
 - La scadenza impedisce nuovi claim quando il tempo locale raggiunge il limite. Non trasforma un'operazione già avviata in un'operazione mai avvenuta.
-- La durata deve essere definita dalla policy locale, mai dalla request. **20 minuti resta una proposta, non un parametro approvato.**
+- La durata è definita dalla policy locale, mai dalla request. Il default iniziale approvato è 20 minuti (1200 secondi); un override per singola esecuzione deve essere scelto localmente, confermato e limitato da `max_ttl_seconds` (sezione 12).
 - I timestamp `requested_at` e `reported_at` remoti non sono usati per calcolare la scadenza.
 - La scelta della fonte temporale e il comportamento in caso di rollback dell'orologio devono essere specificati prima del runtime. Il modello preferibile è fail-closed; non si deve dedurre una scadenza affidabile da un timestamp remoto.
 - Dopo il riavvio del processo o del dispositivo, nessun grant attivo deve essere ripreso automaticamente. Le operazioni rimaste `CLAIMED` vengono recuperate come `IN_DOUBT`; quelle non ancora acquisite diventano non utilizzabili e richiedono nuova conferma. La conservazione del ledger non equivale alla persistenza dell'autorizzazione.
@@ -123,7 +123,6 @@ Un semplice lock in memoria o un file scritto senza garanzie di atomicità/durab
 
 Questa proposta non decide:
 
-- TTL definitivo (20 minuti è soltanto il valore candidato già discusso);
 - storage runtime concreto e strategia di recovery;
 - fonte temporale e protezione dal rollback;
 - modalità UX della conferma locale;
@@ -151,13 +150,13 @@ La PR #230 ha integrato gli helper puri di trasporto receipt v1; la PR #232 ha i
 
 Il modello OneUseGrantModel in tests/coordination/test_tab_pr_cluster_protocol.py resta un riferimento esclusivamente in-memory e test-only. Non è importato dal runtime, non usa storage durevole e non autorizza nessuno degli operation ID registrati. In particolare, la presenza di un operation ID nel catalogo metadata-only non deve essere interpretata come eleggibilità al grant: prima del runtime serviranno un registry eseguibile separato, una policy locale, una conferma locale e un consumer trusted che verifichi lo stato effettivo dell'operazione.
 
-Stato corrente: quattro ID registrati, tutti dispatch_enabled=False; tre ID mutativi non registrati; nessun grant persistente, consumer, dispatcher o publisher receipt-only. TTL, storage, clock monotonic/wall-clock, recovery dopo crash/riavvio, UX di conferma e decisioni D-1/D-2/D-3/D-5/D-6 restano aperte. Questa nota non sceglie tali parametri e non abilita runtime.
+Stato corrente: quattro ID registrati, tutti dispatch_enabled=False; tre ID mutativi non registrati; nessun grant persistente, consumer, dispatcher o publisher receipt-only. Il default TTL di 20 minuti e il requisito di override locale configurabile sono approvati come policy, ma non implementati nel runtime (sezione 12 e issue #237). Storage, clock monotonic/wall-clock, recovery dopo crash/riavvio, UX di conferma e decisioni D-1/D-2/D-5/D-6 restano aperti. Questa nota non abilita runtime.
 
 ## Decisione di riuso tra cluster — 25 dicembre 2026
 
 Il primo cluster è audit-only: non pubblica su GitHub. Questa scelta è condizionata al riuso diretto nel secondo cluster. Il consumer e il ledger dovranno produrre e conservare la receipt locale nel contratto v1 già definito; correlazione, schema, serializzazione canonica e parser non vanno duplicati. Il secondo cluster dovrà aggiungere un adapter POST receipt-only con grant/consenso separato e riusare il read-back GET-only già implementato. Nessuna label operation rientra in questo percorso.
 
-Il grant del cluster 1 non autorizza alcuna mutazione GitHub. Il modello del ledger dovrà però rappresentare operation ID e capability in modo estensibile, così che il successivo publisher sia un'operazione distinta e richieda una nuova autorizzazione. Questa nota non decide TTL, storage, clock, UX, recovery concreto o permessi GitHub.
+Il grant del cluster 1 non autorizza alcuna mutazione GitHub. Il modello del ledger dovrà però rappresentare operation ID e capability in modo estensibile, così che il successivo publisher sia un'operazione distinta e richieda una nuova autorizzazione. Questa nota applica la decisione TTL riportata nella sezione 12; non decide storage, clock, UX completa, recovery concreto o permessi GitHub.
 ## 12. TTL iniziale e finestra dichiarativa configurabile — decisione 25 dicembre 2026
 
 **Decisione del proprietario:** il TTL iniziale è 20 minuti (`1200` secondi). Il valore è un default operativo previsto, non una costante architetturale immutabile.
