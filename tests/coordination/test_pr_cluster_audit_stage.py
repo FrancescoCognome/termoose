@@ -5,7 +5,6 @@ from contextlib import nullcontext
 from pathlib import Path
 import tempfile
 import unittest
-from unittest.mock import patch
 
 from coordination.worker.pr_audit import AuditorPreflightResult, PrAuditResult
 from coordination.worker.pr_cluster_audit_stage import (
