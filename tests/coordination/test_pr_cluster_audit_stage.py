@@ -257,6 +257,27 @@ class AuditTrustedStageTests(unittest.TestCase):
         self.assertEqual(result.status, "blocked")
         self.assertFalse(result.identity_matches)
 
+    def test_timeout_or_output_limit_result_is_blocked(self):
+        self.audit = PrAuditResult("blocked", 2, 300000, 2 * 1024 * 1024, None,
+                                   "trusted auditor timed out")
+        result = self.invoke()
+        self.assertEqual(result.status, "blocked")
+        self.assertEqual(result.audit_status, "blocked")
+
+    def test_malformed_report_schema_is_blocked(self):
+        report = {
+            "status": "passed",
+            "repository": {"head": "a" * 40},
+            "pr_diff": {
+                "base_sha": "b" * 40, "head_sha": "a" * 40,
+                "whitespace_check": "passed",
+            },
+        }
+        self.audit = PrAuditResult("completed", 0, 10, 128, report)
+        result = self.invoke()
+        self.assertEqual(result.status, "blocked")
+        self.assertIn("schema", result.reason or "")
+
     def test_exit_code_inconsistency_is_blocked(self):
         self.audit = PrAuditResult("completed", 1, 10, 128, self.audit.report)
         result = self.invoke()
