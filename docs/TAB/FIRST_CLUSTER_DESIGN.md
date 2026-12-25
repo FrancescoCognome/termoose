@@ -4,6 +4,23 @@
 
 Questo documento traduce le decisioni TAB correnti in un primo cluster concreto di operazioni dichiarative. Non è una decisione architetturale approvata, una specifica runtime definitiva o un'autorizzazione a installare, attivare o eseguire nuove capability.
 
+## Decisione di composizione: primo cluster come base riutilizzabile del secondo
+
+**Decisione del proprietario, 25 dicembre 2026:** il primo cluster termina dopo l'audit locale e non pubblica la receipt su GitHub. Questa separazione è accettata soltanto se il primo cluster viene implementato come fondazione direttamente riutilizzabile dal cluster successivo, non come prototipo da sostituire.
+
+Requisiti vincolanti di progettazione:
+
+1. Il consumer del primo cluster deve essere modulare e orchestrare gli stage già estratti (snapshot, prepare_audit, audit_trusted) tramite contratti tipizzati e operation ID, senza duplicarne la logica.
+2. Il risultato locale deve essere una receipt minimizzata conforme al contratto/schema receipt v1 già introdotto, correlata alla request tramite gli helper puri esistenti. Non si deve inventare un secondo formato locale incompatibile.
+3. Il consumer, il registry, la macchina a stati, il ledger/claim, la correlazione request/receipt e la gestione IN_DOUBT devono essere progettati per accettare in seguito un adapter di trasporto, senza dipendere da GitHub per completare il cluster 1.
+4. Il cluster 2 deve aggiungere il solo confine di pubblicazione receipt-only e il relativo grant/consenso mutativo separato, riusando consumer, receipt, correlation ID, schema, serializer, parser e read-back GET-only. Non deve riscrivere il percorso snapshot→prepare→audit né introdurre un secondo consumer.
+5. Il read-back GET-only già implementato resta un adapter riutilizzabile ma non viene invocato dal cluster 1; nel cluster 2 verifica la receipt pubblicata. La pubblicazione non comprende modifiche alle label.
+6. Gli operation ID mutativi (publish_receipt, dequeue_ready, requeue_ready) restano capability distinte e non sono autorizzati dal grant del cluster 1.
+
+**Criterio di accettazione del cluster 1:** un test end-to-end mock/offline deve dimostrare che la receipt locale prodotta dal consumer può essere passata senza trasformazioni semantiche al serializer v1 e correlata alla request. Il test non deve effettuare chiamate GitHub reali né pubblicare. Il lavoro del cluster 2 deve poter concentrarsi sull'adapter POST receipt-only, sul suo grant separato e sui test di read-back/recovery.
+
+Questa decisione non approva TTL, storage, clock, UX del grant, installazione/attivazione Termux o accettazione del rischio same-UID/egress: restano decisioni separate.
+
 ## 1. Obiettivo
 
 Realizzare il primo incremento utile verso un ciclo di sviluppo assistito:
