@@ -11,7 +11,7 @@ Il client GitHubReceiptReadbackClient è anonimo: non accetta né carica token e
 
 /repos/{owner}/{repo}/issues/{number}/comments
 
-Owner, repository, numero PR, request e validator sono parametri locali espliciti. Nessun URL, path, metodo o endpoint arriva dai commenti GitHub.
+Owner, repository, numero PR, request e validator sono parametri locali espliciti. Il repository e il numero PR della request vengono confrontati con la selezione locale prima della rete. Nessun URL, path, metodo o endpoint arriva dai commenti GitHub.
 
 ## Budget e paginazione
 
