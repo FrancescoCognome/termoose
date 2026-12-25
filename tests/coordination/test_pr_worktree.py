@@ -296,7 +296,7 @@ class PrWorktreeManagerTests(unittest.TestCase):
                 return SimpleNamespace(returncode=0, stdout=(self.head_sha + "\n").encode())
             if git_args == ["symbolic-ref", "--quiet", "HEAD"]:
                 return SimpleNamespace(returncode=1, stdout=b"")
-            if git_args == ["status", "--porcelain", "--untracked-files=all"]:
+            if git_args == ["status", "--porcelain", "--untracked-files=all", "--ignored=matching"]:
                 return SimpleNamespace(returncode=0, stdout=b"")
             raise AssertionError(f"unexpected Git verification command: {git_args}")
 
