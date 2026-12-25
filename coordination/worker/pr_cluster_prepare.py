@@ -310,8 +310,7 @@ def prepare_audit_workspace(
                 auditor_preflight_runner=auditor_preflight_runner,
                 worktree_manager_factory=worktree_manager_factory,
             )
-    except (PrQueueError, PrWorktreeError, PrAuditError, PrepareAuditStageError,
-            OSError, ValueError, TypeError, AttributeError) as exc:
+    except Exception as exc:
         return PrepareAuditResult(
             schema=PREPARE_AUDIT_SCHEMA,
             operation_id=OPERATION_ID,
@@ -471,8 +470,7 @@ def _prepare_unlocked(
             fetch_credential="discarded-after-fetch",
             reason=None,
         )
-    except (PrQueueError, PrWorktreeError, PrAuditError, PrepareAuditStageError,
-            OSError, ValueError, TypeError, AttributeError) as exc:
+    except Exception as exc:
         return PrepareAuditResult(
             schema=PREPARE_AUDIT_SCHEMA,
             operation_id=OPERATION_ID,
