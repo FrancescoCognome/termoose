@@ -67,9 +67,13 @@ OPERATION_SPECS: Final[Mapping[str, OperationSpec]] = MappingProxyType({
         effects=("Read the prepared workspace and produce a bounded audit result.",),
         preconditions=(
             "The workspace was prepared by the trusted local preparation step.",
-            "The auditor implementation and limits are selected locally.",
-            "No GitHub access or PR-controlled executable is invoked.",
+            "The deterministic workspace path, private owner/mode, trusted mirror, detached HEAD and clean state are re-verified.",
+            "The trusted Git pin and auditor audit-only doctor/self-test preflight must pass.",
+            "The result is validated against the pinned base/head SHA and reduced to a sanitized receipt.",
+            "No GitHub access, workspace mutation, credential or PR-controlled executable is used.",
         ),
+        # Implemented as a local read-only stage; it remains non-dispatchable.
+        implementation_status="implemented_readonly_local",
     ),
 })
 REGISTERED_OPERATION_IDS: Final[tuple[str, ...]] = tuple(OPERATION_SPECS)
