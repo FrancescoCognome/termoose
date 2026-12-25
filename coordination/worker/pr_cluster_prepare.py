@@ -46,17 +46,17 @@ are not isolated, there is no OS sandbox and no egress firewall.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 import re
 from typing import Any, Callable, Protocol
 
-from .pr_audit import AuditorPreflightResult, PrAuditError, run_trusted_auditor_preflight
-from .pr_cluster_lock import PrClusterLockLease, pr_cluster_lock, use_pr_cluster_lock_lease
+from .pr_audit import AuditorPreflightResult, PrAuditError, PrAuditResult, run_trusted_auditor_preflight
+from .pr_cluster_lock import PrClusterLockLease, pr_cluster_session_lock, use_pr_cluster_lock_lease
 from .pr_cluster_snapshot import snapshot_pinned_pr
 from .pr_queue import PrQueueError, PrTreeSnapshot, ReadyPullRequest, read_dedicated_token
 from .pr_worktree import PrWorktreeError, PrWorktreeManager, _safe_ref
-from .trusted_git import load_trusted_git_config
+from .trusted_git import TrustedGit, load_trusted_git_config
 
 
 OPERATION_ID = "tab.pr.prepare_audit.v1"
@@ -140,19 +140,24 @@ def _bounded_reason(exc: BaseException) -> str:
     return text[:_MAX_REASON_CHARS]
 
 
-def _fetch_credential_state(*, token_was_read: bool, fetch_completed: bool) -> str:
-    """Sanitized, truthful receipt for the READ credential.
-
-    `not-read` when the token was never read; `discarded` when the token was
-    read and destroyed but a completed fetch is not proven (manager factory
-    failure, or the bounded fetch pipeline did not return);
-    `discarded-after-fetch` only when the bounded fetch pipeline provably
-    returned. The receipt never claims a fetch that did not happen.
-    """
-    if not token_was_read:
-        return "not-read"
-    return "discarded-after-fetch" if fetch_completed else "discarded"
-
+def _is_passed_auditor_preflight(value: Any) -> bool:
+    """Validate both fixed audit-only preflight reports without trusting shape."""
+    if not isinstance(value, AuditorPreflightResult) or value.status != "passed":
+        return False
+    expected = (
+        (value.doctor, "TAB-auditor-doctor-v1"),
+        (value.self_test, "TAB-auditor-self-test-v1"),
+    )
+    for result, schema in expected:
+        if (not isinstance(result, PrAuditResult)
+                or result.status != "completed"
+                or result.exit_code != 0
+                or not isinstance(result.report, dict)
+                or result.report.get("schema") != schema
+                or result.report.get("profile") != "audit-only"
+                or result.report.get("status") != "passed"):
+            return False
+    return True
 
 def _validate_explicit_selection(
     *,
@@ -164,8 +169,8 @@ def _validate_explicit_selection(
     expected_base_sha: str,
     expected_head_sha: str,
     allowed_base_refs: tuple[str, ...],
-    trusted_auditor_root: str | Path,
-    token_file: str | Path,
+    trusted_auditor_root: str | Path | None,
+    token_file: str | Path | None,
     git_timeout_seconds: int,
     audit_timeout_seconds: int,
 ) -> Path:
@@ -185,9 +190,9 @@ def _validate_explicit_selection(
     if (not isinstance(allowed_base_refs, tuple) or not allowed_base_refs
             or any(not _safe_ref(item) for item in allowed_base_refs)):
         raise PrepareAuditStageError("allowed_base_refs must be a non-empty tuple of safe refs")
-    if not Path(trusted_auditor_root).is_absolute():
+    if trusted_auditor_root is not None and not Path(trusted_auditor_root).is_absolute():
         raise PrepareAuditStageError("trusted auditor root must be an absolute path")
-    if not Path(token_file).expanduser().is_absolute():
+    if token_file is not None and not Path(token_file).expanduser().is_absolute():
         raise PrepareAuditStageError("token file must be an absolute path")
     if type(git_timeout_seconds) is not int or not 1 <= git_timeout_seconds <= 60:
         raise PrepareAuditStageError("git_timeout_seconds must be in 1..60")
@@ -250,6 +255,391 @@ def _echo_int(value: Any) -> int | None:
     return value if type(value) is int else None
 
 
+
+@dataclass(frozen=True, slots=True)
+class PinnedPrPreflightResult:
+    """In-process handoff from side-effect-bounded preflight to materialization.
+
+    Internal objects are deliberately excluded from repr: TrustedGit contains
+    a local executable path and the result is not a public receipt.
+    """
+
+    schema: str
+    operation_id: str
+    status: str
+    repository: str | None
+    repository_id: int | None
+    pull_request_number: int | None
+    base_ref: str | None
+    base_sha: str | None
+    head_ref: str | None
+    head_sha: str | None
+    auditor_preflight: str
+    reason: str | None
+    candidate: ReadyPullRequest | None = field(default=None, repr=False)
+    tree_snapshot: PrTreeSnapshot | None = field(default=None, repr=False)
+    trusted_git: TrustedGit | None = field(default=None, repr=False)
+    auditor_preflight_result: AuditorPreflightResult | None = field(default=None, repr=False)
+    home_path: Path | None = field(default=None, repr=False)
+
+
+def _preflight_result(
+    *,
+    status: str,
+    repository: str | None,
+    repository_id: int | None,
+    number: int | None,
+    base_ref: str | None,
+    base_sha: str | None,
+    head_ref: str | None,
+    head_sha: str | None,
+    auditor_preflight: str = "not-run",
+    reason: str | None = None,
+    candidate: ReadyPullRequest | None = None,
+    tree_snapshot: PrTreeSnapshot | None = None,
+    trusted_git: TrustedGit | None = None,
+    auditor_preflight_result: AuditorPreflightResult | None = None,
+    home_path: Path | None = None,
+) -> PinnedPrPreflightResult:
+    return PinnedPrPreflightResult(
+        schema="TAB-pr-pinned-preflight-v1",
+        operation_id=OPERATION_ID,
+        status=status,
+        repository=repository,
+        repository_id=repository_id,
+        pull_request_number=number,
+        base_ref=base_ref,
+        base_sha=base_sha,
+        head_ref=head_ref,
+        head_sha=head_sha,
+        auditor_preflight=auditor_preflight,
+        reason=reason,
+        candidate=candidate,
+        tree_snapshot=tree_snapshot,
+        trusted_git=trusted_git,
+        auditor_preflight_result=auditor_preflight_result,
+        home_path=home_path,
+    )
+
+
+def preflight_pinned_request(
+    *,
+    client: PrepareAuditClient,
+    home: str | Path,
+    owner: str,
+    repo: str,
+    repository_id: int,
+    number: int,
+    expected_base_sha: str,
+    expected_head_sha: str,
+    allowed_base_refs: tuple[str, ...] = ("main",),
+    trusted_auditor_root: str | Path,
+    git_timeout_seconds: int = 30,
+    audit_timeout_seconds: int = 300,
+    trusted_git_loader: Callable[[str | Path], TrustedGit] = load_trusted_git_config,
+    auditor_preflight_runner: Callable[..., AuditorPreflightResult] = run_trusted_auditor_preflight,
+    invocation_lock: Callable[[Path], Any] = pr_cluster_session_lock,
+    lock_lease: PrClusterLockLease | None = None,
+) -> PinnedPrPreflightResult:
+    """Verify one pinned PR and local prerequisites without reading a token,
+    fetching Git objects or creating a PR workspace.
+
+    A caller composing later stages must pass the same active HOME lease to
+    every stage. A standalone call obtains a lease for this preflight only.
+    """
+    repository = f"{owner}/{repo}" if (
+        isinstance(owner, str) and isinstance(repo, str)) else None
+    candidate: ReadyPullRequest | None = None
+    tree_snapshot: PrTreeSnapshot | None = None
+    home_path: Path | None = None
+    preflight_status = "not-run"
+    try:
+        home_path = _validate_explicit_selection(
+            home=home, owner=owner, repo=repo, repository_id=repository_id,
+            number=number, expected_base_sha=expected_base_sha,
+            expected_head_sha=expected_head_sha,
+            allowed_base_refs=allowed_base_refs,
+            trusted_auditor_root=trusted_auditor_root, token_file=None,
+            git_timeout_seconds=git_timeout_seconds,
+            audit_timeout_seconds=audit_timeout_seconds,
+        )
+        if getattr(client, "token", None) is not None:
+            raise PrepareAuditStageError(
+                "preflight requires an anonymous read-only GitHub client"
+            )
+        lock_context = (
+            invocation_lock(home_path)
+            if lock_lease is None
+            else use_pr_cluster_lock_lease(lock_lease, home_path)
+        )
+        with lock_context:
+            candidate = snapshot_pinned_pr(
+                client=client,
+                number=number,
+                repository_id=repository_id,
+                expected_base_sha=expected_base_sha,
+                expected_head_sha=expected_head_sha,
+                allowed_base_refs=allowed_base_refs,
+            )
+            _verify_snapshot_matches_selection(
+                candidate, number=number,
+                expected_base_sha=expected_base_sha,
+                expected_head_sha=expected_head_sha,
+                allowed_base_refs=allowed_base_refs,
+            )
+            acquired_tree = client.get_tree_snapshot(commit_sha=candidate.head_sha)
+            _verify_tree_snapshot(acquired_tree, expected_head_sha=expected_head_sha)
+            tree_snapshot = acquired_tree
+            trusted_git = trusted_git_loader(home_path)
+            if not isinstance(trusted_git, TrustedGit):
+                raise PrepareAuditStageError("trusted Git loader returned an invalid pin")
+            if (not Path(trusted_git.executable).is_absolute()
+                    or not re.fullmatch(r"[0-9a-f]{64}", trusted_git.sha256)
+                    or not isinstance(trusted_git.version, str)):
+                raise PrepareAuditStageError("trusted Git pin metadata is invalid")
+            preflight = auditor_preflight_runner(
+                trusted_auditor_root=trusted_auditor_root,
+                git_executable=trusted_git.executable,
+                timeout_seconds=audit_timeout_seconds,
+            )
+            preflight_status = (
+                preflight.status if isinstance(preflight, AuditorPreflightResult)
+                and preflight.status in {"passed", "blocked"} else "blocked"
+            )
+            if not _is_passed_auditor_preflight(preflight):
+                preflight_status = "blocked"
+                raise PrepareAuditStageError(
+                    "trusted auditor audit-only doctor/self-test preflight did not pass"
+                )
+            return _preflight_result(
+                status="passed", repository=repository,
+                repository_id=repository_id, number=number,
+                base_ref=candidate.base_ref, base_sha=candidate.base_sha,
+                head_ref=candidate.head_ref, head_sha=candidate.head_sha,
+                auditor_preflight="passed", candidate=candidate,
+                tree_snapshot=tree_snapshot, trusted_git=trusted_git,
+                auditor_preflight_result=preflight,
+                home_path=home_path,
+            )
+    except Exception as exc:
+        return _preflight_result(
+            status="blocked", repository=repository,
+            repository_id=_echo_int(repository_id), number=_echo_int(number),
+            base_ref=_echo_str(candidate.base_ref) if candidate is not None else None,
+            base_sha=_echo_str(candidate.base_sha) if candidate is not None else _echo_str(expected_base_sha),
+            head_ref=_echo_str(candidate.head_ref) if candidate is not None else None,
+            head_sha=_echo_str(candidate.head_sha) if candidate is not None else _echo_str(expected_head_sha),
+            auditor_preflight=preflight_status, reason=_bounded_reason(exc),
+            candidate=candidate, tree_snapshot=tree_snapshot,
+            home_path=home_path,
+        )
+
+
+def _blocked_materialization(
+    preflight: PinnedPrPreflightResult | None,
+    *,
+    owner: str,
+    repo: str,
+    repository_id: int,
+    number: int,
+    expected_base_sha: str,
+    expected_head_sha: str,
+    reason: str,
+    token_was_read: bool = False,
+    fetch_completed: bool = False,
+) -> PrepareAuditResult:
+    valid = isinstance(preflight, PinnedPrPreflightResult)
+    tree = (
+        preflight.tree_snapshot
+        if valid and isinstance(preflight.tree_snapshot, PrTreeSnapshot)
+        else None
+    )
+    return PrepareAuditResult(
+        schema=PREPARE_AUDIT_SCHEMA,
+        operation_id=OPERATION_ID,
+        status="blocked",
+        repository=f"{owner}/{repo}",
+        repository_id=repository_id,
+        pull_request_number=number,
+        base_ref=_echo_str(preflight.base_ref) if valid else None,
+        base_sha=_echo_str(preflight.base_sha) if valid else expected_base_sha,
+        head_ref=_echo_str(preflight.head_ref) if valid else None,
+        head_sha=_echo_str(preflight.head_sha) if valid else expected_head_sha,
+        tree_sha=_echo_str(tree.tree_sha) if tree is not None else None,
+        tree_entry_count=_echo_int(tree.entry_count) if tree is not None else None,
+        tree_file_count=_echo_int(tree.file_count) if tree is not None else None,
+        tree_total_file_bytes=_echo_int(tree.total_file_bytes) if tree is not None else None,
+        tree_max_file_bytes=_echo_int(tree.max_file_bytes) if tree is not None else None,
+        tree_max_path_depth=_echo_int(tree.max_path_depth) if tree is not None else None,
+        auditor_preflight=preflight.auditor_preflight if valid else "not-run",
+        workspace_name=None,
+        workspace_head_sha=None,
+        workspace_detached=False,
+        workspace_private=False,
+        github_mutations="none",
+        fetch_credential=(
+            "discarded-after-fetch" if token_was_read and fetch_completed
+            else "discarded" if token_was_read else "not-read"
+        ),
+        reason=reason[:_MAX_REASON_CHARS],
+    )
+
+
+def materialize_prepared_workspace(
+    preflight: PinnedPrPreflightResult,
+    *,
+    home: str | Path,
+    owner: str,
+    repo: str,
+    repository_id: int,
+    number: int,
+    expected_base_sha: str,
+    expected_head_sha: str,
+    allowed_base_refs: tuple[str, ...] = ("main",),
+    token_file: str | Path,
+    token_reader: Callable[[str | Path], str] = read_dedicated_token,
+    git_timeout_seconds: int = 30,
+    worktree_manager_factory: Callable[..., Any] = PrWorktreeManager,
+    invocation_lock: Callable[[Path], Any] = pr_cluster_session_lock,
+    lock_lease: PrClusterLockLease | None = None,
+) -> PrepareAuditResult:
+    """Fetch and create the private detached workspace from a passed preflight.
+
+    This is the first stage allowed to read the dedicated READ token or create
+    persistent PR workspace data. A future durable claim belongs immediately
+    before this function is entered, not inside the preflight.
+    """
+    token_was_read = False
+    fetch_completed = False
+    manager: Any = None
+    token: str | None = None
+    try:
+        home_path = _validate_explicit_selection(
+            home=home, owner=owner, repo=repo, repository_id=repository_id,
+            number=number, expected_base_sha=expected_base_sha,
+            expected_head_sha=expected_head_sha,
+            allowed_base_refs=allowed_base_refs,
+            trusted_auditor_root=None, token_file=token_file,
+            git_timeout_seconds=git_timeout_seconds,
+            audit_timeout_seconds=300,
+        )
+        if (not isinstance(preflight, PinnedPrPreflightResult)
+                or preflight.schema != "TAB-pr-pinned-preflight-v1"
+                or preflight.operation_id != OPERATION_ID
+                or preflight.status != "passed"
+                or preflight.repository != f"{owner}/{repo}"
+                or preflight.repository_id != repository_id
+                or preflight.pull_request_number != number
+                or preflight.home_path != home_path
+                or preflight.base_sha != expected_base_sha
+                or preflight.head_sha != expected_head_sha
+                or preflight.auditor_preflight != "passed"
+                or not isinstance(preflight.candidate, ReadyPullRequest)
+                or not isinstance(preflight.tree_snapshot, PrTreeSnapshot)
+                or not isinstance(preflight.trusted_git, TrustedGit)
+                or not _is_passed_auditor_preflight(preflight.auditor_preflight_result)):
+            raise PrepareAuditStageError("pinned PR preflight result is invalid or does not match the selection")
+        _verify_snapshot_matches_selection(
+            preflight.candidate, number=number,
+            expected_base_sha=expected_base_sha,
+            expected_head_sha=expected_head_sha,
+            allowed_base_refs=allowed_base_refs,
+        )
+        if (preflight.base_ref != preflight.candidate.base_ref
+                or preflight.head_ref != preflight.candidate.head_ref
+                or preflight.base_sha != preflight.candidate.base_sha
+                or preflight.head_sha != preflight.candidate.head_sha):
+            raise PrepareAuditStageError("preflight snapshot fields are internally inconsistent")
+        _verify_tree_snapshot(preflight.tree_snapshot, expected_head_sha=expected_head_sha)
+        if (not Path(preflight.trusted_git.executable).is_absolute()
+                or not re.fullmatch(r"[0-9a-f]{64}", preflight.trusted_git.sha256)):
+            raise PrepareAuditStageError("preflight trusted Git pin is invalid")
+        lock_context = (
+            invocation_lock(home_path)
+            if lock_lease is None
+            else use_pr_cluster_lock_lease(lock_lease, home_path)
+        )
+        with lock_context:
+            token = token_reader(token_file)
+            token_was_read = True
+            manager = worktree_manager_factory(
+                home=home_path,
+                owner=owner,
+                repo=repo,
+                git_executable=preflight.trusted_git.executable,
+                timeout_seconds=git_timeout_seconds,
+                allowed_base_refs=allowed_base_refs,
+                fetch_token=token,
+            )
+            token = None
+            worktree = manager.prepare(
+                number=preflight.candidate.number,
+                head_ref=preflight.candidate.head_ref,
+                head_sha=preflight.candidate.head_sha,
+                base_ref=preflight.candidate.base_ref,
+                base_sha=preflight.candidate.base_sha,
+                tree_snapshot=preflight.tree_snapshot,
+            )
+            fetch_completed = True
+            if getattr(manager, "fetch_token", None) is not None:
+                raise PrepareAuditStageError(
+                    "fetch credential was not discarded after workspace preparation"
+                )
+            if (worktree.number != number or worktree.head_sha != expected_head_sha
+                    or worktree.base_sha != expected_base_sha
+                    or worktree.head_ref != preflight.candidate.head_ref
+                    or worktree.base_ref != preflight.candidate.base_ref):
+                raise PrepareAuditStageError(
+                    "prepared workspace identity does not match the pinned selection"
+                )
+            expected_workspace_name = f"pr-{number}-{expected_head_sha[:12]}"
+            if worktree.path.name != expected_workspace_name:
+                raise PrepareAuditStageError(
+                    "prepared workspace name does not match the pinned pull request identity"
+                )
+            return PrepareAuditResult(
+                schema=PREPARE_AUDIT_SCHEMA,
+                operation_id=OPERATION_ID,
+                status="prepared",
+                repository=f"{owner}/{repo}",
+                repository_id=repository_id,
+                pull_request_number=number,
+                base_ref=preflight.candidate.base_ref,
+                base_sha=expected_base_sha,
+                head_ref=preflight.candidate.head_ref,
+                head_sha=expected_head_sha,
+                tree_sha=preflight.tree_snapshot.tree_sha,
+                tree_entry_count=preflight.tree_snapshot.entry_count,
+                tree_file_count=preflight.tree_snapshot.file_count,
+                tree_total_file_bytes=preflight.tree_snapshot.total_file_bytes,
+                tree_max_file_bytes=preflight.tree_snapshot.max_file_bytes,
+                tree_max_path_depth=preflight.tree_snapshot.max_path_depth,
+                auditor_preflight="passed",
+                workspace_name=worktree.path.name,
+                workspace_head_sha=worktree.head_sha,
+                workspace_detached=True,
+                workspace_private=True,
+                github_mutations="none",
+                fetch_credential="discarded-after-fetch",
+                reason=None,
+            )
+    except Exception as exc:
+        return _blocked_materialization(
+            preflight if isinstance(preflight, PinnedPrPreflightResult) else None,
+            owner=owner, repo=repo, repository_id=repository_id, number=number,
+            expected_base_sha=expected_base_sha, expected_head_sha=expected_head_sha,
+            reason=_bounded_reason(exc), token_was_read=token_was_read,
+            fetch_completed=fetch_completed,
+        )
+    finally:
+        token = None
+        if manager is not None:
+            try:
+                manager.fetch_token = None
+            except (AttributeError, TypeError):
+                pass
+
+
 def prepare_audit_workspace(
     *,
     client: PrepareAuditClient,
@@ -266,25 +656,15 @@ def prepare_audit_workspace(
     token_reader: Callable[[str | Path], str] = read_dedicated_token,
     git_timeout_seconds: int = 30,
     audit_timeout_seconds: int = 300,
-    trusted_git_loader: Callable[[str | Path], Any] = load_trusted_git_config,
+    trusted_git_loader: Callable[[str | Path], TrustedGit] = load_trusted_git_config,
     auditor_preflight_runner: Callable[..., AuditorPreflightResult] = run_trusted_auditor_preflight,
     worktree_manager_factory: Callable[..., Any] = PrWorktreeManager,
-    invocation_lock: Callable[[Path], Any] = pr_cluster_lock,
+    invocation_lock: Callable[[Path], Any] = pr_cluster_session_lock,
     lock_lease: PrClusterLockLease | None = None,
 ) -> PrepareAuditResult:
-    """Prepare one explicitly pinned PR workspace, read-only towards GitHub.
-
-    Fail-closed: every mismatch, budget overrun, preflight failure or local
-    error returns a blocked result instead of performing partial work. The
-    READ credential is read only after all preflights pass and is discarded on
-    every path. No PR-controlled code is ever executed.
-    """
+    """Compatibility wrapper: preflight then materialize under one HOME lease."""
     repository = f"{owner}/{repo}" if (
         isinstance(owner, str) and isinstance(repo, str)) else None
-    candidate: ReadyPullRequest | None = None
-    tree_snapshot: PrTreeSnapshot | None = None
-    preflight_status = "not-run"
-    token_was_read = False
     try:
         home_path = _validate_explicit_selection(
             home=home, owner=owner, repo=repo, repository_id=repository_id,
@@ -295,7 +675,6 @@ def prepare_audit_workspace(
             git_timeout_seconds=git_timeout_seconds,
             audit_timeout_seconds=audit_timeout_seconds,
         )
-        repository = f"{owner}/{repo}"
         if getattr(client, "token", None) is not None:
             raise PrepareAuditStageError(
                 "prepare_audit requires an anonymous read-only GitHub client"
@@ -305,215 +684,42 @@ def prepare_audit_workspace(
             if lock_lease is None
             else use_pr_cluster_lock_lease(lock_lease, home_path)
         )
-        with lock_context:
-            return _prepare_unlocked(
-                client=client, home_path=home_path, owner=owner, repo=repo,
+        with lock_context as lease:
+            active_lease = lease if lock_lease is None else lock_lease
+            preflight = preflight_pinned_request(
+                client=client, home=home_path, owner=owner, repo=repo,
                 repository_id=repository_id, number=number,
                 expected_base_sha=expected_base_sha,
                 expected_head_sha=expected_head_sha,
                 allowed_base_refs=allowed_base_refs,
                 trusted_auditor_root=trusted_auditor_root,
-                token_file=token_file, token_reader=token_reader,
-                git_timeout_seconds=git_timeout_seconds,
                 audit_timeout_seconds=audit_timeout_seconds,
                 trusted_git_loader=trusted_git_loader,
                 auditor_preflight_runner=auditor_preflight_runner,
+                lock_lease=active_lease,
+            )
+            if preflight.status != "passed":
+                return _blocked_materialization(
+                    preflight, owner=owner, repo=repo,
+                    repository_id=repository_id, number=number,
+                    expected_base_sha=expected_base_sha,
+                    expected_head_sha=expected_head_sha,
+                    reason=preflight.reason or "pinned PR preflight blocked",
+                )
+            return materialize_prepared_workspace(
+                preflight, home=home_path, owner=owner, repo=repo,
+                repository_id=repository_id, number=number,
+                expected_base_sha=expected_base_sha,
+                expected_head_sha=expected_head_sha,
+                allowed_base_refs=allowed_base_refs,
+                token_file=token_file, token_reader=token_reader,
+                git_timeout_seconds=git_timeout_seconds,
                 worktree_manager_factory=worktree_manager_factory,
+                lock_lease=active_lease,
             )
     except Exception as exc:
-        return PrepareAuditResult(
-            schema=PREPARE_AUDIT_SCHEMA,
-            operation_id=OPERATION_ID,
-            status="blocked",
-            repository=repository,
-            repository_id=_echo_int(repository_id),
-            pull_request_number=_echo_int(candidate.number if candidate is not None else number),
-            base_ref=_echo_str(candidate.base_ref if candidate is not None else None),
-            base_sha=_echo_str(candidate.base_sha if candidate is not None else expected_base_sha),
-            head_ref=_echo_str(candidate.head_ref if candidate is not None else None),
-            head_sha=_echo_str(candidate.head_sha if candidate is not None else expected_head_sha),
-            tree_sha=_echo_str(tree_snapshot.tree_sha if tree_snapshot is not None else None),
-            tree_entry_count=_echo_int(tree_snapshot.entry_count) if tree_snapshot is not None else None,
-            tree_file_count=_echo_int(tree_snapshot.file_count) if tree_snapshot is not None else None,
-            tree_total_file_bytes=_echo_int(tree_snapshot.total_file_bytes) if tree_snapshot is not None else None,
-            tree_max_file_bytes=_echo_int(tree_snapshot.max_file_bytes) if tree_snapshot is not None else None,
-            tree_max_path_depth=_echo_int(tree_snapshot.max_path_depth) if tree_snapshot is not None else None,
-            auditor_preflight=preflight_status,
-            workspace_name=None,
-            workspace_head_sha=None,
-            workspace_detached=False,
-            workspace_private=False,
-            github_mutations="none",
-            fetch_credential=_fetch_credential_state(
-                token_was_read=token_was_read, fetch_completed=False),
-            reason=_bounded_reason(exc),
+        return _blocked_materialization(
+            None, owner=owner, repo=repo, repository_id=repository_id,
+            number=number, expected_base_sha=expected_base_sha,
+            expected_head_sha=expected_head_sha, reason=_bounded_reason(exc),
         )
-
-
-def _prepare_unlocked(
-    *,
-    client: PrepareAuditClient,
-    home_path: Path,
-    owner: str,
-    repo: str,
-    repository_id: int,
-    number: int,
-    expected_base_sha: str,
-    expected_head_sha: str,
-    allowed_base_refs: tuple[str, ...],
-    trusted_auditor_root: str | Path,
-    token_file: str | Path,
-    token_reader: Callable[[str | Path], str],
-    git_timeout_seconds: int,
-    audit_timeout_seconds: int,
-    trusted_git_loader: Callable[[str | Path], Any],
-    auditor_preflight_runner: Callable[..., AuditorPreflightResult],
-    worktree_manager_factory: Callable[..., Any],
-) -> PrepareAuditResult:
-    repository = f"{owner}/{repo}"
-    candidate: ReadyPullRequest | None = None
-    tree_snapshot: PrTreeSnapshot | None = None
-    preflight_status = "not-run"
-    token_was_read = False
-    fetch_completed = False
-    manager: Any = None
-    token: str | None = None
-    try:
-        # 1-2. Reuse the existing pinned-snapshot identity chain (GET only).
-        candidate = snapshot_pinned_pr(
-            client=client,
-            number=number,
-            repository_id=repository_id,
-            expected_base_sha=expected_base_sha,
-            expected_head_sha=expected_head_sha,
-            allowed_base_refs=allowed_base_refs,
-        )
-        _verify_snapshot_matches_selection(
-            candidate,
-            number=number,
-            expected_base_sha=expected_base_sha,
-            expected_head_sha=expected_head_sha,
-            allowed_base_refs=allowed_base_refs,
-        )
-        # 3. Bounded tree snapshot of the exact pinned head commit (GET only).
-        # The snapshot is only echoed after it passes verification.
-        acquired_tree = client.get_tree_snapshot(commit_sha=candidate.head_sha)
-        _verify_tree_snapshot(acquired_tree, expected_head_sha=expected_head_sha)
-        tree_snapshot = acquired_tree
-        # 4. Local prerequisites: trusted Git pin and auditor preflight.
-        trusted_git = trusted_git_loader(home_path)
-        preflight = auditor_preflight_runner(
-            trusted_auditor_root=trusted_auditor_root,
-            git_executable=trusted_git.executable,
-            timeout_seconds=audit_timeout_seconds,
-        )
-        preflight_status = preflight.status if preflight.status in {"passed", "blocked"} else "blocked"
-        if preflight.status != "passed":
-            raise PrepareAuditStageError(
-                "trusted auditor audit-only doctor/self-test preflight did not pass"
-            )
-        # 5. READ credential only now, only for the trusted fetch.
-        token = token_reader(token_file)
-        token_was_read = True
-        manager = worktree_manager_factory(
-            home=home_path,
-            owner=owner,
-            repo=repo,
-            git_executable=trusted_git.executable,
-            timeout_seconds=git_timeout_seconds,
-            allowed_base_refs=allowed_base_refs,
-            fetch_token=token,
-        )
-        token = None
-        # 6. Bounded fetch and private detached workspace on the exact commit.
-        worktree = manager.prepare(
-            number=candidate.number,
-            head_ref=candidate.head_ref,
-            head_sha=candidate.head_sha,
-            base_ref=candidate.base_ref,
-            base_sha=candidate.base_sha,
-            tree_snapshot=tree_snapshot,
-        )
-        # The bounded fetch pipeline returned: only now is a completed fetch
-        # proven for the receipt.
-        fetch_completed = True
-        # 7. Fail-closed verification after preparation.
-        if getattr(manager, "fetch_token", None) is not None:
-            raise PrepareAuditStageError(
-                "fetch credential was not discarded after workspace preparation"
-            )
-        if (worktree.number != number or worktree.head_sha != expected_head_sha
-                or worktree.base_sha != expected_base_sha
-                or worktree.head_ref != candidate.head_ref
-                or worktree.base_ref != candidate.base_ref):
-            raise PrepareAuditStageError(
-                "prepared workspace identity does not match the pinned selection"
-            )
-        expected_workspace_name = f"pr-{number}-{expected_head_sha[:12]}"
-        if worktree.path.name != expected_workspace_name:
-            raise PrepareAuditStageError(
-                "prepared workspace name does not match the pinned pull request identity"
-            )
-        return PrepareAuditResult(
-            schema=PREPARE_AUDIT_SCHEMA,
-            operation_id=OPERATION_ID,
-            status="prepared",
-            repository=repository,
-            repository_id=repository_id,
-            pull_request_number=number,
-            base_ref=candidate.base_ref,
-            base_sha=expected_base_sha,
-            head_ref=candidate.head_ref,
-            head_sha=expected_head_sha,
-            tree_sha=tree_snapshot.tree_sha,
-            tree_entry_count=tree_snapshot.entry_count,
-            tree_file_count=tree_snapshot.file_count,
-            tree_total_file_bytes=tree_snapshot.total_file_bytes,
-            tree_max_file_bytes=tree_snapshot.max_file_bytes,
-            tree_max_path_depth=tree_snapshot.max_path_depth,
-            auditor_preflight=preflight_status,
-            workspace_name=worktree.path.name,
-            workspace_head_sha=worktree.head_sha,
-            workspace_detached=True,
-            workspace_private=True,
-            github_mutations="none",
-            fetch_credential="discarded-after-fetch",
-            reason=None,
-        )
-    except Exception as exc:
-        return PrepareAuditResult(
-            schema=PREPARE_AUDIT_SCHEMA,
-            operation_id=OPERATION_ID,
-            status="blocked",
-            repository=repository,
-            repository_id=repository_id,
-            pull_request_number=number,
-            base_ref=_echo_str(candidate.base_ref) if candidate is not None else None,
-            base_sha=_echo_str(candidate.base_sha) if candidate is not None else expected_base_sha,
-            head_ref=_echo_str(candidate.head_ref) if candidate is not None else None,
-            head_sha=_echo_str(candidate.head_sha) if candidate is not None else expected_head_sha,
-            tree_sha=_echo_str(tree_snapshot.tree_sha) if tree_snapshot is not None else None,
-            tree_entry_count=_echo_int(tree_snapshot.entry_count) if tree_snapshot is not None else None,
-            tree_file_count=_echo_int(tree_snapshot.file_count) if tree_snapshot is not None else None,
-            tree_total_file_bytes=_echo_int(tree_snapshot.total_file_bytes) if tree_snapshot is not None else None,
-            tree_max_file_bytes=_echo_int(tree_snapshot.max_file_bytes) if tree_snapshot is not None else None,
-            tree_max_path_depth=_echo_int(tree_snapshot.max_path_depth) if tree_snapshot is not None else None,
-            auditor_preflight=preflight_status,
-            workspace_name=None,
-            workspace_head_sha=None,
-            workspace_detached=False,
-            workspace_private=False,
-            github_mutations="none",
-            fetch_credential=_fetch_credential_state(
-                token_was_read=token_was_read, fetch_completed=fetch_completed),
-            reason=_bounded_reason(exc),
-        )
-    finally:
-        token = None
-        if manager is not None:
-            try:
-                # Best-effort boundary enforcement mirroring the manager's own
-                # post-fetch discard; never leaves a credential reference.
-                manager.fetch_token = None
-            except (AttributeError, TypeError):
-                pass

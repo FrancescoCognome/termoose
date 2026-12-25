@@ -306,8 +306,14 @@ class ConsumerTests(unittest.TestCase):
         client = Client()
         preflight = AuditorPreflightResult(
             status="passed",
-            doctor=PrAuditResult("completed", 0, 1, 1, {"status": "passed"}),
-            self_test=PrAuditResult("completed", 0, 1, 1, {"status": "passed"}),
+            doctor=PrAuditResult(
+                "completed", 0, 1, 1,
+                {"schema": "TAB-auditor-doctor-v1", "profile": "audit-only", "status": "passed"},
+            ),
+            self_test=PrAuditResult(
+                "completed", 0, 1, 1,
+                {"schema": "TAB-auditor-self-test-v1", "profile": "audit-only", "status": "passed"},
+            ),
         )
         audit_report = {
             "status": "passed",
