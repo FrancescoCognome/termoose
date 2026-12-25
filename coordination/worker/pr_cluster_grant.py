@@ -50,6 +50,8 @@ class GrantPolicy:
             raise GrantLedgerError("grant policy default TTL is invalid")
         if type(self.max_ttl_seconds) is not int or not 1 <= self.max_ttl_seconds <= _MAX_TTL:
             raise GrantLedgerError("grant policy maximum TTL is invalid")
+        if self.default_ttl_seconds != 1200:
+            raise GrantLedgerError("grant policy default TTL must remain the approved 1200 seconds")
         if self.default_ttl_seconds > self.max_ttl_seconds:
             raise GrantLedgerError("grant policy default TTL exceeds its maximum")
 
