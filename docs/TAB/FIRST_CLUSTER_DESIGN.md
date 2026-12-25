@@ -1,6 +1,6 @@
 # TAB — design del primo cluster operativo
 
-**Stato: PROPOSTA IN REVISIONE — PR #218, #220 e #221 integrate; stage read-only `snapshot`, `prepare_audit` e `audit_trusted` presenti con test mock/offline; grant, dispatch e consumer runtime restano da separare (25 dicembre 2026)**
+**Stato: PROPOSTA IN REVISIONE — PR #218, #220, #221, #222 e #226 integrate; stage read-only `snapshot`, `prepare_audit` e `audit_trusted` presenti; grant, dispatch e consumer runtime restano da separare (25 dicembre 2026)**
 
 Questo documento traduce le decisioni TAB correnti in un primo cluster concreto di operazioni dichiarative. Non è una decisione architetturale approvata, una specifica runtime definitiva o un'autorizzazione a installare, attivare o eseguire nuove capability.
 
