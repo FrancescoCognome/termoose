@@ -1,6 +1,6 @@
 # Trasporto GitHub della receipt TAB PR-cluster v1
 
-**Stato:** PROPOSTA; helper puro integrato nella PR #230. L'adapter read-back GET-only è implementato nella PR draft #232; CI mock/offline in corso. Resta metadata-only e non dispatchable.  
+**Stato:** helper puro di trasporto integrato nella PR #230; adapter read-back GET-only anonimo bounded integrato nella PR #232. Entrambi restano separati dal publisher e non dispatchable; CI #51809181388 (#230) e #51812097197 (#232) sono PASSED sulle rispettive head esatte.  
 **Contratto:** tab-pr-cluster-request-v1 e tab-pr-cluster-receipt-v1.  
 **Ambito:** serializzazione, selezione e parsing di un commento; nessuna API GitHub.
 

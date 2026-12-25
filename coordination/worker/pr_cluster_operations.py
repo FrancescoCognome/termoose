@@ -1,7 +1,9 @@
 """Inert metadata catalog for the first TAB PR-cluster operations.
 
-This module describes four non-mutating operation envelopes. It does not provide
-handlers, authorization, dispatch, GitHub access, workspace creation or auditing.
+This module describes four non-dispatchable operation envelopes. None authorizes
+GitHub mutations; prepare/audit stages may perform only their documented bounded
+private local workspace or temporary-fixture writes. No handler, authorization,
+dispatch, GitHub client, workspace creation or auditing is provided here.
 """
 from __future__ import annotations
 
@@ -55,9 +57,8 @@ OPERATION_SPECS: Final[Mapping[str, OperationSpec]] = MappingProxyType({
             "The trusted auditor package and audit-only preflight must pass.",
             "No PR code, hook, test, build or script is executed.",
         ),
-        # The read-only local stage exists (coordination/worker/pr_cluster_prepare.py)
-        # with offline tests; the entry remains non-dispatchable: no dispatcher,
-        # grant or runtime consumer exists.
+        # The stage exists and creates bounded private workspace data.
+        # GitHub access is GET-only; the entry remains non-dispatchable.
         implementation_status="implemented_readonly_local",
     ),
     "tab.pr.audit_trusted.v1": OperationSpec(
@@ -76,7 +77,8 @@ OPERATION_SPECS: Final[Mapping[str, OperationSpec]] = MappingProxyType({
             "The result is validated against the pinned base/head SHA and reduced to a sanitized receipt.",
             "No GitHub access, workspace mutation, credential or PR-controlled executable is used.",
         ),
-        # Implemented as a local read-only stage; it remains non-dispatchable.
+        # Implemented local audit stage; only the documented synthetic preflight
+        # fixture is written and removed. The entry remains non-dispatchable.
         implementation_status="implemented_readonly_local",
     ),
     "tab.pr.reconcile_receipt.v1": OperationSpec(
@@ -116,7 +118,7 @@ def validate_registered_operations(
     """Resolve a non-empty, unique list of locally registered operation IDs.
 
     This validates metadata membership only. It does not authorize or execute
-    any operation, and intentionally rejects the four deferred cluster IDs.
+    any operation, and intentionally rejects the three deferred mutating IDs.
     """
     if (
         isinstance(operation_ids, (str, bytes))
