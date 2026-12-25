@@ -30,8 +30,8 @@ from .pr_worktree import (
     _SHA_RE,
     _safe_ref,
 )
-from .trusted_git import TrustedGit, load_trusted_git_config
 from .pr_cluster_lock import pr_cluster_lock
+from .trusted_git import TrustedGit, load_trusted_git_config
 
 OPERATION_ID = "tab.pr.audit_trusted.v1"
 AUDIT_TRUSTED_SCHEMA = "TAB-pr-audit-trusted-v1"
@@ -76,7 +76,7 @@ def _safe_reason(exc: BaseException) -> str:
         return "audit_trusted blocked by a local precondition or unexpected error"
     # Error strings are authored by trusted local components; still reject
     # path-like output rather than risk disclosing local filesystem details.
-    if "/" in message or "\\\\" in message:
+    if "/" in message or "\\" in message:
         return "audit_trusted blocked by a local precondition"
     return message
 
@@ -205,7 +205,7 @@ def audit_trusted_workspace(
             _verify_directory_chain(home_path, expected_worktrees, uid=uid)
             _verify_directory_chain(home_path, expected_path, uid=uid)
             _private_directory(expected_path, uid=uid)
-            
+
             trusted_git = trusted_git_loader(home_path)
             if not isinstance(trusted_git, TrustedGit):
                 raise AuditTrustedStageError("trusted Git pin loader returned an invalid result")
@@ -244,6 +244,14 @@ def audit_trusted_workspace(
 
             manager._env = _audit_git_environment
             _verify_mirror(manager, owner=owner, repo=repo)
+            try:
+                verified_base = manager._git(
+                    "rev-parse", "--verify", f"{base_sha}^{{commit}}"
+                ).decode("ascii", "strict").strip()
+            except (PrWorktreeError, UnicodeDecodeError):
+                raise AuditTrustedStageError("pinned base commit is unavailable in the trusted mirror") from None
+            if verified_base != base_sha:
+                raise AuditTrustedStageError("trusted mirror base commit does not match the pinned SHA")
             # This existing verifier is strictly observational: bounded Git reads
             # only; it checks worktree owner/mode, Git dir inside the mirror,
             # exact HEAD, detached state and a clean status.
