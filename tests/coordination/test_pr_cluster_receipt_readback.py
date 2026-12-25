@@ -35,7 +35,7 @@ def load_example(stem: str) -> dict:
     )
 
 
-def next_link(page: int, *, owner="acme", repo="demo", number=7) -> str:
+def next_link(page: int, *, owner="FrancescoCognome", repo="termoose", number=216) -> str:
     return (
         f'<https://api.github.com/repos/{owner}/{repo}/issues/{number}/comments'
         f'?per_page=100&page={page}&sort=created&direction=desc>; rel="next"'
@@ -43,7 +43,7 @@ def next_link(page: int, *, owner="acme", repo="demo", number=7) -> str:
 
 
 class FakeClient:
-    def __init__(self, pages, *, links=None, repository="acme/demo", token=None):
+    def __init__(self, pages, *, links=None, repository="FrancescoCognome/termoose", token=None):
         self.pages = pages
         self.links = links or {}
         self.repository = repository
@@ -99,9 +99,9 @@ class ReceiptReadbackTests(unittest.TestCase):
         self.receipt = load_example("tab-pr-cluster-receipt")
         self.request_validator = load_validator("tab-pr-cluster-request")
         self.receipt_validator = load_validator("tab-pr-cluster-receipt")
-        self.owner = "acme"
-        self.repo = "demo"
-        self.number = 7
+        self.owner = "FrancescoCognome"
+        self.repo = "termoose"
+        self.number = self.request["pull_request"]["number"]
         from coordination.worker.pr_cluster_receipt_transport import serialize_receipt_comment
         self.comment = serialize_receipt_comment(
             self.request, self.receipt,
@@ -204,7 +204,7 @@ class ReceiptReadbackTests(unittest.TestCase):
         self.assertEqual(result.status, "blocked")
 
     def test_wrong_repository_next_link_is_blocked(self):
-        hostile = next_link(2, owner="other", repo="repo")
+        hostile = next_link(2, owner="other", repo="repo", number=self.number)
         result = self.run_readback(FakeClient(
             {1: [{"body": self.comment}]}, links={1: hostile}
         ))
@@ -260,29 +260,45 @@ class ReceiptReadbackTests(unittest.TestCase):
         self.assertEqual(result.status, "blocked")
         self.assertEqual(client.calls, [])
 
+    def test_request_pr_number_must_match_local_selection(self):
+        request = copy.deepcopy(self.request)
+        request["pull_request"]["number"] += 1
+        client = FakeClient({1: []})
+        result = self.run_readback(client, request=request)
+        self.assertEqual(result.status, "blocked")
+        self.assertEqual(client.calls, [])
+
+    def test_request_repository_must_match_local_selection(self):
+        request = copy.deepcopy(self.request)
+        request["repository"] = "attacker/repository"
+        client = FakeClient({1: []})
+        result = self.run_readback(client, request=request)
+        self.assertEqual(result.status, "blocked")
+        self.assertEqual(client.calls, [])
+
     def test_http_client_uses_only_anonymous_get_to_fixed_endpoint(self):
         response = FakeResponse(b"[]")
         opener = FakeOpener(response)
         client = GitHubReceiptReadbackClient(
-            owner="acme", repo="demo", timeout_seconds=9, opener=opener
+            owner=self.owner, repo=self.repo, timeout_seconds=9, opener=opener
         )
         payload, _headers, size = client.get_comments_page(number=7, page=1)
         self.assertEqual(payload, [])
         self.assertEqual(size, 2)
         self.assertEqual(opener.request.get_method(), "GET")
         self.assertIsNone(opener.request.get_header("Authorization"))
-        self.assertIn("/repos/acme/demo/issues/7/comments?", opener.request.full_url)
+        self.assertIn(f"/repos/{self.owner}/{self.repo}/issues/{self.number}/comments?", opener.request.full_url)
         self.assertIn("per_page=100", opener.request.full_url)
         self.assertEqual(opener.timeout, 9)
         self.assertEqual(response.read_limit, _MAX_RESPONSE_BYTES + 1)
 
     def test_http_redirect_is_rejected(self):
         error = HTTPError(
-            "https://api.github.com/repos/acme/demo/issues/7/comments",
+            "https://api.github.com/repos/FrancescoCognome/termoose/issues/216/comments",
             302, "redirect", {}, io.BytesIO(b""),
         )
         client = GitHubReceiptReadbackClient(
-            owner="acme", repo="demo", opener=FakeOpener(error=error)
+            owner="FrancescoCognome", repo="termoose", opener=FakeOpener(error=error)
         )
         with self.assertRaises(Exception):
             client.get_comments_page(number=7, page=1)
@@ -309,12 +325,12 @@ class ReceiptReadbackTests(unittest.TestCase):
 
     def test_invalid_json_and_timeout_are_blocked(self):
         invalid_json_client = GitHubReceiptReadbackClient(
-            owner="acme", repo="demo",
+            owner="FrancescoCognome", repo="termoose",
             opener=FakeOpener(FakeResponse(b"{")),
         )
         self.assertEqual(self.run_readback(invalid_json_client).status, "blocked")
         timeout_client = GitHubReceiptReadbackClient(
-            owner="acme", repo="demo",
+            owner="FrancescoCognome", repo="termoose",
             opener=FakeOpener(error=URLError("timeout")),
         )
         self.assertEqual(self.run_readback(timeout_client).status, "blocked")
