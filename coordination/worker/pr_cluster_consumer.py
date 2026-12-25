@@ -1,9 +1,9 @@
 """Local-only coordinator for the first TAB PR-cluster audit path.
 
 This module composes explicit pinned preflight and workspace materialization,
-pure handoff, trusted audit, and the local receipt builder. It is an explicit
-in-process API, not a CLI,
-dispatcher, poller, grant, persistent ledger, publisher, or remote capability.
+pure handoff, trusted audit, the local receipt builder and a durable one-run
+grant claim. It is an explicit in-process API, not a CLI, dispatcher, poller,
+publisher, or remote capability.
 The request is untrusted declarative input and must be supplied by a trusted
 local caller together with local repository selection and schema validators.
 
@@ -389,7 +389,7 @@ def run_audit_only_cluster(
                 pass
         # Never echo arbitrary exception text: injected/local dependencies may
         # include credentials or absolute paths in their messages.
-        if isinstance(exc, PrClusterConsumerError):
+        if isinstance(exc, (PrClusterConsumerError, GrantLedgerError)):
             reason = str(exc)[:_MAX_REASON_CHARS]
         elif isinstance(exc, ProtocolError):
             reason = str(exc)[:_MAX_REASON_CHARS]
