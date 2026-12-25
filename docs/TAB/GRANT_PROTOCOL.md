@@ -137,3 +137,10 @@ Nessuna di queste decisioni viene assunta dai merge delle PR #216/#217 o dalla p
 ## 9. Confini
 
 L'helper puro di correlazione non implementa un consumer runtime, un registry, un grant persistente, un dispatcher, un publisher receipt-only, un reconcile GET-only o capability eseguibili. Non effettua richieste GitHub, non legge credenziali e non modifica Termux. Il modello di grant resta esclusivamente test-side e in-memory: non dimostra atomicità durevole, recovery filesystem o protezione same-UID. Polling, dispatch automatico, codice PR, Goose, pubblicazione automatica e mutazioni label restano disabilitati/non autorizzati.
+
+ 
+## 10. Stato degli stage locali — 25 dicembre 2026
+
+Gli stage `prepare_audit` e `audit_trusted` sono componenti locali separati, non un consumer. `audit_trusted` riceve una `PreparedPrWorktree` già prodotta dal percorso trusted, ri-verifica identità e integrità della workspace, acquisisce il lock condiviso per-HOME e invoca soltanto l'auditor trusted in modalità read-only. Il lock coordina le operazioni TAB sullo stesso HOME; non è un grant, non autorizza operazioni remote e non offre coordinamento tra dispositivi. La receipt dell'audit è minimizzata e non contiene report grezzo o path locali.
+
+La presenza degli stage nel codice e nel catalogo con `implementation_status="implemented_readonly_local"` non equivale a una capability dispatchable: `dispatch_enabled=False` resta invariato. Non sono implementati grant persistente, claim/consumo atomico, consumer, dispatcher, polling, publisher receipt-only o reconcile GET-only. Nessuna autorizzazione runtime o prova Termux deriva da questi stage.
