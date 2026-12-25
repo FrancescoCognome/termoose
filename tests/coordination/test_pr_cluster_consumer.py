@@ -239,6 +239,21 @@ class ConsumerTests(unittest.TestCase):
             {"status": "blocked", "audit_status": "blocked"},
         )
 
+    def test_audit_exception_becomes_explicit_blocked_outcome(self):
+        def explode(**kwargs):
+            kwargs["lock_lease"].assert_active(self.home)
+            self.calls.append("audit")
+            raise RuntimeError(f"failure at {self.home}/private path")
+
+        result = self.invoke(audit_runner=explode)
+        self.assertEqual(result.status, "blocked")
+        self.assertEqual(self.calls, ["prepare", "handoff", "audit"])
+        self.assertEqual(
+            result.receipt["outcomes"][AUDIT_OPERATION_ID],
+            {"status": "blocked", "audit_status": "blocked"},
+        )
+        self.assertNotIn(str(self.home), json.dumps(result))
+
     def test_invalid_operation_order_is_rejected_before_stage_invocation(self):
         result = self.invoke(request=_request([AUDIT_OPERATION_ID, PREPARE_OPERATION_ID]))
         self.assertEqual(result.status, "blocked")
