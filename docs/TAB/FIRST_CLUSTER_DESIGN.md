@@ -1,6 +1,6 @@
 # TAB — design del primo cluster operativo
 
-**Stato: PROPOSTA IN REVISIONE — PR #214, #216–#222, #226, #228, #230 e #232 integrate in main (25 dicembre 2026). Quattro operation ID sono registrati ma tutti non-dispatchable: snapshot e reconcile_receipt metadata-only; prepare_audit e audit_trusted hanno stage locali implementati senza mutazioni GitHub. Grant persistente, consumer, dispatcher e publisher receipt-only non sono implementati.**
+**Stato: PROPOSTA IN REVISIONE — PR #214, #216–#222, #226, #228, #230, #232 e #235 integrate in main. Le PR Draft #239–#241 propongono builder receipt locale, lease lock multi-stage e consumer locale audit-only; CI da verificare sulle head correnti. Quattro operation ID restano non-dispatchable. Grant persistente, claim durevole, dispatcher, polling e publisher receipt-only non sono implementati.**
 
 Questo documento traduce le decisioni TAB correnti in un primo cluster concreto di operazioni dichiarative. Non è una decisione architetturale approvata, una specifica runtime definitiva o un'autorizzazione a installare, attivare o eseguire nuove capability.
 
