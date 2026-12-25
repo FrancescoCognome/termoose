@@ -276,7 +276,7 @@ La sequenza normativa e completa delle cinque milestone B/C è la tabella unica 
 
 Ogni incremento collega una capacità operativa C ai controlli e ai test di hardening B corrispondenti. La linea C può avanzare in specifiche e test mock/offline mentre la linea B viene implementata; resta valida la regola di una sola PR di sviluppo verso `main` alla volta. La PR #212 è documentale e non apre capacità runtime.
 
-Nessuna milestone rende implicitamente attiva la successiva. Le decisioni D-1 (rischio same-UID/egress), D-2 (PUBLISHER `Issues: write`), D-3 (durata grant), D-5 (installazione/attivazione/prove Termux) e D-6 (uso della label) restano gate separati del proprietario. In particolare, la prima prova Termux resta subordinata a D-1 e D-5 e non include pubblicazione.
+Nessuna milestone rende implicitamente attiva la successiva. Restano gate separati del proprietario D-1 (rischio same-UID/egress), D-2 (PUBLISHER `Issues: write`), D-5 (installazione/attivazione/prove Termux) e D-6 (uso della label). Per D-3 sono approvati il default TTL di 20 minuti e l'override dichiarativo locale; storage, clock, recovery e implementazione runtime restano TODO nell'issue #237. In particolare, la prima prova Termux resta subordinata a D-1 e D-5 e non include pubblicazione.
 
 Questo design non modifica da solo policy o comportamento runtime. Ogni incremento implementativo richiede scope, review, test e CI sulla head esatta.
 
