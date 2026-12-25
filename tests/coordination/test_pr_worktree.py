@@ -112,7 +112,7 @@ class PrWorktreeManagerTests(unittest.TestCase):
 
     def test_accepts_diverged_base_with_a_verified_common_ancestor(self):
         self.git(self.seed, "switch", "main")
-        (self.seed / "base-update.txt").write_text("base update\\n", encoding="utf-8")
+        (self.seed / "base-update.txt").write_text("base update\n", encoding="utf-8")
         self.git(self.seed, "add", "base-update.txt")
         self.git(self.seed, "commit", "-qm", "advance base branch")
         new_base_sha = self.git(self.seed, "rev-parse", "HEAD").stdout.decode().strip()
@@ -281,6 +281,22 @@ class PrWorktreeManagerTests(unittest.TestCase):
         self.assertEqual(first.path, second.path)
         self.assertEqual(second.head_sha, self.head_sha)
 
+    def test_reuse_rejects_head_attached_to_a_movable_branch(self):
+        prepared = self.prepare()
+        self.git(self.manager.mirror, "branch", "feat/chatgpt/sample-copy", self.head_sha)
+        self.git(prepared.path, "checkout", "-q", "feat/chatgpt/sample-copy")
+        attached = self.git(prepared.path, "symbolic-ref", "--quiet", "HEAD")
+        self.assertEqual(attached.returncode, 0)
+        with self.assertRaisesRegex(PrWorktreeError, "movable branch"):
+            self.prepare()
+
+    def test_freshly_created_worktree_is_verified_detached(self):
+        result = self.prepare()
+        self.assertEqual(
+            self.git(result.path, "rev-parse", "--abbrev-ref", "HEAD").stdout.decode().strip(),
+            "HEAD",
+        )
+
     def test_existing_oversized_worktree_is_rejected_before_git_status(self):
         prepared = self.prepare()
         (prepared.path / "extra.bin").write_bytes(b"x" * (6 * 1024 * 1024))
@@ -299,7 +315,7 @@ class PrWorktreeManagerTests(unittest.TestCase):
 
     def test_existing_worktree_with_untracked_file_is_rejected(self):
         first = self.prepare()
-        (first.path / "unexpected.txt").write_text("unexpected\\n", encoding="utf-8")
+        (first.path / "unexpected.txt").write_text("unexpected\n", encoding="utf-8")
         with self.assertRaises(PrWorktreeError):
             self.prepare()
 
@@ -314,7 +330,7 @@ class PrWorktreeManagerTests(unittest.TestCase):
     def test_rejects_mirror_object_alternates_before_fetch(self):
         alternate = self.manager.mirror / "objects" / "info" / "alternates"
         alternate.parent.mkdir(parents=True, exist_ok=True)
-        alternate.write_text("/outside/object-store\\n", encoding="utf-8")
+        alternate.write_text("/outside/object-store\n", encoding="utf-8")
         with self.assertRaisesRegex(PrWorktreeError, "alternates"):
             self.real_ensure_mirror()
 
