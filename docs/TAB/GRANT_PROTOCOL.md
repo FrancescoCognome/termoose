@@ -152,3 +152,9 @@ La PR #230 ha integrato gli helper puri di trasporto receipt v1; la PR #232 ha i
 Il modello OneUseGrantModel in tests/coordination/test_tab_pr_cluster_protocol.py resta un riferimento esclusivamente in-memory e test-only. Non è importato dal runtime, non usa storage durevole e non autorizza nessuno degli operation ID registrati. In particolare, la presenza di un operation ID nel catalogo metadata-only non deve essere interpretata come eleggibilità al grant: prima del runtime serviranno un registry eseguibile separato, una policy locale, una conferma locale e un consumer trusted che verifichi lo stato effettivo dell'operazione.
 
 Stato corrente: quattro ID registrati, tutti dispatch_enabled=False; tre ID mutativi non registrati; nessun grant persistente, consumer, dispatcher o publisher receipt-only. TTL, storage, clock monotonic/wall-clock, recovery dopo crash/riavvio, UX di conferma e decisioni D-1/D-2/D-3/D-5/D-6 restano aperte. Questa nota non sceglie tali parametri e non abilita runtime.
+
+## Decisione di riuso tra cluster — 25 dicembre 2026
+
+Il primo cluster è audit-only: non pubblica su GitHub. Questa scelta è condizionata al riuso diretto nel secondo cluster. Il consumer e il ledger dovranno produrre e conservare la receipt locale nel contratto v1 già definito; correlazione, schema, serializzazione canonica e parser non vanno duplicati. Il secondo cluster dovrà aggiungere un adapter POST receipt-only con grant/consenso separato e riusare il read-back GET-only già implementato. Nessuna label operation rientra in questo percorso.
+
+Il grant del cluster 1 non autorizza alcuna mutazione GitHub. Il modello del ledger dovrà però rappresentare operation ID e capability in modo estensibile, così che il successivo publisher sia un'operazione distinta e richieda una nuova autorizzazione. Questa nota non decide TTL, storage, clock, UX, recovery concreto o permessi GitHub.
