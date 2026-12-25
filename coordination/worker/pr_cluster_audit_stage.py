@@ -30,7 +30,7 @@ from .pr_worktree import (
     _SHA_RE,
     _safe_ref,
 )
-from .trusted_git import load_trusted_git_config
+from .trusted_git import TrustedGit, load_trusted_git_config
 from .pr_cluster_lock import pr_cluster_lock
 
 OPERATION_ID = "tab.pr.audit_trusted.v1"
@@ -207,6 +207,8 @@ def audit_trusted_workspace(
             _private_directory(expected_path, uid=uid)
             
             trusted_git = trusted_git_loader(home_path)
+            if not isinstance(trusted_git, TrustedGit):
+                raise AuditTrustedStageError("trusted Git pin loader returned an invalid result")
             manager = worktree_manager_factory(
                 home=home_path,
                 owner=owner,
@@ -216,6 +218,13 @@ def audit_trusted_workspace(
                 allowed_base_refs=(base_ref,),
                 fetch_token=None,
             )
+            expected_mirror = expected_root / "mirror.git"
+            if (Path(manager.mirror) != expected_mirror
+                    or Path(manager.worktrees) != expected_worktrees
+                    or manager.repository != f"{owner}/{repo}"
+                    or manager.git_executable != trusted_git.executable
+                    or getattr(manager, "fetch_token", None) is not None):
+                raise AuditTrustedStageError("trusted worktree manager identity or credential state is invalid")
             base_environment = manager._env
 
             def _audit_git_environment() -> dict[str, str]:
