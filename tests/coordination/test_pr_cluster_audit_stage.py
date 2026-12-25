@@ -21,6 +21,10 @@ class FakeManager:
         self.mirror = mirror
         self.uid = os.getuid()
         self.verify_calls = []
+        self.environment = {"HOME": "/tmp/test-home"}
+
+    def _env(self):
+        return dict(self.environment)
 
     def _git(self, *args):
         if args == ("rev-parse", "--is-bare-repository"):
@@ -118,6 +122,11 @@ class AuditTrustedStageTests(unittest.TestCase):
         self.assertEqual(len(self.audit_calls), 1)
         self.assertEqual(self.audit_calls[0]["operation"], "audit")
         self.assertEqual(self.audit_calls[0]["base_sha"], "b" * 40)
+        git_env = self.manager._env()
+        self.assertEqual(git_env["GIT_CONFIG_VALUE_0"], "false")
+        self.assertEqual(git_env["GIT_CONFIG_VALUE_1"], os.devnull)
+        self.assertEqual(git_env["GIT_CONFIG_VALUE_2"], "")
+        self.assertEqual(git_env["GIT_CONFIG_VALUE_3"], "never")
         self.assertNotIn("token", self.audit_calls[0])
 
     def test_findings_are_a_valid_non_blocked_outcome(self):
