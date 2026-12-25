@@ -282,7 +282,7 @@ class ReceiptReadbackTests(unittest.TestCase):
         client = GitHubReceiptReadbackClient(
             owner=self.owner, repo=self.repo, timeout_seconds=9, opener=opener
         )
-        payload, _headers, size = client.get_comments_page(number=7, page=1)
+        payload, _headers, size = client.get_comments_page(number=self.number, page=1)
         self.assertEqual(payload, [])
         self.assertEqual(size, 2)
         self.assertEqual(opener.request.get_method(), "GET")
@@ -305,11 +305,11 @@ class ReceiptReadbackTests(unittest.TestCase):
 
     def test_http_error_is_rejected_without_exposing_response_body(self):
         error = HTTPError(
-            "https://api.github.com/repos/acme/demo/issues/7/comments",
+            "https://api.github.com/repos/FrancescoCognome/termoose/issues/216/comments",
             403, "forbidden", {}, io.BytesIO(b"private body"),
         )
         client = GitHubReceiptReadbackClient(
-            owner="acme", repo="demo", opener=FakeOpener(error=error)
+            owner="FrancescoCognome", repo="termoose", opener=FakeOpener(error=error)
         )
         with self.assertRaises(Exception) as caught:
             client.get_comments_page(number=7, page=1)
@@ -318,7 +318,7 @@ class ReceiptReadbackTests(unittest.TestCase):
     def test_http_response_over_byte_limit_is_rejected(self):
         response = FakeResponse(b"x" * (_MAX_RESPONSE_BYTES + 1))
         client = GitHubReceiptReadbackClient(
-            owner="acme", repo="demo", opener=FakeOpener(response)
+            owner="FrancescoCognome", repo="termoose", opener=FakeOpener(response)
         )
         with self.assertRaises(Exception):
             client.get_comments_page(number=7, page=1)
