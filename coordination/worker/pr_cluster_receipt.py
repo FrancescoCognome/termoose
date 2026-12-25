@@ -86,7 +86,7 @@ def _validate_prepare_result(
         raise ProtocolError("prepare result has an invalid type")
     if result.schema != PREPARE_AUDIT_SCHEMA or result.operation_id != PREPARE_OPERATION_ID:
         raise ProtocolError("prepare result contract identity does not match")
-    if result.status not in {"prepared", "blocked"}:
+    if not isinstance(result.status, str) or result.status not in {"prepared", "blocked"}:
         raise ProtocolError("prepare result status is unsupported")
     if (result.repository != repository or result.repository_id != repository_id
             or result.pull_request_number != number
@@ -99,6 +99,9 @@ def _validate_prepare_result(
     if result.github_mutations != "none":
         raise ProtocolError("prepare result reports an unexpected GitHub mutation")
     if result.status == "blocked":
+        if (result.auditor_preflight not in {"not-run", "passed", "blocked"}
+                or result.fetch_credential not in {"not-read", "discarded", "discarded-after-fetch"}):
+            raise ProtocolError("blocked prepare result contains an unsupported state")
         return "blocked"
     if (result.base_ref != base_ref or result.head_ref != head_ref
             or result.auditor_preflight != "passed"
@@ -132,9 +135,12 @@ def _validate_audit_result(
         raise ProtocolError("audit result reports an unexpected external or workspace effect")
     if result.workspace_name is not None and result.workspace_name != prepare_result.workspace_name:
         raise ProtocolError("audit result workspace does not match prepare result")
-    if result.status == "blocked" and result.audit_status == "blocked":
+    if (isinstance(result.status, str) and result.status == "blocked"
+            and isinstance(result.audit_status, str) and result.audit_status == "blocked"):
         return {"status": "blocked", "audit_status": "blocked"}
-    if (result.status not in {"passed", "findings"}
+    if (not isinstance(result.status, str)
+            or result.status not in {"passed", "findings"}
+            or not isinstance(result.audit_status, str)
             or result.audit_status != result.status
             or result.identity_matches is not True
             or result.workspace_name != prepare_result.workspace_name
