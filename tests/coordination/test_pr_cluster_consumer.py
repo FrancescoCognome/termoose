@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 import tempfile
 import unittest
 from dataclasses import asdict, replace
@@ -17,7 +18,12 @@ from coordination.worker.pr_cluster_consumer import (
     PrClusterConsumerResult,
     run_audit_only_cluster,
 )
+from coordination.worker.pr_audit import AuditorPreflightResult, PrAuditResult
 from coordination.worker.pr_cluster_handoff import PrepareAuditHandoffError
+from coordination.worker.pr_cluster_lock import pr_cluster_session_lock
+from coordination.worker.pr_queue import PrQueueError, PrTreeSnapshot, ReadyPullRequest
+from coordination.worker.pr_worktree import PreparedPrWorktree
+from coordination.worker.trusted_git import TrustedGit
 from coordination.worker.pr_cluster_prepare import (
     OPERATION_ID as PREPARE_OPERATION_ID,
     PREPARE_AUDIT_SCHEMA,
@@ -205,6 +211,154 @@ class ConsumerTests(unittest.TestCase):
             receipt_validator=self.receipt_validator,
         )
         self.assertEqual(parsed, result.receipt)
+
+    def test_real_prepare_and_audit_stages_compose_offline_under_one_lease(self):
+        candidate = ReadyPullRequest(
+            number=_NUMBER,
+            title="Offline integration",
+            url=f"https://github.com/{_REPOSITORY}/pull/{_NUMBER}",
+            head_ref=_HEAD_REF,
+            head_sha=_HEAD_SHA,
+            base_ref=_BASE_REF,
+            base_sha=_BASE_SHA,
+            labels=(),
+        )
+        tree = PrTreeSnapshot(
+            commit_sha=_HEAD_SHA,
+            tree_sha="c" * 40,
+            entry_count=3,
+            file_count=2,
+            total_file_bytes=128,
+            max_file_bytes=96,
+            max_path_depth=2,
+        )
+
+        class Client:
+            token = None
+
+            def __init__(self):
+                self.calls = []
+
+            def get_pinned_pr(self, **kwargs):
+                self.calls.append(("get_pinned_pr", kwargs))
+                return candidate
+
+            def get_tree_snapshot(self, **kwargs):
+                self.calls.append(("get_tree_snapshot", kwargs))
+                return tree
+
+        class Manager:
+            def __init__(self, **kwargs):
+                self.home = Path(kwargs["home"])
+                self.owner = kwargs["owner"]
+                self.repo = kwargs["repo"]
+                self.repository = f"{self.owner}/{self.repo}"
+                self.git_executable = kwargs["git_executable"]
+                self.fetch_token = kwargs["fetch_token"]
+                self.uid = os.getuid()
+                self.root = self.home / ".local/share/termoose/tab"
+                self.mirror = self.root / "mirror.git"
+                self.worktrees = self.root / "worktrees"
+                self.path = self.worktrees / f"pr-{_NUMBER}-{_HEAD_SHA[:12]}"
+                self.factory_token_state.append(self.fetch_token)
+                for directory in (
+                    self.home / ".local",
+                    self.home / ".local/share",
+                    self.home / ".local/share/termoose",
+                    self.root,
+                    self.worktrees,
+                    self.mirror,
+                    self.mirror / "objects",
+                ):
+                    directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+                    directory.chmod(0o700)
+
+            factory_token_state = []
+
+            def prepare(self, **kwargs):
+                self.path.mkdir(mode=0o700, exist_ok=True)
+                self.fetch_token = None
+                return PreparedPrWorktree(
+                    number=kwargs["number"],
+                    path=self.path,
+                    head_sha=kwargs["head_sha"],
+                    base_sha=kwargs["base_sha"],
+                    head_ref=kwargs["head_ref"],
+                    base_ref=kwargs["base_ref"],
+                )
+
+            def _env(self):
+                return {"HOME": str(self.home)}
+
+            def _git(self, *args):
+                if args == ("rev-parse", "--is-bare-repository"):
+                    return b"true"
+                if args == ("remote", "get-url", "origin"):
+                    return f"https://github.com/{_REPOSITORY}.git".encode()
+                if len(args) == 3 and args[:2] == ("rev-parse", "--verify"):
+                    return _BASE_SHA.encode()
+                raise AssertionError(f"unexpected Git read: {args}")
+
+            def _verify_existing_worktree(self, destination, expected_head):
+                if Path(destination) != self.path or expected_head != _HEAD_SHA:
+                    raise AssertionError("audit stage received a different pinned worktree")
+
+        client = Client()
+        preflight = AuditorPreflightResult(
+            status="passed",
+            doctor=PrAuditResult("completed", 0, 1, 1, {"status": "passed"}),
+            self_test=PrAuditResult("completed", 0, 1, 1, {"status": "passed"}),
+        )
+        audit_report = {
+            "status": "passed",
+            "repository": {"head": _HEAD_SHA},
+            "pr_diff": {
+                "base_sha": _BASE_SHA,
+                "head_sha": _HEAD_SHA,
+                "whitespace_check": "passed",
+            },
+            "findings": [],
+            "checks": [{"id": "offline", "status": "passed"}],
+        }
+
+        def trusted_audit_runner(**kwargs):
+            with self.assertRaises(PrQueueError):
+                with pr_cluster_session_lock(self.home):
+                    self.fail("the HOME lease was released before the audit")
+            return PrAuditResult("completed", 0, 10, 128, audit_report)
+
+        result = run_audit_only_cluster(
+            _request(),
+            home=self.home,
+            owner=_OWNER,
+            repo=_REPO,
+            repository_id=_REPOSITORY_ID,
+            client=client,
+            trusted_auditor_root=self.home / ".local/opt/auditor",
+            token_file=self.home / ".config/termoose/read.token",
+            receipt_id=_RECEIPT_ID,
+            reported_at=_REPORTED_AT,
+            request_validator=self.request_validator,
+            receipt_validator=self.receipt_validator,
+            token_reader=lambda path: "synthetic-read-token",
+            trusted_git_loader=lambda home: TrustedGit(
+                executable="/usr/bin/git",
+                sha256="d" * 64,
+                version="git version test",
+            ),
+            auditor_preflight_runner=lambda **kwargs: preflight,
+            worktree_manager_factory=lambda **kwargs: Manager(**kwargs),
+            audit_runner_impl=trusted_audit_runner,
+        )
+        self.assertEqual(result.status, "completed")
+        self.assertEqual(result.prepare_result.status, "prepared")
+        self.assertEqual(result.audit_result.status, "passed")
+        self.assertEqual(
+            [name for name, _ in client.calls],
+            ["get_pinned_pr", "get_tree_snapshot"],
+        )
+        self.assertEqual(Manager.factory_token_state, ["synthetic-read-token", None])
+        self.assertEqual(result.receipt["status"], "completed")
 
     def test_prepare_blocked_skips_handoff_and_audit_and_returns_blocked_receipt(self):
         result = self.invoke(prepare=_prepare_result("blocked"))
