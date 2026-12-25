@@ -95,6 +95,11 @@ class ReceiptTransportTests(unittest.TestCase):
         with self.assertRaisesRegex(ProtocolError, "16384-byte"):
             self.parse(comment)
 
+    def test_comment_size_limit_counts_utf8_bytes_not_characters(self):
+        multibyte_text = "é" * (MAX_RECEIPT_COMMENT_BYTES // 2 + 1)
+        with self.assertRaisesRegex(ProtocolError, "16384-byte"):
+            self.parse(multibyte_text)
+
     def test_duplicate_json_keys_are_rejected(self):
         payload = '{"contract":"tab.pr-cluster-receipt","contract":"tab.pr-cluster-receipt"}'
         with self.assertRaises(ProtocolError):
