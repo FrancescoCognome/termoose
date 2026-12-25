@@ -231,10 +231,14 @@ class RunGrantLedger:
             if db.execute("PRAGMA synchronous").fetchone()[0] != 2:
                 raise GrantLedgerError("SQLite FULL synchronous mode is unavailable")
             self._secure_files()
-        except (sqlite3.Error, OSError):
+        except Exception as exc:
             if db is not None:
                 db.close()
-            raise GrantLedgerError("SQLite grant ledger could not be opened safely") from None
+            if isinstance(exc, GrantLedgerError):
+                raise
+            if isinstance(exc, (sqlite3.Error, OSError)):
+                raise GrantLedgerError("SQLite grant ledger could not be opened safely") from None
+            raise
         try:
             yield db
             self._secure_files()
@@ -380,7 +384,7 @@ class RunGrantLedger:
         self, run_id: str, operation_id: str, status: str, *, result_digest: str | None = None,
     ) -> str:
         """Record one stage once; return aggregate run status."""
-        if status not in _TERMINAL or not isinstance(operation_id, str):
+        if not isinstance(status, str) or status not in _TERMINAL or not isinstance(operation_id, str):
             raise GrantLedgerError("stage outcome is invalid")
         if result_digest is not None and (not isinstance(result_digest, str) or not _SHA256_RE.fullmatch(result_digest)):
             raise GrantLedgerError("stage result digest is invalid")
