@@ -55,7 +55,7 @@ Questo è il modello architetturale, non una capacità generale già attiva. Le 
 
 ## Proposte in revisione
 
-- [Design del primo cluster operativo](FIRST_CLUSTER_DESIGN.md) — proposta PR-pinned aggiornata dopo le PR #228, #230 e #232: quattro ID registrati, tutti non-dispatchable; due stage locali read-only implementati e read-back receipt GET-only implementato. [Correlazione e grant monouso](GRANT_PROTOCOL.md), [trasporto receipt](RECEIPT_TRANSPORT.md) e [read-back GET-only](RECEIPT_READBACK.md) documentano i contratti e i limiti. Grant persistente, consumer, dispatcher e publisher receipt-only non sono implementati.
+- [Design del primo cluster operativo](FIRST_CLUSTER_DESIGN.md) — proposta PR-pinned aggiornata dopo le PR #228, #230 e #232: quattro ID registrati, tutti non-dispatchable; due stage locali implementati senza mutazioni GitHub (prepare crea una workspace privata bounded; audit usa solo una fixture sintetica temporanea) e read-back receipt GET-only implementato. [Correlazione e grant monouso](GRANT_PROTOCOL.md), [trasporto receipt](RECEIPT_TRANSPORT.md) e [read-back GET-only](RECEIPT_READBACK.md) documentano i contratti e i limiti. Grant persistente, consumer, dispatcher e publisher receipt-only non sono implementati.
 
 ## Provenienza e prevalenza
 
