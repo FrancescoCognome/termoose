@@ -68,7 +68,8 @@
     "TEAM_AGRICOLO.md",
     "TERMSEARCH.md",
     "THREAT_MODEL.md",
-    "VISION.md"
+    "VISION.md",
+    "TAB/RECEIPT_TRANSPORT.md"
   ],
   "configuration": [
     "../config/models.yaml",
@@ -162,7 +163,8 @@
     "../coordination/worker/publisher.py",
     "../coordination/worker/workspace_mcp.py",
     "../scripts/tab_auditor_install.py",
-    "../scripts/validate_repo.py"
+    "../scripts/validate_repo.py",
+    "../coordination/worker/pr_cluster_receipt_transport.py"
   ],
   "test_code": [
     "../tests/coordination/test_tab_pr_cluster_protocol.py",
@@ -220,7 +222,8 @@
     "../tests/router/test_router_baseline.py",
     "../tests/router/test_routing.py",
     "../tests/router/test_sse.py",
-    "../tests/docs/test_documentation_catalog.py"
+    "../tests/docs/test_documentation_catalog.py",
+    "../tests/coordination/test_pr_cluster_receipt_transport.py"
   ],
   "source_references": [
     "Kai + Goose - Parte 1.md",
