@@ -10,6 +10,7 @@ from pathlib import Path
 from coordination.worker.pr_cluster_grant import GrantLedgerError, GrantPolicy, RunGrantLedger, identity_from_request
 from coordination.worker.pr_cluster_prepare import OPERATION_ID as PREPARE_ID
 from coordination.worker.pr_cluster_audit_stage import OPERATION_ID as AUDIT_ID
+from coordination.worker.pr_cluster_lock import pr_cluster_session_lock
 
 BOOT_A = "11111111-1111-4111-8111-111111111111"
 BOOT_B = "22222222-2222-4222-8222-222222222222"
@@ -114,7 +115,8 @@ class GrantLedgerTests(unittest.TestCase):
     def test_new_ledger_session_marks_unfinished_run_in_doubt_even_same_boot(self):
         run = self.claim(self.issue())
         self.ledger = self.make_ledger()
-        self.ledger.recover_abandoned_runs()
+        with pr_cluster_session_lock(self.home) as lease:
+            self.ledger.recover_abandoned_runs(lock_lease=lease)
         result = self.ledger.get_run(run)
         self.assertEqual(result["status"], "in_doubt")
         self.assertEqual([x["status"] for x in result["stages"]], ["in_doubt", "in_doubt"])
@@ -125,7 +127,8 @@ class GrantLedgerTests(unittest.TestCase):
         self.ledger.record_stage_outcome(run, PREPARE_ID, "succeeded")
         self.clock.boot = BOOT_B
         self.ledger = self.make_ledger()
-        self.ledger.recover_abandoned_runs()
+        with pr_cluster_session_lock(self.home) as lease:
+            self.ledger.recover_abandoned_runs(lock_lease=lease)
         with self.assertRaises(GrantLedgerError):
             self.claim(unused)
         result = self.ledger.get_run(run)
