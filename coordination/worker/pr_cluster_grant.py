@@ -22,6 +22,7 @@ import uuid
 from typing import Any, Callable, Iterator
 
 from .pr_cluster_operations import validate_registered_operations
+from .pr_cluster_lock import PrClusterLockLease
 
 _BOOT_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 _SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
@@ -285,13 +286,16 @@ class RunGrantLedger:
             elif row["value"] != "1":
                 raise GrantLedgerError("grant ledger schema version is unsupported")
 
-    def recover_abandoned_runs(self) -> None:
-        """Call only after acquiring the exclusive HOME lease for a new session.
+    def recover_abandoned_runs(self, *, lock_lease: PrClusterLockLease) -> None:
+        """Recover only while holding the exclusive HOME lease for a new session.
 
         Every unfinished claim from a previous session is made IN_DOUBT,
         including same-boot process restarts. The caller must not create a
         second ledger session while another run owns the HOME lease.
         """
+        if not isinstance(lock_lease, PrClusterLockLease):
+            raise GrantLedgerError("exclusive HOME lock lease is required for recovery")
+        lock_lease.assert_active(self.home)
         boot, now = self.boot_id_reader(), self.clock_ns()
         if not isinstance(boot, str) or not _BOOT_RE.fullmatch(boot) or type(now) is not int or now < 0:
             raise GrantLedgerError("boot identity or CLOCK_BOOTTIME is invalid")
