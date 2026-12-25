@@ -46,7 +46,7 @@ class AuditTrustedStageTests(unittest.TestCase):
         self.mirror = self.root / "mirror.git"
         self.mirror.mkdir(mode=0o700)
         (self.mirror / "objects").mkdir(mode=0o700)
-        self.destination = self.worktrees / "pr-12-" + Path("a" * 12)
+        self.destination = self.worktrees / ("pr-12-" + "a" * 12)
         self.destination.mkdir(mode=0o700)
         (self.destination / ".git").write_text("gitdir: ../mirror.git/worktrees/pr-12\n", encoding="utf-8")
         (self.destination / ".git").chmod(0o600)
