@@ -158,3 +158,25 @@ Stato corrente: quattro ID registrati, tutti dispatch_enabled=False; tre ID muta
 Il primo cluster è audit-only: non pubblica su GitHub. Questa scelta è condizionata al riuso diretto nel secondo cluster. Il consumer e il ledger dovranno produrre e conservare la receipt locale nel contratto v1 già definito; correlazione, schema, serializzazione canonica e parser non vanno duplicati. Il secondo cluster dovrà aggiungere un adapter POST receipt-only con grant/consenso separato e riusare il read-back GET-only già implementato. Nessuna label operation rientra in questo percorso.
 
 Il grant del cluster 1 non autorizza alcuna mutazione GitHub. Il modello del ledger dovrà però rappresentare operation ID e capability in modo estensibile, così che il successivo publisher sia un'operazione distinta e richieda una nuova autorizzazione. Questa nota non decide TTL, storage, clock, UX, recovery concreto o permessi GitHub.
+## 12. TTL iniziale e finestra dichiarativa configurabile — decisione 25 dicembre 2026
+
+**Decisione del proprietario:** il TTL iniziale è 20 minuti (`1200` secondi). Il valore è un default operativo previsto, non una costante architetturale immutabile.
+
+Il runtime futuro dovrà supportare una finestra dichiarativa modificabile per singola esecuzione, così da poter autorizzare, ad esempio, 2 ore quando il lavoro stimato lo richiede. La configurazione dovrà distinguere:
+
+- `default_ttl_seconds`: default locale iniziale `1200`;
+- `requested_ttl_seconds`: durata richiesta per quella specifica esecuzione, scelta localmente prima della conferma;
+- `max_ttl_seconds`: limite superiore imposto dalla policy locale fidata;
+- `effective_ttl_seconds`: durata effettiva mostrata e confermata dall'utente, mai superiore al limite della policy.
+
+Vincoli:
+
+1. La request remota, una PR, un commento GitHub o un agente esterno non possono aumentare né impostare direttamente il TTL.
+2. Una stima dichiarativa della durata del lavoro è informativa: non costituisce autorizzazione. L'eventuale override deve essere selezionato localmente e mostrato nella schermata/riassunto di conferma.
+3. Il valore predefinito resta 20 minuti; un valore più lungo, per esempio 2 ore, richiede una scelta esplicita per quella singola esecuzione e deve rispettare `max_ttl_seconds`.
+4. Nessun rinnovo automatico, estensione silenziosa o riuso del grant dopo il riavvio.
+5. La durata del grant limita il tempo per iniziare/consumare le operation autorizzate; non interrompe in modo implicito un'operazione già iniziata. Gli esiti incerti seguono le regole `IN_DOUBT`.
+6. L'unità canonica è il secondo intero; rifiutare valori non positivi, overflow, formati ambigui e valori oltre il massimo di policy.
+7. Il valore effettivo e la policy/versione che lo ha autorizzato devono essere registrati nel ledger locale e mostrati nel riepilogo, senza esporre nonce o segreti.
+
+**Stato:** decisione di policy e requisito dichiarativo APPROVATI; implementazione runtime NON IMPLEMENTATA. Per ora il default documentato è 20 minuti. La configurazione locale, la validazione del limite, la UI di override e i test di persistenza/recovery sono un TODO esplicito da realizzare insieme al consumer/grant runtime, non come configurazione inerte che potrebbe essere scambiata per una capability già funzionante.
