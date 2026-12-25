@@ -269,7 +269,10 @@ def run_audit_only_cluster(
                         audit_kwargs["audit_runner"] = audit_runner_impl
                     if worktree_manager_factory is not None:
                         audit_kwargs["worktree_manager_factory"] = worktree_manager_factory
-                    audit_result = audit_runner(**audit_kwargs)
+                    try:
+                        audit_result = audit_runner(**audit_kwargs)
+                    except Exception:
+                        audit_result = None
                     if not isinstance(audit_result, AuditTrustedResult):
                         audit_result = _blocked_audit(
                             repository=_REPOSITORY,
