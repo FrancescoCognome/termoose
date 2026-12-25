@@ -99,7 +99,9 @@ def _validate_prepare_result(
     if result.github_mutations != "none":
         raise ProtocolError("prepare result reports an unexpected GitHub mutation")
     if result.status == "blocked":
-        if (result.auditor_preflight not in {"not-run", "passed", "blocked"}
+        if (not isinstance(result.auditor_preflight, str)
+                or result.auditor_preflight not in {"not-run", "passed", "blocked"}
+                or not isinstance(result.fetch_credential, str)
                 or result.fetch_credential not in {"not-read", "discarded", "discarded-after-fetch"}):
             raise ProtocolError("blocked prepare result contains an unsupported state")
         return "blocked"
