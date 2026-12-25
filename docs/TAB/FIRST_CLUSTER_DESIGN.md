@@ -1,6 +1,6 @@
 # TAB — design del primo cluster operativo
 
-**Stato: IN REVISIONE — PR #214, #216–#222, #226, #228, #230, #232, #235, #241, #243 e #245 integrate in main. Il ledger SQLite e il claim durevole per run sono implementati nel branch dedicato, con CI ancora da verificare. Quattro operation ID restano non-dispatchable; dispatcher, polling e publisher receipt-only non sono implementati.**
+**Stato: IN REVISIONE — PR #214, #216–#222, #226, #228, #230, #232, #235, #241, #243 e #245 integrate in main. Il ledger SQLite e il claim durevole per run sono implementati nella PR Draft #246; CI #3221 è PASSED sulla head esatta, ma la PR non è ancora integrata in main. Quattro operation ID restano non-dispatchable; dispatcher, polling e publisher receipt-only non sono implementati.**
 
 Questo documento traduce le decisioni TAB correnti in un primo cluster concreto di operazioni dichiarative. Non è una decisione architetturale approvata, una specifica runtime definitiva o un'autorizzazione a installare, attivare o eseguire nuove capability.
 
@@ -364,6 +364,6 @@ La separazione preflight/materializzazione è integrata in main; la PR Draft #24
 
 La decisione del proprietario è un claim unico per l'intero run, con operation ID completi e ordinati, e outcome separati per stage. Il claim viene commesso dopo il preflight pinned e prima del token READ, del fetch trusted e della materializzazione della workspace. Il lock HOME resta attivo per l'intera sequenza; SQLite rende atomico e durevole il consumo.
 
-Il branch `feat/tab-persistent-run-grant-20261225` introduce il ledger locale SQLite WAL + `synchronous=FULL`, il TTL default di 20 minuti con override locale bounded, `CLOCK_BOOTTIME` + `boot_id`, e recovery conservativo in `IN_DOUBT` senza replay. Il consumer richiede un grant locale già confermato e registra gli outcome di prepare/audit separatamente. La specifica dettagliata e i limiti sono in [GRANT_PROTOCOL.md](GRANT_PROTOCOL.md).
+Il branch `feat/tab-persistent-run-grant-20261225` introduce il ledger locale SQLite WAL + `synchronous=FULL`, il TTL default di 20 minuti con override locale bounded, `CLOCK_BOOTTIME` + `boot_id`, e recovery conservativo in `IN_DOUBT` senza replay. CI #3221 ha superato la validazione del repository e 804 test TAB offline sulla head esatta. Il consumer richiede un grant locale già confermato e registra gli outcome di prepare/audit separatamente. La specifica dettagliata e i limiti sono in [GRANT_PROTOCOL.md](GRANT_PROTOCOL.md).
 
 Questo non abilita dispatch: gli operation ID restano `dispatch_enabled=False`. Il ledger non dispone ancora di UI/CLI locale per la conferma; la chiamata di emissione grant è un'API per un chiamante trusted. La verifica Termux di WAL, BOOTTIME, boot ID e durabilità resta da eseguire; nessuna modifica al dispositivo è stata effettuata.
