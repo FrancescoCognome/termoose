@@ -178,7 +178,6 @@ class RunGrantLedger:
         self.path = self.directory / "run-grants.sqlite3"
         self._prepare_directory()
         self._initialize()
-        self._recover_opened_ledger()
 
     def _prepare_directory(self) -> None:
         try:
@@ -286,8 +285,13 @@ class RunGrantLedger:
             elif row["value"] != "1":
                 raise GrantLedgerError("grant ledger schema version is unsupported")
 
-    def _recover_opened_ledger(self) -> None:
-        """A new ledger instance is a new session: never resume an unfinished run."""
+    def recover_abandoned_runs(self) -> None:
+        """Call only after acquiring the exclusive HOME lease for a new session.
+
+        Every unfinished claim from a previous session is made IN_DOUBT,
+        including same-boot process restarts. The caller must not create a
+        second ledger session while another run owns the HOME lease.
+        """
         boot, now = self.boot_id_reader(), self.clock_ns()
         if not isinstance(boot, str) or not _BOOT_RE.fullmatch(boot) or type(now) is not int or now < 0:
             raise GrantLedgerError("boot identity or CLOCK_BOOTTIME is invalid")
