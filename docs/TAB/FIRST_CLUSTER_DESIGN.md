@@ -4,6 +4,24 @@
 
 Questo documento traduce le decisioni TAB correnti in un primo cluster concreto di operazioni dichiarative. Non è una decisione architetturale approvata, una specifica runtime definitiva o un'autorizzazione a installare, attivare o eseguire nuove capability.
 
+## Decisione di composizione: primo cluster come base riutilizzabile del secondo
+
+**Decisione del proprietario, 25 dicembre 2026:** il primo cluster termina dopo l'audit locale e non pubblica la receipt su GitHub. Questa separazione è accettata soltanto se il primo cluster viene implementato come fondazione direttamente riutilizzabile dal cluster successivo, non come prototipo da sostituire.
+
+Requisiti vincolanti di progettazione:
+
+1. Il consumer deve essere modulare e orchestrare gli stage tramite contratti tipizzati e operation ID, senza duplicarne la logica. Nel percorso integrato, `prepare_audit` esegue già il preflight snapshot pinned: non va invocato prima un secondo snapshot identico. Il risultato prepare passa attraverso l'handoff tipizzato a `audit_trusted`; la PR Draft [#241](https://github.com/FrancescoCognome/termoose/pull/241) implementa ora questa composizione sotto un lease HOME unico.
+2. Il risultato locale deve essere una receipt minimizzata conforme al contratto/schema receipt v1 esistente, correlata alla request tramite gli helper puri già presenti. Non va introdotto un secondo formato locale incompatibile. Il consumer riusa il builder receipt v1 e il serializer/parser senza trasformazioni semantiche.
+3. Consumer, registry, macchina a stati, ledger/claim, correlazione request/receipt e gestione `IN_DOUBT` devono essere progettati per accettare in seguito un adapter di trasporto, senza dipendere da GitHub per completare il cluster 1. Il consumer locale attuale produce la receipt in memoria; grant persistente, claim durevole e recovery runtime restano da implementare.
+4. Il cluster 2 deve aggiungere soltanto il confine di pubblicazione receipt-only e il relativo grant/consenso mutativo separato, riusando consumer, receipt, correlation ID, schema, serializer, parser e read-back GET-only. Non deve riscrivere il percorso snapshot→prepare→audit né introdurre un secondo consumer.
+5. Il read-back GET-only già implementato resta un adapter riutilizzabile ma non viene invocato dal cluster 1; nel cluster 2 verifica la receipt pubblicata. La pubblicazione non comprende modifiche alle label.
+6. Gli operation ID mutativi (`publish_receipt`, `dequeue_ready`, `requeue_ready`) restano capability distinte e non sono autorizzati dal grant del cluster 1.
+
+**Criterio di accettazione del cluster 1:** un test end-to-end mock/offline deve dimostrare che la receipt locale prodotta dal consumer passa senza trasformazioni semantiche al serializer v1 ed è correlata alla request. La PR #241 include questo test di composizione e round-trip; non deve effettuare chiamate GitHub reali né pubblicare. Il lavoro del cluster 2 deve poter concentrarsi sull'adapter POST receipt-only, sul suo grant separato e sui test di read-back/recovery.
+
+La decisione sul TTL è riportata nella sezione 17: default iniziale di 20 minuti e override dichiarativo per singola esecuzione, scelto localmente e limitato dalla policy fidata. Restano separate le decisioni su storage, clock, UX completa del grant, installazione/attivazione Termux e accettazione del rischio same-UID/egress.
+
+
 ## 1. Obiettivo
 
 Realizzare il primo incremento utile verso un ciclo di sviluppo assistito:
