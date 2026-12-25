@@ -55,7 +55,7 @@ def prepared_worktree_from_result(
         raise PrepareAuditHandoffError("prepare result has an invalid type")
     if not isinstance(home, (str, Path)):
         raise PrepareAuditHandoffError("HOME has an invalid type")
-    home_path = Path(home).expanduser()
+    home_path = Path(home)
     if not home_path.is_absolute():
         raise PrepareAuditHandoffError("HOME must be absolute")
     if (not isinstance(owner, str) or not _OWNER_RE.fullmatch(owner)
