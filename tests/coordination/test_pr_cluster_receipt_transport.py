@@ -153,6 +153,14 @@ class ReceiptTransportTests(unittest.TestCase):
         with self.assertRaises(ProtocolError):
             self.serialize(receipt=candidate)
 
+    def test_base_and_head_sha_mismatches_are_rejected(self):
+        for field in ("base_sha", "head_sha"):
+            with self.subTest(field=field):
+                candidate = copy.deepcopy(self.receipt)
+                candidate["pull_request"][field] = "c" * 40
+                with self.assertRaises(ProtocolError):
+                    self.serialize(receipt=candidate)
+
     def test_aggregate_status_inconsistency_is_rejected(self):
         candidate = copy.deepcopy(self.receipt)
         candidate["status"] = "failed"
