@@ -310,3 +310,21 @@ Il registry contiene quattro ID: `snapshot` e `reconcile_receipt` sono `metadata
 Il modello `OneUseGrantModel` resta in-memory e test-only.
 
 **Chiarimento sugli effetti locali:** `prepare_audit` crea una workspace privata bounded (scrittura locale); `audit_trusted` acquisisce il lock HOME e il doctor/self-test usa una fixture sintetica temporanea che viene rimossa. L'espressione read-only descrive l'assenza di mutazioni GitHub e di esecuzione del codice PR, non l'assenza assoluta di scritture locali. La prossima attività autonoma è l'analisi read-only dei confini di composizione e dei casi di recovery; non si implementano storage, TTL, clock, UX di conferma, dispatch, publisher o operazioni label finché le decisioni D-1/D-2/D-3/D-5/D-6 non sono risolte. Nessun test Termux è implicato.
+
+ 
+## 17. Composizione locale e decisioni aggiornate — 25 dicembre 2026
+
+Le PR Draft #239, #240 e #241 propongono una tranche coerente sopra le basi già integrate:
+- #239 aggiunge il builder puro della receipt locale v1, che valida i risultati prepare/audit e correla la receipt con la request; ID e timestamp restano forniti dal chiamante.
+- #240 aggiunge un lease process/thread-bound per il lock HOME, riutilizzabile dagli stage prepare e audit senza acquisizioni flock annidate.
+- #241 compone i componenti con `run_audit_only_cluster()`: request già fornita dal chiamante locale → lease HOME unico → prepare (che include già lo snapshot pinned) → handoff puro → audit trusted → receipt locale v1 in memoria.
+
+Il consumer accetta soltanto l'operazione prepare, eventualmente seguita da audit, nell'ordine canonico e per il repository fisso allowlisted. Richiede un client GitHub anonimo e validator dei contratti forniti localmente. Non legge una coda, non recupera request da GitHub, non persiste receipt, non crea/consuma grant, non esegue polling, non pubblica, non muta GitHub e non esegue codice PR. Errori di handoff/audit diventano outcome blocked senza retry; se falliscono validazione iniziale, lock o costruzione della receipt, non viene inventata una receipt.
+
+Le tre PR sono Draft e non mergeate. La CI va valutata sulla head esatta prima di qualsiasi promozione; nessuna compatibilità Termux è implicata. Il consumer è un seam locale manualmente invocabile, non una capability remota né un dispatcher.
+
+**TTL approvato:** default iniziale 1200 secondi (20 minuti); la durata richiesta per singola esecuzione deve essere configurabile localmente, anche fino a 2 ore quando la policy trusted lo consente. La policy locale stabilisce il massimo; nessun dato remoto può impostare o aumentare la durata. Implementazione runtime e ledger restano TODO in #237.
+
+**Mitigazione rete scelta:** RethinkDNS always-on resta il riferimento. L'opzione Android «Blocca connessioni senza VPN» non viene adottata per incompatibilità con proxy/app escluse. Questa scelta non è un firewall egress e non risolve il rischio same-UID; D-1 resta aperta per accettazione esplicita e verifiche runtime.
+
+Stato invariato dei gate: tutti gli operation ID registrati restano `dispatch_enabled=False`; grant persistente, claim durevole, dispatcher, polling, publisher receipt-only, operazioni label, Goose e attivazione Termux non sono abilitati.
