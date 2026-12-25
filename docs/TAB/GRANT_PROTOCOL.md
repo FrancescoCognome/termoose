@@ -1,6 +1,6 @@
 # TAB — correlazione request/receipt e grant monouso
 
-**Stato: SPECIFICA IN REVISIONE — correlazione, receipt builder, consumer locale e ledger SQLite con claim unico per run implementati nel branch dedicato; CI non ancora verificata. Dispatcher, polling, publisher e verifica Termux non implementati.**
+**Stato: SPECIFICA IN REVISIONE — correlazione, receipt builder, consumer locale e ledger SQLite con claim unico per run implementati nella PR Draft #246; CI #3221 PASSED sulla head esatta, PR non ancora integrata in main. Dispatcher, polling, publisher e verifica Termux non implementati.**
 
 > Nota di lettura: le sezioni 1–12 conservano requisiti e fotografie storiche del design precedente. Per decisioni approvate e stato implementativo aggiornato prevale la sezione 13, che sostituisce le affermazioni storiche incompatibili.
 
@@ -213,7 +213,7 @@ Il consumer `run_audit_only_cluster()` richiede un grant locale già confermato,
 
 ### Limiti e gate ancora aperti
 
-- Questa implementazione è una tranche di codice sul branch dedicato, non è ancora `VERIFIED` finché la CI sulla head esatta non termina.
+- Questa implementazione è `IMPLEMENTED` e `CI-VERIFIED` sulla head esatta dalla run #3221; non è ancora integrata in main né verificata su Termux.
 - L'API `preview_grant()` prepara il riepilogo e `issue_grant()` richiede sia conferma locale sia il relativo `summary_digest`. Il digest vincola i valori confermati, ma non prova che siano stati mostrati: non esiste ancora una UI/CLI locale di conferma e il chiamante resta trusted.
 - Il ledger deve essere aperto una sola volta per sessione; il recovery deve essere invocato sotto il lock HOME esclusivo. La separazione tra lock cooperativo e transazione SQLite resta intenzionale.
 - WAL e BOOTTIME/boot ID non sono ancora verificati sul dispositivo Termux. Prima dell'uso reale serve una verifica read-only sul device e test specifici di durabilità/recovery.
