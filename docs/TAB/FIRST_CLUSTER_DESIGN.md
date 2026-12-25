@@ -189,7 +189,7 @@ Prima di definirlo implementabile, la review deve dimostrare:
 - ogni operation ID ha schema chiuso, classe di rischio, precondizioni, effetti e output documentati;
 - nessun input remoto può cambiare registry, policy, entrypoint, target, profilo o autorizzazione;
 - la stessa PR con head o base diversi viene bloccata prima di ogni effetto;
-- una PR chiusa, non draft, di altro repository o con base diverso viene bloccata;
+- una PR chiusa, non draft, di altro repository o con base diversa viene bloccata;
 - nessun codice, hook, build o test della PR viene eseguito;
 - auditor e publisher sono sorgenti trusted separate;
 - il READ è disponibile soltanto al fetch Git trusted e viene azzerato prima dell'audit; il PUBLISHER non viene passato a processi figli; nessuna credenziale raggiunge auditor, codice PR, test o build;
