@@ -1,9 +1,11 @@
-"""Explicit read-only prepare_audit stage for one caller-pinned pull request.
+"""Explicit bounded prepare_audit stage for one caller-pinned pull request.
 
 `tab.pr.prepare_audit.v1` prepares a private, bounded, detached local workspace
 from the exact commit already verified for a single explicitly selected pull
-request. It is a manually invokable seam for the future cluster consumer; it is
-NOT a dispatcher, a grant, an authorization, a publisher or a runtime consumer.
+request. It performs GitHub GETs and bounded private local writes. "Read-only"
+means no GitHub mutation and no PR-controlled code execution; workspace creation
+is an explicit local write. It is a manually invokable seam for a future consumer,
+NOT a dispatcher, grant, authorization, publisher or runtime consumer.
 
 Boundary properties, all delegated to existing components:
 
