@@ -231,6 +231,21 @@ class RunGrantLedger:
         for part in (".local", "state", "termoose", "tab"):
             current = current / part
             _private_dir(current, uid=os.getuid(), create=True)
+        nofollow = getattr(os, "O_NOFOLLOW", None)
+        if nofollow is None:
+            raise GrantLedgerError("O_NOFOLLOW is unavailable for ledger creation")
+        try:
+            fd = os.open(
+                self.path,
+                os.O_CREAT | os.O_EXCL | os.O_WRONLY | nofollow,
+                0o600,
+            )
+        except FileExistsError:
+            pass
+        except OSError:
+            raise GrantLedgerError("private grant ledger file could not be created") from None
+        else:
+            os.close(fd)
         try:
             info = self.path.lstat()
         except FileNotFoundError:
