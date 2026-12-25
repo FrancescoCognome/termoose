@@ -15,7 +15,7 @@ Il commento contiene esattamente due parti, senza testo libero prima o dopo:
 ~~~
 ~~~~
 
-Il marker contiene il request_id in forma UUID canonica minuscola e deve coincidere sia con request.request_id sia con receipt.request_id. Il marker serve soltanto a selezionare un commento durante un futuro read-back: non autentica l'autore, non dimostra l'origine sul dispositivo e non attesta che un'operazione sia stata eseguita.
+Il marker contiene il request_id in forma UUID canonica minuscola e deve coincidere sia con request.request_id sia con receipt.request_id. Il marker serve soltanto a selezionare un commento durante il read-back: non autentica l'autore, non dimostra l'origine sul dispositivo e non attesta che un'operazione sia stata eseguita.
 
 ## 2. Serializzazione JSON
 
