@@ -202,6 +202,7 @@ Questa sezione aggiorna e, in caso di conflitto, sostituisce le precedenti propo
 Il modulo `coordination/worker/pr_cluster_grant.py` introduce:
 
 - `GrantPolicy` e `RunIdentity`, con TTL e identità legati alla request canonica, repository/PR/base/head, operation IDs ordinati, policy digest e component digest;
+- `preview_grant()`, che espone un riepilogo non segreto con TTL effettivo, versione/digest policy, PR fissata e operation ID; `issue_grant()` richiede il digest del riepilogo confermato, così una modifica tra anteprima ed emissione invalida la conferma;
 - ledger privato in `$HOME/.local/state/termoose/tab/run-grants.sqlite3`, con directory 0700 e database/sidecar SQLite 0600;
 - claim atomico in `BEGIN IMMEDIATE`, vincolo univoco sul grant consumato e creazione transazionale del run e dei relativi stage;
 - transizioni monotone per stage: `pending` → `succeeded`, `failed`, `blocked` o `in_doubt`;
@@ -213,7 +214,7 @@ Il consumer `run_audit_only_cluster()` richiede un grant locale già confermato,
 ### Limiti e gate ancora aperti
 
 - Questa implementazione è una tranche di codice sul branch dedicato, non è ancora `VERIFIED` finché la CI sulla head esatta non termina.
-- L'API `issue_grant(..., confirmed=True)` presume un chiamante locale trusted che abbia già mostrato e ricevuto conferma sul riepilogo completo. Non esiste ancora una UI/CLI locale di conferma; il booleano non è, da solo, una barriera di sicurezza contro codice locale ostile.
+- L'API `preview_grant()` prepara il riepilogo e `issue_grant()` richiede sia conferma locale sia il relativo `summary_digest`. Il digest vincola i valori confermati, ma non prova che siano stati mostrati: non esiste ancora una UI/CLI locale di conferma e il chiamante resta trusted.
 - Il ledger deve essere aperto una sola volta per sessione; il recovery deve essere invocato sotto il lock HOME esclusivo. La separazione tra lock cooperativo e transazione SQLite resta intenzionale.
 - WAL e BOOTTIME/boot ID non sono ancora verificati sul dispositivo Termux. Prima dell'uso reale serve una verifica read-only sul device e test specifici di durabilità/recovery.
 - Nessun dispatcher, polling, publisher, mutazione GitHub, Goose, installazione o attivazione Termux è stato introdotto.
