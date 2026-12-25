@@ -826,7 +826,7 @@
       "classified_at": "2026-12-25",
       "content_review_status": "authored_or_reconciled",
       "content_status_recorded_at": "2026-12-25",
-      "note": "Specifica del trasporto commento per receipt v1 e helper puri/offline; non implementa read-back GitHub, publisher o capability runtime."
+      "note": "Specifica del trasporto commento per receipt v1 e helper puri/offline; il read-back GET-only è implementato separatamente nella PR #232, senza publisher o capability runtime."
     },
     {
       "path": "docs/TAB/RECEIPT_READBACK.md",
