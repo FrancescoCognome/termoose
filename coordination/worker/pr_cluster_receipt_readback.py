@@ -263,6 +263,9 @@ def readback_receipt(
 
     A missing result requires a complete scan. If a next page remains at the
     five-page cap, the result is incomplete even when a marker was observed.
+    GitHub pagination is not an atomic snapshot: concurrent comment creation or
+    deletion can shift page boundaries. Statuses describe the observations made
+    across the bounded responses, not a transactional uniqueness guarantee.
     A malformed or duplicate candidate is conflict; transport/shape failures
     are blocked.
     """
