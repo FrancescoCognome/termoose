@@ -33,8 +33,8 @@ Questo è il modello architetturale, non una capacità generale già attiva. Le 
 - **Hardening:** preflight dei due token prima della worktree; il read token viene rimosso dal client prima dell'audit e nessuna credenziale passa ai processi figli. Lock e marker persistenti impediscono tentativi simultanei o retry automatici per la stessa revisione.
 - **Publisher:** usa un'allowlist locale di endpoint, metodi e payload; receipt e report sono verificati con read-back. La rimozione di `tab:ready` avviene soltanto dopo receipt verificata. I test CI sono mock/offline e non dimostrano i permessi API effettivi o il runtime Termux.
 - **Artefatti:** upload generalizzato non implementato né verificato.
-- **Composizione cluster 1:** la PR [#241](https://github.com/FrancescoCognome/termoose/pull/241) è integrata in main. `run_audit_only_cluster()` valida una request fornita localmente, mantiene un solo lease HOME su prepare→handoff→audit e produce una receipt v1 in memoria. Builder receipt e lock lease sono inclusi. CI #3179 sulla head e #3180 post-merge sono PASSED; nessuna verifica Termux è implicata. Il consumer non introduce grant, ledger, dispatcher, polling, publisher o mutazioni GitHub.
-- **Confine B in sviluppo:** la nuova tranche separa `preflight_pinned_request()` (snapshot/tree bounded, Git trusted e doctor/self-test, senza token/fetch/workspace PR) da `materialize_prepared_workspace()` (token READ e workspace detached solo dopo preflight valido). `prepare_audit_workspace()` resta wrapper compatibile sotto un lease HOME unico. La modifica è in una PR dedicata e non implementa ancora claim/ledger.
+- **Composizione cluster 1:** la PR [#241](https://github.com/FrancescoCognome/termoose/pull/241) ha integrato il consumer locale; le PR #243 e #245 hanno reso esplicito il confine preflight→materializzazione. La PR Draft [#246](https://github.com/FrancescoCognome/termoose/pull/246) aggiunge il claim durevole richiesto dal consumer e gli outcome separati per stage. Il consumer resta locale e non dispatchable; nessuna verifica Termux è implicata.
+- **Confine B:** le PR #243 e #245 sono integrate in main. `preflight_pinned_request()` verifica snapshot/tree bounded, Git trusted e doctor/self-test senza token/fetch/workspace PR; `materialize_prepared_workspace()` legge il token READ e crea la workspace detached soltanto dopo preflight valido. Il claim durevole è aggiunto nella PR Draft #246.
 
 ## Gate e capability
 
@@ -57,7 +57,7 @@ Questo è il modello architetturale, non una capacità generale già attiva. Le 
 
 ## Proposte in revisione
 
-- [Design del primo cluster operativo](FIRST_CLUSTER_DESIGN.md) — quattro ID registrati, tutti non-dispatchable; prepare/audit locali, read-back GET-only e consumer locale audit-only integrati; il refactor B preflight→materializzazione è in revisione separata. Nessun grant persistente, dispatcher, polling o publisher è attivo. [Correlazione e grant monouso](GRANT_PROTOCOL.md), [trasporto receipt](RECEIPT_TRANSPORT.md) e [read-back GET-only](RECEIPT_READBACK.md) documentano contratti e limiti.
+- [Design del primo cluster operativo](FIRST_CLUSTER_DESIGN.md) — quattro ID registrati, tutti non-dispatchable; prepare/audit locali, read-back GET-only, consumer locale e grant ledger in revisione nella PR #246. Dispatcher, polling e publisher non sono attivi. [Correlazione e grant monouso](GRANT_PROTOCOL.md), [trasporto receipt](RECEIPT_TRANSPORT.md) e [read-back GET-only](RECEIPT_READBACK.md) documentano contratti e limiti.
 
 ## Provenienza e prevalenza
 
