@@ -82,7 +82,8 @@ class GrantLedgerTests(unittest.TestCase):
         grant = self.issue()
         with self.assertRaises(GrantLedgerError):
             self.claim(grant, request={**REQUEST, "request_id": "different"})
-        self.assertEqual(self.claim(grant) and "claimed", "claimed")
+        run = self.claim(grant)
+        self.assertEqual(self.ledger.get_run(run)["status"], "claimed")
 
     def test_claim_creates_one_run_with_ordered_pending_stages(self):
         run = self.ledger.get_run(self.claim(self.issue()))
