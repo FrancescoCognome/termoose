@@ -147,6 +147,7 @@ class PrepareAuditStageTests(unittest.TestCase):
         prepared=None,
         prepare_error=None,
         retain_token=False,
+        factory_error=None,
         token_reader=None,
         token_reader_error=None,
         preflight=None,
@@ -187,6 +188,8 @@ class PrepareAuditStageTests(unittest.TestCase):
 
         def worktree_manager_factory(**kwargs):
             factory_calls.append(kwargs)
+            if factory_error is not None:
+                raise factory_error
             nonlocal manager
             manager = FakeManager(
                 prepared=prepared if prepared is not None else self.worktree,
@@ -406,7 +409,33 @@ class PrepareAuditStageTests(unittest.TestCase):
         self.assertEqual(run.token_calls, [])
         self.assertEqual(run.factory_calls, [])
 
-    # --- fail-closed after the fetch ---
+    # --- fail-closed after the token read ---
+
+    def test_manager_factory_failure_discards_token_without_claiming_a_fetch(self):
+        run = self.invoke(factory_error=PrWorktreeError(
+            "worktree manager construction failed locally"
+        ))
+        self.assertEqual(run.result.status, "blocked")
+        self.assertIn("construction failed locally", run.result.reason)
+        self.assertEqual(run.result.fetch_credential, "discarded")
+        self.assertEqual(run.token_calls, [self.token_file])
+        self.assertIsNone(run.manager)
+        self.assertEqual(len(run.factory_calls), 1)
+        payload = json.dumps(asdict(run.result))
+        self.assertNotIn(_TOKEN, payload)
+
+    def test_prefetch_layout_failure_discards_token_without_claiming_a_fetch(self):
+        run = self.invoke(prepare_error=PrWorktreeError(
+            "workspace layout or disk reserve preflight failed before the fetch"
+        ))
+        self.assertEqual(run.result.status, "blocked")
+        self.assertIn("disk reserve preflight failed", run.result.reason)
+        self.assertEqual(run.result.fetch_credential, "discarded")
+        self.assertEqual(run.token_calls, [self.token_file])
+        self.assertTrue(run.manager.prepare_saw_credential)
+        self.assertIsNone(run.manager.fetch_token)
+        payload = json.dumps(asdict(run.result))
+        self.assertNotIn(_TOKEN, payload)
 
     def test_fetch_failure_or_timeout_blocks_with_credential_discarded(self):
         run = self.invoke(prepare_error=PrWorktreeError(
@@ -414,7 +443,8 @@ class PrepareAuditStageTests(unittest.TestCase):
         ))
         self.assertEqual(run.result.status, "blocked")
         self.assertIn("bounded Git operation failed or timed out", run.result.reason)
-        self.assertEqual(run.result.fetch_credential, "discarded-after-fetch")
+        self.assertEqual(run.result.fetch_credential, "discarded")
+        self.assertEqual(run.token_calls, [self.token_file])
         self.assertIsNone(run.result.workspace_name)
         self.assertFalse(run.result.workspace_detached)
         payload = json.dumps(asdict(run.result))
@@ -426,6 +456,7 @@ class PrepareAuditStageTests(unittest.TestCase):
         self.assertEqual(run.result.status, "blocked")
         self.assertIn("fetch credential was not discarded", run.result.reason)
         self.assertTrue(run.manager.prepare_saw_credential)
+        self.assertEqual(run.result.fetch_credential, "discarded-after-fetch")
         payload = json.dumps(asdict(run.result))
         self.assertNotIn(_TOKEN, payload)
 
@@ -695,9 +726,10 @@ class PrepareStageRealGitTests(unittest.TestCase):
         _, blocked = self.invoke_stage()
         self.assertEqual(blocked.status, "blocked")
         self.assertFalse(self.destination().exists())
-        self.assertEqual(blocked.fetch_credential, "discarded-after-fetch")
+        self.assertEqual(blocked.fetch_credential, "discarded")
         _, retried = self.invoke_stage()
         self.assertEqual(retried.status, "prepared")
+        self.assertEqual(retried.fetch_credential, "discarded-after-fetch")
         self.assertTrue(self.destination().is_dir())
         self.assert_no_credential_materialized(retried)
 
