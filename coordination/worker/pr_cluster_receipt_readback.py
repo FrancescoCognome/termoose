@@ -194,7 +194,7 @@ def _next_page(
     return next_pages[0] if next_pages else None
 
 
-def _validate_request(request: Any, validator: Any) -> str:
+def _validate_request(\n    request: Any, validator: Any, *, owner: str, repo: str, number: int,\n) -> str:
     if not isinstance(request, dict):
         raise ReceiptReadbackError("request document is invalid")
     validate = getattr(validator, "validate", None)
@@ -204,6 +204,11 @@ def _validate_request(request: Any, validator: Any) -> str:
         validate(request)
     except Exception:
         raise ReceiptReadbackError("request document does not match its schema") from None
+    if request.get("repository") != f"{owner}/{repo}":
+        raise ReceiptReadbackError("request repository does not match local selection")
+    pull_request = request.get("pull_request")
+    if not isinstance(pull_request, dict) or pull_request.get("number") != number:
+        raise ReceiptReadbackError("request PR number does not match local selection")
     request_id = request.get("request_id")
     try:
         find_receipt_comment((), request_id)
@@ -279,7 +284,7 @@ def readback_receipt(
             raise ReceiptReadbackError("read-back client repository does not match local selection")
         if getattr(client, "token", None) is not None:
             raise ReceiptReadbackError("read-back client must not carry credentials")
-        request_id = _validate_request(request, request_validator)
+        request_id = _validate_request(\n            request, request_validator, owner=owner, repo=repo, number=number\n        )
         bodies: list[str] = []
         page = 1
         while True:
