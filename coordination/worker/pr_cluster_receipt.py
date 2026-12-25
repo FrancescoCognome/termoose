@@ -7,6 +7,7 @@ validators; the result remains self-reported and is not device attestation.
 """
 from __future__ import annotations
 
+import re
 import uuid
 from typing import Any
 
@@ -25,6 +26,12 @@ from .pr_cluster_protocol import ProtocolError, correlate_request_receipt
 
 _RECEIPT_CONTRACT = "tab.pr-cluster-receipt"
 _RECEIPT_VERSION = "1.0"
+_SHA_RE = re.compile(r"^[0-9a-f]{40}$")
+_MAX_TREE_ENTRIES = 10000
+_MAX_TREE_FILES = 5000
+_MAX_TREE_FILE_BYTES = 5 * 1024 * 1024
+_MAX_TREE_TOTAL_BYTES = 50 * 1024 * 1024
+_MAX_TREE_PATH_DEPTH = 32
 
 
 def _validate(document: dict[str, Any], validator: Any, label: str) -> None:
@@ -112,7 +119,21 @@ def _validate_prepare_result(
             or result.workspace_detached is not True
             or result.workspace_private is not True
             or result.fetch_credential != "discarded-after-fetch"
-            or result.reason is not None):
+            or result.reason is not None
+            or not isinstance(result.tree_sha, str)
+            or not _SHA_RE.fullmatch(result.tree_sha)
+            or type(result.tree_entry_count) is not int
+            or not 0 <= result.tree_entry_count <= _MAX_TREE_ENTRIES
+            or type(result.tree_file_count) is not int
+            or not 0 <= result.tree_file_count <= _MAX_TREE_FILES
+            or type(result.tree_total_file_bytes) is not int
+            or not 0 <= result.tree_total_file_bytes <= _MAX_TREE_TOTAL_BYTES
+            or type(result.tree_max_file_bytes) is not int
+            or not 0 <= result.tree_max_file_bytes <= _MAX_TREE_FILE_BYTES
+            or type(result.tree_max_path_depth) is not int
+            or not 0 <= result.tree_max_path_depth <= _MAX_TREE_PATH_DEPTH
+            or result.tree_file_count > result.tree_entry_count
+            or result.tree_max_file_bytes > result.tree_total_file_bytes):
         raise ProtocolError("prepared result is incomplete or inconsistent")
     return "succeeded"
 
