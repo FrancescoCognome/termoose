@@ -213,7 +213,7 @@ def run_audit_only_cluster(
 
         with session_lock(home) as lease:
             lease.assert_active(home)
-            grant_ledger.recover_abandoned_runs()
+            grant_ledger.recover_abandoned_runs(lock_lease=lease)
             preflight_kwargs: dict[str, Any] = {
                 "client": client,
                 "home": home,
