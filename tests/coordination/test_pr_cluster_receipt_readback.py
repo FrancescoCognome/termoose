@@ -154,10 +154,15 @@ class ReceiptReadbackTests(unittest.TestCase):
         self.assertEqual(result.status, "conflict")
         self.assertIsNone(result.receipt)
 
+    def test_oversized_receipt_comment_is_conflict(self):
+        result = self.run_readback(FakeClient(
+            {1: [{"body": self.comment + ("x" * 17000)}]}
+        ))
+        self.assertEqual(result.status, "conflict")
+
     def test_receipt_identity_mismatch_is_conflict(self):
         candidate = copy.deepcopy(self.receipt)
         candidate["pull_request"]["head_sha"] = "c" * 40
-        from coordination.worker.pr_cluster_receipt_transport import serialize_receipt_comment
         # Build a marker-correct but deliberately uncorrelated envelope without
         # using the validating serializer.
         payload = json.dumps(
@@ -216,7 +221,7 @@ class ReceiptReadbackTests(unittest.TestCase):
 
     def test_duplicate_query_parameters_are_blocked(self):
         hostile = (
-            '<https://api.github.com/repos/acme/demo/issues/7/comments'
+            f'<https://api.github.com/repos/{self.owner}/{self.repo}/issues/{self.number}/comments'
             '?per_page=100&page=2&page=3&sort=created&direction=desc>; rel="next"'
         )
         result = self.run_readback(FakeClient({1: []}, links={1: hostile}))
