@@ -1,6 +1,6 @@
 # TAB — design del primo cluster operativo
 
-**Stato: PROPOSTA IN REVISIONE — PR #214, #216–#222, #226, #228 e #230 integrate; PR #232 in draft; stage read-only `snapshot`, `prepare_audit`, `audit_trusted` e read-back receipt presenti; grant, dispatch, consumer runtime e publisher restano da separare (25 dicembre 2026)**
+**Stato: PROPOSTA IN REVISIONE — PR #214, #216–#222, #226, #228, #230 e #232 integrate in main (25 dicembre 2026). Quattro operation ID sono registrati ma tutti non-dispatchable: snapshot e reconcile_receipt metadata-only; prepare_audit e audit_trusted hanno stage locali read-only implementati. Grant persistente, consumer, dispatcher e publisher receipt-only non sono implementati.**
 
 Questo documento traduce le decisioni TAB correnti in un primo cluster concreto di operazioni dichiarative. Non è una decisione architetturale approvata, una specifica runtime definitiva o un'autorizzazione a installare, attivare o eseguire nuove capability.
 
@@ -302,3 +302,15 @@ La PR #230 è integrata in `main`: `pr_cluster_receipt_transport.py` definisce l
 Gli esiti `found` e `missing` sono ammessi soltanto dopo una scansione completa; il raggiungimento del cap con una pagina successiva produce `incomplete`. Marker duplicati o envelope non correlati producono `conflict`; problemi di trasporto o risposta producono `blocked`. La receipt trovata mantiene provenienza `self-reported`.
 
 Il catalogo della PR #232 registra il quarto ID non mutativo soltanto come `metadata_only` con `dispatch_enabled=False`. L'adapter non usa token, non modifica GitHub, non invoca il publisher, non crea grant e non attiva consumer, dispatcher o polling. I test sono mock/offline; nessun test Termux o API live è implicato. D-2, D-3 e D-6 restano decisioni separate.
+
+## Addendum di stato live — 25 dicembre 2026 (prevale sulle descrizioni precedenti)
+
+Le tranche successive alla stesura iniziale hanno completato questi incrementi:
+
+- **PR #228 — tab.pr.audit_trusted.v1:** stage locale read-only integrato in main; verifica workspace pinned e integrità Git, controlla il pin Git trusted e il preflight auditor, invoca soltanto l'auditor trusted in modalità audit e restituisce esito minimizzato. CI #51801014305 PASSED sulla head esatta 2cb73775655c2c34b7360717ed597f1d71b1075e (25 test specifici più suite repository/docs/router/TAB). Non è un consumer o un'autorizzazione.
+- **PR #230 — receipt v1:** helper puri per envelope canonico, marker, parsing, validazione schema e correlazione request/receipt; merge commit 52c2a85d33a7ae7f506e133e75ca36f5070fa710; CI #51809181388 PASSED sulla head esatta (21 test specifici; 691 TAB offline). Nessun publisher è stato introdotto.
+- **PR #232 — tab.pr.reconcile_receipt.v1:** adapter GET-only anonimo e bounded, integrato con merge commit d295c8bb5f5afdd58337e9e2864a93c70e7a8788; CI #51812097197 PASSED sulla head esatta aeb835a69902d154c32a7adf384897c0d518f14f (validazione repository, catalogo documentale, router e TAB offline). La receipt resta self-reported; la paginazione GitHub non è uno snapshot atomico.
+
+**Registro effettivo:** snapshot, prepare_audit, audit_trusted e reconcile_receipt sono i soli quattro ID registrati. Tutti hanno dispatch_enabled=False. snapshot e reconcile_receipt sono metadata_only; prepare_audit e audit_trusted sono implemented_readonly_local. publish_receipt, dequeue_ready e requeue_ready restano non registrati. Il catalogo è descrittivo: non contiene handler invocabili, consumer, grant o dispatcher.
+
+**Prossimo lavoro sviluppabile senza decisioni del proprietario:** revisione read-only della composizione del consumer e dei confini tra gli stage esistenti; specifica/test puri per validazione del contesto, classificazione degli stati e recovery senza persistenza. Non implementare storage durevole, TTL, fonte temporale, UX di conferma, autorizzazione dispatchable, publisher o operazioni label finché le decisioni D-1/D-2/D-3/D-5/D-6 non sono risolte. Nessun test Termux è stato eseguito da queste PR.
