@@ -7,8 +7,8 @@ import re
 import resource
 import shutil
 import stat
-import sys
 import subprocess
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
