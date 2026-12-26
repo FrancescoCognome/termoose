@@ -125,6 +125,14 @@ class ReceiptPublishConsumerTests(unittest.TestCase):
             clock_ns=lambda: self.clock_value,
             boot_id_reader=lambda: self.boot_id,
         )
+        original_claim = self.ledger.claim_run
+
+        def observed_claim(*args, **kwargs):
+            run_id = original_claim(*args, **kwargs)
+            self.events.append("claim")
+            return run_id
+
+        self.ledger.claim_run = observed_claim
         self.grant_policy = GrantPolicy(
             "test-grant-v1",
             hashlib.sha256(b"test-grant-policy").hexdigest(),
@@ -212,7 +220,7 @@ class ReceiptPublishConsumerTests(unittest.TestCase):
         self.assertTrue(publisher.discarded)
         self.assertEqual(
             self.events,
-            ["readback", "confirm", "token", "publisher_factory", "post", "discard", "readback"],
+            ["readback", "confirm", "claim", "token", "publisher_factory", "post", "discard", "readback"],
         )
         preview = self.confirmations[0]
         self.assertEqual(preview["operation_ids"], ["tab.pr.publish_receipt.v1"])
@@ -340,7 +348,7 @@ class ReceiptPublishConsumerTests(unittest.TestCase):
 
         result = self.invoke(token_reader=fail_token)
         self.assertEqual(result.status, "failed")
-        self.assertEqual(self.events, ["readback", "confirm", "token"])
+        self.assertEqual(self.events, ["readback", "confirm", "claim", "token"])
         self.assertIsNone(result.post_status)
         self.assertEqual(self.ledger.get_run(result.run_id)["status"], "failed")
 
