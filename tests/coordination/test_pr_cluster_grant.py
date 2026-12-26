@@ -214,6 +214,52 @@ class GrantLedgerTests(unittest.TestCase):
         finally:
             context.__exit__(None, None, None)
 
+    def test_ttl_expiry_does_not_cancel_a_run_already_claimed(self):
+        context, lease = self.start_session()
+        try:
+            grant = self.issue(lease, ttl=1)
+            self.clock.now += 500_000_000
+            run = self.claim(lease, grant)
+            self.clock.now += 2_000_000_000
+            self.assertEqual(
+                self.ledger.record_stage_outcome(run, PREPARE_ID, "succeeded", lock_lease=lease),
+                "claimed",
+            )
+            self.assertEqual(
+                self.ledger.record_stage_outcome(run, AUDIT_ID, "succeeded", lock_lease=lease),
+                "completed",
+            )
+        finally:
+            context.__exit__(None, None, None)
+
+    def test_request_and_component_changes_do_not_claim_a_grant(self):
+        context, lease = self.start_session()
+        try:
+            grant = self.issue(lease)
+            changed_request = {**REQUEST, "request_id": "changed"}
+            with self.assertRaises(GrantLedgerError):
+                self.claim(lease, grant, request=changed_request)
+            changed_digest = hashlib.sha256(b"changed").hexdigest()
+            with self.assertRaises(GrantLedgerError):
+                self.ledger.claim_run(
+                    grant, REQUEST, policy=self.policy, component_digest=changed_digest,
+                    lock_lease=lease,
+                )
+            changed_policy = GrantPolicy("test-v2", changed_digest, 1200, 7200)
+            with self.assertRaises(GrantLedgerError):
+                self.ledger.claim_run(
+                    grant, REQUEST, policy=changed_policy, component_digest=DIGEST,
+                    lock_lease=lease,
+                )
+            self.assertEqual(
+                self.ledger._db().__enter__().execute(
+                    "SELECT status FROM grants WHERE grant_id=?", (grant,)
+                ).fetchone()[0],
+                "available",
+            )
+        finally:
+            context.__exit__(None, None, None)
+
     def test_confirmation_digest_ttl_and_policy_limits_remain_enforced(self):
         context, lease = self.start_session()
         try:
