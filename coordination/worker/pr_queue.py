@@ -261,26 +261,21 @@ def parse_ready_pull_requests(
 
 
 
-def parse_pinned_pull_request(
+def parse_pr_candidate(
     payload: Any,
     *,
     owner: str,
     repo: str,
     repository_id: int,
     number: int,
-    expected_base_sha: str,
-    expected_head_sha: str,
     allowed_base_refs: tuple[str, ...] = ("main",),
     allowed_head_prefixes: tuple[str, ...] = ("feat/", "feature/", "fix/", "docs/", "chore/"),
 ) -> ReadyPullRequest:
-    """Validate one REST PR against the local repository ID and caller-pinned identity."""
+    """Validate one open, non-draft PR and return its current candidate identity."""
     if type(repository_id) is not int or repository_id < 1:
         raise PrQueueError("numeric repository ID is invalid")
     if type(number) is not int or number < 1:
         raise PrQueueError("pull request number is invalid")
-    if (not isinstance(expected_base_sha, str) or not _SHA_RE.fullmatch(expected_base_sha)
-            or not isinstance(expected_head_sha, str) or not _SHA_RE.fullmatch(expected_head_sha)):
-        raise PrQueueError("expected base/head SHA must be complete lowercase Git SHAs")
     if not isinstance(payload, dict) or type(payload.get("number")) is not int or payload.get("number") != number:
         raise PrQueueError("GitHub returned a different pull request number")
     for side in ("base", "head"):
@@ -300,8 +295,30 @@ def parse_pinned_pull_request(
         require_ready_label=False,
     )
     if len(candidates) != 1:
-        raise PrQueueError("selected PR is not open, draft, same-repository and allowlisted")
-    candidate = candidates[0]
+        raise PrQueueError("selected PR is not open, non-draft, same-repository and allowlisted")
+    return candidates[0]
+
+
+def parse_pinned_pull_request(
+    payload: Any,
+    *,
+    owner: str,
+    repo: str,
+    repository_id: int,
+    number: int,
+    expected_base_sha: str,
+    expected_head_sha: str,
+    allowed_base_refs: tuple[str, ...] = ("main",),
+    allowed_head_prefixes: tuple[str, ...] = ("feat/", "feature/", "fix/", "docs/", "chore/"),
+) -> ReadyPullRequest:
+    """Validate one REST PR against the local repository ID and caller-pinned identity."""
+    if (not isinstance(expected_base_sha, str) or not _SHA_RE.fullmatch(expected_base_sha)
+            or not isinstance(expected_head_sha, str) or not _SHA_RE.fullmatch(expected_head_sha)):
+        raise PrQueueError("expected base/head SHA must be complete lowercase Git SHAs")
+    candidate = parse_pr_candidate(
+        payload, owner=owner, repo=repo, repository_id=repository_id, number=number,
+        allowed_base_refs=allowed_base_refs, allowed_head_prefixes=allowed_head_prefixes,
+    )
     if candidate.base_sha != expected_base_sha or candidate.head_sha != expected_head_sha:
         raise PrQueueError("live PR base/head SHA does not match the explicit pinned identity")
     return candidate
@@ -466,16 +483,7 @@ class GitHubPrQueueClient:
         self.timeout_seconds = timeout_seconds
         self.opener = opener or build_opener(_NoRedirect())
 
-    def get_pinned_pr(
-        self,
-        *,
-        number: int,
-        repository_id: int,
-        expected_base_sha: str,
-        expected_head_sha: str,
-        allowed_base_refs: tuple[str, ...] = ("main",),
-    ) -> ReadyPullRequest:
-        """GET one PR and reject any repository, state, base or head mismatch."""
+    def _get_pr_payload(self, *, number: int) -> dict[str, Any]:
         if type(number) is not int or number < 1:
             raise PrQueueError("pull request number is invalid")
         path = f"{_API_ROOT}/repos/{self.owner}/{self.repo}/pulls/{number}"
@@ -501,6 +509,41 @@ class GitHubPrQueueClient:
             payload = json.loads(raw.decode("utf-8"))
         except (UnicodeDecodeError, json.JSONDecodeError):
             raise PrQueueError("GitHub PR response was not valid bounded UTF-8 JSON") from None
+        if not isinstance(payload, dict):
+            raise PrQueueError("GitHub PR response has an invalid shape")
+        return payload
+
+    def get_pr_candidate(
+        self,
+        *,
+        number: int,
+        repository_id: int,
+        allowed_base_refs: tuple[str, ...] = ("main",),
+    ) -> ReadyPullRequest:
+        """Anonymous GET of the current candidate; caller must pin the returned SHAs."""
+        if self.token is not None:
+            raise PrQueueError("candidate selection requires an anonymous read-only client")
+        payload = self._get_pr_payload(number=number)
+        return parse_pr_candidate(
+            payload,
+            owner=self.owner,
+            repo=self.repo,
+            repository_id=repository_id,
+            number=number,
+            allowed_base_refs=allowed_base_refs,
+        )
+
+    def get_pinned_pr(
+        self,
+        *,
+        number: int,
+        repository_id: int,
+        expected_base_sha: str,
+        expected_head_sha: str,
+        allowed_base_refs: tuple[str, ...] = ("main",),
+    ) -> ReadyPullRequest:
+        """GET one PR and reject any repository, state, base or head mismatch."""
+        payload = self._get_pr_payload(number=number)
         return parse_pinned_pull_request(
             payload,
             owner=self.owner,
