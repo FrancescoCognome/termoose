@@ -272,9 +272,9 @@ Il consumer è un seam locale manualmente invocabile, non una capability remota:
 
 ### Confine B preflight/materializzazione
 
-Il proprietario ha approvato la separazione tra preflight_pinned_request() e materialize_prepared_workspace(). Il primo esegue verifiche bounded PR-pinned, pin Git e doctor/self-test senza token/fetch/workspace PR. Il secondo accetta il risultato tipizzato del preflight. La PR Draft #246 colloca il claim durevole tra le due fasi, mantenendo un solo lease HOME.
+Il proprietario ha approvato la separazione tra preflight_pinned_request() e materialize_prepared_workspace(). Il primo esegue verifiche bounded PR-pinned, pin Git e doctor/self-test senza token/fetch/workspace PR. Il secondo accetta il risultato tipizzato del preflight. La PR #246, integrata in main, colloca il claim durevole tra le due fasi, mantenendo un solo lease HOME.
 
-Il ledger SQLite/TTL/clock/recovery è implementato nella PR Draft #246 ma resta da validare in CI e su Termux. Tutti gli operation ID restano non-dispatchable; dispatcher, polling, publisher, operazioni label e attivazione Termux restano esclusi. La CI Linux non certifica il runtime Android/Termux.
+Il ledger SQLite/TTL/clock/recovery è integrato in main dalla PR #246. CI #3225 è PASSED sulla head finale e CI post-merge #3226 è PASSED; su Termux sono passati controlli preliminari e un test temporaneo SQLite WAL/FULL, permessi e flock. Crash/power-loss, suspend/resume, concorrenza e recovery end-to-end restano non verificati. Tutti gli operation ID restano non-dispatchable; dispatcher, polling, publisher, operazioni label e attivazione Termux restano esclusi. La CI Linux non certifica il runtime Android/Termux.
 
 
 ## Ledger grant persistente
