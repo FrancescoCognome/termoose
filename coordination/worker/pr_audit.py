@@ -45,9 +45,12 @@ def _apply_auditor_limits() -> None:
     _lower_resource_limit(resource.RLIMIT_NOFILE, _AUDITOR_NOFILE)
     if hasattr(resource, "RLIMIT_CORE"):
         _lower_resource_limit(resource.RLIMIT_CORE, 0)
-    if not hasattr(resource, "RLIMIT_AS"):
-        raise OSError("address-space resource limit is unavailable")
-    _lower_resource_limit(resource.RLIMIT_AS, _AUDITOR_ADDRESS_SPACE)
+    # Android Bionic may abort while mapping CFI shadow memory when RLIMIT_AS
+    # is constrained. Keep every other process limit and retain RLIMIT_AS elsewhere.
+    if sys.platform != "android":
+        if not hasattr(resource, "RLIMIT_AS"):
+            raise OSError("address-space resource limit is unavailable")
+        _lower_resource_limit(resource.RLIMIT_AS, _AUDITOR_ADDRESS_SPACE)
 
 
 def _apply_git_check_limits() -> None:
@@ -56,9 +59,12 @@ def _apply_git_check_limits() -> None:
     _lower_resource_limit(resource.RLIMIT_NOFILE, _GIT_CHECK_NOFILE)
     if hasattr(resource, "RLIMIT_CORE"):
         _lower_resource_limit(resource.RLIMIT_CORE, 0)
-    if not hasattr(resource, "RLIMIT_AS"):
-        raise OSError("address-space resource limit is unavailable")
-    _lower_resource_limit(resource.RLIMIT_AS, _GIT_CHECK_ADDRESS_SPACE)
+    # Match the narrowly scoped Android Bionic exception used by trusted Git
+    # version probing; do not remove the cap on non-Android platforms.
+    if sys.platform != "android":
+        if not hasattr(resource, "RLIMIT_AS"):
+            raise OSError("address-space resource limit is unavailable")
+        _lower_resource_limit(resource.RLIMIT_AS, _GIT_CHECK_ADDRESS_SPACE)
 _READ_CHUNK = 64 * 1024
 
 _EXPECTED_EXIT_CODES = {
