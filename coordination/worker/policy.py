@@ -64,6 +64,7 @@ class LocalPolicy:
     max_goose_turns: int = 8
     allow_receipt_post: bool = False
     owner_accepted_repo_wide_issues_write: bool = False
+    max_grant_ttl_seconds: int = 7200
 
     def __post_init__(self) -> None:
         if not isinstance(self.policy_id, str) or not _POLICY_ID_RE.fullmatch(self.policy_id):
@@ -115,6 +116,8 @@ class LocalPolicy:
             raise ValueError("allow_receipt_post must be a boolean")
         if type(self.owner_accepted_repo_wide_issues_write) is not bool:
             raise ValueError("owner_accepted_repo_wide_issues_write must be a boolean")
+        if type(self.max_grant_ttl_seconds) is not int or not 1200 <= self.max_grant_ttl_seconds <= 604800:
+            raise ValueError("max_grant_ttl_seconds must be an integer in 1200..604800")
 
 
 def path_is_allowed(path: str, *, policy: LocalPolicy, task_include: tuple[str, ...],
