@@ -12,6 +12,7 @@ from coordination.worker.pr_queue import (
     TokenFileError,
     parse_ready_pull_requests,
     parse_pinned_pull_request,
+    parse_pr_candidate,
     parse_pr_tree_snapshot,
     read_dedicated_token,
 )
@@ -219,6 +220,29 @@ class PullRequestParsingTests(unittest.TestCase):
                 commit_sha=HEAD_SHA,
             )
 
+    def test_accepts_open_non_draft_candidate_and_returns_current_shas(self):
+        result = parse_pr_candidate(
+            make_pr(draft=False, labels=["triage"]),
+            owner="FrancescoCognome", repo="termoose",
+            repository_id=1473002773, number=12,
+        )
+        self.assertEqual(result.number, 12)
+        self.assertEqual(result.base_sha, BASE_SHA)
+        self.assertEqual(result.head_sha, HEAD_SHA)
+        self.assertEqual(result.labels, ("triage",))
+
+    def test_candidate_parser_rejects_draft_closed_and_fork_prs(self):
+        for kwargs in (
+            {"draft": True},
+            {"state": "closed", "draft": False},
+            {"head_repo": "attacker/termoose", "head_repo_id": 998877, "draft": False},
+        ):
+            with self.subTest(kwargs=kwargs), self.assertRaises(PrQueueError):
+                parse_pr_candidate(
+                    make_pr(**kwargs), owner="FrancescoCognome", repo="termoose",
+                    repository_id=1473002773, number=12,
+                )
+
     def test_accepts_exact_pinned_pr_without_ready_label(self):
         item = make_pr(labels=["triage"])
         result = parse_pinned_pull_request(
@@ -410,6 +434,24 @@ class GitHubClientTests(unittest.TestCase):
         self.assertIn("labels(first: 20)", request_body["query"])
         self.assertIn("repo:FrancescoCognome/termoose is:pr is:open draft:true label:tab:ready", request_body["variables"]["query"])
         self.assertNotIn("body", request_body["query"].lower())
+
+    def test_get_pr_candidate_uses_anonymous_bounded_rest_get(self):
+        response = json.dumps(make_pr(draft=False, labels=["triage"])).encode("utf-8")
+        client, opener = self.make_public_client(FakeResponse(response))
+        result = client.get_pr_candidate(number=12, repository_id=1473002773)
+        self.assertEqual(result.head_sha, HEAD_SHA)
+        self.assertEqual(opener.request.get_method(), "GET")
+        self.assertEqual(
+            opener.request.full_url,
+            "https://api.github.com/repos/FrancescoCognome/termoose/pulls/12",
+        )
+        self.assertIsNone(opener.request.get_header("Authorization"))
+        self.assertEqual(opener.timeout, 10)
+
+    def test_get_pr_candidate_rejects_authenticated_client(self):
+        client, _ = self.make_client(FakeResponse(json.dumps(make_pr(draft=False)).encode("utf-8")))
+        with self.assertRaisesRegex(PrQueueError, "anonymous"):
+            client.get_pr_candidate(number=12, repository_id=1473002773)
 
     def test_get_pinned_pr_uses_one_read_only_rest_get(self):
         response = json.dumps(make_pr(labels=["triage"])).encode("utf-8")
