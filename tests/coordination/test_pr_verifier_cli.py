@@ -24,6 +24,9 @@ class PrVerifierCliTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.home = Path(self.temp.name) / "home"
         self.home.mkdir()
+        auth_patch = patch.object(pr_verifier_cli, "require_weekly_login", lambda _home: None)
+        auth_patch.start()
+        self.addCleanup(auth_patch.stop)
         self.candidate = ReadyPullRequest(
             number=12,
             title="Test feature",
