@@ -233,6 +233,7 @@ class RunGrantLedger:
         self.directory = self.home / ".local" / "state" / "termoose" / "tab"
         self.path = self.directory / "run-grants.sqlite3"
         self._active_session_id: str | None = None
+        self._recovered_session_id: str | None = None
 
     def initialize(self, *, lock_lease: PrClusterLockLease) -> None:
         """Create or migrate the ledger only inside the current HOME session."""
@@ -240,6 +241,7 @@ class RunGrantLedger:
         self._prepare_directory()
         self._initialize(lock_lease=lock_lease)
         self._active_session_id = lock_lease.session_id
+        self._recovered_session_id = None
 
     def _assert_lease(self, lock_lease: PrClusterLockLease) -> None:
         if not isinstance(lock_lease, PrClusterLockLease):
@@ -249,10 +251,15 @@ class RunGrantLedger:
         except Exception:
             raise GrantLedgerError("active HOME session lease is invalid") from None
 
-    def _assert_session(self, lock_lease: PrClusterLockLease) -> None:
+    def _assert_initialized_session(self, lock_lease: PrClusterLockLease) -> None:
         self._assert_lease(lock_lease)
         if self._active_session_id is None or self._active_session_id != lock_lease.session_id:
             raise GrantLedgerError("ledger is not initialized for this HOME session")
+
+    def _assert_session(self, lock_lease: PrClusterLockLease) -> None:
+        self._assert_initialized_session(lock_lease)
+        if self._recovered_session_id != lock_lease.session_id:
+            raise GrantLedgerError("ledger recovery is required before grant operations")
 
     def _prepare_directory(self) -> None:
         try:
@@ -407,7 +414,7 @@ class RunGrantLedger:
         """
         if not isinstance(lock_lease, PrClusterLockLease):
             raise GrantLedgerError("exclusive HOME lock lease is required for recovery")
-        self._assert_session(lock_lease)
+        self._assert_initialized_session(lock_lease)
         boot, now = self.boot_id_reader(), self.clock_ns()
         if not isinstance(boot, str) or not _BOOT_RE.fullmatch(boot) or type(now) is not int or now < 0:
             raise GrantLedgerError("boot identity or CLOCK_BOOTTIME is invalid")
@@ -418,6 +425,7 @@ class RunGrantLedger:
                 db.execute("UPDATE stages SET status='in_doubt',updated_ns=? WHERE run_id=? AND status='pending'", (now, run["run_id"]))
                 db.execute("UPDATE runs SET status='in_doubt',updated_ns=? WHERE run_id=?", (now, run["run_id"]))
                 db.execute("UPDATE grants SET status='consumed' WHERE grant_id=?", (run["grant_id"],))
+        self._recovered_session_id = lock_lease.session_id
 
     def issue_grant(
         self, request: dict[str, Any], *, policy: GrantPolicy, component_digest: str,
