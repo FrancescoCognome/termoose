@@ -72,21 +72,21 @@ Ogni SHA deve essere un identificatore Git completo e validato. Il cluster non p
 
 ### Registro locale candidato
 
-Gli ID seguenti definiscono il contratto. `snapshot`, `prepare_audit`, `audit_trusted` e `reconcile_receipt` sono ora registrati soltanto come metadati non dispatchable; le operazioni mutative restano non registrate e non invocabili.
+Gli ID seguenti definiscono il contratto. Il catalogo registra i quattro ID del cluster audit-only (`snapshot`, `prepare_audit`, `audit_trusted`, `reconcile_receipt`) e un quinto ID separato per il publisher receipt-only. Tutti restano `dispatch_enabled=False`; `snapshot` e `reconcile_receipt` sono metadata-only, `prepare_audit` e `audit_trusted` sono stage locali read-only, mentre `publish_receipt` è una capability mutativa locale grantabile separatamente ma protetta da policy locale disabilitata per default. Dequeue e requeue restano non registrati.
 
 | Operation ID proposto | Classe | Effetto ammesso | Limiti |
 |---|---|---|---|
 | `tab.pr.snapshot.v1` | R — GitHub | GET della singola PR: stato, draft, base/head ref e SHA, label e nomi file modificati | Nessuna mutazione; risposta bounded; testo descrittivo non attendibile |
 | `tab.pr.prepare_audit.v1` | M — locale + rete READ | Fetch del commit esatto e workspace detached privato | Budget B1; nessuna esecuzione PR; nessuna cancellazione automatica; READ confinato al fetch trusted |
 | `tab.pr.audit_trusted.v1` | R — elaborazione locale | Invoca l'auditor trusted sul workspace già preparato | Non legge GitHub; nessun test/build/script PR; READ già azzerato; limiti B4; `findings` distinto da `clean` |
-| `tab.pr.publish_receipt.v1` | M — GitHub | Un solo POST della receipt redatta e read-back GET | Nessuna modifica label; nessun retry POST; PUBLISHER separato; consenso/grant separato |
+| `tab.pr.publish_receipt.v1` | M — GitHub | Un solo POST della receipt redatta e read-back GET | Grant autonomo; policy locale default-disabled; accettazione esplicita del rischio PAT repo-wide `Issues: write`; nessuna label; nessun retry POST |
 | `tab.pr.reconcile_receipt.v1` | R — GitHub | GET-only: verifica esistenza e identità della receipt | Nessun POST/DELETE; nessun helper con effetti collaterali; nessun retry |
 | `tab.pr.dequeue_ready.v1` | M — GitHub, opzionale | Rimozione esplicita della label `tab:ready` | Separata dalla receipt; grant autonomo; solo dopo receipt verificata |
 | `tab.pr.requeue_ready.v1` | M — GitHub, opzionale | Riaccodamento dopo nuovo preflight e nuova identità | Mai effetto implicito di reconcile; head race = `IN_DOUBT`, decisione umana |
 
 La separazione in sette ID evita di accorpare POST receipt, read-back, DELETE label e possibile POST di riaccodamento. La label `tab:ready` è una coda, non un'autorizzazione: per una PR puntuale l'eleggibilità deve derivare da preflight esplicito su repository, stato, base/head e SHA. Il suo mantenimento come requisito resta una scelta di workflow, non un controllo di sicurezza.
 
-La prima prova integrata locale usa `snapshot`, `prepare_audit` e `audit_trusted`; non include pubblicazione né mutazioni label. La preparazione del workspace è una scrittura locale e deve essere autorizzata. Ogni successiva operazione remota mutativa ha grant e consenso distinti. La riconciliazione è rigorosamente GET-only.
+La prima prova integrata locale del cluster audit-only usa `snapshot`, `prepare_audit` e `audit_trusted`; non include pubblicazione né mutazioni label. La preparazione del workspace è una scrittura locale e deve essere autorizzata. Il publisher receipt-only è implementato come capability separata con grant monouso dedicato e policy locale disabilitata per default; non è dispatchable e non è stato provato contro l'API GitHub live. Il vecchio publisher V1 combinato non è modificato da questa tranche. La riconciliazione resta rigorosamente GET-only.
 
 ### Parametri ammessi
 
@@ -383,7 +383,7 @@ Il ledger locale usa SQLite WAL, `synchronous=FULL`, foreign keys e file privato
 
 **NON IMPLEMENTATO / NON ATTIVO:** CLI autonoma o UI grafica per il consumer; registry/handler dispatchable; dispatcher; polling; publisher receipt-only; operazioni label; Goose. Nessuna modifica o installazione persistente su Termux è stata effettuata. Le quattro voci del catalogo restano `dispatch_enabled=False`.
 
-**Decisioni ancora separate:** D-1 rischio same-UID/egress, D-5 installazione/attivazione e verifiche runtime estese, D-6 lifecycle della label. L'implementazione del publisher receipt-only in issue [#249](https://github.com/FrancescoCognome/termoose/issues/249) rientra nell'autorizzazione continuativa di sviluppo; l'uso live del PAT con permesso repo-wide `Issues: write` resta escluso fino a decisione esplicita.
+**Decisioni ancora separate:** D-1 rischio same-UID/egress, D-5 installazione/attivazione e verifiche runtime estese, D-6 lifecycle della label e uso live del PAT con permesso repo-wide `Issues: write`. L'implementazione del publisher receipt-only rientra nell'autorizzazione continuativa di sviluppo; il codice mantiene il gate locale disabilitato finché il proprietario non accetta esplicitamente il rischio e abilita la policy.
 
 ## Session-bound grant confirmation
 
