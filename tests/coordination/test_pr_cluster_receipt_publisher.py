@@ -172,8 +172,9 @@ class ReceiptPublisherTransportTests(unittest.TestCase):
         self.assertEqual(opener.calls, 0)
 
     def test_token_with_header_control_characters_is_rejected(self):
-        with self.assertRaises(ReceiptPublisherError):
-            self.make_client(FakeOpener(), token="synthetic\r\nInjected: yes")
+        for token in ("synthetic\r\nInjected: yes", "synthetic\x00token", "synthetic token", "synthetic-é"):
+            with self.subTest(token=repr(token)), self.assertRaises(ReceiptPublisherError):
+                self.make_client(FakeOpener(), token=token)
 
     def test_ordinary_http_client_rejection_is_classified_as_rejected(self):
         error = HTTPError(
