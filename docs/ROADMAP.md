@@ -18,6 +18,15 @@ La documentazione F8 è stata riconciliata con il merge della PR #210; la CI PR 
 
 **P0 parallelo — contenimento degli errori operativi.** Mantenere preflight, dry-run, autorizzazioni graduate, conferme per le operazioni distruttive, backup/rollback, idempotenza, recovery, timeout e audit. Input remoti e dipendenze restano non attendibili. Il modello canonico è [THREAT_MODEL.md](THREAT_MODEL.md).
 
+**Aggiornamento operativo — 26 dicembre 2026 (stato corrente V1-A/V1-B):**
+
+- La CLI locale foreground `pr_cluster_audit_cli.py` è integrata (PR #256): carica configurazione trusted fissa, accetta soltanto repository/PR/ref/SHA e token file espliciti, invoca il consumer audit-only e stampa una receipt sanitizzata. Non espone publisher, dispatcher, polling, script o path arbitrari.
+- I test di regressione del consumer per read-back post-claim incompleto/bloccato e timeout non valido sono integrati (PR #259). Le correzioni Trusted Git Android sono integrate: policy owner/group ristretta (PR #257), chiarimento documentale (PR #261) e compatibilità Bionic del solo sottoprocesso `git --version` (PR #262).
+- **V1-A:** intake PR-pinned, validazione, conferma TTY legata alla sessione HOME, prepare/audit trusted, claim monouso e receipt locale sono **IMPLEMENTED / TESTED**. La CLI e le suite mock/offline non costituiscono prova runtime su Android. Il probe Trusted Git post-fix e il runbook V1-A su Termux restano **NOT VERIFIED**; non dichiarare completata la milestone prima della prova manuale autorizzata.
+- **V1-B:** il read-back GET-only e il publisher receipt-only sono implementati e testati offline, ma la pubblicazione live resta **BLOCKED** in attesa della decisione D-2 sull'uso del PAT repo-wide `Issues: write`. Nessun token reale, POST live o mutazione label è autorizzato da questa roadmap.
+- Tutti gli operation ID restano `dispatch_enabled=False`; polling, dispatch, codice PR, Goose e lifecycle `tab:ready` restano disabilitati/non autorizzati.
+- Vincolo di regressione: ogni hardening futuro deve preservare le funzionalità bridge già ottenute. Le modifiche devono essere incrementali e retrocompatibili, con test di regressione sulle funzionalità coinvolte; le modifiche a rischio non controllato vanno isolate/opt-in o non introdotte.
+
 **Stato del primo cluster B/C:**
 - L'hardening della milestone B1/B2 è avanzato con la PR #214, ma ciò non equivale al completamento del cluster operativo.
 - Il catalogo `pr_cluster_operations.py` registra quattro ID del cluster audit-only (`snapshot`, `prepare_audit`, `audit_trusted`, `reconcile_receipt`) più `publish_receipt` come quinta capability separata. Tutti hanno `dispatch_enabled=False`; `snapshot` e `reconcile_receipt` sono `metadata_only`, prepare/audit sono stage locali read-only, mentre `publish_receipt` è `implemented_mutating_local`, grantable soltanto come operazione singola e protetto da policy locale default-disabled. `dequeue_ready` e `requeue_ready` restano non registrati.
