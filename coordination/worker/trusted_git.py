@@ -8,6 +8,7 @@ import resource
 import shutil
 import stat
 import subprocess
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -54,9 +55,12 @@ def _apply_probe_limits() -> None:
     _lower_limit(resource.RLIMIT_FSIZE, 1024 * 1024)
     if hasattr(resource, "RLIMIT_CORE"):
         _lower_limit(resource.RLIMIT_CORE, 0)
-    if not hasattr(resource, "RLIMIT_AS"):
-        raise OSError("address-space resource limit is unavailable")
-    _lower_limit(resource.RLIMIT_AS, 256 * 1024 * 1024)
+    # Android Bionic can abort while mapping CFI shadow memory when RLIMIT_AS
+    # is constrained. Keep the address-space cap on other platforms.
+    if sys.platform != "android":
+        if not hasattr(resource, "RLIMIT_AS"):
+            raise OSError("address-space resource limit is unavailable")
+        _lower_limit(resource.RLIMIT_AS, 256 * 1024 * 1024)
 
 
 def _private_directory(path: Path, owner_uid: int) -> None:
