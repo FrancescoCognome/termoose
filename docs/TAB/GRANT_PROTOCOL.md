@@ -318,7 +318,7 @@ Il vecchio percorso V1 `GitHubPrReportPublisher` e `reconcile_ambiguous_label_de
 
 ## 16. Login locale settimanale dell'operatore — tranche proposta 27 dicembre 2026
 
-Il modulo `pr_cluster_operator_auth.py` aggiunge un controllo di presenza locale prima dell'entrypoint V1-A. La password è impostata e digitata soltanto sul dispositivo tramite `getpass`; non viene salvata in chiaro né passata in argv, ambiente, request, receipt o GitHub. Il verificatore usa scrypt (`N=32768, r=8, p=1, dkLen=32`) con salt casuale da 16 byte. Il file credenziale è `0600`, le directory sono `0700`, e vengono verificati tipo, owner, hard-link, symlink e permessi.
+Il modulo `pr_cluster_operator_auth.py` aggiunge un controllo di presenza locale prima dei tre entrypoint operativi manuali del bridge: V1-A, verifier PR legacy e approved fixed-byte smoke. La password è impostata e digitata soltanto sul dispositivo tramite `getpass`; non viene salvata in chiaro né passata in argv, ambiente, request, receipt o GitHub. Il verificatore usa scrypt (`N=32768, r=8, p=1, dkLen=32`) con salt casuale da 16 byte. Il file credenziale è `0600`, le directory sono `0700`, e vengono verificati tipo, owner, hard-link, symlink e permessi.
 
 Una sessione autenticata dura al massimo sette giorni sullo stesso boot. Scadenza e rollback sono valutati con `CLOCK_BOOTTIME` e boot ID del kernel; se il dispositivo si riavvia, la sessione è invalidata e occorre autenticarsi di nuovo. La sessione è conservata soltanto in HOME locale e non contiene la password. Il setup rifiuta di sovrascrivere una credenziale già configurata; questa tranche non aggiunge reset o cambio password.
 
