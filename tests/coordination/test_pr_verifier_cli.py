@@ -167,7 +167,9 @@ class PrVerifierCliTests(unittest.TestCase):
         env_home = os.environ.get("HOME")
         os.environ["HOME"] = str(self.home)
         try:
-            with redirect_stdout(output):
+            with patch.object(pr_verifier_cli, "load_trusted_git_config") as trusted_loader, \
+                 patch.object(pr_verifier_cli, "read_dedicated_token") as token_reader, \
+                 redirect_stdout(output):
                 status = pr_verifier_cli.main(
                     [
                         "--repository", "FrancescoCognome/termoose",
@@ -178,6 +180,8 @@ class PrVerifierCliTests(unittest.TestCase):
                     ],
                     operator_authenticator=reject,
                 )
+                trusted_loader.assert_not_called()
+                token_reader.assert_not_called()
         finally:
             if env_home is None:
                 os.environ.pop("HOME", None)
