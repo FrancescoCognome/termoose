@@ -521,7 +521,7 @@ def materialize_prepared_workspace(
     expected_base_sha: str,
     expected_head_sha: str,
     allowed_base_refs: tuple[str, ...] = ("main",),
-    token_file: str | Path,
+    token_file: str | Path | None,
     token_reader: Callable[[str | Path], str] = read_dedicated_token,
     git_timeout_seconds: int = 30,
     worktree_manager_factory: Callable[..., Any] = PrWorktreeManager,
@@ -530,9 +530,10 @@ def materialize_prepared_workspace(
 ) -> PrepareAuditResult:
     """Fetch and create the private detached workspace from a passed preflight.
 
-    This is the first stage allowed to read the dedicated READ token or create
-    persistent PR workspace data. A future durable claim belongs immediately
-    before this function is entered, not inside the preflight.
+    This is the first stage allowed to create persistent PR workspace data.
+    Authenticated mode reads the dedicated READ token only here; anonymous mode
+    passes no credential and has no authenticated fallback. A durable claim
+    belongs immediately before this function is entered, not inside preflight.
     """
     token_was_read = False
     fetch_completed = False
@@ -585,8 +586,9 @@ def materialize_prepared_workspace(
             else use_pr_cluster_lock_lease(lock_lease, home_path)
         )
         with lock_context:
-            token = token_reader(token_file)
-            token_was_read = True
+            if token_file is not None:
+                token = token_reader(token_file)
+                token_was_read = True
             manager = worktree_manager_factory(
                 home=home_path,
                 owner=owner,
@@ -645,7 +647,7 @@ def materialize_prepared_workspace(
                 workspace_detached=True,
                 workspace_private=True,
                 github_mutations="none",
-                fetch_credential="discarded-after-fetch",
+                fetch_credential="discarded-after-fetch" if token_was_read else "not-read",
                 reason=None,
             )
     except Exception as exc:
@@ -677,7 +679,7 @@ def prepare_audit_workspace(
     expected_head_sha: str,
     allowed_base_refs: tuple[str, ...] = ("main",),
     trusted_auditor_root: str | Path,
-    token_file: str | Path,
+    token_file: str | Path | None,
     token_reader: Callable[[str | Path], str] = read_dedicated_token,
     git_timeout_seconds: int = 30,
     audit_timeout_seconds: int = 300,

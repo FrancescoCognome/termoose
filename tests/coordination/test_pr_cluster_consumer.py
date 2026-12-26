@@ -473,6 +473,52 @@ class ConsumerTests(unittest.TestCase):
         self.assertEqual(confirmations[0]["operations"][0]["credentials_involved"], ["Dedicated GitHub READ token: used only for trusted Git fetch, never persisted in the ledger, discarded after fetch."])
         self.assertEqual(result.receipt["status"], "completed")
 
+    def test_anonymous_fetch_preview_and_materialization_are_credential_free(self):
+        captured = {}
+
+        def materialize_runner(preflight, **kwargs):
+            kwargs["lock_lease"].assert_active(self.home)
+            captured.update(kwargs)
+            self.calls.append("prepare")
+            return _prepare_result()
+
+        previews = []
+
+        def confirm(preview):
+            previews.append(preview)
+            return True
+
+        def no_token_reader(_path):
+            self.fail("anonymous fetch must not read a token")
+
+        result = self.invoke(
+            token_file=None,
+            fetch_auth_mode="anonymous",
+            token_reader=no_token_reader,
+            materialize_runner=materialize_runner,
+            confirm_grant=confirm,
+        )
+        self.assertEqual(result.status, "completed")
+        self.assertIsNone(captured["token_file"])
+        self.assertEqual(self.calls, ["prepare", "handoff", "audit"])
+        self.assertEqual(len(previews), 1)
+        prepare_preview = previews[0]["operations"][0]
+        self.assertEqual(prepare_preview["credentials_involved"], [])
+        self.assertTrue(any("anonymous HTTPS Git fetch" in effect for effect in prepare_preview["effects"]))
+        self.assertTrue(any("never falls back to credentials" in item for item in prepare_preview["preconditions"]))
+        self.assertEqual(previews[0]["fetch_auth_mode"], "anonymous")
+        self.assertIsNotNone(result.receipt)
+
+    def test_fetch_auth_mode_and_token_file_must_match_before_preflight(self):
+        anonymous_with_token = self.invoke(fetch_auth_mode="anonymous")
+        self.assertEqual(anonymous_with_token.status, "blocked")
+        self.assertEqual(self.calls, [])
+
+        self.calls.clear()
+        token_without_file = self.invoke(fetch_auth_mode="token", token_file=None)
+        self.assertEqual(token_without_file.status, "blocked")
+        self.assertEqual(self.calls, [])
+
     def test_confirmation_callback_cannot_mutate_the_approved_digest(self):
         def mutate(preview):
             preview["summary_digest"] = "0" * 64

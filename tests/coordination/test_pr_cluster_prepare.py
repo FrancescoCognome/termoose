@@ -842,6 +842,17 @@ class PrepareStageRealGitTests(unittest.TestCase):
                 self.assertNotIn(_TOKEN, path.read_text(encoding="utf-8", errors="ignore"),
                                  f"credential materialized in {path}")
 
+    def test_anonymous_fetch_prepares_without_calling_token_reader(self):
+        client, result = self.invoke_stage(
+            token_file=None,
+            token_reader=lambda _path: self.fail("anonymous fetch must not read a token"),
+        )
+        self.assertIsNone(client.token)
+        self.assertEqual(result.status, "prepared")
+        self.assertEqual(result.fetch_credential, "not-read")
+        self.assertEqual(result.github_mutations, "none")
+        self.assert_no_credential_materialized(result)
+
     def test_prepare_can_borrow_active_session_lock_without_nested_flock(self):
         with pr_cluster_session_lock(self.home) as lease:
             client, result = self.invoke_stage(

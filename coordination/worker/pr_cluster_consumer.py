@@ -168,7 +168,7 @@ def run_audit_only_cluster(
     repository_id: int,
     client: Any,
     trusted_auditor_root: str | Path,
-    token_file: str | Path,
+    token_file: str | Path | None,
     receipt_id: str,
     reported_at: str,
     request_validator: Any,
@@ -178,6 +178,7 @@ def run_audit_only_cluster(
     component_digest: str,
     confirm_grant: Callable[[dict[str, Any]], bool] = confirm_grant_interactively,
     requested_ttl_seconds: int | None = None,
+    fetch_auth_mode: str = "token",
     preflight_runner: Callable[..., PinnedPrPreflightResult] = preflight_pinned_request,
     materialize_runner: Callable[..., PrepareAuditResult] = materialize_prepared_workspace,
     handoff_builder: Callable[..., Any] = prepared_worktree_from_result,
@@ -207,6 +208,12 @@ def run_audit_only_cluster(
         )
         if getattr(client, "token", None) is not None:
             raise PrClusterConsumerError("consumer requires an anonymous read-only GitHub client")
+        if fetch_auth_mode not in {"token", "anonymous"}:
+            raise PrClusterConsumerError("fetch authentication mode is invalid")
+        if (fetch_auth_mode == "token" and token_file is None) or (
+            fetch_auth_mode == "anonymous" and token_file is not None
+        ):
+            raise PrClusterConsumerError("fetch authentication mode and token-file selection do not match")
         if not isinstance(grant_ledger, RunGrantLedger) or not isinstance(grant_policy, GrantPolicy):
             raise PrClusterConsumerError("a trusted local grant ledger and policy are required")
         if not callable(confirm_grant):
@@ -243,6 +250,7 @@ def run_audit_only_cluster(
                 preview = preview_grant(
                     request, policy=grant_policy, component_digest=component_digest,
                     requested_ttl_seconds=requested_ttl_seconds,
+                    fetch_auth_mode=fetch_auth_mode,
                 )
                 lease.assert_active(home)
                 approved_digest = preview["summary_digest"]
@@ -251,8 +259,9 @@ def run_audit_only_cluster(
                 lease.assert_active(home)
                 grant_id = grant_ledger.issue_grant(
                     request, policy=grant_policy, component_digest=component_digest,
-                    requested_ttl_seconds=requested_ttl_seconds, confirmed=True,
-                    confirmation_digest=approved_digest, lock_lease=lease,
+                    requested_ttl_seconds=requested_ttl_seconds,
+                    fetch_auth_mode=fetch_auth_mode,
+                    confirmed=True, confirmation_digest=approved_digest, lock_lease=lease,
                 )
                 run_id = grant_ledger.claim_run(
                     grant_id, request, policy=grant_policy, component_digest=component_digest,
