@@ -627,7 +627,7 @@ def publish_receipt_only(
                 reason=(
                     "receipt POST was read back and matched the exact local receipt"
                     if exact_found else
-                    "receipt POST was rejected and complete read-back found no marker"
+                    "receipt POST was definitively rejected and no exact receipt was confirmed; no retry was attempted"
                     if result_status == "failed" else
                     "receipt publication outcome is ambiguous; no retry was attempted"
                 ),
