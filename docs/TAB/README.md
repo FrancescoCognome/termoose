@@ -55,7 +55,7 @@ Questo è il modello architetturale, non una capacità generale già attiva. Le 
 - [Decisioni approvate](../DECISIONS.md)
 - [Piano di manutenzione documentale](../REPOSITORY_HYGIENE_PLAN.md)
 
-## Proposte in revisione
+## Architettura e proposte in revisione
 
 - [Design del primo cluster operativo](FIRST_CLUSTER_DESIGN.md) — quattro ID registrati, tutti non-dispatchable; prepare/audit locali, read-back GET-only, consumer locale e grant ledger integrati in main dalle PR #246 e #251. La conferma è legata alla sessione HOME e richiede un terminale interattivo. Dispatcher, polling e publisher non sono attivi. [Correlazione e grant monouso](GRANT_PROTOCOL.md), [trasporto receipt](RECEIPT_TRANSPORT.md) e [read-back GET-only](RECEIPT_READBACK.md) documentano contratti e limiti.
 
@@ -68,7 +68,7 @@ Le specifiche e gli snapshot storici TAB sono tracciati nel catalogo documentale
 
 La PR #246 (branch `feat/tab-persistent-run-grant-20261225`, ora integrata in main) aggiunge `preview_grant()` per mostrare il riepilogo con TTL effettivo e policy, `issue_grant()` vincolato e registrato tramite digest di conferma, il ledger SQLite WAL + `synchronous=FULL` e un claim durevole unico per run. Il consumer locale richiede un grant già confermato, lo consuma dopo il preflight e prima della materializzazione, quindi registra gli outcome di prepare e audit separatamente. TTL default 20 minuti con override locale bounded; clock `CLOCK_BOOTTIME` e boot ID; recovery senza replay, con gli stage pendenti in `IN_DOUBT`.
 
-La tranche è integrata ma non è una capability dispatchable. Manca una UI/CLI locale completa per la conferma. Su Termux sono stati verificati clock/boot ID e un test temporaneo SQLite WAL/FULL, permessi e flock; crash/power-loss, suspend/resume e recovery/concorrenza end-to-end restano non verificati. CI #3225 è PASSED sulla head finale e CI post-merge #3226 è PASSED. Dispatcher, polling, publisher, Goose e modifiche al dispositivo restano esclusi.
+La tranche è integrata ma non è una capability dispatchable. È disponibile il prompt terminale locale; manca una CLI autonoma o una UI grafica. Su Termux sono stati verificati clock/boot ID e un test temporaneo SQLite WAL/FULL, permessi e flock; crash/power-loss, suspend/resume e recovery/concorrenza end-to-end restano non verificati. CI #3225 è PASSED sulla head finale e CI post-merge #3226 è PASSED. Dispatcher, polling, publisher, Goose e modifiche al dispositivo restano esclusi.
 
 La review statica post-merge #246 del 26 dicembre (issue #237) aveva individuato due gap: grant `available` riutilizzabili dopo un restart same-boot e preview incompleta. Entrambi sono stati chiusi dalla PR #251, merged in main al commit `577d1f3fd61679f8659caf302ca6f58f57d28c3c`. CI PR #51944491951 è PASSED sulla head esatta: 28 test documentazione, 111 router e 818 TAB offline; CI post-merge #51944654180 è PASSED sulla main esatta.
 
