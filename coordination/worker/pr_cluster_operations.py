@@ -95,7 +95,7 @@ OPERATION_SPECS: Final[Mapping[str, OperationSpec]] = MappingProxyType({
         effect_class="single_github_comment_write",
         effects=(
             "Already completed before confirmation: anonymous GET verifies the pinned PR identity and a bounded existing-receipt scan.",
-            "After local confirmation and durable claim: repeat the anonymous pinned-PR GET and complete receipt scan before reading the publisher PAT.",
+            "After local confirmation and durable claim: repeat the complete receipt scan, then perform an anonymous pinned-PR GET as the final preflight before reading the publisher PAT.",
             "Only if the post-claim PR and receipt checks still match: read the dedicated publisher PAT and issue exactly one POST to the issue-comments endpoint.",
             "After POST: anonymous bounded GET read-back; never retry the POST automatically.",
             "No DELETE or POST label endpoint, dequeue, requeue or other GitHub mutation.",
@@ -104,7 +104,7 @@ OPERATION_SPECS: Final[Mapping[str, OperationSpec]] = MappingProxyType({
             "The original request and receipt schemas validate and correlate; the canonical comment is within 16384 bytes.",
             "The live PR snapshot matches the locally pinned repository ID, PR number, base SHA and head SHA.",
             "A complete initial receipt scan returned missing; found, conflict, incomplete or blocked stops before publication.",
-            "The post-claim PR snapshot and complete receipt scan are repeated immediately before token read; any mismatch or uncertainty stops without POST.",
+            "The post-claim receipt scan is followed by a fresh PR snapshot immediately before token read; any mismatch or uncertainty stops without POST.",
             "A trusted local receipt-publisher policy explicitly enables this capability and records owner acceptance of repo-wide Issues: write; its default is disabled.",
             "The publisher PAT has repository-wide Issues: write permission; the code restricts this capability to one comment POST but cannot narrow GitHub token scope.",
         ),
