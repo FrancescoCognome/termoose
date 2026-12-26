@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import py_compile
+import resource
 import shutil
 import subprocess
 import sys
