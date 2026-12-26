@@ -97,6 +97,28 @@ Il loader controlla proprietà, modalità, link, hash e versione prima di qualsi
 
 **Stato del cluster PR-pinned al 26 dicembre 2026:** `pr_cluster_snapshot.py`, `pr_cluster_prepare.py` e `pr_cluster_audit_stage.py` espongono gli stage locali; `pr_cluster_receipt_readback.py` resta un adapter esclusivamente GET anonimo bounded. Il consumer audit-only, l'handoff tipizzato, il lease HOME e il grant persistente con claim monouso sono integrati in main (PR #241, #246 e #251). La PR #251 aggiunge session identity per lease, migrazione fail-closed, preview completa, conferma TTY e outcome ordinati. La PR #253 aggiunge `pr_cluster_receipt_publisher.py` (POST-only) e `pr_cluster_publish_consumer.py` con grant autonomo, recheck PR/receipt post-claim e read-back GET-only. Il catalogo contiene quattro ID del cluster audit-only più `tab.pr.publish_receipt.v1`; tutti e cinque restano `dispatch_enabled=False`. Il publisher richiede una policy locale esplicita, disabilitata per default, e l'accettazione del rischio repo-wide `Issues: write`; nessun token reale o POST live è stato usato. Il consumer audit-only resta locale e non invocabile da richieste remote. Il comando locale `pr_cluster_audit_cli.py` (V1-A, issue #255) chiude il gap di integrazione PR-pinned: un singolo comando foreground che carica la configurazione locale fissa, costruisce e valida la request canonica prepare→audit dai soli argomenti espliciti, invoca direttamente `run_audit_only_cluster()` e stampa solo la receipt sanitizzata; nessun flag publisher, dispatch, polling o lifecycle label, e nessun passaggio dal percorso legacy `pr_verifier_cli --publish-report`. Non ancora verificato su Termux; test mock/offline. Il prepare crea una workspace privata locale; l'audit usa una fixture sintetica temporanea nel preflight. La receipt resta locale fino alla capability separata di pubblicazione.
 
+## V1-A — modalità di fetch della CLI locale
+
+La CLI `python -m coordination.worker.pr_cluster_audit_cli` richiede esattamente una modalità esplicita:
+
+- `--token-file <path-assoluto>`: percorso autenticato preesistente; il token READ viene letto soltanto dopo preflight, conferma locale e claim, usato solo per il fetch Git e scartato.
+- `--anonymous-fetch`: modalità opt-in per il repository pubblico allowlisted. Non legge file di token, non invia credenziali e non effettua fallback autenticato. Se il repository non è più pubblicamente fetchabile, il fetch si blocca.
+
+Entrambe le modalità mantengono lo stesso pinning PR/base/head, tree bounded, trusted Git, preflight auditor, grant locale monouso, workspace privata detached e audit read-only. Il preview di grant descrive la modalità scelta e lega la scelta al digest di conferma; la modalità anonima dichiara zero credenziali. Nessuna modalità aggiunge pubblicazione, label lifecycle, polling, dispatch o esecuzione di codice PR.
+
+Esempio anonimo con placeholder da sostituire soltanto dopo il preflight live:
+```bash
+python -m coordination.worker.pr_cluster_audit_cli \
+  --repository FrancescoCognome/termoose \
+  --pr-number N \
+  --expected-head-ref BRANCH \
+  --expected-base-sha BASE_SHA \
+  --expected-head-sha HEAD_SHA \
+  --anonymous-fetch
+```
+
+La modalità anonima è implementata con test mock/offline e test Git locale; resta **NOT VERIFIED su Termux** finché non viene eseguita la prova end-to-end autorizzata. La prova crea dati persistenti bounded nel HOME locale e richiede conferma TTY esatta; non va avviata senza approvazione operativa separata.
+
 **Limiti ancora aperti:** retention massima dei worktree; verifica Termux di crash/power-loss, suspend/resume, concorrenza multiprocesso e recovery end-to-end; verifica runtime del consumer; uso live del PAT publisher. La PR #251 ha chiuso i finding statici su session identity e preview, ma non equivale a verifica runtime su Termux. La PR #253 implementa il publisher receipt-only con test mock/offline; la policy resta default-disabled e non è stata effettuata alcuna chiamata API mutativa. Il vecchio percorso V1 `GitHubPrReportPublisher` continua a combinare receipt e label lifecycle e non è refactorizzato da #253: la sua migrazione resta tracciata nell'issue [#249](https://github.com/FrancescoCognome/termoose/issues/249). L'uso live del PAT con permesso repo-wide `Issues: write` richiede ancora una decisione esplicita. I controlli OS descritti sono limiti di processo, non una sandbox né un egress firewall.
 
 ## Marker e recupero — procedura legacy
