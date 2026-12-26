@@ -105,7 +105,7 @@ OPERATION_SPECS: Final[Mapping[str, OperationSpec]] = MappingProxyType({
             "The original request and receipt schemas validate and correlate; the canonical comment is within 16384 bytes.",
             "The live PR snapshot matches the locally pinned repository ID, PR number, base SHA and head SHA.",
             "A complete initial receipt scan returned missing; found, conflict, incomplete or blocked stops before publication.",
-            "The post-claim receipt scan is followed by a fresh PR snapshot immediately before token read; any mismatch or uncertainty stops without POST.",
+            "The post-claim receipt scan is followed by a fresh PR snapshot immediately before token read; the active HOME lease is reasserted before credential access and immediately before POST; any lease, PR or receipt mismatch stops without POST.",
             "A trusted local receipt-publisher policy explicitly enables this capability and records owner acceptance of repo-wide Issues: write; its default is disabled.",
             "The publisher PAT has repository-wide Issues: write permission; the code restricts this capability to one comment POST but cannot narrow GitHub token scope.",
         ),
