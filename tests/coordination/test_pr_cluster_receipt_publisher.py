@@ -141,6 +141,20 @@ class ReceiptPublisherTransportTests(unittest.TestCase):
         self.assertFalse(hasattr(client, "delete_label"))
         self.assertFalse(hasattr(client, "remove_ready_label"))
 
+    def test_comment_url_must_match_the_returned_comment_id(self):
+        mismatched_url = (
+            f"https://github.com/{self.owner}/{self.repo}/pull/{self.number}"
+            "#issuecomment-654321"
+        )
+        opener = FakeOpener(FakeResponse(json.dumps({
+            "id": 123456,
+            "html_url": mismatched_url,
+        }).encode("utf-8")))
+        result = self.post(self.make_client(opener))
+        self.assertEqual(result.status, "accepted")
+        self.assertIsNone(result.comment_url)
+        self.assertIn("read-back", result.reason)
+
     def test_local_repository_mismatch_is_rejected_before_network(self):
         opener = FakeOpener(FakeResponse(b"{}"))
         client = self.make_client(opener, owner="other-owner")
