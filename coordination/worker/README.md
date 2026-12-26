@@ -270,7 +270,7 @@ La receipt resta in memoria e `provenance=self-reported`; non è attestazione de
 
 Il consumer audit-only è un seam locale manualmente invocabile, non una capability remota: il grant è locale e monouso; non include publisher o mutazioni GitHub. Il publisher receipt-only è implementato come consumer separato con grant autonomo, policy default-disabled e `dispatch_enabled=False`; dispatcher, polling, Goose e operazioni Termux restano esclusi.
 
-### Login locale settimanale — gate prima di V1-A
+### Login locale settimanale — gate per gli entrypoint operativi
 
 Il gate locale condiviso è specificato in [`docs/TAB/OPERATOR_AUTH.md`](../../docs/TAB/OPERATOR_AUTH.md). Prima di usare V1-A, configurare una password sul dispositivo con `python -m coordination.worker.pr_cluster_operator_auth_cli setup`; la password viene inserita tramite prompt nascosto e non è salvata in chiaro. La sessione dura al massimo sette giorni sullo stesso boot; un riavvio la invalida. `login` rinnova la sessione e `status` ne mostra soltanto lo stato. Il gate viene eseguito prima del client GitHub o della lettura delle credenziali nei tre entrypoint operativi manuali: CLI V1-A, verifier PR legacy e approved fixed-byte smoke. Non sostituisce grant, preview, `CONFERMA`, claim monouso o TTL 20 minuti; non abilita dispatch, polling, publisher o Goose. È una protezione contro l'uso accidentale, non una barriera contro processi con lo stesso UID. La diagnostica read-only resta senza login. Il gate è implementato sul branch dedicato, non ancora merged né installato su Termux.
 
