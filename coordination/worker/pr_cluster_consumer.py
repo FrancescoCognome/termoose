@@ -16,6 +16,7 @@ synthetic auditor fixture. No GitHub mutation or PR-controlled code execution.
 from __future__ import annotations
 
 from contextlib import AbstractContextManager
+from copy import deepcopy
 from dataclasses import dataclass
 from pathlib import Path
 import re
@@ -243,13 +244,14 @@ def run_audit_only_cluster(
                     requested_ttl_seconds=requested_ttl_seconds,
                 )
                 lease.assert_active(home)
-                if confirm_grant(preview) is not True:
+                approved_digest = preview["summary_digest"]
+                if confirm_grant(deepcopy(preview)) is not True:
                     raise PrClusterConsumerError("local operator did not confirm the complete grant preview")
                 lease.assert_active(home)
                 grant_id = grant_ledger.issue_grant(
                     request, policy=grant_policy, component_digest=component_digest,
                     requested_ttl_seconds=requested_ttl_seconds, confirmed=True,
-                    confirmation_digest=preview["summary_digest"], lock_lease=lease,
+                    confirmation_digest=approved_digest, lock_lease=lease,
                 )
                 run_id = grant_ledger.claim_run(
                     grant_id, request, policy=grant_policy, component_digest=component_digest,
