@@ -67,7 +67,10 @@ class GitHubReceiptCommentPublisher:
             raise ReceiptPublisherError("invalid local repository selector")
         if not isinstance(repo, str) or not _REPO_RE.fullmatch(repo):
             raise ReceiptPublisherError("invalid local repository selector")
-        if not isinstance(token, str) or not token or len(token) > 4096:
+        if (
+            not isinstance(token, str) or not token or len(token) > 4096
+            or any(character in token for character in "\\r\\n\\t")
+        ):
             raise ReceiptPublisherError("dedicated publisher credential is invalid")
         if type(timeout_seconds) is not int or not 1 <= timeout_seconds <= 30:
             raise ReceiptPublisherError("timeout_seconds must be in 1..30")
@@ -93,7 +96,9 @@ class GitHubReceiptCommentPublisher:
         """Attempt one POST to the exact issue-comments endpoint; never retry."""
         if self._token is None:
             raise ReceiptPublisherError("publisher credential is no longer available")
-        pull_request = request.get("pull_request") if isinstance(request, dict) else None
+        if not isinstance(request, dict) or request.get("repository") != self.repository:
+            raise ReceiptPublisherError("request repository does not match the local publisher")
+        pull_request = request.get("pull_request")
         number = pull_request.get("number") if isinstance(pull_request, dict) else None
         if type(number) is not int or not 1 <= number <= 2_147_483_647:
             raise ReceiptPublisherError("pull request number is invalid")
@@ -143,6 +148,8 @@ class GitHubReceiptCommentPublisher:
                 exc.read(_MAX_RESPONSE_BYTES + 1)
             except OSError:
                 pass
+            finally:
+                exc.close()
             # Only ordinary client rejection statuses prove the POST was
             # rejected. Timeouts, rate limits, redirects and server errors
             # remain ambiguous and must be reconciled by the GET-only reader.
