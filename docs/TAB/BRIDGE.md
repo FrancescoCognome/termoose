@@ -109,4 +109,4 @@ Il lock coordina soltanto processi sullo stesso HOME; non esiste lock distribuit
 
 ## Stato del grant locale
 
-La conferma del grant è ora progettata per avvenire nello stesso lease HOME che governa recovery, emissione, claim e outcome. Il riepilogo copre effetti, precondizioni, rischio e credenziali; la UI/CLI locale resta da realizzare. Il consumer rimane un'API locale manuale: nessun polling, dispatcher, mutazione GitHub o attivazione Termux.
+La conferma del grant è ora progettata per avvenire nello stesso lease HOME che governa recovery, emissione, claim e outcome. Il prompt terminale locale mostra la preview completa e richiede esattamente `CONFERMA`; non è ancora presente un comando CLI autonomo o una UI grafica. Il consumer rimane un'API locale manuale: nessun polling, dispatcher, mutazione GitHub o attivazione Termux.
