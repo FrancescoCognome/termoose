@@ -1,6 +1,6 @@
 # TAB — correlazione request/receipt e grant monouso
 
-**Stato: SPECIFICA IN REVISIONE — correlazione, receipt builder, consumer locale e ledger SQLite con claim unico per run implementati nella PR Draft #246; CI #3224 PASSED sulla head esatta, PR non ancora integrata in main. Dispatcher, polling, publisher e verifica Termux non implementati.**
+**Stato verificato al 26 dicembre 2026:** correlazione, receipt builder, consumer locale e ledger SQLite con claim unico per run sono integrati in `main` tramite PR #246. CI #3225 PASSED sulla head finale; CI post-merge #3226 PASSED sul merge commit `d508396f291d4457eb61e1fdb8f04f009981f2b8`. Dispatcher, polling, publisher e verifica Termux completa non sono implementati.
 
 > Nota di lettura: le sezioni 1–12 conservano requisiti e fotografie storiche del design precedente. Per decisioni approvate e stato implementativo aggiornato prevale la sezione 13, che sostituisce le affermazioni storiche incompatibili.
 
@@ -218,3 +218,24 @@ Il consumer `run_audit_only_cluster()` richiede un grant locale già confermato,
 - Il ledger deve essere aperto una sola volta per sessione; il recovery deve essere invocato sotto il lock HOME esclusivo. La separazione tra lock cooperativo e transazione SQLite resta intenzionale.
 - WAL e BOOTTIME/boot ID non sono ancora verificati sul dispositivo Termux. Prima dell'uso reale serve una verifica read-only sul device e test specifici di durabilità/recovery.
 - Nessun dispatcher, polling, publisher, mutazione GitHub, Goose, installazione o attivazione Termux è stato introdotto.
+
+
+## 14. Stato implementato dopo PR #246 — 26 dicembre 2026
+
+La PR #246 è integrata in `main` (merge commit `d508396f291d4457eb61e1fdb8f04f009981f2b8`). CI #3225 è PASSED sulla head finale della PR; CI post-merge #3226 è PASSED sul merge commit.
+
+### Comportamento implementato
+
+- Ledger SQLite locale con WAL, `synchronous=FULL`, foreign keys, busy timeout bounded e file creato in modo privato/no-follow.
+- Grant monouso legato a identità request/PR/base/head, operation IDs ordinati, policy version/digest e component digests.
+- Default TTL 1200 secondi; override per-run solo entro i limiti della policy trusted locale; nessun rinnovo automatico.
+- Clock basato su `CLOCK_BOOTTIME` e kernel `boot_id`; fail-closed se non disponibili o non validi.
+- Preview non segreta con TTL richiesto/effettivo e policy; emissione vincolata al digest della preview confermata. Il digest lega i valori ma non dimostra che una UI li abbia mostrati: la UI/CLI locale completa non è inclusa.
+- Claim atomico e durevole con `BEGIN IMMEDIATE`, commit prima della materializzazione e lock HOME separato.
+- Nessun replay automatico. Dopo riavvio/cambio boot o esito ambiguo, run/stage non terminali diventano `IN_DOUBT` e richiedono recovery esplicita sotto il lock HOME.
+
+### Evidenze e limiti
+
+Il test preliminare su Termux ha verificato clock/boot ID, SQLite WAL + FULL, foreign keys, lettura dati, permessi 0700/0600 per directory/database/sidecar e flock. È stato un test temporaneo con cleanup verificato; non certifica crash/power-loss, suspend/resume, concorrenza multiprocesso reale o recovery end-to-end del consumer.
+
+Il catalogo resta non dispatchable (`dispatch_enabled=False`). Non sono implementati dispatcher, polling, publisher receipt-only o operazioni label. Nessuna installazione, attivazione o modifica persistente del dispositivo è stata effettuata.
