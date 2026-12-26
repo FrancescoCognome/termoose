@@ -32,7 +32,7 @@ from .pr_cluster_receipt_transport import serialize_receipt_comment
 from .pr_cluster_snapshot import snapshot_pinned_pr
 from .pr_cluster_prepare import OPERATION_ID as PREPARE_OPERATION_ID
 from .pr_cluster_audit_stage import OPERATION_ID as AUDIT_OPERATION_ID
-from .pr_queue import read_dedicated_token
+from .pr_queue import ReadyPullRequest, read_dedicated_token
 
 _REPOSITORY = "FrancescoCognome/termoose"
 _REPOSITORY_ID = 1473002773
@@ -150,20 +150,35 @@ def _same_receipt(left: Any, right: dict[str, Any]) -> bool:
         return False
 
 
-def _blocked_readback(reason: str) -> ReceiptReadbackResult:
+def _blocked_readback(reason: str, *, number: int, request_id: str) -> ReceiptReadbackResult:
     return ReceiptReadbackResult(
         schema="TAB-pr-receipt-readback-v1",
         operation_id="tab.pr.reconcile_receipt.v1",
         status="blocked",
         repository=_REPOSITORY,
-        pull_request_number=None,
-        request_id=None,
+        pull_request_number=number,
+        request_id=request_id,
         pages_scanned=0,
         comments_scanned=0,
         response_bytes=0,
         provenance="self-reported",
         receipt=None,
         reason=reason,
+    )
+
+
+def _valid_readback(
+    result: Any, *, number: int, request_id: str,
+) -> bool:
+    return (
+        isinstance(result, ReceiptReadbackResult)
+        and result.schema == "TAB-pr-receipt-readback-v1"
+        and result.operation_id == "tab.pr.reconcile_receipt.v1"
+        and result.repository == _REPOSITORY
+        and result.pull_request_number == number
+        and result.request_id == request_id
+        and result.provenance == "self-reported"
+        and result.status in {"found", "missing", "conflict", "incomplete", "blocked"}
     )
 
 
@@ -284,7 +299,7 @@ def publish_receipt_only(
             grant_ledger.initialize(lock_lease=lease)
             grant_ledger.recover_abandoned_runs(lock_lease=lease)
 
-            snapshot_runner(
+            snapshot = snapshot_runner(
                 client=snapshot_client,
                 number=number,
                 repository_id=_REPOSITORY_ID,
@@ -292,6 +307,15 @@ def publish_receipt_only(
                 expected_head_sha=head["sha"],
                 allowed_base_refs=("main",),
             )
+            if (
+                not isinstance(snapshot, ReadyPullRequest)
+                or snapshot.number != number
+                or snapshot.base_ref != base.get("ref")
+                or snapshot.base_sha != base.get("sha")
+                or snapshot.head_ref != head.get("ref")
+                or snapshot.head_sha != head.get("sha")
+            ):
+                raise ReceiptPublishConsumerError("live PR snapshot did not match the pinned request")
             initial_readback = readback_runner(
                 client=readback_client,
                 owner="FrancescoCognome",
@@ -301,6 +325,11 @@ def publish_receipt_only(
                 request_validator=request_validator,
                 receipt_validator=receipt_validator,
             )
+            if not _valid_readback(initial_readback, number=number, request_id=request_id):
+                return _result(
+                    status="blocked", number=number, request_id=request_id,
+                    reason="initial receipt read-back returned an invalid or mismatched result",
+                )
             if initial_readback.status == "found":
                 if _same_receipt(initial_readback.receipt, receipt):
                     return _result(
@@ -423,9 +452,19 @@ def publish_receipt_only(
                     receipt_validator=receipt_validator,
                 )
             except Exception:
-                readback_after = _blocked_readback("post-publication read-back failed")
+                readback_after = _blocked_readback(
+                    "post-publication read-back failed",
+                    number=number,
+                    request_id=request_id,
+                )
 
-            if not isinstance(post_result, ReceiptPostResult) or post_result.status not in {"accepted", "rejected", "uncertain"}:
+            if (
+                not isinstance(post_result, ReceiptPostResult)
+                or post_result.schema != "TAB-pr-receipt-publish-v1"
+                or post_result.operation_id != PUBLISH_OPERATION_ID
+                or post_result.pull_request_number != number
+                or post_result.status not in {"accepted", "rejected", "uncertain"}
+            ):
                 post_result = ReceiptPostResult(
                     schema="TAB-pr-receipt-publish-v1",
                     operation_id=PUBLISH_OPERATION_ID,
@@ -435,8 +474,12 @@ def publish_receipt_only(
                     comment_url=None,
                     reason="publisher returned an invalid result; outcome is ambiguous",
                 )
-            if not isinstance(readback_after, ReceiptReadbackResult):
-                readback_after = _blocked_readback("post-publication read-back returned an invalid result")
+            if not _valid_readback(readback_after, number=number, request_id=request_id):
+                readback_after = _blocked_readback(
+                    "post-publication read-back returned an invalid or mismatched result",
+                    number=number,
+                    request_id=request_id,
+                )
             exact_found = (
                 readback_after.status == "found"
                 and _same_receipt(readback_after.receipt, receipt)
