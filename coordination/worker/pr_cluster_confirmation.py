@@ -6,12 +6,12 @@ while it owns the HOME session lease.
 """
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
 import hashlib
 import json
-from typing import Any
 import re
 import unicodedata
+from collections.abc import Callable, Mapping
+from typing import Any
 
 
 _DIGEST_RE = re.compile(r"^[0-9a-f]{64}$")
@@ -54,12 +54,24 @@ def render_grant_preview(preview: Mapping[str, Any]) -> str:
             raise GrantConfirmationError("grant preview digest is invalid")
     if not isinstance(preview["operations"], list) or not preview["operations"]:
         raise GrantConfirmationError("grant preview operation list is invalid")
-    if type(preview["effective_ttl_seconds"]) is not int or type(preview["max_ttl_seconds"]) is not int:
+    if (
+        type(preview["effective_ttl_seconds"]) is not int
+        or type(preview["max_ttl_seconds"]) is not int
+    ):
         raise GrantConfirmationError("grant preview TTL is invalid")
-    for key in ("request_id", "repository", "base_ref", "base_sha", "head_ref", "head_sha", "policy_version", "policy_digest", "request_digest", "component_digest"):
+    string_fields = (
+        "request_id", "repository", "base_ref", "base_sha", "head_ref", "head_sha",
+        "policy_version", "policy_digest", "request_digest", "component_digest",
+    )
+    for key in string_fields:
         if not isinstance(preview[key], str):
             raise GrantConfirmationError("grant preview identity or policy metadata is invalid")
-    if type(preview["repository_id"]) is not int or preview["repository_id"] < 1 or type(preview["pull_request_number"]) is not int or preview["pull_request_number"] < 1:
+    if (
+        type(preview["repository_id"]) is not int
+        or preview["repository_id"] < 1
+        or type(preview["pull_request_number"]) is not int
+        or preview["pull_request_number"] < 1
+    ):
         raise GrantConfirmationError("grant preview repository or PR number is invalid")
     if not 1 <= preview["effective_ttl_seconds"] <= preview["max_ttl_seconds"]:
         raise GrantConfirmationError("grant preview TTL is outside its policy maximum")
@@ -69,7 +81,13 @@ def render_grant_preview(preview: Mapping[str, Any]) -> str:
 
     canonical_summary = {key: value for key, value in preview.items() if key != "summary_digest"}
     try:
-        canonical = json.dumps(canonical_summary, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False).encode("utf-8")
+        canonical = json.dumps(
+            canonical_summary,
+            sort_keys=True,
+            separators=(",", ":"),
+            ensure_ascii=False,
+            allow_nan=False,
+        ).encode("utf-8")
     except (TypeError, ValueError, UnicodeError):
         raise GrantConfirmationError("grant preview cannot be canonically verified") from None
     if hashlib.sha256(canonical).hexdigest() != preview["summary_digest"]:
@@ -93,7 +111,11 @@ def render_grant_preview(preview: Mapping[str, Any]) -> str:
         "OPERAZIONI EFFETTIVE",
     ]
 
-    operation_ids = tuple(operation.get("operation_id") for operation in preview["operations"] if isinstance(operation, Mapping))
+    operation_ids = tuple(
+        operation.get("operation_id")
+        for operation in preview["operations"]
+        if isinstance(operation, Mapping)
+    )
     allowed_sequences = {
         ("tab.pr.prepare_audit.v1",),
         ("tab.pr.prepare_audit.v1", "tab.pr.audit_trusted.v1"),
@@ -104,7 +126,12 @@ def render_grant_preview(preview: Mapping[str, Any]) -> str:
     for index, operation in enumerate(preview["operations"], start=1):
         if not isinstance(operation, Mapping):
             raise GrantConfirmationError("grant preview operation is invalid")
-        for key in ("operation_id", "description", "risk_class", "effect_class", "effects", "preconditions", "credentials_involved", "grant_eligible", "dispatch_enabled"):
+        operation_fields = (
+            "operation_id", "description", "risk_class", "effect_class",
+            "effects", "preconditions", "credentials_involved",
+            "grant_eligible", "dispatch_enabled",
+        )
+        for key in operation_fields:
             if key not in operation:
                 raise GrantConfirmationError("grant preview operation metadata is incomplete")
         if operation["grant_eligible"] is not True or operation["dispatch_enabled"] is not False:
@@ -113,7 +140,10 @@ def render_grant_preview(preview: Mapping[str, Any]) -> str:
             if not isinstance(operation[key], str) or not operation[key]:
                 raise GrantConfirmationError("grant preview operation text is invalid")
         for key in ("effects", "preconditions", "credentials_involved"):
-            if not isinstance(operation[key], list) or any(not isinstance(item, str) or not item for item in operation[key]):
+            if (
+                not isinstance(operation[key], list)
+                or any(not isinstance(item, str) or not item for item in operation[key])
+            ):
                 raise GrantConfirmationError("grant preview operation details are invalid")
         lines.extend([
             "",
