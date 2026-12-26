@@ -186,6 +186,17 @@ class OperatorAuthTests(unittest.TestCase):
         with self.assertRaises(OperatorAuthError):
             self.status()
 
+    def test_insecure_credential_file_and_directory_modes_are_rejected(self):
+        self.setup()
+        credential = self.home / ".config" / "termoose" / "operator-auth.json"
+        credential.chmod(0o644)
+        with self.assertRaises(OperatorAuthError):
+            self.status()
+        credential.chmod(0o600)
+        credential.parent.chmod(0o755)
+        with self.assertRaises(OperatorAuthError):
+            self.status()
+
     def test_symlinked_credential_is_rejected(self):
         self.setup()
         credential = self.home / ".config" / "termoose" / "operator-auth.json"
