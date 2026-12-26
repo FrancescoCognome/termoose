@@ -261,9 +261,9 @@ La UI/CLI locale non è implementata. Il digest della preview lega i valori pass
 
 ### Stato e criterio di uscita
 
-Questi sono finding statici sul codice integrato, non prove di sfruttamento remoto. Il consumer resta locale e non dispatchable. La tranche grant non va dichiarata pronta per uso operativo finché session identity, preview completa e interfaccia di conferma non sono implementate e testate. Restano inoltre da completare le prove Termux di crash/power-loss, recovery e concorrenza multiprocesso end-to-end.
+Questi erano finding statici sul codice integrato dopo la PR #246, non prove di sfruttamento remoto. La PR #251 li ha chiusi nel codice: session identity legata al lease HOME, preview completa, prompt TTY locale, migrazione fail-closed e outcome ordinati. Il consumer resta locale e non dispatchable. Prima dell'uso operativo restano da completare le verifiche Termux di crash/power-loss, suspend/resume, recovery e concorrenza multiprocesso end-to-end.
 
-## Session identity e conferma completa — implementazione proposta in PR dedicata
+## Session identity e conferma completa — integrate dalla PR #251
 
 La tranche in revisione lega ogni grant a un UUID generato localmente a ogni acquisizione del lease HOME. L'identificativo non proviene dalla request, da GitHub o da un agente e resta associato al lease opaco, process/thread-bound.
 
@@ -278,3 +278,5 @@ La tranche in revisione lega ogni grant a un UUID generato localmente a ogni acq
 Il consumer usa ora per default `confirm_grant_interactively()` e `render_grant_preview()` in `coordination/worker/pr_cluster_confirmation.py`: il renderer verifica il digest canonico e il prompt terminale locale mostra identità PR, base/head SHA, TTL richiesto/effettivo, policy, digest request/componenti, descrizione, classe di rischio, effetti, precondizioni e credenziali per ogni stage. Autorizza soltanto digitando esattamente `CONFERMA`; EOF e ogni altra risposta annullano. Il percorso predefinito richiede inoltre stdin e stdout TTY: input precompilato o invocazione non interattiva non possono autorizzare il grant. Il callback resta sostituibile per una futura UI, ma il prompt non è ancora un comando CLI autonomo né una UI grafica. Non sono abilitati dispatcher, polling, publisher, operazioni label, Goose o Termux.
 
 Il ledger verifica anche l'ordine degli stage: un outcome di audit non può essere registrato prima del completamento di prepare; se prepare termina `blocked` o `failed`, lo stage successivo può essere registrato soltanto `blocked`. Gli outcome `in_doubt` restano terminali e bloccano gli stage pendenti.
+
+**Stato merge/CI:** PR #251 squash-merged il 26 dicembre 2026; merge commit `577d1f3fd61679f8659caf302ca6f58f57d28c3c`. CI PR #51944491951 è PASSED sulla head esatta `efe6f4ad975fe69d88bdac25e0188de4edc193f3`; CI post-merge #51944654180 è PASSED sulla main esatta. Risultati: 28 test documentazione, 111 router, 818 TAB offline. Questi test non certificano il runtime Termux.
