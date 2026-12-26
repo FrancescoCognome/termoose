@@ -1,6 +1,6 @@
 # TAB — design del primo cluster operativo
 
-**Stato: IN REVISIONE — PR #214, #216–#222, #226, #228, #230, #232, #235, #241, #243 e #245 integrate in main. Il ledger SQLite e il claim durevole per run sono implementati nella PR Draft #246; CI #3224 è PASSED sulla head esatta, ma la PR non è ancora integrata in main. Quattro operation ID restano non-dispatchable; dispatcher, polling e publisher receipt-only non sono implementati.**
+**Stato verificato al 26 dicembre 2026:** PR #214, #216–#222, #226, #228, #230, #232, #235, #241, #243, #245 e #246 sono integrate in `main`. PR #246 aggiunge ledger SQLite WAL/FULL, grant monouso, claim durevole, TTL e recovery conservativa. CI #3225 è PASSED sulla head finale della PR e CI post-merge #3226 è PASSED sul merge commit `d508396f291d4457eb61e1fdb8f04f009981f2b8`. Quattro operation ID restano non-dispatchable; dispatcher, polling e publisher receipt-only non sono implementati. Nessuna installazione o attivazione Termux è implicata.
 
 Questo documento traduce le decisioni TAB correnti in un primo cluster concreto di operazioni dichiarative. Non è una decisione architetturale approvata, una specifica runtime definitiva o un'autorizzazione a installare, attivare o eseguire nuove capability.
 
@@ -12,7 +12,7 @@ Requisiti vincolanti di progettazione:
 
 1. Il consumer deve essere modulare e orchestrare gli stage tramite contratti tipizzati e operation ID, senza duplicarne la logica. Nel percorso integrato, `prepare_audit` esegue già il preflight snapshot pinned: non va invocato prima un secondo snapshot identico. Il risultato prepare passa attraverso l'handoff tipizzato a `audit_trusted`; la PR Draft [#241](https://github.com/FrancescoCognome/termoose/pull/241) implementa ora questa composizione sotto un lease HOME unico.
 2. Il risultato locale deve essere una receipt minimizzata conforme al contratto/schema receipt v1 esistente, correlata alla request tramite gli helper puri già presenti. Non va introdotto un secondo formato locale incompatibile. Il consumer riusa il builder receipt v1 e il serializer/parser senza trasformazioni semantiche.
-3. Consumer, registry, macchina a stati, ledger/claim, correlazione request/receipt e gestione `IN_DOUBT` devono essere progettati per accettare in seguito un adapter di trasporto, senza dipendere da GitHub per completare il cluster 1. Il consumer locale produce la receipt in memoria; la PR Draft #246 aggiunge il ledger persistente, il claim durevole e la recovery conservativa, in attesa di CI.
+3. Consumer, registry, macchina a stati, ledger/claim, correlazione request/receipt e gestione `IN_DOUBT` devono essere progettati per accettare in seguito un adapter di trasporto, senza dipendere da GitHub per completare il cluster 1. Il consumer locale produce la receipt in memoria; la PR #246 ha integrato il ledger persistente, il claim durevole e la recovery conservativa, senza rendere dispatchable il consumer.
 4. Il cluster 2 deve aggiungere soltanto il confine di pubblicazione receipt-only e il relativo grant/consenso mutativo separato, riusando consumer, receipt, correlation ID, schema, serializer, parser e read-back GET-only. Non deve riscrivere il percorso snapshot→prepare→audit né introdurre un secondo consumer.
 5. Il read-back GET-only già implementato resta un adapter riutilizzabile ma non viene invocato dal cluster 1; nel cluster 2 verifica la receipt pubblicata. La pubblicazione non comprende modifiche alle label.
 6. Gli operation ID mutativi (`publish_receipt`, `dequeue_ready`, `requeue_ready`) restano capability distinte e non sono autorizzati dal grant del cluster 1.
@@ -200,7 +200,7 @@ La linea B non è un prerequisito da completare interamente prima di iniziare la
 
 La review del codice corrente conferma che `publish()` non è receipt-only: esegue preflight PR, ricerca marker/commento, POST singolo, read-back esatto, nuovo preflight, DELETE di `tab:ready`, verifica post-DELETE e, in caso di esito ambiguo, può richiamare la riconciliazione che effettua GET e potenzialmente POST di riaccodamento dopo un head race. Questi effetti sono reali e non vanno nascosti sotto un unico operation ID. **Non è stato effettuato alcun refactor**: il nuovo adapter GET-only di receipt è isolato e non viene riutilizzato dal publisher legacy; la separazione runtime dei sette ID resta una fase successiva.
 
-Restano riservate al proprietario le decisioni D-1 (rischio same-UID/egress), D-2 (PUBLISHER `Issues: write`), D-5 (installazione/attivazione/prove Termux) e D-6 (uso della label). Il default TTL di 20 minuti e l'override per-run bounded sono implementati nella PR Draft #246, ma non ancora verificati su Termux. Nessuna milestone rende implicitamente attiva la successiva.
+Restano riservate al proprietario le decisioni D-1 (rischio same-UID/egress), D-2 (PUBLISHER `Issues: write`), D-5 (installazione/attivazione/prove Termux) e D-6 (uso della label). Il default TTL di 20 minuti e l'override per-run bounded sono implementati nella PR #246. Il test preliminare Termux di SQLite WAL/FULL, permessi e flock è PASSED; crash/power-loss, suspend/resume e recovery/concorrenza end-to-end restano da verificare. Nessuna milestone rende implicitamente attiva la successiva.
 
 ## 9. Criteri di accettazione del primo cluster
 
@@ -267,7 +267,7 @@ Alla data di questo documento:
 - **TESTATO / VERIFICATO:** CI #3022 success sulla head esatta della PR #214; la suite TAB offline è dichiarata a 560 test nella PR/review. Nessun test Termux è stato eseguito da questo incremento.
 - **IMPLEMENTATO / CI-VERIFICATO:** PR #220 ha integrato il catalogo iniziale e PR #221 la validazione pura dell'audit; PR #222 ha integrato `snapshot_pinned_pr()`, #226 `prepare_audit_workspace()`, #228 `audit_trusted_workspace()`, #230 il trasporto receipt v1 e #232 il read-back GET-only. Le rispettive CI sono PASSED sulle head esatte. Quattro ID sono registrati e tutti `dispatch_enabled=False`; i tre ID mutativi publisher/dequeue/requeue non sono registrati. A quel punto della sequenza non erano presenti grant runtime, consumer o dispatcher; la proposta consumer locale è descritta nella sezione 17.
 - **IMPLEMENTATO (test mock/offline):** `coordination/worker/pr_cluster_prepare.py` implementa lo stage `tab.pr.prepare_audit.v1` con GitHub GET-only e scrittura locale bounded della workspace privata per una sola PR esplicitamente selezionata: catena di identità esistente riusata senza una seconda via, GitHub GET-only con client anonimo, tree bounded verificato prima del fetch, preflight del pin Git trusted e dell'auditor audit-only, token READ letto solo per il fetch trusted e scartato su ogni percorso, workspace privata detached sul commit esatto con verifica di HEAD detached anche sul riuso, lock di invocazione HOME e risultato sanitizzato legato agli SHA. Quella tranche non introduceva grant, dispatcher, consumer, pubblicazione, esecuzione di codice PR o prove Termux; la successiva proposta consumer locale è descritta nella sezione 17.
-- **NON IMPLEMENTATO:** UI/CLI locale per la conferma del grant, registry dispatchable dei sette ID, handler dispatchable, consumer dispatchable/runtime e workflow multi-step generico. Il ledger/claim locale è aggiunto nella PR Draft #246, ma non è collegato a dispatcher né attivabile da input remoto.
+- **NON IMPLEMENTATO:** UI/CLI locale per la conferma del grant, registry dispatchable dei sette ID, handler dispatchable, consumer dispatchable/runtime e workflow multi-step generico. Il ledger/claim locale è integrato dalla PR #246, ma non è collegato a dispatcher né attivabile da input remoto.
 - **AUTORIZZATO il 24/12:** PR dedicata per hardening mirato del verifier e avanzamento parallelo della specifica/test mock del cluster. L'autorizzazione non comprende installazione, attivazione o prove su Termux.
 - **NON AUTORIZZATO:** esecuzione di codice PR, polling, dispatcher generale, Goose, pubblicazione automatica, mutazioni GitHub dal cluster e modifiche al dispositivo.
 
@@ -323,7 +323,7 @@ La PR #230 è integrata in main e implementa gli helper puri per envelope canoni
 
 La PR #232 è integrata in main e implementa `pr_cluster_receipt_readback.py` per `tab.pr.reconcile_receipt.v1`: adapter GET-only anonimo, bounded, legato a una PR selezionata localmente; merge commit `d295c8bb5f5afdd58337e9e2864a93c70e7a8788`, CI #51812097197 PASSED sulla head esatta `aeb835a69902d154c32a7adf384897c0d518f14f`. Gli esiti `found`/`missing` richiedono scansione completa; il cap con pagina successiva produce `incomplete`; duplicati o envelope non correlati producono `conflict`; errori di trasporto o risposta producono `blocked`. La receipt mantiene provenienza `self-reported` e la paginazione GitHub non è uno snapshot atomico.
 
-Il registry contiene quattro ID: `snapshot` e `reconcile_receipt` sono `metadata_only`; `prepare_audit` e `audit_trusted` sono `implemented_readonly_local`; tutti hanno `dispatch_enabled=False`. `publish_receipt`, `dequeue_ready` e `requeue_ready` non sono registrati. Il ledger e il claim atomico durevole sono implementati nella PR Draft #246; dispatcher e publisher receipt-only non sono implementati. Il consumer locale audit-only run_audit_only_cluster() è integrato in main dalla PR #241 (merge a2be6e9f98c9c8cc8742b40dac9ba4bfd2962707; CI post-merge #3180 PASSED sulla head main). Resta non dispatchable; la PR Draft #246 aggiunge il grant locale senza renderlo dispatchable.
+Il registry contiene quattro ID: `snapshot` e `reconcile_receipt` sono `metadata_only`; `prepare_audit` e `audit_trusted` sono `implemented_readonly_local`; tutti hanno `dispatch_enabled=False`. `publish_receipt`, `dequeue_ready` e `requeue_ready` non sono registrati. Il ledger e il claim atomico durevole sono implementati dalla PR #246; dispatcher e publisher receipt-only non sono implementati. Il consumer locale audit-only run_audit_only_cluster() è integrato in main dalla PR #241 (merge a2be6e9f98c9c8cc8742b40dac9ba4bfd2962707; CI post-merge #3180 PASSED sulla head main). Resta non dispatchable; la PR Draft #246 aggiunge il grant locale senza renderlo dispatchable.
 
 Il modello `OneUseGrantModel` resta in-memory e test-only.
 
@@ -345,7 +345,7 @@ La composizione è integrata dalla PR #241; i test CI finali #3179 e la verifica
 
 **Mitigazione rete scelta:** RethinkDNS always-on resta il riferimento. L'opzione Android «Blocca connessioni senza VPN» non viene adottata per incompatibilità con proxy/app escluse. Questa scelta non è un firewall egress e non risolve il rischio same-UID; D-1 resta aperta per accettazione esplicita e verifiche runtime.
 
-Stato dei gate: tutti gli operation ID registrati restano `dispatch_enabled=False`. Il ledger/claim locale è implementato nella PR Draft #246, ma non abilita dispatcher, polling, publisher receipt-only, operazioni label, Goose o attivazione Termux.
+Stato dei gate: tutti gli operation ID registrati restano `dispatch_enabled=False`. Il ledger/claim locale è implementato e integrato in main dalla PR #246, ma non abilita dispatcher, polling, publisher receipt-only, operazioni label, Goose o attivazione Termux.
 
 
 ## 18. Confine B: preflight prima del claim, materializzazione dopo — 25 dicembre 2026
@@ -364,6 +364,21 @@ La separazione preflight/materializzazione è integrata in main; la PR Draft #24
 
 La decisione del proprietario è un claim unico per l'intero run, con operation ID completi e ordinati, e outcome separati per stage. Il claim viene commesso dopo il preflight pinned e prima del token READ, del fetch trusted e della materializzazione della workspace. Il lock HOME resta attivo per l'intera sequenza; SQLite rende atomico e durevole il consumo.
 
-Il branch `feat/tab-persistent-run-grant-20261225` introduce il ledger locale SQLite WAL + `synchronous=FULL`, il TTL default di 20 minuti con override locale bounded, `CLOCK_BOOTTIME` + `boot_id`, e recovery conservativo in `IN_DOUBT` senza replay. CI #3224 ha superato la validazione del repository e 804 test TAB offline sulla head esatta. Il consumer richiede un grant locale già confermato e registra gli outcome di prepare/audit separatamente. La specifica dettagliata e i limiti sono in [GRANT_PROTOCOL.md](GRANT_PROTOCOL.md).
+La PR #246 (branch `feat/tab-persistent-run-grant-20261225`, ora integrata in main) introduce il ledger locale SQLite WAL + `synchronous=FULL`, il TTL default di 20 minuti con override locale bounded, `CLOCK_BOOTTIME` + `boot_id`, e recovery conservativo in `IN_DOUBT` senza replay. CI #3224 ha superato la validazione del repository e 804 test TAB offline sulla head esatta. Il consumer richiede un grant locale già confermato e registra gli outcome di prepare/audit separatamente. La specifica dettagliata e i limiti sono in [GRANT_PROTOCOL.md](GRANT_PROTOCOL.md).
 
 Questo non abilita dispatch: gli operation ID restano `dispatch_enabled=False`. Il ledger non dispone ancora di UI/CLI locale per la conferma; la chiamata di emissione grant è un'API per un chiamante trusted. La verifica Termux di WAL, BOOTTIME, boot ID e durabilità resta da eseguire; nessuna modifica al dispositivo è stata effettuata.
+
+
+## 19. Stato verificato dopo PR #246 — 26 dicembre 2026
+
+Questa sezione prevale sulle fotografie storiche precedenti quando descrivono lo stato corrente del consumer e del grant.
+
+**IMPLEMENTATO / INTEGRATO:** PR #246 è stata squash-mergeata il 26 dicembre 2026. Merge commit: `d508396f291d4457eb61e1fdb8f04f009981f2b8`. La CI #3225 è PASSED sulla head finale `7d1fe2951a328c5bf94fa7c5861899aad717e9a0`; la CI post-merge #3226 è PASSED sul commit di merge esatto.
+
+Il ledger locale usa SQLite WAL, `synchronous=FULL`, foreign keys e file privato. Il grant ha default TTL 1200 secondi, override bounded dalla policy locale, nessun rinnovo automatico, claim atomico monouso e recovery conservativa: run interrotti o ambigui diventano `IN_DOUBT`, senza replay. Il consumer `run_audit_only_cluster()` richiede un grant locale confermato, esegue il preflight e commette il claim prima di leggere il token READ o materializzare la workspace; registra separatamente gli outcome degli stage.
+
+**VERIFICATO SU TERMUX, PARZIALE:** controlli preliminari di `CLOCK_BOOTTIME`, boot ID e SQLite; test temporaneo SQLite WAL/FULL, foreign keys, lettura dati, permessi 0700/0600 e flock superato. I temporanei sono stati rimossi. Non sono stati verificati crash/power-loss reali, semantica suspend/resume, concorrenza multiprocesso end-to-end o recovery completa del consumer.
+
+**NON IMPLEMENTATO / NON ATTIVO:** UI/CLI locale completa per la conferma; registry/handler dispatchable; dispatcher; polling; publisher receipt-only; operazioni label; Goose. Nessuna modifica o installazione persistente su Termux è stata effettuata. Le quattro voci del catalogo restano `dispatch_enabled=False`.
+
+**Decisioni ancora separate:** D-1 rischio same-UID/egress, D-2 publisher e permessi `Issues: write`, D-5 installazione/attivazione e verifiche runtime estese, D-6 lifecycle della label. Il merge #246 non approva nessuna di queste attività.
