@@ -39,7 +39,7 @@ from .pr_cluster_prepare import (
 )
 from .pr_cluster_protocol import ProtocolError
 from .pr_cluster_receipt import build_local_receipt
-from .pr_cluster_grant import GrantLedgerError, GrantPolicy, RunGrantLedger
+from .pr_cluster_grant import GrantLedgerError, GrantPolicy, RunGrantLedger, preview_grant
 
 
 _REPOSITORY_ID = 1473002773
@@ -172,9 +172,10 @@ def run_audit_only_cluster(
     request_validator: Any,
     receipt_validator: Any,
     grant_ledger: RunGrantLedger,
-    grant_id: str,
     grant_policy: GrantPolicy,
     component_digest: str,
+    confirm_grant: Callable[[dict[str, Any]], bool],
+    requested_ttl_seconds: int | None = None,
     preflight_runner: Callable[..., PinnedPrPreflightResult] = preflight_pinned_request,
     materialize_runner: Callable[..., PrepareAuditResult] = materialize_prepared_workspace,
     handoff_builder: Callable[..., Any] = prepared_worktree_from_result,
@@ -188,10 +189,10 @@ def run_audit_only_cluster(
 ) -> PrClusterConsumerResult:
     """Run one explicit audit-only request under a single HOME lock lease.
 
-    The caller supplies a previously confirmed local grant and trusted schema
-    validators. The durable run claim is committed after preflight and before
-    token access, fetch or workspace materialization. No request is queued,
-    dispatched or polled.
+    The trusted local confirmation callback receives the complete preview and
+    must return True while the HOME lease is held. Preview, confirmation, grant
+    issuance, preflight, claim and all stage outcomes share one lease/session.
+    No request is queued, dispatched or polled.
     """
     prepare_result: PrepareAuditResult | None = None
     audit_result: AuditTrustedResult | None = None
@@ -206,13 +207,14 @@ def run_audit_only_cluster(
             raise PrClusterConsumerError("consumer requires an anonymous read-only GitHub client")
         if not isinstance(grant_ledger, RunGrantLedger) or not isinstance(grant_policy, GrantPolicy):
             raise PrClusterConsumerError("a trusted local grant ledger and policy are required")
-        if not isinstance(grant_id, str) or not grant_id:
-            raise PrClusterConsumerError("a previously confirmed grant ID is required")
+        if not callable(confirm_grant):
+            raise PrClusterConsumerError("a trusted local grant-confirmation callback is required")
         if Path(grant_ledger.home).expanduser() != Path(home).expanduser():
             raise PrClusterConsumerError("grant ledger belongs to a different HOME")
 
         with session_lock(home) as lease:
             lease.assert_active(home)
+            grant_ledger.initialize(lock_lease=lease)
             grant_ledger.recover_abandoned_runs(lock_lease=lease)
             preflight_kwargs: dict[str, Any] = {
                 "client": client,
@@ -236,8 +238,22 @@ def run_audit_only_cluster(
             if not isinstance(preflight_result, PinnedPrPreflightResult):
                 raise PrClusterConsumerError("preflight stage returned an invalid result type")
             if preflight_result.status == "passed":
+                preview = preview_grant(
+                    request, policy=grant_policy, component_digest=component_digest,
+                    requested_ttl_seconds=requested_ttl_seconds,
+                )
+                lease.assert_active(home)
+                if confirm_grant(preview) is not True:
+                    raise PrClusterConsumerError("local operator did not confirm the complete grant preview")
+                lease.assert_active(home)
+                grant_id = grant_ledger.issue_grant(
+                    request, policy=grant_policy, component_digest=component_digest,
+                    requested_ttl_seconds=requested_ttl_seconds, confirmed=True,
+                    confirmation_digest=preview["summary_digest"], lock_lease=lease,
+                )
                 run_id = grant_ledger.claim_run(
-                    grant_id, request, policy=grant_policy, component_digest=component_digest
+                    grant_id, request, policy=grant_policy, component_digest=component_digest,
+                    lock_lease=lease,
                 )
                 claimed_stage = PREPARE_OPERATION_ID
                 materialize_kwargs: dict[str, Any] = {
@@ -259,7 +275,7 @@ def run_audit_only_cluster(
                 try:
                     prepare_result = materialize_runner(preflight_result, **materialize_kwargs)
                 except Exception:
-                    grant_ledger.record_stage_outcome(run_id, PREPARE_OPERATION_ID, "in_doubt")
+                    grant_ledger.record_stage_outcome(run_id, PREPARE_OPERATION_ID, "in_doubt", lock_lease=lease)
                     claimed_stage = None
                     raise
             elif preflight_result.status == "blocked":
@@ -278,13 +294,14 @@ def run_audit_only_cluster(
 
             if not isinstance(prepare_result, PrepareAuditResult):
                 if run_id is not None:
-                    grant_ledger.record_stage_outcome(run_id, PREPARE_OPERATION_ID, "in_doubt")
+                    grant_ledger.record_stage_outcome(run_id, PREPARE_OPERATION_ID, "in_doubt", lock_lease=lease)
                     claimed_stage = None
                 raise PrClusterConsumerError("prepare stage returned an invalid result type")
             if run_id is not None:
                 grant_ledger.record_stage_outcome(
                     run_id, PREPARE_OPERATION_ID,
                     "succeeded" if prepare_result.status == "prepared" else "blocked",
+                    lock_lease=lease,
                 )
                 claimed_stage = AUDIT_OPERATION_ID if audit_requested else None
             if prepare_result.status == "prepared" and audit_requested:
@@ -348,7 +365,7 @@ def run_audit_only_cluster(
             elif prepare_result.status == "blocked":
                 audit_result = None
                 if run_id is not None and audit_requested:
-                    grant_ledger.record_stage_outcome(run_id, AUDIT_OPERATION_ID, "blocked")
+                    grant_ledger.record_stage_outcome(run_id, AUDIT_OPERATION_ID, "blocked", lock_lease=lease)
                     claimed_stage = None
             else:
                 raise PrClusterConsumerError("prepare stage returned an unsupported status")
@@ -360,7 +377,7 @@ def run_audit_only_cluster(
                     and audit_result.status in {"passed", "findings"}
                     else "blocked"
                 )
-                grant_ledger.record_stage_outcome(run_id, AUDIT_OPERATION_ID, audit_state)
+                grant_ledger.record_stage_outcome(run_id, AUDIT_OPERATION_ID, audit_state, lock_lease=lease)
                 claimed_stage = None
 
             lease.assert_active(home)
@@ -382,11 +399,8 @@ def run_audit_only_cluster(
             reason=None,
         )
     except Exception as exc:
-        if run_id is not None and claimed_stage is not None:
-            try:
-                grant_ledger.record_stage_outcome(run_id, claimed_stage, "in_doubt")
-            except Exception:
-                pass
+        # If a claimed run exits unexpectedly, the next HOME session's recovery
+        # marks it IN_DOUBT. Never write after the lease has been released.
         # Never echo arbitrary exception text: injected/local dependencies may
         # include credentials or absolute paths in their messages.
         if isinstance(exc, (PrClusterConsumerError, GrantLedgerError)):
