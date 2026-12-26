@@ -11,6 +11,7 @@ import hashlib
 import json
 from typing import Any
 import re
+import unicodedata
 
 
 _DIGEST_RE = re.compile(r"^[0-9a-f]{64}$")
@@ -18,6 +19,21 @@ _DIGEST_RE = re.compile(r"^[0-9a-f]{64}$")
 
 class GrantConfirmationError(ValueError):
     """The supplied preview is incomplete or unsafe to present."""
+
+
+def _safe_terminal_text(value: str) -> str:
+    """Escape terminal controls and invisible format characters in untrusted text."""
+    if not isinstance(value, str):
+        raise GrantConfirmationError("grant preview text field is invalid")
+    rendered: list[str] = []
+    for character in value:
+        category = unicodedata.category(character)
+        if category in {"Cc", "Cf", "Cs", "Zl", "Zp"}:
+            codepoint = ord(character)
+            rendered.append(f"\\u{codepoint:04x}" if codepoint <= 0xFFFF else f"\\U{codepoint:08x}")
+        else:
+            rendered.append(character)
+    return "".join(rendered)
 
 
 def render_grant_preview(preview: Mapping[str, Any]) -> str:
@@ -62,17 +78,17 @@ def render_grant_preview(preview: Mapping[str, Any]) -> str:
     lines = [
         "AUTORIZZAZIONE LOCALE TAB — REVISIONE PR",
         "",
-        f"Repository: {preview['repository']} (ID {preview['repository_id']})",
+        f"Repository: {_safe_terminal_text(preview['repository'])} (ID {preview['repository_id']})",
         f"Pull request: #{preview['pull_request_number']}",
-        f"Base: {preview['base_ref']} @ {preview['base_sha']}",
-        f"Head: {preview['head_ref']} @ {preview['head_sha']}",
-        f"Request ID: {preview['request_id']}",
+        f"Base: {_safe_terminal_text(preview['base_ref'])} @ {_safe_terminal_text(preview['base_sha'])}",
+        f"Head: {_safe_terminal_text(preview['head_ref'])} @ {_safe_terminal_text(preview['head_sha'])}",
+        f"Request ID: {_safe_terminal_text(preview['request_id'])}",
         f"TTL richiesto: {'default' if preview.get('requested_ttl_seconds') is None else str(preview['requested_ttl_seconds']) + ' secondi'}",
         f"TTL effettivo: {preview['effective_ttl_seconds']} secondi",
         f"TTL massimo consentito dalla policy: {preview['max_ttl_seconds']} secondi",
-        f"Policy: {preview['policy_version']} ({preview['policy_digest']})",
-        f"Request digest: {preview['request_digest']}",
-        f"Componenti trusted digest: {preview['component_digest']}",
+        f"Policy: {_safe_terminal_text(preview['policy_version'])} ({_safe_terminal_text(preview['policy_digest'])})",
+        f"Request digest: {_safe_terminal_text(preview['request_digest'])}",
+        f"Componenti trusted digest: {_safe_terminal_text(preview['component_digest'])}",
         "",
         "OPERAZIONI EFFETTIVE",
     ]
@@ -101,22 +117,23 @@ def render_grant_preview(preview: Mapping[str, Any]) -> str:
                 raise GrantConfirmationError("grant preview operation details are invalid")
         lines.extend([
             "",
-            f"{index}. {operation['operation_id']}",
-            f"   Descrizione: {operation['description']}",
-            f"   Classe di rischio: {operation['risk_class']}",
-            f"   Classe effetti: {operation['effect_class']}",
+            f"{index}. {_safe_terminal_text(operation['operation_id'])}",
+            f"   Descrizione: {_safe_terminal_text(operation['description'])}",
+            f"   Classe di rischio: {_safe_terminal_text(operation['risk_class'])}",
+            f"   Classe effetti: {_safe_terminal_text(operation['effect_class'])}",
+            "   Grant locale: ELEGIBILE",
             "   Effetti:",
         ])
         for effect in operation["effects"]:
-            lines.append(f"   - {effect}")
+            lines.append(f"   - {_safe_terminal_text(effect)}")
         lines.append("   Precondizioni:")
         for condition in operation["preconditions"]:
-            lines.append(f"   - {condition}")
+            lines.append(f"   - {_safe_terminal_text(condition)}")
         lines.append("   Credenziali coinvolte:")
         credentials = operation["credentials_involved"]
         if credentials:
             for credential in credentials:
-                lines.append(f"   - {credential}")
+                lines.append(f"   - {_safe_terminal_text(credential)}")
         else:
             lines.append("   - Nessuna")
 
