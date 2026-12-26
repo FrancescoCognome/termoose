@@ -251,12 +251,11 @@ class GrantLedgerTests(unittest.TestCase):
                     grant, REQUEST, policy=changed_policy, component_digest=DIGEST,
                     lock_lease=lease,
                 )
-            self.assertEqual(
-                self.ledger._db().__enter__().execute(
+            with self.ledger._db() as db:
+                status = db.execute(
                     "SELECT status FROM grants WHERE grant_id=?", (grant,)
-                ).fetchone()[0],
-                "available",
-            )
+                ).fetchone()[0]
+            self.assertEqual(status, "available")
         finally:
             context.__exit__(None, None, None)
 
