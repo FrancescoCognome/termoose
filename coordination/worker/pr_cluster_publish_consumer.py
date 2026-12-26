@@ -32,6 +32,7 @@ from .pr_cluster_receipt_transport import serialize_receipt_comment
 from .pr_cluster_snapshot import snapshot_pinned_pr
 from .pr_cluster_prepare import OPERATION_ID as PREPARE_OPERATION_ID
 from .pr_cluster_audit_stage import OPERATION_ID as AUDIT_OPERATION_ID
+from .pr_cluster_snapshot import OPERATION_ID as SNAPSHOT_OPERATION_ID
 from .pr_queue import ReadyPullRequest, read_dedicated_token
 
 _REPOSITORY = "FrancescoCognome/termoose"
@@ -255,8 +256,10 @@ def publish_receipt_only(
         if request.get("operation_ids") not in (
             [PREPARE_OPERATION_ID],
             [PREPARE_OPERATION_ID, AUDIT_OPERATION_ID],
+            [SNAPSHOT_OPERATION_ID, PREPARE_OPERATION_ID],
+            [SNAPSHOT_OPERATION_ID, PREPARE_OPERATION_ID, AUDIT_OPERATION_ID],
         ):
-            raise ReceiptPublishConsumerError("receipt must describe the completed prepare/audit cluster only")
+            raise ReceiptPublishConsumerError("receipt must describe the completed snapshot/prepare/audit cluster in canonical order")
         if type(timeout_seconds) is not int or not 1 <= timeout_seconds <= 30:
             raise ReceiptPublishConsumerError("publisher timeout must be in 1..30 seconds")
         if not isinstance(publisher_policy, ReceiptPublisherPolicy):
