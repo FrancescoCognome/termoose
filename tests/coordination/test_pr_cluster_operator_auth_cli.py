@@ -39,9 +39,13 @@ class OperatorAuthCliTests(unittest.TestCase):
 
     def test_setup_and_login_commands_require_interactive_helpers(self):
         with mock.patch(
-            "coordination.worker.pr_cluster_operator_auth_cli.interactive_setup"
-        ) as setup:
-            code, result = self.invoke("setup")
+            "coordination.worker.pr_cluster_operator_auth_cli.weekly_login_status",
+            return_value=("valid", 7 * 24 * 60 * 60),
+        ):
+            with mock.patch(
+                "coordination.worker.pr_cluster_operator_auth_cli.interactive_setup"
+            ) as setup:
+                code, result = self.invoke("setup")
         self.assertEqual(code, 0)
         setup.assert_called_once_with(self.home)
         self.assertEqual(result["status"], "configured")
@@ -49,9 +53,13 @@ class OperatorAuthCliTests(unittest.TestCase):
         self.assertFalse(result["password_stored"])
 
         with mock.patch(
-            "coordination.worker.pr_cluster_operator_auth_cli.interactive_login"
-        ) as login:
-            code, result = self.invoke("login")
+            "coordination.worker.pr_cluster_operator_auth_cli.weekly_login_status",
+            return_value=("valid", 7 * 24 * 60 * 60),
+        ):
+            with mock.patch(
+                "coordination.worker.pr_cluster_operator_auth_cli.interactive_login"
+            ) as login:
+                code, result = self.invoke("login")
         self.assertEqual(code, 0)
         login.assert_called_once_with(self.home)
         self.assertEqual(result["status"], "authenticated")
