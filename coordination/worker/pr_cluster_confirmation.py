@@ -136,6 +136,8 @@ def render_grant_preview(preview: Mapping[str, Any]) -> str:
     }
     if operation_ids not in allowed_sequences or len(operation_ids) != len(preview["operations"]):
         raise GrantConfirmationError("grant preview operation sequence is not locally supported")
+    if operation_ids == ("tab.pr.publish_receipt.v1",) and artifact_digest is None:
+        raise GrantConfirmationError("receipt publisher preview must bind an exact artifact digest")
 
     for index, operation in enumerate(preview["operations"], start=1):
         if not isinstance(operation, Mapping):
