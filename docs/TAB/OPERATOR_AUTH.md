@@ -1,6 +1,6 @@
 # TAB — login locale settimanale dell'operatore
 
-**Stato della tranche:** implementazione proposta sul branch `feat/tab-weekly-local-auth-20261227`; non ancora merged, installata o attivata su Termux.
+**Stato:** proposta sul branch `feat/tab-weekly-local-auth-20261227`; non ancora merged, installata o attivata su Termux.
 
 ## Scopo
 
