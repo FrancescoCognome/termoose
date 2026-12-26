@@ -49,15 +49,14 @@ OPERATION_SPECS: Final[Mapping[str, OperationSpec]] = MappingProxyType({
         description="Prepare a private detached workspace from the exact pinned commit.",
         effect_class="network_read_local_write",
         effects=(
-            "GitHub GET of the exact commit and its bounded recursive tree snapshot.",
-            "Trusted auditor doctor and synthetic self-test preflight.",
-            "Trusted Git fetch using the dedicated READ token, discarded after fetch.",
-            "Create bounded private local workspace data.",
+            "Already completed before confirmation: anonymous GitHub GET of the pinned PR/commit and bounded recursive tree snapshot.",
+            "Already completed before confirmation: trusted auditor doctor and synthetic self-test preflight; the temporary fixture is removed.",
+            "After local confirmation and durable claim: trusted Git fetch using the dedicated READ token, discarded after fetch.",
+            "After local confirmation and durable claim: create bounded private local workspace data.",
         ),
         preconditions=(
-            "A matching PR snapshot has passed identity and SHA preflight.",
+            "The pinned PR snapshot, bounded tree and trusted auditor preflight passed before the confirmation prompt.",
             "Tree, fetch and workspace limits plus trusted Git configuration are local.",
-            "The trusted auditor package and audit-only preflight must pass.",
             "No PR code, hook, test, build or script is executed.",
         ),
         # The stage exists and creates bounded private workspace data.
@@ -72,7 +71,7 @@ OPERATION_SPECS: Final[Mapping[str, OperationSpec]] = MappingProxyType({
         description="Run the trusted read-only auditor on an already prepared workspace.",
         effect_class="local_read_with_ephemeral_write_and_home_lock",
         effects=(
-            "Acquire the existing per-HOME PR-operation lock.",
+            "Continue under the same per-HOME lock lease acquired before preflight and confirmation.",
             "Run trusted auditor doctor/self-test against bounded temporary synthetic data; the fixture is removed.",
             "Read the prepared workspace and produce a bounded audit result without modifying it.",
         ),
