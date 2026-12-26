@@ -105,6 +105,16 @@ class GrantLedgerTests(unittest.TestCase):
         self.assertEqual(preview["operations"][1]["operation_id"], AUDIT_ID)
         self.assertEqual(preview["operations"][1]["credentials_involved"], [])
 
+    def test_explicit_token_mode_preserves_the_original_grant_preview(self):
+        default_preview = preview_grant(
+            REQUEST, policy=self.policy, component_digest=DIGEST,
+        )
+        explicit_token_preview = preview_grant(
+            REQUEST, policy=self.policy, component_digest=DIGEST,
+            fetch_auth_mode="token",
+        )
+        self.assertEqual(explicit_token_preview, default_preview)
+
     def test_anonymous_fetch_preview_binds_no_credentials_and_no_fallback(self):
         preview = preview_grant(
             REQUEST, policy=self.policy, component_digest=DIGEST,
