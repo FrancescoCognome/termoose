@@ -38,7 +38,6 @@ from .pr_queue import ReadyPullRequest, read_dedicated_token
 _REPOSITORY = "FrancescoCognome/termoose"
 _REPOSITORY_ID = 1473002773
 _SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
-_DEFAULT_TOKEN_FILE = Path("~/.config/termoose/github-pr-publisher.token")
 
 
 class ReceiptPublishConsumerError(ValueError):
@@ -196,7 +195,6 @@ def publish_receipt_only(
     grant_policy: GrantPolicy,
     publisher_policy: ReceiptPublisherPolicy,
     component_digest: str,
-    publisher_token_file: str | Path = _DEFAULT_TOKEN_FILE,
     token_reader: Callable[[str | Path], str] | None = None,
     publisher_factory: Callable[..., Any] = GitHubReceiptCommentPublisher,
     confirm_grant: Callable[[dict[str, Any]], bool] = confirm_grant_interactively,
@@ -208,7 +206,8 @@ def publish_receipt_only(
     """Publish one receipt under a separate, one-use local grant.
 
     The default policy is disabled. Even when enabled, the operation requires
-    a fresh local terminal confirmation. Initial PR/receipt preflight is GET-only;
+    a fresh local terminal confirmation. The publisher token path is derived
+    from the trusted HOME, never from request data. Initial PR/receipt preflight is GET-only;
     after the durable claim the publisher token is read and used for exactly
     one fixed-endpoint POST. A bounded anonymous GET read-back reconciles both
     successful and ambiguous POST outcomes. No retry or label operation exists.
@@ -392,9 +391,13 @@ def publish_receipt_only(
             )
 
             try:
+                token_path = (
+                    Path(home).expanduser()
+                    / ".config" / "termoose" / "github-pr-publisher.token"
+                )
                 token = (
-                    read_dedicated_token(publisher_token_file, home=home)
-                    if token_reader is None else token_reader(publisher_token_file)
+                    read_dedicated_token(token_path, home=home)
+                    if token_reader is None else token_reader(token_path)
                 )
                 if not isinstance(token, str) or not token:
                     raise ReceiptPublishConsumerError("publisher token reader returned an invalid credential")
