@@ -10,6 +10,7 @@ from pathlib import Path
 from unittest import mock
 
 from coordination.worker.pr_cluster_operator_auth_cli import main
+from coordination.worker.pr_cluster_operator_auth import OperatorAuthError
 
 
 class OperatorAuthCliTests(unittest.TestCase):
@@ -60,7 +61,7 @@ class OperatorAuthCliTests(unittest.TestCase):
         with mock.patch.dict(os.environ, {"HOME": str(self.home)}):
             with mock.patch(
                 "coordination.worker.pr_cluster_operator_auth_cli.interactive_login",
-                side_effect=RuntimeError("test failure"),
+                side_effect=OperatorAuthError("test failure"),
             ):
                 with contextlib.redirect_stderr(stderr):
                     code = main(["login"])
