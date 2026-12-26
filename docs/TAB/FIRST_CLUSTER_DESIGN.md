@@ -54,7 +54,7 @@ La prova B2 fixed-byte su #209 dimostra soltanto l'eccezione manuale per il blob
 
 ## 3. Primo cluster proposto: `TAB-PR-REVIEW-1`
 
-**Scopo:** raccogliere una revisione locale ripetabile e pubblicare, solo se autorizzato, una receipt redatta per una singola PR e una singola revisione immutabile.
+**Scopo:** raccogliere una revisione locale ripetibile e pubblicare, solo se autorizzato, una receipt redatta per una singola PR e una singola revisione immutabile.
 
 ### Identità vincolante del cluster
 
@@ -408,3 +408,4 @@ Il publisher PR-cluster è una capability distinta dal grant audit-only:
 - Esiti ambigui non sono ritentati; il run diventa `IN_DOUBT`. Il read-back non è snapshot atomico e il lock HOME non coordina dispositivi diversi.
 - Non sono stati letti token reali, effettuati POST live o modificati Termux/Android. Il codice è testato soltanto con mock/offline CI.
 - Il vecchio publisher V1 combinato resta separato e non è refactorizzato da questa capability; dequeue/requeue e label lifecycle restano non registrati.
+
