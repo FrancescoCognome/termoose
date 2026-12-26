@@ -7,6 +7,8 @@ while it owns the HOME session lease.
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
+import hashlib
+import json
 from typing import Any
 import re
 
@@ -31,8 +33,9 @@ def render_grant_preview(preview: Mapping[str, Any]) -> str:
     )
     if any(key not in preview for key in required):
         raise GrantConfirmationError("grant preview is incomplete")
-    if not isinstance(preview["summary_digest"], str) or not _DIGEST_RE.fullmatch(preview["summary_digest"]):
-        raise GrantConfirmationError("grant preview digest is invalid")
+    for key in ("summary_digest", "policy_digest", "request_digest", "component_digest"):
+        if not isinstance(preview[key], str) or not _DIGEST_RE.fullmatch(preview[key]):
+            raise GrantConfirmationError("grant preview digest is invalid")
     if not isinstance(preview["operations"], list) or not preview["operations"]:
         raise GrantConfirmationError("grant preview operation list is invalid")
     if type(preview["effective_ttl_seconds"]) is not int or type(preview["max_ttl_seconds"]) is not int:
@@ -40,8 +43,21 @@ def render_grant_preview(preview: Mapping[str, Any]) -> str:
     for key in ("request_id", "repository", "base_ref", "base_sha", "head_ref", "head_sha", "policy_version", "policy_digest", "request_digest", "component_digest"):
         if not isinstance(preview[key], str):
             raise GrantConfirmationError("grant preview identity or policy metadata is invalid")
-    if type(preview["repository_id"]) is not int or type(preview["pull_request_number"]) is not int:
+    if type(preview["repository_id"]) is not int or preview["repository_id"] < 1 or type(preview["pull_request_number"]) is not int or preview["pull_request_number"] < 1:
         raise GrantConfirmationError("grant preview repository or PR number is invalid")
+    if not 1 <= preview["effective_ttl_seconds"] <= preview["max_ttl_seconds"]:
+        raise GrantConfirmationError("grant preview TTL is outside its policy maximum")
+    requested_ttl = preview.get("requested_ttl_seconds")
+    if requested_ttl is not None and type(requested_ttl) is not int:
+        raise GrantConfirmationError("grant preview requested TTL is invalid")
+
+    canonical_summary = {key: value for key, value in preview.items() if key != "summary_digest"}
+    try:
+        canonical = json.dumps(canonical_summary, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False).encode("utf-8")
+    except (TypeError, ValueError, UnicodeError):
+        raise GrantConfirmationError("grant preview cannot be canonically verified") from None
+    if hashlib.sha256(canonical).hexdigest() != preview["summary_digest"]:
+        raise GrantConfirmationError("grant preview digest does not match its contents")
 
     lines = [
         "AUTORIZZAZIONE LOCALE TAB — REVISIONE PR",
@@ -60,6 +76,14 @@ def render_grant_preview(preview: Mapping[str, Any]) -> str:
         "",
         "OPERAZIONI EFFETTIVE",
     ]
+
+    operation_ids = tuple(operation.get("operation_id") for operation in preview["operations"] if isinstance(operation, Mapping))
+    allowed_sequences = {
+        ("tab.pr.prepare_audit.v1",),
+        ("tab.pr.prepare_audit.v1", "tab.pr.audit_trusted.v1"),
+    }
+    if operation_ids not in allowed_sequences or len(operation_ids) != len(preview["operations"]):
+        raise GrantConfirmationError("grant preview operation sequence is not locally supported")
 
     for index, operation in enumerate(preview["operations"], start=1):
         if not isinstance(operation, Mapping):
