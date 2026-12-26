@@ -13,6 +13,7 @@ import os
 import stat
 from pathlib import Path
 import threading
+import uuid
 from typing import Iterator
 
 from .pr_queue import PrQueueError
@@ -24,7 +25,7 @@ _LEASE_TOKEN = object()
 class PrClusterLockLease:
     """Opaque proof that this process/thread currently owns one HOME lock."""
 
-    __slots__ = ("_home", "_lock_path", "_fd", "_pid", "_thread_id", "_active")
+    __slots__ = ("_home", "_lock_path", "_fd", "_pid", "_thread_id", "_active", "_session_id")
 
     def __init__(
         self,
@@ -41,7 +42,13 @@ class PrClusterLockLease:
         self._fd = fd
         self._pid = os.getpid()
         self._thread_id = threading.get_ident()
+        self._session_id = str(uuid.uuid4())
         self._active = True
+
+    @property
+    def session_id(self) -> str:
+        """Unique opaque identity for this one lock acquisition."""
+        return self._session_id
 
     def assert_active(self, home: str | Path) -> None:
         """Fail closed unless this exact HOME lock is still owned here."""

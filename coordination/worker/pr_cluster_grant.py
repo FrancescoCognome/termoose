@@ -22,7 +22,7 @@ import time
 import uuid
 from typing import Any, Callable, Iterator
 
-from .pr_cluster_operations import validate_registered_operations
+from .pr_cluster_operations import validate_grantable_operations
 from .pr_cluster_lock import PrClusterLockLease
 
 _BOOT_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
@@ -99,7 +99,7 @@ class RunIdentity:
         if len(set(self.operation_ids)) != len(self.operation_ids):
             raise GrantLedgerError("operation list contains duplicates")
         try:
-            validate_registered_operations(self.operation_ids)
+            validate_grantable_operations(self.operation_ids)
         except Exception:
             raise GrantLedgerError("operation list is not registered locally") from None
         if (not isinstance(self.request_digest, str) or not _SHA256_RE.fullmatch(self.request_digest)
@@ -151,6 +151,20 @@ def preview_grant(
         "head_ref": identity.head_ref,
         "head_sha": identity.head_sha,
         "operation_ids": list(identity.operation_ids),
+        "operations": [
+            {
+                "operation_id": spec.operation_id,
+                "description": spec.description,
+                "risk_class": spec.risk_class,
+                "effect_class": spec.effect_class,
+                "effects": list(spec.effects),
+                "preconditions": list(spec.preconditions),
+                "credentials_involved": list(spec.credentials_involved),
+                "grant_eligible": spec.grant_eligible,
+                "dispatch_enabled": spec.dispatch_enabled,
+            }
+            for spec in validate_grantable_operations(identity.operation_ids)
+        ],
         "request_digest": identity.request_digest,
         "component_digest": identity.component_digest,
         "policy_version": policy.version,
@@ -203,7 +217,7 @@ def _private_dir(path: Path, *, uid: int, create: bool) -> None:
 
 
 class RunGrantLedger:
-    """SQLite WAL ledger; use one instance per session and recover under HOME lock."""
+    """SQLite WAL ledger; every mutation is bound to the active HOME lease/session."""
 
     def __init__(
         self, home: str | Path, *,
@@ -218,8 +232,34 @@ class RunGrantLedger:
         self.busy_timeout_ms = busy_timeout_ms
         self.directory = self.home / ".local" / "state" / "termoose" / "tab"
         self.path = self.directory / "run-grants.sqlite3"
+        self._active_session_id: str | None = None
+        self._recovered_session_id: str | None = None
+
+    def initialize(self, *, lock_lease: PrClusterLockLease) -> None:
+        """Create or migrate the ledger only inside the current HOME session."""
+        self._assert_lease(lock_lease)
         self._prepare_directory()
-        self._initialize()
+        self._initialize(lock_lease=lock_lease)
+        self._active_session_id = lock_lease.session_id
+        self._recovered_session_id = None
+
+    def _assert_lease(self, lock_lease: PrClusterLockLease) -> None:
+        if not isinstance(lock_lease, PrClusterLockLease):
+            raise GrantLedgerError("active HOME session lease is required")
+        try:
+            lock_lease.assert_active(self.home)
+        except Exception:
+            raise GrantLedgerError("active HOME session lease is invalid") from None
+
+    def _assert_initialized_session(self, lock_lease: PrClusterLockLease) -> None:
+        self._assert_lease(lock_lease)
+        if self._active_session_id is None or self._active_session_id != lock_lease.session_id:
+            raise GrantLedgerError("ledger is not initialized for this HOME session")
+
+    def _assert_session(self, lock_lease: PrClusterLockLease) -> None:
+        self._assert_initialized_session(lock_lease)
+        if self._recovered_session_id != lock_lease.session_id:
+            raise GrantLedgerError("ledger recovery is required before grant operations")
 
     def _prepare_directory(self) -> None:
         try:
@@ -315,37 +355,55 @@ class RunGrantLedger:
                     pass
                 raise
 
-    def _initialize(self) -> None:
-        with self._db() as db:
-            db.executescript("""
-                CREATE TABLE IF NOT EXISTS metadata(key TEXT PRIMARY KEY,value TEXT NOT NULL);
+    def _initialize(self, *, lock_lease: PrClusterLockLease) -> None:
+        self._assert_lease(lock_lease)
+        with self._tx() as db:
+            db.execute("CREATE TABLE IF NOT EXISTS metadata(key TEXT PRIMARY KEY,value TEXT NOT NULL)")
+            db.execute("""
                 CREATE TABLE IF NOT EXISTS grants(
                     grant_id TEXT PRIMARY KEY, identity_json TEXT NOT NULL,
                     policy_version TEXT NOT NULL, policy_digest TEXT NOT NULL,
                     ttl_seconds INTEGER NOT NULL CHECK(ttl_seconds>0),
                     boot_id TEXT NOT NULL, issued_ns INTEGER NOT NULL CHECK(issued_ns>=0),
-                    confirmation_digest TEXT NOT NULL,
+                    confirmation_digest TEXT NOT NULL, session_id TEXT,
                     status TEXT NOT NULL CHECK(status IN ('available','claimed','expired','consumed','revoked'))
-                );
+                )
+            """)
+            db.execute("""
                 CREATE TABLE IF NOT EXISTS runs(
                     run_id TEXT PRIMARY KEY, grant_id TEXT NOT NULL UNIQUE REFERENCES grants(grant_id),
                     status TEXT NOT NULL CHECK(status IN ('claimed','completed','failed','blocked','in_doubt')),
                     boot_id TEXT NOT NULL, created_ns INTEGER NOT NULL, updated_ns INTEGER NOT NULL
-                );
+                )
+            """)
+            db.execute("""
                 CREATE TABLE IF NOT EXISTS stages(
                     run_id TEXT NOT NULL REFERENCES runs(run_id), operation_id TEXT NOT NULL,
                     ordinal INTEGER NOT NULL, status TEXT NOT NULL
                     CHECK(status IN ('pending','succeeded','failed','blocked','in_doubt')),
                     result_digest TEXT, updated_ns INTEGER NOT NULL,
                     PRIMARY KEY(run_id,operation_id), UNIQUE(run_id,ordinal)
-                );
+                )
             """)
-        with self._tx() as db:
             row = db.execute("SELECT value FROM metadata WHERE key='schema_version'").fetchone()
+            columns = {x["name"] for x in db.execute("PRAGMA table_info(grants)").fetchall()}
             if row is None:
-                db.execute("INSERT INTO metadata(key,value) VALUES('schema_version','1')")
-            elif row["value"] != "1":
-                raise GrantLedgerError("grant ledger schema version is unsupported")
+                if "session_id" not in columns:
+                    raise GrantLedgerError("unversioned grant ledger schema is ambiguous")
+                db.execute("INSERT INTO metadata(key,value) VALUES('schema_version','2')")
+            elif row["value"] == "1":
+                if "session_id" not in columns:
+                    db.execute("ALTER TABLE grants ADD COLUMN session_id TEXT")
+                now = self.clock_ns()
+                if type(now) is not int or now < 0:
+                    raise GrantLedgerError("CLOCK_BOOTTIME is invalid during ledger migration")
+                db.execute("UPDATE grants SET status='expired' WHERE status='available'")
+                db.execute("UPDATE stages SET status='in_doubt',updated_ns=? WHERE status='pending' AND run_id IN (SELECT run_id FROM runs WHERE status='claimed')", (now,))
+                db.execute("UPDATE runs SET status='in_doubt',updated_ns=? WHERE status='claimed'", (now,))
+                db.execute("UPDATE grants SET status='consumed' WHERE status='claimed'")
+                db.execute("UPDATE metadata SET value='2' WHERE key='schema_version'")
+            elif row["value"] != "2" or "session_id" not in columns:
+                raise GrantLedgerError("grant ledger schema version is unsupported or incomplete")
 
     def recover_abandoned_runs(self, *, lock_lease: PrClusterLockLease) -> None:
         """Recover only while holding the exclusive HOME lease for a new session.
@@ -356,25 +414,28 @@ class RunGrantLedger:
         """
         if not isinstance(lock_lease, PrClusterLockLease):
             raise GrantLedgerError("exclusive HOME lock lease is required for recovery")
-        lock_lease.assert_active(self.home)
+        self._assert_initialized_session(lock_lease)
         boot, now = self.boot_id_reader(), self.clock_ns()
         if not isinstance(boot, str) or not _BOOT_RE.fullmatch(boot) or type(now) is not int or now < 0:
             raise GrantLedgerError("boot identity or CLOCK_BOOTTIME is invalid")
         with self._tx() as db:
-            db.execute("UPDATE grants SET status='expired' WHERE status='available' AND boot_id<>?", (boot,))
-            active = db.execute("SELECT run_id,grant_id FROM runs WHERE status='claimed'").fetchall()
+            db.execute("UPDATE grants SET status='expired' WHERE status='available' AND (session_id IS NULL OR session_id<>? OR boot_id<>?)", (lock_lease.session_id, boot))
+            active = db.execute("SELECT runs.run_id,runs.grant_id FROM runs JOIN grants USING(grant_id) WHERE runs.status='claimed' AND (grants.session_id IS NULL OR grants.session_id<>? OR runs.boot_id<>?)", (lock_lease.session_id, boot)).fetchall()
             for run in active:
                 db.execute("UPDATE stages SET status='in_doubt',updated_ns=? WHERE run_id=? AND status='pending'", (now, run["run_id"]))
                 db.execute("UPDATE runs SET status='in_doubt',updated_ns=? WHERE run_id=?", (now, run["run_id"]))
                 db.execute("UPDATE grants SET status='consumed' WHERE grant_id=?", (run["grant_id"],))
+        self._recovered_session_id = lock_lease.session_id
 
     def issue_grant(
         self, request: dict[str, Any], *, policy: GrantPolicy, component_digest: str,
         requested_ttl_seconds: int | None = None,
         confirmed: bool = False,
         confirmation_digest: str | None = None,
+        lock_lease: PrClusterLockLease,
     ) -> str:
         """Persist a grant only when confirmation binds the exact preview summary."""
+        self._assert_session(lock_lease)
         preview = preview_grant(
             request, policy=policy, component_digest=component_digest,
             requested_ttl_seconds=requested_ttl_seconds,
@@ -389,17 +450,19 @@ class RunGrantLedger:
         grant_id = str(uuid.uuid4())
         with self._tx() as db:
             db.execute(
-                "INSERT INTO grants VALUES(?,?,?,?,?,?,?,?,'available')",
+                "INSERT INTO grants(grant_id,identity_json,policy_version,policy_digest,ttl_seconds,boot_id,issued_ns,confirmation_digest,session_id,status) VALUES(?,?,?,?,?,?,?,?,?,'available')",
                 (grant_id, json.dumps(identity.as_dict(), sort_keys=True, separators=(",", ":")),
-                 policy.version, policy.digest, ttl, boot, now, preview["summary_digest"]),
+                 policy.version, policy.digest, ttl, boot, now, preview["summary_digest"], lock_lease.session_id),
             )
         return grant_id
 
     def claim_run(
         self, grant_id: str, request: dict[str, Any], *,
         policy: GrantPolicy, component_digest: str,
+        lock_lease: PrClusterLockLease,
     ) -> str:
         """Consume one grant and atomically create its ordered run/stage records."""
+        self._assert_session(lock_lease)
         policy.validate()
         identity = identity_from_request(request, component_digest=component_digest)
         boot, now = self.boot_id_reader(), self.clock_ns()
@@ -411,7 +474,10 @@ class RunGrantLedger:
             grant = db.execute("SELECT * FROM grants WHERE grant_id=?", (grant_id,)).fetchone()
             if grant is None or grant["status"] != "available":
                 raise GrantLedgerError("grant is missing, expired, revoked or already consumed")
-            if grant["boot_id"] != boot:
+            if grant["session_id"] != lock_lease.session_id:
+                db.execute("UPDATE grants SET status='expired' WHERE grant_id=?", (grant_id,))
+                expired = "grant belongs to a different local session"
+            elif grant["boot_id"] != boot:
                 db.execute("UPDATE grants SET status='expired' WHERE grant_id=?", (grant_id,))
                 expired = "grant belongs to a different device boot"
             elif now < grant["issued_ns"]:
@@ -441,9 +507,11 @@ class RunGrantLedger:
         return run_id
 
     def record_stage_outcome(
-        self, run_id: str, operation_id: str, status: str, *, result_digest: str | None = None,
+        self, run_id: str, operation_id: str, status: str, *,
+        result_digest: str | None = None, lock_lease: PrClusterLockLease,
     ) -> str:
         """Record one stage once; return aggregate run status."""
+        self._assert_session(lock_lease)
         if not isinstance(status, str) or status not in _TERMINAL or not isinstance(operation_id, str):
             raise GrantLedgerError("stage outcome is invalid")
         if result_digest is not None and (not isinstance(result_digest, str) or not _SHA256_RE.fullmatch(result_digest)):
@@ -452,12 +520,30 @@ class RunGrantLedger:
         if type(now) is not int or now < 0:
             raise GrantLedgerError("CLOCK_BOOTTIME is invalid")
         with self._tx() as db:
-            run = db.execute("SELECT * FROM runs WHERE run_id=?", (run_id,)).fetchone()
+            run = db.execute(
+                "SELECT runs.*,grants.session_id AS grant_session_id FROM runs JOIN grants USING(grant_id) WHERE run_id=?",
+                (run_id,),
+            ).fetchone()
             if run is None or run["status"] != "claimed":
                 raise GrantLedgerError("run is missing or no longer accepts stage outcomes")
-            stage = db.execute("SELECT status FROM stages WHERE run_id=? AND operation_id=?", (run_id, operation_id)).fetchone()
-            if stage is None or stage["status"] != "pending":
+            if run["grant_session_id"] != lock_lease.session_id:
+                raise GrantLedgerError("run belongs to a different local session")
+            ordered_stages = db.execute(
+                "SELECT operation_id,status FROM stages WHERE run_id=? ORDER BY ordinal",
+                (run_id,),
+            ).fetchall()
+            stage_index = next(
+                (index for index, item in enumerate(ordered_stages)
+                 if item["operation_id"] == operation_id),
+                None,
+            )
+            if stage_index is None or ordered_stages[stage_index]["status"] != "pending":
                 raise GrantLedgerError("stage is unknown or already has an outcome")
+            prior_statuses = [item["status"] for item in ordered_stages[:stage_index]]
+            if any(previous == "pending" for previous in prior_statuses):
+                raise GrantLedgerError("stage prerequisites have not completed in order")
+            if any(previous != "succeeded" for previous in prior_statuses) and status != "blocked":
+                raise GrantLedgerError("a later stage cannot proceed after a blocked or failed prerequisite")
             db.execute(
                 "UPDATE stages SET status=?,result_digest=?,updated_ns=? WHERE run_id=? AND operation_id=?",
                 (status, result_digest, now, run_id, operation_id),

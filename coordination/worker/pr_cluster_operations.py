@@ -28,6 +28,9 @@ class OperationSpec:
     preconditions: tuple[str, ...]
     implementation_status: str = "metadata_only"
     dispatch_enabled: bool = False
+    grant_eligible: bool = False
+    risk_class: str = "not_executable"
+    credentials_involved: tuple[str, ...] = ()
 
 
 OPERATION_SPECS: Final[Mapping[str, OperationSpec]] = MappingProxyType({
@@ -46,27 +49,29 @@ OPERATION_SPECS: Final[Mapping[str, OperationSpec]] = MappingProxyType({
         description="Prepare a private detached workspace from the exact pinned commit.",
         effect_class="network_read_local_write",
         effects=(
-            "GitHub GET of the exact commit and its bounded recursive tree snapshot.",
-            "Trusted auditor doctor and synthetic self-test preflight.",
-            "Trusted Git fetch using the dedicated READ token, discarded after fetch.",
-            "Create bounded private local workspace data.",
+            "Already completed before confirmation: anonymous GitHub GET of the pinned PR/commit and bounded recursive tree snapshot.",
+            "Already completed before confirmation: trusted auditor doctor and synthetic self-test preflight; the temporary fixture is removed.",
+            "After local confirmation and durable claim: trusted Git fetch using the dedicated READ token, discarded after fetch.",
+            "After local confirmation and durable claim: create bounded private local workspace data.",
         ),
         preconditions=(
-            "A matching PR snapshot has passed identity and SHA preflight.",
+            "The pinned PR snapshot, bounded tree and trusted auditor audit-only preflight must pass before the confirmation prompt.",
             "Tree, fetch and workspace limits plus trusted Git configuration are local.",
-            "The trusted auditor package and audit-only preflight must pass.",
             "No PR code, hook, test, build or script is executed.",
         ),
         # The stage exists and creates bounded private workspace data.
         # GitHub access is GET-only; the entry remains non-dispatchable.
         implementation_status="implemented_readonly_local",
+        grant_eligible=True,
+        risk_class="network_read_local_workspace_write",
+        credentials_involved=("Dedicated GitHub READ token: used only for trusted Git fetch, never persisted in the ledger, discarded after fetch.",),
     ),
     "tab.pr.audit_trusted.v1": OperationSpec(
         operation_id="tab.pr.audit_trusted.v1",
         description="Run the trusted read-only auditor on an already prepared workspace.",
         effect_class="local_read_with_ephemeral_write_and_home_lock",
         effects=(
-            "Acquire the existing per-HOME PR-operation lock.",
+            "Continue under the same per-HOME lock lease acquired before preflight and confirmation.",
             "Run trusted auditor doctor/self-test against bounded temporary synthetic data; the fixture is removed.",
             "Read the prepared workspace and produce a bounded audit result without modifying it.",
         ),
@@ -80,6 +85,9 @@ OPERATION_SPECS: Final[Mapping[str, OperationSpec]] = MappingProxyType({
         # Implemented local audit stage; only the documented synthetic preflight
         # fixture is written and removed. The entry remains non-dispatchable.
         implementation_status="implemented_readonly_local",
+        grant_eligible=True,
+        risk_class="local_read_with_temporary_fixture_write",
+        credentials_involved=(),
     ),
     "tab.pr.reconcile_receipt.v1": OperationSpec(
         operation_id="tab.pr.reconcile_receipt.v1",
@@ -137,3 +145,25 @@ def validate_registered_operations(
         seen.add(operation_id)
         resolved.append(get_operation_spec(operation_id))
     return tuple(resolved)
+
+
+def validate_grantable_operations(
+    operation_ids: Sequence[str],
+) -> tuple[OperationSpec, ...]:
+    """Resolve only implemented local stages eligible for explicit local grants.
+
+    Grant eligibility is deliberately independent of dispatch_enabled: this
+    catalog never enables remote dispatch. Only the canonical prepare stage,
+    optionally followed by the trusted local audit stage, is grantable.
+    """
+    resolved = validate_registered_operations(operation_ids)
+    if any(not spec.grant_eligible or spec.dispatch_enabled for spec in resolved):
+        raise OperationRegistryError("operation list contains a non-grantable capability")
+    ids = tuple(spec.operation_id for spec in resolved)
+    allowed = {
+        ("tab.pr.prepare_audit.v1",),
+        ("tab.pr.prepare_audit.v1", "tab.pr.audit_trusted.v1"),
+    }
+    if ids not in allowed:
+        raise OperationRegistryError("operation list is not a supported local grant sequence")
+    return resolved

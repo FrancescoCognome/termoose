@@ -262,3 +262,19 @@ La UI/CLI locale non è implementata. Il digest della preview lega i valori pass
 ### Stato e criterio di uscita
 
 Questi sono finding statici sul codice integrato, non prove di sfruttamento remoto. Il consumer resta locale e non dispatchable. La tranche grant non va dichiarata pronta per uso operativo finché session identity, preview completa e interfaccia di conferma non sono implementate e testate. Restano inoltre da completare le prove Termux di crash/power-loss, recovery e concorrenza multiprocesso end-to-end.
+
+## Session identity e conferma completa — implementazione proposta in PR dedicata
+
+La tranche in revisione lega ogni grant a un UUID generato localmente a ogni acquisizione del lease HOME. L'identificativo non proviene dalla request, da GitHub o da un agente e resta associato al lease opaco, process/thread-bound.
+
+- L'apertura e la migrazione del ledger richiedono un lease attivo; il costruttore dell'oggetto non crea più directory o database.
+- `issue_grant()`, `claim_run()`, `record_stage_outcome()` e `recover_abandoned_runs()` richiedono il lease della sessione con cui il ledger è stato inizializzato.
+- Il consumer acquisisce il lease prima del recovery e del preflight; solo dopo un preflight passato costruisce la preview, la passa al callback locale di conferma e, se il callback restituisce esattamente `True`, emette e reclama il grant sotto lo stesso lease. Il lease resta detenuto fino agli outcome.
+- La preview ora include, per ogni stage grantabile, descrizione, classe di rischio, classe degli effetti, effetti, precondizioni, credenziali coinvolte, grant eligibility e stato dispatch. Il digest copre l'intero riepilogo.
+- Sono grantabili soltanto le sequenze locali implementate `prepare_audit` e, facoltativamente, `audit_trusted`. Gli ID metadata-only `snapshot` e `reconcile_receipt` restano non grantabili. Tutti gli ID continuano ad avere `dispatch_enabled=False`.
+- Una nuova sessione sullo stesso boot scade i grant AVAILABLE precedenti e marca IN_DOUBT i run CLAIMED non terminali. Il TTL continua a usare CLOCK_BOOTTIME e boot ID; non esiste rinnovo o replay.
+- La migrazione schema v1→v2 è transazionale e fail-closed: AVAILABLE legacy diventano expired; run CLAIMED e stage pending legacy diventano IN_DOUBT; nessun record legacy riceve una session identity retroattiva.
+
+Il consumer usa ora per default `confirm_grant_interactively()` e `render_grant_preview()` in `coordination/worker/pr_cluster_confirmation.py`: il renderer verifica il digest canonico e il prompt terminale locale mostra identità PR, base/head SHA, TTL richiesto/effettivo, policy, digest request/componenti, descrizione, classe di rischio, effetti, precondizioni e credenziali per ogni stage. Autorizza soltanto digitando esattamente `CONFERMA`; EOF e ogni altra risposta annullano. Il percorso predefinito richiede inoltre stdin e stdout TTY: input precompilato o invocazione non interattiva non possono autorizzare il grant. Il callback resta sostituibile per una futura UI, ma il prompt non è ancora un comando CLI autonomo né una UI grafica. Non sono abilitati dispatcher, polling, publisher, operazioni label, Goose o Termux.
+
+Il ledger verifica anche l'ordine degli stage: un outcome di audit non può essere registrato prima del completamento di prepare; se prepare termina `blocked` o `failed`, lo stage successivo può essere registrato soltanto `blocked`. Gli outcome `in_doubt` restano terminali e bloccano gli stage pendenti.
