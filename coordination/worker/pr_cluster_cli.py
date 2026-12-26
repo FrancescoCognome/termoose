@@ -359,10 +359,14 @@ def main(argv: list[str] | None = None) -> int:
             "status": "not-requested",
             "github_mutations": "none",
         }
-        exit_code = 0
+        audit_publishable = (
+            audit_result.status in {"completed", "findings"}
+            and receipt.get("status") in {"completed", "findings"}
+        )
+        exit_code = 0 if audit_publishable else 2
 
         if args.publish:
-            if audit_result.status != "completed" or receipt.get("status") not in {"completed", "findings"}:
+            if not audit_publishable:
                 publication = {
                     "status": "blocked",
                     "github_mutations": "none",
@@ -396,8 +400,10 @@ def main(argv: list[str] | None = None) -> int:
 
         return _emit({
             "schema": "TAB-pr-cluster-cli-v1",
-            "status": "completed" if exit_code == 0 else (
-                "in_doubt" if exit_code == 3 else "partial"
+            "status": (
+                "in_doubt" if exit_code == 3 else
+                "partial" if exit_code == 2 else
+                audit_result.status
             ),
             "repository": _ALLOWED_REPOSITORY,
             "pull_request_number": args.pr_number,
