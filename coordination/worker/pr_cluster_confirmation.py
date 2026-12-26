@@ -1,0 +1,112 @@
+"""Human-readable local confirmation for a complete TAB grant preview.
+
+This is a local terminal prompt only. It does not create grants, hold locks,
+read credentials, or enable remote dispatch; the consumer supplies the preview
+while it owns the HOME session lease.
+"""
+from __future__ import annotations
+
+from collections.abc import Callable, Mapping
+from typing import Any
+import re
+
+
+_DIGEST_RE = re.compile(r"^[0-9a-f]{64}$")
+
+
+class GrantConfirmationError(ValueError):
+    """The supplied preview is incomplete or unsafe to present."""
+
+
+def render_grant_preview(preview: Mapping[str, Any]) -> str:
+    """Render every authorization-relevant field without exposing secrets."""
+    if not isinstance(preview, Mapping):
+        raise GrantConfirmationError("grant preview must be a mapping")
+
+    required = (
+        "request_id", "repository", "repository_id", "pull_request_number",
+        "base_ref", "base_sha", "head_ref", "head_sha", "operations",
+        "policy_version", "policy_digest", "effective_ttl_seconds",
+        "max_ttl_seconds", "summary_digest",
+    )
+    if any(key not in preview for key in required):
+        raise GrantConfirmationError("grant preview is incomplete")
+    if not isinstance(preview["summary_digest"], str) or not _DIGEST_RE.fullmatch(preview["summary_digest"]):
+        raise GrantConfirmationError("grant preview digest is invalid")
+    if not isinstance(preview["operations"], list) or not preview["operations"]:
+        raise GrantConfirmationError("grant preview operation list is invalid")
+    if type(preview["effective_ttl_seconds"]) is not int or type(preview["max_ttl_seconds"]) is not int:
+        raise GrantConfirmationError("grant preview TTL is invalid")
+
+    lines = [
+        "AUTORIZZAZIONE LOCALE TAB — REVISIONE PR",
+        "",
+        f"Repository: {preview['repository']} (ID {preview['repository_id']})",
+        f"Pull request: #{preview['pull_request_number']}",
+        f"Base: {preview['base_ref']} @ {preview['base_sha']}",
+        f"Head: {preview['head_ref']} @ {preview['head_sha']}",
+        f"Request ID: {preview['request_id']}",
+        f"TTL effettivo: {preview['effective_ttl_seconds']} secondi",
+        f"TTL massimo consentito dalla policy: {preview['max_ttl_seconds']} secondi",
+        f"Policy: {preview['policy_version']} ({preview['policy_digest']})",
+        "",
+        "OPERAZIONI EFFETTIVE",
+    ]
+
+    for index, operation in enumerate(preview["operations"], start=1):
+        if not isinstance(operation, Mapping):
+            raise GrantConfirmationError("grant preview operation is invalid")
+        for key in ("operation_id", "description", "risk_class", "effect_class", "effects", "preconditions", "credentials_involved", "grant_eligible", "dispatch_enabled"):
+            if key not in operation:
+                raise GrantConfirmationError("grant preview operation metadata is incomplete")
+        if operation["grant_eligible"] is not True or operation["dispatch_enabled"] is not False:
+            raise GrantConfirmationError("grant preview contains a non-grantable or dispatchable operation")
+        lines.extend([
+            "",
+            f"{index}. {operation['operation_id']}",
+            f"   Descrizione: {operation['description']}",
+            f"   Classe di rischio: {operation['risk_class']}",
+            f"   Classe effetti: {operation['effect_class']}",
+            "   Effetti:",
+        ])
+        for effect in operation["effects"]:
+            lines.append(f"   - {effect}")
+        lines.append("   Precondizioni:")
+        for condition in operation["preconditions"]:
+            lines.append(f"   - {condition}")
+        lines.append("   Credenziali coinvolte:")
+        credentials = operation["credentials_involved"]
+        if credentials:
+            for credential in credentials:
+                lines.append(f"   - {credential}")
+        else:
+            lines.append("   - Nessuna")
+
+    lines.extend([
+        "",
+        "Dispatch remoto: DISABILITATO",
+        "Esecuzione di codice PR: NON PREVISTA",
+        f"Digest del riepilogo approvabile: {preview['summary_digest']}",
+        "",
+        "Per autorizzare questa esecuzione digita esattamente CONFERMA.",
+        "Qualsiasi altra risposta annulla l'operazione.",
+    ])
+    return "\n".join(lines)
+
+
+def confirm_grant_interactively(
+    preview: Mapping[str, Any],
+    *,
+    input_fn: Callable[[str], str] | None = None,
+    output_fn: Callable[[str], Any] | None = None,
+) -> bool:
+    """Show the full local preview and require an exact affirmative response."""
+    render = render_grant_preview(preview)
+    reader = input if input_fn is None else input_fn
+    writer = print if output_fn is None else output_fn
+    writer(render)
+    try:
+        answer = reader("Digita CONFERMA per autorizzare: ")
+    except EOFError:
+        return False
+    return answer == "CONFERMA"
