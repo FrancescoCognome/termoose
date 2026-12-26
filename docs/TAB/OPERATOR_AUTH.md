@@ -51,7 +51,7 @@ Questo controllo riduce gli avvii accidentali e aggiunge una richiesta di presen
 
 La sessione settimanale non viene convertita in un grant di sette giorni. I grant TAB mantengono il TTL approvato (default 20 minuti), il legame alla singola sessione HOME e il consumo monouso. Ogni nuova sessione HOME continua a invalidare i grant AVAILABLE precedenti e a classificare i claim incompleti come `IN_DOUBT`.
 
-In questa tranche il gate è collegato all'entrypoint CLI V1-A. Gli strumenti read-only di diagnostica restano utilizzabili senza login. Prima di rendere invocabile qualsiasi altro entrypoint operativo sensibile (incluso un eventuale publisher), esso dovrà integrare lo stesso controllo. Non viene introdotto un secondo ledger o un secondo sistema di grant.
+In questa tranche il gate è collegato ai tre entrypoint operativi manuali del bridge: CLI V1-A, verifier PR legacy e approved fixed-byte smoke. Diagnostica e intake read-only restano utilizzabili senza login. Prima di rendere invocabile qualsiasi altro entrypoint operativo sensibile (incluso un eventuale publisher receipt-only), esso dovrà integrare lo stesso controllo. Il task orchestrator legacy resta fuori da questa tranche e mantiene i propri gate; non viene introdotto un secondo ledger o un secondo sistema di grant.
 
 ## Verifiche richieste
 
