@@ -383,7 +383,7 @@ Il ledger locale usa SQLite WAL, `synchronous=FULL`, foreign keys e file privato
 
 **NON IMPLEMENTATO / NON ATTIVO:** CLI autonoma o UI grafica per il consumer; registry/handler dispatchable; dispatcher; polling; publisher receipt-only; operazioni label; Goose. Nessuna modifica o installazione persistente su Termux è stata effettuata. Le quattro voci del catalogo restano `dispatch_enabled=False`.
 
-**Decisioni ancora separate:** D-1 rischio same-UID/egress, D-2 publisher receipt-only e permessi `Issues: write` (fase design tracciata nell'issue [#249](https://github.com/FrancescoCognome/termoose/issues/249)), D-5 installazione/attivazione e verifiche runtime estese, D-6 lifecycle della label. Il merge #246 non approva nessuna di queste attività.
+**Decisioni ancora separate:** D-1 rischio same-UID/egress, D-2 publisher receipt-only e permessi `Issues: write` (issue [#249](https://github.com/FrancescoCognome/termoose/issues/249)), D-5 installazione/attivazione e verifiche runtime estese, D-6 lifecycle della label. I merge #246 e #251 non approvano automaticamente queste attività.
 
 ## Session-bound grant confirmation — integrated in main
 
