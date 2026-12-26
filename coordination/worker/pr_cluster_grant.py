@@ -134,10 +134,17 @@ def preview_grant(
     policy: GrantPolicy,
     component_digest: str,
     requested_ttl_seconds: int | None = None,
+    artifact_digest: str | None = None,
 ) -> dict[str, Any]:
     """Build the exact non-secret summary a local operator must review."""
     policy.validate()
+    if artifact_digest is not None and (
+        not isinstance(artifact_digest, str) or not _SHA256_RE.fullmatch(artifact_digest)
+    ):
+        raise GrantLedgerError("authorization artifact digest is invalid")
     identity = identity_from_request(request, component_digest=component_digest)
+    if identity.operation_ids == ("tab.pr.publish_receipt.v1",) and artifact_digest is None:
+        raise GrantLedgerError("receipt publisher grant requires an exact artifact digest")
     ttl = policy.default_ttl_seconds if requested_ttl_seconds is None else requested_ttl_seconds
     if type(ttl) is not int or not 1 <= ttl <= policy.max_ttl_seconds:
         raise GrantLedgerError("requested TTL is outside the trusted local policy")
@@ -167,6 +174,7 @@ def preview_grant(
         ],
         "request_digest": identity.request_digest,
         "component_digest": identity.component_digest,
+        "artifact_digest": artifact_digest,
         "policy_version": policy.version,
         "policy_digest": policy.digest,
         "requested_ttl_seconds": requested_ttl_seconds,
@@ -430,6 +438,7 @@ class RunGrantLedger:
     def issue_grant(
         self, request: dict[str, Any], *, policy: GrantPolicy, component_digest: str,
         requested_ttl_seconds: int | None = None,
+        artifact_digest: str | None = None,
         confirmed: bool = False,
         confirmation_digest: str | None = None,
         lock_lease: PrClusterLockLease,
@@ -439,6 +448,7 @@ class RunGrantLedger:
         preview = preview_grant(
             request, policy=policy, component_digest=component_digest,
             requested_ttl_seconds=requested_ttl_seconds,
+            artifact_digest=artifact_digest,
         )
         if confirmed is not True or confirmation_digest != preview["summary_digest"]:
             raise GrantLedgerError("explicit confirmation of the current grant summary is required")

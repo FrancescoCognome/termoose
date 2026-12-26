@@ -1,6 +1,6 @@
 # TAB — design del primo cluster operativo
 
-**Stato: VERIFICATO al 26 dicembre 2026 — PR #214, #216–#222, #226, #228, #230, #232, #235, #241, #243, #245 e #246 sono integrate in `main`. PR #246 ha integrato ledger SQLite WAL/FULL, grant monouso, claim durevole, TTL e recovery conservativa. CI #3225 è PASSED sulla head finale della PR e CI post-merge #3226 è PASSED sul merge commit `d508396f291d4457eb61e1fdb8f04f009981f2b8`. Quattro operation ID restano non-dispatchable; dispatcher, polling e publisher receipt-only non sono implementati. Nessuna installazione o attivazione Termux è implicata.**
+**Stato:** aggiornato al 26 dicembre 2026 — il grant session-bound e la conferma TTY sono implementati; il publisher receipt-only è implementato come capability separata con grant autonomo, policy default-disabled e nessuna chiamata API live. Il catalogo contiene quattro ID audit-only più `publish_receipt`; tutti e cinque restano `dispatch_enabled=False`. Dispatcher, polling, label lifecycle e attivazione Termux non sono abilitati.
 
 Questo documento traduce le decisioni TAB correnti in un primo cluster concreto di operazioni dichiarative. Non è una decisione architetturale approvata, una specifica runtime definitiva o un'autorizzazione a installare, attivare o eseguire nuove capability.
 
@@ -72,21 +72,21 @@ Ogni SHA deve essere un identificatore Git completo e validato. Il cluster non p
 
 ### Registro locale candidato
 
-Gli ID seguenti definiscono il contratto. `snapshot`, `prepare_audit`, `audit_trusted` e `reconcile_receipt` sono ora registrati soltanto come metadati non dispatchable; le operazioni mutative restano non registrate e non invocabili.
+Gli ID seguenti definiscono il contratto. Il catalogo registra i quattro ID del cluster audit-only (`snapshot`, `prepare_audit`, `audit_trusted`, `reconcile_receipt`) e un quinto ID separato per il publisher receipt-only. Tutti restano `dispatch_enabled=False`; `snapshot` e `reconcile_receipt` sono metadata-only, `prepare_audit` e `audit_trusted` sono stage locali read-only, mentre `publish_receipt` è una capability mutativa locale grantabile separatamente ma protetta da policy locale disabilitata per default. Dequeue e requeue restano non registrati.
 
 | Operation ID proposto | Classe | Effetto ammesso | Limiti |
 |---|---|---|---|
 | `tab.pr.snapshot.v1` | R — GitHub | GET della singola PR: stato, draft, base/head ref e SHA, label e nomi file modificati | Nessuna mutazione; risposta bounded; testo descrittivo non attendibile |
 | `tab.pr.prepare_audit.v1` | M — locale + rete READ | Fetch del commit esatto e workspace detached privato | Budget B1; nessuna esecuzione PR; nessuna cancellazione automatica; READ confinato al fetch trusted |
 | `tab.pr.audit_trusted.v1` | R — elaborazione locale | Invoca l'auditor trusted sul workspace già preparato | Non legge GitHub; nessun test/build/script PR; READ già azzerato; limiti B4; `findings` distinto da `clean` |
-| `tab.pr.publish_receipt.v1` | M — GitHub | Un solo POST della receipt redatta e read-back GET | Nessuna modifica label; nessun retry POST; PUBLISHER separato; consenso/grant separato |
+| `tab.pr.publish_receipt.v1` | M — GitHub | Un solo POST della receipt redatta e read-back GET | Grant autonomo; policy locale default-disabled; accettazione esplicita del rischio PAT repo-wide `Issues: write`; nessuna label; nessun retry POST |
 | `tab.pr.reconcile_receipt.v1` | R — GitHub | GET-only: verifica esistenza e identità della receipt | Nessun POST/DELETE; nessun helper con effetti collaterali; nessun retry |
 | `tab.pr.dequeue_ready.v1` | M — GitHub, opzionale | Rimozione esplicita della label `tab:ready` | Separata dalla receipt; grant autonomo; solo dopo receipt verificata |
 | `tab.pr.requeue_ready.v1` | M — GitHub, opzionale | Riaccodamento dopo nuovo preflight e nuova identità | Mai effetto implicito di reconcile; head race = `IN_DOUBT`, decisione umana |
 
 La separazione in sette ID evita di accorpare POST receipt, read-back, DELETE label e possibile POST di riaccodamento. La label `tab:ready` è una coda, non un'autorizzazione: per una PR puntuale l'eleggibilità deve derivare da preflight esplicito su repository, stato, base/head e SHA. Il suo mantenimento come requisito resta una scelta di workflow, non un controllo di sicurezza.
 
-La prima prova integrata locale usa `snapshot`, `prepare_audit` e `audit_trusted`; non include pubblicazione né mutazioni label. La preparazione del workspace è una scrittura locale e deve essere autorizzata. Ogni successiva operazione remota mutativa ha grant e consenso distinti. La riconciliazione è rigorosamente GET-only.
+La prima prova integrata locale del cluster audit-only usa `snapshot`, `prepare_audit` e `audit_trusted`; non include pubblicazione né mutazioni label. La preparazione del workspace è una scrittura locale e deve essere autorizzata. Il publisher receipt-only è implementato come capability separata con grant monouso dedicato e policy locale disabilitata per default; non è dispatchable e non è stato provato contro l'API GitHub live. Il vecchio publisher V1 combinato non è modificato da questa tranche. La riconciliazione resta rigorosamente GET-only.
 
 ### Parametri ammessi
 
@@ -166,7 +166,7 @@ Il cluster deve riusare prima di tutto i componenti già presenti, senza duplica
 
 **Stage prepare_audit estratto:** `pr_cluster_prepare.py` espone `prepare_audit_workspace()`, il confine locale con accesso GitHub GET-only e scrittura bounded di workspace privata per `tab.pr.prepare_audit.v1` su una sola PR esplicitamente selezionata. Riceve repository, numero PR, base/head ref+SHA come selezione esplicita; riusa la catena `snapshot_pinned_pr()` → `get_pinned_pr()` → `parse_pinned_pull_request()` come unica via d'identità e riverifica il snapshot e la workspace preparata contro la stessa selezione; acquisisce il tree ricorsivo bounded della sola head; verifica il pin Git trusted e il preflight doctor/self-test dell'auditor audit-only prima di leggere il token READ; passa il token solo al fetch trusted del `PrWorktreeManager` e lo scarta su ogni percorso; crea la worktree privata detached sul commit esatto con i budget esistenti e restituisce un risultato strutturato minimale e sanitizzato, legato agli SHA attesi, senza path assoluti né credenziali. Lo stage acquisisce il lock di invocazione HOME (`pr_cluster_lock`, estratto dalla CLI verifier senza cambiamenti di comportamento) e la verifica del riuso della worktree esige ora HEAD detached, non solo la SHA. Non è un grant, un dispatcher né un consumer. Nessuna pubblicazione o mutazione GitHub è implementata e nessun codice PR viene eseguito.
 
-Questi componenti non equivalgono a un dispatcher per cluster. Il fatto che i file PR siano trattati come dati e non importati/eseguiti riduce il rischio, ma non crea un confine OS: Git e l'auditor trusted elaborano contenuti controllati da una fonte non attendibile sotto l'UID Termux. Il cluster conserva quindi il rischio same-UID e l'assenza di un egress firewall generale; se questo rischio non è accettato per l'audit read-only precisamente circoscritto, la fase locale deve restare disabilitata. Il publisher attuale non esegue soltanto un POST di receipt: dopo il read-back elimina `tab:ready` e, in un caso ristretto di head race rilevato dopo la DELETE, può riaggiungere la label dopo un nuovo preflight. Questi effetti devono essere tutti elencati nell'operation ID e nel grant; non descrivere il percorso come receipt-only. Un'eventuale riconciliazione separata deve essere GET-only e non invocare helper che mutano GitHub. Prima di collegare i componenti occorre una review puntuale di label lifecycle, marker one-shot, lock locale e stati incerti. Il lock corrente coordina soltanto processi sullo stesso HOME: non esiste lock distribuito né garanzia exactly-once tra dispositivi. Il primo cluster deve quindi essere limitato a una sola sessione Termux locale e non può essere avviato in parallelo da un secondo dispositivo sulla stessa PR/revisione. Durante F8 il verifier non doveva essere modificato; F8 è ora chiusa e l'hardening è autorizzato in una PR dedicata, senza aprire gate runtime.
+Questi componenti non equivalgono a un dispatcher per cluster. Il fatto che i file PR siano trattati come dati e non importati/eseguiti riduce il rischio, ma non crea un confine OS: Git e l'auditor trusted elaborano contenuti controllati da una fonte non attendibile sotto l'UID Termux. Il cluster conserva quindi il rischio same-UID e l'assenza di un egress firewall generale; se questo rischio non è accettato per l'audit read-only precisamente circoscritto, la fase locale deve restare disabilitata. Il vecchio publisher V1 `GitHubPrReportPublisher` non esegue soltanto un POST di receipt: dopo il read-back elimina `tab:ready` e, in un caso ristretto di head race rilevato dopo la DELETE, può riaggiungere la label dopo un nuovo preflight. Questi effetti restano confinati al percorso legacy e non vanno descritti come receipt-only. Il nuovo publisher PR-cluster `pr_cluster_receipt_publisher.py` è invece un client POST-only per un singolo commento, con grant autonomo e read-back GET-only separato; non esegue label lifecycle. L'issue #249 resta aperta per migrare/isolare il percorso V1 e per la decisione separata sull'uso live del PAT repo-wide. Il lock corrente coordina soltanto processi sullo stesso HOME: non esiste lock distribuito né garanzia exactly-once tra dispositivi. Il primo cluster deve quindi essere limitato a una sola sessione Termux locale e non può essere avviato in parallelo da un secondo dispositivo sulla stessa PR/revisione. Durante F8 il verifier non doveva essere modificato; F8 è ora chiusa e l'hardening è autorizzato in una PR dedicata, senza aprire gate runtime.
 
 ## 7. Fuori dal primo cluster
 
@@ -383,7 +383,7 @@ Il ledger locale usa SQLite WAL, `synchronous=FULL`, foreign keys e file privato
 
 **NON IMPLEMENTATO / NON ATTIVO:** CLI autonoma o UI grafica per il consumer; registry/handler dispatchable; dispatcher; polling; publisher receipt-only; operazioni label; Goose. Nessuna modifica o installazione persistente su Termux è stata effettuata. Le quattro voci del catalogo restano `dispatch_enabled=False`.
 
-**Decisioni ancora separate:** D-1 rischio same-UID/egress, D-5 installazione/attivazione e verifiche runtime estese, D-6 lifecycle della label. L'implementazione del publisher receipt-only in issue [#249](https://github.com/FrancescoCognome/termoose/issues/249) rientra nell'autorizzazione continuativa di sviluppo; l'uso live del PAT con permesso repo-wide `Issues: write` resta escluso fino a decisione esplicita.
+**Decisioni ancora separate:** D-1 rischio same-UID/egress, D-5 installazione/attivazione e verifiche runtime estese, D-6 lifecycle della label e uso live del PAT con permesso repo-wide `Issues: write`. L'implementazione del publisher receipt-only rientra nell'autorizzazione continuativa di sviluppo; il codice mantiene il gate locale disabilitato finché il proprietario non accetta esplicitamente il rischio e abilita la policy.
 
 ## Session-bound grant confirmation
 
@@ -396,3 +396,16 @@ Ledger schema v1→v2 migration is transactional and fail-closed: legacy AVAILAB
 The default callback is a local terminal prompt that renders the full preview and requires the exact response `CONFERMA`. It is not yet a standalone CLI command or graphical UI. No dispatcher, polling, publisher, label operation, Goose or Termux activation is introduced.
 
 The default terminal confirmation also requires both stdin and stdout to be TTYs; piped/pre-seeded input and non-interactive invocations fail closed. The ledger rejects out-of-order stage outcomes: audit cannot succeed before prepare succeeds, and a blocked/failed prepare permits only a blocked downstream outcome.
+
+## 20. Publisher receipt-only — capability separata
+
+Il publisher PR-cluster è una capability distinta dal grant audit-only:
+
+- Operation ID `tab.pr.publish_receipt.v1`, registrato come `implemented_mutating_local`, grantabile soltanto da solo e sempre `dispatch_enabled=False`.
+- Client `GitHubReceiptCommentPublisher` con un solo endpoint POST fisso per il commento receipt v1; nessun metodo HTTP generico, GET, DELETE, label endpoint, redirect o retry. Il riferimento al token è one-shot.
+- Consumer `publish_receipt_only()` con grant autonomo: initial PR snapshot e read-back GET-only, preview completa con SHA-256 della receipt canonica esatta, conferma TTY, claim durevole vincolato al digest, recheck receipt e PR dopo il claim, verifica ripetuta del lease HOME prima di credenziali e POST, lettura token solo dopo i recheck, un POST e read-back GET-only finale.
+- `ReceiptPublisherPolicy` è trusted e locale; `allow_receipt_post` e `owner_accepted_repo_wide_issues_write` sono false per default. Il PAT ha scope repo-wide `Issues: write`; il codice restringe il singolo percorso al comment POST ma non riduce il permesso GitHub.
+- Esiti ambigui non sono ritentati; il run diventa `IN_DOUBT`. Il read-back non è snapshot atomico e il lock HOME non coordina dispositivi diversi.
+- Non sono stati letti token reali, effettuati POST live o modificati Termux/Android. Il codice è testato soltanto con mock/offline CI.
+- Il vecchio publisher V1 combinato resta separato e non è refactorizzato da questa capability; dequeue/requeue e label lifecycle restano non registrati.
+

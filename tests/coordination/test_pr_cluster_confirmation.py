@@ -8,7 +8,7 @@ from coordination.worker.pr_cluster_confirmation import (
     confirm_grant_interactively,
     render_grant_preview,
 )
-from coordination.worker.pr_cluster_grant import GrantPolicy, preview_grant
+from coordination.worker.pr_cluster_grant import GrantLedgerError, GrantPolicy, preview_grant
 from coordination.worker.pr_cluster_prepare import OPERATION_ID as PREPARE_ID
 from coordination.worker.pr_cluster_audit_stage import OPERATION_ID as AUDIT_ID
 
@@ -47,6 +47,7 @@ class GrantConfirmationTests(unittest.TestCase):
             "Dedicated GitHub READ token",
             "Request digest:",
             "Componenti trusted digest:",
+            "Digest artefatto autorizzato: non specificato",
             "Dispatch remoto: DISABILITATO",
             "Esecuzione di codice PR: NON PREVISTA",
             "digita esattamente CONFERMA",
@@ -141,6 +142,32 @@ class GrantConfirmationTests(unittest.TestCase):
         tampered["effective_ttl_seconds"] = 3600
         with self.assertRaises(GrantConfirmationError):
             render_grant_preview(tampered)
+
+    def test_artifact_digest_is_displayed_and_bound_to_summary(self):
+        digest = hashlib.sha256(b"exact-receipt").hexdigest()
+        publisher_request = {**_REQUEST, "operation_ids": ["tab.pr.publish_receipt.v1"]}
+        preview = preview_grant(
+            publisher_request,
+            policy=GrantPolicy("test-v1", _DIGEST, 1200, 7200),
+            component_digest=_DIGEST,
+            artifact_digest=digest,
+        )
+        rendered = render_grant_preview(preview)
+        self.assertIn(f"Digest artefatto autorizzato: {digest}", rendered)
+        self.assertIn("repository-wide", rendered)
+        tampered = dict(preview)
+        tampered["artifact_digest"] = "0" * 64
+        with self.assertRaises(GrantConfirmationError):
+            render_grant_preview(tampered)
+
+    def test_publisher_preview_requires_an_exact_artifact_digest(self):
+        publisher_request = {**_REQUEST, "operation_ids": ["tab.pr.publish_receipt.v1"]}
+        with self.assertRaises(GrantLedgerError):
+            preview_grant(
+                publisher_request,
+                policy=GrantPolicy("test-v1", _DIGEST, 1200, 7200),
+                component_digest=_DIGEST,
+            )
 
     def test_dispatchable_or_non_grantable_preview_is_rejected(self):
         unsafe = {**self.preview, "operations": [dict(x) for x in self.preview["operations"]]}

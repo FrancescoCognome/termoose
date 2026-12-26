@@ -1,9 +1,9 @@
-"""Inert metadata catalog for the first TAB PR-cluster operations.
+"""Metadata catalog for the first TAB PR-cluster operations.
 
-This module describes four non-dispatchable operation envelopes. None authorizes
-GitHub mutations; prepare/audit stages may perform only their documented bounded
-private local workspace or temporary-fixture writes. No handler, authorization,
-dispatch, GitHub client, workspace creation or auditing is provided here.
+Every entry remains non-dispatchable. The receipt publisher is a fixed,
+single-comment POST capability with its own local grant; it has no label
+lifecycle. Prepare/audit remain bounded local stages. This module provides
+metadata only, not a dispatcher or a general GitHub client.
 """
 from __future__ import annotations
 
@@ -89,6 +89,34 @@ OPERATION_SPECS: Final[Mapping[str, OperationSpec]] = MappingProxyType({
         risk_class="local_read_with_temporary_fixture_write",
         credentials_involved=(),
     ),
+    "tab.pr.publish_receipt.v1": OperationSpec(
+        operation_id="tab.pr.publish_receipt.v1",
+        description="Publish one canonical receipt comment for the explicitly pinned PR; no label lifecycle.",
+        effect_class="single_github_comment_write",
+        effects=(
+            "Already completed before confirmation: anonymous GET verifies the pinned PR identity and a bounded existing-receipt scan.",
+            "After local confirmation and durable claim: repeat the complete receipt scan, then perform an anonymous pinned-PR GET as the final preflight before reading the publisher PAT.",
+            "The grant preview and component digest bind the exact canonical receipt content by SHA-256.",
+            "Only if the post-claim PR and receipt checks still match: read the dedicated publisher PAT and issue exactly one POST to the issue-comments endpoint.",
+            "After POST: anonymous bounded GET read-back; never retry the POST automatically.",
+            "No DELETE or POST label endpoint, dequeue, requeue or other GitHub mutation.",
+        ),
+        preconditions=(
+            "The original request and receipt schemas validate and correlate; the canonical comment is within 16384 bytes.",
+            "The live PR snapshot matches the locally pinned repository ID, PR number, base SHA and head SHA.",
+            "A complete initial receipt scan returned missing; found, conflict, incomplete or blocked stops before publication.",
+            "The post-claim receipt scan is followed by a fresh PR snapshot immediately before token read; the active HOME lease is reasserted before credential access and immediately before POST; any lease, PR or receipt mismatch stops without POST.",
+            "A trusted local receipt-publisher policy explicitly enables this capability and records owner acceptance of repo-wide Issues: write; its default is disabled.",
+            "The publisher PAT has repository-wide Issues: write permission; the code restricts this capability to one comment POST but cannot narrow GitHub token scope.",
+        ),
+        implementation_status="implemented_mutating_local",
+        dispatch_enabled=False,
+        grant_eligible=True,
+        risk_class="repository_wide_credential_single_comment_post",
+        credentials_involved=(
+            "Dedicated publisher PAT: GitHub Issues: write is repository-wide; read only after the local grant claim, used for one issue-comment POST, discarded immediately, never used for labels.",
+        ),
+    ),
     "tab.pr.reconcile_receipt.v1": OperationSpec(
         operation_id="tab.pr.reconcile_receipt.v1",
         description="Read back one explicitly selected PR receipt using bounded anonymous GET requests.",
@@ -150,11 +178,11 @@ def validate_registered_operations(
 def validate_grantable_operations(
     operation_ids: Sequence[str],
 ) -> tuple[OperationSpec, ...]:
-    """Resolve only implemented local stages eligible for explicit local grants.
+    """Resolve only implemented capabilities eligible for explicit local grants.
 
     Grant eligibility is deliberately independent of dispatch_enabled: this
-    catalog never enables remote dispatch. Only the canonical prepare stage,
-    optionally followed by the trusted local audit stage, is grantable.
+    catalog never enables remote dispatch. Prepare may stand alone or precede
+    audit; receipt publication is a separate single-operation grant.
     """
     resolved = validate_registered_operations(operation_ids)
     if any(not spec.grant_eligible or spec.dispatch_enabled for spec in resolved):
@@ -163,6 +191,7 @@ def validate_grantable_operations(
     allowed = {
         ("tab.pr.prepare_audit.v1",),
         ("tab.pr.prepare_audit.v1", "tab.pr.audit_trusted.v1"),
+        ("tab.pr.publish_receipt.v1",),
     }
     if ids not in allowed:
         raise OperationRegistryError("operation list is not a supported local grant sequence")
