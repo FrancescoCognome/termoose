@@ -327,7 +327,7 @@ Comandi:
 - `python -m coordination.worker.pr_cluster_operator_auth_cli login`: verifica e rinnova la sessione;
 - `python -m coordination.worker.pr_cluster_operator_auth_cli status`: mostra stato e tempo residuo senza dati del verificatore.
 
-La CLI V1-A esegue il gate prima di costruire il client GitHub o invocare il consumer. Diagnostica read-only resta disponibile senza login. Il login non è un grant: il flusso conserva integralmente lease HOME, preflight pinned, preview digest, conferma esatta `CONFERMA`, grant con TTL default 1200 secondi, claim atomico monouso e recovery `IN_DOUBT`. Nessun operation ID viene reso dispatchable; publisher, polling, dispatcher e Goose restano disabilitati.
+Il gate viene eseguito prima del client GitHub o della lettura delle credenziali nei tre entrypoint operativi manuali: CLI V1-A, verifier PR legacy e approved fixed-byte smoke. Diagnostica e intake read-only restano disponibili senza login. Il login non è un grant: il flusso conserva integralmente lease HOME, preflight pinned, preview digest, conferma esatta `CONFERMA`, grant con TTL default 1200 secondi, claim atomico monouso e recovery `IN_DOUBT`. Nessun operation ID viene reso dispatchable; publisher, polling, dispatcher e Goose restano disabilitati.
 
 **Limite residuo:** il file sessione e il verificatore sono accessibili a processi con lo stesso UID Android/Termux. Un processo malevolo con lo stesso UID può leggere o modificare i file e aggirare il gate. Questa misura è quindi una protezione contro l'uso accidentale/presenza locale, non un confine contro compromissione same-UID, root o malware. Non equivale ad Android Keystore o autenticazione hardware.
 
