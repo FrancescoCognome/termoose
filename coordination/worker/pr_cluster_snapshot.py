@@ -9,6 +9,8 @@ from typing import Protocol
 
 from .pr_queue import ReadyPullRequest
 
+OPERATION_ID = "tab.pr.snapshot.v1"
+
 
 class PinnedPrSnapshotClient(Protocol):
     def get_pinned_pr(
