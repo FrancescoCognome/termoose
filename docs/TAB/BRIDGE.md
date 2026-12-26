@@ -106,3 +106,7 @@ Questa procedura descrive il vecchio verifier CLI e il suo marker one-shot; non 
 ## Limiti
 
 Il lock coordina soltanto processi sullo stesso HOME; non esiste lock distribuito o garanzia exactly-once tra dispositivi. Nessun polling, webhook, timer, dispatch generale, esecuzione di codice PR arbitrario o Goose automatico è attivo. CI Linux/offline non certifica Termux, isolamento OS o egress.
+
+## Stato del grant locale
+
+La conferma del grant è ora progettata per avvenire nello stesso lease HOME che governa recovery, emissione, claim e outcome. Il riepilogo copre effetti, precondizioni, rischio e credenziali; la UI/CLI locale resta da realizzare. Il consumer rimane un'API locale manuale: nessun polling, dispatcher, mutazione GitHub o attivazione Termux.
