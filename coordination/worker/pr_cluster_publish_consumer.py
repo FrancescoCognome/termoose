@@ -196,7 +196,7 @@ def publish_receipt_only(
     publisher_policy: ReceiptPublisherPolicy,
     component_digest: str,
     publisher_token_file: str | Path = _DEFAULT_TOKEN_FILE,
-    token_reader: Callable[[str | Path], str] = read_dedicated_token,
+    token_reader: Callable[[str | Path], str] | None = None,
     publisher_factory: Callable[..., Any] = GitHubReceiptCommentPublisher,
     confirm_grant: Callable[[dict[str, Any]], bool] = confirm_grant_interactively,
     requested_ttl_seconds: int | None = None,
@@ -244,7 +244,11 @@ def publish_receipt_only(
             raise ReceiptPublishConsumerError("trusted local grant ledger and policy are required")
         if Path(grant_ledger.home).expanduser() != Path(home).expanduser():
             raise ReceiptPublishConsumerError("grant ledger belongs to a different HOME")
-        if not callable(confirm_grant) or not callable(token_reader) or not callable(publisher_factory):
+        if (
+            not callable(confirm_grant)
+            or (token_reader is not None and not callable(token_reader))
+            or not callable(publisher_factory)
+        ):
             raise ReceiptPublishConsumerError("trusted local publisher callbacks are invalid")
         if not isinstance(component_digest, str) or not _SHA256_RE.fullmatch(component_digest):
             raise ReceiptPublishConsumerError("publisher component digest is invalid")
@@ -385,7 +389,10 @@ def publish_receipt_only(
             )
 
             try:
-                token = token_reader(publisher_token_file)
+                token = (
+                    read_dedicated_token(publisher_token_file, home=home)
+                    if token_reader is None else token_reader(publisher_token_file)
+                )
                 if not isinstance(token, str) or not token:
                     raise ReceiptPublishConsumerError("publisher token reader returned an invalid credential")
                 publisher = publisher_factory(
