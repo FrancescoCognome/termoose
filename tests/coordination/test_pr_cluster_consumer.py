@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import tempfile
@@ -34,6 +35,7 @@ from coordination.worker.pr_cluster_receipt_transport import (
     parse_receipt_comment,
     serialize_receipt_comment,
 )
+from coordination.worker.pr_cluster_grant import GrantPolicy, RunGrantLedger, preview_grant
 
 ROOT = Path(__file__).resolve().parents[2]
 CONTRACTS = ROOT / "packages" / "contracts" / "v1"
@@ -153,7 +155,23 @@ class ConsumerTests(unittest.TestCase):
         self.temp.cleanup()
 
     def invoke(self, *, request=None, prepare=None, audit=None, handoff=None, **overrides):
-        def prepare_runner(**kwargs):
+        def preflight_runner(**kwargs):
+            return PinnedPrPreflightResult(
+                schema="TAB-pr-pinned-preflight-v1",
+                operation_id=PREPARE_OPERATION_ID,
+                status="passed",
+                repository=_REPOSITORY,
+                repository_id=_REPOSITORY_ID,
+                pull_request_number=_NUMBER,
+                base_ref=_BASE_REF,
+                base_sha=_BASE_SHA,
+                head_ref=_HEAD_REF,
+                head_sha=_HEAD_SHA,
+                auditor_preflight="passed",
+                reason=None,
+            )
+
+        def materialize_runner(preflight, **kwargs):
             lease = kwargs["lock_lease"]
             lease.assert_active(self.home)
             self.calls.append("prepare")
@@ -170,8 +188,27 @@ class ConsumerTests(unittest.TestCase):
             self.calls.append("audit")
             return audit or _audit_result()
 
+        selected_request = request or _request()
+        component_digest = hashlib.sha256(b"test-trusted-components").hexdigest()
+        policy = GrantPolicy(
+            "test-policy-v1",
+            hashlib.sha256(b"test-policy").hexdigest(),
+            1200,
+            7200,
+        )
+        ledger = RunGrantLedger(self.home)
+        preview = preview_grant(
+            selected_request, policy=policy, component_digest=component_digest
+        )
+        grant_id = ledger.issue_grant(
+            selected_request,
+            policy=policy,
+            component_digest=component_digest,
+            confirmed=True,
+            confirmation_digest=preview["summary_digest"],
+        )
         args = {
-            "request": request or _request(),
+            "request": selected_request,
             "home": self.home,
             "owner": _OWNER,
             "repo": _REPO,
@@ -183,7 +220,12 @@ class ConsumerTests(unittest.TestCase):
             "reported_at": _REPORTED_AT,
             "request_validator": self.request_validator,
             "receipt_validator": self.receipt_validator,
-            "prepare_runner": prepare_runner,
+            "grant_ledger": ledger,
+            "grant_id": grant_id,
+            "grant_policy": policy,
+            "component_digest": component_digest,
+            "preflight_runner": preflight_runner,
+            "materialize_runner": materialize_runner,
             "handoff_builder": handoff_builder,
             "audit_runner": audit_runner,
         }
@@ -243,7 +285,6 @@ class ConsumerTests(unittest.TestCase):
             return "must-not-be-read"
 
         result = self.invoke(
-            prepare_runner=None,
             preflight_runner=preflight_runner,
             materialize_runner=materialize_runner,
             token_reader=token_reader,
@@ -380,8 +421,34 @@ class ConsumerTests(unittest.TestCase):
                     self.fail("the HOME lease was released before the audit")
             return PrAuditResult("completed", 0, 10, 128, audit_report)
 
+        selected_request = _request()
+        component_digest = hashlib.sha256(b"test-trusted-components").hexdigest()
+        grant_policy = GrantPolicy(
+            "test-policy-v1",
+            hashlib.sha256(b"test-policy").hexdigest(),
+            1200,
+            7200,
+        )
+        grant_ledger = RunGrantLedger(self.home)
+        grant_preview = preview_grant(
+            selected_request, policy=grant_policy, component_digest=component_digest
+        )
+        grant_id = grant_ledger.issue_grant(
+            selected_request,
+            policy=grant_policy,
+            component_digest=component_digest,
+            confirmed=True,
+            confirmation_digest=grant_preview["summary_digest"],
+        )
+        original_claim = grant_ledger.claim_run
+
+        def observed_claim(*args, **kwargs):
+            events.append("claim")
+            return original_claim(*args, **kwargs)
+
+        grant_ledger.claim_run = observed_claim
         result = run_audit_only_cluster(
-            _request(),
+            selected_request,
             home=self.home,
             owner=_OWNER,
             repo=_REPO,
@@ -393,6 +460,10 @@ class ConsumerTests(unittest.TestCase):
             reported_at=_REPORTED_AT,
             request_validator=self.request_validator,
             receipt_validator=self.receipt_validator,
+            grant_ledger=grant_ledger,
+            grant_id=grant_id,
+            grant_policy=grant_policy,
+            component_digest=component_digest,
             token_reader=lambda path: (events.append("token") or "synthetic-read-token"),
             trusted_git_loader=lambda home: TrustedGit(
                 executable="/usr/bin/git",
@@ -411,7 +482,7 @@ class ConsumerTests(unittest.TestCase):
             ["get_pinned_pr", "get_tree_snapshot"],
         )
         self.assertEqual(Manager.factory_token_state, ["synthetic-read-token", None])
-        self.assertEqual(events, ["preflight", "token", "manager", "fetch", "manager", "preflight", "audit"])
+        self.assertEqual(events, ["preflight", "claim", "token", "manager", "fetch", "manager", "preflight", "audit"])
         self.assertEqual(result.receipt["status"], "completed")
 
     def test_prepare_blocked_skips_handoff_and_audit_and_returns_blocked_receipt(self):
@@ -486,10 +557,10 @@ class ConsumerTests(unittest.TestCase):
         self.assertNotIn("must-not-be-read", json.dumps(asdict(result)))
 
     def test_unexpected_prepare_exception_is_sanitized_and_does_not_echo_paths(self):
-        def explode(**kwargs):
+        def explode(preflight, **kwargs):
             raise RuntimeError(f"failure at {self.home}/secret with token=hidden")
 
-        result = self.invoke(prepare_runner=explode)
+        result = self.invoke(materialize_runner=explode)
         self.assertEqual(result.status, "blocked")
         self.assertIsNone(result.receipt)
         self.assertNotIn(str(self.home), json.dumps(asdict(result)))
