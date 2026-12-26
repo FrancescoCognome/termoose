@@ -1,6 +1,6 @@
 # Trasporto GitHub della receipt TAB PR-cluster v1
 
-**Stato:** helper puro di trasporto integrato nella PR #230; adapter read-back GET-only anonimo bounded integrato nella PR #232. Entrambi restano separati dal publisher e non dispatchable; CI #51809181388 (#230) e #51812097197 (#232) sono PASSED sulle rispettive head esatte.  
+**Stato:** helper puro di trasporto integrato nella PR #230; adapter read-back GET-only anonimo bounded integrato nella PR #232. Gli helper restano separati dal publisher POST-only introdotto in seguito; nessuno di questi moduli abilita dispatch. CI e stato live sono tracciati nelle PR dedicate.  
 **Contratto:** tab-pr-cluster-request-v1 e tab-pr-cluster-receipt-v1.  
 **Ambito:** serializzazione, selezione e parsing di un commento; nessuna API GitHub.
 
@@ -49,11 +49,11 @@ Un POST con esito ambiguo **non deve essere ripetuto**. Il read-back GET-only se
 
 ## 5. Confini e sicurezza
 
-- Gli helper di questo modulo non usano publisher, GitHub, token, rete, Git, filesystem, lock, grant, dispatcher o label operation. Il client separato `pr_cluster_receipt_readback.py` esegue soltanto GET anonimi bounded.
+- Gli helper di questo modulo non usano publisher, GitHub, token, rete, Git, filesystem, lock, grant, dispatcher o label operation. Il client separato `pr_cluster_receipt_readback.py` esegue soltanto GET anonimi bounded; il publisher `pr_cluster_receipt_publisher.py` usa `serialize_receipt_comment()` ma mantiene un client POST-only distinto.
 - Nessuna modifica a pr_report_publisher.py o al publisher legacy.
-- Nessuna decisione sulle questioni D-2 (scope/permessi publisher), D-3 (grant durevole, clock, recovery, TTL) o D-6 (tab:ready).
+- Questo modulo non decide l'uso live del PAT PUBLISHER repo-wide `Issues: write` né il lifecycle label `tab:ready`; la capability publisher separata richiede grant autonomo e policy locale default-disabled.
 - provenance=self-reported resta un'autodichiarazione, non una prova crittografica.
-- Il formato non autorizza operazioni e non cambia lo stato runtime dei sette operation ID.
+- Il formato non autorizza operazioni. Il catalogo registra quattro ID del cluster audit-only e il publisher receipt-only come quinta capability non-dispatchable; dequeue/requeue restano non registrati.
 
 ## 6. Verifica
 
