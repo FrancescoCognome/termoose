@@ -78,6 +78,14 @@ class TrustedGitConfigTests(unittest.TestCase):
         with patch("coordination.worker.trusted_git.sys.platform", "android"):
             self.assertEqual(_read_version(self.git, self.home), self.version)
 
+    def test_loads_trusted_config_on_android(self):
+        self.write_config()
+        with patch("coordination.worker.trusted_git.sys.platform", "android"):
+            result = load_trusted_git_config(self.home)
+        self.assertEqual(result.executable, str(self.git))
+        self.assertEqual(result.sha256, self.sha256)
+        self.assertEqual(result.version, self.version)
+
     def test_loads_absolute_binary_with_matching_hash_and_version(self):
         self.write_config()
         result = load_trusted_git_config(self.home)
