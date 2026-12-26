@@ -37,6 +37,11 @@ def render_grant_preview(preview: Mapping[str, Any]) -> str:
         raise GrantConfirmationError("grant preview operation list is invalid")
     if type(preview["effective_ttl_seconds"]) is not int or type(preview["max_ttl_seconds"]) is not int:
         raise GrantConfirmationError("grant preview TTL is invalid")
+    for key in ("request_id", "repository", "base_ref", "base_sha", "head_ref", "head_sha", "policy_version", "policy_digest"):
+        if not isinstance(preview[key], str):
+            raise GrantConfirmationError("grant preview identity or policy metadata is invalid")
+    if type(preview["repository_id"]) is not int or type(preview["pull_request_number"]) is not int:
+        raise GrantConfirmationError("grant preview repository or PR number is invalid")
 
     lines = [
         "AUTORIZZAZIONE LOCALE TAB — REVISIONE PR",
@@ -61,6 +66,12 @@ def render_grant_preview(preview: Mapping[str, Any]) -> str:
                 raise GrantConfirmationError("grant preview operation metadata is incomplete")
         if operation["grant_eligible"] is not True or operation["dispatch_enabled"] is not False:
             raise GrantConfirmationError("grant preview contains a non-grantable or dispatchable operation")
+        for key in ("operation_id", "description", "risk_class", "effect_class"):
+            if not isinstance(operation[key], str) or not operation[key]:
+                raise GrantConfirmationError("grant preview operation text is invalid")
+        for key in ("effects", "preconditions", "credentials_involved"):
+            if not isinstance(operation[key], list) or any(not isinstance(item, str) or not item for item in operation[key]):
+                raise GrantConfirmationError("grant preview operation details are invalid")
         lines.extend([
             "",
             f"{index}. {operation['operation_id']}",
