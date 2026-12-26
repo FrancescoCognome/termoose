@@ -37,7 +37,7 @@ def main(argv: list[str] | None = None) -> int:
                 "weekly_login": status,
                 "remaining_seconds": remaining,
                 "valid_until_reboot": True,
-                "password_stored": False,
+                "plaintext_password_stored": False,
             }
         elif args.action == "login":
             interactive_login(home)
@@ -47,7 +47,7 @@ def main(argv: list[str] | None = None) -> int:
                 "weekly_login": status,
                 "remaining_seconds": remaining,
                 "valid_until_reboot": True,
-                "password_stored": False,
+                "plaintext_password_stored": False,
             }
         else:
             status, remaining = weekly_login_status(home)
@@ -55,7 +55,7 @@ def main(argv: list[str] | None = None) -> int:
                 "status": status,
                 "remaining_seconds": remaining,
                 "valid_until_reboot": True,
-                "password_stored": False,
+                "plaintext_password_stored": False,
             }
         print(json.dumps(result, sort_keys=True))
         return 0
