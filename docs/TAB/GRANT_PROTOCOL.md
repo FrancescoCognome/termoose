@@ -1,10 +1,10 @@
 # TAB — correlazione request/receipt e grant monouso
 
-**Stato: SPECIFICA IN REVISIONE — correlazione, receipt builder, consumer locale e ledger SQLite con claim unico per run implementati nella PR Draft #246; CI #3224 PASSED sulla head esatta, PR non ancora integrata in main. Dispatcher, polling, publisher e verifica Termux non implementati.**
+**Stato: VERIFICATO al 26 dicembre 2026 — correlazione, receipt builder, consumer locale e ledger SQLite con claim unico per run sono integrati in `main` tramite PR #246. CI #3225 PASSED sulla head finale; CI post-merge #3226 PASSED sul merge commit `d508396f291d4457eb61e1fdb8f04f009981f2b8`. Dispatcher, polling, publisher e verifica Termux completa non sono implementati.**
 
-> Nota di lettura: le sezioni 1–12 conservano requisiti e fotografie storiche del design precedente. Per decisioni approvate e stato implementativo aggiornato prevale la sezione 13, che sostituisce le affermazioni storiche incompatibili.
+> Nota di lettura: le sezioni 1–13 conservano requisiti e fotografie storiche del design precedente. Per decisioni approvate e stato implementativo aggiornato prevalgono le sezioni 14 e 15; la sezione 15 è la fotografia verificata più recente e sostituisce le affermazioni storiche incompatibili.
 
-Questo documento specifica i controlli sui contratti introdotti dalle PR #216 e #217 e definisce un modello candidato per il grant locale monouso. `coordination/worker/pr_cluster_protocol.py` implementa soltanto parsing JSON con rifiuto delle chiavi duplicate e correlazione pura request/receipt, senza I/O o effetti collaterali. `coordination/worker/pr_cluster_operations.py` registra quattro ID non mutativi, ma non è un registry dispatchable: ogni voce ha `dispatch_enabled=False`; `snapshot` e `reconcile_receipt` sono `metadata_only`, mentre `prepare_audit` e `audit_trusted` registrano stage locali implementati: `prepare_audit` crea una workspace privata bounded e `audit_trusted` usa una fixture sintetica temporanea; entrambi restano non-dispatchable e senza mutazioni GitHub. `pr_cluster_receipt_readback.py` fornisce l'adapter GET-only anonimo bounded per `reconcile_receipt`, ma non lo collega a un consumer. Publisher e operazioni label mutative restano non registrati. I moduli di stage e il registry restano privi di autorizzazione e dispatch; il confine del grant è implementato separatamente in pr_cluster_grant.py e consumato dal coordinatore locale. `coordination/worker/pr_cluster_audit.py` aggiunge una validazione pura della coerenza dell'audit rispetto agli SHA fissati e al relativo exit code; non esegue l'auditor; lo stage locale separato `pr_cluster_audit_stage.py` implementa `audit_trusted_workspace()`. `coordination/worker/pr_cluster_snapshot.py` espone inoltre il solo confine di acquisizione read-only di una PR esplicitamente fissata; il client sottostante continua a eseguire le verifiche di repository ID e SHA. Non crea grant né autorizza l'operazione. `coordination/worker/pr_cluster_prepare.py` implementa lo stage `tab.pr.prepare_audit.v1`, con accesso GitHub GET-only e scrittura locale bounded della workspace privata (selezione esplicita, preflight del pin Git trusted e dell'auditor audit-only, fetch trusted con token READ scartato dopo l'uso, workspace privata detached) riusando i confini esistenti e il lock di invocazione HOME; non crea né consuma grant, non pubblica e non è un consumer runtime. `coordination/worker/pr_cluster_audit_stage.py` implementa `audit_trusted_workspace()` su una workspace già preparata: non effettua fetch o richieste GitHub, non legge credenziali, ri-verifica integrità e identità e invoca soltanto l'auditor trusted read-only; resta non dispatchable. Il modello iniziale in-memory è stato superato dal ledger persistente descritto nella sezione 13. La PR #241 ha integrato il consumer locale in-process; la tranche #246 lo aggiorna per richiedere un grant locale e consumarlo dopo il preflight, senza collegarlo a un dispatcher.
+Questo documento specifica i controlli sui contratti introdotti dalle PR #216 e #217 e definisce un modello candidato per il grant locale monouso. `coordination/worker/pr_cluster_protocol.py` implementa soltanto parsing JSON con rifiuto delle chiavi duplicate e correlazione pura request/receipt, senza I/O o effetti collaterali. `coordination/worker/pr_cluster_operations.py` registra quattro ID non mutativi, ma non è un registry dispatchable: ogni voce ha `dispatch_enabled=False`; `snapshot` e `reconcile_receipt` sono `metadata_only`, mentre `prepare_audit` e `audit_trusted` registrano stage locali implementati: `prepare_audit` crea una workspace privata bounded e `audit_trusted` usa una fixture sintetica temporanea; entrambi restano non-dispatchable e senza mutazioni GitHub. `pr_cluster_receipt_readback.py` fornisce l'adapter GET-only anonimo bounded per `reconcile_receipt`, ma non lo collega a un consumer. Publisher e operazioni label mutative restano non registrati. I moduli di stage e il registry restano privi di autorizzazione e dispatch; il confine del grant è implementato separatamente in pr_cluster_grant.py e consumato dal coordinatore locale. `coordination/worker/pr_cluster_audit.py` aggiunge una validazione pura della coerenza dell'audit rispetto agli SHA fissati e al relativo exit code; non esegue l'auditor; lo stage locale separato `pr_cluster_audit_stage.py` implementa `audit_trusted_workspace()`. `coordination/worker/pr_cluster_snapshot.py` espone inoltre il solo confine di acquisizione read-only di una PR esplicitamente fissata; il client sottostante continua a eseguire le verifiche di repository ID e SHA. Non crea grant né autorizza l'operazione. `coordination/worker/pr_cluster_prepare.py` implementa lo stage `tab.pr.prepare_audit.v1`, con accesso GitHub GET-only e scrittura locale bounded della workspace privata (selezione esplicita, preflight del pin Git trusted e dell'auditor audit-only, fetch trusted con token READ scartato dopo l'uso, workspace privata detached) riusando i confini esistenti e il lock di invocazione HOME; non crea né consuma grant, non pubblica e non è un consumer runtime. `coordination/worker/pr_cluster_audit_stage.py` implementa `audit_trusted_workspace()` su una workspace già preparata: non effettua fetch o richieste GitHub, non legge credenziali, ri-verifica integrità e identità e invoca soltanto l'auditor trusted read-only; resta non dispatchable. Il modello iniziale in-memory è stato superato dal ledger persistente descritto nella sezione 14. La PR #241 ha integrato il consumer locale in-process; la tranche #246 lo aggiorna per richiedere un grant locale e consumarlo dopo il preflight, senza collegarlo a un dispatcher.
 
 ## 1. Correlazione request/receipt
 
@@ -141,13 +141,13 @@ Nessuna di queste decisioni viene assunta dai merge delle PR #216/#217 o dalla p
 L'helper puro di correlazione non implementa un consumer runtime, un grant persistente, un dispatcher, un publisher receipt-only o capability eseguibili. Il read-back GET-only in `pr_cluster_receipt_readback.py` è un adapter isolato e non dispatchable, registrato soltanto come metadata-only: quando invocato esegue esclusivamente GET anonimi bounded e non legge credenziali. Il helper puro di correlazione non effettua richieste GitHub. Nessuno dei due modifica Termux. Il modello di grant resta esclusivamente test-side e in-memory: non dimostra atomicità durevole, recovery filesystem o protezione same-UID. Polling, dispatch automatico, codice PR, Goose, pubblicazione automatica e mutazioni label restano disabilitati/non autorizzati.
 
  
-## 10. Stato degli stage locali — 25 dicembre 2026
+## 10. Stato degli stage locali — fotografia del 25 dicembre 2026
 
 Gli stage `prepare_audit` e `audit_trusted` sono componenti locali separati, non un consumer. `prepare_audit` crea una workspace privata bounded: non muta GitHub, ma comporta una scrittura locale esplicita. `audit_trusted` riceve una `PreparedPrWorktree` già prodotta dal percorso trusted e ri-verifica identità e integrità della workspace; se riceve un lease attivo lo riusa, altrimenti acquisisce autonomamente il lock per-HOME. Il consumer #241 passa lo stesso lease a prepare e audit per mantenere l'ownership durante l'intera sequenza. Lo stage invoca soltanto l'auditor trusted in modalità read-only. Il doctor/self-test preliminare può creare dati sintetici temporanei fuori dalla workspace e li rimuove al termine; la workspace PR non viene modificata. Il lock coordina le operazioni TAB sullo stesso HOME; non è un grant, non autorizza operazioni remote e non offre coordinamento tra dispositivi. La receipt dell'audit è minimizzata e non contiene report grezzo o path locali.
 
 La presenza degli stage nel codice e nel catalogo con `implementation_status="implemented_readonly_local"` non equivale a una capability dispatchable: `dispatch_enabled=False` resta invariato. La PR #241 ha integrato un consumer locale audit-only in-process, ma non introduce grant persistente, claim/consumo atomico, dispatcher, polling o publisher receipt-only e non è collegata al catalogo dispatch. Il read-back GET-only esiste come adapter isolato e metadata-only; il consumer del cluster 1 non lo invoca. Nessuna autorizzazione runtime o prova Termux deriva da questi componenti.
 
-## 11. Aggiornamento dopo PR #230 e #232 — 25 dicembre 2026
+## 11. Aggiornamento dopo PR #230 e #232 — fotografia del 25 dicembre 2026
 
 La PR #230 ha integrato gli helper puri di trasporto receipt v1; la PR #232 ha integrato l'adapter GET-only bounded tab.pr.reconcile_receipt.v1 (merge commit d295c8bb5f5afdd58337e9e2864a93c70e7a8788, CI #51812097197 PASSED sulla head esatta). Il read-back non usa token, non effettua mutazioni e restituisce self-reported; non prova l'esecuzione sul dispositivo. La paginazione GitHub non offre uno snapshot atomico.
 
@@ -156,11 +156,11 @@ Il modello OneUseGrantModel in tests/coordination/test_tab_pr_cluster_protocol.p
 Stato corrente prima della tranche #239–#241: quattro ID registrati, tutti dispatch_enabled=False; tre ID mutativi non registrati; nessun grant persistente, dispatcher o publisher receipt-only. In quella fotografia precedente alla tranche, la PR Draft #241 proponeva un consumer locale audit-only non collegato a dispatch; il default TTL 1200 secondi è approvato, mentre storage, clock, recovery, UX di conferma e decisioni D-1/D-2/D-5/D-6 restano aperte. Questa proposta non abilita runtime.
 
  
-## 12. Consumer locale proposto e TTL approvato — 25 dicembre 2026
+## 12. Consumer locale e TTL approvato — fotografia del 25 dicembre 2026
 
 La PR #241 ha integrato `run_audit_only_cluster()` come coordinatore locale in-process. La funzione accetta una request già fornita dal chiamante trusted locale, ne valida schema e identità contro la selezione repository locale fissa, richiede un client GitHub anonimo e mantiene un solo lease HOME durante prepare → handoff → audit. Prepare include già il preflight PR pinned: il consumer non invoca prima un secondo snapshot. Il builder puro receipt v1 e il lease riutilizzabile, originariamente sviluppati nelle PR #239 e #240, sono integrati tramite #241.
 
-Il consumer non implementa grant, claim, ledger, TTL, persistenza, dispatcher, polling, publisher o operazioni label. La receipt resta in memoria e self-reported. Nessun errore incerto viene ritentato automaticamente: handoff/audit bloccati sono rappresentati come outcome blocked; errori precedenti alla disponibilità di una receipt producono un risultato consumer blocked senza receipt. La composizione #241 è integrata e coperta da CI offline; non è provata su Termux.
+Alla data della PR #241 il consumer non implementava grant, claim, ledger, TTL, persistenza, dispatcher, polling, publisher o operazioni label; la successiva PR #246 ha aggiunto il grant persistente e il claim. La receipt resta in memoria e self-reported. Nessun errore incerto viene ritentato automaticamente: handoff/audit bloccati sono rappresentati come outcome blocked; errori precedenti alla disponibilità di una receipt producono un risultato consumer blocked senza receipt. La composizione #241 è integrata e coperta da CI offline; non è provata su Termux.
 
 ## Decisione di riuso tra cluster — 25 dicembre 2026
 
@@ -168,12 +168,12 @@ Il primo cluster è audit-only: non pubblica su GitHub. Questa scelta è condizi
 
 Il grant del cluster 1 non autorizza alcuna mutazione GitHub. Il modello del ledger dovrà rappresentare operation ID e capability in modo estensibile, così che il successivo publisher sia un'operazione distinta e richieda una nuova autorizzazione. Questa decisione non sceglie storage, clock, UX completa, recovery concreto o permessi GitHub.
 
-**Decisione TTL:** default 1200 secondi (20 minuti) approvato; la durata per-run deve essere configurabile dichiarativamente dal chiamante locale, ma soltanto entro il massimo stabilito dalla policy trusted. Un esempio di 2 ore è ammesso solo se tale policy lo consente. Request remote, PR metadata, commenti GitHub e agenti non possono impostare o aumentare TTL. Nessun rinnovo automatico, estensione silenziosa o ripresa del grant dopo riavvio. La scadenza blocca nuovi claim, non interrompe silenziosamente un'operazione già in corso; outcome incerti restano IN_DOUBT. L'implementazione runtime è TODO in #237 e deve essere sviluppata insieme al grant/ledger persistente, non come configurazione inerte.
+**Decisione TTL:** default 1200 secondi (20 minuti) approvato; la durata per-run deve essere configurabile dichiarativamente dal chiamante locale, ma soltanto entro il massimo stabilito dalla policy trusted. Un esempio di 2 ore è ammesso solo se tale policy lo consente. Request remote, PR metadata, commenti GitHub e agenti non possono impostare o aumentare TTL. Nessun rinnovo automatico, estensione silenziosa o ripresa del grant dopo riavvio. La scadenza blocca nuovi claim, non interrompe silenziosamente un'operazione già in corso; outcome incerti restano IN_DOUBT. L'implementazione runtime del TTL è stata completata nella PR #246, tracciata nell'issue #237.
 
 La proposta SQLite/clock/recovery pubblicata come commento in #237 è una raccomandazione tecnica non approvata. Non deve essere trattata come scelta di architettura finché non viene accettata esplicitamente.
 
 
-## 13. Confine preflight/materializzazione — opzione B approvata, 25 dicembre 2026
+## 13. Confine preflight/materializzazione — opzione B approvata, fotografia pre-PR #246 (25 dicembre 2026)
 
 Il proprietario ha approvato l'opzione B come architettura di riferimento. Il refactor introduce preflight_pinned_request() e materialize_prepared_workspace():
 
@@ -185,9 +185,9 @@ Il proprietario ha approvato l'opzione B come architettura di riferimento. Il re
 Il claim durevole dovrà essere inserito tra preflight e materializzazione. Questa tranche non sceglie né implementa storage, SQLite, clock/boot identity, TTL runtime o recovery. Non introduce dispatcher, polling, publisher, label operations, Goose o prove/modifiche Termux. Il consumer #241 continua a invocare il wrapper compatibile e rimane manuale, locale e non dispatchable.
 
 
-## 13. Decisioni approvate e ledger persistente — 25 dicembre 2026
+## 14. Decisioni approvate e ledger persistente — 25 dicembre 2026
 
-Questa sezione aggiorna e, in caso di conflitto, sostituisce le precedenti proposte candidate sulla persistenza e sulla granularità del claim.
+Questa sezione registra le decisioni approvate e l'implementazione originaria del ledger; per lo stato verificato più recente si veda la sezione 15.
 
 ### Decisioni del proprietario
 
@@ -197,7 +197,7 @@ Questa sezione aggiorna e, in caso di conflitto, sostituisce le precedenti propo
 - Consumo: un solo claim durevole per run/cluster, con l'elenco completo e ordinato degli operation ID. Gli stati dei singoli stage sono registrati separatamente e non sono ri-eseguibili.
 - Recovery: crash o riavvio non riprendono il grant. Gli stage ancora pending diventano `in_doubt`; gli esiti terminali già registrati restano conservati. Nessun replay automatico.
 
-### Implementazione nel branch dedicato
+### Implementazione integrata in main dalla PR #246
 
 Il modulo `coordination/worker/pr_cluster_grant.py` introduce:
 
@@ -213,8 +213,29 @@ Il consumer `run_audit_only_cluster()` richiede un grant locale già confermato,
 
 ### Limiti e gate ancora aperti
 
-- Questa implementazione è `IMPLEMENTED` e `CI-VERIFIED` sulla head esatta dalla run #3224; non è ancora integrata in main né verificata su Termux.
+- Questa implementazione è stata integrata in main dalla PR #246; CI #3225 ha validato la head finale e CI post-merge #3226 il merge commit. La verifica Termux resta parziale come descritto nella sezione 15.
 - L'API `preview_grant()` prepara il riepilogo e `issue_grant()` richiede sia conferma locale sia il relativo `summary_digest`. Il digest vincola i valori confermati, ma non prova che siano stati mostrati: non esiste ancora una UI/CLI locale di conferma e il chiamante resta trusted.
 - Il ledger deve essere aperto una sola volta per sessione; il recovery deve essere invocato sotto il lock HOME esclusivo. La separazione tra lock cooperativo e transazione SQLite resta intenzionale.
-- WAL e BOOTTIME/boot ID non sono ancora verificati sul dispositivo Termux. Prima dell'uso reale serve una verifica read-only sul device e test specifici di durabilità/recovery.
+- Su Termux sono stati verificati preliminarmente WAL/FULL, BOOTTIME/boot ID, permessi e flock con test temporanei. Crash/power-loss, suspend/resume e recovery/concorrenza end-to-end restano da verificare prima dell'uso reale.
 - Nessun dispatcher, polling, publisher, mutazione GitHub, Goose, installazione o attivazione Termux è stato introdotto.
+
+
+## 15. Stato implementato dopo PR #246 — 26 dicembre 2026
+
+La PR #246 è integrata in `main` (merge commit `d508396f291d4457eb61e1fdb8f04f009981f2b8`). CI #3225 è PASSED sulla head finale della PR; CI post-merge #3226 è PASSED sul merge commit.
+
+### Comportamento implementato
+
+- Ledger SQLite locale con WAL, `synchronous=FULL`, foreign keys, busy timeout bounded e file creato in modo privato/no-follow.
+- Grant monouso legato a identità request/PR/base/head, operation IDs ordinati, policy version/digest e component digests.
+- Default TTL 1200 secondi; override per-run solo entro i limiti della policy trusted locale; nessun rinnovo automatico.
+- Clock basato su `CLOCK_BOOTTIME` e kernel `boot_id`; fail-closed se non disponibili o non validi.
+- Preview non segreta con TTL richiesto/effettivo e policy; emissione vincolata al digest della preview confermata. Il digest lega i valori ma non dimostra che una UI li abbia mostrati: la UI/CLI locale completa non è inclusa.
+- Claim atomico e durevole con `BEGIN IMMEDIATE`, commit prima della materializzazione e lock HOME separato.
+- Nessun replay automatico. Dopo riavvio/cambio boot o esito ambiguo, run/stage non terminali diventano `IN_DOUBT` e richiedono recovery esplicita sotto il lock HOME.
+
+### Evidenze e limiti
+
+Il test preliminare su Termux ha verificato clock/boot ID, SQLite WAL + FULL, foreign keys, lettura dati, permessi 0700/0600 per directory/database/sidecar e flock. È stato un test temporaneo con cleanup verificato; non certifica crash/power-loss, suspend/resume, concorrenza multiprocesso reale o recovery end-to-end del consumer.
+
+Il catalogo resta non dispatchable (`dispatch_enabled=False`). Non sono implementati dispatcher, polling, publisher receipt-only o operazioni label; la separazione publisher/label è tracciata come design-only nell'issue [#249](https://github.com/FrancescoCognome/termoose/issues/249), senza autorizzare il permesso `Issues: write`. Nessuna installazione, attivazione o modifica persistente del dispositivo è stata effettuata.
