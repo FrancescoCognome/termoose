@@ -28,6 +28,9 @@ class OperationSpec:
     preconditions: tuple[str, ...]
     implementation_status: str = "metadata_only"
     dispatch_enabled: bool = False
+    grant_eligible: bool = False
+    risk_class: str = "not_executable"
+    credentials_involved: tuple[str, ...] = ()
 
 
 OPERATION_SPECS: Final[Mapping[str, OperationSpec]] = MappingProxyType({
@@ -60,6 +63,9 @@ OPERATION_SPECS: Final[Mapping[str, OperationSpec]] = MappingProxyType({
         # The stage exists and creates bounded private workspace data.
         # GitHub access is GET-only; the entry remains non-dispatchable.
         implementation_status="implemented_readonly_local",
+        grant_eligible=True,
+        risk_class="network_read_local_workspace_write",
+        credentials_involved=("Dedicated GitHub READ token: used only for trusted Git fetch, never persisted in the ledger, discarded after fetch.",),
     ),
     "tab.pr.audit_trusted.v1": OperationSpec(
         operation_id="tab.pr.audit_trusted.v1",
@@ -80,6 +86,9 @@ OPERATION_SPECS: Final[Mapping[str, OperationSpec]] = MappingProxyType({
         # Implemented local audit stage; only the documented synthetic preflight
         # fixture is written and removed. The entry remains non-dispatchable.
         implementation_status="implemented_readonly_local",
+        grant_eligible=True,
+        risk_class="local_read_with_temporary_fixture_write",
+        credentials_involved=(),
     ),
     "tab.pr.reconcile_receipt.v1": OperationSpec(
         operation_id="tab.pr.reconcile_receipt.v1",
