@@ -14,6 +14,7 @@ import hmac
 import json
 import os
 from pathlib import Path
+import re
 import secrets
 import stat
 import sys
@@ -31,6 +32,7 @@ _SCRYPT_MAXMEM = 64 * 1024 * 1024
 _MAX_FILE_BYTES = 16 * 1024
 _MIN_PASSWORD_CHARS = 12
 _MAX_PASSWORD_BYTES = 1024
+_BOOT_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 
 
 class OperatorAuthError(RuntimeError):
@@ -55,10 +57,7 @@ def _boot_id() -> str:
         value = Path("/proc/sys/kernel/random/boot_id").read_text(encoding="ascii").strip()
     except (OSError, UnicodeError):
         raise OperatorAuthError("kernel boot identity is unavailable") from None
-    parts = value.split("-")
-    if len(parts) != 5 or any(not part for part in parts):
-        raise OperatorAuthError("kernel boot identity is invalid")
-    if any(ch not in "0123456789abcdef" for ch in value):
+    if not _BOOT_RE.fullmatch(value):
         raise OperatorAuthError("kernel boot identity is invalid")
     return value
 
@@ -96,7 +95,7 @@ def _ensure_private_dir(path: Path, *, uid: int, create: bool) -> None:
         raise OperatorAuthError("private authentication directory failed owner/type/mode checks")
 
 
-def _prepare_dirs(home: Path, config_dir: Path, state_dir: Path) -> None:
+def _prepare_dirs(home: Path, config_dir: Path, state_dir: Path, *, create: bool = True) -> None:
     try:
         info = home.lstat()
     except OSError:
@@ -111,7 +110,7 @@ def _prepare_dirs(home: Path, config_dir: Path, state_dir: Path) -> None:
     current = home
     for part in (".config", "termoose"):
         current = current / part
-        _ensure_private_dir(current, uid=os.getuid(), create=True)
+        _ensure_private_dir(current, uid=os.getuid(), create=create)
     current = home
     for part in (".local", "state", "termoose", "tab"):
         current = current / part
@@ -434,7 +433,18 @@ def weekly_login_status(
     clock_ns: Callable[[], int] = _clock_boottime_ns,
 ) -> tuple[str, int]:
     root, config_dir, credential_path, state_dir = _paths(home)
-    _prepare_dirs(root, config_dir, state_dir)
+    try:
+        _prepare_dirs(root, config_dir, state_dir, create=False)
+    except OperatorAuthError as exc:
+        if "unavailable" in str(exc):
+            try:
+                credential_path.lstat()
+            except FileNotFoundError:
+                return "unconfigured", 0
+            except OSError:
+                raise OperatorAuthError("operator credential could not be inspected") from None
+            return "login-required", 0
+        raise
     try:
         _credential_record(credential_path)
     except OperatorAuthError as exc:
