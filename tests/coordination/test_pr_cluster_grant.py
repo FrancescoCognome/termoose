@@ -214,6 +214,76 @@ class GrantLedgerTests(unittest.TestCase):
         finally:
             context.__exit__(None, None, None)
 
+    def test_confirmation_digest_ttl_and_policy_limits_remain_enforced(self):
+        context, lease = self.start_session()
+        try:
+            preview = preview_grant(
+                REQUEST, policy=self.policy, component_digest=DIGEST,
+                requested_ttl_seconds=3600,
+            )
+            with self.assertRaises(GrantLedgerError):
+                self.ledger.issue_grant(
+                    REQUEST, policy=self.policy, component_digest=DIGEST,
+                    requested_ttl_seconds=3600, confirmed=True,
+                    confirmation_digest="0" * 64, lock_lease=lease,
+                )
+            grant = self.issue(lease, ttl=7200)
+            self.assertTrue(grant)
+            for value in (0, -1, 7201, True, "1200"):
+                with self.subTest(value=value), self.assertRaises(GrantLedgerError):
+                    preview_grant(
+                        REQUEST, policy=self.policy, component_digest=DIGEST,
+                        requested_ttl_seconds=value,
+                    )
+            changed = GrantPolicy("test-v2", DIGEST, 600, 7200)
+            with self.assertRaises(GrantLedgerError):
+                changed.validate()
+        finally:
+            context.__exit__(None, None, None)
+
+    def test_stage_in_doubt_is_monotonic_and_blocks_remaining_stages(self):
+        context, lease = self.start_session()
+        try:
+            run = self.claim(lease, self.issue(lease))
+            self.assertEqual(
+                self.ledger.record_stage_outcome(run, PREPARE_ID, "in_doubt", lock_lease=lease),
+                "in_doubt",
+            )
+            self.assertEqual(
+                [x["status"] for x in self.ledger.get_run(run)["stages"]],
+                ["in_doubt", "in_doubt"],
+            )
+            with self.assertRaises(GrantLedgerError):
+                self.ledger.record_stage_outcome(
+                    run, AUDIT_ID, "succeeded", lock_lease=lease,
+                )
+        finally:
+            context.__exit__(None, None, None)
+
+    def test_private_database_wal_and_full_synchronous_mode(self):
+        context, lease = self.start_session()
+        try:
+            self.issue(lease)
+            self.assertEqual(self.ledger.directory.stat().st_mode & 0o777, 0o700)
+            self.assertEqual(self.ledger.path.stat().st_mode & 0o777, 0o600)
+            with self.ledger._db() as db:
+                self.assertEqual(str(db.execute("PRAGMA journal_mode").fetchone()[0]).lower(), "wal")
+                self.assertEqual(db.execute("PRAGMA synchronous").fetchone()[0], 2)
+                self.assertEqual(db.execute("PRAGMA foreign_keys").fetchone()[0], 1)
+        finally:
+            context.__exit__(None, None, None)
+
+    def test_database_symlink_is_rejected_on_session_initialization(self):
+        context, lease = self.start_session()
+        context.__exit__(None, None, None)
+        target = self.home / "outside.sqlite3"
+        target.write_bytes(b"not a database")
+        self.ledger.path.unlink()
+        self.ledger.path.symlink_to(target)
+        with pr_cluster_session_lock(self.home) as next_lease:
+            with self.assertRaises(GrantLedgerError):
+                self.ledger.initialize(lock_lease=next_lease)
+
     def test_legacy_schema_migrates_fail_closed(self):
         self.ledger._prepare_directory()
         db = sqlite3.connect(self.ledger.path)
