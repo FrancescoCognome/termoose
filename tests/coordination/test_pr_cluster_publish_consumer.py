@@ -436,7 +436,7 @@ class ReceiptPublishConsumerTests(unittest.TestCase):
         self.assertEqual(publisher.calls, [])
         self.assertTrue(publisher.discarded)
         self.assertEqual(self.events, [
-            "readback", "confirm", "claim", "readback", "token", "publisher_factory",
+            "readback", "confirm", "claim", "readback", "token", "publisher_factory", "discard",
         ])
         self.assertEqual(self.ledger.get_run(result.run_id)["status"], "claimed")
 
