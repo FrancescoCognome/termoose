@@ -92,11 +92,37 @@ class GrantConfirmationTests(unittest.TestCase):
                 )
 
     def test_default_terminal_functions_are_used_when_not_injected(self):
-        from unittest.mock import patch
+        from unittest.mock import Mock, patch
 
-        with patch("builtins.input", return_value="CONFERMA"), patch("builtins.print") as output:
+        stdin = Mock()
+        stdin.isatty.return_value = True
+        stdout = Mock()
+        stdout.isatty.return_value = True
+        with (
+            patch("sys.stdin", stdin),
+            patch("sys.stdout", stdout),
+            patch("builtins.input", return_value="CONFERMA"),
+            patch("builtins.print") as output,
+        ):
             self.assertTrue(confirm_grant_interactively(self.preview))
         output.assert_called_once()
+
+    def test_default_confirmation_refuses_non_interactive_stdin(self):
+        from unittest.mock import Mock, patch
+
+        stdin = Mock()
+        stdin.isatty.return_value = False
+        stdout = Mock()
+        stdout.isatty.return_value = True
+        with (
+            patch("sys.stdin", stdin),
+            patch("sys.stdout", stdout),
+            patch("builtins.input") as reader,
+            patch("builtins.print") as output,
+        ):
+            self.assertFalse(confirm_grant_interactively(self.preview))
+        reader.assert_not_called()
+        output.assert_not_called()
 
     def test_eof_cancels_without_authorizing(self):
         def no_terminal(prompt):
