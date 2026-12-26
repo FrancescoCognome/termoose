@@ -27,7 +27,7 @@ def render_grant_preview(preview: Mapping[str, Any]) -> str:
         "request_id", "repository", "repository_id", "pull_request_number",
         "base_ref", "base_sha", "head_ref", "head_sha", "operations",
         "policy_version", "policy_digest", "effective_ttl_seconds",
-        "max_ttl_seconds", "summary_digest",
+        "max_ttl_seconds", "summary_digest", "request_digest", "component_digest",
     )
     if any(key not in preview for key in required):
         raise GrantConfirmationError("grant preview is incomplete")
@@ -37,7 +37,7 @@ def render_grant_preview(preview: Mapping[str, Any]) -> str:
         raise GrantConfirmationError("grant preview operation list is invalid")
     if type(preview["effective_ttl_seconds"]) is not int or type(preview["max_ttl_seconds"]) is not int:
         raise GrantConfirmationError("grant preview TTL is invalid")
-    for key in ("request_id", "repository", "base_ref", "base_sha", "head_ref", "head_sha", "policy_version", "policy_digest"):
+    for key in ("request_id", "repository", "base_ref", "base_sha", "head_ref", "head_sha", "policy_version", "policy_digest", "request_digest", "component_digest"):
         if not isinstance(preview[key], str):
             raise GrantConfirmationError("grant preview identity or policy metadata is invalid")
     if type(preview["repository_id"]) is not int or type(preview["pull_request_number"]) is not int:
@@ -51,9 +51,12 @@ def render_grant_preview(preview: Mapping[str, Any]) -> str:
         f"Base: {preview['base_ref']} @ {preview['base_sha']}",
         f"Head: {preview['head_ref']} @ {preview['head_sha']}",
         f"Request ID: {preview['request_id']}",
+        f"TTL richiesto: {'default' if preview.get('requested_ttl_seconds') is None else str(preview['requested_ttl_seconds']) + ' secondi'}",
         f"TTL effettivo: {preview['effective_ttl_seconds']} secondi",
         f"TTL massimo consentito dalla policy: {preview['max_ttl_seconds']} secondi",
         f"Policy: {preview['policy_version']} ({preview['policy_digest']})",
+        f"Request digest: {preview['request_digest']}",
+        f"Componenti trusted digest: {preview['component_digest']}",
         "",
         "OPERAZIONI EFFETTIVE",
     ]
