@@ -236,6 +236,9 @@ def publish_receipt_only(
     lease: PrClusterLockLease | None = None
 
     try:
+        # Freeze caller-owned mappings before validation, preview or network use.
+        request = deepcopy(request)
+        receipt = deepcopy(receipt)
         _validate_document(request, request_validator, "request")
         _validate_document(receipt, receipt_validator, "receipt")
         request_id = request.get("request_id")
@@ -303,9 +306,11 @@ def publish_receipt_only(
             request_validator=request_validator,
             receipt_validator=receipt_validator,
         )
+        receipt_digest = _canonical_digest(receipt)
         effective_component_digest = hashlib.sha256(
             json.dumps({
                 "component_digest": component_digest,
+                "receipt_digest": receipt_digest,
                 "publisher_policy_version": publisher_policy.version,
                 "publisher_policy_digest": publisher_policy.digest,
                 "allow_receipt_post": publisher_policy.allow_receipt_post,
@@ -370,6 +375,7 @@ def publish_receipt_only(
                 policy=grant_policy,
                 component_digest=effective_component_digest,
                 requested_ttl_seconds=requested_ttl_seconds,
+                artifact_digest=receipt_digest,
             )
             lease.assert_active(home)
             approved_digest = preview["summary_digest"]
@@ -385,6 +391,7 @@ def publish_receipt_only(
                 policy=grant_policy,
                 component_digest=effective_component_digest,
                 requested_ttl_seconds=requested_ttl_seconds,
+                artifact_digest=receipt_digest,
                 confirmed=True,
                 confirmation_digest=approved_digest,
                 lock_lease=lease,
