@@ -81,6 +81,10 @@ class GrantLedgerTests(unittest.TestCase):
         self.ledger.recover_abandoned_runs(lock_lease=lease)
         return context, lease
 
+    def test_ledger_constructor_does_not_create_persistent_state(self):
+        self.assertFalse(self.ledger.directory.exists())
+        self.assertFalse(self.ledger.path.exists())
+
     def test_preview_contains_full_effects_risk_credentials_and_ttl(self):
         preview = preview_grant(
             REQUEST, policy=self.policy, component_digest=DIGEST,
