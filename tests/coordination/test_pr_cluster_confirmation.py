@@ -8,7 +8,7 @@ from coordination.worker.pr_cluster_confirmation import (
     confirm_grant_interactively,
     render_grant_preview,
 )
-from coordination.worker.pr_cluster_grant import GrantPolicy, preview_grant
+from coordination.worker.pr_cluster_grant import GrantLedgerError, GrantPolicy, preview_grant
 from coordination.worker.pr_cluster_prepare import OPERATION_ID as PREPARE_ID
 from coordination.worker.pr_cluster_audit_stage import OPERATION_ID as AUDIT_ID
 
@@ -159,6 +159,15 @@ class GrantConfirmationTests(unittest.TestCase):
         tampered["artifact_digest"] = "0" * 64
         with self.assertRaises(GrantConfirmationError):
             render_grant_preview(tampered)
+
+    def test_publisher_preview_requires_an_exact_artifact_digest(self):
+        publisher_request = {**_REQUEST, "operation_ids": ["tab.pr.publish_receipt.v1"]}
+        with self.assertRaises(GrantLedgerError):
+            preview_grant(
+                publisher_request,
+                policy=GrantPolicy("test-v1", _DIGEST, 1200, 7200),
+                component_digest=_DIGEST,
+            )
 
     def test_dispatchable_or_non_grantable_preview_is_rejected(self):
         unsafe = {**self.preview, "operations": [dict(x) for x in self.preview["operations"]]}
