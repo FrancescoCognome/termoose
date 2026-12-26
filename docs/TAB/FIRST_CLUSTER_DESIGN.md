@@ -1,6 +1,6 @@
 # TAB — design del primo cluster operativo
 
-**Stato verificato al 26 dicembre 2026:** PR #214, #216–#222, #226, #228, #230, #232, #235, #241, #243, #245 e #246 sono integrate in `main`. PR #246 aggiunge ledger SQLite WAL/FULL, grant monouso, claim durevole, TTL e recovery conservativa. CI #3225 è PASSED sulla head finale della PR e CI post-merge #3226 è PASSED sul merge commit `d508396f291d4457eb61e1fdb8f04f009981f2b8`. Quattro operation ID restano non-dispatchable; dispatcher, polling e publisher receipt-only non sono implementati. Nessuna installazione o attivazione Termux è implicata.
+**Stato verificato al 26 dicembre 2026:** PR #214, #216–#222, #226, #228, #230, #232, #235, #241, #243, #245 e #246 sono integrate in `main`. PR #246 ha integrato ledger SQLite WAL/FULL, grant monouso, claim durevole, TTL e recovery conservativa. CI #3225 è PASSED sulla head finale della PR e CI post-merge #3226 è PASSED sul merge commit `d508396f291d4457eb61e1fdb8f04f009981f2b8`. Quattro operation ID restano non-dispatchable; dispatcher, polling e publisher receipt-only non sono implementati. Nessuna installazione o attivazione Termux è implicata.
 
 Questo documento traduce le decisioni TAB correnti in un primo cluster concreto di operazioni dichiarative. Non è una decisione architetturale approvata, una specifica runtime definitiva o un'autorizzazione a installare, attivare o eseguire nuove capability.
 
@@ -10,7 +10,7 @@ Questo documento traduce le decisioni TAB correnti in un primo cluster concreto 
 
 Requisiti vincolanti di progettazione:
 
-1. Il consumer deve essere modulare e orchestrare gli stage tramite contratti tipizzati e operation ID, senza duplicarne la logica. Nel percorso integrato, `prepare_audit` esegue già il preflight snapshot pinned: non va invocato prima un secondo snapshot identico. Il risultato prepare passa attraverso l'handoff tipizzato a `audit_trusted`; la PR Draft [#241](https://github.com/FrancescoCognome/termoose/pull/241) implementa ora questa composizione sotto un lease HOME unico.
+1. Il consumer deve essere modulare e orchestrare gli stage tramite contratti tipizzati e operation ID, senza duplicarne la logica. Nel percorso integrato, `prepare_audit` esegue già il preflight snapshot pinned: non va invocato prima un secondo snapshot identico. Il risultato prepare passa attraverso l'handoff tipizzato a `audit_trusted`; la PR [#241](https://github.com/FrancescoCognome/termoose/pull/241) implementa ora questa composizione sotto un lease HOME unico.
 2. Il risultato locale deve essere una receipt minimizzata conforme al contratto/schema receipt v1 esistente, correlata alla request tramite gli helper puri già presenti. Non va introdotto un secondo formato locale incompatibile. Il consumer riusa il builder receipt v1 e il serializer/parser senza trasformazioni semantiche.
 3. Consumer, registry, macchina a stati, ledger/claim, correlazione request/receipt e gestione `IN_DOUBT` devono essere progettati per accettare in seguito un adapter di trasporto, senza dipendere da GitHub per completare il cluster 1. Il consumer locale produce la receipt in memoria; la PR #246 ha integrato il ledger persistente, il claim durevole e la recovery conservativa, senza rendere dispatchable il consumer.
 4. Il cluster 2 deve aggiungere soltanto il confine di pubblicazione receipt-only e il relativo grant/consenso mutativo separato, riusando consumer, receipt, correlation ID, schema, serializer, parser e read-back GET-only. Non deve riscrivere il percorso snapshot→prepare→audit né introdurre un secondo consumer.
@@ -258,7 +258,7 @@ Il passo autorizzato successivo resta la specifica e la validazione mock/offline
 
 ## 12. Stato e autorizzazioni
 
-Alla data di questo documento:
+Fotografia storica precedente al completamento del consumer e del grant persistente:
 
 - **IMPLEMENTATO / CI-VERIFICATO:** PR #218 ha integrato l'helper puro `pr_cluster_protocol.py` per parsing JSON senza chiavi duplicate e correlazione request/receipt. Merge commit `165b521f6aba6c48787d3e06e3995277b892de85`; CI PR #3052 e post-merge #3053 completed/success. L'helper non valida gli schemi, non autentica il produttore della receipt e non dimostra l'esecuzione locale.
 
@@ -277,7 +277,7 @@ La sequenza normativa e completa delle cinque milestone B/C è la tabella unica 
 
 Ogni incremento collega una capacità operativa C ai controlli e ai test di hardening B corrispondenti. La linea C può avanzare in specifiche e test mock/offline mentre la linea B viene implementata; resta valida la regola di una sola PR di sviluppo verso `main` alla volta. La PR #212 è documentale e non apre capacità runtime.
 
-Nessuna milestone rende implicitamente attiva la successiva. Restano gate separati del proprietario D-1 (rischio same-UID/egress), D-2 (PUBLISHER `Issues: write`), D-5 (installazione/attivazione/prove Termux) e D-6 (uso della label). Il default TTL di 20 minuti è approvato; l'override per-run è vincolato alla policy locale e resta da implementare. In particolare, la prima prova Termux resta subordinata a D-1 e D-5 e non include pubblicazione.
+Nessuna milestone rende implicitamente attiva la successiva. Restano gate separati del proprietario D-1 (rischio same-UID/egress), D-2 (PUBLISHER `Issues: write`), D-5 (installazione/attivazione/prove Termux) e D-6 (uso della label). Fotografia storica precedente alla PR #246: il default TTL di 20 minuti era approvato; l'override per-run doveva ancora essere implementato. In particolare, la prima prova Termux resta subordinata a D-1 e D-5 e non include pubblicazione.
 
 Questo design non modifica da solo policy o comportamento runtime. Ogni incremento implementativo richiede scope, review, test e CI sulla head esatta.
 
@@ -308,11 +308,11 @@ Gli esempi validi/non validi e i test `tests/coordination/test_tab_pr_cluster_co
 
 ## 15. Correlazione e grant monouso — specifica e helper puro
 
-La specifica e la matrice di test sono in [GRANT_PROTOCOL.md](GRANT_PROTOCOL.md). La PR #217 è integrata in `main` con merge commit `2150ea11cf3e7cdb88cf5d672ed5a6fe85b5cb2a`; definisce correlazione incrociata request/receipt, coerenza degli esiti, claim monouso, revoca, scadenza, recovery e test negativi. Il modello di grant in-memory resta soltanto un riferimento storico/test-side; la PR Draft #246 aggiunge il ledger persistente.
+La specifica e la matrice di test sono in [GRANT_PROTOCOL.md](GRANT_PROTOCOL.md). La PR #217 è integrata in `main` con merge commit `2150ea11cf3e7cdb88cf5d672ed5a6fe85b5cb2a`; definisce correlazione incrociata request/receipt, coerenza degli esiti, claim monouso, revoca, scadenza, recovery e test negativi. Il modello di grant in-memory resta soltanto un riferimento storico/test-side; la PR #246 ha aggiunto il ledger persistente.
 
 La PR #218 ha integrato `coordination/worker/pr_cluster_protocol.py`, helper puro che rifiuta chiavi JSON duplicate/non standard e verifica la correlazione request/receipt dopo la validazione separata degli schemi. Il catalogo `coordination/worker/pr_cluster_operations.py` registra oggi quattro ID non mutativi: `snapshot`, `prepare_audit`, `audit_trusted` e `reconcile_receipt`; tutti hanno `dispatch_enabled=False`. `snapshot` e `reconcile_receipt` sono metadata-only; `prepare_audit` e `audit_trusted` hanno stage locali implementati senza mutazioni GitHub. Le PR #230 e #232 aggiungono rispettivamente helper puri per receipt v1 e adapter GET-only anonimo bounded. Publisher e le due operazioni label mutative restano non registrati. Il catalogo non contiene handler invocabili, grant o dispatcher. La PR #241 ha integrato un consumer locale audit-only in-process, ma non lo collega al catalogo, a un dispatcher o a un runtime autorizzato.
 
-Il TTL di 20 minuti è approvato come default; la durata per-run configurabile resta da implementare in #237 insieme a storage persistente, trusted clock e recovery runtime. Le decisioni D-1/D-2/D-5/D-6 restano separate; non si apre alcun gate operativo.
+Fotografia storica precedente alla PR #246: il TTL di 20 minuti era approvato; durata per-run, storage persistente, trusted clock e recovery runtime erano tracciati in #237. Le decisioni D-1/D-2/D-5/D-6 restano separate; non si apre alcun gate operativo.
 
 
 ## 16. Stato corrente dopo PR #228, #230 e #232 — 25 dicembre 2026
@@ -323,11 +323,11 @@ La PR #230 è integrata in main e implementa gli helper puri per envelope canoni
 
 La PR #232 è integrata in main e implementa `pr_cluster_receipt_readback.py` per `tab.pr.reconcile_receipt.v1`: adapter GET-only anonimo, bounded, legato a una PR selezionata localmente; merge commit `d295c8bb5f5afdd58337e9e2864a93c70e7a8788`, CI #51812097197 PASSED sulla head esatta `aeb835a69902d154c32a7adf384897c0d518f14f`. Gli esiti `found`/`missing` richiedono scansione completa; il cap con pagina successiva produce `incomplete`; duplicati o envelope non correlati producono `conflict`; errori di trasporto o risposta producono `blocked`. La receipt mantiene provenienza `self-reported` e la paginazione GitHub non è uno snapshot atomico.
 
-Il registry contiene quattro ID: `snapshot` e `reconcile_receipt` sono `metadata_only`; `prepare_audit` e `audit_trusted` sono `implemented_readonly_local`; tutti hanno `dispatch_enabled=False`. `publish_receipt`, `dequeue_ready` e `requeue_ready` non sono registrati. Il ledger e il claim atomico durevole sono implementati dalla PR #246; dispatcher e publisher receipt-only non sono implementati. Il consumer locale audit-only run_audit_only_cluster() è integrato in main dalla PR #241 (merge a2be6e9f98c9c8cc8742b40dac9ba4bfd2962707; CI post-merge #3180 PASSED sulla head main). Resta non dispatchable; la PR Draft #246 aggiunge il grant locale senza renderlo dispatchable.
+Il registry contiene quattro ID: `snapshot` e `reconcile_receipt` sono `metadata_only`; `prepare_audit` e `audit_trusted` sono `implemented_readonly_local`; tutti hanno `dispatch_enabled=False`. `publish_receipt`, `dequeue_ready` e `requeue_ready` non sono registrati. Il ledger e il claim atomico durevole sono implementati dalla PR #246; dispatcher e publisher receipt-only non sono implementati. Il consumer locale audit-only run_audit_only_cluster() è integrato in main dalla PR #241 (merge a2be6e9f98c9c8cc8742b40dac9ba4bfd2962707; CI post-merge #3180 PASSED sulla head main). Resta non dispatchable; la PR #246 aggiunge il grant locale senza renderlo dispatchable.
 
-Il modello `OneUseGrantModel` resta in-memory e test-only.
+Il modello `OneUseGrantModel` resta un helper storico in-memory e test-only; non sostituisce il ledger persistente introdotto in `pr_cluster_grant.py`.
 
-**Chiarimento sugli effetti locali:** `prepare_audit` crea una workspace privata bounded (scrittura locale); `audit_trusted` verifica la workspace e il doctor/self-test usa una fixture sintetica temporanea che viene rimossa. La composizione locale prepare→handoff→audit e receipt v1 in memoria è integrata dalla PR #241; non abilita dispatch e non è stata verificata su Termux. Restano da decidere/implementare storage, clock, recovery e UX di conferma; il default TTL 20 minuti è approvato con override per-run bounded dalla policy. Dispatch, publisher e operazioni label restano esclusi.
+**Chiarimento sugli effetti locali:** `prepare_audit` crea una workspace privata bounded (scrittura locale); `audit_trusted` verifica la workspace e il doctor/self-test usa una fixture sintetica temporanea che viene rimossa. La composizione locale prepare→handoff→audit e receipt v1 in memoria è integrata dalla PR #241; non abilita dispatch e non è stata verificata su Termux. Questa era la fotografia prima della PR #246: storage, clock e recovery sono ora implementati nel ledger; resta assente una UI/CLI locale completa per la conferma. Dispatch, publisher e operazioni label restano esclusi.
 
  
 ## 17. Composizione locale e decisioni aggiornate — 25 dicembre 2026
@@ -354,10 +354,10 @@ Il proprietario ha approvato l'opzione B. Il refactor in revisione separa il per
 
 - preflight_pinned_request(): valida la selezione esplicita, acquisisce snapshot PR e tree bounded via GET, verifica il pin Git trusted e completa doctor/self-test audit-only. Non legge il token READ, non esegue fetch Git e non crea una workspace PR persistente. Il self-test continua a usare soltanto una fixture Git sintetica temporanea, con cleanup verificato da test.
 - materialize_prepared_workspace(): accetta soltanto un risultato di preflight passato e coerente con repository/PR/base/head richiesti; ri-verifica identità, tree e pin prima di leggere il token READ, effettuare il fetch trusted e creare la workspace privata detached. Il token viene scartato su ogni percorso.
-- prepare_audit_workspace() resta wrapper compatibile e compone entrambe le fasi sotto un unico lease HOME. Le funzioni possono riusare un lease attivo; la PR Draft #246 inserisce il claim durevole tra preflight e materializzazione senza ripetere snapshot o preflight.
+- prepare_audit_workspace() resta wrapper compatibile e compone entrambe le fasi sotto un unico lease HOME. Le funzioni possono riusare un lease attivo; la PR #246 inserisce il claim durevole tra preflight e materializzazione senza ripetere snapshot o preflight.
 - Il risultato di preflight è un handoff in-process, non un grant, una receipt pubblicabile o una prova di autorizzazione.
 
-La separazione preflight/materializzazione è integrata in main; la PR Draft #246 implementa claim, SQLite, ledger, TTL, clock/boot identity e recovery. Non include ancora UI/CLI di conferma e non abilita dispatcher, polling, publisher, operazioni label, Goose o Termux. Tutti gli operation ID restano dispatch_enabled=False. La CI Linux non certificherà compatibilità o sicurezza del runtime Termux.
+La separazione preflight/materializzazione è integrata in main; la PR #246 ha implementato claim, SQLite, ledger, TTL, clock/boot identity e recovery. Non include ancora UI/CLI di conferma e non abilita dispatcher, polling, publisher, operazioni label, Goose o Termux. Tutti gli operation ID restano dispatch_enabled=False. La CI Linux non certificherà compatibilità o sicurezza del runtime Termux.
 
 
 ## Grant durevole per run — implementazione in revisione
