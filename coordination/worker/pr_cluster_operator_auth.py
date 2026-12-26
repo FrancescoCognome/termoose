@@ -312,6 +312,9 @@ def _credential_record(path: Path) -> dict[str, Any]:
         or record.get("kdf") != "scrypt"
         or record.get("n") != _SCRYPT_N
         or record.get("r") != _SCRYPT_R
+        or type(record.get("n")) is not int
+        or type(record.get("r")) is not int
+        or type(record.get("p")) is not int
         or record.get("p") != _SCRYPT_P
     ):
         raise OperatorAuthError("operator credential schema or KDF parameters are unsupported")
@@ -340,8 +343,9 @@ def _session_status(path: Path, *, boot_id_reader: Callable[[], str], clock_ns: 
     issued = record.get("authenticated_ns")
     expires = record.get("expires_ns")
     if (
-        record.get("boot_id") != boot
-        or not isinstance(boot, str)
+        not isinstance(boot, str)
+        or not _BOOT_RE.fullmatch(boot)
+        or record.get("boot_id") != boot
         or type(issued) is not int
         or type(expires) is not int
         or issued < 0
@@ -361,7 +365,7 @@ def _save_session(
 ) -> None:
     boot = boot_id_reader()
     now = clock_ns()
-    if not isinstance(boot, str) or len(boot) != 36 or type(now) is not int or now < 0:
+    if not isinstance(boot, str) or not _BOOT_RE.fullmatch(boot) or type(now) is not int or now < 0:
         raise OperatorAuthError("boot identity or CLOCK_BOOTTIME is invalid")
     record = {
         "schema": _SCHEMA_SESSION,
