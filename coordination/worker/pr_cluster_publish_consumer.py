@@ -221,8 +221,9 @@ def publish_receipt_only(
     The default policy is disabled. Even when enabled, the operation requires
     a fresh local terminal confirmation. The publisher token path is derived
     from the trusted HOME, never from request data. Initial PR/receipt preflight is GET-only;
-    after the durable claim the publisher token is read and used for exactly
-    one fixed-endpoint POST. A bounded anonymous GET read-back reconciles both
+    after the durable claim, both PR identity and receipt absence are checked
+    again before the token is read. The token is used for exactly one fixed-endpoint
+    POST. A bounded anonymous GET read-back reconciles both
     successful and ambiguous POST outcomes. No retry or label operation exists.
     """
     number = 0
