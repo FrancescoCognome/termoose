@@ -75,16 +75,23 @@ def _fixed_grant_policy() -> GrantPolicy:
     )
 
 
-def _fixed_component_digest() -> str:
-    """Digest of the fixed trusted components bound into every CLI run."""
+def _fixed_component_digest(fetch_auth_mode: str = "token") -> str:
+    """Digest of fixed trusted components and the selected fetch-auth mode."""
+    if fetch_auth_mode not in {"token", "anonymous"}:
+        raise PrClusterAuditCliError("fetch authentication mode is invalid")
+    payload_data = {
+        "repository": _REPOSITORY,
+        "repository_id": _REPOSITORY_ID,
+        "operation_ids": list(_OPERATION_IDS),
+        "grant_policy_version": _GRANT_POLICY_VERSION,
+        "contract_version": "1.0",
+    }
+    # Preserve the existing token-mode digest for compatibility with prior
+    # local grants; anonymous mode is a distinct, digest-bound configuration.
+    if fetch_auth_mode == "anonymous":
+        payload_data["fetch_auth_mode"] = "anonymous"
     payload = json.dumps(
-        {
-            "repository": _REPOSITORY,
-            "repository_id": _REPOSITORY_ID,
-            "operation_ids": list(_OPERATION_IDS),
-            "grant_policy_version": _GRANT_POLICY_VERSION,
-            "contract_version": "1.0",
-        },
+        payload_data,
         sort_keys=True,
         separators=(",", ":"),
         allow_nan=False,
@@ -159,11 +166,16 @@ def build_parser() -> argparse.ArgumentParser:
         required=True,
         help="complete expected head commit SHA",
     )
-    parser.add_argument(
+    auth_group = parser.add_mutually_exclusive_group(required=True)
+    auth_group.add_argument(
         "--token-file",
-        required=True,
         type=Path,
         help="private READ fine-grained PAT file for the trusted Git fetch only",
+    )
+    auth_group.add_argument(
+        "--anonymous-fetch",
+        action="store_true",
+        help="fetch the public allowlisted repository without credentials or authenticated fallback",
     )
     parser.add_argument(
         "--auditor-version",
@@ -199,8 +211,9 @@ def main(
         home = Path(os.environ.get("HOME", "")).expanduser()
         if not home.is_absolute():
             raise PrClusterAuditCliError("HOME must be absolute")
-        token_file = Path(args.token_file).expanduser()
-        if not token_file.is_absolute():
+        fetch_auth_mode = "anonymous" if args.anonymous_fetch else "token"
+        token_file = Path(args.token_file).expanduser() if args.token_file is not None else None
+        if token_file is not None and not token_file.is_absolute():
             raise PrClusterAuditCliError("token file must be an absolute path")
         trusted_auditor_root = home / ".local" / "opt" / "termoose-auditor" / args.auditor_version
 
@@ -240,7 +253,8 @@ def main(
             receipt_validator=receipt_validator,
             grant_ledger=ledger,
             grant_policy=_fixed_grant_policy(),
-            component_digest=_fixed_component_digest(),
+            component_digest=_fixed_component_digest(fetch_auth_mode),
+            fetch_auth_mode=fetch_auth_mode,
         )
         if not isinstance(result, PrClusterConsumerResult):
             raise PrClusterAuditCliError("consumer returned an invalid result type")
