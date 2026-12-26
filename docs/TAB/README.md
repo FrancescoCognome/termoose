@@ -34,7 +34,7 @@ Questo è il modello architetturale, non una capacità generale già attiva. Le 
 - **Publisher:** usa un'allowlist locale di endpoint, metodi e payload; receipt e report sono verificati con read-back. La rimozione di `tab:ready` avviene soltanto dopo receipt verificata. I test CI sono mock/offline e non dimostrano i permessi API effettivi o il runtime Termux.
 - **Artefatti:** upload generalizzato non implementato né verificato.
 - **Composizione cluster 1:** la PR [#241](https://github.com/FrancescoCognome/termoose/pull/241) ha integrato il consumer locale; le PR #243 e #245 hanno reso esplicito il confine preflight→materializzazione. La PR [#246](https://github.com/FrancescoCognome/termoose/pull/246) ha integrato il claim durevole richiesto dal consumer e gli outcome separati per stage. Il consumer resta locale e non dispatchable; nessuna verifica Termux è implicata.
-- **Confine B:** le PR #243 e #245 sono integrate in main. `preflight_pinned_request()` verifica snapshot/tree bounded, Git trusted e doctor/self-test senza token/fetch/workspace PR; `materialize_prepared_workspace()` legge il token READ e crea la workspace detached soltanto dopo preflight valido. Il claim durevole è aggiunto nella PR Draft #246.
+- **Confine B:** le PR #243 e #245 sono integrate in main. `preflight_pinned_request()` verifica snapshot/tree bounded, Git trusted e doctor/self-test senza token/fetch/workspace PR; `materialize_prepared_workspace()` legge il token READ e crea la workspace detached soltanto dopo preflight valido. Il claim durevole è integrato dalla PR #246.
 
 ## Gate e capability
 
