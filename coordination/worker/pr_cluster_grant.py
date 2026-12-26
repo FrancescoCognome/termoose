@@ -135,6 +135,7 @@ def preview_grant(
     component_digest: str,
     requested_ttl_seconds: int | None = None,
     artifact_digest: str | None = None,
+    fetch_auth_mode: str = "token",
 ) -> dict[str, Any]:
     """Build the exact non-secret summary a local operator must review."""
     policy.validate()
@@ -142,7 +143,11 @@ def preview_grant(
         not isinstance(artifact_digest, str) or not _SHA256_RE.fullmatch(artifact_digest)
     ):
         raise GrantLedgerError("authorization artifact digest is invalid")
+    if fetch_auth_mode not in {"token", "anonymous"}:
+        raise GrantLedgerError("fetch authentication mode is invalid")
     identity = identity_from_request(request, component_digest=component_digest)
+    if fetch_auth_mode == "anonymous" and "tab.pr.prepare_audit.v1" not in identity.operation_ids:
+        raise GrantLedgerError("anonymous fetch mode is available only for the prepare/audit cluster")
     if identity.operation_ids == ("tab.pr.publish_receipt.v1",) and artifact_digest is None:
         raise GrantLedgerError("receipt publisher grant requires an exact artifact digest")
     ttl = policy.default_ttl_seconds if requested_ttl_seconds is None else requested_ttl_seconds
@@ -164,9 +169,27 @@ def preview_grant(
                 "description": spec.description,
                 "risk_class": spec.risk_class,
                 "effect_class": spec.effect_class,
-                "effects": list(spec.effects),
-                "preconditions": list(spec.preconditions),
-                "credentials_involved": list(spec.credentials_involved),
+                "effects": (
+                    [
+                        "Already completed before confirmation: anonymous GitHub GET of the pinned PR/commit and bounded recursive tree snapshot.",
+                        "Already completed before confirmation: trusted auditor doctor and synthetic self-test preflight; the temporary fixture is removed.",
+                        "After local confirmation and durable claim: anonymous HTTPS Git fetch of the public, locally allowlisted repository; no credential is read or supplied and no authenticated fallback is attempted.",
+                        "After local confirmation and durable claim: create bounded private local workspace data.",
+                    ]
+                    if fetch_auth_mode == "anonymous" and spec.operation_id == "tab.pr.prepare_audit.v1"
+                    else list(spec.effects)
+                ),
+                "preconditions": (
+                    list(spec.preconditions) + [
+                        "The allowlisted repository must remain publicly fetchable; anonymous mode never falls back to credentials."
+                    ]
+                    if fetch_auth_mode == "anonymous" and spec.operation_id == "tab.pr.prepare_audit.v1"
+                    else list(spec.preconditions)
+                ),
+                "credentials_involved": (
+                    [] if fetch_auth_mode == "anonymous" and spec.operation_id == "tab.pr.prepare_audit.v1"
+                    else list(spec.credentials_involved)
+                ),
                 "grant_eligible": spec.grant_eligible,
                 "dispatch_enabled": spec.dispatch_enabled,
             }
@@ -175,6 +198,7 @@ def preview_grant(
         "request_digest": identity.request_digest,
         "component_digest": identity.component_digest,
         "artifact_digest": artifact_digest,
+        **({"fetch_auth_mode": "anonymous"} if fetch_auth_mode == "anonymous" else {}),
         "policy_version": policy.version,
         "policy_digest": policy.digest,
         "requested_ttl_seconds": requested_ttl_seconds,
@@ -439,6 +463,7 @@ class RunGrantLedger:
         self, request: dict[str, Any], *, policy: GrantPolicy, component_digest: str,
         requested_ttl_seconds: int | None = None,
         artifact_digest: str | None = None,
+        fetch_auth_mode: str = "token",
         confirmed: bool = False,
         confirmation_digest: str | None = None,
         lock_lease: PrClusterLockLease,
@@ -449,6 +474,7 @@ class RunGrantLedger:
             request, policy=policy, component_digest=component_digest,
             requested_ttl_seconds=requested_ttl_seconds,
             artifact_digest=artifact_digest,
+            fetch_auth_mode=fetch_auth_mode,
         )
         if confirmed is not True or confirmation_digest != preview["summary_digest"]:
             raise GrantLedgerError("explicit confirmation of the current grant summary is required")
