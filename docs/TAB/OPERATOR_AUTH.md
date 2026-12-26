@@ -1,0 +1,60 @@
+# TAB — login locale settimanale dell'operatore
+
+**Stato della tranche:** implementazione proposta sul branch `feat/tab-weekly-local-auth-20261227`; non ancora merged, installata o attivata su Termux.
+
+## Scopo
+
+Il login settimanale è un controllo locale di presenza dell'operatore prima di avviare un entrypoint operativo sensibile del bridge. Non è un grant e non autorizza una specifica operazione.
+
+Il controllo si aggiunge ai meccanismi TAB già esistenti, senza sostituirli:
+
+1. login locale valido;
+2. preflight bounded e verifica dei riferimenti fissati;
+3. preview completa del grant;
+4. conferma TTY esplicita `CONFERMA`;
+5. claim durevole monouso nel ledger;
+6. esecuzione dei soli stage già autorizzati e registrazione degli outcome.
+
+La password settimanale non apre dispatcher, polling, publisher, mutazioni GitHub o Goose.
+
+## Contratto
+
+- La password è scelta e digitata esclusivamente sul dispositivo, tramite prompt nascosto `getpass`.
+- Non va inserita in chat, allegati, system prompt, argomenti CLI, variabili d'ambiente, repository, commenti, receipt o log.
+- Lunghezza minima: 12 caratteri; massimo 1.024 byte UTF-8.
+- Il dispositivo conserva un salt casuale da 16 byte e un verificatore derivato con scrypt (`N=32768, r=8, p=1, dkLen=32`). La password in chiaro non viene persistita.
+- Il file delle credenziali è locale, con permessi `0600`; le directory sono verificate private (`0700`). File non regolari, symlink, hard link, owner o permessi non conformi sono rifiutati.
+- Un login corretto crea una sessione locale con durata massima di sette giorni.
+- La scadenza usa `CLOCK_BOOTTIME` e l'identità di boot del kernel; rollback, clock/boot ID non disponibili o dati incoerenti causano il rifiuto.
+- Un riavvio del dispositivo invalida la sessione anche se non sono trascorsi sette giorni: è una scelta fail-closed, quindi la durata effettiva può essere inferiore a una settimana.
+- Il controllo non accetta password da input non interattivo. Una verifica errata non crea né rinnova la sessione.
+- Il setup iniziale non sovrascrive una credenziale già presente. In questa tranche non è previsto un comando di reset/cambio password.
+
+## Comandi locali
+
+Dalla root del repository:
+
+```bash
+python -m coordination.worker.pr_cluster_operator_auth_cli setup
+python -m coordination.worker.pr_cluster_operator_auth_cli login
+python -m coordination.worker.pr_cluster_operator_auth_cli status
+```
+
+- `setup`: configura una sola volta la password e apre la prima sessione; richiede due inserimenti nascosti.
+- `login`: verifica la password e rinnova la finestra settimanale.
+- `status`: mostra soltanto stato e secondi residui; non mostra dati del verificatore.
+- Il comando V1-A richiede automaticamente un login valido prima di creare il client GitHub o avviare il consumer. Se la sessione è scaduta, chiede la password una volta; se non è configurato, indica il comando di setup.
+
+## Confini e limiti
+
+Questo controllo riduce gli avvii accidentali e aggiunge una richiesta di presenza dell'operatore. **Non è una barriera contro codice malevolo eseguito con lo stesso UID Android/Termux**: un processo con lo stesso UID può leggere o modificare i file locali e può aggirare un controllo basato su file. Non equivale a Android Keystore, isolamento OS, autenticazione hardware o protezione contro root. La sicurezza del bridge continua a dipendere da allowlist, pinning, lease, grant, conferma, claim monouso, audit e gate separati.
+
+La sessione settimanale non viene convertita in un grant di sette giorni. I grant TAB mantengono il TTL approvato (default 20 minuti), il legame alla singola sessione HOME e il consumo monouso. Ogni nuova sessione HOME continua a invalidare i grant AVAILABLE precedenti e a classificare i claim incompleti come `IN_DOUBT`.
+
+In questa tranche il gate è collegato all'entrypoint CLI V1-A. Gli strumenti read-only di diagnostica restano utilizzabili senza login. Prima di rendere invocabile qualsiasi altro entrypoint operativo sensibile (incluso un eventuale publisher), esso dovrà integrare lo stesso controllo. Non viene introdotto un secondo ledger o un secondo sistema di grant.
+
+## Verifiche richieste
+
+La CI deve coprire setup, mancata sovrascrittura, password errata, file/dir non privati, symlink, scadenza, rollback del clock, cambio boot, sessione valida tra processi e blocco V1-A prima di qualsiasi chiamata al consumer. I test restano mock/offline e non certificano Termux/Android.
+
+L'installazione e l'attivazione sul dispositivo richiedono una fase separata, dopo review della PR e CI exact-head PASSED.
