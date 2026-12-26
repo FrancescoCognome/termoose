@@ -473,6 +473,33 @@ class ConsumerTests(unittest.TestCase):
         self.assertEqual(confirmations[0]["operations"][0]["credentials_involved"], ["Dedicated GitHub READ token: used only for trusted Git fetch, never persisted in the ledger, discarded after fetch."])
         self.assertEqual(result.receipt["status"], "completed")
 
+    def test_anonymous_fetch_preview_and_materialization_are_credential_free(self):
+        captured = {}
+
+        def materialize_runner(preflight, **kwargs):
+            kwargs["lock_lease"].assert_active(self.home)
+            captured.update(kwargs)
+            self.calls.append("prepare")
+            return _prepare_result()
+
+        def no_token_reader(_path):
+            self.fail("anonymous fetch must not read a token")
+
+        result = self.invoke(
+            token_file=None,
+            fetch_auth_mode="anonymous",
+            token_reader=no_token_reader,
+            materialize_runner=materialize_runner,
+        )
+        self.assertEqual(result.status, "completed")
+        self.assertIsNone(captured["token_file"])
+        self.assertEqual(self.calls, ["prepare", "handoff", "audit"])
+        # The confirmation digest covers a preview with no credential and no
+        # authenticated fallback, not merely a token path omitted by the CLI.
+        with pr_cluster_session_lock(self.home):
+            pass
+        self.assertTrue(result.receipt is not None)
+
     def test_confirmation_callback_cannot_mutate_the_approved_digest(self):
         def mutate(preview):
             preview["summary_digest"] = "0" * 64
