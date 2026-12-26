@@ -99,9 +99,9 @@ Il loader controlla proprietà, modalità, link, path component non scrivibili, 
 
 **Limiti ancora aperti:** la retention massima dei worktree, il publisher receipt-only e la separazione runtime dei sette operation ID restano da realizzare. Su Termux sono stati superati soltanto controlli preliminari e un test temporaneo SQLite WAL/FULL, permessi e flock; crash/power-loss, suspend/resume e recovery/concorrenza end-to-end restano da verificare. I controlli OS descritti sono limiti di processo, non una sandbox né un egress firewall. Nessuna prova operativa del consumer o attivazione è stata autorizzata.
 
-## Marker e recupero
+## Marker e recupero — procedura legacy
 
-Il marker one-shot è conservato in una directory privata locale di stato; l'identità comprende repository, PR, head SHA e base SHA separati da newline. Sopravvive a errori e crash e blocca il retry. Dopo la terminazione del processo, verificare manualmente PR, SHA, esito e receipt: rimuovere soltanto quel marker specifico se l'esito è certo; altrimenti lasciarlo. **Non rimuovere il file .lock.**
+Questa procedura descrive il vecchio verifier CLI e il suo marker one-shot; non è il lifecycle del nuovo ledger grant introdotto dalla PR #246. Per il grant persistente usare `docs/TAB/GRANT_PROTOCOL.md`: la recovery dei run abbandonati avviene soltanto sotto il lock HOME esclusivo e non riapre né ripete stage.
 
 ## Limiti
 
