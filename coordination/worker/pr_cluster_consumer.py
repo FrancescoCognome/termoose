@@ -191,10 +191,11 @@ def run_audit_only_cluster(
 ) -> PrClusterConsumerResult:
     """Run one explicit audit-only request under a single HOME lock lease.
 
-    The trusted local confirmation callback receives the complete preview and
-    must return True while the HOME lease is held. Preview, confirmation, grant
-    issuance, preflight, claim and all stage outcomes share one lease/session.
-    No request is queued, dispatched or polled.
+    The default terminal confirmation displays the complete preview and
+    requires the exact response CONFERMA. A trusted local caller may replace
+    that callback. Preflight, preview, confirmation, grant issuance, claim and
+    all stage outcomes share one HOME lease/session. No request is queued,
+    dispatched or polled.
     """
     prepare_result: PrepareAuditResult | None = None
     audit_result: AuditTrustedResult | None = None
