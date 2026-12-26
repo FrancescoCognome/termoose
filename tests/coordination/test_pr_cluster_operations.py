@@ -38,6 +38,11 @@ class PrClusterOperationCatalogTests(unittest.TestCase):
             get_operation_spec("tab.pr.snapshot.v1").implementation_status,
             "metadata_only",
         )
+        from coordination.worker import pr_cluster_snapshot
+        self.assertEqual(
+            pr_cluster_snapshot.OPERATION_ID,
+            get_operation_spec("tab.pr.snapshot.v1").operation_id,
+        )
         self.assertEqual(
             get_operation_spec("tab.pr.audit_trusted.v1").implementation_status,
             "implemented_readonly_local",
