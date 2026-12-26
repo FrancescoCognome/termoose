@@ -305,7 +305,7 @@ Il token è letto soltanto dopo conferma TTY e claim durevole, dal path fisso de
 5. Emettere e reclamare il grant sotto lo stesso lease HOME. Il claim è durevole e monouso.
 6. Dopo il claim, ripetere il read-back receipt; poi eseguire un nuovo GET anonimo del PR come ultimo preflight, immediatamente prima della lettura del token. Receipt già presente, conflitto, incompletezza o PR cambiata bloccano senza leggere credenziali o effettuare POST.
 7. Leggere il PAT PUBLISHER e invocare una sola volta il client POST-only sull'endpoint issue-comments del PR locale. Nessun retry, redirect, DELETE, label, dequeue o requeue.
-8. Scartare il riferimento al token e riconciliare con read-back GET-only bounded. Receipt esatta trovata → `succeeded`; rifiuto HTTP certo senza receipt → `failed`; POST accettato/ambiguo senza read-back esatto → `IN_DOUBT`. Nessun esito ambiguo autorizza un secondo POST automatico.
+8. Scartare il riferimento al token e riconciliare con read-back GET-only bounded. Receipt esatta trovata → `succeeded`; rifiuto HTTP certo senza read-back esatto → `failed`; POST accettato/ambiguo senza read-back esatto → `IN_DOUBT`. Nessun esito ambiguo autorizza un secondo POST automatico.
 
 Il consumer `publish_receipt_only()` è un'API locale in-process, non una CLI autonoma e non un handler remoto. Il catalogo mantiene `dispatch_enabled=False`; polling, dispatcher, webhook, Goose e label lifecycle non sono abilitati. Non è stato eseguito alcun test API live, non è stato letto un token reale e non è stata modificata la configurazione Termux.
 
