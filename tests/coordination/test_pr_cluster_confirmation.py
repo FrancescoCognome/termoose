@@ -58,17 +58,17 @@ class GrantConfirmationTests(unittest.TestCase):
         from copy import deepcopy
 
         request = deepcopy(_REQUEST)
-        request["pull_request"]["head"]["ref"] = "feature\\n\\x1b[2J\\u202e"
+        request["pull_request"]["head"]["ref"] = "feature\n\x1b[2J\u202e"
         preview = preview_grant(
             request,
             policy=GrantPolicy("test-v1", _DIGEST, 1200, 7200),
             component_digest=_DIGEST,
         )
         rendered = render_grant_preview(preview)
-        self.assertIn(r"\\u000a", rendered)
-        self.assertIn(r"\\u001b", rendered)
-        self.assertIn(r"\\u202e", rendered)
-        self.assertNotIn("feature\\n\\x1b", rendered)
+        self.assertIn(r"\u000a", rendered)
+        self.assertIn(r"\u001b", rendered)
+        self.assertIn(r"\u202e", rendered)
+        self.assertNotIn("feature\n\x1b", rendered)
 
     def test_only_exact_confirmation_authorizes(self):
         output = []
