@@ -43,7 +43,7 @@ La receipt viene restituita solo in stato found. Il risultato dichiara sempre pr
 - Solo GET anonimo; nessun header Authorization, token READ o PUBLISHER.
 - Questo modulo non esegue POST, PATCH, DELETE, label operation o retry. Il POST è confinato al client separato `pr_cluster_receipt_publisher.py`.
 - Nessuna modifica a `pr_report_publisher.py` o al publisher legacy; il consumer receipt-only separato usa questo adapter senza accorparne le capacità.
-- Nessun grant, claim, lock, dispatcher, consumer, polling, scheduler o auto-dispatch.
+- L'adapter non implementa grant, claim, lock, consumer, dispatcher, polling, scheduler o auto-dispatch; il consumer publisher locale lo invoca come helper GET-only sotto il proprio lease/grant.
 - Nessuna persistenza locale, Git, filesystem, workspace, Goose o esecuzione di codice PR.
 - Il catalogo registra l'operation ID soltanto come metadata_only, con dispatch_enabled=False. Il modulo non è collegato a un dispatcher.
 
