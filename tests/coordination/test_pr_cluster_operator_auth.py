@@ -5,9 +5,12 @@ import os
 from pathlib import Path
 import tempfile
 import unittest
+from unittest import mock
 
 from coordination.worker.pr_cluster_operator_auth import (
     OperatorAuthError,
+    interactive_login,
+    interactive_setup,
     login_operator_password,
     require_weekly_login,
     setup_operator_password,
@@ -58,6 +61,22 @@ class OperatorAuthTests(unittest.TestCase):
             self.home, password,
             boot_id_reader=self.clock.boot_id, clock_ns=self.clock.clock,
         )
+
+    def test_eof_cancels_interactive_setup_and_login_cleanly(self):
+        with mock.patch(
+            "coordination.worker.pr_cluster_operator_auth.sys.stdin"
+        ) as stdin, mock.patch(
+            "coordination.worker.pr_cluster_operator_auth.sys.stdout"
+        ) as stdout, mock.patch(
+            "coordination.worker.pr_cluster_operator_auth.getpass.getpass",
+            side_effect=EOFError,
+        ):
+            stdin.isatty.return_value = True
+            stdout.isatty.return_value = True
+            with self.assertRaisesRegex(OperatorAuthError, "setup cancelled"):
+                interactive_setup(self.home)
+            with self.assertRaisesRegex(OperatorAuthError, "login cancelled"):
+                interactive_login(self.home)
 
     def test_status_does_not_create_local_directories(self):
         self.assertEqual(self.status(), ("unconfigured", 0))
