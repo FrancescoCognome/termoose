@@ -49,7 +49,7 @@ class GrantConfirmationTests(unittest.TestCase):
             "Componenti trusted digest:",
             "Dispatch remoto: DISABILITATO",
             "Esecuzione di codice PR: NON PREVISTA",
-            "Digita esattamente CONFERMA",
+            "digita esattamente CONFERMA",
         ):
             with self.subTest(expected=expected):
                 self.assertIn(expected, rendered)
