@@ -393,4 +393,4 @@ The preview digest covers operation descriptions, risk/effect classes, concrete 
 
 Ledger schema v1→v2 migration is transactional and fail-closed: legacy AVAILABLE grants expire; legacy CLAIMED runs and pending stages become IN_DOUBT. A new same-boot session invalidates prior AVAILABLE grants and recovers prior unfinished claims without replay.
 
-This is not a UI/CLI implementation: the callback is an integration seam and must be replaced by a trusted local presentation/confirmation surface before operational use. No dispatcher, polling, publisher, label operation, Goose or Termux activation is introduced.
+The default callback is a local terminal prompt that renders the full preview and requires the exact response `CONFERMA`. It is not yet a standalone CLI command or graphical UI. No dispatcher, polling, publisher, label operation, Goose or Termux activation is introduced. No dispatcher, polling, publisher, label operation, Goose or Termux activation is introduced.
