@@ -384,3 +384,13 @@ Il ledger locale usa SQLite WAL, `synchronous=FULL`, foreign keys e file privato
 **NON IMPLEMENTATO / NON ATTIVO:** UI/CLI locale completa per la conferma; registry/handler dispatchable; dispatcher; polling; publisher receipt-only; operazioni label; Goose. Nessuna modifica o installazione persistente su Termux è stata effettuata. Le quattro voci del catalogo restano `dispatch_enabled=False`.
 
 **Decisioni ancora separate:** D-1 rischio same-UID/egress, D-2 publisher receipt-only e permessi `Issues: write` (fase design tracciata nell'issue [#249](https://github.com/FrancescoCognome/termoose/issues/249)), D-5 installazione/attivazione e verifiche runtime estese, D-6 lifecycle della label. Il merge #246 non approva nessuna di queste attività.
+
+## Session-bound grant confirmation — implementation in review
+
+The grant ledger and local consumer now share one HOME lock session from recovery through confirmation and stage outcomes. Each lease generates a fresh UUID session identity. Ledger initialization/migration and every write require that active lease; the consumer runs pinned preflight, creates the complete operation preview, invokes a trusted local confirmation callback, then issues and claims the grant before token access or workspace materialization.
+
+The preview digest covers operation descriptions, risk/effect classes, concrete effects, preconditions, credentials involved, grant eligibility, dispatch state, pinned PR identity, policy and effective TTL. Only the implemented local prepare stage, optionally followed by trusted audit, is grantable. Metadata-only snapshot/reconcile operations remain ineligible. All catalog entries remain non-dispatchable.
+
+Ledger schema v1→v2 migration is transactional and fail-closed: legacy AVAILABLE grants expire; legacy CLAIMED runs and pending stages become IN_DOUBT. A new same-boot session invalidates prior AVAILABLE grants and recovers prior unfinished claims without replay.
+
+This is not a UI/CLI implementation: the callback is an integration seam and must be replaced by a trusted local presentation/confirmation surface before operational use. No dispatcher, polling, publisher, label operation, Goose or Termux activation is introduced.
