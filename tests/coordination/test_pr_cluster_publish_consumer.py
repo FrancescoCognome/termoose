@@ -452,5 +452,34 @@ class ReceiptPublishConsumerTests(unittest.TestCase):
         self.assertEqual(self.ledger.get_run(result.run_id)["status"], "failed")
 
 
+    def test_post_claim_incomplete_or_blocked_readback_stops_before_token_read(self):
+        for state in ("incomplete", "blocked"):
+            with self.subTest(state=state):
+                self.events.clear()
+                self.token_reads.clear()
+                self.readback_results = [readback("missing"), readback(state)]
+                result = self.invoke()
+                self.assertEqual(result.status, "blocked")
+                self.assertEqual(result.readback_status, state)
+                self.assertEqual(result.github_mutations, "none")
+                self.assertEqual(self.token_reads, [])
+                self.assertEqual(
+                    self.events,
+                    ["readback", "confirm", "claim", "readback"],
+                )
+                self.assertEqual(self.ledger.get_run(result.run_id)["status"], "blocked")
+
+    def test_invalid_publisher_timeouts_fail_closed_before_any_side_effect(self):
+        for timeout in (0, 31, True, 10.0):
+            with self.subTest(timeout=timeout):
+                self.events.clear()
+                self.token_reads.clear()
+                result = self.invoke(timeout_seconds=timeout)
+                self.assertEqual(result.status, "blocked")
+                self.assertEqual(result.github_mutations, "none")
+                self.assertEqual(self.events, [])
+                self.assertEqual(self.token_reads, [])
+
+
 if __name__ == "__main__":
     unittest.main()
