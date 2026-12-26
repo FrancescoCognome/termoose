@@ -482,6 +482,12 @@ class ConsumerTests(unittest.TestCase):
             self.calls.append("prepare")
             return _prepare_result()
 
+        previews = []
+
+        def confirm(preview):
+            previews.append(preview)
+            return True
+
         def no_token_reader(_path):
             self.fail("anonymous fetch must not read a token")
 
@@ -490,15 +496,18 @@ class ConsumerTests(unittest.TestCase):
             fetch_auth_mode="anonymous",
             token_reader=no_token_reader,
             materialize_runner=materialize_runner,
+            confirm_grant=confirm,
         )
         self.assertEqual(result.status, "completed")
         self.assertIsNone(captured["token_file"])
         self.assertEqual(self.calls, ["prepare", "handoff", "audit"])
-        # The confirmation digest covers a preview with no credential and no
-        # authenticated fallback, not merely a token path omitted by the CLI.
-        with pr_cluster_session_lock(self.home):
-            pass
-        self.assertTrue(result.receipt is not None)
+        self.assertEqual(len(previews), 1)
+        prepare_preview = previews[0]["operations"][0]
+        self.assertEqual(prepare_preview["credentials_involved"], [])
+        self.assertTrue(any("anonymous HTTPS Git fetch" in effect for effect in prepare_preview["effects"]))
+        self.assertTrue(any("never falls back to credentials" in item for item in prepare_preview["preconditions"]))
+        self.assertEqual(previews[0]["fetch_auth_mode"], "anonymous")
+        self.assertIsNotNone(result.receipt)
 
     def test_confirmation_callback_cannot_mutate_the_approved_digest(self):
         def mutate(preview):
