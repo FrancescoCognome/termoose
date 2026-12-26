@@ -119,6 +119,16 @@ raise SystemExit(3)
             with self.assertRaises(PrQueueError):
                 lease.assert_active(self.home)
 
+    def test_each_lock_acquisition_has_a_fresh_session_identity(self):
+        with pr_cluster_session_lock(self.home) as first:
+            first_id = first.session_id
+            self.assertTrue(first_id)
+            with self.assertRaises(PrQueueError):
+                first.session_id = "caller-controlled"
+        with pr_cluster_session_lock(self.home) as second:
+            self.assertNotEqual(first_id, second.session_id)
+            second.assert_active(self.home)
+
     def test_borrowed_lease_is_checked_before_stage_entry(self):
         with pr_cluster_session_lock(self.home) as lease:
             lease.assert_active(self.home)
