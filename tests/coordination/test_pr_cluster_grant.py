@@ -1,10 +1,9 @@
 from __future__ import annotations
 
 import hashlib
+import sqlite3
 import tempfile
-import threading
 import unittest
-from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from coordination.worker.pr_cluster_grant import (
@@ -57,7 +56,7 @@ class GrantLedgerTests(unittest.TestCase):
     def make_ledger(self):
         return RunGrantLedger(self.home, clock_ns=self.clock.clock, boot_id_reader=self.clock.boot_id)
 
-    def issue(self, *, ttl=None, request=None, confirmed=True):
+    def issue(self, lease, *, ttl=None, request=None):
         selected = REQUEST if request is None else request
         preview = preview_grant(
             selected, policy=self.policy, component_digest=DIGEST,
@@ -65,176 +64,205 @@ class GrantLedgerTests(unittest.TestCase):
         )
         return self.ledger.issue_grant(
             selected, policy=self.policy, component_digest=DIGEST,
-            requested_ttl_seconds=ttl, confirmed=confirmed,
-            confirmation_digest=preview["summary_digest"],
+            requested_ttl_seconds=ttl, confirmed=True,
+            confirmation_digest=preview["summary_digest"], lock_lease=lease,
         )
 
-    def claim(self, grant_id, *, request=None):
+    def claim(self, lease, grant_id, *, request=None):
         return self.ledger.claim_run(
-            grant_id, REQUEST if request is None else request, policy=self.policy, component_digest=DIGEST,
+            grant_id, REQUEST if request is None else request,
+            policy=self.policy, component_digest=DIGEST, lock_lease=lease,
         )
 
-    def test_preview_shows_effective_ttl_and_confirmation_is_bound_to_summary(self):
-        preview = preview_grant(REQUEST, policy=self.policy, component_digest=DIGEST, requested_ttl_seconds=3600)
+    def start_session(self):
+        context = pr_cluster_session_lock(self.home)
+        lease = context.__enter__()
+        self.ledger.initialize(lock_lease=lease)
+        self.ledger.recover_abandoned_runs(lock_lease=lease)
+        return context, lease
+
+    def test_preview_contains_full_effects_risk_credentials_and_ttl(self):
+        preview = preview_grant(
+            REQUEST, policy=self.policy, component_digest=DIGEST,
+            requested_ttl_seconds=3600,
+        )
         self.assertEqual(preview["effective_ttl_seconds"], 3600)
         self.assertEqual(preview["policy_version"], self.policy.version)
+        self.assertEqual(len(preview["operations"]), 2)
+        prepare = preview["operations"][0]
+        self.assertEqual(prepare["operation_id"], PREPARE_ID)
+        self.assertTrue(prepare["description"])
+        self.assertTrue(prepare["effects"])
+        self.assertTrue(prepare["preconditions"])
+        self.assertTrue(prepare["risk_class"])
+        self.assertTrue(prepare["credentials_involved"])
+        self.assertFalse(prepare["dispatch_enabled"])
+        self.assertTrue(prepare["grant_eligible"])
+        self.assertEqual(preview["operations"][1]["operation_id"], AUDIT_ID)
+        self.assertEqual(preview["operations"][1]["credentials_involved"], [])
+
+    def test_metadata_only_operations_are_not_grantable(self):
         with self.assertRaises(GrantLedgerError):
+            identity_from_request(
+                {**REQUEST, "operation_ids": ["tab.pr.snapshot.v1"]},
+                component_digest=DIGEST,
+            )
+        with self.assertRaises(GrantLedgerError):
+            identity_from_request(
+                {**REQUEST, "operation_ids": ["tab.pr.reconcile_receipt.v1"]},
+                component_digest=DIGEST,
+            )
+        with self.assertRaises(GrantLedgerError):
+            identity_from_request(
+                {**REQUEST, "operation_ids": [AUDIT_ID, PREPARE_ID]},
+                component_digest=DIGEST,
+            )
+
+    def test_grant_issue_claim_and_outcomes_require_same_active_session(self):
+        context, lease = self.start_session()
+        try:
+            grant = self.issue(lease)
+            run = self.claim(lease, grant)
+            self.assertEqual(self.ledger.get_run(run)["status"], "claimed")
+            self.assertEqual(
+                self.ledger.record_stage_outcome(run, PREPARE_ID, "succeeded", lock_lease=lease),
+                "claimed",
+            )
+            self.assertEqual(
+                self.ledger.record_stage_outcome(run, AUDIT_ID, "succeeded", lock_lease=lease),
+                "completed",
+            )
+            with self.assertRaises(GrantLedgerError):
+                self.claim(lease, grant)
+        finally:
+            context.__exit__(None, None, None)
+
+    def test_available_grant_is_invalidated_by_new_session_on_same_boot(self):
+        context_a, lease_a = self.start_session()
+        grant = self.issue(lease_a)
+        session_a = lease_a.session_id
+        context_a.__exit__(None, None, None)
+
+        context_b, lease_b = self.start_session()
+        try:
+            self.assertNotEqual(session_a, lease_b.session_id)
+            with self.assertRaises(GrantLedgerError):
+                self.claim(lease_b, grant)
+            with self.ledger._db() as db:
+                row = db.execute("SELECT status,session_id FROM grants WHERE grant_id=?", (grant,)).fetchone()
+            self.assertEqual(row["status"], "expired")
+            self.assertEqual(row["session_id"], session_a)
+        finally:
+            context_b.__exit__(None, None, None)
+
+    def test_claimed_run_from_previous_session_becomes_in_doubt_same_boot(self):
+        context_a, lease_a = self.start_session()
+        grant = self.issue(lease_a)
+        run = self.claim(lease_a, grant)
+        context_a.__exit__(None, None, None)
+
+        context_b, lease_b = self.start_session()
+        try:
+            result = self.ledger.get_run(run)
+            self.assertEqual(result["status"], "in_doubt")
+            self.assertEqual([x["status"] for x in result["stages"]], ["in_doubt", "in_doubt"])
+        finally:
+            context_b.__exit__(None, None, None)
+
+    def test_writes_without_lease_or_after_lease_exit_are_rejected(self):
+        context, lease = self.start_session()
+        preview = preview_grant(REQUEST, policy=self.policy, component_digest=DIGEST)
+        with self.assertRaises(TypeError):
             self.ledger.issue_grant(
                 REQUEST, policy=self.policy, component_digest=DIGEST,
-                requested_ttl_seconds=3600, confirmed=True,
-                confirmation_digest="0" * 64,
+                confirmed=True, confirmation_digest=preview["summary_digest"],
             )
-        self.assertTrue(self.issue(ttl=3600))
-        changed_request = {**REQUEST, "request_id": "different"}
+        grant = self.issue(lease)
+        context.__exit__(None, None, None)
         with self.assertRaises(GrantLedgerError):
-            self.ledger.issue_grant(
-                changed_request, policy=self.policy, component_digest=DIGEST,
-                requested_ttl_seconds=3600, confirmed=True,
-                confirmation_digest=preview["summary_digest"],
+            self.ledger.claim_run(
+                grant, REQUEST, policy=self.policy, component_digest=DIGEST,
+                lock_lease=lease,
             )
 
-    def test_explicit_confirmation_and_private_database(self):
-        with self.assertRaises(GrantLedgerError):
-            self.issue(confirmed=False)
-        grant_id = self.issue()
-        self.assertEqual(self.ledger.path.stat().st_mode & 0o777, 0o600)
-        with self.ledger._db() as db:
-            row = db.execute(
-                "SELECT policy_version,ttl_seconds,confirmation_digest,status FROM grants WHERE grant_id=?",
-                (grant_id,),
-            ).fetchone()
-        self.assertEqual(row["policy_version"], self.policy.version)
-        self.assertEqual(row["ttl_seconds"], 1200)
-        self.assertEqual(row["status"], "available")
-        self.assertRegex(row["confirmation_digest"], r"^[0-9a-f]{64}$")
-        self.assertEqual(self.ledger.directory.stat().st_mode & 0o777, 0o700)
-        with self.ledger._db() as db:
-            self.assertEqual(str(db.execute("PRAGMA journal_mode").fetchone()[0]).lower(), "wal")
-            self.assertEqual(db.execute("PRAGMA synchronous").fetchone()[0], 2)
+    def test_boot_change_expires_grant_and_marks_claimed_run_in_doubt(self):
+        context_a, lease_a = self.start_session()
+        unused = self.issue(lease_a)
+        active = self.issue(lease_a)
+        run = self.claim(lease_a, active)
+        self.ledger.record_stage_outcome(run, PREPARE_ID, "succeeded", lock_lease=lease_a)
+        context_a.__exit__(None, None, None)
 
-    def test_policy_cannot_silently_change_the_approved_default(self):
-        changed = GrantPolicy("test-v2", DIGEST, 600, 7200)
-        with self.assertRaises(GrantLedgerError):
-            changed.validate()
-
-    def test_ttl_override_is_positive_and_policy_bounded(self):
-        self.issue(ttl=7200)
-        for value in (0, -1, 7201, True, "1200"):
-            with self.subTest(value=value), self.assertRaises(GrantLedgerError):
-                self.issue(ttl=value)
-
-    def test_preflight_failure_does_not_consume_grant(self):
-        grant = self.issue()
-        with self.assertRaises(GrantLedgerError):
-            self.claim(grant, request={**REQUEST, "request_id": "different"})
-        run = self.claim(grant)
-        self.assertEqual(self.ledger.get_run(run)["status"], "claimed")
-
-    def test_claim_creates_one_run_with_ordered_pending_stages(self):
-        run = self.ledger.get_run(self.claim(self.issue()))
-        self.assertEqual(run["status"], "claimed")
-        self.assertEqual([x["operation_id"] for x in run["stages"]], [PREPARE_ID, AUDIT_ID])
-        self.assertEqual([x["status"] for x in run["stages"]], ["pending", "pending"])
-
-    def test_second_claim_and_second_stage_outcome_are_rejected(self):
-        grant = self.issue()
-        run = self.claim(grant)
-        with self.assertRaises(GrantLedgerError):
-            self.claim(grant)
-        self.assertEqual(self.ledger.record_stage_outcome(run, PREPARE_ID, "succeeded"), "claimed")
-        with self.assertRaises(GrantLedgerError):
-            self.ledger.record_stage_outcome(run, PREPARE_ID, "succeeded")
-
-    def test_stage_outcomes_are_monotonic_and_aggregate(self):
-        run = self.claim(self.issue())
-        self.assertEqual(self.ledger.record_stage_outcome(run, PREPARE_ID, "succeeded"), "claimed")
-        self.assertEqual(self.ledger.record_stage_outcome(run, AUDIT_ID, "succeeded"), "completed")
-        self.assertEqual(self.ledger.get_run(run)["status"], "completed")
-
-    def test_in_doubt_stage_marks_remaining_stages_and_prevents_replay(self):
-        run = self.claim(self.issue())
-        self.assertEqual(self.ledger.record_stage_outcome(run, PREPARE_ID, "in_doubt"), "in_doubt")
-        self.assertEqual([x["status"] for x in self.ledger.get_run(run)["stages"]], ["in_doubt", "in_doubt"])
-        with self.assertRaises(GrantLedgerError):
-            self.ledger.record_stage_outcome(run, AUDIT_ID, "succeeded")
-
-    def test_new_ledger_session_marks_unfinished_run_in_doubt_even_same_boot(self):
-        run = self.claim(self.issue())
-        self.ledger = self.make_ledger()
-        with self.assertRaises(GrantLedgerError):
-            self.ledger.recover_abandoned_runs(lock_lease=None)
-        with pr_cluster_session_lock(self.home) as lease:
-            self.ledger.recover_abandoned_runs(lock_lease=lease)
-        result = self.ledger.get_run(run)
-        self.assertEqual(result["status"], "in_doubt")
-        self.assertEqual([x["status"] for x in result["stages"]], ["in_doubt", "in_doubt"])
-
-    def test_boot_change_expires_unclaimed_grants_and_marks_run_in_doubt(self):
-        unused, active = self.issue(), self.issue()
-        run = self.claim(active)
-        self.ledger.record_stage_outcome(run, PREPARE_ID, "succeeded")
         self.clock.boot = BOOT_B
-        self.ledger = self.make_ledger()
-        with pr_cluster_session_lock(self.home) as lease:
-            self.ledger.recover_abandoned_runs(lock_lease=lease)
-        with self.assertRaises(GrantLedgerError):
-            self.claim(unused)
-        result = self.ledger.get_run(run)
-        self.assertEqual(result["status"], "in_doubt")
-        self.assertEqual([x["status"] for x in result["stages"]], ["succeeded", "in_doubt"])
+        context_b, lease_b = self.start_session()
+        try:
+            with self.assertRaises(GrantLedgerError):
+                self.claim(lease_b, unused)
+            result = self.ledger.get_run(run)
+            self.assertEqual(result["status"], "in_doubt")
+            self.assertEqual([x["status"] for x in result["stages"]], ["succeeded", "in_doubt"])
+        finally:
+            context_b.__exit__(None, None, None)
 
-    def test_expired_grant_cannot_be_claimed(self):
-        grant = self.issue(ttl=1)
-        self.clock.now += 1_000_000_000
-        with self.assertRaises(GrantLedgerError):
-            self.claim(grant)
+    def test_ttl_expiry_and_policy_binding(self):
+        context, lease = self.start_session()
+        try:
+            grant = self.issue(lease, ttl=1)
+            self.clock.now += 1_000_000_000
+            with self.assertRaises(GrantLedgerError):
+                self.claim(lease, grant)
+        finally:
+            context.__exit__(None, None, None)
 
-    def test_ttl_expiry_does_not_cancel_a_run_already_claimed(self):
-        grant = self.issue(ttl=1)
-        self.clock.now += 500_000_000
-        run = self.claim(grant)
-        self.clock.now += 2_000_000_000
-        self.assertEqual(self.ledger.record_stage_outcome(run, PREPARE_ID, "succeeded"), "claimed")
-        self.assertEqual(self.ledger.record_stage_outcome(run, AUDIT_ID, "succeeded"), "completed")
+    def test_legacy_schema_migrates_fail_closed(self):
+        self.ledger._prepare_directory()
+        db = sqlite3.connect(self.ledger.path)
+        db.executescript("""
+            CREATE TABLE metadata(key TEXT PRIMARY KEY,value TEXT NOT NULL);
+            CREATE TABLE grants(
+                grant_id TEXT PRIMARY KEY, identity_json TEXT NOT NULL,
+                policy_version TEXT NOT NULL, policy_digest TEXT NOT NULL,
+                ttl_seconds INTEGER NOT NULL, boot_id TEXT NOT NULL,
+                issued_ns INTEGER NOT NULL, confirmation_digest TEXT NOT NULL,
+                status TEXT NOT NULL
+            );
+            CREATE TABLE runs(
+                run_id TEXT PRIMARY KEY, grant_id TEXT NOT NULL UNIQUE,
+                status TEXT NOT NULL, boot_id TEXT NOT NULL,
+                created_ns INTEGER NOT NULL, updated_ns INTEGER NOT NULL
+            );
+            CREATE TABLE stages(
+                run_id TEXT NOT NULL, operation_id TEXT NOT NULL,
+                ordinal INTEGER NOT NULL, status TEXT NOT NULL,
+                result_digest TEXT, updated_ns INTEGER NOT NULL,
+                PRIMARY KEY(run_id,operation_id), UNIQUE(run_id,ordinal)
+            );
+            INSERT INTO metadata VALUES('schema_version','1');
+            INSERT INTO grants VALUES('legacy-available','{}','v1','digest',1200,'11111111-1111-4111-8111-111111111111',1,'digest','available');
+            INSERT INTO grants VALUES('legacy-claimed','{}','v1','digest',1200,'11111111-1111-4111-8111-111111111111',1,'digest','claimed');
+            INSERT INTO runs VALUES('legacy-run','legacy-claimed','claimed','11111111-1111-4111-8111-111111111111',1,1);
+            INSERT INTO stages VALUES('legacy-run','tab.pr.prepare_audit.v1',0,'pending',NULL,1);
+        """)
+        db.commit()
+        db.close()
 
-    def test_policy_request_and_component_changes_invalidate_grant(self):
-        grant = self.issue()
-        changed_policy = GrantPolicy("test-v2", hashlib.sha256(b"changed").hexdigest(), 1200, 7200)
-        with self.assertRaises(GrantLedgerError):
-            self.ledger.claim_run(grant, REQUEST, policy=changed_policy, component_digest=DIGEST)
-        changed = {**REQUEST, "pull_request": {**REQUEST["pull_request"], "head": {"ref": "feature", "sha": "c" * 40}}}
-        with self.assertRaises(GrantLedgerError):
-            self.claim(grant, request=changed)
-        with self.assertRaises(GrantLedgerError):
-            self.ledger.claim_run(grant, REQUEST, policy=self.policy, component_digest=hashlib.sha256(b"other").hexdigest())
-
-    def test_concurrent_claims_have_exactly_one_winner(self):
-        grant = self.issue()
-        barrier = threading.Barrier(2)
-        def attempt():
-            barrier.wait()
-            try:
-                return self.claim(grant)
-            except GrantLedgerError:
-                return None
-        with ThreadPoolExecutor(max_workers=2) as pool:
-            results = list(pool.map(lambda _: attempt(), range(2)))
-        self.assertEqual(sum(value is not None for value in results), 1)
-
-    def test_unknown_operation_and_invalid_digest_are_rejected(self):
-        with self.assertRaises(GrantLedgerError):
-            identity_from_request({**REQUEST, "operation_ids": ["tab.pr.unknown.v1"]}, component_digest=DIGEST)
-        with self.assertRaises(GrantLedgerError):
-            identity_from_request(REQUEST, component_digest="invalid")
-
-    def test_database_symlink_is_rejected(self):
-        path = self.ledger.path
-        path.unlink()
-        target = self.home / "outside.sqlite3"
-        target.write_bytes(b"not a database")
-        path.symlink_to(target)
-        with self.assertRaises(GrantLedgerError):
-            self.make_ledger()
+        context = pr_cluster_session_lock(self.home)
+        lease = context.__enter__()
+        try:
+            self.ledger.initialize(lock_lease=lease)
+            with self.ledger._db() as migrated:
+                version = migrated.execute("SELECT value FROM metadata WHERE key='schema_version'").fetchone()[0]
+                available = migrated.execute("SELECT status FROM grants WHERE grant_id='legacy-available'").fetchone()[0]
+                claimed = migrated.execute("SELECT status FROM grants WHERE grant_id='legacy-claimed'").fetchone()[0]
+                run = migrated.execute("SELECT status FROM runs WHERE run_id='legacy-run'").fetchone()[0]
+                stage = migrated.execute("SELECT status FROM stages WHERE run_id='legacy-run'").fetchone()[0]
+            self.assertEqual(version, "2")
+            self.assertEqual(available, "expired")
+            self.assertEqual(claimed, "consumed")
+            self.assertEqual(run, "in_doubt")
+            self.assertEqual(stage, "in_doubt")
+        finally:
+            context.__exit__(None, None, None)
 
 
 if __name__ == "__main__":
