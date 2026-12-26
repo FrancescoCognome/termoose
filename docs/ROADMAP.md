@@ -149,7 +149,7 @@ Aggregatore hybrid AILO + motori web + Qwen 3.5 0.8B + dossier con fonti, second
 La proposta consolidata, che riunisce diagnosi storica, design di compatibilità, integrazione e piano di test, è in [LIARA.md](LIARA.md). È una direzione candidata, non una fase già avviata.
 
 Ordine di dipendenze suggerito:
-1. Runtime compatibile Liara-EuroLLM-1.7B: catalogo tool unico, ChatML, `# Tools`, ``/`<tool_response>`, loop ReAct, validazione e security/consent gate.
+1. Runtime compatibile Liara-EuroLLM-1.7B: catalogo tool unico, ChatML, `# Tools`, `<tool_call>`/`<tool_response>`, loop ReAct, validazione e security/consent gate.
 2. Agenda Android + Mindwtr.
 3. Filesystem confinato e strumenti documentali.
 4. Memoria personale cifrata e con provenienza.
