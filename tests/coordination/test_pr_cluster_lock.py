@@ -123,7 +123,7 @@ raise SystemExit(3)
         with pr_cluster_session_lock(self.home) as first:
             first_id = first.session_id
             self.assertTrue(first_id)
-            with self.assertRaises(PrQueueError):
+            with self.assertRaises(AttributeError):
                 first.session_id = "caller-controlled"
         with pr_cluster_session_lock(self.home) as second:
             self.assertNotEqual(first_id, second.session_id)
