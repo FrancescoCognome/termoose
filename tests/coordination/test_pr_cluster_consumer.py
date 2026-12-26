@@ -198,6 +198,7 @@ class ConsumerTests(unittest.TestCase):
         )
         ledger = RunGrantLedger(self.home)
         confirmations = []
+
         def confirm(preview):
             confirmations.append(preview)
             return True
