@@ -10,6 +10,7 @@ from pathlib import Path
 from jsonschema import Draft202012Validator, FormatChecker
 
 from coordination.worker.pr_cluster_grant import GrantPolicy, RunGrantLedger
+from coordination.worker.pr_cluster_snapshot import snapshot_pinned_pr
 from coordination.worker.pr_cluster_publish_consumer import (
     ReceiptPublisherPolicy,
     publish_receipt_only,
@@ -114,7 +115,7 @@ class ReceiptPublishConsumerTests(unittest.TestCase):
             owner=_OWNER, repo=_REPO, opener=object()
         )
         self.events = []
-        self.readback_results = [readback("missing"), readback("found", self.receipt)]
+        self.readback_results = [readback("missing"), readback("missing"), readback("found", self.receipt)]
         self.confirmations = []
         self.token_reads = []
         self.publisher_instances = []
@@ -223,7 +224,7 @@ class ReceiptPublishConsumerTests(unittest.TestCase):
         )
         self.assertEqual(
             self.events,
-            ["readback", "confirm", "claim", "token", "publisher_factory", "post", "discard", "readback"],
+            ["readback", "confirm", "claim", "readback", "token", "publisher_factory", "post", "discard", "readback"],
         )
         preview = self.confirmations[0]
         self.assertEqual(preview["operation_ids"], ["tab.pr.publish_receipt.v1"])
@@ -297,7 +298,7 @@ class ReceiptPublishConsumerTests(unittest.TestCase):
         self.assertIsNone(result.run_id)
 
     def test_post_ambiguous_but_exact_readback_completes_without_retry(self):
-        self.readback_results = [readback("missing"), readback("found", self.receipt)]
+        self.readback_results = [readback("missing"), readback("missing"), readback("found", self.receipt)]
 
         def uncertain_factory(**kwargs):
             publisher = self.publisher_factory(**kwargs)
@@ -318,7 +319,7 @@ class ReceiptPublishConsumerTests(unittest.TestCase):
         self.assertEqual(self.ledger.get_run(result.run_id)["status"], "completed")
 
     def test_accepted_post_without_exact_readback_becomes_in_doubt_without_retry(self):
-        self.readback_results = [readback("missing"), readback("missing")]
+        self.readback_results = [readback("missing"), readback("missing"), readback("missing")]
         result = self.invoke()
         self.assertEqual(result.status, "in_doubt")
         self.assertEqual(len(self.publisher_instances[0].calls), 1)
@@ -344,6 +345,52 @@ class ReceiptPublishConsumerTests(unittest.TestCase):
         self.assertEqual(result.status, "failed")
         self.assertEqual(self.ledger.get_run(result.run_id)["status"], "failed")
 
+    def test_pr_change_after_claim_blocks_before_token_read(self):
+        calls = 0
+
+        def changing_snapshot(**kwargs):
+            nonlocal calls
+            calls += 1
+            if calls == 1:
+                return snapshot_pinned_pr(**kwargs)
+            pull = self.request["pull_request"]
+            return ReadyPullRequest(
+                number=pull["number"],
+                title="Changed PR",
+                url=f"https://github.com/{_REPOSITORY}/pull/{pull['number']}",
+                head_ref=pull["head"]["ref"],
+                head_sha="c" * 40,
+                base_ref=pull["base"]["ref"],
+                base_sha=pull["base"]["sha"],
+                labels=(),
+            )
+
+        result = self.invoke(snapshot_runner=changing_snapshot)
+        self.assertEqual(result.status, "blocked")
+        self.assertEqual(result.github_mutations, "none")
+        self.assertEqual(self.token_reads, [])
+        self.assertEqual(self.events, ["readback", "confirm", "claim"])
+        self.assertEqual(self.ledger.get_run(result.run_id)["status"], "blocked")
+
+    def test_receipt_appearing_after_confirmation_is_not_duplicated(self):
+        self.readback_results = [readback("missing"), readback("found", self.receipt)]
+        result = self.invoke()
+        self.assertEqual(result.status, "already_published")
+        self.assertEqual(result.github_mutations, "none")
+        self.assertEqual(self.token_reads, [])
+        self.assertEqual(self.events, ["readback", "confirm", "claim", "readback"])
+        self.assertEqual(self.ledger.get_run(result.run_id)["status"], "completed")
+
+    def test_post_claim_receipt_conflict_stops_before_token_read(self):
+        other = dict(self.receipt)
+        other["receipt_id"] = "33333333-3333-4333-8333-333333333333"
+        self.readback_results = [readback("missing"), readback("found", other)]
+        result = self.invoke()
+        self.assertEqual(result.status, "conflict")
+        self.assertEqual(self.token_reads, [])
+        self.assertEqual(self.events, ["readback", "confirm", "claim", "readback"])
+        self.assertEqual(self.ledger.get_run(result.run_id)["status"], "blocked")
+
     def test_token_read_failure_consumes_grant_without_post(self):
         def fail_token(_path):
             self.events.append("token")
@@ -351,7 +398,7 @@ class ReceiptPublishConsumerTests(unittest.TestCase):
 
         result = self.invoke(token_reader=fail_token)
         self.assertEqual(result.status, "failed")
-        self.assertEqual(self.events, ["readback", "confirm", "claim", "token"])
+        self.assertEqual(self.events, ["readback", "confirm", "claim", "readback", "token"])
         self.assertIsNone(result.post_status)
         self.assertEqual(self.ledger.get_run(result.run_id)["status"], "failed")
 
