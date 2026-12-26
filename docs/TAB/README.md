@@ -57,7 +57,7 @@ Questo è il modello architetturale, non una capacità generale già attiva. Le 
 
 ## Proposte in revisione
 
-- [Design del primo cluster operativo](FIRST_CLUSTER_DESIGN.md) — quattro ID registrati, tutti non-dispatchable; prepare/audit locali, read-back GET-only, consumer locale e grant ledger integrati in main dalla PR #246. Dispatcher, polling e publisher non sono attivi. [Correlazione e grant monouso](GRANT_PROTOCOL.md), [trasporto receipt](RECEIPT_TRANSPORT.md) e [read-back GET-only](RECEIPT_READBACK.md) documentano contratti e limiti.
+- [Design del primo cluster operativo](FIRST_CLUSTER_DESIGN.md) — quattro ID registrati, tutti non-dispatchable; prepare/audit locali, read-back GET-only, consumer locale e grant ledger integrati in main dalle PR #246 e #251. La conferma è legata alla sessione HOME e richiede un terminale interattivo. Dispatcher, polling e publisher non sono attivi. [Correlazione e grant monouso](GRANT_PROTOCOL.md), [trasporto receipt](RECEIPT_TRANSPORT.md) e [read-back GET-only](RECEIPT_READBACK.md) documentano contratti e limiti.
 
 ## Provenienza e prevalenza
 
@@ -70,8 +70,10 @@ La PR #246 (branch `feat/tab-persistent-run-grant-20261225`, ora integrata in ma
 
 La tranche è integrata ma non è una capability dispatchable. Manca una UI/CLI locale completa per la conferma. Su Termux sono stati verificati clock/boot ID e un test temporaneo SQLite WAL/FULL, permessi e flock; crash/power-loss, suspend/resume e recovery/concorrenza end-to-end restano non verificati. CI #3225 è PASSED sulla head finale e CI post-merge #3226 è PASSED. Dispatcher, polling, publisher, Goose e modifiche al dispositivo restano esclusi.
 
-La review statica post-merge #246 del 26 dicembre (issue #237) ha individuato due gap da chiudere prima dell'uso: i grant `available` non sono invalidati da un restart del processo sullo stesso boot (manca una session identity); la preview non mostra ancora tutti i metadati di rischio/effetti/credenziali richiesti dalla specifica. Il digest non dimostra che la preview sia stata effettivamente presentata. La UI/CLI locale resta da implementare.
+La review statica post-merge #246 del 26 dicembre (issue #237) aveva individuato due gap: grant `available` riutilizzabili dopo un restart same-boot e preview incompleta. Entrambi sono stati chiusi dalla PR #251, merged in main al commit `577d1f3fd61679f8659caf302ca6f58f57d28c3c`. CI PR #51944491951 è PASSED sulla head esatta: 28 test documentazione, 111 router e 818 TAB offline; CI post-merge #51944654180 è PASSED sulla main esatta.
 
-## Session-bound grant — tranche in revisione
+## Session-bound grant — integrato in main
 
-La nuova implementazione vincola preview, conferma locale, emissione, claim e outcome allo stesso lease HOME con UUID di sessione. La preview include descrizione, effetti, precondizioni, classe di rischio e credenziali per ogni stage grantabile; il digest copre il riepilogo completo. Solo prepare e audit implementati sono grantabili; snapshot/reconcile metadata-only restano esclusi. La migrazione ledger v1→v2 invalida i grant AVAILABLE legacy e porta i run CLAIMED incompleti in IN_DOUBT. Il consumer usa un prompt terminale locale che mostra la preview completa e richiede esattamente `CONFERMA`. Non è ancora un comando CLI autonomo né una UI grafica. Tutti gli operation ID restano `dispatch_enabled=False`.
+La PR #251 vincola preview, conferma locale, emissione, claim e outcome allo stesso lease HOME con UUID di sessione. La preview include descrizione, effetti, precondizioni, classe di rischio e credenziali per ogni stage grantabile; il digest copre il riepilogo completo e distingue preflight già completato dagli effetti successivi alla conferma. Solo prepare e audit implementati sono grantabili; snapshot/reconcile metadata-only restano esclusi. La migrazione ledger v1→v2 invalida i grant AVAILABLE legacy e porta i run CLAIMED incompleti in IN_DOUBT. Il prompt locale neutralizza controlli/bidi e richiede esattamente `CONFERMA` con stdin e stdout TTY; input non interattivo annulla. Il ledger impone l'ordine prepare → audit. Tutti gli operation ID restano `dispatch_enabled=False`.
+
+Non è ancora un comando CLI autonomo né una UI grafica. I test CI sono mock/offline. Su Termux sono passati soltanto i controlli preliminari clock/boot ID e SQLite WAL/FULL, permessi e flock; crash/power-loss, suspend/resume, concorrenza multiprocesso e recovery end-to-end restano non verificati. Dispatcher, polling, publisher, Goose e modifiche al dispositivo restano esclusi.
