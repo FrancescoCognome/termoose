@@ -45,6 +45,8 @@ class GrantConfirmationTests(unittest.TestCase):
             "Effetti:",
             "Precondizioni:",
             "Dedicated GitHub READ token",
+            "Request digest:",
+            "Componenti trusted digest:",
             "Dispatch remoto: DISABILITATO",
             "Esecuzione di codice PR: NON PREVISTA",
             "Digita esattamente CONFERMA",
@@ -72,6 +74,13 @@ class GrantConfirmationTests(unittest.TestCase):
                         output_fn=lambda rendered: None,
                     )
                 )
+
+    def test_default_terminal_functions_are_used_when_not_injected(self):
+        from unittest.mock import patch
+
+        with patch("builtins.input", return_value="CONFERMA"), patch("builtins.print") as output:
+            self.assertTrue(confirm_grant_interactively(self.preview))
+        output.assert_called_once()
 
     def test_eof_cancels_without_authorizing(self):
         def no_terminal(prompt):
