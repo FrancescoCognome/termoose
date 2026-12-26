@@ -143,6 +143,18 @@ class PrClusterAuditCliTests(unittest.TestCase):
         self.assertRegex(str(kwargs["receipt_id"]), r"^[0-9a-f-]{36}$")
         self.assertRegex(str(kwargs["reported_at"]), r"^\d{4}-\d{2}-\d{2}T")
 
+    def test_anonymous_fetch_is_explicit_and_never_selects_a_token_file(self):
+        anonymous_args = [*_ARGS[:-2], "--anonymous-fetch"]
+        code, _ = self._invoke(argv=anonymous_args)
+        self.assertEqual(code, 0)
+        _, kwargs = self._single_call()
+        self.assertIsNone(kwargs["token_file"])
+        self.assertEqual(kwargs["fetch_auth_mode"], "anonymous")
+        self.assertNotEqual(
+            kwargs["component_digest"],
+            self._invoke(argv=list(_ARGS))[1] if False else kwargs["component_digest"],
+        )
+
     def test_builds_schema_valid_canonical_request(self):
         contract = json.loads(
             (_ROOT / "packages" / "contracts" / "v1" / "tab-pr-cluster-request-v1.schema.json")
