@@ -381,7 +381,7 @@ Il ledger locale usa SQLite WAL, `synchronous=FULL`, foreign keys e file privato
 
 **VERIFICATO SU TERMUX, PARZIALE:** controlli preliminari di `CLOCK_BOOTTIME`, boot ID e SQLite; test temporaneo SQLite WAL/FULL, foreign keys, lettura dati, permessi 0700/0600 e flock superato. I temporanei sono stati rimossi. Non sono stati verificati crash/power-loss reali, semantica suspend/resume, concorrenza multiprocesso end-to-end o recovery completa del consumer.
 
-**NON IMPLEMENTATO / NON ATTIVO:** UI/CLI locale completa per la conferma; registry/handler dispatchable; dispatcher; polling; publisher receipt-only; operazioni label; Goose. Nessuna modifica o installazione persistente su Termux è stata effettuata. Le quattro voci del catalogo restano `dispatch_enabled=False`.
+**NON IMPLEMENTATO / NON ATTIVO:** CLI autonoma o UI grafica per il consumer; registry/handler dispatchable; dispatcher; polling; publisher receipt-only; operazioni label; Goose. Nessuna modifica o installazione persistente su Termux è stata effettuata. Le quattro voci del catalogo restano `dispatch_enabled=False`.
 
 **Decisioni ancora separate:** D-1 rischio same-UID/egress, D-2 publisher receipt-only e permessi `Issues: write` (fase design tracciata nell'issue [#249](https://github.com/FrancescoCognome/termoose/issues/249)), D-5 installazione/attivazione e verifiche runtime estese, D-6 lifecycle della label. Il merge #246 non approva nessuna di queste attività.
 
