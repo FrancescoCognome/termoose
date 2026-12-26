@@ -280,3 +280,37 @@ Il consumer usa ora per default `confirm_grant_interactively()` e `render_grant_
 Il ledger verifica anche l'ordine degli stage: un outcome di audit non può essere registrato prima del completamento di prepare; se prepare termina `blocked` o `failed`, lo stage successivo può essere registrato soltanto `blocked`. Gli outcome `in_doubt` restano terminali e bloccano gli stage pendenti.
 
 **Stato merge/CI:** PR #251 squash-merged il 26 dicembre 2026; merge commit `577d1f3fd61679f8659caf302ca6f58f57d28c3c`. CI PR #51944491951 è PASSED sulla head esatta `efe6f4ad975fe69d88bdac25e0188de4edc193f3`; CI post-merge #51944654180 è PASSED sulla main esatta. Risultati: 28 test documentazione, 111 router, 818 TAB offline. Questi test non certificano il runtime Termux.
+
+## 17. Publisher receipt-only — grant autonomo e capability separata
+
+`tab.pr.publish_receipt.v1` è una capability mutativa locale distinta dal cluster prepare/audit. È registrata nel catalogo come `implemented_mutating_local`, `grant_eligible=True`, `dispatch_enabled=False`. Il grant contiene esclusivamente questo operation ID; non può essere combinato nella stessa sequenza con prepare/audit. La request locale derivata conserva request ID, repository, PR, base/head e sostituisce la lista operation ID con il solo publisher ID: il digest della grant identity è quindi distinto da quello del cluster audit-only.
+
+### Policy locale e rischio credential
+
+`ReceiptPublisherPolicy` è un oggetto trusted locale, non un campo della request GitHub. I flag sono entrambi chiusi per default:
+
+- `allow_receipt_post=False`;
+- `owner_accepted_repo_wide_issues_write=False`.
+
+La capability procede soltanto se entrambi sono esplicitamente `True`. La policy version, digest e flag sono inclusi nel component digest della grant. L'anteprima descrive il rischio residuo: il PAT PUBLISHER ha permesso GitHub repo-wide `Issues: write`; il codice limita questa capability a un solo POST sul comment endpoint della PR selezionata, ma non può restringere lo scope del token lato GitHub. Il codice non modifica né amplia gli scope del PAT.
+
+Il token è letto soltanto dopo conferma TTY e claim durevole, dal path fisso derivato dal HOME locale `~/.config/termoose/github-pr-publisher.token`, usando `read_dedicated_token()` e i relativi controlli di path, owner e permessi. Il path non proviene dalla request. Il client consuma il riferimento al token prima del tentativo di rete e non espone un metodo HTTP generico.
+
+### Sequenza vincolante
+
+1. Validare request e receipt v1, correlazione completa e limite commento 16.384 byte. La receipt deve descrivere il cluster snapshot/prepare e, facoltativamente, audit; non può includere operazioni arbitrarie.
+2. Acquisire il lease HOME, inizializzare/recover il ledger e verificare con GET anonimo che il PR live corrisponda esattamente a repository ID, PR, base/head ref e SHA selezionati.
+3. Eseguire read-back GET-only bounded. Se la receipt esatta esiste già, restituire `already_published` senza grant o POST. Marker conflittuali, scansioni incomplete o bloccate fermano il flusso.
+4. Presentare una preview completa per il solo `tab.pr.publish_receipt.v1`, inclusi effetti, rischio repo-wide, precondizioni, policy e digest. Richiedere esattamente `CONFERMA` su stdin/stdout TTY.
+5. Emettere e reclamare il grant sotto lo stesso lease HOME. Il claim è durevole e monouso.
+6. Dopo il claim, ripetere il read-back receipt; poi eseguire un nuovo GET anonimo del PR come ultimo preflight, immediatamente prima della lettura del token. Receipt già presente, conflitto, incompletezza o PR cambiata bloccano senza leggere credenziali o effettuare POST.
+7. Leggere il PAT PUBLISHER e invocare una sola volta il client POST-only sull'endpoint issue-comments del PR locale. Nessun retry, redirect, DELETE, label, dequeue o requeue.
+8. Scartare il riferimento al token e riconciliare con read-back GET-only bounded. Receipt esatta trovata → `succeeded`; rifiuto HTTP certo senza receipt → `failed`; POST accettato/ambiguo senza read-back esatto → `IN_DOUBT`. Nessun esito ambiguo autorizza un secondo POST automatico.
+
+Il consumer `publish_receipt_only()` è un'API locale in-process, non una CLI autonoma e non un handler remoto. Il catalogo mantiene `dispatch_enabled=False`; polling, dispatcher, webhook, Goose e label lifecycle non sono abilitati. Non è stato eseguito alcun test API live, non è stato letto un token reale e non è stata modificata la configurazione Termux.
+
+### Limiti residui e compatibilità
+
+Il read-back GitHub non è uno snapshot atomico e il lock HOME coordina soltanto processi sullo stesso HOME. Un altro dispositivo o publisher esterno può concorrere tra il controllo GET e il POST; il read-back successivo rileva marker duplicati/conflittuali ma non rende atomica l'operazione. In caso di ambiguità il run resta `IN_DOUBT` e non viene ripetuto.
+
+Il vecchio percorso V1 `GitHubPrReportPublisher` e `reconcile_ambiguous_label_delete()` non sono refactorizzati da questa capability e continuano a rappresentare un percorso legacy combinato; la loro migrazione resta tracciata nell'issue [#249](https://github.com/FrancescoCognome/termoose/issues/249). Le operazioni `tab.pr.dequeue_ready.v1` e `tab.pr.requeue_ready.v1` restano non registrate e non invocabili.
