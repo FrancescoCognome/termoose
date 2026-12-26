@@ -55,7 +55,7 @@ OPERATION_SPECS: Final[Mapping[str, OperationSpec]] = MappingProxyType({
             "After local confirmation and durable claim: create bounded private local workspace data.",
         ),
         preconditions=(
-            "The pinned PR snapshot, bounded tree and trusted auditor preflight passed before the confirmation prompt.",
+            "The pinned PR snapshot, bounded tree and trusted auditor audit-only preflight must pass before the confirmation prompt.",
             "Tree, fetch and workspace limits plus trusted Git configuration are local.",
             "No PR code, hook, test, build or script is executed.",
         ),
