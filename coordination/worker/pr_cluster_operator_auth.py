@@ -114,7 +114,7 @@ def _prepare_dirs(home: Path, config_dir: Path, state_dir: Path, *, create: bool
     current = home
     for part in (".local", "state", "termoose", "tab"):
         current = current / part
-        _ensure_private_dir(current, uid=os.getuid(), create=True)
+        _ensure_private_dir(current, uid=os.getuid(), create=create)
     if config_dir != home / ".config" / "termoose" or state_dir != home / ".local" / "state" / "termoose" / "tab":
         raise OperatorAuthError("authentication paths are not canonical")
 
