@@ -512,9 +512,14 @@ class RunGrantLedger:
         if type(now) is not int or now < 0:
             raise GrantLedgerError("CLOCK_BOOTTIME is invalid")
         with self._tx() as db:
-            run = db.execute("SELECT * FROM runs WHERE run_id=?", (run_id,)).fetchone()
+            run = db.execute(
+                "SELECT runs.*,grants.session_id AS grant_session_id FROM runs JOIN grants USING(grant_id) WHERE run_id=?",
+                (run_id,),
+            ).fetchone()
             if run is None or run["status"] != "claimed":
                 raise GrantLedgerError("run is missing or no longer accepts stage outcomes")
+            if run["grant_session_id"] != lock_lease.session_id:
+                raise GrantLedgerError("run belongs to a different local session")
             stage = db.execute("SELECT status FROM stages WHERE run_id=? AND operation_id=?", (run_id, operation_id)).fetchone()
             if stage is None or stage["status"] != "pending":
                 raise GrantLedgerError("stage is unknown or already has an outcome")
