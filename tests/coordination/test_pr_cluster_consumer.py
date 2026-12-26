@@ -197,16 +197,10 @@ class ConsumerTests(unittest.TestCase):
             7200,
         )
         ledger = RunGrantLedger(self.home)
-        preview = preview_grant(
-            selected_request, policy=policy, component_digest=component_digest
-        )
-        grant_id = ledger.issue_grant(
-            selected_request,
-            policy=policy,
-            component_digest=component_digest,
-            confirmed=True,
-            confirmation_digest=preview["summary_digest"],
-        )
+        confirmations = []
+        def confirm(preview):
+            confirmations.append(preview)
+            return True
         args = {
             "request": selected_request,
             "home": self.home,
@@ -221,9 +215,9 @@ class ConsumerTests(unittest.TestCase):
             "request_validator": self.request_validator,
             "receipt_validator": self.receipt_validator,
             "grant_ledger": ledger,
-            "grant_id": grant_id,
             "grant_policy": policy,
             "component_digest": component_digest,
+            "confirm_grant": confirm,
             "preflight_runner": preflight_runner,
             "materialize_runner": materialize_runner,
             "handoff_builder": handoff_builder,
@@ -430,16 +424,7 @@ class ConsumerTests(unittest.TestCase):
             7200,
         )
         grant_ledger = RunGrantLedger(self.home)
-        grant_preview = preview_grant(
-            selected_request, policy=grant_policy, component_digest=component_digest
-        )
-        grant_id = grant_ledger.issue_grant(
-            selected_request,
-            policy=grant_policy,
-            component_digest=component_digest,
-            confirmed=True,
-            confirmation_digest=grant_preview["summary_digest"],
-        )
+        confirmations = []
         original_claim = grant_ledger.claim_run
 
         def observed_claim(*args, **kwargs):
@@ -461,9 +446,9 @@ class ConsumerTests(unittest.TestCase):
             request_validator=self.request_validator,
             receipt_validator=self.receipt_validator,
             grant_ledger=grant_ledger,
-            grant_id=grant_id,
             grant_policy=grant_policy,
             component_digest=component_digest,
+            confirm_grant=lambda preview: (events.append("confirm") or confirmations.append(preview) or True),
             token_reader=lambda path: (events.append("token") or "synthetic-read-token"),
             trusted_git_loader=lambda home: TrustedGit(
                 executable="/usr/bin/git",
@@ -482,7 +467,9 @@ class ConsumerTests(unittest.TestCase):
             ["get_pinned_pr", "get_tree_snapshot"],
         )
         self.assertEqual(Manager.factory_token_state, ["synthetic-read-token", None])
-        self.assertEqual(events, ["preflight", "claim", "token", "manager", "fetch", "manager", "preflight", "audit"])
+        self.assertEqual(events, ["preflight", "confirm", "claim", "token", "manager", "fetch", "manager", "preflight", "audit"])
+        self.assertEqual(len(confirmations), 1)
+        self.assertEqual(confirmations[0]["operations"][0]["credentials_involved"], ["Dedicated GitHub READ token: used only for trusted Git fetch, never persisted in the ledger, discarded after fetch."])
         self.assertEqual(result.receipt["status"], "completed")
 
     def test_prepare_blocked_skips_handoff_and_audit_and_returns_blocked_receipt(self):
