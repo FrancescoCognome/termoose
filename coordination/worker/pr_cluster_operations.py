@@ -146,3 +146,25 @@ def validate_registered_operations(
         seen.add(operation_id)
         resolved.append(get_operation_spec(operation_id))
     return tuple(resolved)
+
+
+def validate_grantable_operations(
+    operation_ids: Sequence[str],
+) -> tuple[OperationSpec, ...]:
+    """Resolve only implemented local stages eligible for explicit local grants.
+
+    Grant eligibility is deliberately independent of dispatch_enabled: this
+    catalog never enables remote dispatch. Only the canonical prepare stage,
+    optionally followed by the trusted local audit stage, is grantable.
+    """
+    resolved = validate_registered_operations(operation_ids)
+    if any(not spec.grant_eligible or spec.dispatch_enabled for spec in resolved):
+        raise OperationRegistryError("operation list contains a non-grantable capability")
+    ids = tuple(spec.operation_id for spec in resolved)
+    allowed = {
+        ("tab.pr.prepare_audit.v1",),
+        ("tab.pr.prepare_audit.v1", "tab.pr.audit_trusted.v1"),
+    }
+    if ids not in allowed:
+        raise OperationRegistryError("operation list is not a supported local grant sequence")
+    return resolved
