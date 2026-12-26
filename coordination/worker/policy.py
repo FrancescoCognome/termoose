@@ -62,6 +62,8 @@ class LocalPolicy:
     allow_goose_execution: bool = False
     expected_android_user_id: int | None = None
     max_goose_turns: int = 8
+    allow_receipt_post: bool = False
+    owner_accepted_repo_wide_issues_write: bool = False
 
     def __post_init__(self) -> None:
         if not isinstance(self.policy_id, str) or not _POLICY_ID_RE.fullmatch(self.policy_id):
@@ -109,6 +111,10 @@ class LocalPolicy:
             raise ValueError("Goose execution requires expected_android_user_id=0 in local policy")
         if type(self.max_goose_turns) is not int or not 1 <= self.max_goose_turns <= 50:
             raise ValueError("max_goose_turns must be an integer in 1..50")
+        if type(self.allow_receipt_post) is not bool:
+            raise ValueError("allow_receipt_post must be a boolean")
+        if type(self.owner_accepted_repo_wide_issues_write) is not bool:
+            raise ValueError("owner_accepted_repo_wide_issues_write must be a boolean")
 
 
 def path_is_allowed(path: str, *, policy: LocalPolicy, task_include: tuple[str, ...],
