@@ -421,6 +421,25 @@ class ReceiptPublishConsumerTests(unittest.TestCase):
         self.assertEqual(self.events, ["readback", "confirm", "claim", "readback"])
         self.assertEqual(self.ledger.get_run(result.run_id)["status"], "blocked")
 
+    def test_lease_loss_after_token_read_blocks_post_and_discards_token(self):
+        def tamper_lock_after_token_read(_path):
+            self.events.append("token")
+            lock_path = self.home / ".config" / "termoose" / "pr-verifier.lock"
+            lock_path.chmod(0o644)
+            return "synthetic-publisher-token"
+
+        result = self.invoke(token_reader=tamper_lock_after_token_read)
+        self.assertEqual(result.status, "blocked")
+        self.assertEqual(result.github_mutations, "none")
+        self.assertEqual(len(self.publisher_instances), 1)
+        publisher = self.publisher_instances[0]
+        self.assertEqual(publisher.calls, [])
+        self.assertTrue(publisher.discarded)
+        self.assertEqual(self.events, [
+            "readback", "confirm", "claim", "readback", "token", "publisher_factory",
+        ])
+        self.assertEqual(self.ledger.get_run(result.run_id)["status"], "claimed")
+
     def test_token_read_failure_consumes_grant_without_post(self):
         def fail_token(_path):
             self.events.append("token")
