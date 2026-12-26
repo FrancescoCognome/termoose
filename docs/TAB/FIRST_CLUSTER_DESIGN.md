@@ -393,4 +393,6 @@ The preview digest covers operation descriptions, risk/effect classes, concrete 
 
 Ledger schema v1→v2 migration is transactional and fail-closed: legacy AVAILABLE grants expire; legacy CLAIMED runs and pending stages become IN_DOUBT. A new same-boot session invalidates prior AVAILABLE grants and recovers prior unfinished claims without replay.
 
-The default callback is a local terminal prompt that renders the full preview and requires the exact response `CONFERMA`. It is not yet a standalone CLI command or graphical UI. No dispatcher, polling, publisher, label operation, Goose or Termux activation is introduced. No dispatcher, polling, publisher, label operation, Goose or Termux activation is introduced.
+The default callback is a local terminal prompt that renders the full preview and requires the exact response `CONFERMA`. It is not yet a standalone CLI command or graphical UI. No dispatcher, polling, publisher, label operation, Goose or Termux activation is introduced.
+
+The default terminal confirmation also requires both stdin and stdout to be TTYs; piped/pre-seeded input and non-interactive invocations fail closed. The ledger rejects out-of-order stage outcomes: audit cannot succeed before prepare succeeds, and a blocked/failed prepare permits only a blocked downstream outcome.
