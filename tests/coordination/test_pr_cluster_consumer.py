@@ -473,6 +473,16 @@ class ConsumerTests(unittest.TestCase):
         self.assertEqual(confirmations[0]["operations"][0]["credentials_involved"], ["Dedicated GitHub READ token: used only for trusted Git fetch, never persisted in the ledger, discarded after fetch."])
         self.assertEqual(result.receipt["status"], "completed")
 
+    def test_confirmation_callback_cannot_mutate_the_approved_digest(self):
+        def mutate(preview):
+            preview["summary_digest"] = "0" * 64
+            preview["operations"][0]["effects"].clear()
+            return True
+
+        result = self.invoke(confirm_grant=mutate)
+        self.assertEqual(result.status, "completed")
+        self.assertEqual(self.calls, ["prepare", "handoff", "audit"])
+
     def test_declined_confirmation_never_materializes_workspace(self):
         result = self.invoke(confirm_grant=lambda preview: False)
         self.assertEqual(result.status, "blocked")
