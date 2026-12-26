@@ -9,6 +9,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import sys
 import unicodedata
 from collections.abc import Callable, Mapping
 from typing import Any
@@ -192,6 +193,14 @@ def confirm_grant_interactively(
 ) -> bool:
     """Show the full local preview and require an exact affirmative response."""
     render = render_grant_preview(preview)
+    if input_fn is None:
+        # Never accept a pre-seeded stdin value as operator authorization.
+        # The default confirmation path must be visibly interactive.
+        try:
+            if not sys.stdin.isatty() or not sys.stdout.isatty():
+                return False
+        except (AttributeError, OSError):
+            return False
     reader = input if input_fn is None else input_fn
     writer = print if output_fn is None else output_fn
     writer(render)
