@@ -1,6 +1,6 @@
 # TAB — correlazione request/receipt e grant monouso
 
-**Stato: SPECIFICA IN REVISIONE — correlazione, receipt builder, consumer locale e ledger SQLite con claim unico per run implementati nella PR Draft #246; CI #3224 PASSED sulla head esatta, PR non ancora integrata in main. Dispatcher, polling, publisher e verifica Termux non implementati.**
+**Stato: IMPLEMENTATO / CI-VERIFICATO — correlazione, receipt builder, consumer locale audit-only e ledger SQLite con claim unico per run sono integrati in `main` dalla PR #246 (merge `d508396f291d4457eb61e1fdb8f04f009981f2b8`). CI #3225 PASSED sulla head finale; CI post-merge #3226 PASSED su `main`. Dispatcher, polling e publisher receipt-only non implementati; verifica runtime Termux ancora parziale.**
 
 > Nota di lettura: le sezioni 1–12 conservano requisiti e fotografie storiche del design precedente. Per decisioni approvate e stato implementativo aggiornato prevale la sezione 13, che sostituisce le affermazioni storiche incompatibili.
 
@@ -197,7 +197,7 @@ Questa sezione aggiorna e, in caso di conflitto, sostituisce le precedenti propo
 - Consumo: un solo claim durevole per run/cluster, con l'elenco completo e ordinato degli operation ID. Gli stati dei singoli stage sono registrati separatamente e non sono ri-eseguibili.
 - Recovery: crash o riavvio non riprendono il grant. Gli stage ancora pending diventano `in_doubt`; gli esiti terminali già registrati restano conservati. Nessun replay automatico.
 
-### Implementazione nel branch dedicato
+### Implementazione integrata in main — PR #246
 
 Il modulo `coordination/worker/pr_cluster_grant.py` introduce:
 
@@ -213,8 +213,8 @@ Il consumer `run_audit_only_cluster()` richiede un grant locale già confermato,
 
 ### Limiti e gate ancora aperti
 
-- Questa implementazione è `IMPLEMENTED` e `CI-VERIFIED` sulla head esatta dalla run #3224; non è ancora integrata in main né verificata su Termux.
+- Questa implementazione è `IMPLEMENTED`, `CI-VERIFIED` e integrata in `main` dalla PR #246. CI #3225 valida la head finale `7d1fe2951a328c5bf94fa7c5861899aad717e9a0`; CI post-merge #3226 valida il merge commit `d508396f291d4457eb61e1fdb8f04f009981f2b8`.
 - L'API `preview_grant()` prepara il riepilogo e `issue_grant()` richiede sia conferma locale sia il relativo `summary_digest`. Il digest vincola i valori confermati, ma non prova che siano stati mostrati: non esiste ancora una UI/CLI locale di conferma e il chiamante resta trusted.
 - Il ledger deve essere aperto una sola volta per sessione; il recovery deve essere invocato sotto il lock HOME esclusivo. La separazione tra lock cooperativo e transazione SQLite resta intenzionale.
-- WAL e BOOTTIME/boot ID non sono ancora verificati sul dispositivo Termux. Prima dell'uso reale serve una verifica read-only sul device e test specifici di durabilità/recovery.
-- Nessun dispatcher, polling, publisher, mutazione GitHub, Goose, installazione o attivazione Termux è stato introdotto.
+- Su Termux sono stati verificati `CLOCK_BOOTTIME`, formato/lettura `boot_id`, SQLite WAL + `synchronous=FULL`, foreign keys, dati, permessi 0600 di DB/WAL/SHM e `flock` in una directory temporanea poi rimossa. Restano non verificati crash/power-loss, semantica suspend/resume, concorrenza multiprocesso e recovery end-to-end. Questi test preliminari non autorizzano l'attivazione del consumer.
+- Nessun dispatcher, polling, publisher, mutazione GitHub, Goose, installazione o attivazione Termux è stato introdotto. Tutti gli operation ID restano `dispatch_enabled=False`; non esiste ancora una UI/CLI locale di conferma del grant.
