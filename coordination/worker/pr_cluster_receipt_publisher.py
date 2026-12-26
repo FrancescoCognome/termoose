@@ -69,7 +69,7 @@ class GitHubReceiptCommentPublisher:
             raise ReceiptPublisherError("invalid local repository selector")
         if (
             not isinstance(token, str) or not token or len(token) > 4096
-            or any(character in token for character in "\\r\\n\\t")
+            or any(character in token for character in "\r\n\t")
         ):
             raise ReceiptPublisherError("dedicated publisher credential is invalid")
         if type(timeout_seconds) is not int or not 1 <= timeout_seconds <= 30:
