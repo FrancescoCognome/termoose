@@ -12,8 +12,8 @@ import unittest
 from unittest.mock import patch
 
 from coordination.worker.trusted_git import (
-    TrustedGitError, _validate_binary_file, _validate_binary_parent_directory,
-    load_trusted_git_config,
+    TrustedGitError, _apply_probe_limits, _read_version, _validate_binary_file,
+    _validate_binary_parent_directory, load_trusted_git_config,
 )
 
 
@@ -51,6 +51,31 @@ class TrustedGitConfigTests(unittest.TestCase):
             })
         self.config_path.write_text(raw, encoding="utf-8")
         self.config_path.chmod(0o600)
+
+    def test_android_probe_limits_omit_address_space_cap(self):
+        expected = [resource.RLIMIT_CPU, resource.RLIMIT_FSIZE]
+        if hasattr(resource, "RLIMIT_CORE"):
+            expected.append(resource.RLIMIT_CORE)
+        with patch("coordination.worker.trusted_git.sys.platform", "android"):
+            with patch("coordination.worker.trusted_git._lower_limit") as lower:
+                _apply_probe_limits()
+        self.assertEqual([call.args[0] for call in lower.call_args_list], expected)
+
+    def test_non_android_probe_limits_keep_address_space_cap(self):
+        expected = [resource.RLIMIT_CPU, resource.RLIMIT_FSIZE]
+        if hasattr(resource, "RLIMIT_CORE"):
+            expected.append(resource.RLIMIT_CORE)
+        if not hasattr(resource, "RLIMIT_AS"):
+            self.skipTest("RLIMIT_AS is unavailable")
+        expected.append(resource.RLIMIT_AS)
+        with patch("coordination.worker.trusted_git.sys.platform", "linux"):
+            with patch("coordination.worker.trusted_git._lower_limit") as lower:
+                _apply_probe_limits()
+        self.assertEqual([call.args[0] for call in lower.call_args_list], expected)
+
+    def test_android_version_probe_runs_without_address_space_cap(self):
+        with patch("coordination.worker.trusted_git.sys.platform", "android"):
+            self.assertEqual(_read_version(self.git, self.home), self.version)
 
     def test_loads_absolute_binary_with_matching_hash_and_version(self):
         self.write_config()
