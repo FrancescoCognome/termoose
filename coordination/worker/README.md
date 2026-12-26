@@ -285,7 +285,7 @@ Questo codice fornisce un prompt terminale locale predefinito, non una CLI auton
 
 ## Publisher receipt-only — capability separata
 
-`pr_cluster_receipt_publisher.py` espone soltanto un POST a `/issues/{number}/comments` con envelope receipt v1 validato; non espone GET, DELETE, label endpoint, metodo HTTP generico, redirect o retry. Il token è one-shot e il client non può essere riutilizzato dopo il tentativo. `pr_cluster_publish_consumer.py` acquisisce il lease HOME, verifica PR e receipt, presenta una preview per il solo publisher ID, richiede conferma TTY, reclama il grant, ripete read-back e snapshot PR prima del token, effettua un POST e riconcilia con il read-back GET-only.
+`pr_cluster_receipt_publisher.py` espone soltanto un POST a `/issues/{number}/comments` con envelope receipt v1 validato; non espone GET, DELETE, label endpoint, metodo HTTP generico, redirect o retry. Il token è one-shot e il client non può essere riutilizzato dopo il tentativo. `pr_cluster_publish_consumer.py` congela request e receipt, acquisisce il lease HOME, verifica PR e receipt, presenta una preview per il solo publisher ID con SHA-256 della receipt esatta, richiede conferma TTY, reclama il grant vincolato al digest, ripete read-back e snapshot PR prima del token, effettua un POST e riconcilia con il read-back GET-only.
 
 `ReceiptPublisherPolicy` è trusted e locale: `allow_receipt_post` e `owner_accepted_repo_wide_issues_write` sono entrambi false per default. Il PAT ha scope repo-wide `Issues: write`; nessuna chiamata live o lettura token reale è stata eseguita. Il client non modifica label; dequeue/requeue restano non registrati. Il vecchio `GitHubPrReportPublisher` V1 combinato non è modificato da questa tranche.
 
