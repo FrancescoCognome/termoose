@@ -43,7 +43,7 @@ python -m coordination.worker.pr_cluster_operator_auth_cli status
 - `setup`: configura una sola volta la password e apre la prima sessione; richiede due inserimenti nascosti.
 - `login`: verifica la password e rinnova la finestra settimanale.
 - `status`: mostra soltanto stato e secondi residui; non mostra dati del verificatore.
-- Il comando V1-A richiede automaticamente un login valido prima di creare il client GitHub o avviare il consumer. Se la sessione è scaduta, chiede la password una volta; se non è configurato, indica il comando di setup.
+- Gli entrypoint operativi V1-A, verifier PR legacy e approved fixed-byte smoke richiedono automaticamente un login valido prima di creare il client GitHub o leggere credenziali. Se la sessione è scaduta, chiedono la password una volta; se il login non è configurato, indicano il comando di setup.
 
 ## Confini e limiti
 
@@ -55,6 +55,6 @@ In questa tranche il gate è collegato ai tre entrypoint operativi manuali del b
 
 ## Verifiche richieste
 
-La CI deve coprire setup, mancata sovrascrittura, password errata, file/dir non privati, symlink, scadenza, rollback del clock, cambio boot, sessione valida tra processi e blocco V1-A prima di qualsiasi chiamata al consumer. I test restano mock/offline e non certificano Termux/Android.
+La CI deve coprire setup, mancata sovrascrittura, password errata, file/dir non privati, symlink, scadenza, rollback del clock, cambio boot, sessione valida tra processi e blocco dei tre entrypoint prima di qualsiasi accesso remoto o lettura delle credenziali. I test restano mock/offline e non certificano Termux/Android.
 
 L'installazione e l'attivazione sul dispositivo richiedono una fase separata, dopo review della PR e CI exact-head PASSED.
