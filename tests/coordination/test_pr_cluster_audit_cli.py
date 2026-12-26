@@ -150,10 +150,22 @@ class PrClusterAuditCliTests(unittest.TestCase):
         _, kwargs = self._single_call()
         self.assertIsNone(kwargs["token_file"])
         self.assertEqual(kwargs["fetch_auth_mode"], "anonymous")
-        self.assertNotEqual(
-            kwargs["component_digest"],
-            self._invoke(argv=list(_ARGS))[1] if False else kwargs["component_digest"],
-        )
+        anonymous_digest = kwargs["component_digest"]
+        self.calls.clear()
+        self._invoke(argv=list(_ARGS))
+        _, token_kwargs = self._single_call()
+        self.assertNotEqual(anonymous_digest, token_kwargs["component_digest"])
+
+    def test_authentication_mode_must_be_explicit_and_exclusive(self):
+        missing_mode = list(_ARGS[:-2])
+        with self.assertRaises(SystemExit) as missing:
+            self._invoke(argv=missing_mode)
+        self.assertEqual(missing.exception.code, 2)
+
+        both_modes = [*_ARGS, "--anonymous-fetch"]
+        with self.assertRaises(SystemExit) as both:
+            self._invoke(argv=both_modes)
+        self.assertEqual(both.exception.code, 2)
 
     def test_builds_schema_valid_canonical_request(self):
         contract = json.loads(
