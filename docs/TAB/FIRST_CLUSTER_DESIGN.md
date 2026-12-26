@@ -332,9 +332,9 @@ Il modello `OneUseGrantModel` resta un helper storico in-memory e test-only; non
 **Chiarimento sugli effetti locali:** `prepare_audit` crea una workspace privata bounded (scrittura locale); `audit_trusted` verifica la workspace e il doctor/self-test usa una fixture sintetica temporanea che viene rimossa. La composizione locale prepare→handoff→audit e receipt v1 in memoria è integrata dalla PR #241; non abilita dispatch e non è stata verificata su Termux. Questa era la fotografia prima della PR #246: storage, clock e recovery sono ora implementati nel ledger; resta assente una UI/CLI locale completa per la conferma. Dispatch, publisher e operazioni label restano esclusi.
 
  
-## 17. Composizione locale e decisioni aggiornate — 25 dicembre 2026
+## 17. Composizione locale e decisioni aggiornate — fotografia storica pre-PR #246
 
-Le PR Draft #239, #240 e #241 propongono una tranche coerente sopra le basi già integrate:
+Le PR #239, #240 e #241 (ora integrate in main) hanno introdotto una tranche coerente sopra le basi già integrate:
 - #239 aggiunge il builder puro della receipt locale v1, che valida i risultati prepare/audit e correla la receipt con la request; ID e timestamp restano forniti dal chiamante.
 - #240 aggiunge un lease process/thread-bound per il lock HOME, riutilizzabile dagli stage prepare e audit senza acquisizioni flock annidate.
 - #241 compone i componenti con `run_audit_only_cluster()`: request già fornita dal chiamante locale → lease HOME unico → prepare (che include già lo snapshot pinned) → handoff puro → audit trusted → receipt locale v1 in memoria.
@@ -343,7 +343,7 @@ Il consumer accetta soltanto l'operazione prepare, eventualmente seguita da audi
 
 La composizione è integrata dalla PR #241; i test CI finali #3179 e la verifica post-merge #3180 sono PASSED. I contributi #239 e #240 sono incorporati in #241. Nessuna compatibilità Termux è implicata. Il consumer è un seam locale manualmente invocabile, non una capability remota né un dispatcher.
 
-**TTL approvato:** default iniziale 1200 secondi (20 minuti); la durata richiesta per singola esecuzione deve essere configurabile localmente, anche fino a 2 ore quando la policy trusted lo consente. La policy locale stabilisce il massimo; nessun dato remoto può impostare o aumentare la durata. Implementazione runtime e ledger restano TODO in #237.
+**Fotografia pre-PR #246 — TTL approvato:** default iniziale 1200 secondi (20 minuti); la durata richiesta per singola esecuzione doveva essere configurabile localmente, anche fino a 2 ore quando la policy trusted lo consente. La policy locale stabilisce il massimo; nessun dato remoto può impostare o aumentare la durata. In quel momento implementazione runtime e ledger erano TODO in #237; sono stati integrati successivamente dalla PR #246.
 
 **Mitigazione rete scelta:** RethinkDNS always-on resta il riferimento. L'opzione Android «Blocca connessioni senza VPN» non viene adottata per incompatibilità con proxy/app escluse. Questa scelta non è un firewall egress e non risolve il rischio same-UID; D-1 resta aperta per accettazione esplicita e verifiche runtime.
 
