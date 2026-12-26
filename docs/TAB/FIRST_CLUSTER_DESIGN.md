@@ -1,6 +1,6 @@
 # TAB — design del primo cluster operativo
 
-**Stato verificato al 26 dicembre 2026:** PR #214, #216–#222, #226, #228, #230, #232, #235, #241, #243, #245 e #246 sono integrate in `main`. PR #246 ha integrato ledger SQLite WAL/FULL, grant monouso, claim durevole, TTL e recovery conservativa. CI #3225 è PASSED sulla head finale della PR e CI post-merge #3226 è PASSED sul merge commit `d508396f291d4457eb61e1fdb8f04f009981f2b8`. Quattro operation ID restano non-dispatchable; dispatcher, polling e publisher receipt-only non sono implementati. Nessuna installazione o attivazione Termux è implicata.
+**Stato: VERIFICATO al 26 dicembre 2026 — PR #214, #216–#222, #226, #228, #230, #232, #235, #241, #243, #245 e #246 sono integrate in `main`. PR #246 ha integrato ledger SQLite WAL/FULL, grant monouso, claim durevole, TTL e recovery conservativa. CI #3225 è PASSED sulla head finale della PR e CI post-merge #3226 è PASSED sul merge commit `d508396f291d4457eb61e1fdb8f04f009981f2b8`. Quattro operation ID restano non-dispatchable; dispatcher, polling e publisher receipt-only non sono implementati. Nessuna installazione o attivazione Termux è implicata.**
 
 Questo documento traduce le decisioni TAB correnti in un primo cluster concreto di operazioni dichiarative. Non è una decisione architetturale approvata, una specifica runtime definitiva o un'autorizzazione a installare, attivare o eseguire nuove capability.
 
