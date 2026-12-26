@@ -198,7 +198,6 @@ def run_audit_only_cluster(
     prepare_result: PrepareAuditResult | None = None
     audit_result: AuditTrustedResult | None = None
     run_id: str | None = None
-    claimed_stage: str | None = None
     try:
         _validate_document(request, request_validator, "request")
         number, base_ref, base_sha, head_ref, head_sha, audit_requested = _request_selection(
@@ -257,7 +256,6 @@ def run_audit_only_cluster(
                     grant_id, request, policy=grant_policy, component_digest=component_digest,
                     lock_lease=lease,
                 )
-                claimed_stage = PREPARE_OPERATION_ID
                 materialize_kwargs: dict[str, Any] = {
                     "home": home,
                     "owner": owner,
@@ -278,7 +276,6 @@ def run_audit_only_cluster(
                     prepare_result = materialize_runner(preflight_result, **materialize_kwargs)
                 except Exception:
                     grant_ledger.record_stage_outcome(run_id, PREPARE_OPERATION_ID, "in_doubt", lock_lease=lease)
-                    claimed_stage = None
                     raise
             elif preflight_result.status == "blocked":
                 prepare_result = blocked_prepare_result_from_preflight(
@@ -297,7 +294,6 @@ def run_audit_only_cluster(
             if not isinstance(prepare_result, PrepareAuditResult):
                 if run_id is not None:
                     grant_ledger.record_stage_outcome(run_id, PREPARE_OPERATION_ID, "in_doubt", lock_lease=lease)
-                    claimed_stage = None
                 raise PrClusterConsumerError("prepare stage returned an invalid result type")
             if run_id is not None:
                 grant_ledger.record_stage_outcome(
@@ -305,7 +301,6 @@ def run_audit_only_cluster(
                     "succeeded" if prepare_result.status == "prepared" else "blocked",
                     lock_lease=lease,
                 )
-                claimed_stage = AUDIT_OPERATION_ID if audit_requested else None
             if prepare_result.status == "prepared" and audit_requested:
                 try:
                     prepared_worktree = handoff_builder(
@@ -368,7 +363,6 @@ def run_audit_only_cluster(
                 audit_result = None
                 if run_id is not None and audit_requested:
                     grant_ledger.record_stage_outcome(run_id, AUDIT_OPERATION_ID, "blocked", lock_lease=lease)
-                    claimed_stage = None
             else:
                 raise PrClusterConsumerError("prepare stage returned an unsupported status")
 
@@ -380,7 +374,6 @@ def run_audit_only_cluster(
                     else "blocked"
                 )
                 grant_ledger.record_stage_outcome(run_id, AUDIT_OPERATION_ID, audit_state, lock_lease=lease)
-                claimed_stage = None
 
             lease.assert_active(home)
 
