@@ -118,6 +118,19 @@ class GrantLedgerTests(unittest.TestCase):
                 component_digest=DIGEST,
             )
 
+    def test_recovery_is_mandatory_before_any_grant_mutation(self):
+        with pr_cluster_session_lock(self.home) as lease:
+            self.ledger.initialize(lock_lease=lease)
+            preview = preview_grant(REQUEST, policy=self.policy, component_digest=DIGEST)
+            with self.assertRaises(GrantLedgerError):
+                self.ledger.issue_grant(
+                    REQUEST, policy=self.policy, component_digest=DIGEST,
+                    confirmed=True, confirmation_digest=preview["summary_digest"],
+                    lock_lease=lease,
+                )
+            self.ledger.recover_abandoned_runs(lock_lease=lease)
+            self.assertTrue(self.issue(lease))
+
     def test_grant_issue_claim_and_outcomes_require_same_active_session(self):
         context, lease = self.start_session()
         try:
