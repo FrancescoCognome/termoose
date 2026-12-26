@@ -3,10 +3,13 @@ from __future__ import annotations
 import hashlib
 import json
 import shutil
+import stat
 import subprocess
 import tempfile
 from pathlib import Path
+from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
 
 from coordination.worker.trusted_git import (
     TrustedGitError, _validate_binary_file, _validate_binary_parent_directory,
@@ -95,12 +98,40 @@ class TrustedGitConfigTests(unittest.TestCase):
             with self.assertRaisesRegex(TrustedGitError, "parent directory"):
                 _validate_binary_parent_directory(parent, self.home.stat().st_uid)
 
-    def test_rejects_group_writable_binary_parent_even_when_owned_by_current_user(self):
+    def test_allows_group_writable_binary_parent_owned_by_current_user_group(self):
         with tempfile.TemporaryDirectory() as temp:
             parent = Path(temp)
             parent.chmod(0o770)
+            _validate_binary_parent_directory(parent, self.home.stat().st_uid)
+
+    def test_allows_android_system_owned_group_writable_parent(self):
+        info = SimpleNamespace(
+            st_mode=stat.S_IFDIR | 0o771,
+            st_uid=1000,
+            st_gid=1000,
+        )
+        with patch.object(Path, "lstat", return_value=info):
+            _validate_binary_parent_directory(Path("/data"), 11243)
+
+    def test_rejects_group_writable_binary_parent_with_untrusted_group(self):
+        info = SimpleNamespace(
+            st_mode=stat.S_IFDIR | 0o770,
+            st_uid=11243,
+            st_gid=12345,
+        )
+        with patch.object(Path, "lstat", return_value=info):
             with self.assertRaisesRegex(TrustedGitError, "parent directory"):
-                _validate_binary_parent_directory(parent, self.home.stat().st_uid)
+                _validate_binary_parent_directory(Path("/tmp"), 11243)
+
+    def test_rejects_trusted_group_when_directory_owner_is_not_its_trusted_pair(self):
+        info = SimpleNamespace(
+            st_mode=stat.S_IFDIR | 0o770,
+            st_uid=11243,
+            st_gid=1000,
+        )
+        with patch.object(Path, "lstat", return_value=info):
+            with self.assertRaisesRegex(TrustedGitError, "parent directory"):
+                _validate_binary_parent_directory(Path("/tmp"), 11243)
 
     def test_rejects_setuid_or_setgid_git_executable(self):
         with tempfile.TemporaryDirectory() as temp:
