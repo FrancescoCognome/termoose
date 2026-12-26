@@ -96,6 +96,7 @@ OPERATION_SPECS: Final[Mapping[str, OperationSpec]] = MappingProxyType({
         effects=(
             "Already completed before confirmation: anonymous GET verifies the pinned PR identity and a bounded existing-receipt scan.",
             "After local confirmation and durable claim: repeat the complete receipt scan, then perform an anonymous pinned-PR GET as the final preflight before reading the publisher PAT.",
+            "The grant preview and component digest bind the exact canonical receipt content by SHA-256.",
             "Only if the post-claim PR and receipt checks still match: read the dedicated publisher PAT and issue exactly one POST to the issue-comments endpoint.",
             "After POST: anonymous bounded GET read-back; never retry the POST automatically.",
             "No DELETE or POST label endpoint, dequeue, requeue or other GitHub mutation.",
