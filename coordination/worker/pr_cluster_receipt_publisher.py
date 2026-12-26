@@ -125,12 +125,14 @@ class GitHubReceiptCommentPublisher:
             separators=(",", ":"),
             allow_nan=False,
         ).encode("utf-8")
+        token = self._token
+        self._token = None
         request_http = Request(
             _API_ROOT + path,
             data=payload,
             headers={
                 "Accept": "application/vnd.github+json",
-                "Authorization": f"Bearer {self._token}",
+                "Authorization": f"Bearer {token}",
                 "Content-Type": "application/json",
                 "X-GitHub-Api-Version": "2022-11-28",
                 "User-Agent": "Segretar-IA-TAB-Receipt-Publisher",
