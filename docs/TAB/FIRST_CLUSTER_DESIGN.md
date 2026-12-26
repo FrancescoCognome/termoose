@@ -1,6 +1,6 @@
 # TAB — design del primo cluster operativo
 
-**Stato aggiornato al 26 dicembre 2026:** il grant session-bound e la conferma TTY sono implementati; il publisher receipt-only è implementato come capability separata con grant autonomo, policy default-disabled e nessuna chiamata API live. Il catalogo contiene quattro ID audit-only più `publish_receipt`; tutti e cinque restano `dispatch_enabled=False`. Dispatcher, polling, label lifecycle e attivazione Termux non sono abilitati.
+**Stato:** aggiornato al 26 dicembre 2026 — il grant session-bound e la conferma TTY sono implementati; il publisher receipt-only è implementato come capability separata con grant autonomo, policy default-disabled e nessuna chiamata API live. Il catalogo contiene quattro ID audit-only più `publish_receipt`; tutti e cinque restano `dispatch_enabled=False`. Dispatcher, polling, label lifecycle e attivazione Termux non sono abilitati.
 
 Questo documento traduce le decisioni TAB correnti in un primo cluster concreto di operazioni dichiarative. Non è una decisione architetturale approvata, una specifica runtime definitiva o un'autorizzazione a installare, attivare o eseguire nuove capability.
 
