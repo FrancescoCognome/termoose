@@ -397,9 +397,31 @@ def publish_receipt_only(
                 lock_lease=lease,
             )
 
-            # Recheck the target and receipt after the human confirmation and
-            # durable claim, before the publisher token is read.
+            # Recheck receipt absence first, then recheck the pinned PR as the
+            # final network preflight immediately before reading the token.
             try:
+                fresh_readback = readback_runner(
+                    client=readback_client,
+                    owner="FrancescoCognome",
+                    repo="termoose",
+                    number=number,
+                    request=request,
+                    request_validator=request_validator,
+                    receipt_validator=receipt_validator,
+                )
+                if not _valid_readback(fresh_readback, number=number, request_id=request_id):
+                    raise ReceiptPublishConsumerError("post-claim receipt read-back identity is invalid")
+                if fresh_readback.status not in {"found", "missing"}:
+                    grant_ledger.record_stage_outcome(
+                        run_id, PUBLISH_OPERATION_ID, "blocked",
+                        result_digest=_canonical_digest({"status": "blocked", "stage": "post-claim-receipt-readback"}),
+                        lock_lease=lease,
+                    )
+                    return _result(
+                        status="blocked", number=number, request_id=request_id, run_id=run_id,
+                        readback_status=fresh_readback.status,
+                        reason="post-claim receipt reconciliation was not complete and missing; no POST was issued",
+                    )
                 fresh_snapshot = snapshot_runner(
                     client=snapshot_client,
                     number=number,
@@ -416,20 +438,9 @@ def publish_receipt_only(
                     )
                     return _result(
                         status="blocked", number=number, request_id=request_id, run_id=run_id,
-                        readback_status="not-checked",
+                        readback_status=fresh_readback.status,
                         reason="the PR changed after confirmation; no publisher credential was read and no POST was attempted",
                     )
-                fresh_readback = readback_runner(
-                    client=readback_client,
-                    owner="FrancescoCognome",
-                    repo="termoose",
-                    number=number,
-                    request=request,
-                    request_validator=request_validator,
-                    receipt_validator=receipt_validator,
-                )
-                if not _valid_readback(fresh_readback, number=number, request_id=request_id):
-                    raise ReceiptPublishConsumerError("post-claim receipt read-back identity is invalid")
                 if fresh_readback.status == "found":
                     if _same_receipt(fresh_readback.receipt, receipt):
                         grant_ledger.record_stage_outcome(
@@ -451,17 +462,6 @@ def publish_receipt_only(
                         status="conflict", number=number, request_id=request_id, run_id=run_id,
                         readback_status="conflict",
                         reason="a conflicting receipt appeared after confirmation; no POST was issued",
-                    )
-                if fresh_readback.status != "missing":
-                    grant_ledger.record_stage_outcome(
-                        run_id, PUBLISH_OPERATION_ID, "blocked",
-                        result_digest=_canonical_digest({"status": "blocked", "stage": "post-claim-receipt-readback"}),
-                        lock_lease=lease,
-                    )
-                    return _result(
-                        status="blocked", number=number, request_id=request_id, run_id=run_id,
-                        readback_status=fresh_readback.status,
-                        reason="post-claim receipt reconciliation was not complete and missing; no POST was issued",
                     )
             except Exception:
                 grant_ledger.record_stage_outcome(
