@@ -234,6 +234,7 @@ def publish_receipt_only(
     publisher: Any | None = None
     token: str | None = None
     lease: PrClusterLockLease | None = None
+    post_attempted = False
 
     try:
         # Freeze caller-owned mappings before validation, preview or network use.
@@ -482,6 +483,7 @@ def publish_receipt_only(
                 )
 
             try:
+                lease.assert_active(home)
                 token_path = (
                     Path(home).expanduser()
                     / ".config" / "termoose" / "github-pr-publisher.token"
@@ -503,6 +505,7 @@ def publish_receipt_only(
                     or not callable(getattr(publisher, "discard_credentials", None))
                 ):
                     raise ReceiptPublishConsumerError("publisher client does not expose the fixed one-shot receipt contract")
+                lease.assert_active(home)
             except Exception:
                 token = None
                 run_status = grant_ledger.record_stage_outcome(
@@ -519,6 +522,8 @@ def publish_receipt_only(
                 # The publisher client owns the only retained token reference.
                 token = None
 
+            lease.assert_active(home)
+            post_attempted = True
             try:
                 post_result = publisher.post_receipt(
                     request=request,
@@ -635,7 +640,7 @@ def publish_receipt_only(
             run_id=run_id,
             post_status=post_result.status if post_result is not None else None,
             readback_status=readback_after.status if readback_after is not None else None,
-            github_mutations="one-comment-post-may-have-been-attempted" if run_id else "none",
+            github_mutations="one-comment-post-may-have-been-attempted" if post_attempted else "none",
             reason="receipt publication blocked by local validation, policy, grant or transport error",
         )
     finally:
