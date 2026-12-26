@@ -47,7 +47,7 @@ python -m coordination.worker.pr_cluster_operator_auth_cli status
 
 ## Confini e limiti
 
-Questo controllo riduce gli avvii accidentali e aggiunge una richiesta di presenza dell'operatore. **Non è una barriera contro codice malevolo eseguito con lo stesso UID Android/Termux**: un processo con lo stesso UID può leggere o modificare i file locali e può aggirare un controllo basato su file. Non equivale a Android Keystore, isolamento OS, autenticazione hardware o protezione contro root. La sicurezza del bridge continua a dipendere da allowlist, pinning, lease, grant, conferma, claim monouso, audit e gate separati.
+Questo controllo riduce gli avvii accidentali e aggiunge una richiesta di presenza dell'operatore. Usa una passphrase lunga e non riutilizzata: il verificatore scrypt rallenta i tentativi offline, ma questa tranche non implementa lockout o rate limiting persistente. **Non è una barriera contro codice malevolo eseguito con lo stesso UID Android/Termux**: un processo con lo stesso UID può leggere o modificare i file locali, automatizzare tentativi e aggirare un controllo basato su file. Non equivale a Android Keystore, isolamento OS, autenticazione hardware o protezione contro root. La sicurezza del bridge continua a dipendere da allowlist, pinning, lease, grant, conferma, claim monouso, audit e gate separati.
 
 La sessione settimanale non viene convertita in un grant di sette giorni. I grant TAB mantengono il TTL approvato (default 20 minuti), il legame alla singola sessione HOME e il consumo monouso. Ogni nuova sessione HOME continua a invalidare i grant AVAILABLE precedenti e a classificare i claim incompleti come `IN_DOUBT`.
 
