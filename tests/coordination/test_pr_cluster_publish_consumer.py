@@ -240,6 +240,36 @@ class ReceiptPublishConsumerTests(unittest.TestCase):
         )
         self.assertEqual([stage["status"] for stage in run["stages"]], ["succeeded"])
 
+    def test_grant_binds_exact_frozen_receipt_digest(self):
+        from copy import deepcopy
+
+        original_receipt = deepcopy(self.receipt)
+        canonical = json.dumps(
+            original_receipt, sort_keys=True, separators=(",", ":"),
+            ensure_ascii=False, allow_nan=False,
+        ).encode("utf-8")
+        expected_digest = hashlib.sha256(canonical).hexdigest()
+        self.readback_results = [
+            readback("missing"),
+            readback("missing"),
+            readback("found", deepcopy(original_receipt)),
+        ]
+
+        def mutate_caller_owned_receipt(preview):
+            self.events.append("confirm")
+            self.confirmations.append(preview)
+            self.receipt["status"] = "blocked"
+            return True
+
+        result = self.invoke(confirm_grant=mutate_caller_owned_receipt)
+        self.assertEqual(result.status, "published")
+        self.assertEqual(self.confirmations[0]["artifact_digest"], expected_digest)
+        self.assertEqual(self.publisher_instances[0].calls[0]["receipt"], original_receipt)
+        self.assertEqual(
+            self.ledger.get_run(result.run_id)["stages"][0]["status"],
+            "succeeded",
+        )
+
     def test_default_closed_local_policy_never_reads_token_or_contacts_github(self):
         policy = ReceiptPublisherPolicy(
             version="disabled-v1",
