@@ -401,6 +401,19 @@ class PrWorktreeManagerTests(unittest.TestCase):
             self.assertNotIn("GIT_CONFIG_VALUE_0", other_kwargs["env"])
             self.assertNotIn("GIT_CONFIG_COUNT", other_kwargs["env"])
 
+    def test_anonymous_fetch_does_not_add_authentication_headers(self):
+        manager = PrWorktreeManager(
+            home=self.home, owner="FrancescoCognome", repo="termoose",
+            fetch_token=None,
+        )
+        with patch("coordination.worker.pr_worktree.subprocess.run",
+                   return_value=SimpleNamespace(returncode=0, stdout=b"")) as run:
+            manager._git("fetch", include_fetch_token=True)
+            _, kwargs = run.call_args
+            self.assertNotIn("GIT_CONFIG_COUNT", kwargs["env"])
+            self.assertNotIn("GIT_CONFIG_VALUE_0", kwargs["env"])
+            self.assertNotIn("GIT_CONFIG_KEY_0", kwargs["env"])
+
     def test_rejects_protected_head_branch(self):
         with self.assertRaises(PrWorktreeError):
             self.manager.prepare(
