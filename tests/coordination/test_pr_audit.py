@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import py_compile
+import resource
 import shutil
 import subprocess
 import sys
@@ -253,6 +254,50 @@ class PrAuditRunnerTests(unittest.TestCase):
                 self.assertIn("exit code does not match", result.error)
 
 
+    def test_android_auditor_limits_omit_address_space_cap(self):
+        expected = [resource.RLIMIT_CPU, resource.RLIMIT_FSIZE, resource.RLIMIT_NOFILE]
+        if hasattr(resource, "RLIMIT_CORE"):
+            expected.append(resource.RLIMIT_CORE)
+        with patch("coordination.worker.pr_audit.sys.platform", "android"):
+            with patch("coordination.worker.pr_audit._lower_resource_limit") as lower:
+                _apply_auditor_limits()
+        self.assertEqual([call.args[0] for call in lower.call_args_list], expected)
+
+    def test_non_android_auditor_limits_keep_address_space_cap(self):
+        expected = [resource.RLIMIT_CPU, resource.RLIMIT_FSIZE, resource.RLIMIT_NOFILE]
+        if hasattr(resource, "RLIMIT_CORE"):
+            expected.append(resource.RLIMIT_CORE)
+        if not hasattr(resource, "RLIMIT_AS"):
+            self.skipTest("RLIMIT_AS is unavailable")
+        expected.append(resource.RLIMIT_AS)
+        with patch("coordination.worker.pr_audit.sys.platform", "linux"):
+            with patch("coordination.worker.pr_audit._lower_resource_limit") as lower:
+                _apply_auditor_limits()
+        self.assertEqual([call.args[0] for call in lower.call_args_list], expected)
+
+    def test_android_git_check_limits_omit_address_space_cap(self):
+        expected = [resource.RLIMIT_CPU, resource.RLIMIT_FSIZE, resource.RLIMIT_NOFILE]
+        if hasattr(resource, "RLIMIT_CORE"):
+            expected.append(resource.RLIMIT_CORE)
+        with patch("coordination.worker.pr_audit.sys.platform", "android"):
+            with patch("coordination.worker.pr_audit._lower_resource_limit") as lower:
+                from coordination.worker.pr_audit import _apply_git_check_limits
+                _apply_git_check_limits()
+        self.assertEqual([call.args[0] for call in lower.call_args_list], expected)
+
+    def test_non_android_git_check_limits_keep_address_space_cap(self):
+        expected = [resource.RLIMIT_CPU, resource.RLIMIT_FSIZE, resource.RLIMIT_NOFILE]
+        if hasattr(resource, "RLIMIT_CORE"):
+            expected.append(resource.RLIMIT_CORE)
+        if not hasattr(resource, "RLIMIT_AS"):
+            self.skipTest("RLIMIT_AS is unavailable")
+        expected.append(resource.RLIMIT_AS)
+        with patch("coordination.worker.pr_audit.sys.platform", "linux"):
+            with patch("coordination.worker.pr_audit._lower_resource_limit") as lower:
+                from coordination.worker.pr_audit import _apply_git_check_limits
+                _apply_git_check_limits()
+        self.assertEqual([call.args[0] for call in lower.call_args_list], expected)
+
     def test_auditor_child_resource_limits_are_applied(self):
         script = (
             "import json,resource\n"
@@ -270,7 +315,10 @@ class PrAuditRunnerTests(unittest.TestCase):
         )
         limits = json.loads(result.stdout.decode("utf-8"))
         self.assertLessEqual(limits["cpu"][0], 300)
-        self.assertLessEqual(limits["as"][0], 1024 * 1024 * 1024)
+        if sys.platform == "android":
+            self.assertEqual(limits["as"], resource.getrlimit(resource.RLIMIT_AS))
+        else:
+            self.assertLessEqual(limits["as"][0], 1024 * 1024 * 1024)
         self.assertLessEqual(limits["fsize"][0], 2 * 1024 * 1024)
         self.assertLessEqual(limits["nofile"][0], 64)
         self.assertEqual(limits["core"][0], 0)
