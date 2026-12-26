@@ -123,6 +123,16 @@ class TrustedGitConfigTests(unittest.TestCase):
             with self.assertRaisesRegex(TrustedGitError, "parent directory"):
                 _validate_binary_parent_directory(Path("/tmp"), 11243)
 
+    def test_rejects_trusted_group_when_directory_owner_is_not_its_trusted_pair(self):
+        info = SimpleNamespace(
+            st_mode=stat.S_IFDIR | 0o770,
+            st_uid=11243,
+            st_gid=1000,
+        )
+        with patch.object(Path, "lstat", return_value=info):
+            with self.assertRaisesRegex(TrustedGitError, "parent directory"):
+                _validate_binary_parent_directory(Path("/tmp"), 11243)
+
     def test_rejects_setuid_or_setgid_git_executable(self):
         with tempfile.TemporaryDirectory() as temp:
             executable = Path(temp) / "git"
