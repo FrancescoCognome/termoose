@@ -217,7 +217,7 @@ def _private_dir(path: Path, *, uid: int, create: bool) -> None:
 
 
 class RunGrantLedger:
-    """SQLite WAL ledger; use one instance per session and recover under HOME lock."""
+    """SQLite WAL ledger; every mutation is bound to the active HOME lease/session."""
 
     def __init__(
         self, home: str | Path, *,
