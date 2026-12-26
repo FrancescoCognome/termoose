@@ -13,6 +13,8 @@ Il client GitHubReceiptReadbackClient è anonimo: non accetta né carica token e
 
 Owner, repository, numero PR, request e validator sono parametri locali espliciti. Il repository e il numero PR della request vengono confrontati con la selezione locale prima della rete. Nessun URL, path, metodo o endpoint arriva dai commenti GitHub.
 
+Lo stesso adapter GET-only è riutilizzato dal consumer separato `publish_receipt_only()` per il controllo iniziale, il recheck post-claim e la riconciliazione dopo il POST. Il riuso non aggiunge alcuna capacità mutativa a questo modulo.
+
 ## Budget e paginazione
 
 - Timeout locale: 10 secondi per richiesta, configurabile solo localmente entro 1–30 secondi.
@@ -39,13 +41,13 @@ La receipt viene restituita solo in stato found. Il risultato dichiara sempre pr
 ## Confini di sicurezza
 
 - Solo GET anonimo; nessun header Authorization, token READ o PUBLISHER.
-- Nessun POST, PATCH, DELETE, label operation o retry.
-- Nessuna modifica a pr_report_publisher.py o al publisher legacy.
+- Questo modulo non esegue POST, PATCH, DELETE, label operation o retry. Il POST è confinato al client separato `pr_cluster_receipt_publisher.py`.
+- Nessuna modifica a `pr_report_publisher.py` o al publisher legacy; il consumer receipt-only separato usa questo adapter senza accorparne le capacità.
 - Nessun grant, claim, lock, dispatcher, consumer, polling, scheduler o auto-dispatch.
 - Nessuna persistenza locale, Git, filesystem, workspace, Goose o esecuzione di codice PR.
 - Il catalogo registra l'operation ID soltanto come metadata_only, con dispatch_enabled=False. Il modulo non è collegato a un dispatcher.
 
-Questa tranche non decide D-2 (scope e permessi PUBLISHER), D-3 (grant durevole, clock, TTL e recovery) o D-6 (uso della label tab:ready). Non abilita la pubblicazione della receipt né l'esecuzione del cluster.
+Questo adapter non decide D-2 (uso live dello scope repo-wide PUBLISHER) né D-6 (uso della label `tab:ready`). Il consumer publisher separato è implementato con grant autonomo e policy default-disabled; il read-back resta GET-only e non abilita da solo la pubblicazione o l'esecuzione del cluster.
 
 ## Verifica
 
