@@ -46,13 +46,18 @@ def render_grant_preview(preview: Mapping[str, Any]) -> str:
         "request_id", "repository", "repository_id", "pull_request_number",
         "base_ref", "base_sha", "head_ref", "head_sha", "operation_ids", "operations",
         "policy_version", "policy_digest", "effective_ttl_seconds",
-        "max_ttl_seconds", "summary_digest", "request_digest", "component_digest",
+        "max_ttl_seconds", "summary_digest", "request_digest", "component_digest", "artifact_digest",
     )
     if set(preview) != set(required) | {"requested_ttl_seconds"}:
         raise GrantConfirmationError("grant preview fields are incomplete or unexpected")
     for key in ("summary_digest", "policy_digest", "request_digest", "component_digest"):
         if not isinstance(preview[key], str) or not _DIGEST_RE.fullmatch(preview[key]):
             raise GrantConfirmationError("grant preview digest is invalid")
+    artifact_digest = preview["artifact_digest"]
+    if artifact_digest is not None and (
+        not isinstance(artifact_digest, str) or not _DIGEST_RE.fullmatch(artifact_digest)
+    ):
+        raise GrantConfirmationError("grant preview artifact digest is invalid")
     if not isinstance(preview["operations"], list) or not preview["operations"]:
         raise GrantConfirmationError("grant preview operation list is invalid")
     if (
@@ -108,6 +113,7 @@ def render_grant_preview(preview: Mapping[str, Any]) -> str:
         f"Policy: {_safe_terminal_text(preview['policy_version'])} ({_safe_terminal_text(preview['policy_digest'])})",
         f"Request digest: {_safe_terminal_text(preview['request_digest'])}",
         f"Componenti trusted digest: {_safe_terminal_text(preview['component_digest'])}",
+        f"Digest artefatto autorizzato: {'non specificato' if artifact_digest is None else _safe_terminal_text(artifact_digest)}",
         "",
         "OPERAZIONI EFFETTIVE",
     ]
@@ -126,6 +132,7 @@ def render_grant_preview(preview: Mapping[str, Any]) -> str:
     allowed_sequences = {
         ("tab.pr.prepare_audit.v1",),
         ("tab.pr.prepare_audit.v1", "tab.pr.audit_trusted.v1"),
+        ("tab.pr.publish_receipt.v1",),
     }
     if operation_ids not in allowed_sequences or len(operation_ids) != len(preview["operations"]):
         raise GrantConfirmationError("grant preview operation sequence is not locally supported")
