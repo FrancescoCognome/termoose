@@ -17,7 +17,7 @@ _OPTIONAL_KEYS = {
     "denied_paths", "max_changed_files", "max_runtime_seconds", "max_output_bytes",
     "allowed_base_refs", "allow_publication", "allow_goose_execution",
     "expected_android_user_id", "max_goose_turns", "allow_receipt_post",
-    "owner_accepted_repo_wide_issues_write"
+    "owner_accepted_repo_wide_issues_write", "max_grant_ttl_seconds"
 }
 
 
@@ -116,6 +116,7 @@ def load_local_policy(path: str | Path, *, repository_root: str | Path) -> Local
             owner_accepted_repo_wide_issues_write=value.get(
                 "owner_accepted_repo_wide_issues_write", False
             ),
+            max_grant_ttl_seconds=value.get("max_grant_ttl_seconds", 7200),
         )
     except (TypeError, ValueError) as exc:
         raise PolicyLoadError("local policy values violate the policy contract") from exc
