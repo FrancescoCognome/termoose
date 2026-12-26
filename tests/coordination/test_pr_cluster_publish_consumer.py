@@ -199,7 +199,6 @@ class ReceiptPublishConsumerTests(unittest.TestCase):
             "grant_policy": self.grant_policy,
             "publisher_policy": self.publisher_policy,
             "component_digest": self.component_digest,
-            "publisher_token_file": self.home / ".config/termoose/github-pr-publisher.token",
             "token_reader": self.token_reader,
             "publisher_factory": self.publisher_factory,
             "confirm_grant": self.confirm,
@@ -218,6 +217,10 @@ class ReceiptPublishConsumerTests(unittest.TestCase):
         publisher = self.publisher_instances[0]
         self.assertEqual(len(publisher.calls), 1)
         self.assertTrue(publisher.discarded)
+        self.assertEqual(
+            self.token_reads,
+            [self.home / ".config" / "termoose" / "github-pr-publisher.token"],
+        )
         self.assertEqual(
             self.events,
             ["readback", "confirm", "claim", "token", "publisher_factory", "post", "discard", "readback"],
