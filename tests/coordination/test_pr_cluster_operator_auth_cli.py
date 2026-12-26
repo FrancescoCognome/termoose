@@ -35,7 +35,7 @@ class OperatorAuthCliTests(unittest.TestCase):
         code, result = self.invoke("status")
         self.assertEqual(code, 0)
         self.assertEqual(result["status"], "unconfigured")
-        self.assertFalse(result["password_stored"])
+        self.assertFalse(result["plaintext_password_stored"])
 
     def test_setup_and_login_commands_require_interactive_helpers(self):
         with mock.patch(
@@ -50,7 +50,7 @@ class OperatorAuthCliTests(unittest.TestCase):
         setup.assert_called_once_with(self.home)
         self.assertEqual(result["status"], "configured")
         self.assertEqual(result["weekly_login"], "valid")
-        self.assertFalse(result["password_stored"])
+        self.assertFalse(result["plaintext_password_stored"])
 
         with mock.patch(
             "coordination.worker.pr_cluster_operator_auth_cli.weekly_login_status",
