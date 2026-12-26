@@ -59,6 +59,11 @@ class OperatorAuthTests(unittest.TestCase):
             boot_id_reader=self.clock.boot_id, clock_ns=self.clock.clock,
         )
 
+    def test_status_does_not_create_local_directories(self):
+        self.assertEqual(self.status(), ("unconfigured", 0))
+        self.assertFalse((self.home / ".config").exists())
+        self.assertFalse((self.home / ".local").exists())
+
     def test_setup_stores_only_scrypt_verifier_and_private_files(self):
         self.setup()
         credential = self.home / ".config" / "termoose" / "operator-auth.json"
