@@ -30,6 +30,8 @@ from .pr_cluster_receipt_readback import (
 )
 from .pr_cluster_receipt_transport import serialize_receipt_comment
 from .pr_cluster_snapshot import snapshot_pinned_pr
+from .pr_cluster_prepare import OPERATION_ID as PREPARE_OPERATION_ID
+from .pr_cluster_audit_stage import OPERATION_ID as AUDIT_OPERATION_ID
 from .pr_queue import read_dedicated_token
 
 _REPOSITORY = "FrancescoCognome/termoose"
@@ -231,8 +233,17 @@ def publish_receipt_only(
             raise ReceiptPublishConsumerError("trusted local publisher callbacks are invalid")
         if not isinstance(component_digest, str) or not _SHA256_RE.fullmatch(component_digest):
             raise ReceiptPublishConsumerError("publisher component digest is invalid")
+        if request.get("operation_ids") not in (
+            [PREPARE_OPERATION_ID],
+            [PREPARE_OPERATION_ID, AUDIT_OPERATION_ID],
+        ):
+            raise ReceiptPublishConsumerError("receipt must describe the completed prepare/audit cluster only")
+        if type(timeout_seconds) is not int or not 1 <= timeout_seconds <= 30:
+            raise ReceiptPublishConsumerError("publisher timeout must be in 1..30 seconds")
         if not isinstance(publisher_policy, ReceiptPublisherPolicy):
             raise ReceiptPublishConsumerError("trusted local receipt publisher policy is required")
+        if not callable(getattr(snapshot_client, "get_pinned_pr", None)):
+            raise ReceiptPublishConsumerError("anonymous pinned-PR snapshot client is invalid")
         publisher_policy.validate()
         if publisher_policy.allow_receipt_post is not True:
             return _result(
@@ -311,6 +322,7 @@ def publish_receipt_only(
 
             grant_request = deepcopy(request)
             grant_request["operation_ids"] = [PUBLISH_OPERATION_ID]
+            _validate_document(grant_request, request_validator, "local publisher grant request")
             preview = preview_grant(
                 grant_request,
                 policy=grant_policy,
@@ -345,12 +357,19 @@ def publish_receipt_only(
 
             try:
                 token = token_reader(publisher_token_file)
+                if not isinstance(token, str) or not token:
+                    raise ReceiptPublishConsumerError("publisher token reader returned an invalid credential")
                 publisher = publisher_factory(
                     owner="FrancescoCognome",
                     repo="termoose",
                     token=token,
                     timeout_seconds=timeout_seconds,
                 )
+                if (
+                    not callable(getattr(publisher, "post_receipt", None))
+                    or not callable(getattr(publisher, "discard_credentials", None))
+                ):
+                    raise ReceiptPublishConsumerError("publisher client does not expose the fixed one-shot receipt contract")
             except Exception:
                 token = None
                 run_status = grant_ledger.record_stage_outcome(
@@ -406,6 +425,18 @@ def publish_receipt_only(
             except Exception:
                 readback_after = _blocked_readback("post-publication read-back failed")
 
+            if not isinstance(post_result, ReceiptPostResult) or post_result.status not in {"accepted", "rejected", "uncertain"}:
+                post_result = ReceiptPostResult(
+                    schema="TAB-pr-receipt-publish-v1",
+                    operation_id=PUBLISH_OPERATION_ID,
+                    status="uncertain",
+                    pull_request_number=number,
+                    http_status=None,
+                    comment_url=None,
+                    reason="publisher returned an invalid result; outcome is ambiguous",
+                )
+            if not isinstance(readback_after, ReceiptReadbackResult):
+                readback_after = _blocked_readback("post-publication read-back returned an invalid result")
             exact_found = (
                 readback_after.status == "found"
                 and _same_receipt(readback_after.receipt, receipt)
@@ -413,7 +444,7 @@ def publish_receipt_only(
             if exact_found:
                 stage_status = "succeeded"
                 result_status = "published"
-            elif post_result.status == "rejected" and readback_after.status == "missing":
+            elif post_result.status == "rejected":
                 stage_status = "failed"
                 result_status = "failed"
             else:
