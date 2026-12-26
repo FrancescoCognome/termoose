@@ -143,6 +143,8 @@ def preview_grant(
     ):
         raise GrantLedgerError("authorization artifact digest is invalid")
     identity = identity_from_request(request, component_digest=component_digest)
+    if identity.operation_ids == ("tab.pr.publish_receipt.v1",) and artifact_digest is None:
+        raise GrantLedgerError("receipt publisher grant requires an exact artifact digest")
     ttl = policy.default_ttl_seconds if requested_ttl_seconds is None else requested_ttl_seconds
     if type(ttl) is not int or not 1 <= ttl <= policy.max_ttl_seconds:
         raise GrantLedgerError("requested TTL is outside the trusted local policy")
