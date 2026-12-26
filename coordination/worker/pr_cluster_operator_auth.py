@@ -484,20 +484,31 @@ def require_weekly_login(
         if not sys.stdin.isatty() or not sys.stdout.isatty():
             raise OperatorAuthError("weekly login is required and a terminal is not available")
         password_reader = lambda: getpass.getpass("Password locale TAB: ")
+    try:
+        password = password_reader()
+    except EOFError:
+        raise OperatorAuthError("weekly login cancelled") from None
     login_operator_password(
-        home, password_reader(), boot_id_reader=boot_id_reader, clock_ns=clock_ns,
+        home, password, boot_id_reader=boot_id_reader, clock_ns=clock_ns,
     )
 
 
 def interactive_setup(home: str | Path) -> None:
     if not sys.stdin.isatty() or not sys.stdout.isatty():
         raise OperatorAuthError("password setup requires an interactive terminal")
-    first = getpass.getpass("Nuova password locale TAB (minimo 12 caratteri): ")
-    second = getpass.getpass("Ripeti la password: ")
+    try:
+        first = getpass.getpass("Nuova password locale TAB (minimo 12 caratteri): ")
+        second = getpass.getpass("Ripeti la password: ")
+    except EOFError:
+        raise OperatorAuthError("password setup cancelled") from None
     setup_operator_password(home, first, second)
 
 
 def interactive_login(home: str | Path) -> None:
     if not sys.stdin.isatty() or not sys.stdout.isatty():
         raise OperatorAuthError("weekly login requires an interactive terminal")
-    login_operator_password(home, getpass.getpass("Password locale TAB: "))
+    try:
+        password = getpass.getpass("Password locale TAB: ")
+    except EOFError:
+        raise OperatorAuthError("weekly login cancelled") from None
+    login_operator_password(home, password)
