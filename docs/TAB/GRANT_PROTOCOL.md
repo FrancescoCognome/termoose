@@ -265,7 +265,7 @@ Questi erano finding statici sul codice integrato dopo la PR #246, non prove di 
 
 ## Session identity e conferma completa — integrate dalla PR #251
 
-La tranche in revisione lega ogni grant a un UUID generato localmente a ogni acquisizione del lease HOME. L'identificativo non proviene dalla request, da GitHub o da un agente e resta associato al lease opaco, process/thread-bound.
+La tranche integrata dalla PR #251 lega ogni grant a un UUID generato localmente a ogni acquisizione del lease HOME. L'identificativo non proviene dalla request, da GitHub o da un agente e resta associato al lease opaco, process/thread-bound.
 
 - L'apertura e la migrazione del ledger richiedono un lease attivo; il costruttore dell'oggetto non crea più directory o database.
 - `issue_grant()`, `claim_run()`, `record_stage_outcome()` e `recover_abandoned_runs()` richiedono il lease della sessione con cui il ledger è stato inizializzato.
