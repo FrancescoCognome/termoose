@@ -75,6 +75,23 @@ class LocalPolicyStoreTests(unittest.TestCase):
                 with self.assertRaises(PolicyLoadError):
                     self.load()
 
+    def test_max_grant_ttl_defaults_to_two_hours_and_can_be_bounded_locally(self):
+        value = self.load()
+        self.assertEqual(value.max_grant_ttl_seconds, 7200)
+        payload = self.payload()
+        payload["max_grant_ttl_seconds"] = 3600
+        self.write_policy(json.dumps(payload).encode())
+        self.assertEqual(self.load().max_grant_ttl_seconds, 3600)
+
+    def test_max_grant_ttl_rejects_boolean_and_out_of_range_values(self):
+        for invalid in (True, 1199, 604801):
+            with self.subTest(invalid=invalid):
+                payload = self.payload()
+                payload["max_grant_ttl_seconds"] = invalid
+                self.write_policy(json.dumps(payload).encode())
+                with self.assertRaises(PolicyLoadError):
+                    self.load()
+
     def test_unsafe_base_ref_rejected(self):
         value = self.payload()
         value["allowed_base_refs"] = ["../outside"]
