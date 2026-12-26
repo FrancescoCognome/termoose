@@ -210,6 +210,7 @@ class GitHubReceiptCommentPublisher:
                 and isinstance(candidate_url, str)
                 and candidate_url.startswith(expected_prefix)
                 and _COMMENT_ID_RE.fullmatch(candidate_url[len(expected_prefix):])
+                and candidate_url[len(expected_prefix):] == str(comment_id)
             ):
                 comment_url = candidate_url
         return ReceiptPostResult(
