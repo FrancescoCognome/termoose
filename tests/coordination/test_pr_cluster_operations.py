@@ -15,13 +15,14 @@ from coordination.worker.pr_cluster_operations import (
 
 
 class PrClusterOperationCatalogTests(unittest.TestCase):
-    def test_only_four_non_mutating_operations_are_registered(self):
+    def test_catalog_registers_read_only_operations_and_one_receipt_post_capability(self):
         self.assertEqual(
             REGISTERED_OPERATION_IDS,
             (
                 "tab.pr.snapshot.v1",
                 "tab.pr.prepare_audit.v1",
                 "tab.pr.audit_trusted.v1",
+                "tab.pr.publish_receipt.v1",
                 "tab.pr.reconcile_receipt.v1",
             ),
         )
@@ -37,6 +38,11 @@ class PrClusterOperationCatalogTests(unittest.TestCase):
             get_operation_spec("tab.pr.snapshot.v1").implementation_status,
             "metadata_only",
         )
+        from coordination.worker import pr_cluster_snapshot
+        self.assertEqual(
+            pr_cluster_snapshot.OPERATION_ID,
+            get_operation_spec("tab.pr.snapshot.v1").operation_id,
+        )
         self.assertEqual(
             get_operation_spec("tab.pr.audit_trusted.v1").implementation_status,
             "implemented_readonly_local",
@@ -44,6 +50,10 @@ class PrClusterOperationCatalogTests(unittest.TestCase):
         self.assertEqual(
             get_operation_spec("tab.pr.prepare_audit.v1").implementation_status,
             "implemented_readonly_local",
+        )
+        self.assertEqual(
+            get_operation_spec("tab.pr.publish_receipt.v1").implementation_status,
+            "implemented_mutating_local",
         )
 
     def test_prepare_audit_status_matches_the_implemented_local_stage(self):
@@ -107,6 +117,27 @@ class PrClusterOperationCatalogTests(unittest.TestCase):
                 "tab.pr.snapshot.v1", "tab.pr.snapshot.v1"
             ])
 
+    def test_receipt_publisher_is_one_grantable_non_dispatchable_capability(self):
+        spec = get_operation_spec("tab.pr.publish_receipt.v1")
+        self.assertFalse(spec.dispatch_enabled)
+        self.assertTrue(spec.grant_eligible)
+        self.assertEqual(spec.effect_class, "single_github_comment_write")
+        self.assertIn("one POST", " ".join(spec.effects))
+        self.assertIn("No DELETE or POST label endpoint", " ".join(spec.effects))
+        self.assertIn("repository-wide Issues: write", " ".join(spec.preconditions))
+        self.assertIn("repository-wide", " ".join(spec.credentials_involved))
+        self.assertEqual(
+            tuple(item.operation_id for item in validate_grantable_operations([
+                "tab.pr.publish_receipt.v1",
+            ])),
+            ("tab.pr.publish_receipt.v1",),
+        )
+        with self.assertRaises(OperationRegistryError):
+            validate_grantable_operations([
+                "tab.pr.prepare_audit.v1",
+                "tab.pr.publish_receipt.v1",
+            ])
+
     def test_receipt_readback_is_registered_but_not_dispatchable(self):
         spec = get_operation_spec("tab.pr.reconcile_receipt.v1")
         self.assertEqual(spec.implementation_status, "metadata_only")
@@ -133,7 +164,6 @@ class PrClusterOperationCatalogTests(unittest.TestCase):
 
     def test_deferred_mutating_operations_are_not_registered(self):
         for operation_id in (
-            "tab.pr.publish_receipt.v1",
             "tab.pr.dequeue_ready.v1",
             "tab.pr.requeue_ready.v1",
             "tab.pr.execute_shell.v1",
