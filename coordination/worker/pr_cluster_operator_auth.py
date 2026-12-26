@@ -90,7 +90,7 @@ def _ensure_private_dir(path: Path, *, uid: int, create: bool) -> None:
         not stat.S_ISDIR(info.st_mode)
         or stat.S_ISLNK(info.st_mode)
         or info.st_uid != uid
-        or info.st_mode & 0o077
+        or stat.S_IMODE(info.st_mode) != 0o700
     ):
         raise OperatorAuthError("private authentication directory failed owner/type/mode checks")
 
@@ -104,7 +104,7 @@ def _prepare_dirs(home: Path, config_dir: Path, state_dir: Path, *, create: bool
         not stat.S_ISDIR(info.st_mode)
         or stat.S_ISLNK(info.st_mode)
         or info.st_uid != os.getuid()
-        or info.st_mode & 0o077
+        or stat.S_IMODE(info.st_mode) != 0o600
     ):
         raise OperatorAuthError("HOME failed private owner/type/mode checks")
     current = home
@@ -132,7 +132,7 @@ def _read_private_file(path: Path) -> bytes:
         or stat.S_ISLNK(before.st_mode)
         or before.st_uid != os.getuid()
         or before.st_nlink != 1
-        or before.st_mode & 0o077
+        or stat.S_IMODE(before.st_mode) != 0o600
         or before.st_size > _MAX_FILE_BYTES
     ):
         raise OperatorAuthError("authentication file failed owner/type/mode/link/size checks")
@@ -146,7 +146,7 @@ def _read_private_file(path: Path) -> bytes:
             not stat.S_ISREG(after.st_mode)
             or after.st_uid != os.getuid()
             or after.st_nlink != 1
-            or after.st_mode & 0o077
+            or stat.S_IMODE(after.st_mode) != 0o600
             or (after.st_dev, after.st_ino) != (before.st_dev, before.st_ino)
         ):
             raise OperatorAuthError("authentication file changed during safe open")
@@ -197,6 +197,7 @@ def _write_new_private_file(path: Path, payload: bytes) -> None:
     except OSError:
         raise OperatorAuthError("authentication record could not be created safely") from None
     try:
+        os.fchmod(fd, 0o600)
         view = memoryview(payload)
         while view:
             written = os.write(fd, view)
