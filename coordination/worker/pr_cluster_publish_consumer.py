@@ -167,6 +167,19 @@ def _blocked_readback(reason: str, *, number: int, request_id: str) -> ReceiptRe
     )
 
 
+def _snapshot_matches(
+    result: Any, *, number: int, base: dict[str, Any], head: dict[str, Any],
+) -> bool:
+    return (
+        isinstance(result, ReadyPullRequest)
+        and result.number == number
+        and result.base_ref == base.get("ref")
+        and result.base_sha == base.get("sha")
+        and result.head_ref == head.get("ref")
+        and result.head_sha == head.get("sha")
+    )
+
+
 def _valid_readback(
     result: Any, *, number: int, request_id: str,
 ) -> bool:
@@ -313,14 +326,7 @@ def publish_receipt_only(
                 expected_head_sha=head["sha"],
                 allowed_base_refs=("main",),
             )
-            if (
-                not isinstance(snapshot, ReadyPullRequest)
-                or snapshot.number != number
-                or snapshot.base_ref != base.get("ref")
-                or snapshot.base_sha != base.get("sha")
-                or snapshot.head_ref != head.get("ref")
-                or snapshot.head_sha != head.get("sha")
-            ):
+            if not _snapshot_matches(snapshot, number=number, base=base, head=head):
                 raise ReceiptPublishConsumerError("live PR snapshot did not match the pinned request")
             initial_readback = readback_runner(
                 client=readback_client,
@@ -389,6 +395,83 @@ def publish_receipt_only(
                 component_digest=effective_component_digest,
                 lock_lease=lease,
             )
+
+            # Recheck the target and receipt after the human confirmation and
+            # durable claim, before the publisher token is read.
+            try:
+                fresh_snapshot = snapshot_runner(
+                    client=snapshot_client,
+                    number=number,
+                    repository_id=_REPOSITORY_ID,
+                    expected_base_sha=base["sha"],
+                    expected_head_sha=head["sha"],
+                    allowed_base_refs=("main",),
+                )
+                if not _snapshot_matches(fresh_snapshot, number=number, base=base, head=head):
+                    grant_ledger.record_stage_outcome(
+                        run_id, PUBLISH_OPERATION_ID, "blocked",
+                        result_digest=_canonical_digest({"status": "blocked", "stage": "post-claim-pr-snapshot"}),
+                        lock_lease=lease,
+                    )
+                    return _result(
+                        status="blocked", number=number, request_id=request_id, run_id=run_id,
+                        readback_status="not-checked",
+                        reason="the PR changed after confirmation; no publisher credential was read and no POST was attempted",
+                    )
+                fresh_readback = readback_runner(
+                    client=readback_client,
+                    owner="FrancescoCognome",
+                    repo="termoose",
+                    number=number,
+                    request=request,
+                    request_validator=request_validator,
+                    receipt_validator=receipt_validator,
+                )
+                if not _valid_readback(fresh_readback, number=number, request_id=request_id):
+                    raise ReceiptPublishConsumerError("post-claim receipt read-back identity is invalid")
+                if fresh_readback.status == "found":
+                    if _same_receipt(fresh_readback.receipt, receipt):
+                        grant_ledger.record_stage_outcome(
+                            run_id, PUBLISH_OPERATION_ID, "succeeded",
+                            result_digest=_canonical_digest({"status": "already-published", "receipt_id": receipt.get("receipt_id")}),
+                            lock_lease=lease,
+                        )
+                        return _result(
+                            status="already_published", number=number, request_id=request_id, run_id=run_id,
+                            readback_status="found",
+                            reason="the exact receipt appeared after confirmation; no POST was issued",
+                        )
+                    grant_ledger.record_stage_outcome(
+                        run_id, PUBLISH_OPERATION_ID, "blocked",
+                        result_digest=_canonical_digest({"status": "blocked", "stage": "post-claim-receipt-conflict"}),
+                        lock_lease=lease,
+                    )
+                    return _result(
+                        status="conflict", number=number, request_id=request_id, run_id=run_id,
+                        readback_status="conflict",
+                        reason="a conflicting receipt appeared after confirmation; no POST was issued",
+                    )
+                if fresh_readback.status != "missing":
+                    grant_ledger.record_stage_outcome(
+                        run_id, PUBLISH_OPERATION_ID, "blocked",
+                        result_digest=_canonical_digest({"status": "blocked", "stage": "post-claim-receipt-readback"}),
+                        lock_lease=lease,
+                    )
+                    return _result(
+                        status="blocked", number=number, request_id=request_id, run_id=run_id,
+                        readback_status=fresh_readback.status,
+                        reason="post-claim receipt reconciliation was not complete and missing; no POST was issued",
+                    )
+            except Exception:
+                grant_ledger.record_stage_outcome(
+                    run_id, PUBLISH_OPERATION_ID, "blocked",
+                    result_digest=_canonical_digest({"status": "blocked", "stage": "post-claim-preflight"}),
+                    lock_lease=lease,
+                )
+                return _result(
+                    status="blocked", number=number, request_id=request_id, run_id=run_id,
+                    reason="post-claim preflight failed; no publisher credential was read and no POST was attempted",
+                )
 
             try:
                 token_path = (
