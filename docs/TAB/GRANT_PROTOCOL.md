@@ -239,3 +239,26 @@ La PR #246 è integrata in `main` (merge commit `d508396f291d4457eb61e1fdb8f04f0
 Il test preliminare su Termux ha verificato clock/boot ID, SQLite WAL + FULL, foreign keys, lettura dati, permessi 0700/0600 per directory/database/sidecar e flock. È stato un test temporaneo con cleanup verificato; non certifica crash/power-loss, suspend/resume, concorrenza multiprocesso reale o recovery end-to-end del consumer.
 
 Il catalogo resta non dispatchable (`dispatch_enabled=False`). Non sono implementati dispatcher, polling, publisher receipt-only o operazioni label; la separazione publisher/label è tracciata come design-only nell'issue [#249](https://github.com/FrancescoCognome/termoose/issues/249), senza autorizzare il permesso `Issues: write`. Nessuna installazione, attivazione o modifica persistente del dispositivo è stata effettuata.
+
+
+## 16. Finding di review post-merge #246 — sessione locale e preview completa
+
+Review statica del 26 dicembre 2026, registrata nell'issue [#237](https://github.com/FrancescoCognome/termoose/issues/237).
+
+### Grant AVAILABLE e riavvio del processo
+
+La decisione approvata richiede che dopo il riavvio del processo anche i grant non ancora claimati diventino inutilizzabili e richiedano una nuova conferma. L'implementazione corrente persiste `boot_id`, istante BOOTTIME e TTL, ma non un identificatore di sessione locale. `recover_abandoned_runs()` scade i grant `available` soltanto quando cambia il `boot_id`; dopo un semplice riavvio del processo sullo stesso boot, un grant disponibile può quindi restare claimabile fino al TTL.
+
+Il test che verifica il restart same-boot copre i run già `claimed`, non i grant ancora `available`. La recovery dei run è conservativa, ma la regola di invalidazione dei grant disponibili dopo restart non è ancora implementata/testata.
+
+Non è corretto risolvere scadendo indiscriminatamente tutti i grant `available` dentro `recover_abandoned_runs()`: il consumer invoca la recovery prima del claim e così invaliderebbe anche un grant appena confermato nello stesso flusso. Prima dell'uso serve una session identity trusted, distinta dal boot ID, legata al ciclo locale preview → conferma → claim. I run precedenti già claimati restano `IN_DOUBT`; nessun replay.
+
+### Contenuto della preview e conferma
+
+La specifica §2 richiede che la conferma mostri descrizione leggibile, effetti, classe di rischio e credenziali coinvolte per ciascun operation ID. `preview_grant()` restituisce attualmente identità, operation IDs, policy e TTL, ma non include i metadati `OperationSpec` (descrizione, classe effetti, effetti e precondizioni) né una classificazione esplicita delle credenziali. Il catalogo contiene parte di tali metadati, ma il contratto di composizione con la preview non è ancora espresso né testato.
+
+La UI/CLI locale non è implementata. Il digest della preview lega i valori passati a `issue_grant()`, ma non prova che siano stati mostrati all'operatore. Prima dell'uso, il riepilogo deve essere completo, leggibile e legato alla conferma; in particolare deve rendere visibili token READ, fetch Git, scrittura workspace, lock HOME e fixture sintetica temporanea.
+
+### Stato e criterio di uscita
+
+Questi sono finding statici sul codice integrato, non prove di sfruttamento remoto. Il consumer resta locale e non dispatchable. La tranche grant non va dichiarata pronta per uso operativo finché session identity, preview completa e interfaccia di conferma non sono implementate e testate. Restano inoltre da completare le prove Termux di crash/power-loss, recovery e concorrenza multiprocesso end-to-end.
