@@ -238,4 +238,4 @@ La PR #246 è integrata in `main` (merge commit `d508396f291d4457eb61e1fdb8f04f0
 
 Il test preliminare su Termux ha verificato clock/boot ID, SQLite WAL + FULL, foreign keys, lettura dati, permessi 0700/0600 per directory/database/sidecar e flock. È stato un test temporaneo con cleanup verificato; non certifica crash/power-loss, suspend/resume, concorrenza multiprocesso reale o recovery end-to-end del consumer.
 
-Il catalogo resta non dispatchable (`dispatch_enabled=False`). Non sono implementati dispatcher, polling, publisher receipt-only o operazioni label. Nessuna installazione, attivazione o modifica persistente del dispositivo è stata effettuata.
+Il catalogo resta non dispatchable (`dispatch_enabled=False`). Non sono implementati dispatcher, polling, publisher receipt-only o operazioni label; la separazione publisher/label è tracciata come design-only nell'issue [#249](https://github.com/FrancescoCognome/termoose/issues/249), senza autorizzare il permesso `Issues: write`. Nessuna installazione, attivazione o modifica persistente del dispositivo è stata effettuata.
