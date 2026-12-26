@@ -377,13 +377,13 @@ Questa sezione prevale sulle fotografie storiche precedenti quando descrivono lo
 
 **IMPLEMENTATO / INTEGRATO:** PR #246 è stata squash-mergeata il 26 dicembre 2026. Merge commit: `d508396f291d4457eb61e1fdb8f04f009981f2b8`. La CI #3225 è PASSED sulla head finale `7d1fe2951a328c5bf94fa7c5861899aad717e9a0`; la CI post-merge #3226 è PASSED sul commit di merge esatto.
 
-Il ledger locale usa SQLite WAL, `synchronous=FULL`, foreign keys e file privato. Il grant ha default TTL 1200 secondi, override bounded dalla policy locale, nessun rinnovo automatico, claim atomico monouso e recovery conservativa: run interrotti o ambigui diventano `IN_DOUBT`, senza replay. Il consumer `run_audit_only_cluster()` richiede un grant locale confermato, esegue il preflight e commette il claim prima di leggere il token READ o materializzare la workspace; registra separatamente gli outcome degli stage.
+Il ledger locale usa SQLite WAL, `synchronous=FULL`, foreign keys e file privato. Il grant ha default TTL 1200 secondi, override bounded dalla policy locale, nessun rinnovo automatico, claim atomico monouso e recovery conservativa: run interrotti o ambigui diventano `IN_DOUBT`, senza replay. Il consumer `run_audit_only_cluster()` esegue preflight → preview → conferma locale → emissione grant → claim prima di leggere il token READ o materializzare la workspace; mantiene lo stesso lease HOME e registra separatamente gli outcome degli stage.
 
 **VERIFICATO SU TERMUX, PARZIALE:** controlli preliminari di `CLOCK_BOOTTIME`, boot ID e SQLite; test temporaneo SQLite WAL/FULL, foreign keys, lettura dati, permessi 0700/0600 e flock superato. I temporanei sono stati rimossi. Non sono stati verificati crash/power-loss reali, semantica suspend/resume, concorrenza multiprocesso end-to-end o recovery completa del consumer.
 
 **NON IMPLEMENTATO / NON ATTIVO:** CLI autonoma o UI grafica per il consumer; registry/handler dispatchable; dispatcher; polling; publisher receipt-only; operazioni label; Goose. Nessuna modifica o installazione persistente su Termux è stata effettuata. Le quattro voci del catalogo restano `dispatch_enabled=False`.
 
-**Decisioni ancora separate:** D-1 rischio same-UID/egress, D-2 publisher receipt-only e permessi `Issues: write` (issue [#249](https://github.com/FrancescoCognome/termoose/issues/249)), D-5 installazione/attivazione e verifiche runtime estese, D-6 lifecycle della label. I merge #246 e #251 non approvano automaticamente queste attività.
+**Decisioni ancora separate:** D-1 rischio same-UID/egress, D-5 installazione/attivazione e verifiche runtime estese, D-6 lifecycle della label. L'implementazione del publisher receipt-only in issue [#249](https://github.com/FrancescoCognome/termoose/issues/249) rientra nell'autorizzazione continuativa di sviluppo; l'uso live del PAT con permesso repo-wide `Issues: write` resta escluso fino a decisione esplicita.
 
 ## Session-bound grant confirmation
 
