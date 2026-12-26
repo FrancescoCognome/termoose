@@ -262,3 +262,17 @@ La UI/CLI locale non è implementata. Il digest della preview lega i valori pass
 ### Stato e criterio di uscita
 
 Questi sono finding statici sul codice integrato, non prove di sfruttamento remoto. Il consumer resta locale e non dispatchable. La tranche grant non va dichiarata pronta per uso operativo finché session identity, preview completa e interfaccia di conferma non sono implementate e testate. Restano inoltre da completare le prove Termux di crash/power-loss, recovery e concorrenza multiprocesso end-to-end.
+
+## Session identity e conferma completa — implementazione proposta in PR dedicata
+
+La tranche in revisione lega ogni grant a un UUID generato localmente a ogni acquisizione del lease HOME. L'identificativo non proviene dalla request, da GitHub o da un agente e resta associato al lease opaco, process/thread-bound.
+
+- L'apertura e la migrazione del ledger richiedono un lease attivo; il costruttore dell'oggetto non crea più directory o database.
+- `issue_grant()`, `claim_run()`, `record_stage_outcome()` e `recover_abandoned_runs()` richiedono il lease della sessione con cui il ledger è stato inizializzato.
+- Il consumer acquisisce il lease prima del recovery e del preflight; solo dopo un preflight passato costruisce la preview, la passa al callback locale di conferma e, se il callback restituisce esattamente `True`, emette e reclama il grant sotto lo stesso lease. Il lease resta detenuto fino agli outcome.
+- La preview ora include, per ogni stage grantabile, descrizione, classe di rischio, classe degli effetti, effetti, precondizioni, credenziali coinvolte, grant eligibility e stato dispatch. Il digest copre l'intero riepilogo.
+- Sono grantabili soltanto le sequenze locali implementate `prepare_audit` e, facoltativamente, `audit_trusted`. Gli ID metadata-only `snapshot` e `reconcile_receipt` restano non grantabili. Tutti gli ID continuano ad avere `dispatch_enabled=False`.
+- Una nuova sessione sullo stesso boot scade i grant AVAILABLE precedenti e marca IN_DOUBT i run CLAIMED non terminali. Il TTL continua a usare CLOCK_BOOTTIME e boot ID; non esiste rinnovo o replay.
+- La migrazione schema v1→v2 è transazionale e fail-closed: AVAILABLE legacy diventano expired; run CLAIMED e stage pending legacy diventano IN_DOUBT; nessun record legacy riceve una session identity retroattiva.
+
+Il callback è un seam per una futura UI/CLI locale trusted: non prova da solo che un'interfaccia abbia mostrato correttamente la preview. La UI/CLI non è implementata da questa tranche. Non sono abilitati dispatcher, polling, publisher, operazioni label, Goose o Termux.
