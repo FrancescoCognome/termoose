@@ -509,6 +509,16 @@ class ConsumerTests(unittest.TestCase):
         self.assertEqual(previews[0]["fetch_auth_mode"], "anonymous")
         self.assertIsNotNone(result.receipt)
 
+    def test_fetch_auth_mode_and_token_file_must_match_before_preflight(self):
+        anonymous_with_token = self.invoke(fetch_auth_mode="anonymous")
+        self.assertEqual(anonymous_with_token.status, "blocked")
+        self.assertEqual(self.calls, [])
+
+        self.calls.clear()
+        token_without_file = self.invoke(fetch_auth_mode="token", token_file=None)
+        self.assertEqual(token_without_file.status, "blocked")
+        self.assertEqual(self.calls, [])
+
     def test_confirmation_callback_cannot_mutate_the_approved_digest(self):
         def mutate(preview):
             preview["summary_digest"] = "0" * 64
