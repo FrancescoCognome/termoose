@@ -105,6 +105,25 @@ class GrantLedgerTests(unittest.TestCase):
         self.assertEqual(preview["operations"][1]["operation_id"], AUDIT_ID)
         self.assertEqual(preview["operations"][1]["credentials_involved"], [])
 
+    def test_anonymous_fetch_preview_binds_no_credentials_and_no_fallback(self):
+        preview = preview_grant(
+            REQUEST, policy=self.policy, component_digest=DIGEST,
+            fetch_auth_mode="anonymous",
+        )
+        self.assertEqual(preview["fetch_auth_mode"], "anonymous")
+        prepare = preview["operations"][0]
+        self.assertEqual(prepare["credentials_involved"], [])
+        self.assertTrue(any("anonymous HTTPS Git fetch" in effect for effect in prepare["effects"]))
+        self.assertTrue(any("never falls back to credentials" in item for item in prepare["preconditions"]))
+        self.assertEqual(preview["operations"][1]["credentials_involved"], [])
+
+    def test_invalid_fetch_auth_mode_is_rejected(self):
+        with self.assertRaises(GrantLedgerError):
+            preview_grant(
+                REQUEST, policy=self.policy, component_digest=DIGEST,
+                fetch_auth_mode="automatic",
+            )
+
     def test_metadata_only_operations_are_not_grantable(self):
         with self.assertRaises(GrantLedgerError):
             identity_from_request(
