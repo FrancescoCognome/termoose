@@ -322,6 +322,37 @@ class GrantLedgerTests(unittest.TestCase):
         finally:
             context.__exit__(None, None, None)
 
+    def test_stage_outcomes_must_follow_declared_operation_order(self):
+        context, lease = self.start_session()
+        try:
+            run = self.claim(lease, self.issue(lease))
+            with self.assertRaises(GrantLedgerError):
+                self.ledger.record_stage_outcome(
+                    run, AUDIT_ID, "succeeded", lock_lease=lease,
+                )
+            self.assertEqual(
+                self.ledger.record_stage_outcome(
+                    run, PREPARE_ID, "blocked", lock_lease=lease,
+                ),
+                "claimed",
+            )
+            with self.assertRaises(GrantLedgerError):
+                self.ledger.record_stage_outcome(
+                    run, AUDIT_ID, "succeeded", lock_lease=lease,
+                )
+            self.assertEqual(
+                self.ledger.record_stage_outcome(
+                    run, AUDIT_ID, "blocked", lock_lease=lease,
+                ),
+                "blocked",
+            )
+            self.assertEqual(
+                [stage["status"] for stage in self.ledger.get_run(run)["stages"]],
+                ["blocked", "blocked"],
+            )
+        finally:
+            context.__exit__(None, None, None)
+
     def test_private_database_wal_and_full_synchronous_mode(self):
         context, lease = self.start_session()
         try:
