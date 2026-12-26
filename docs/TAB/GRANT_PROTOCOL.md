@@ -1,6 +1,6 @@
 # TAB — correlazione request/receipt e grant monouso
 
-**Stato verificato al 26 dicembre 2026:** correlazione, receipt builder, consumer locale e ledger SQLite con claim unico per run sono integrati in `main` tramite PR #246. CI #3225 PASSED sulla head finale; CI post-merge #3226 PASSED sul merge commit `d508396f291d4457eb61e1fdb8f04f009981f2b8`. Dispatcher, polling, publisher e verifica Termux completa non sono implementati.
+**Stato: VERIFICATO al 26 dicembre 2026 — correlazione, receipt builder, consumer locale e ledger SQLite con claim unico per run sono integrati in `main` tramite PR #246. CI #3225 PASSED sulla head finale; CI post-merge #3226 PASSED sul merge commit `d508396f291d4457eb61e1fdb8f04f009981f2b8`. Dispatcher, polling, publisher e verifica Termux completa non sono implementati.**
 
 > Nota di lettura: le sezioni 1–12 conservano requisiti e fotografie storiche del design precedente. Per decisioni approvate e stato implementativo aggiornato prevalgono le sezioni 14 e 15; la sezione 15 è la fotografia verificata più recente e sostituisce le affermazioni storiche incompatibili.
 
