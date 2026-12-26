@@ -403,7 +403,7 @@ Il publisher PR-cluster è una capability distinta dal grant audit-only:
 
 - Operation ID `tab.pr.publish_receipt.v1`, registrato come `implemented_mutating_local`, grantabile soltanto da solo e sempre `dispatch_enabled=False`.
 - Client `GitHubReceiptCommentPublisher` con un solo endpoint POST fisso per il commento receipt v1; nessun metodo HTTP generico, GET, DELETE, label endpoint, redirect o retry. Il riferimento al token è one-shot.
-- Consumer `publish_receipt_only()` con grant autonomo: initial PR snapshot e read-back GET-only, preview completa, conferma TTY, claim durevole, recheck receipt e PR dopo il claim, lettura token solo dopo i recheck, un POST e read-back GET-only finale.
+- Consumer `publish_receipt_only()` con grant autonomo: initial PR snapshot e read-back GET-only, preview completa con SHA-256 della receipt canonica esatta, conferma TTY, claim durevole vincolato al digest, recheck receipt e PR dopo il claim, lettura token solo dopo i recheck, un POST e read-back GET-only finale.
 - `ReceiptPublisherPolicy` è trusted e locale; `allow_receipt_post` e `owner_accepted_repo_wide_issues_write` sono false per default. Il PAT ha scope repo-wide `Issues: write`; il codice restringe il singolo percorso al comment POST ma non riduce il permesso GitHub.
 - Esiti ambigui non sono ritentati; il run diventa `IN_DOUBT`. Il read-back non è snapshot atomico e il lock HOME non coordina dispositivi diversi.
 - Non sono stati letti token reali, effettuati POST live o modificati Termux/Android. Il codice è testato soltanto con mock/offline CI.
