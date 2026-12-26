@@ -472,6 +472,12 @@ class ConsumerTests(unittest.TestCase):
         self.assertEqual(confirmations[0]["operations"][0]["credentials_involved"], ["Dedicated GitHub READ token: used only for trusted Git fetch, never persisted in the ledger, discarded after fetch."])
         self.assertEqual(result.receipt["status"], "completed")
 
+    def test_declined_confirmation_never_materializes_workspace(self):
+        result = self.invoke(confirm_grant=lambda preview: False)
+        self.assertEqual(result.status, "blocked")
+        self.assertEqual(self.calls, [])
+        self.assertIn("did not confirm", result.reason)
+
     def test_prepare_blocked_skips_handoff_and_audit_and_returns_blocked_receipt(self):
         result = self.invoke(prepare=_prepare_result("blocked"))
         self.assertEqual(result.status, "blocked")
