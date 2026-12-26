@@ -94,6 +94,12 @@ class GrantConfirmationTests(unittest.TestCase):
             )
         )
 
+    def test_preview_digest_must_match_every_displayed_field(self):
+        tampered = dict(self.preview)
+        tampered["effective_ttl_seconds"] = 3600
+        with self.assertRaises(GrantConfirmationError):
+            render_grant_preview(tampered)
+
     def test_dispatchable_or_non_grantable_preview_is_rejected(self):
         unsafe = {**self.preview, "operations": [dict(x) for x in self.preview["operations"]]}
         unsafe["operations"][0]["dispatch_enabled"] = True
