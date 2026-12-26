@@ -52,6 +52,29 @@ class LocalPolicyStoreTests(unittest.TestCase):
         self.assertEqual(value.max_runtime_seconds, 120)
         self.assertEqual(value.allowed_base_refs, ("main", "release/2026"))
 
+    def test_receipt_publication_policy_defaults_closed(self):
+        value = self.load()
+        self.assertFalse(value.allow_receipt_post)
+        self.assertFalse(value.owner_accepted_repo_wide_issues_write)
+
+    def test_receipt_publication_policy_requires_explicit_local_flags(self):
+        payload = self.payload()
+        payload["allow_receipt_post"] = True
+        payload["owner_accepted_repo_wide_issues_write"] = True
+        self.write_policy(json.dumps(payload).encode())
+        value = self.load()
+        self.assertTrue(value.allow_receipt_post)
+        self.assertTrue(value.owner_accepted_repo_wide_issues_write)
+
+    def test_receipt_publication_policy_rejects_non_boolean_values(self):
+        for key in ("allow_receipt_post", "owner_accepted_repo_wide_issues_write"):
+            with self.subTest(key=key):
+                payload = self.payload()
+                payload[key] = "true"
+                self.write_policy(json.dumps(payload).encode())
+                with self.assertRaises(PolicyLoadError):
+                    self.load()
+
     def test_unsafe_base_ref_rejected(self):
         value = self.payload()
         value["allowed_base_refs"] = ["../outside"]
