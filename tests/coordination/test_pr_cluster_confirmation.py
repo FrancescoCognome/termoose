@@ -47,6 +47,7 @@ class GrantConfirmationTests(unittest.TestCase):
             "Dedicated GitHub READ token",
             "Request digest:",
             "Componenti trusted digest:",
+            "Digest artefatto autorizzato: non specificato",
             "Dispatch remoto: DISABILITATO",
             "Esecuzione di codice PR: NON PREVISTA",
             "digita esattamente CONFERMA",
@@ -139,6 +140,23 @@ class GrantConfirmationTests(unittest.TestCase):
     def test_preview_digest_must_match_every_displayed_field(self):
         tampered = dict(self.preview)
         tampered["effective_ttl_seconds"] = 3600
+        with self.assertRaises(GrantConfirmationError):
+            render_grant_preview(tampered)
+
+    def test_artifact_digest_is_displayed_and_bound_to_summary(self):
+        digest = hashlib.sha256(b"exact-receipt").hexdigest()
+        publisher_request = {**_REQUEST, "operation_ids": ["tab.pr.publish_receipt.v1"]}
+        preview = preview_grant(
+            publisher_request,
+            policy=GrantPolicy("test-v1", _DIGEST, 1200, 7200),
+            component_digest=_DIGEST,
+            artifact_digest=digest,
+        )
+        rendered = render_grant_preview(preview)
+        self.assertIn(f"Digest artefatto autorizzato: {digest}", rendered)
+        self.assertIn("repository-wide", rendered)
+        tampered = dict(preview)
+        tampered["artifact_digest"] = "0" * 64
         with self.assertRaises(GrantConfirmationError):
             render_grant_preview(tampered)
 
