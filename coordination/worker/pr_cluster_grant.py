@@ -528,9 +528,22 @@ class RunGrantLedger:
                 raise GrantLedgerError("run is missing or no longer accepts stage outcomes")
             if run["grant_session_id"] != lock_lease.session_id:
                 raise GrantLedgerError("run belongs to a different local session")
-            stage = db.execute("SELECT status FROM stages WHERE run_id=? AND operation_id=?", (run_id, operation_id)).fetchone()
-            if stage is None or stage["status"] != "pending":
+            ordered_stages = db.execute(
+                "SELECT operation_id,status FROM stages WHERE run_id=? ORDER BY ordinal",
+                (run_id,),
+            ).fetchall()
+            stage_index = next(
+                (index for index, item in enumerate(ordered_stages)
+                 if item["operation_id"] == operation_id),
+                None,
+            )
+            if stage_index is None or ordered_stages[stage_index]["status"] != "pending":
                 raise GrantLedgerError("stage is unknown or already has an outcome")
+            prior_statuses = [item["status"] for item in ordered_stages[:stage_index]]
+            if any(previous == "pending" for previous in prior_statuses):
+                raise GrantLedgerError("stage prerequisites have not completed in order")
+            if any(previous != "succeeded" for previous in prior_statuses) and status != "blocked":
+                raise GrantLedgerError("a later stage cannot proceed after a blocked or failed prerequisite")
             db.execute(
                 "UPDATE stages SET status=?,result_digest=?,updated_ns=? WHERE run_id=? AND operation_id=?",
                 (status, result_digest, now, run_id, operation_id),
