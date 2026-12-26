@@ -54,7 +54,7 @@ La prova B2 fixed-byte su #209 dimostra soltanto l'eccezione manuale per il blob
 
 ## 3. Primo cluster proposto: `TAB-PR-REVIEW-1`
 
-**Scopo:** raccogliere una revisione locale ripetibile e pubblicare, solo se autorizzato, una receipt redatta per una singola PR e una singola revisione immutabile.
+**Scopo:** raccogliere una revisione locale ripetabile e pubblicare, solo se autorizzato, una receipt redatta per una singola PR e una singola revisione immutabile.
 
 ### Identità vincolante del cluster
 
@@ -381,7 +381,7 @@ Il ledger locale usa SQLite WAL, `synchronous=FULL`, foreign keys e file privato
 
 **VERIFICATO SU TERMUX, PARZIALE:** controlli preliminari di `CLOCK_BOOTTIME`, boot ID e SQLite; test temporaneo SQLite WAL/FULL, foreign keys, lettura dati, permessi 0700/0600 e flock superato. I temporanei sono stati rimossi. Non sono stati verificati crash/power-loss reali, semantica suspend/resume, concorrenza multiprocesso end-to-end o recovery completa del consumer.
 
-**NON IMPLEMENTATO / NON ATTIVO:** CLI autonoma o UI grafica per il consumer; registry/handler dispatchable; dispatcher; polling; publisher receipt-only; operazioni label; Goose. Nessuna modifica o installazione persistente su Termux è stata effettuata. Le quattro voci del catalogo restano `dispatch_enabled=False`.
+**NON IMPLEMENTATO / NON ATTIVO:** CLI autonoma o UI grafica per il consumer; registry/handler dispatchable; dispatcher; polling; operazioni label; Goose; uso live del publisher receipt-only. Nessuna modifica o installazione persistente su Termux è stata effettuata. Il publisher receipt-only è implementato come capability separata con policy locale default-disabled e test mock/offline (sezione 20); il catalogo registra cinque voci, tutte `dispatch_enabled=False`.
 
 **Decisioni ancora separate:** D-1 rischio same-UID/egress, D-5 installazione/attivazione e verifiche runtime estese, D-6 lifecycle della label e uso live del PAT con permesso repo-wide `Issues: write`. L'implementazione del publisher receipt-only rientra nell'autorizzazione continuativa di sviluppo; il codice mantiene il gate locale disabilitato finché il proprietario non accetta esplicitamente il rischio e abilita la policy.
 
@@ -408,4 +408,3 @@ Il publisher PR-cluster è una capability distinta dal grant audit-only:
 - Esiti ambigui non sono ritentati; il run diventa `IN_DOUBT`. Il read-back non è snapshot atomico e il lock HOME non coordina dispositivi diversi.
 - Non sono stati letti token reali, effettuati POST live o modificati Termux/Android. Il codice è testato soltanto con mock/offline CI.
 - Il vecchio publisher V1 combinato resta separato e non è refactorizzato da questa capability; dequeue/requeue e label lifecycle restano non registrati.
-

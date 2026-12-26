@@ -154,7 +154,8 @@ def validate_registered_operations(
     """Resolve a non-empty, unique list of locally registered operation IDs.
 
     This validates metadata membership only. It does not authorize or execute
-    any operation, and intentionally rejects the three deferred mutating IDs.
+    any operation, and intentionally rejects every unregistered ID, including
+    the two deferred label-lifecycle IDs.
     """
     if (
         isinstance(operation_ids, (str, bytes))
