@@ -369,7 +369,7 @@ class ReceiptPublishConsumerTests(unittest.TestCase):
         self.assertEqual(result.status, "blocked")
         self.assertEqual(result.github_mutations, "none")
         self.assertEqual(self.token_reads, [])
-        self.assertEqual(self.events, ["readback", "confirm", "claim"])
+        self.assertEqual(self.events, ["readback", "confirm", "claim", "readback"])
         self.assertEqual(self.ledger.get_run(result.run_id)["status"], "blocked")
 
     def test_receipt_appearing_after_confirmation_is_not_duplicated(self):
