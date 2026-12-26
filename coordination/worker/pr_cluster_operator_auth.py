@@ -104,7 +104,7 @@ def _prepare_dirs(home: Path, config_dir: Path, state_dir: Path, *, create: bool
         not stat.S_ISDIR(info.st_mode)
         or stat.S_ISLNK(info.st_mode)
         or info.st_uid != os.getuid()
-        or stat.S_IMODE(info.st_mode) != 0o600
+        or stat.S_IMODE(info.st_mode) != 0o700
     ):
         raise OperatorAuthError("HOME failed private owner/type/mode checks")
     current = home
@@ -210,7 +210,7 @@ def _write_new_private_file(path: Path, payload: bytes) -> None:
             not stat.S_ISREG(info.st_mode)
             or info.st_uid != os.getuid()
             or info.st_nlink != 1
-            or info.st_mode & 0o077
+            or stat.S_IMODE(info.st_mode) != 0o600
         ):
             raise OperatorAuthError("new authentication record failed private-file checks")
     except Exception:
@@ -246,6 +246,7 @@ def _atomic_replace_private_file(path: Path, payload: bytes) -> None:
     except OSError:
         raise OperatorAuthError("temporary authentication state could not be created") from None
     try:
+        os.fchmod(fd, 0o600)
         view = memoryview(payload)
         while view:
             written = os.write(fd, view)
