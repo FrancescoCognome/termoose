@@ -9,6 +9,7 @@ from coordination.worker.pr_cluster_operations import (
     REGISTERED_OPERATION_IDS,
     OperationRegistryError,
     get_operation_spec,
+    validate_grantable_operations,
     validate_registered_operations,
 )
 
@@ -113,6 +114,22 @@ class PrClusterOperationCatalogTests(unittest.TestCase):
         from coordination.worker import pr_cluster_receipt_readback
         self.assertEqual(pr_cluster_receipt_readback.OPERATION_ID, spec.operation_id)
         self.assertTrue(callable(pr_cluster_receipt_readback.readback_receipt))
+
+    def test_only_implemented_local_stages_are_grant_eligible(self):
+        grantable = validate_grantable_operations([
+            "tab.pr.prepare_audit.v1",
+            "tab.pr.audit_trusted.v1",
+        ])
+        self.assertTrue(all(spec.grant_eligible for spec in grantable))
+        self.assertTrue(all(not spec.dispatch_enabled for spec in grantable))
+        for operation_id in ("tab.pr.snapshot.v1", "tab.pr.reconcile_receipt.v1"):
+            with self.subTest(operation=operation_id), self.assertRaises(OperationRegistryError):
+                validate_grantable_operations([operation_id])
+        with self.assertRaises(OperationRegistryError):
+            validate_grantable_operations([
+                "tab.pr.audit_trusted.v1",
+                "tab.pr.prepare_audit.v1",
+            ])
 
     def test_deferred_mutating_operations_are_not_registered(self):
         for operation_id in (
