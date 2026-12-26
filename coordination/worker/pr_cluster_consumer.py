@@ -40,6 +40,7 @@ from .pr_cluster_prepare import (
 )
 from .pr_cluster_protocol import ProtocolError
 from .pr_cluster_receipt import build_local_receipt
+from .pr_cluster_confirmation import confirm_grant_interactively
 from .pr_cluster_grant import GrantLedgerError, GrantPolicy, RunGrantLedger, preview_grant
 
 
@@ -175,7 +176,7 @@ def run_audit_only_cluster(
     grant_ledger: RunGrantLedger,
     grant_policy: GrantPolicy,
     component_digest: str,
-    confirm_grant: Callable[[dict[str, Any]], bool],
+    confirm_grant: Callable[[dict[str, Any]], bool] = confirm_grant_interactively,
     requested_ttl_seconds: int | None = None,
     preflight_runner: Callable[..., PinnedPrPreflightResult] = preflight_pinned_request,
     materialize_runner: Callable[..., PrepareAuditResult] = materialize_prepared_workspace,
