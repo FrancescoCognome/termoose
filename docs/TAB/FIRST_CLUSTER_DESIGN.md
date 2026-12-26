@@ -385,7 +385,7 @@ Il ledger locale usa SQLite WAL, `synchronous=FULL`, foreign keys e file privato
 
 **Decisioni ancora separate:** D-1 rischio same-UID/egress, D-2 publisher receipt-only e permessi `Issues: write` (fase design tracciata nell'issue [#249](https://github.com/FrancescoCognome/termoose/issues/249)), D-5 installazione/attivazione e verifiche runtime estese, D-6 lifecycle della label. Il merge #246 non approva nessuna di queste attività.
 
-## Session-bound grant confirmation — implementation in review
+## Session-bound grant confirmation — integrated in main
 
 The grant ledger and local consumer now share one HOME lock session from recovery through confirmation and stage outcomes. Each lease generates a fresh UUID session identity. Ledger initialization/migration and every write require that active lease; the consumer runs pinned preflight, creates the complete operation preview, invokes a trusted local confirmation callback, then issues and claims the grant before token access or workspace materialization.
 
@@ -396,3 +396,5 @@ Ledger schema v1→v2 migration is transactional and fail-closed: legacy AVAILAB
 The default callback is a local terminal prompt that renders the full preview and requires the exact response `CONFERMA`. It is not yet a standalone CLI command or graphical UI. No dispatcher, polling, publisher, label operation, Goose or Termux activation is introduced.
 
 The default terminal confirmation also requires both stdin and stdout to be TTYs; piped/pre-seeded input and non-interactive invocations fail closed. The ledger rejects out-of-order stage outcomes: audit cannot succeed before prepare succeeds, and a blocked/failed prepare permits only a blocked downstream outcome.
+
+PR #251 was squash-merged on 26 December 2026 at `577d1f3fd61679f8659caf302ca6f58f57d28c3c`. CI PR run #51944491951 passed on the exact head `efe6f4ad975fe69d88bdac25e0188de4edc193f3`; post-merge run #51944654180 passed on the exact `main` merge commit. The validation covered 28 documentation tests, 111 router tests and 818 TAB offline tests. This is Linux/offline validation, not Termux runtime certification.
