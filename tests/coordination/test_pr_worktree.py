@@ -230,13 +230,17 @@ class PrWorktreeManagerTests(unittest.TestCase):
         from coordination.worker import pr_worktree
 
         with patch.object(sys, "getandroidapilevel", return_value=35, create=True):
-            with patch.object(pr_worktree.resource, "setrlimit", wraps=resource.setrlimit) as setrlimit:
-                pr_worktree._apply_child_resource_limits(5 * 1024 * 1024)
+            with patch.object(pr_worktree.resource, "getrlimit", return_value=(
+                resource.RLIM_INFINITY, resource.RLIM_INFINITY,
+            )):
+                with patch.object(pr_worktree.resource, "setrlimit") as setrlimit:
+                    pr_worktree._apply_child_resource_limits(5 * 1024 * 1024)
 
         applied_limits = [call.args[0] for call in setrlimit.call_args_list]
         self.assertIn(resource.RLIMIT_FSIZE, applied_limits)
         self.assertIn(resource.RLIMIT_CPU, applied_limits)
         self.assertNotIn(resource.RLIMIT_AS, applied_limits)
+
     def test_fetch_is_depth_bounded_and_never_uses_unshallow(self):
         original_git = self.manager._git
         fetch_commands = []
