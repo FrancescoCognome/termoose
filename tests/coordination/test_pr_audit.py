@@ -126,6 +126,18 @@ class PrAuditRunnerTests(unittest.TestCase):
         self.assertEqual(stored["findings"], [{"check_id": "synthetic"}])
         self.assertNotIn("report_storage", stored)
 
+    def test_persistence_failure_blocks_without_exposing_report_or_path(self):
+        from coordination.worker.audit_report_store import ReportStoreError
+        with patch(
+            "coordination.worker.pr_audit.save_report",
+            side_effect=ReportStoreError("private storage unavailable"),
+        ):
+            result = self.run_audit(persist_report=True)
+        self.assertEqual(result.status, "blocked")
+        self.assertIsNone(result.report)
+        self.assertIn("could not be persisted safely", result.error)
+        self.assertNotIn(str(self.home), result.error)
+
     def test_persist_report_is_rejected_for_non_audit_operation(self):
         with self.assertRaises(PrAuditError):
             self.run_audit(operation="doctor", persist_report=True)
