@@ -6,28 +6,26 @@
 
 Questa sezione governa le priorità e i gate correnti. Gli audit e le roadmap datate conservano la provenienza storica e non prevalgono sullo stato live. Il [modello di rischio](THREAT_MODEL.md) definisce la priorità di prevenzione degli errori; non apre gate runtime.
 
-## Priorità operative correnti — 27 dicembre 2026 (aggiornate dopo PR #296 e prova V1-A Termux)
+## Priorità operative correnti — 27 dicembre 2026
 
-Questa fotografia sostituisce le precedenti note operative quando divergono; le evidenze storiche restano conservate.
+Questa sezione governa i confini architetturali e le priorità. Lo stato puntuale di PR, SHA, CI e singole prove runtime è tracciato nelle issue operative e nella documentazione tecnica; non va duplicato qui.
 
-**P0 — consolidare il percorso V1-A runtime verificato (audit con findings) e mantenere V1-B separata, senza aprire il dispatch generale.**
+**P0 — completare il primo ciclo manuale V1-A/V1-B senza aprire il dispatch generale.**
 
-- **PR #288 — MERGED / VERIFIED:** merge commit `d0bf42d22e96a6bc17fb0f7836e0c7e424b71171`; etichette statiche di fase e test di sanitizzazione. CI exact-head #3439 e post-merge #3440 **PASSED**. **PR #289 — MERGED / VERIFIED:** merge commit `fba57f0e2f2c88702f54c9cd12450f4df89e2147`; CI exact-head #3441 e post-merge #3442 **PASSED**. **PR #296 — MERGED / VERIFIED:** fix del handoff anonimo `fetch_credential=not-read`; merge commit e main corrente `2a90a07422d3f1c825bfce58bbe034c79f58fec9`; CI exact-head #3457 e post-merge #3458 **PASSED**. Prima di ogni operazione locale va comunque riletto lo SHA live.
-- **Test isolato ledger Termux — PASSED:** backup SQLite coerente via Online Backup API; `initialize()` e `recover_abandoned_runs()` completati sotto un lease HOME autentico su una HOME temporanea; integrità `ok`, schema v2, tabelle grants/runs/stages vuote e invariate; pulizia temporanea PASSED. Il ledger originale non è stato modificato. Questo test non identifica da solo la causa del primo blocco V1-A e non è una prova end-to-end.
-- **V1-A — IMPLEMENTED / TESTED / VERIFIED su Termux (27 dicembre, singola invocazione):** PR fixture #297, base `2a90a07422d3f1c825bfce58bbe034c79f58fec9`, head `137bac1e2c191d40845b62bd062a96b51b1bdc25`. Fetch anonimo; prepare `prepared`, workspace privata/detached, HEAD esatto, auditor preflight `passed`. Audit trusted invocato con identità coerente: 9 controlli, 3 findings, `audit_status=findings`, exit code 1; **non è clean né PASSED**. Receipt locale completata e self-reported, non pubblicata. Il runner non passa `--persist-report`: i dettagli dei findings non sono stati conservati e non sono ricostruibili. Non ripetere il run/grant consumato. Nessun token, publisher, POST, label operation, polling, dispatch o Goose.
-- **Target V1-A:** PR #297 è il fixture documentale corrente, Draft/open e non destinato al merge; è stata usata una sola volta con i pin sopra. PR #269 e #295 restano fixture precedenti, non vanno sostituite o mergiate per recuperare il report mancante.
-- **PR #283 — Draft/non integrabile sul head corrente:** head `2129c54642d64661c8ff05a54c8a80bf71f1f8f5`, base `2c3d28b66cc7df8f139d72df71d784e462467089`; CI #3437 PASSED soltanto su quel tree. Il confronto con main `2a90a074…` rileva regressioni: handoff/receipt rifiutano `not-read`, `pr_worktree.py` reintroduce RLIMIT_AS su Android, confirmation perde `fetch_auth_mode` e il consumer perde gestione specifica degli errori. Non integrare prima di ricostruire il feature set su main corrente e ripetere le regressioni.
-- **PR #284 — Draft, stacked su #283:** head `9b2c1fc17161cd04aea644c31acab294e7f8638f`; CI #3438 via PR #287 copriva il tree precedente, non il main corrente. Eredita i rischi di non-regressione della #283. I flag `--publish-receipt` e `--accept-repo-wide-issues-write` costruiscono una policy true per la singola invocazione: non usare il percorso né leggere il PAT finché il proprietario non decide separatamente D-2. Nessun token publisher o POST live è stato usato.
-- **Capability generali:** tutte le operation del cluster restano `dispatch_enabled=False`; `dequeue_ready` e `requeue_ready` non sono registrati. Polling automatico, webhook, dispatch generale, esecuzione di codice PR arbitrario e Goose restano disabilitati.
+- **Fondazioni integrate:** consumer PR-pinned locale, HOME lease, grant session-bound con claim monouso, stage prepare/audit trusted, receipt v1, read-back anonimo GET-only e publisher receipt-only separato. Tutte le operation restano non-dispatchable.
+- **V1-A:** comando locale foreground e one-shot su PR esistente, con base/head pin-nati, fetch anonimo opt-in, workspace privata/detached, auditor trusted e receipt locale sanitizzata. I risultati runtime e i dettagli di eventuali findings vanno registrati nell'issue operativa; un audit con stato `findings` non è `clean` né `PASSED`. Non riutilizzare grant o request consumati.
+- **Verifica Termux:** distinguere sempre prepare, invocazione auditor, stato audit e receipt. Le prove device devono usare dati temporanei isolati, preview e conferma locale; CI Linux/mock non sostituisce Android/Termux. Non ripetere un run per recuperare un report non persistito.
+- **V1-B:** publisher receipt-only one-shot, grant autonomo, preview TTY, policy default-closed e read-back anonimo bounded. Nessuna label operation o retry. L'uso live resta subordinato alla decisione owner D-2 sul rischio repo-wide `Issues: write`; fino ad allora nessuna lettura del PAT publisher o POST live.
+- **Login locale:** eventuali gate di presenza operatore sono controlli contro l'uso accidentale; non sostituiscono HOME lease, grant, preview, conferma esatta e claim monouso. Le modifiche devono preservare le CLI read-only e i contratti esistenti.
+- **Capability generali:** `dequeue_ready` e `requeue_ready` restano fuori dal catalogo. Polling automatico, webhook, dispatch generale, esecuzione di codice PR arbitrario e Goose restano disabilitati.
 
 **Sequenza operativa successiva:**
-1. Non ripetere il run V1-A #297 e non tentare di ricostruire i tre findings dalla receipt: il grant è consumato e il report completo non è stato persistito.
-2. Ricostruire PR #283 e lo stack #284 su main `2a90a074…`, preservando esplicitamente i fix #294/#296 e aggiungendo test di regressione per fetch anonimo, handoff e limiti Android; CI deve coprire l'head finale.
-3. Mantenere V1-B non invocata: nessuna lettura del PAT publisher o POST live finché il proprietario non decide D-2 sul rischio repo-wide `Issues: write`.
+1. Mantenere l'evidenza runtime e i risultati puntuali nell'issue operativa; non ripetere grant/request già consumati.
+2. Prima di integrare una branch, riallinearla al main corrente e verificare regressioni per fetch anonimo, handoff, receipt, limiti Android, lease e recovery.
+3. Mantenere V1-B non invocata finché il proprietario non decide D-2; la presenza di un flag locale non equivale ad autorizzazione live.
 4. Conservare separati receipt-only, read-back GET-only e publisher legacy; nessuna modifica al lifecycle `tab:ready` senza decisione e capability dedicate.
 5. Il task pipeline `run_task_once()` / `publish_prepared_task()` resta distinta (inbox → checks → branch/draft PR); V1-A verifica una PR esistente e V1-B pubblica solo la receipt. Non duplicare intake, policy o draft-PR publisher.
-6. Tutte le operation restano `dispatch_enabled=False`; niente polling automatico, dispatch, webhook, codice PR arbitrario o Goose.
-
+6. Tutte le operation restano non-dispatchable; niente polling automatico, dispatch, webhook, codice PR arbitrario o Goose.
 
 ## Fotografia precedente — 26 dicembre 2026
 
