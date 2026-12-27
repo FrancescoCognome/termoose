@@ -143,6 +143,9 @@ class GrantLedgerTests(unittest.TestCase):
         self.assertFalse(any("private report-store round-trip" in item for item in prepare["effects"]))
         self.assertFalse(any(item.startswith("Persist the redacted full audit report")
                              for item in audit["effects"]))
+        self.assertEqual(audit["effect_class"], "local_read_with_home_lock_no_report_write")
+        self.assertEqual(audit["risk_class"], "local_read_with_home_lock")
+        self.assertIn("without persisting", audit["description"])
         self.assertTrue(any("do not persist it" in item for item in audit["effects"]))
         self.assertTrue(any("No report-store read or write is permitted" in item
                             for item in audit["preconditions"]))
