@@ -1,0 +1,20 @@
+{
+  "contract": "termoose.model-provider",
+  "contract_version": "1.0",
+  "provider_id": "local-minicpm",
+  "protocol": "openai-chat-completions",
+  "base_url": "http://127.0.0.1:8086/v1",
+  "model": "minicpm5-2b",
+  "api_key_env": "TERMOOSE_LOCAL_PROVIDER_KEY",
+  "capabilities": {
+    "chat_completions": true,
+    "streaming": true,
+    "tool_calls": true,
+    "reasoning": false
+  },
+  "limits": {
+    "context_tokens": 4096,
+    "max_output_tokens": 2048,
+    "timeout_ms": 90000
+  }
+}

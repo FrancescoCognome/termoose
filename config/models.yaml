@@ -1,0 +1,244 @@
+# Termoose model runtime inventory — historical baseline 2026-11-22.
+# Paths are Termux-relative. Do not copy secrets or model weights into Git.
+# "reported" means found in project conversations/memory, not live-verified today.
+schema_version: 1
+baseline_date: "2026-11-22"
+last_reconciled_date: "2026-11-27"
+device:
+  model: "OnePlus Nord 4 CPH2663"
+  soc: "Snapdragon 7+ Gen 3"
+  gpu: "Adreno"
+  ram_gb: 16
+  android: 16
+runtime:
+  llama_cpp:
+    path: "~/llama.cpp"
+    build: "b12212"
+    branch: "fix-eot-order"
+    opencl_library_path: "/vendor/lib64"
+    note: "For GPU runs use LD_LIBRARY_PATH=/vendor/lib64; historical CPU runs used LD_LIBRARY_PATH=."
+  resource_policy:
+    heavy_models_concurrently: 1
+    note: "Historical operating constraint; remeasure available RAM before changing."
+
+providers:
+  groq_gpt_oss_120b:
+    type: cloud
+    provider: Groq
+    model: "openai/gpt-oss-120b"
+    role: "Goose lead/coordinator"
+    status: "tested"
+    endpoint: "provider-managed"
+    reported_rate_limit: "8000 TPM (historical free on_demand tier)"
+    privacy_note: "ZDR was reported in project memory on 2026-11-20; verify current provider policy and account settings."
+
+models:
+  llamantino_8b:
+    display_name: "LLaMAntino-3-ANITA-8B-Inst-DPO-ITA"
+    role: "Italian reports and deferred supervision"
+    status: "tested"
+    server:
+      port: 8081
+      host: "127.0.0.1"
+      binary: "~/llama.cpp/build/bin/llama-server"
+      model_file: "~/llama.cpp/models/gpu-termux/supervisor/LLaMAntino-3-ANITA-8B-Inst-DPO-ITA.Q4_K_M.gguf"
+      args: ["-ngl", "0", "-c", "8192", "-t", "4", "-ctk", "q8_0", "-ctv", "q8_0", "-fa", "on", "--temp", "0.3", "--top-p", "0.9", "--top-k", "40", "--repeat-penalty", "1.1", "--chat-template-file", "~/kai-ecosystem/templates/llama31-template.jinja"]
+      backend: "CPU"
+      quantization: "Q4_K_M"
+      kv_cache: "q8_0"
+      context_tokens: 8192
+      chat_template: "~/kai-ecosystem/templates/llama31-template.jinja"
+  deepseek_r1_8b:
+    display_name: "DeepSeek-R1-Distill-Llama-8B"
+    role: "Reasoning and deferred debugging"
+    status: "tested"
+    server:
+      port: 8082
+      host: "127.0.0.1"
+      binary: "~/llama.cpp/build/bin/llama-server"
+      model_file: "~/llama.cpp/models/gpu-termux/supervisor/DeepSeek-R1-Distill-Llama-8B.Q4_K_M.gguf"
+      args: ["-ngl", "0", "-c", "8192", "-t", "4", "-ctk", "q8_0", "-ctv", "q8_0", "-fa", "on", "--temp", "0.5", "--top-p", "0.9", "--top-k", "40", "--repeat-penalty", "1.1", "--jinja", "--reasoning-budget", "0"]
+      backend: "CPU"
+      quantization: "Q4_K_M"
+      kv_cache: "q8_0"
+      context_tokens: 8192
+      chat_template: "llama.cpp Jinja mode"
+      reasoning_budget: 0
+      note: "Test response ended with finish_reason=stop. Confirm current server CLI supports reasoning-budget."
+  d1_omni_600m:
+    display_name: "LiquidAI d1-omni-600M"
+    role: "Intent classification and routing"
+    status: "tested_shadow_mode"
+    server:
+      port: 8083
+      host: "127.0.0.1"
+      binary: "~/llama.cpp/build/bin/llama-server"
+      launch_owner: "historical router.py"
+      model_file: "~/llama.cpp/models/d1-omni/d1-omni-600M-Q8_0.gguf"
+      mmproj_file: "~/llama.cpp/models/d1-omni/mmproj-d1-omni-600M-Q8_0.gguf"
+      backend: "CPU in historical router launch; LD_LIBRARY_PATH empty"
+      quantization: "Q8_0"
+      multimodal_projector: true
+      context_tokens: null
+      args: ["-m", "models/d1-omni/d1-omni-600M-Q8_0.gguf", "--mmproj", "models/d1-omni/mmproj-d1-omni-600M-Q8_0.gguf", "-ngl", "0", "-t", "4", "-b", "4096", "-ub", "4096", "--port", "8083", "--host", "127.0.0.1"]
+    routing:
+      policy: "intent2"
+      confidence_threshold: 0.35
+      fallback: "chat"
+      shadow_mode: true
+      note: "Useful for intent routing; do not use for binary risk/confirmation/authorization decisions."
+  ailo_events_152m:
+    display_name: "AILO-152M-Events-IT"
+    role: "Italian event extraction"
+    status: "tested"
+    server:
+      port: 8084
+      host: "127.0.0.1"
+      model_file: "~/llama.cpp/models/agenda/ailo-extract-it-q4_k_m.gguf"
+      quantization: "Q4_K_M"
+      context_tokens: 512
+      backend: "CPU"
+      args: ["-ngl", "0", "-c", "512", "-t", "4", "--temp", "0.0", "--repeat-penalty", "1.05"]
+      note: "JSON extraction test succeeded; relative date output was not normalized."
+  minicpm5_2b:
+    display_name: "MiniCPM5-2B base"
+    role: "Junior agentic worker; shell and text editor tools"
+    status: "tested"
+    server:
+      port: 8086
+      host: "127.0.0.1"
+      binary: "~/llama.cpp/build/bin/llama-server"
+      model_file: "~/llama.cpp/models/gpu-termux/coding/MiniCPM5-2B-Q8_0.gguf"
+      args: ["-ngl", "99", "--load-mode", "none", "-c", "8192", "-t", "4", "-ctk", "f16", "-ctv", "f16", "-fa", "off", "--temp", "0.9", "--top-p", "0.95", "--min-p", "0.0", "--repeat-penalty", "1.1", "--jinja"]
+      backend: "Adreno/OpenCL"
+      quantization: "Q8_0"
+      kv_cache: "f16"
+      context_tokens:
+        legacy_config_snapshot_2026_11_22: 4096
+        earlier_memory: 16384
+        launcher_capture_2026_11_26: 8192
+      note: "Conflicting context values across snapshots; do not silently pick one. Verify actual launcher and runtime."
+  lfm25_8b_a1b:
+    display_name: "LFM2.5-8B-A1B"
+    role: "Chat/supervision candidate"
+    status: "proxy_tested"
+    server:
+      proxy_port: 8087
+      upstream_port: 8097
+      model_file: "exact path not retained in latest memory"
+      quantization: "Q4_K_M"
+      backend: "llama.cpp plus Python proxy"
+      args: ["-ngl", "0", "-c", "8192", "-t", "4", "-ctk", "q8_0", "-ctv", "q8_0", "-fa", "on", "--temp", "0.2", "--top-k", "80", "--repeat-penalty", "1.05"]
+      note: "Launcher capture 2026-11-26: CPU upstream at 8097, Python stop-string proxy at 8087; template file ~/lfm25-template.jinja. Proxy test finished stop after 242 tokens in 90 s; model path and exact stop strings remain to verify."
+  gemma_cal_e4b:
+    display_name: "gemma-cal E4B"
+    role: "Calendar and agenda language model"
+    status: "tested"
+    server:
+      port: 8090
+      host: "127.0.0.1"
+      model_file: "~/llama.cpp/models/agenda/gemma-cal-e4b-Q4_K_M.gguf"
+      args: ["-ngl", "99", "-c", "4096", "-t", "4", "--jinja"]
+      quantization: "Q4_K_M"
+      backend: "GPU offload unverified; 2026-11-26 launcher used empty LD_LIBRARY_PATH"
+      launch_env:
+        LD_LIBRARY_PATH: ""
+      reported_speed_tps: "2.0-2.6 CPU historical test"
+      note: "The -ngl 99 request alone does not prove OpenCL use; inspect llama-server startup log before claiming GPU offload."
+  liara_eurollm_17b:
+    display_name: "Liara-EuroLLM-1.7B"
+    role: "Experimental lightweight router/chat"
+    status: "tested_limited"
+    server:
+      port: 8091
+      quantization: "Q8_0"
+      model_file: "exact path not retained"
+      note: "Tool-call envelope worked but multi-field arguments were unreliable."
+  d1_3b:
+    display_name: "LiquidAI d1-3B"
+    role: "More accurate structured decisions"
+    status: "experimental"
+    server:
+      test_port: 8092
+      quantization: "Q8_0"
+      backend: "CPU and GPU/OpenCL tested with Q8_0"
+      reported_ram_gb: 2.2
+      note: "Q8_0 CPU: 2.5-5.1 s warm; GPU: 0.5-0.7 s with MiniCPM active. Q4_K_M GPU failed semantic tests (false no with high confidence). Q8_0 not practical alongside MiniCPM with safe RAM margin."
+  spark_x_26_4b:
+    display_name: "Spark-X2.6-4B"
+    role: "Senior coding/review candidate"
+    status: "experimental_no_launcher"
+    runtime_path: "~/llama.cpp-spark"
+    note: "Fork present historically; no finalized launcher in latest memory."
+
+  qwen35_08b_termsearch:
+    display_name: "Qwen3.5-0.8B"
+    role: "TermSearch evidence extraction, comparison and synthesis"
+    status: "historically_running_local_server_unverified_today"
+    server:
+      host: "127.0.0.1"
+      port: 8093
+      alias: "termsearch-qwen35"
+      binary: "~/llama.cpp/build/bin/llama-server"
+      model_file: "~/models/termsearch/Qwen3.5-0.8B-Q4_0.gguf"
+      quantization: "Q4_0"
+      backend: "OpenCL GPU"
+      gpu_layers: 99
+      context_tokens: 8192
+      reasoning: "on"
+      reasoning_format: "deepseek"
+      reasoning_budget: 1536
+      max_tokens_minimum: 3072
+      chat_template_kwargs:
+        enable_thinking: true
+      note: "Historical local test on 2026-11-25. Earlier test used reasoning_budget 512/max_tokens 1024; later user setting was 1536/3072. /health returned status ok. Do not infer the current process is still running."
+
+  ailo_v2_termsearch:
+    display_name: "AILO-152M-v2-ITA"
+    role: "Italian query formulation and Quick-mode support"
+    status: "planned_not_installed_as_of_2026-11-25"
+    source: "https://huggingface.co/xxrickyxx/Ailo152m-v2-ita"
+    quantization: "Q4_K_M"
+    size_mb_reported: 102
+    context_tokens_reported: 512
+    server:
+      port: null
+      note: "No local endpoint, path or launcher was recorded."
+
+  obsessive_17b_termsearch:
+    display_name: "Obsessive-1.7B"
+    role: "English factual research specialist"
+    status: "planned_not_installed_as_of_2026-11-25"
+    source: "https://huggingface.co/banyohavlusu23/Obsessive-1.7B-GGUF"
+    quantization: "Q4_K_M"
+    size_gb_reported: 1.1
+    server:
+      port: null
+      note: "No local endpoint, path or launcher was recorded; --jinja and temperature 0 were proposed."
+
+privacy_components:
+  rizzo_pii:
+    status: "python_onnx_detector_code_captured_not_integrated"
+    runtime: ["python", "onnxruntime", "tokenizers", "numpy", "phonenumbers"]
+    expected_model_dir: "~/kai-ecosystem/models/rizzo-pii-onnx"
+    checkpoint_presence: "unverified"
+    pseudonymizer: "not present in 2026-11-26 audit bundle"
+    router_egress_gate: false
+    source_capture: "Library Testo incollato.txt, 2026-11-23"
+    note: "The captured detector excerpt ends at PIIDetector.__init__; do not infer full inference or pseudonymization behavior."
+
+planned_models:
+  - "Rizzo-PII"
+  - "Embedding Gemma 2"
+  - "LensVLM"
+  - "Limite-1B-Violetto"
+  - "Index-Translate-2B"
+  - "Index-Translate-9B"
+  - "Ornith-1.5-9B"
+  - "Timestral-209M"
+
+configuration_policy:
+  - "Keep model manifests, launch scripts, chat templates and prompt presets under version control."
+  - "Never commit GGUF/model weights, API keys, personal data, runtime logs or local backups."
+  - "For every runtime change record date, source, exact command, test result and rollback."
+  - "Treat all ports and paths above as historical until checked on the device."

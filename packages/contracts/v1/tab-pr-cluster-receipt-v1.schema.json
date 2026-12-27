@@ -1,0 +1,143 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.segretaria.invalid/tab/pr-cluster-receipt-v1.schema.json",
+  "title": "TAB PR cluster receipt v1",
+  "description": "Minimal self-reported outcome record. It is not cryptographic device attestation or proof that a local action occurred.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract",
+    "contract_version",
+    "receipt_id",
+    "request_id",
+    "reported_at",
+    "repository",
+    "repository_id",
+    "pull_request",
+    "provenance",
+    "status",
+    "outcomes"
+  ],
+  "properties": {
+    "contract": {
+      "const": "tab.pr-cluster-receipt"
+    },
+    "contract_version": {
+      "const": "1.0"
+    },
+    "receipt_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "request_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "reported_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "repository": {
+      "const": "FrancescoCognome/termoose"
+    },
+    "pull_request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "number",
+        "base_sha",
+        "head_sha"
+      ],
+      "properties": {
+        "number": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "base_sha": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "head_sha": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        }
+      }
+    },
+    "provenance": {
+      "const": "self-reported"
+    },
+    "status": {
+      "enum": [
+        "completed",
+        "blocked",
+        "failed",
+        "in_doubt"
+      ]
+    },
+    "outcomes": {
+      "type": "object",
+      "minProperties": 1,
+      "maxProperties": 7,
+      "propertyNames": {
+        "enum": [
+          "tab.pr.snapshot.v1",
+          "tab.pr.prepare_audit.v1",
+          "tab.pr.audit_trusted.v1",
+          "tab.pr.publish_receipt.v1",
+          "tab.pr.reconcile_receipt.v1",
+          "tab.pr.dequeue_ready.v1",
+          "tab.pr.requeue_ready.v1"
+        ]
+      },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "enum": [
+              "succeeded",
+              "failed",
+              "blocked",
+              "in_doubt"
+            ]
+          }
+        }
+      },
+      "properties": {
+        "tab.pr.audit_trusted.v1": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status",
+            "audit_status"
+          ],
+          "properties": {
+            "status": {
+              "enum": [
+                "succeeded",
+                "failed",
+                "blocked",
+                "in_doubt"
+              ]
+            },
+            "audit_status": {
+              "enum": [
+                "passed",
+                "findings",
+                "blocked"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "repository_id": {
+      "const": 1473002773,
+      "description": "Stable GitHub repository ID; not proof of local execution."
+    }
+  }
+}

@@ -1,0 +1,184 @@
+{
+  "schema": "TAB-auditor-deployment-manifest-v1",
+  "version": "2026.12.11-r3.5",
+  "source_repository": "FrancescoCognome/termoose",
+  "source_commit": "21624cc8e4eb9c5b5f360943da97e8d394fc1c14",
+  "package_tree_git_sha1": "7c790bfa4c97ca9656bfc8a73a9b85d3ed9d9388",
+  "hash_algorithm": "git-object-sha1",
+  "python_minimum": "3.10",
+  "entrypoint": "python -m coordination.worker.readonly_auditor",
+  "runtime_dependencies": "Python standard library and Git executable; no pip package installation",
+  "runtime_package": "coordination/worker",
+  "files": [
+    {
+      "path": "coordination/worker/__init__.py",
+      "git_blob_sha1": "d1f7beee4d7a33ae0197cced3db4afcd1f216624",
+      "size_bytes": 1656
+    },
+    {
+      "path": "coordination/worker/android_bridge_cli.py",
+      "git_blob_sha1": "e925901498e94e9f3caa30b378a2b39e882f6d84",
+      "size_bytes": 1361
+    },
+    {
+      "path": "coordination/worker/android_bridge_transport.py",
+      "git_blob_sha1": "9921a7af0bddfa31ef532fd61756bc6ba76a584f",
+      "size_bytes": 13050
+    },
+    {
+      "path": "coordination/worker/android_bridge.py",
+      "git_blob_sha1": "67142f1c39abb28446805821c6c668105d516eb7",
+      "size_bytes": 8476
+    },
+    {
+      "path": "coordination/worker/audit_report_store.py",
+      "git_blob_sha1": "87bd2245f0d6f58018017869457c73a9bda2a590",
+      "size_bytes": 16999
+    },
+    {
+      "path": "coordination/worker/cli.py",
+      "git_blob_sha1": "331536c7d6d1768c85bb17b5cb2df1530f86295a",
+      "size_bytes": 949
+    },
+    {
+      "path": "coordination/worker/core.py",
+      "git_blob_sha1": "5d5a9bbab38b7c81c091d7fd1f8b218b53bdf502",
+      "size_bytes": 9617
+    },
+    {
+      "path": "coordination/worker/execution.py",
+      "git_blob_sha1": "49a866a95bde9eeecae902a0553200448c792ad0",
+      "size_bytes": 10393
+    },
+    {
+      "path": "coordination/worker/git_adapter.py",
+      "git_blob_sha1": "48dc9117df670d34a2c87f3cd5de350a1228deaa",
+      "size_bytes": 34677
+    },
+    {
+      "path": "coordination/worker/git_cli.py",
+      "git_blob_sha1": "9407969e185fe9f4b4215732cbd52ef4202b4a07",
+      "size_bytes": 2694
+    },
+    {
+      "path": "coordination/worker/goose_executor.py",
+      "git_blob_sha1": "e518bdbb23c8ca5d892973c97816008d6640870f",
+      "size_bytes": 43223
+    },
+    {
+      "path": "coordination/worker/goose_metadata_preflight.py",
+      "git_blob_sha1": "fb97ab02af7a17e31bdf715c62c05cf5dc708b81",
+      "size_bytes": 1611
+    },
+    {
+      "path": "coordination/worker/goose_synthetic_smoke.py",
+      "git_blob_sha1": "b260dca63a33abec499acd816bbdb56e6e8c1d6b",
+      "size_bytes": 10091
+    },
+    {
+      "path": "coordination/worker/lifecycle.py",
+      "git_blob_sha1": "f9993ca83c56fb8da5faada4c9e7024b507f0fbd",
+      "size_bytes": 25953
+    },
+    {
+      "path": "coordination/worker/orchestrator_cli.py",
+      "git_blob_sha1": "1feefa88df3d3ec26bd4a47c57f216a85c150a20",
+      "size_bytes": 14242
+    },
+    {
+      "path": "coordination/worker/orchestrator.py",
+      "git_blob_sha1": "9fbe0f6aa6426a2dc86a6c6811bb79efbacca16a",
+      "size_bytes": 6302
+    },
+    {
+      "path": "coordination/worker/pipeline.py",
+      "git_blob_sha1": "ec88827b49bebc86673921c12fd3da4c2e230b60",
+      "size_bytes": 6159
+    },
+    {
+      "path": "coordination/worker/policy_store.py",
+      "git_blob_sha1": "0fff5b5d9df90a860ac1095bb8f60aea8ad960c6",
+      "size_bytes": 5530
+    },
+    {
+      "path": "coordination/worker/policy.py",
+      "git_blob_sha1": "7f83b26982837ebdd946007edd452b1308a5d71d",
+      "size_bytes": 6772
+    },
+    {
+      "path": "coordination/worker/polling.py",
+      "git_blob_sha1": "6960a16e3edc8e7e73b5ebd41389a1c22553f046",
+      "size_bytes": 6660
+    },
+    {
+      "path": "coordination/worker/publication.py",
+      "git_blob_sha1": "c151cc054d883bf0ac465b26811ddeb440913a82",
+      "size_bytes": 5229
+    },
+    {
+      "path": "coordination/worker/publisher.py",
+      "git_blob_sha1": "cf0eb3b3b52dc73bb0747de1f5f85ffcb6dfcf51",
+      "size_bytes": 24297
+    },
+    {
+      "path": "coordination/worker/readonly_auditor.py",
+      "git_blob_sha1": "ce1e8834a5c5b7a5f48296b55a00142456c8fe0d",
+      "size_bytes": 35169
+    },
+    {
+      "path": "coordination/worker/recovery.py",
+      "git_blob_sha1": "509d3636ce3a14b63378c793e9bf0bbbebaf4848",
+      "size_bytes": 6148
+    },
+    {
+      "path": "coordination/worker/report.py",
+      "git_blob_sha1": "83b76716c8cc287f7001c864d59e700461061dc1",
+      "size_bytes": 12204
+    },
+    {
+      "path": "coordination/worker/static_checks.py",
+      "git_blob_sha1": "5d6cb4ec9c44e3371e9954a8335339bb29ad3adc",
+      "size_bytes": 26295
+    },
+    {
+      "path": "coordination/worker/workspace_mcp.py",
+      "git_blob_sha1": "db97d743719dd7585da5bd61f553960c68af1330",
+      "size_bytes": 21101
+    },
+    {
+      "path": "coordination/worker/workspace.py",
+      "git_blob_sha1": "2bb071a6f3f1e9ec861e326485f30e833dae8097",
+      "size_bytes": 35252
+    }
+  ],
+  "files_total_bytes": 392110,
+  "features": [
+    "explicit opt-in private audit report persistence",
+    "atomic no-overwrite storage under HOME",
+    "explicit list/show/delete/prune CLI",
+    "no automatic retention cleanup"
+  ],
+  "excluded": [
+    "tests/",
+    "models/",
+    "credentials",
+    "user data",
+    "task inbox",
+    "runtime state",
+    "Goose configuration"
+  ],
+  "deployment_policy": {
+    "mode": "versioned-directory",
+    "overwrite_existing": false,
+    "activate_automatically": false,
+    "network_fetch": false,
+    "writes_during_dry_run": false,
+    "rollback": "remove only the newly installed inactive version directory; preserve the previous version and user configuration"
+  },
+  "gates": {
+    "doctor_required": true,
+    "self_test_required": true,
+    "dry_run_required": true,
+    "termux_authorization_required": true
+  }
+}

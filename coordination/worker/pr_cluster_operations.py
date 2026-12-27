@@ -1,0 +1,199 @@
+"""Metadata catalog for the first TAB PR-cluster operations.
+
+Every entry remains non-dispatchable. The receipt publisher is a fixed,
+single-comment POST capability with its own local grant; it has no label
+lifecycle. Prepare/audit remain bounded local stages. This module provides
+metadata only, not a dispatcher or a general GitHub client.
+"""
+from __future__ import annotations
+
+from collections.abc import Sequence
+from dataclasses import dataclass
+from types import MappingProxyType
+from typing import Final, Mapping
+
+
+class OperationRegistryError(ValueError):
+    """A requested operation is invalid or is not registered locally."""
+
+
+@dataclass(frozen=True, slots=True)
+class OperationSpec:
+    """Immutable descriptive metadata; never an executable capability."""
+
+    operation_id: str
+    description: str
+    effect_class: str
+    effects: tuple[str, ...]
+    preconditions: tuple[str, ...]
+    implementation_status: str = "metadata_only"
+    dispatch_enabled: bool = False
+    grant_eligible: bool = False
+    risk_class: str = "not_executable"
+    credentials_involved: tuple[str, ...] = ()
+
+
+OPERATION_SPECS: Final[Mapping[str, OperationSpec]] = MappingProxyType({
+    "tab.pr.snapshot.v1": OperationSpec(
+        operation_id="tab.pr.snapshot.v1",
+        description="Read one explicitly pinned pull-request snapshot.",
+        effect_class="github_read",
+        effects=("GitHub REST GET for one PR; no remote or local mutation.",),
+        preconditions=(
+            "Repository identity is fixed by trusted local configuration.",
+            "PR number and expected base/head SHAs are supplied explicitly.",
+        ),
+    ),
+    "tab.pr.prepare_audit.v1": OperationSpec(
+        operation_id="tab.pr.prepare_audit.v1",
+        description="Prepare a private detached workspace from the exact pinned commit.",
+        effect_class="network_read_local_write",
+        effects=(
+            "Already completed before confirmation: anonymous GitHub GET of the pinned PR/commit and bounded recursive tree snapshot.",
+            "Already completed before confirmation: trusted auditor doctor and synthetic self-test preflight; the temporary fixture is removed.",
+            "After local confirmation and durable claim: trusted Git fetch using the dedicated READ token, discarded after fetch.",
+            "After local confirmation and durable claim: create bounded private local workspace data.",
+        ),
+        preconditions=(
+            "The pinned PR snapshot, bounded tree and trusted auditor audit-only preflight must pass before the confirmation prompt.",
+            "Tree, fetch and workspace limits plus trusted Git configuration are local.",
+            "No PR code, hook, test, build or script is executed.",
+        ),
+        # The stage exists and creates bounded private workspace data.
+        # GitHub access is GET-only; the entry remains non-dispatchable.
+        implementation_status="implemented_readonly_local",
+        grant_eligible=True,
+        risk_class="network_read_local_workspace_write",
+        credentials_involved=("Dedicated GitHub READ token: used only for trusted Git fetch, never persisted in the ledger, discarded after fetch.",),
+    ),
+    "tab.pr.audit_trusted.v1": OperationSpec(
+        operation_id="tab.pr.audit_trusted.v1",
+        description="Run the trusted read-only auditor on an already prepared workspace.",
+        effect_class="local_read_with_ephemeral_write_and_home_lock",
+        effects=(
+            "Continue under the same per-HOME lock lease acquired before preflight and confirmation.",
+            "Run trusted auditor doctor/self-test against bounded temporary synthetic data; the fixture is removed.",
+            "Read the prepared workspace and produce a bounded audit result without modifying it.",
+        ),
+        preconditions=(
+            "The workspace was prepared by the trusted local preparation step.",
+            "The deterministic workspace path, private owner/mode, trusted mirror, detached HEAD and clean state are re-verified.",
+            "The trusted Git pin and auditor audit-only doctor/self-test preflight must pass.",
+            "The result is validated against the pinned base/head SHA and reduced to a sanitized receipt.",
+            "No GitHub access, workspace mutation, credential or PR-controlled executable is used.",
+        ),
+        # Implemented local audit stage; only the documented synthetic preflight
+        # fixture is written and removed. The entry remains non-dispatchable.
+        implementation_status="implemented_readonly_local",
+        grant_eligible=True,
+        risk_class="local_read_with_temporary_fixture_write",
+        credentials_involved=(),
+    ),
+    "tab.pr.publish_receipt.v1": OperationSpec(
+        operation_id="tab.pr.publish_receipt.v1",
+        description="Publish one canonical receipt comment for the explicitly pinned PR; no label lifecycle.",
+        effect_class="single_github_comment_write",
+        effects=(
+            "Already completed before confirmation: anonymous GET verifies the pinned PR identity and a bounded existing-receipt scan.",
+            "After local confirmation and durable claim: repeat the complete receipt scan, then perform an anonymous pinned-PR GET as the final preflight before reading the publisher PAT.",
+            "The grant preview and component digest bind the exact canonical receipt content by SHA-256.",
+            "Only if the post-claim PR and receipt checks still match: read the dedicated publisher PAT and issue exactly one POST to the issue-comments endpoint.",
+            "After POST: anonymous bounded GET read-back; never retry the POST automatically.",
+            "No DELETE or POST label endpoint, dequeue, requeue or other GitHub mutation.",
+        ),
+        preconditions=(
+            "The original request and receipt schemas validate and correlate; the canonical comment is within 16384 bytes.",
+            "The live PR snapshot matches the locally pinned repository ID, PR number, base SHA and head SHA.",
+            "A complete initial receipt scan returned missing; found, conflict, incomplete or blocked stops before publication.",
+            "The post-claim receipt scan is followed by a fresh PR snapshot immediately before token read; the active HOME lease is reasserted before credential access and immediately before POST; any lease, PR or receipt mismatch stops without POST.",
+            "A trusted local receipt-publisher policy explicitly enables this capability and records owner acceptance of repo-wide Issues: write; its default is disabled.",
+            "The publisher PAT has repository-wide Issues: write permission; the code restricts this capability to one comment POST but cannot narrow GitHub token scope.",
+        ),
+        implementation_status="implemented_mutating_local",
+        dispatch_enabled=False,
+        grant_eligible=True,
+        risk_class="repository_wide_credential_single_comment_post",
+        credentials_involved=(
+            "Dedicated publisher PAT: GitHub Issues: write is repository-wide; read only after the local grant claim, used for one issue-comment POST, discarded immediately, never used for labels.",
+        ),
+    ),
+    "tab.pr.reconcile_receipt.v1": OperationSpec(
+        operation_id="tab.pr.reconcile_receipt.v1",
+        description="Read back one explicitly selected PR receipt using bounded anonymous GET requests.",
+        effect_class="github_read",
+        effects=(
+            "Anonymous GitHub REST GET of at most five pages of issue comments for one PR.",
+            "Validate a unique receipt envelope against the locally supplied request and JSON Schemas.",
+            "No GitHub mutation, credential, retry, label operation or local persistence.",
+        ),
+        preconditions=(
+            "Repository, PR number, request document and schema validators are selected locally.",
+            "The client is anonymous and fixed to the same repository.",
+            "Pagination remains on the exact GitHub issue-comments endpoint and within local byte/page limits.",
+            "A complete scan is required before reporting found or missing; capped scans are incomplete.",
+            "A found receipt remains self-reported and is not proof of local execution.",
+        ),
+    ),
+})
+REGISTERED_OPERATION_IDS: Final[tuple[str, ...]] = tuple(OPERATION_SPECS)
+
+
+def get_operation_spec(operation_id: str) -> OperationSpec:
+    """Return registered metadata or fail closed for every unregistered ID."""
+    if not isinstance(operation_id, str) or not operation_id:
+        raise OperationRegistryError("operation identifier is invalid")
+    try:
+        return OPERATION_SPECS[operation_id]
+    except KeyError:
+        raise OperationRegistryError("operation identifier is not registered") from None
+
+
+def validate_registered_operations(
+    operation_ids: Sequence[str],
+) -> tuple[OperationSpec, ...]:
+    """Resolve a non-empty, unique list of locally registered operation IDs.
+
+    This validates metadata membership only. It does not authorize or execute
+    any operation, and intentionally rejects every unregistered ID, including
+    the two deferred label-lifecycle IDs.
+    """
+    if (
+        isinstance(operation_ids, (str, bytes))
+        or not isinstance(operation_ids, Sequence)
+        or not operation_ids
+    ):
+        raise OperationRegistryError("operation list must be a non-empty sequence")
+
+    resolved: list[OperationSpec] = []
+    seen: set[str] = set()
+    for operation_id in operation_ids:
+        if not isinstance(operation_id, str) or not operation_id:
+            raise OperationRegistryError("operation identifier is invalid")
+        if operation_id in seen:
+            raise OperationRegistryError("operation list contains a duplicate")
+        seen.add(operation_id)
+        resolved.append(get_operation_spec(operation_id))
+    return tuple(resolved)
+
+
+def validate_grantable_operations(
+    operation_ids: Sequence[str],
+) -> tuple[OperationSpec, ...]:
+    """Resolve only implemented capabilities eligible for explicit local grants.
+
+    Grant eligibility is deliberately independent of dispatch_enabled: this
+    catalog never enables remote dispatch. Prepare may stand alone or precede
+    audit; receipt publication is a separate single-operation grant.
+    """
+    resolved = validate_registered_operations(operation_ids)
+    if any(not spec.grant_eligible or spec.dispatch_enabled for spec in resolved):
+        raise OperationRegistryError("operation list contains a non-grantable capability")
+    ids = tuple(spec.operation_id for spec in resolved)
+    allowed = {
+        ("tab.pr.prepare_audit.v1",),
+        ("tab.pr.prepare_audit.v1", "tab.pr.audit_trusted.v1"),
+        ("tab.pr.publish_receipt.v1",),
+    }
+    if ids not in allowed:
+        raise OperationRegistryError("operation list is not a supported local grant sequence")
+    return resolved

@@ -1,0 +1,103 @@
+{
+  "schema": "TAB-auditor-deployment-manifest-v1",
+  "version": "2026.12.14-r3.5.4",
+  "source_repository": "FrancescoCognome/termoose",
+  "source_commit": "6b9979381d39c89e597b767893f9f033dd3450eb",
+  "package_tree_git_sha1": "13d210babc7ae74638bdbf6f9b6151796802709e",
+  "hash_algorithm": "git-object-sha1",
+  "python_minimum": "3.10",
+  "entrypoint": "python -m coordination.worker.readonly_auditor",
+  "runtime_dependencies": "Python standard library and Git executable; no pip package installation",
+  "runtime_package": "coordination/worker",
+  "files": [
+    {
+      "path": "coordination/worker/__init__.py",
+      "git_blob_sha1": "cbc0df7f3954597b5d571f555c0718cf6e0f4d7f",
+      "size_bytes": 204
+    },
+    {
+      "path": "coordination/worker/audit_report_store.py",
+      "git_blob_sha1": "55c20c5114888401217db8839b56e11dd67fad4b",
+      "size_bytes": 17250
+    },
+    {
+      "path": "coordination/worker/core.py",
+      "git_blob_sha1": "5d5a9bbab38b7c81c091d7fd1f8b218b53bdf502",
+      "size_bytes": 9617
+    },
+    {
+      "path": "coordination/worker/orchestrator.py",
+      "git_blob_sha1": "9fbe0f6aa6426a2dc86a6c6811bb79efbacca16a",
+      "size_bytes": 6302
+    },
+    {
+      "path": "coordination/worker/policy.py",
+      "git_blob_sha1": "7f83b26982837ebdd946007edd452b1308a5d71d",
+      "size_bytes": 6772
+    },
+    {
+      "path": "coordination/worker/readonly_auditor.py",
+      "git_blob_sha1": "56c79e15ad2cdfcdbf09473a955e53d8be888420",
+      "size_bytes": 36713
+    },
+    {
+      "path": "coordination/worker/report.py",
+      "git_blob_sha1": "83b76716c8cc287f7001c864d59e700461061dc1",
+      "size_bytes": 12204
+    },
+    {
+      "path": "coordination/worker/static_checks.py",
+      "git_blob_sha1": "daa4dd20487fbb2f931d796a3f07b3e98b69d070",
+      "size_bytes": 28171
+    },
+    {
+      "path": "coordination/worker/workspace.py",
+      "git_blob_sha1": "2bb071a6f3f1e9ec861e326485f30e833dae8097",
+      "size_bytes": 35252
+    }
+  ],
+  "files_total_bytes": 152485,
+  "features": [
+    "explicit opt-in private audit report persistence",
+    "atomic no-overwrite storage under HOME",
+    "explicit list/show/delete/prune CLI",
+    "no automatic retention cleanup",
+    "updated structural secret-scan classification and regression coverage"
+  ],
+  "excluded": [
+    "tests/",
+    "models/",
+    "credentials",
+    "user data",
+    "task inbox",
+    "runtime state",
+    "Goose configuration",
+    "polling",
+    "publisher and PR report publication",
+    "Goose executor, metadata preflight and synthetic smoke",
+    "Android bridge",
+    "task lifecycle and orchestration CLI",
+    "workspace MCP server"
+  ],
+  "deployment_policy": {
+    "mode": "versioned-directory",
+    "overwrite_existing": false,
+    "activate_automatically": false,
+    "network_fetch": false,
+    "writes_during_dry_run": false,
+    "rollback": "remove only the newly installed inactive version directory; preserve the previous version and user configuration"
+  },
+  "gates": {
+    "doctor_required": true,
+    "self_test_required": true,
+    "dry_run_required": true,
+    "termux_authorization_required": true,
+    "doctor_profile": "audit-only",
+    "self_test_profile": "audit-only"
+  },
+  "preflight": {
+    "doctor_profile": "audit-only",
+    "self_test_profile": "audit-only",
+    "report_persistence": "disabled"
+  }
+}

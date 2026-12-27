@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "TermSearch Evidence Summary",
+  "description": "Schema 1.0 agreed for Qwen/AILO structured evidence summaries. Array item types for conflicts and limitations remain intentionally open until their full contract is recovered.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "direct_answer",
+    "key_points",
+    "conflicts",
+    "limitations",
+    "insufficient_evidence"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "1.0"
+    },
+    "direct_answer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "text",
+        "source_ids"
+      ],
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "source_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "key_points": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "text",
+          "source_ids"
+        ],
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "source_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "conflicts": {
+      "type": "array"
+    },
+    "limitations": {
+      "type": "array"
+    },
+    "insufficient_evidence": {
+      "type": "boolean"
+    }
+  }
+}
