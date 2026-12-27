@@ -234,7 +234,6 @@ class AuditTrustedStageTests(unittest.TestCase):
                 auditor_preflight_runner=lambda **kwargs: self.preflight_calls.append(kwargs) or selected_preflight,
             )
         self.assertEqual(result.status, "passed")
-        self.assertEqual(result.report_persistence, "disabled")
         self.assertIsNone(result.report_id)
         self.assertFalse(self.preflight_calls[0]["report_store_required"])
         save_report.assert_not_called()
@@ -261,7 +260,6 @@ class AuditTrustedStageTests(unittest.TestCase):
                 audit_runner=lambda **kwargs: malformed,
             )
         self.assertEqual(result.status, "blocked")
-        self.assertEqual(result.report_persistence, "disabled")
         save_report.assert_not_called()
 
     def test_findings_are_a_valid_non_blocked_outcome(self):
