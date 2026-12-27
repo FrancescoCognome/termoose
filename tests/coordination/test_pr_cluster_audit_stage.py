@@ -255,10 +255,8 @@ class AuditTrustedStageTests(unittest.TestCase):
             "completed", 0, 10, 128,
             {**self.audit_report, "schema": "unexpected-report-schema"},
         )
-        with (
-            patch("coordination.worker.pr_cluster_audit_stage.save_report") as save_report,
-            patch("coordination.worker.pr_cluster_audit_stage.load_report") as load_report,
-        ):
+        with patch("coordination.worker.pr_cluster_audit_stage.save_report") as save_report:
+            result = self.invoke(
                 report_persistence="disabled",
                 auditor_preflight_runner=lambda **kwargs: selected_preflight,
                 audit_runner=lambda **kwargs: malformed,
@@ -310,8 +308,10 @@ class AuditTrustedStageTests(unittest.TestCase):
             **self.audit_report, "status": "findings", "findings": findings,
         }
         self.audit = PrAuditResult("completed", 1, 10, 128, report)
-        with patch("coordination.worker.pr_cluster_audit_stage.save_report") as save_report, \\
-             patch("coordination.worker.pr_cluster_audit_stage.load_report") as load_report:
+        with (
+            patch("coordination.worker.pr_cluster_audit_stage.save_report") as save_report,
+            patch("coordination.worker.pr_cluster_audit_stage.load_report") as load_report,
+        ):
             result = self.invoke(
                 report_persistence="disabled",
                 auditor_preflight_runner=lambda **kwargs: self.preflight_calls.append(kwargs) or selected_preflight,
