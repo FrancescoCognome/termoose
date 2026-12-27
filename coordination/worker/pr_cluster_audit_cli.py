@@ -125,6 +125,38 @@ def _fixed_component_digest(fetch_auth_mode: str = "token") -> str:
     return hashlib.sha256(payload).hexdigest()
 
 
+def _validate_publisher_result(
+    result: ReceiptPublishConsumerResult,
+    *,
+    request: dict[str, object],
+    pull_request_number: int,
+) -> None:
+    """Reject any publisher result outside the fixed receipt-only contract."""
+    if (
+        result.schema != "TAB-pr-receipt-publish-consumer-v1"
+        or result.operation_id != "tab.pr.publish_receipt.v1"
+        or result.repository != _REPOSITORY
+        or result.pull_request_number != pull_request_number
+        or result.request_id != request.get("request_id")
+        or result.status not in {
+            "published", "already_published", "blocked", "conflict", "failed", "in_doubt",
+        }
+        or result.label_operations != "none"
+    ):
+        raise PrClusterAuditCliError("publisher result does not match the fixed receipt-only contract")
+    if result.status == "published" and (
+        result.readback_status != "found"
+        or result.comment_url is None
+        or result.github_mutations != "one-comment-post"
+    ):
+        raise PrClusterAuditCliError("published result lacks exact receipt read-back evidence")
+    if result.status == "already_published" and (
+        result.readback_status != "found"
+        or result.github_mutations != "none"
+    ):
+        raise PrClusterAuditCliError("already-published result lacks read-only receipt evidence")
+
+
 def _load_contract_validator(stem: str) -> Draft202012Validator:
     schema_path = _CONTRACTS_ROOT / f"{stem}-v1.schema.json"
     try:
@@ -348,6 +380,10 @@ def main(
                 )
                 if not isinstance(publication_result, ReceiptPublishConsumerResult):
                     raise PrClusterAuditCliError("publisher returned an invalid result type")
+                _validate_publisher_result(
+                    publication_result, request=request,
+                    pull_request_number=args.pr_number,
+                )
                 publication = asdict(publication_result)
                 publisher_state = publication_result.status
                 final_status = (
