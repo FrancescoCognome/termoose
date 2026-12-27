@@ -6,6 +6,7 @@ import sqlite3
 import os
 import tempfile
 import unittest
+from unittest.mock import patch
 from dataclasses import asdict, replace
 from pathlib import Path
 
@@ -151,6 +152,11 @@ class ConsumerTests(unittest.TestCase):
         self.home = Path(self.temp.name) / "home"
         self.home.mkdir(mode=0o700)
         self.home.chmod(0o700)
+        self.home_patch = patch(
+            "coordination.worker.audit_report_store.Path.home", return_value=self.home
+        )
+        self.home_patch.start()
+        self.addCleanup(self.home_patch.stop)
         self.request_validator = _validator("tab-pr-cluster-request")
         self.receipt_validator = _validator("tab-pr-cluster-receipt")
         self.client = AnonymousClient()
@@ -399,10 +405,12 @@ class ConsumerTests(unittest.TestCase):
             ),
             self_test=PrAuditResult(
                 "completed", 0, 1, 1,
-                {"schema": "TAB-auditor-self-test-v1", "profile": "audit-only", "status": "passed"},
+                {"schema": "TAB-auditor-self-test-v1", "profile": "full", "status": "passed"},
             ),
         )
         audit_report = {
+            "schema": "TAB-repository-audit-v1",
+            "report_id": "f" * 32,
             "status": "passed",
             "repository": {"head": _HEAD_SHA},
             "pr_diff": {
@@ -468,6 +476,8 @@ class ConsumerTests(unittest.TestCase):
         self.assertEqual(result.status, "completed")
         self.assertEqual(result.prepare_result.status, "prepared")
         self.assertEqual(result.audit_result.status, "passed")
+        self.assertEqual(result.audit_result.report_id, "f" * 32)
+        self.assertNotIn("f" * 32, json.dumps(result.receipt))
         self.assertEqual(
             [name for name, _ in client.calls],
             ["get_pinned_pr", "get_tree_snapshot"],
