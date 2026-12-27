@@ -18,6 +18,7 @@ from typing import Any, Iterator
 from urllib.parse import quote
 
 from .pr_queue import GitHubPrQueueClient, PrQueueError, read_dedicated_token
+from .pr_cluster_operator_auth import OperatorAuthError, require_weekly_login
 from .pr_worktree import PrWorktreeError, PrWorktreeManager
 from .pr_report_publisher import GitHubPrReportPublisher, reconcile_ambiguous_label_delete
 
@@ -352,7 +353,7 @@ def publish_smoke_result(
         raise SmokeError("smoke receipt publication failed closed") from exc
 
 
-def main(argv: list[str] | None = None) -> int:
+def main(argv: list[str] | None = None, *, operator_authenticator=None) -> int:
     parser = argparse.ArgumentParser(
         description="Manually execute only the byte-pinned TAB smoke file from one queued PR"
     )
@@ -365,6 +366,8 @@ def main(argv: list[str] | None = None) -> int:
         default=Path("~/.config/termoose/github-pr-publisher.token"),
     )
     args = parser.parse_args(argv)
+    if operator_authenticator is None:
+        operator_authenticator = require_weekly_login
     stage = "preflight"
     try:
         if args.repository != _REPOSITORY:
@@ -376,6 +379,9 @@ def main(argv: list[str] | None = None) -> int:
         home = Path(os.environ.get("HOME", "")).expanduser()
         if not home.is_absolute():
             raise SmokeError("HOME must be absolute")
+        if not callable(operator_authenticator):
+            raise SmokeError("trusted weekly operator authenticator is required")
+        operator_authenticator(home)
         owner, repo = _REPOSITORY.split("/", 1)
         token = read_dedicated_token(args.token_file)
         client = GitHubPrQueueClient(owner=owner, repo=repo, token=token)
@@ -463,7 +469,7 @@ def main(argv: list[str] | None = None) -> int:
             "goose": "not-invoked",
         }, ensure_ascii=False, sort_keys=True))
         return 0
-    except (SmokeError, PrQueueError, PrWorktreeError, OSError, ValueError) as exc:
+    except (SmokeError, PrQueueError, PrWorktreeError, OperatorAuthError, OSError, ValueError) as exc:
         print(json.dumps({
             "schema": "TAB-approved-smoke-v1",
             "status": "blocked",
