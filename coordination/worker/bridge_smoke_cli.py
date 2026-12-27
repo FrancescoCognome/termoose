@@ -20,7 +20,6 @@ from urllib.parse import quote
 from .pr_queue import GitHubPrQueueClient, PrQueueError, read_dedicated_token
 from .pr_worktree import PrWorktreeError, PrWorktreeManager
 from .pr_report_publisher import GitHubPrReportPublisher, reconcile_ambiguous_label_delete
-from .pr_cluster_operator_auth import OperatorAuthError, require_weekly_login
 
 
 _REPOSITORY = "FrancescoCognome/termoose"
