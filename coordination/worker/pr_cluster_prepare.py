@@ -141,13 +141,18 @@ def _bounded_reason(exc: BaseException) -> str:
     return text[:_MAX_REASON_CHARS]
 
 
-def _is_passed_auditor_preflight(value: Any) -> bool:
-    """Require the trusted doctor and full private report-store self-test reports."""
-    if not isinstance(value, AuditorPreflightResult) or value.status != "passed":
+def _is_passed_auditor_preflight(
+    value: Any, *, report_store_required: bool = True
+) -> bool:
+    """Require doctor plus the self-test profile selected by trusted local policy."""
+    if (type(report_store_required) is not bool
+            or not isinstance(value, AuditorPreflightResult)
+            or value.status != "passed"):
         return False
+    self_test_profile = "full" if report_store_required else "audit-only"
     expected = (
         (value.doctor, "TAB-auditor-doctor-v1", "audit-only"),
-        (value.self_test, "TAB-auditor-self-test-v1", "full"),
+        (value.self_test, "TAB-auditor-self-test-v1", self_test_profile),
     )
     for result, schema, profile in expected:
         if (not isinstance(result, PrAuditResult)
@@ -337,6 +342,7 @@ def preflight_pinned_request(
     trusted_auditor_root: str | Path,
     git_timeout_seconds: int = 30,
     audit_timeout_seconds: int = 300,
+    report_store_required: bool = True,
     trusted_git_loader: Callable[[str | Path], TrustedGit] = load_trusted_git_config,
     auditor_preflight_runner: Callable[..., AuditorPreflightResult] = run_trusted_auditor_preflight,
     invocation_lock: Callable[[Path], Any] = pr_cluster_session_lock,
@@ -355,6 +361,8 @@ def preflight_pinned_request(
     home_path: Path | None = None
     preflight_status = "not-run"
     try:
+        if type(report_store_required) is not bool:
+            raise PrepareAuditStageError("report persistence selection is invalid")
         home_path = _validate_explicit_selection(
             home=home, owner=owner, repo=repo, repository_id=repository_id,
             number=number, expected_base_sha=expected_base_sha,
@@ -402,16 +410,19 @@ def preflight_pinned_request(
                 trusted_auditor_root=trusted_auditor_root,
                 git_executable=trusted_git.executable,
                 timeout_seconds=audit_timeout_seconds,
-                report_store_required=True,
+                report_store_required=report_store_required,
             )
             preflight_status = (
                 preflight.status if isinstance(preflight, AuditorPreflightResult)
                 and preflight.status in {"passed", "blocked"} else "blocked"
             )
-            if not _is_passed_auditor_preflight(preflight):
+            if not _is_passed_auditor_preflight(
+                preflight, report_store_required=report_store_required
+            ):
                 preflight_status = "blocked"
+                selected_profile = "full report-store" if report_store_required else "audit-only"
                 raise PrepareAuditStageError(
-                    "trusted auditor doctor and full private report-store preflight did not pass"
+                    f"trusted auditor doctor and {selected_profile} self-test preflight did not pass"
                 )
             return _preflight_result(
                 status="passed", repository=repository,
@@ -685,6 +696,7 @@ def prepare_audit_workspace(
     token_reader: Callable[[str | Path], str] = read_dedicated_token,
     git_timeout_seconds: int = 30,
     audit_timeout_seconds: int = 300,
+    report_store_required: bool = True,
     trusted_git_loader: Callable[[str | Path], TrustedGit] = load_trusted_git_config,
     auditor_preflight_runner: Callable[..., AuditorPreflightResult] = run_trusted_auditor_preflight,
     worktree_manager_factory: Callable[..., Any] = PrWorktreeManager,
@@ -723,6 +735,7 @@ def prepare_audit_workspace(
                 allowed_base_refs=allowed_base_refs,
                 trusted_auditor_root=trusted_auditor_root,
                 audit_timeout_seconds=audit_timeout_seconds,
+                report_store_required=report_store_required,
                 trusted_git_loader=trusted_git_loader,
                 auditor_preflight_runner=auditor_preflight_runner,
                 lock_lease=active_lease,
