@@ -332,12 +332,15 @@ def run_trusted_readonly_audit(
     timeout_seconds: int = 300,
     max_output_bytes: int = _MAX_AUDIT_OUTPUT,
     git_executable: str | Path | None = None,
+    profile: str = "audit-only",
 ) -> PrAuditResult:
     """Run one fixed trusted auditor operation with bounded output/time."""
     repo_path = Path(worktree).expanduser() if worktree is not None else None
     trusted_root = Path(trusted_auditor_root).expanduser()
     if operation not in {"audit", "doctor", "self-test"}:
         raise PrAuditError("unsupported trusted auditor operation")
+    if profile not in {"audit-only", "full"} or (operation == "audit" and profile != "audit-only"):
+        raise PrAuditError("auditor profile is invalid for this operation")
     if base_sha is not None and operation != "audit":
         raise PrAuditError("base_sha is valid only for repository audit")
     if base_sha is not None and git_executable is None:
@@ -365,9 +368,9 @@ def run_trusted_readonly_audit(
     if operation == "audit":
         operation_args = ["--repo", str(repo_path)]
     elif operation == "doctor":
-        operation_args = ["--doctor", "--profile", "audit-only"]
+        operation_args = ["--doctor", "--profile", profile]
     else:
-        operation_args = ["--self-test", "--profile", "audit-only"]
+        operation_args = ["--self-test", "--profile", profile]
     bootstrap = (
         "import os,runpy,sys;sys.pycache_prefix=os.devnull;sys.dont_write_bytecode=True;"
         "trusted_root=sys.argv[1];operation_args=sys.argv[2:];"
@@ -561,8 +564,9 @@ def run_trusted_readonly_audit(
 def run_trusted_auditor_preflight(
     *, trusted_auditor_root: str | Path, git_executable: str | Path,
     timeout_seconds: int = 300,
+    report_store_required: bool = False,
 ) -> AuditorPreflightResult:
-    """Require both fixed audit-only capability and synthetic self-test gates."""
+    """Require trusted doctor/self-test; optionally test the private report store."""
     try:
         doctor = run_trusted_readonly_audit(
             worktree=None, trusted_auditor_root=trusted_auditor_root,
@@ -580,11 +584,18 @@ def run_trusted_auditor_preflight(
                                           status="not-run", exit_code=2, duration_ms=0,
                                           output_bytes=0, report=None,
                                           error="self-test skipped because audit-only doctor did not pass"))
+    if type(report_store_required) is not bool:
+        return AuditorPreflightResult(status="blocked", doctor=doctor,
+                                      self_test=PrAuditResult(
+                                          status="not-run", exit_code=2, duration_ms=0,
+                                          output_bytes=0, report=None,
+                                          error="report-store preflight selection is invalid"))
+    self_test_profile = "full" if report_store_required else "audit-only"
     try:
         self_test = run_trusted_readonly_audit(
             worktree=None, trusted_auditor_root=trusted_auditor_root,
             operation="self-test", timeout_seconds=timeout_seconds,
-            git_executable=git_executable,
+            git_executable=git_executable, profile=self_test_profile,
         )
     except (PrAuditError, OSError, ValueError):
         self_test = PrAuditResult(status="blocked", exit_code=2, duration_ms=0,
