@@ -208,6 +208,7 @@ class PrClusterAuditCliTests(unittest.TestCase):
         }])
         self.assertFalse(disabled_docs[0]["audit"]["finding_summaries_truncated"])
         self.assertEqual(default_docs[0]["report_persistence"], "private")
+        self.lines.clear()
         private_code, private_docs = self._invoke(result=_completed_result(audit_result))
         self.assertEqual(private_code, 0)
         self.assertNotIn("finding_summaries", private_docs[0]["audit"])
