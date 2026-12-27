@@ -118,7 +118,7 @@ def _validate_prepare_result(
             or result.workspace_head_sha != head_sha
             or result.workspace_detached is not True
             or result.workspace_private is not True
-            or result.fetch_credential != "discarded-after-fetch"
+            or result.fetch_credential not in {"discarded-after-fetch", "not-read"}
             or result.reason is not None
             or not isinstance(result.tree_sha, str)
             or not _SHA_RE.fullmatch(result.tree_sha)
