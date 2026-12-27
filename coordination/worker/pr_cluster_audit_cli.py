@@ -81,7 +81,8 @@ def _fixed_component_digest(
     """Digest fixed trusted components and both locally selected execution modes."""
     if fetch_auth_mode not in {"token", "anonymous"}:
         raise PrClusterAuditCliError("fetch authentication mode is invalid")
-    if report_persistence not in {"private", "disabled"}:
+    if (not isinstance(report_persistence, str)
+            or report_persistence not in {"private", "disabled"}):
         raise PrClusterAuditCliError("report persistence selection is invalid")
     payload_data = {
         "repository": _REPOSITORY,
