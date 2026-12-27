@@ -549,7 +549,7 @@ class ConsumerTests(unittest.TestCase):
 
         def audit_runner(**kwargs):
             captured["audit"] = kwargs
-            return _audit_result(report_persistence="disabled")
+            return _audit_result()
 
         result = self.invoke(
             report_persistence="disabled",
