@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import contextlib
+from dataclasses import replace
 import hashlib
 import io
 import json
@@ -97,7 +98,9 @@ class PrClusterAuditCliTests(unittest.TestCase):
 
         def publisher_runner(request, **kwargs):
             self.publisher_calls.append((request, kwargs))
-            return publisher_result or ReceiptPublishConsumerResult(
+            if publisher_result is not None:
+                return replace(publisher_result, request_id=request["request_id"])
+            return ReceiptPublishConsumerResult(
                 schema="TAB-pr-receipt-publish-consumer-v1",
                 operation_id="tab.pr.publish_receipt.v1",
                 status="published",
