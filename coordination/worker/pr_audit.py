@@ -339,7 +339,8 @@ def run_trusted_readonly_audit(
     trusted_root = Path(trusted_auditor_root).expanduser()
     if operation not in {"audit", "doctor", "self-test"}:
         raise PrAuditError("unsupported trusted auditor operation")
-    if profile not in {"audit-only", "full"} or (operation == "audit" and profile != "audit-only"):
+    if (not isinstance(profile, str) or profile not in {"audit-only", "full"}
+            or (operation == "audit" and profile != "audit-only")):
         raise PrAuditError("auditor profile is invalid for this operation")
     if base_sha is not None and operation != "audit":
         raise PrAuditError("base_sha is valid only for repository audit")
@@ -566,7 +567,7 @@ def run_trusted_auditor_preflight(
     timeout_seconds: int = 300,
     report_store_required: bool = False,
 ) -> AuditorPreflightResult:
-    """Require trusted doctor/self-test; optionally test the private report store."""
+    """Require trusted doctor/self-test; optionally include a full private-store round-trip."""
     try:
         doctor = run_trusted_readonly_audit(
             worktree=None, trusted_auditor_root=trusted_auditor_root,
