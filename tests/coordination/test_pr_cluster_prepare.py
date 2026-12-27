@@ -283,6 +283,21 @@ class PrepareAuditStageTests(unittest.TestCase):
         self.assertFalse(self.worktree.path.exists())
         self.assertIsNone(result.reason)
 
+    def test_preflight_rejects_audit_only_self_test_without_report_store_coverage(self):
+        preflight = _passed_preflight()
+        preflight = replace(
+            preflight,
+            self_test=PrAuditResult(
+                status="completed", exit_code=0, duration_ms=10, output_bytes=90,
+                report={"schema": "TAB-auditor-self-test-v1", "profile": "audit-only", "status": "passed"},
+            ),
+        )
+        result, client, calls, _, _ = self._run_preflight(preflight=preflight)
+        self.assertEqual(result.status, "blocked")
+        self.assertEqual(result.auditor_preflight, "blocked")
+        self.assertEqual(calls, {"token": 0, "factory": 0})
+        self.assertFalse(self.worktree.path.exists())
+
     def test_materialization_requires_matching_passed_preflight(self):
         result, _, calls, token_reader, manager_factory = self._run_preflight()
         altered = replace(result, head_sha="c" * 40)
