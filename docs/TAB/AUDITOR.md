@@ -109,7 +109,7 @@ La CI privata sulla baseline consolidata e sulla PR #174 è una verifica distint
 
 1. Correggere i falsi positivi dello scanner in una revisione separata, con nuova versione e nuovi pin del bundle.
 2. Aggiungere regressioni che mantengano il rilevamento dei segreti reali; non abbassare soglie o introdurre esclusioni ampie senza prove positive/negative.
-3. Mantenere separati audit stdout-only e persistenza report R5; la persistenza non va dichiarata disponibile su Termux senza la verifica della primitiva richiesta.
+3. Mantenere separato il comportamento stdout-only dell'auditor standalone dalla persistenza locale richiesta dal consumer V1-A; verificare su Termux il round-trip R5 e le primitive atomiche prima di dichiarare la persistenza runtime PASSED.
 4. Non ripetere M1 come se fosse ancora da eseguire: è una prova completata e documentata.
 5. Qualunque nuovo audit su checkout reale richiede una scelta esplicita del checkout e autorizzazione separata; nessun polling o audit automatico è attivo.
 ## Fonti storiche
