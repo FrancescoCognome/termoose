@@ -279,10 +279,8 @@ class AuditTrustedStageTests(unittest.TestCase):
         self.assertEqual(result.status, "findings")
         self.assertEqual(result.findings_count, 1)
         self.assertEqual(result.report_id, self.report_id)
-        self.assertEqual(result.finding_summaries, ({
-            "check_id": "policy-paths", "status": "failed",
-            "rule_id": "credential-shaped-path", "path": "docs/example.env",
-        },))
+        # Private persistence keeps the established result surface unchanged.
+        self.assertEqual(result.finding_summaries, ())
         self.assertFalse(result.finding_summaries_truncated)
 
     def test_no_persistence_returns_bounded_sanitized_finding_summaries_only(self):
@@ -329,16 +327,18 @@ class AuditTrustedStageTests(unittest.TestCase):
         self.assertNotIn("outside.env", rendered)
         self.assertNotIn("detail", rendered)
 
-    def test_finding_summary_rejects_windows_drive_paths(self):
+    def test_finding_summary_rejects_windows_drive_and_unicode_format_paths(self):
         from coordination.worker.pr_cluster_audit_stage import _safe_finding_summaries
 
-        findings = [{
-            "check_id": "policy-paths", "rule_id": "credential-shaped-path",
-            "status": "failed", "path": "C:/outside.env",
-        }]
-        summaries, truncated = _safe_finding_summaries(findings)
-        self.assertEqual(summaries, ())
-        self.assertTrue(truncated)
+        for unsafe_path in ("C:/outside.env", "docs/safe\u202eenv.txt", "docs/line\u2028break.txt"):
+            with self.subTest(path=repr(unsafe_path)):
+                findings = [{
+                    "check_id": "policy-paths", "rule_id": "credential-shaped-path",
+                    "status": "failed", "path": unsafe_path,
+                }]
+                summaries, truncated = _safe_finding_summaries(findings)
+                self.assertEqual(summaries, ())
+                self.assertTrue(truncated)
 
     def test_missing_report_identifier_blocks_private_persistence(self):
         report = dict(self.audit.report)
