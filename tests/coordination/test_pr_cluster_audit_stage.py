@@ -329,6 +329,17 @@ class AuditTrustedStageTests(unittest.TestCase):
         self.assertNotIn("outside.env", rendered)
         self.assertNotIn("detail", rendered)
 
+    def test_finding_summary_rejects_windows_drive_paths(self):
+        from coordination.worker.pr_cluster_audit_stage import _safe_finding_summaries
+
+        findings = [{
+            "check_id": "policy-paths", "rule_id": "credential-shaped-path",
+            "status": "failed", "path": "C:/outside.env",
+        }]
+        summaries, truncated = _safe_finding_summaries(findings)
+        self.assertEqual(summaries, ())
+        self.assertTrue(truncated)
+
     def test_missing_report_identifier_blocks_private_persistence(self):
         report = dict(self.audit.report)
         report.pop("report_id")
