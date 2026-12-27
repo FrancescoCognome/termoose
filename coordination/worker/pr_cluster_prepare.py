@@ -535,6 +535,7 @@ def materialize_prepared_workspace(
     expected_head_sha: str,
     allowed_base_refs: tuple[str, ...] = ("main",),
     token_file: str | Path | None,
+    report_store_required: bool = True,
     token_reader: Callable[[str | Path], str] = read_dedicated_token,
     git_timeout_seconds: int = 30,
     worktree_manager_factory: Callable[..., Any] = PrWorktreeManager,
@@ -562,6 +563,8 @@ def materialize_prepared_workspace(
             git_timeout_seconds=git_timeout_seconds,
             audit_timeout_seconds=300,
         )
+        if type(report_store_required) is not bool:
+            raise PrepareAuditStageError("report persistence selection is invalid")
         if (not isinstance(preflight, PinnedPrPreflightResult)
                 or preflight.schema != "TAB-pr-pinned-preflight-v1"
                 or preflight.operation_id != OPERATION_ID
@@ -576,7 +579,10 @@ def materialize_prepared_workspace(
                 or not isinstance(preflight.candidate, ReadyPullRequest)
                 or not isinstance(preflight.tree_snapshot, PrTreeSnapshot)
                 or not isinstance(preflight.trusted_git, TrustedGit)
-                or not _is_passed_auditor_preflight(preflight.auditor_preflight_result)):
+                or not _is_passed_auditor_preflight(
+                    preflight.auditor_preflight_result,
+                    report_store_required=report_store_required,
+                )):
             raise PrepareAuditStageError("pinned PR preflight result is invalid or does not match the selection")
         _verify_snapshot_matches_selection(
             preflight.candidate, number=number,
@@ -754,7 +760,9 @@ def prepare_audit_workspace(
                 expected_base_sha=expected_base_sha,
                 expected_head_sha=expected_head_sha,
                 allowed_base_refs=allowed_base_refs,
-                token_file=token_file, token_reader=token_reader,
+                token_file=token_file,
+                report_store_required=report_store_required,
+                token_reader=token_reader,
                 git_timeout_seconds=git_timeout_seconds,
                 worktree_manager_factory=worktree_manager_factory,
                 lock_lease=active_lease,
