@@ -16,6 +16,7 @@ from coordination.worker.pr_worktree import PreparedPrWorktree
 from coordination.worker.pr_audit import AuditorPreflightResult, PrAuditResult
 from coordination.worker.pr_report_publisher import PrPublishResult
 from coordination.worker.tab_devtools import CheckResult, DevtoolsResult
+from coordination.worker.pr_cluster_operator_auth import OperatorAuthError
 
 
 class PrVerifierCliTests(unittest.TestCase):
@@ -23,6 +24,9 @@ class PrVerifierCliTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.home = Path(self.temp.name) / "home"
         self.home.mkdir()
+        auth_patch = patch.object(pr_verifier_cli, "require_weekly_login", lambda _home: None)
+        auth_patch.start()
+        self.addCleanup(auth_patch.stop)
         self.candidate = ReadyPullRequest(
             number=12,
             title="Test feature",
@@ -64,7 +68,8 @@ class PrVerifierCliTests(unittest.TestCase):
     def invoke(self, *, audit=None,
                publish=False, publication=None, check_profile=None,
                execute_checks=False, execution_gate=False, publisher_token_error=False,
-               worktrees=None, devtools=None, preflight=None, trusted_git_error=None):
+               worktrees=None, devtools=None, preflight=None, trusted_git_error=None,
+               operator_authenticator=None):
         output = io.StringIO()
         env_home = os.environ.get("HOME")
         os.environ["HOME"] = str(self.home)
@@ -145,13 +150,47 @@ class PrVerifierCliTests(unittest.TestCase):
                     args.extend(["--check-profile", check_profile])
                 if execute_checks:
                     args.append("--execute-checks")
-                status = pr_verifier_cli.main(args)
+                status = pr_verifier_cli.main(args, operator_authenticator=operator_authenticator)
         finally:
             if env_home is None:
                 os.environ.pop("HOME", None)
             else:
                 os.environ["HOME"] = env_home
         return status, json.loads(output.getvalue()), manager_type, audit_call, devtools_call, publisher_type
+
+    def test_weekly_login_failure_blocks_before_trusted_config_or_network(self):
+        output = io.StringIO()
+
+        def reject(_home):
+            raise OperatorAuthError("weekly login required")
+
+        env_home = os.environ.get("HOME")
+        os.environ["HOME"] = str(self.home)
+        try:
+            with patch.object(pr_verifier_cli, "load_trusted_git_config") as trusted_loader, \
+                 patch.object(pr_verifier_cli, "read_dedicated_token") as token_reader, \
+                 redirect_stdout(output):
+                status = pr_verifier_cli.main(
+                    [
+                        "--repository", "FrancescoCognome/termoose",
+                        "--token-file", str(self.home / ".config/token"),
+                        "--pr-number", "12",
+                        "--expected-base-sha", "b" * 40,
+                        "--expected-head-sha", "a" * 40,
+                    ],
+                    operator_authenticator=reject,
+                )
+                trusted_loader.assert_not_called()
+                token_reader.assert_not_called()
+        finally:
+            if env_home is None:
+                os.environ.pop("HOME", None)
+            else:
+                os.environ["HOME"] = env_home
+        result = json.loads(output.getvalue())
+        self.assertEqual(status, 2)
+        self.assertEqual(result["status"], "blocked")
+        self.assertIn("weekly login required", result["error"])
 
     def test_cli_requires_explicit_pr_number_and_expected_shas(self):
         output = io.StringIO()
