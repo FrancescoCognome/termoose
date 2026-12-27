@@ -201,11 +201,13 @@ def run_audit_only_cluster(
     prepare_result: PrepareAuditResult | None = None
     audit_result: AuditTrustedResult | None = None
     run_id: str | None = None
+    phase = "request validation"
     try:
         _validate_document(request, request_validator, "request")
         number, base_ref, base_sha, head_ref, head_sha, audit_requested = _request_selection(
             request, owner=owner, repo=repo, repository_id=repository_id
         )
+        phase = "client and grant validation"
         if getattr(client, "token", None) is not None:
             raise PrClusterConsumerError("consumer requires an anonymous read-only GitHub client")
         if fetch_auth_mode not in {"token", "anonymous"}:
@@ -221,10 +223,15 @@ def run_audit_only_cluster(
         if Path(grant_ledger.home).expanduser() != Path(home).expanduser():
             raise PrClusterConsumerError("grant ledger belongs to a different HOME")
 
+        phase = "HOME lease acquisition"
         with session_lock(home) as lease:
+            phase = "HOME lease validation"
             lease.assert_active(home)
+            phase = "ledger initialization"
             grant_ledger.initialize(lock_lease=lease)
+            phase = "ledger recovery"
             grant_ledger.recover_abandoned_runs(lock_lease=lease)
+            phase = "pinned GitHub preflight"
             preflight_kwargs: dict[str, Any] = {
                 "client": client,
                 "home": home,
@@ -247,6 +254,7 @@ def run_audit_only_cluster(
             if not isinstance(preflight_result, PinnedPrPreflightResult):
                 raise PrClusterConsumerError("preflight stage returned an invalid result type")
             if preflight_result.status == "passed":
+                phase = "grant preview"
                 preview = preview_grant(
                     request, policy=grant_policy, component_digest=component_digest,
                     requested_ttl_seconds=requested_ttl_seconds,
@@ -254,15 +262,18 @@ def run_audit_only_cluster(
                 )
                 lease.assert_active(home)
                 approved_digest = preview["summary_digest"]
+                phase = "grant confirmation"
                 if confirm_grant(deepcopy(preview)) is not True:
                     raise PrClusterConsumerError("local operator did not confirm the complete grant preview")
                 lease.assert_active(home)
+                phase = "grant issuance"
                 grant_id = grant_ledger.issue_grant(
                     request, policy=grant_policy, component_digest=component_digest,
                     requested_ttl_seconds=requested_ttl_seconds,
                     fetch_auth_mode=fetch_auth_mode,
                     confirmed=True, confirmation_digest=approved_digest, lock_lease=lease,
                 )
+                phase = "durable run claim"
                 run_id = grant_ledger.claim_run(
                     grant_id, request, policy=grant_policy, component_digest=component_digest,
                     lock_lease=lease,
@@ -283,6 +294,7 @@ def run_audit_only_cluster(
                     materialize_kwargs["token_reader"] = token_reader
                 if worktree_manager_factory is not None:
                     materialize_kwargs["worktree_manager_factory"] = worktree_manager_factory
+                phase = "prepare materialization"
                 try:
                     prepare_result = materialize_runner(preflight_result, **materialize_kwargs)
                 except Exception:
@@ -302,6 +314,7 @@ def run_audit_only_cluster(
                 raise PrClusterConsumerError("preflight stage returned an unsupported status")
             lease.assert_active(home)
 
+            phase = "prepare outcome validation"
             if not isinstance(prepare_result, PrepareAuditResult):
                 if run_id is not None:
                     grant_ledger.record_stage_outcome(run_id, PREPARE_OPERATION_ID, "in_doubt", lock_lease=lease)
@@ -313,6 +326,7 @@ def run_audit_only_cluster(
                     lock_lease=lease,
                 )
             if prepare_result.status == "prepared" and audit_requested:
+                phase = "audit handoff"
                 try:
                     prepared_worktree = handoff_builder(
                         prepare_result,
@@ -356,6 +370,7 @@ def run_audit_only_cluster(
                         audit_kwargs["audit_runner"] = audit_runner_impl
                     if worktree_manager_factory is not None:
                         audit_kwargs["worktree_manager_factory"] = worktree_manager_factory
+                    phase = "trusted audit"
                     try:
                         audit_result = audit_runner(**audit_kwargs)
                     except Exception:
@@ -386,8 +401,10 @@ def run_audit_only_cluster(
                 )
                 grant_ledger.record_stage_outcome(run_id, AUDIT_OPERATION_ID, audit_state, lock_lease=lease)
 
+            phase = "final HOME lease validation"
             lease.assert_active(home)
 
+        phase = "receipt construction"
         receipt = build_local_receipt(
             request,
             prepare_result=prepare_result,
@@ -414,7 +431,7 @@ def run_audit_only_cluster(
         elif isinstance(exc, ProtocolError):
             reason = str(exc)[:_MAX_REASON_CHARS]
         else:
-            reason = "cluster-1 consumer blocked by a local precondition or unexpected error"
+            reason = f"cluster-1 consumer blocked during {phase}"
         return PrClusterConsumerResult(
             status="blocked",
             prepare_result=prepare_result,

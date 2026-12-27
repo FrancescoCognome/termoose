@@ -617,5 +617,22 @@ class ConsumerTests(unittest.TestCase):
         self.assertNotIn("hidden", json.dumps(asdict(result)))
 
 
+    def test_unexpected_ledger_initialization_error_reports_only_fixed_phase(self):
+        class FailingLedger(RunGrantLedger):
+            def initialize(self, **kwargs):
+                raise RuntimeError(f"failure at {self.home}/private token=hidden")
+
+        result = self.invoke(grant_ledger=FailingLedger(self.home))
+        rendered = json.dumps(asdict(result))
+        self.assertEqual(result.status, "blocked")
+        self.assertIsNone(result.prepare_result)
+        self.assertEqual(
+            result.reason,
+            "cluster-1 consumer blocked during ledger initialization",
+        )
+        self.assertNotIn(str(self.home), rendered)
+        self.assertNotIn("hidden", rendered)
+
+
 if __name__ == "__main__":
     unittest.main()
