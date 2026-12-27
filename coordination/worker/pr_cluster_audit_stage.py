@@ -15,6 +15,7 @@ import os
 from pathlib import Path
 import re
 import stat
+import unicodedata
 from typing import Any, Callable
 
 from .audit_report_store import load_report, save_report
@@ -104,7 +105,7 @@ def _safe_finding_summaries(findings: list[object]) -> tuple[tuple[dict[str, obj
         if path is not None:
             if (not isinstance(path, str) or not path or len(path) > 256
                     or path.startswith("/") or _WINDOWS_DRIVE_PREFIX_RE.match(path) is not None or "\\" in path
-                    or any(ord(char) < 32 or ord(char) == 127 for char in path)
+                    or any(unicodedata.category(char) in {"Cc", "Cf", "Zl", "Zp"} for char in path)
                     or any(part in {"", ".", ".."} for part in path.split("/"))):
                 omitted = True
                 continue
@@ -369,7 +370,10 @@ def audit_trusted_workspace(
             if not isinstance(findings, list) or not isinstance(checks, list):
                 raise AuditTrustedStageError("trusted auditor report schema is incomplete")
             findings_count = len(findings)
-            finding_summaries, finding_summaries_truncated = _safe_finding_summaries(findings)
+            if report_persistence == "disabled":
+                finding_summaries, finding_summaries_truncated = _safe_finding_summaries(findings)
+            else:
+                finding_summaries, finding_summaries_truncated = (), False
             checks_count = len(checks)
             report_id: str | None = None
             if not validation.consistent:
