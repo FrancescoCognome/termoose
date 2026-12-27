@@ -122,7 +122,8 @@ class PrAuditRunnerTests(unittest.TestCase):
         self.assertEqual(stored_path, self.home / ".termoose" / "audits" / f"{report_id}.json")
         self.assertEqual(stored_path.stat().st_mode & 0o777, 0o600)
         from coordination.worker.audit_report_store import load_report
-        stored = load_report(report_id)
+        with patch.dict(os.environ, {"HOME": str(self.home)}):
+            stored = load_report(report_id)
         self.assertEqual(stored["findings"], [{"check_id": "synthetic"}])
         self.assertNotIn("report_storage", stored)
 
