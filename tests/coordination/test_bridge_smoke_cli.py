@@ -424,7 +424,8 @@ class SmokePublicationTests(unittest.TestCase):
         from coordination.worker.pr_queue import PrQueueError
         publisher = self.FakePublisher([True, True, PrQueueError("head changed")])
         result = self._publish(publisher)
-        self.assertEqual(result["label_removal"], {"status": "requeued"})
+        self.assertEqual(result["label_removal"]["status"], "head_changed")
+        self.assertIn("no automatic requeue was attempted", result["label_removal"]["error"])
         self.assertEqual([item[0] for item in publisher.requests], ["POST", "DELETE", "GET"])
         self.assertFalse(any(item[0] == "POST" and item[1].endswith("/labels") for item in publisher.requests))
 
