@@ -12,7 +12,7 @@ Questa fotografia sostituisce le precedenti note operative quando divergono; le 
 
 **P0 — completare il primo ciclo manuale V1-A/V1-B senza aprire il dispatch generale.**
 
-- **Main — VERIFIED:** merge commit corrente `d0bf42d22e96a6bc17fb0f7836e0c7e424b71171`. PR #288 aggiunge al consumer V1-A soltanto etichette statiche di fase per eccezioni inattese e il relativo test di sanitizzazione. CI exact-head #3439 e post-merge #3440 **PASSED**.
+- **PR #288 — MERGED / VERIFIED:** merge commit `d0bf42d22e96a6bc17fb0f7836e0c7e424b71171`. Aggiunge al consumer V1-A soltanto etichette statiche di fase per eccezioni inattese e il relativo test di sanitizzazione. CI exact-head #3439 e post-merge #3440 **PASSED**. **PR #289 — MERGED / VERIFIED:** aggiornamento documentale, merge commit `fba57f0e2f2c88702f54c9cd12450f4df89e2147`; CI exact-head #3441 e post-merge #3442 **PASSED**. Il main verificato alla data di questo aggiornamento è `fba57f0e…`; prima di ogni operazione locale va comunque riletto lo SHA live.
 - **Test isolato ledger Termux — PASSED:** backup SQLite coerente via Online Backup API; `initialize()` e `recover_abandoned_runs()` completati sotto un lease HOME autentico su una HOME temporanea; integrità `ok`, schema v2, tabelle grants/runs/stages vuote e invariate; pulizia temporanea PASSED. Il ledger originale non è stato modificato. Questo test non identifica da solo la causa del primo blocco V1-A e non è una prova end-to-end.
 - **V1-A — IMPLEMENTED / TESTED, runtime Termux BLOCKED / UNVERIFIED:** il primo tentativo sul target innocuo #269 è terminato `blocked` prima di prepare/audit/receipt. Nessun retry è ancora stato eseguito. La diagnostica di fase è ora in main; il prossimo run, già autorizzato per il primo ciclo, dovrà essere singolo, foreground, anonimo e limitato al target innocuo, con preview e conferma TTY. Nessun token READ, publisher, POST, label operation, polling, dispatch o Goose.
 - **PR #269 — target di test, Draft/open:** documento innocuo, base SHA `45b84fa8a195c441be65af932dcec3ae98ad9200`, head SHA live `17fe33476c5e530c645ed2f66333083ec5ff019b`. Non mergiare il target. Riconciliare nuovamente base/head e usare esclusivamente i pin live.
@@ -22,7 +22,7 @@ Questa fotografia sostituisce le precedenti note operative quando divergono; le 
 
 **Sequenza operativa successiva:**
 1. Verificare il checkout Termux e creare un workspace diagnostico separato, preservando il checkout esistente e i file non tracciati.
-2. Aggiornare quel workspace al main verificato `d0bf42d…`; riconciliare il target #269 e avviare un solo run V1-A anonimo con i pin live e conferma TTY.
+2. Rileggere lo SHA live di `main` (alla data di questo aggiornamento `fba57f0e…`), aggiornare quel workspace a quel commit e verificare nuovamente target #269; avviare un solo run V1-A anonimo con i pin live e conferma TTY.
 3. Usare l'etichetta di fase restituita per individuare la causa; applicare soltanto una correzione incrementale con test di regressione delle capacità già funzionanti.
 4. Verificare prepare, audit e receipt locale prima di considerare V1-A operativo.
 5. Trattare V1-B come capability separata: nessun token reale, POST o ampliamento di scope senza verifica dei gate e decisione esplicita sul rischio repo-wide `Issues: write`.
