@@ -255,8 +255,10 @@ class AuditTrustedStageTests(unittest.TestCase):
             "completed", 0, 10, 128,
             {**self.audit_report, "schema": "unexpected-report-schema"},
         )
-        with patch("coordination.worker.pr_cluster_audit_stage.save_report") as save_report:
-            result = self.invoke(
+        with (
+            patch("coordination.worker.pr_cluster_audit_stage.save_report") as save_report,
+            patch("coordination.worker.pr_cluster_audit_stage.load_report") as load_report,
+        ):
                 report_persistence="disabled",
                 auditor_preflight_runner=lambda **kwargs: selected_preflight,
                 audit_runner=lambda **kwargs: malformed,
