@@ -431,6 +431,31 @@ class PrClusterAuditCliTests(unittest.TestCase):
         self.assertEqual(documents[0]["status"], "in_doubt")
         self.assertEqual(documents[0]["publication"]["status"], "in_doubt")
 
+    def test_rejects_publisher_result_that_claims_label_mutation(self):
+        invalid = ReceiptPublishConsumerResult(
+            schema="TAB-pr-receipt-publish-consumer-v1",
+            operation_id="tab.pr.publish_receipt.v1",
+            status="published",
+            repository="FrancescoCognome/termoose",
+            pull_request_number=216,
+            request_id="11111111-1111-4111-8111-111111111111",
+            run_id="33333333-3333-4333-8333-333333333333",
+            post_status="accepted",
+            readback_status="found",
+            comment_url="https://github.com/FrancescoCognome/termoose/pull/216#issuecomment-1",
+            github_mutations="one-comment-post",
+            label_operations="removed",
+            reason="invalid combined publisher result",
+        )
+        argv = [*_ARGS, "--publish-receipt", "--accept-repo-wide-issues-write"]
+        stderr = io.StringIO()
+        with contextlib.redirect_stderr(stderr):
+            code, documents = self._invoke(argv=argv, publisher_result=invalid)
+        self.assertEqual(code, 2)
+        self.assertEqual(documents, [])
+        self.assertIn("fixed receipt-only contract", stderr.getvalue())
+
+
     def test_component_digest_is_deterministic_across_runs(self):
         self._invoke()
         self._invoke()
