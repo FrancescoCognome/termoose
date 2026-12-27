@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 from dataclasses import asdict
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -18,6 +19,7 @@ from .pipeline import PipelineError, run_task_once
 from .polling import PollingError, poll_tasks_bounded, poll_tasks_once
 from .publisher import PublicationError, publish_prepared_task
 from .recovery import RecoveryInspectionError, inspect_claim_recovery
+from .pr_cluster_operator_auth import OperatorAuthError, require_weekly_login
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -97,6 +99,17 @@ def main(argv: list[str] | None = None) -> int:
                 acknowledge_unconfined_risk=args.acknowledge_unconfined_risk,
             )
         except GooseExecutionError as exc:
+            print(f"TAB ERROR: {exc}", file=sys.stderr)
+            return 2
+
+    protected_command = args.command in {"prepare", "run", "publish"} or (
+        args.command == "poll-once" and args.prepare_task_id is not None
+    )
+    if protected_command:
+        try:
+            home = Path(os.environ.get("HOME", ""))
+            require_weekly_login(home)
+        except OperatorAuthError as exc:
             print(f"TAB ERROR: {exc}", file=sys.stderr)
             return 2
 
