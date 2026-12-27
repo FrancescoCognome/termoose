@@ -42,6 +42,7 @@ _MAX_REASON_CHARS = 240
 _REPORT_ID_RE = re.compile(r"^[0-9a-f]{32}$")
 _MAX_FINDING_SUMMARIES = 20
 _SAFE_FINDING_ID_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{0,63}$")
+_WINDOWS_DRIVE_PREFIX_RE = re.compile(r"^[a-zA-Z]:")
 
 
 class AuditTrustedStageError(RuntimeError):
@@ -102,7 +103,7 @@ def _safe_finding_summaries(findings: list[object]) -> tuple[tuple[dict[str, obj
         path = finding.get("path")
         if path is not None:
             if (not isinstance(path, str) or not path or len(path) > 256
-                    or path.startswith("/") or "\\" in path
+                    or path.startswith("/") or _WINDOWS_DRIVE_PREFIX_RE.match(path) is not None or "\\" in path
                     or any(ord(char) < 32 or ord(char) == 127 for char in path)
                     or any(part in {"", ".", ".."} for part in path.split("/"))):
                 omitted = True
