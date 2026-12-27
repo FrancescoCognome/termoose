@@ -216,6 +216,11 @@ def preview_grant(
             )
         return preconditions
 
+    displayed_report_persistence = (
+        "not_applicable"
+        if identity.operation_ids == ("tab.pr.publish_receipt.v1",)
+        else report_persistence
+    )
     summary = {
         "request_id": identity.request_id,
         "repository": identity.repository,
@@ -245,7 +250,7 @@ def preview_grant(
         ],
         "request_digest": identity.request_digest,
         "component_digest": identity.component_digest,
-        "report_persistence": report_persistence,
+        "report_persistence": displayed_report_persistence,
         "artifact_digest": artifact_digest,
         **({"fetch_auth_mode": "anonymous"} if fetch_auth_mode == "anonymous" else {}),
         "policy_version": policy.version,
