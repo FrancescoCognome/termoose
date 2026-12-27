@@ -210,6 +210,18 @@ class GrantConfirmationTests(unittest.TestCase):
                 component_digest=_DIGEST,
             )
 
+    def test_publisher_preview_marks_report_persistence_not_applicable(self):
+        publisher_request = {**_REQUEST, "operation_ids": ["tab.pr.publish_receipt.v1"]}
+        preview = preview_grant(
+            publisher_request,
+            policy=GrantPolicy("test-v1", _DIGEST, 1200, 7200),
+            component_digest=_DIGEST,
+            artifact_digest=hashlib.sha256(b"receipt").hexdigest(),
+        )
+        self.assertEqual(preview["report_persistence"], "not_applicable")
+        rendered = render_grant_preview(preview)
+        self.assertIn("Persistenza report: NON APPLICABILE", rendered)
+
     def test_dispatchable_or_non_grantable_preview_is_rejected(self):
         unsafe = {**self.preview, "operations": [dict(x) for x in self.preview["operations"]]}
         unsafe["operations"][0]["dispatch_enabled"] = True
