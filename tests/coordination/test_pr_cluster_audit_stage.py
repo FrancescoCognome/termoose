@@ -80,9 +80,20 @@ class AuditTrustedStageTests(unittest.TestCase):
             doctor=PrAuditResult("completed", 0, 1, 1, {"status": "passed"}),
             self_test=PrAuditResult("completed", 0, 1, 1, {"status": "passed"}),
         )
+        self.report_id = "d" * 32
+        self.report_dir = self.home / ".termoose" / "audits"
+        self.report_dir.mkdir(parents=True, mode=0o700)
+        self.report_dir.parent.chmod(0o700)
+        self.report_dir.chmod(0o700)
+        self.report_file = self.report_dir / f"{self.report_id}.json"
+        self.report_file.write_text("private redacted report", encoding="utf-8")
+        self.report_file.chmod(0o600)
         self.audit = PrAuditResult(
             "completed", 0, 10, 128,
             {
+                "schema": "TAB-repository-audit-v1",
+                "report_id": self.report_id,
+                "report_storage": {"status": "stored", "path": str(self.report_file)},
                 "status": "passed",
                 "repository": {"head": "a" * 40},
                 "pr_diff": {
@@ -130,6 +141,8 @@ class AuditTrustedStageTests(unittest.TestCase):
         self.assertTrue(result.identity_matches)
         self.assertEqual(result.findings_count, 0)
         self.assertEqual(result.checks_count, 1)
+        self.assertEqual(result.report_id, self.report_id)
+        self.assertTrue(self.audit_calls[0]["persist_report"])
         self.assertEqual(result.github_access, "none")
         self.assertEqual(result.workspace_mutations, "none")
         self.assertEqual(len(self.manager.verify_calls), 1)
@@ -197,6 +210,16 @@ class AuditTrustedStageTests(unittest.TestCase):
         result = self.invoke()
         self.assertEqual(result.status, "findings")
         self.assertEqual(result.findings_count, 1)
+        self.assertEqual(result.report_id, self.report_id)
+
+    def test_missing_private_report_storage_blocks_audit_handoff(self):
+        report = dict(self.audit.report)
+        report.pop("report_storage")
+        self.audit = PrAuditResult("completed", 0, 10, 128, report)
+        result = self.invoke()
+        self.assertEqual(result.status, "blocked")
+        self.assertIsNone(result.report_id)
+        self.assertIn("persist", result.reason or "")
 
     def test_missing_workspace_blocks_before_trusted_components(self):
         self.destination.rename(self.destination.with_name("moved"))
