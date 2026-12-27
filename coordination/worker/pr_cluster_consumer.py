@@ -216,7 +216,8 @@ def run_audit_only_cluster(
             raise PrClusterConsumerError("consumer requires an anonymous read-only GitHub client")
         if fetch_auth_mode not in {"token", "anonymous"}:
             raise PrClusterConsumerError("fetch authentication mode is invalid")
-        if report_persistence not in {"private", "disabled"}:
+        if (not isinstance(report_persistence, str)
+                or report_persistence not in {"private", "disabled"}):
             raise PrClusterConsumerError("report persistence selection is invalid")
         if (fetch_auth_mode == "token" and token_file is None) or (
             fetch_auth_mode == "anonymous" and token_file is not None
