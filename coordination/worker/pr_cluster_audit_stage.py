@@ -272,10 +272,11 @@ def audit_trusted_workspace(
                 trusted_auditor_root=auditor_root,
                 git_executable=trusted_git.executable,
                 timeout_seconds=audit_timeout_seconds,
+                report_store_required=True,
             )
             preflight_status = preflight.status if preflight.status in {"passed", "blocked"} else "blocked"
             if preflight.status != "passed":
-                raise AuditTrustedStageError("trusted auditor audit-only doctor/self-test preflight did not pass")
+                raise AuditTrustedStageError("trusted auditor doctor/self-test and private report-store preflight did not pass")
     
             audit = audit_runner(
                 worktree=expected_path,
