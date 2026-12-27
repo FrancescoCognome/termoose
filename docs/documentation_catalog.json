@@ -14,17 +14,17 @@
     "superseded_by_canonical"
   ],
   "coverage": {
-    "manifest_document_count": 67,
-    "tracked_entries": 67,
+    "manifest_document_count": 68,
+    "tracked_entries": 68,
     "canonical_entries": 31,
     "pending_entries": 0,
     "historical_entries": 20,
-    "registry_entries": 2,
+    "registry_entries": 3,
     "proposal_entries": 14,
     "unclassified_entries": 0,
     "content_review_pending_entries": 1,
     "content_reviewed_entries": 51,
-    "authored_or_reconciled_entries": 9,
+    "authored_or_reconciled_entries": 10,
     "distilled_entries": 6,
     "superseded_entries": 0,
     "catalog_self_excluded": true
@@ -839,7 +839,19 @@
       "content_review_status": "authored_or_reconciled",
       "content_status_recorded_at": "2026-12-25",
       "note": "Adapter GET-only anonimo bounded integrato nella PR #232; metadata-only/non-dispatchable, self-reported, senza token, mutazioni, grant o consumer."
+    },
+    {
+      "path": "docs/TAB/V1A_TERMUX_TEST_TARGET.md",
+      "domain": "TAB",
+      "role": "temporary_test_fixture",
+      "status": "REGISTRO",
+      "distillation_status": "maintain",
+      "canonical_source": null,
+      "note": "Target documentale temporaneo per la prova V1-A manuale PR-pinned; nessun codice eseguibile o autorizzazione runtime aggiuntiva. Non destinato al merge.",
+      "classified_at": "2026-12-27",
+      "content_review_status": "authored_or_reconciled",
+      "content_status_recorded_at": "2026-12-27"
     }
   ],
-  "notes": "Il catalogo contiene 67 record: tutte le voci hanno una classificazione nominale (nominal_classification_complete=true). 1 voce richiede ancora una review sostanziale di contenuto; le altre 66 sono suddivise in 51 content_reviewed, 9 authored_or_reconciled, 6 distilled e 0 superseded_by_canonical. Le categorie sono stabili e indipendenti dalla data; content_status_recorded_at registra la data YYYY-MM-DD per gli stati completati ed è null per le voci ancora in attesa. content_review_complete=false. coverage.unclassified_entries=0 indica che non restano record DA_CLASSIFICARE; i conteggi della review sostanziale sono distinti e validati separatamente. La review di contenuto non equivale a privacy clearance: i documenti con dettagli personali/device restano soggetti al gate H4. Catalogo manuale: la CI verifica struttura, conteggi e copertura, non la correttezza semantica delle classificazioni."
+  "notes": "Il catalogo contiene 68 record: tutte le voci hanno una classificazione nominale (nominal_classification_complete=true). 1 voce richiede ancora una review sostanziale di contenuto; le altre 66 sono suddivise in 51 content_reviewed, 10 authored_or_reconciled, 6 distilled e 0 superseded_by_canonical. Le categorie sono stabili e indipendenti dalla data; content_status_recorded_at registra la data YYYY-MM-DD per gli stati completati ed è null per le voci ancora in attesa. content_review_complete=false. coverage.unclassified_entries=0 indica che non restano record DA_CLASSIFICARE; i conteggi della review sostanziale sono distinti e validati separatamente. La review di contenuto non equivale a privacy clearance: i documenti con dettagli personali/device restano soggetti al gate H4. Catalogo manuale: la CI verifica struttura, conteggi e copertura, non la correttezza semantica delle classificazioni."
 }
