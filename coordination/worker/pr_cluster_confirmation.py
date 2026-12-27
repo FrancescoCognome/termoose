@@ -108,6 +108,11 @@ def render_grant_preview(preview: Mapping[str, Any]) -> str:
     if hashlib.sha256(canonical).hexdigest() != preview["summary_digest"]:
         raise GrantConfirmationError("grant preview digest does not match its contents")
 
+    persistence_label = {
+        "private": "PRIVATA R5 (default)",
+        "disabled": "DISABILITATA (report non salvato)",
+        "not_applicable": "NON APPLICABILE (nessun audit report)",
+    }[report_persistence]
     lines = [
         "AUTORIZZAZIONE LOCALE TAB — REVISIONE PR",
         "",
@@ -120,7 +125,7 @@ def render_grant_preview(preview: Mapping[str, Any]) -> str:
         f"TTL effettivo: {preview['effective_ttl_seconds']} secondi",
         f"TTL massimo consentito dalla policy: {preview['max_ttl_seconds']} secondi",
         f"Modalità fetch GitHub: {'ANONIMA (nessuna credenziale)' if fetch_auth_mode == 'anonymous' else 'TOKEN (secondo policy locale)'}",
-        f"Persistenza report: {'PRIVATA R5 (default)' if report_persistence == 'private' else 'DISABILITATA (report non salvato)' if report_persistence == 'disabled' else 'NON APPLICABILE (nessun audit report)' }",
+        f"Persistenza report: {persistence_label}",
         f"Policy: {_safe_terminal_text(preview['policy_version'])} ({_safe_terminal_text(preview['policy_digest'])})",
         f"Request digest: {_safe_terminal_text(preview['request_digest'])}",
         f"Componenti trusted digest: {_safe_terminal_text(preview['component_digest'])}",
