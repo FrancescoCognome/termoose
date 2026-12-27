@@ -234,9 +234,24 @@ def preview_grant(
         "operations": [
             {
                 "operation_id": spec.operation_id,
-                "description": spec.description,
-                "risk_class": spec.risk_class,
-                "effect_class": spec.effect_class,
+                "description": (
+                    "Run the trusted read-only auditor on an already prepared workspace without persisting its full report."
+                    if report_persistence == "disabled"
+                    and spec.operation_id == "tab.pr.audit_trusted.v1"
+                    else spec.description
+                ),
+                "risk_class": (
+                    "local_read_with_home_lock"
+                    if report_persistence == "disabled"
+                    and spec.operation_id == "tab.pr.audit_trusted.v1"
+                    else spec.risk_class
+                ),
+                "effect_class": (
+                    "local_read_with_home_lock_no_report_write"
+                    if report_persistence == "disabled"
+                    and spec.operation_id == "tab.pr.audit_trusted.v1"
+                    else spec.effect_class
+                ),
                 "effects": selected_effects(spec),
                 "preconditions": selected_preconditions(spec),
                 "credentials_involved": (
