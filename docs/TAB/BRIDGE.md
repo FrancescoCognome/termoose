@@ -132,3 +132,5 @@ Il lock coordina soltanto processi sullo stesso HOME; non esiste lock distribuit
 ## Stato del grant locale
 
 Il consumer audit-only usa la conferma session-bound della PR #251: preview completa, neutralizzazione controlli/bidi, TTY obbligatorio, `CONFERMA` esatto e ordine prepare → audit. Il publisher `publish_receipt_only()` usa un grant autonomo per il solo operation ID `tab.pr.publish_receipt.v1`; la policy locale deve dichiarare sia `allow_receipt_post=True` sia l'accettazione del rischio repo-wide `Issues: write`. Entrambi i consumer restano locali e non dispatcher; la CLI manuale invoca il publisher soltanto con i due flag espliciti e dopo V1-A completato. Il publisher è implementato ma default-disabled; non è stato usato con token reale o API live. Nessun polling, dispatch remoto, operazione label o attivazione Termux è abilitato.
+
+<!-- Temporary CI-only validation marker; do not merge this branch. -->
