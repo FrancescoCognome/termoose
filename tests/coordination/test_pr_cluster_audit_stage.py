@@ -431,6 +431,7 @@ class AuditTrustedStageTests(unittest.TestCase):
         self.assertNotIn(str(self.home), rendered)
         self.assertNotIn("local_path", rendered)
         self.assertNotIn("private", rendered)
+        self.assertNotIn(self.report_id, repr(result.receipt))
 
     def test_pinned_input_mismatch_blocks(self):
         result = self.invoke(head_sha="c" * 40)
