@@ -1,4 +1,4 @@
-"""One-shot foreground local CLI for TAB PR-cluster audit (V1-A) and optional receipt publish (V1-B).
+"""One-shot foreground local CLI for TAB PR-cluster audit (V1-A) and receipt publish (V1-B).
 
 The default path loads fixed local configuration, pins one explicitly selected
 PR/base/head, validates the canonical request and invokes the existing
@@ -147,18 +147,24 @@ def _validate_publisher_result(
         }
         or result.label_operations != "none"
     ):
-        raise PrClusterAuditCliError("publisher result does not match the fixed receipt-only contract")
+        raise PrClusterAuditCliError(
+            "publisher result does not match the fixed receipt-only contract"
+        )
     if result.status == "published" and (
         result.readback_status != "found"
         or result.comment_url is None
         or result.github_mutations != "one-comment-post"
     ):
-        raise PrClusterAuditCliError("published result lacks exact receipt read-back evidence")
+        raise PrClusterAuditCliError(
+            "published result lacks exact receipt read-back evidence"
+        )
     if result.status == "already_published" and (
         result.readback_status != "found"
         or result.github_mutations != "none"
     ):
-        raise PrClusterAuditCliError("already-published result lacks read-only receipt evidence")
+        raise PrClusterAuditCliError(
+            "already-published result lacks read-only receipt evidence"
+        )
 
 
 def _load_contract_validator(stem: str) -> Draft202012Validator:
@@ -203,7 +209,8 @@ def build_parser() -> argparse.ArgumentParser:
         description=(
             "One-shot TAB PR-cluster audit run (V1-A): pinned PR prepare + trusted "
             "read-only audit under one session-bound local grant; prints only the "
-            "sanitized result/receipt; optional separate receipt-only publication requires explicit risk acceptance and its own local grant"
+            "sanitized result/receipt; optional receipt-only publication requires explicit risk acceptance "
+            "and its own local grant"
         )
     )
     parser.add_argument("--repository", required=True, help="allowlisted owner/name")
@@ -267,7 +274,7 @@ def main(
     operator_authenticator=require_weekly_login,
     publisher_runner=publish_receipt_only,
 ) -> int:
-    """Run one explicit audit invocation and, only when requested, a separate receipt-only publish."""
+    """Run one explicit audit and, only when requested, a separate receipt-only publish."""
     args = build_parser().parse_args(argv)
 
     try:
@@ -351,6 +358,7 @@ def main(
         publication: str | dict[str, object] = "not-performed"
         publisher_state = "not-invoked"
         final_status = result.status
+        final_reason = result.reason
         if args.publish_receipt:
             if (
                 result.status != "completed"
@@ -395,10 +403,12 @@ def main(
                     if publication_result.status in {"published", "already_published"}
                     else publication_result.status
                 )
+                if final_status != "completed":
+                    final_reason = publication_result.reason
         output = {
             "status": final_status,
             "audit_status": result.status,
-            "reason": result.reason,
+            "reason": final_reason,
             "receipt": result.receipt,
             "prepare": asdict(result.prepare_result) if result.prepare_result is not None else None,
             "audit": asdict(result.audit_result) if result.audit_result is not None else None,
