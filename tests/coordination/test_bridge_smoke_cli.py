@@ -285,11 +285,11 @@ class SmokePublicationTests(unittest.TestCase):
                     "body": payload["body"],
                     "html_url": "https://github.com/FrancescoCognome/termoose/pull/12#issuecomment-123",
                 }, {}
-            if method == "POST" and path.endswith("/labels"):
-                return [{"name": "tab:ready"}], {}
             if method == "DELETE" and self.delete_error is not None:
                 raise self.delete_error
-            return None, {"status": 204}
+            if method == "DELETE":
+                return None, {"status": 204}
+            raise AssertionError(f"unexpected GitHub request: {method} {path}")
 
     def _publish(self, publisher):
         return smoke.publish_smoke_result(
@@ -346,7 +346,7 @@ class SmokePublicationTests(unittest.TestCase):
         self.assertEqual(result["label_removal"], {"status": "removed"})
         self.assertEqual([item[0] for item in publisher.requests], ["POST", "DELETE", "GET"])
 
-    def test_ambiguous_delete_with_new_head_restores_queue_label(self):
+    def test_ambiguous_delete_with_new_head_is_not_requeued(self):
         from coordination.worker.pr_queue import PrQueueError
         current_pr = {
             "state": "open", "draft": True,
@@ -361,29 +361,12 @@ class SmokePublicationTests(unittest.TestCase):
             current_pr=current_pr,
         )
         result = self._publish(publisher)
-        self.assertEqual(result["label_removal"], {"status": "requeued"})
-        self.assertEqual([item[0] for item in publisher.requests], ["POST", "DELETE", "GET", "POST"])
+        self.assertEqual(result["label_removal"]["status"], "head_changed")
+        self.assertIn("no automatic requeue was attempted", result["label_removal"]["error"])
+        self.assertEqual([item[0] for item in publisher.requests], ["POST", "DELETE", "GET"])
 
-    def test_ambiguous_requeue_post_is_verified_by_fresh_read(self):
+    def test_no_requeue_post_is_attempted_after_ambiguous_delete(self):
         from coordination.worker.pr_queue import PrQueueError
-
-        class LostRequeueResponsePublisher(self.FakePublisher):
-            def _request(inner_self, method, path, payload=None):
-                if method == "POST" and path.endswith("/labels"):
-                    inner_self.requests.append((method, path, payload))
-                    inner_self.current_pr = {
-                        "state": "open", "draft": True,
-                        "base": {"ref": "main", "sha": "c" * 40,
-                                 "repo": {"full_name": "FrancescoCognome/termoose"}},
-                        "head": {"ref": "feature/smoke", "sha": "e" * 40,
-                                 "repo": {"full_name": "FrancescoCognome/termoose"}},
-                        "labels": [{"name": "tab:ready"}],
-                    }
-                    raise PrQueueError("POST response timed out")
-                return super(LostRequeueResponsePublisher, inner_self)._request(
-                    method, path, payload,
-                )
-
         new_head = {
             "state": "open", "draft": True,
             "base": {"ref": "main", "sha": "c" * 40,
@@ -392,16 +375,14 @@ class SmokePublicationTests(unittest.TestCase):
                      "repo": {"full_name": "FrancescoCognome/termoose"}},
             "labels": [],
         }
-        publisher = LostRequeueResponsePublisher(
+        publisher = self.FakePublisher(
             [True, True], delete_error=PrQueueError("DELETE response timed out"),
             current_pr=new_head,
         )
         result = self._publish(publisher)
-        self.assertEqual(result["label_removal"], {"status": "requeued"})
-        self.assertEqual(
-            [item[0] for item in publisher.requests],
-            ["POST", "DELETE", "GET", "POST", "GET"],
-        )
+        self.assertEqual(result["label_removal"]["status"], "head_changed")
+        self.assertEqual([item[0] for item in publisher.requests], ["POST", "DELETE", "GET"])
+
 
     def test_ambiguous_delete_with_new_head_already_queued_does_not_duplicate_label(self):
         from coordination.worker.pr_queue import PrQueueError
@@ -418,7 +399,7 @@ class SmokePublicationTests(unittest.TestCase):
             current_pr=current_pr,
         )
         result = self._publish(publisher)
-        self.assertEqual(result["label_removal"], {"status": "requeued"})
+        self.assertEqual(result["label_removal"]["status"], "head_changed")
         self.assertEqual([item[0] for item in publisher.requests], ["POST", "DELETE", "GET"])
 
     def test_post_delete_readback_error_reconciles_same_head(self):
@@ -439,13 +420,14 @@ class SmokePublicationTests(unittest.TestCase):
         self.assertEqual(result["label_removal"], {"status": "removed"})
         self.assertEqual([item[0] for item in publisher.requests], ["POST", "DELETE", "GET"])
 
-    def test_new_head_after_delete_is_requeued(self):
+    def test_new_head_after_delete_is_not_requeued(self):
         from coordination.worker.pr_queue import PrQueueError
         publisher = self.FakePublisher([True, True, PrQueueError("head changed")])
         result = self._publish(publisher)
-        self.assertEqual(result["label_removal"], {"status": "requeued"})
-        self.assertEqual([item[0] for item in publisher.requests], ["POST", "DELETE", "GET", "POST"])
-        self.assertTrue(publisher.requests[3][1].endswith("/issues/12/labels"))
+        self.assertEqual(result["label_removal"]["status"], "head_changed")
+        self.assertIn("no automatic requeue was attempted", result["label_removal"]["error"])
+        self.assertEqual([item[0] for item in publisher.requests], ["POST", "DELETE", "GET"])
+        self.assertFalse(any(item[0] == "POST" and item[1].endswith("/labels") for item in publisher.requests))
 
     def test_head_change_before_delete_keeps_receipt_published(self):
         from coordination.worker.pr_queue import PrQueueError

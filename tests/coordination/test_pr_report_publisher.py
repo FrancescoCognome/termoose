@@ -242,7 +242,7 @@ class PublisherTests(unittest.TestCase):
         self.assertFalse(result.ready_label_removed)
         self.assertEqual([r.get_method() for r in opener.requests], ["GET", "GET", "POST", "GET", "GET"])
 
-    def test_head_change_after_label_delete_requeues_pr(self):
+    def test_head_change_after_label_delete_is_not_requeued(self):
         body = build_redacted_report_comment(
             owner=OWNER, repo=REPO, number=NUMBER,
             head_ref=HEAD_REF, head_sha=HEAD_SHA,
@@ -258,7 +258,6 @@ class PublisherTests(unittest.TestCase):
             FakeResponse(b""),
             json_response(current_pr(head_sha="d" * 40, labels=())),
             json_response(current_pr(head_sha="d" * 40, labels=())),
-            json_response([{"name": "tab:ready"}]),
         ])
         result = publisher(opener).publish(
             number=NUMBER, head_ref=HEAD_REF, head_sha=HEAD_SHA,
@@ -266,8 +265,9 @@ class PublisherTests(unittest.TestCase):
         )
         self.assertEqual(result.status, "partial")
         self.assertFalse(result.ready_label_removed)
+        self.assertIn("no automatic requeue was attempted", result.error)
         self.assertEqual([r.get_method() for r in opener.requests],
-                         ["GET", "GET", "POST", "GET", "GET", "DELETE", "GET", "GET", "POST"])
+                         ["GET", "GET", "POST", "GET", "GET", "DELETE", "GET", "GET"])
 
     def test_conflicting_existing_marker_is_uncertain(self):
         body = build_redacted_report_comment(
@@ -420,7 +420,7 @@ class PublisherTests(unittest.TestCase):
         self.assertEqual([r.get_method() for r in opener.requests],
                          ["GET", "GET", "POST", "GET", "GET", "DELETE", "GET", "GET"])
 
-    def test_report_requeue_is_limited_to_same_open_draft_repository_and_base(self):
+    def test_head_change_after_ambiguous_delete_is_not_requeued(self):
         body = build_redacted_report_comment(
             owner=OWNER, repo=REPO, number=NUMBER,
             head_ref=HEAD_REF, head_sha=HEAD_SHA,
@@ -432,8 +432,9 @@ class PublisherTests(unittest.TestCase):
             json_response(current_pr()), json_response([]),
             json_response({"id": 99, "html_url": comment_url, "body": body}),
             json_response([{"body": body, "html_url": comment_url}]),
-            json_response(current_pr()), FakeResponse(b""),
-            json_response(new_head), json_response(new_head), json_response([{"name": "tab:ready"}]),
+            json_response(current_pr()),
+            HTTPError("https://api.github.com", 502, "lost DELETE response", {}, None),
+            json_response(new_head),
         ])
         result = publisher(opener).publish(
             number=NUMBER, head_ref=HEAD_REF, head_sha=HEAD_SHA,
@@ -441,27 +442,25 @@ class PublisherTests(unittest.TestCase):
         )
         self.assertEqual(result.status, "partial")
         self.assertFalse(result.ready_label_removed)
+        self.assertIn("no automatic requeue was attempted", result.error)
         self.assertEqual([r.get_method() for r in opener.requests],
-                         ["GET", "GET", "POST", "GET", "GET", "DELETE", "GET", "GET", "POST"])
+                         ["GET", "GET", "POST", "GET", "GET", "DELETE", "GET"])
 
 
-
-    def test_ambiguous_requeue_readback_rejects_malformed_new_head_sha(self):
+    def test_ambiguous_delete_with_malformed_new_head_is_not_requeued(self):
         body = build_redacted_report_comment(
             owner=OWNER, repo=REPO, number=NUMBER,
             head_ref=HEAD_REF, head_sha=HEAD_SHA,
             base_ref=BASE_REF, base_sha=BASE_SHA, report=report(),
         )
         comment_url = f"https://github.com/{OWNER}/{REPO}/pull/{NUMBER}#issuecomment-99"
-        new_head = current_pr(head_sha="d" * 40, labels=())
-        malformed = current_pr(head_sha="not-a-commit-sha", labels=("tab:ready",))
+        malformed = current_pr(head_sha="not-a-commit-sha", labels=())
         opener = FakeOpener([
             json_response(current_pr()), json_response([]),
             json_response({"id": 99, "html_url": comment_url, "body": body}),
             json_response([{"body": body, "html_url": comment_url}]),
-            json_response(current_pr()), FakeResponse(b""),
-            json_response(new_head), json_response(new_head),
-            HTTPError("https://api.github.com", 502, "lost requeue response", {}, None),
+            json_response(current_pr()),
+            HTTPError("https://api.github.com", 502, "lost DELETE response", {}, None),
             json_response(malformed),
         ])
         result = publisher(opener).publish(
@@ -470,10 +469,9 @@ class PublisherTests(unittest.TestCase):
         )
         self.assertEqual(result.status, "partial")
         self.assertFalse(result.ready_label_removed)
-        self.assertIn("restoration was not confirmed", result.error)
+        self.assertIn("no longer an eligible queue item", result.error)
         self.assertEqual([r.get_method() for r in opener.requests],
-                         ["GET", "GET", "POST", "GET", "GET", "DELETE", "GET", "GET", "POST", "GET"])
-
+                         ["GET", "GET", "POST", "GET", "GET", "DELETE", "GET"])
 
 
     def test_ambiguous_report_delete_after_effect_is_reconciled_as_removed(self):
@@ -500,7 +498,7 @@ class PublisherTests(unittest.TestCase):
         self.assertEqual([r.get_method() for r in opener.requests],
                          ["GET", "GET", "POST", "GET", "GET", "DELETE", "GET"])
 
-    def test_ambiguous_report_delete_requeues_only_an_eligible_new_head(self):
+    def test_ambiguous_report_delete_does_not_requeue_a_new_head(self):
         body = build_redacted_report_comment(
             owner=OWNER, repo=REPO, number=NUMBER,
             head_ref=HEAD_REF, head_sha=HEAD_SHA,
@@ -515,7 +513,6 @@ class PublisherTests(unittest.TestCase):
             json_response(current_pr()),
             HTTPError("https://api.github.com", 502, "lost DELETE response", {}, None),
             json_response(new_head),
-            json_response([{"name": "tab:ready"}]),
         ])
         result = publisher(opener).publish(
             number=NUMBER, head_ref=HEAD_REF, head_sha=HEAD_SHA,
@@ -523,9 +520,10 @@ class PublisherTests(unittest.TestCase):
         )
         self.assertEqual(result.status, "partial")
         self.assertFalse(result.ready_label_removed)
-        self.assertIn("restored for the new eligible head", result.error)
+        self.assertIn("no automatic requeue was attempted", result.error)
         self.assertEqual([r.get_method() for r in opener.requests],
-                         ["GET", "GET", "POST", "GET", "GET", "DELETE", "GET", "POST"])
+                         ["GET", "GET", "POST", "GET", "GET", "DELETE", "GET"])
+
 
     def test_ambiguous_report_delete_does_not_claim_removal_when_label_remains(self):
         body = build_redacted_report_comment(
@@ -588,14 +586,12 @@ class PublisherApiAllowlistTests(unittest.TestCase):
                     publisher(opener)._request(method, path, payload)
                 self.assertEqual(opener.requests, [])
 
-    def test_allows_only_tab_ready_requeue_payload(self):
+    def test_rejects_tab_ready_requeue_payload(self):
         path = f"/repos/{OWNER}/{REPO}/issues/12/labels"
-        opener = FakeOpener([json_response([{"name": "tab:ready"}])])
-        payload, _ = publisher(opener)._request(
-            "POST", path, {"labels": ["tab:ready"]},
-        )
-        self.assertEqual(payload, [{"name": "tab:ready"}])
-        self.assertEqual(len(opener.requests), 1)
+        opener = FakeOpener([])
+        with self.assertRaises(PrQueueError):
+            publisher(opener)._request("POST", path, {"labels": ["tab:ready"]})
+        self.assertEqual(opener.requests, [])
 
 
 if __name__ == "__main__":
