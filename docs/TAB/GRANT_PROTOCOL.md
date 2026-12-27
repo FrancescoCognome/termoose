@@ -1,6 +1,6 @@
 # TAB — correlazione request/receipt e grant monouso
 
-**Stato:** aggiornato al 26 dicembre 2026 — correlazione, receipt builder, consumer audit-only e ledger SQLite con grant session-bound sono implementati. Il publisher receipt-only è una capability separata con grant autonomo, policy locale default-disabled e nessun uso live del PAT. I cinque operation ID registrati restano non-dispatchable; verifica Termux end-to-end, dispatcher e polling non sono attivi.
+**Stato:** fotografia main al 27 dicembre 2026, dopo il merge della PR #270: correlazione, receipt builder, consumer audit-only e ledger SQLite con grant session-bound sono implementati. La tranche sul branch `feat/tab-weekly-local-auth-20261227` aggiunge un login locale settimanale davanti alla CLI V1-A; non è ancora merged, installata o attiva. Il publisher receipt-only resta separato, default-disabled e senza uso live del PAT. I cinque operation ID registrati restano non-dispatchable; verifica Termux end-to-end, dispatcher e polling non sono attivi.
 
 > Nota di lettura: le sezioni 1–13 conservano requisiti e fotografie storiche del design precedente. Per decisioni approvate e stato implementativo aggiornato prevalgono le sezioni 14 e 15; la sezione 15 è la fotografia verificata più recente e sostituisce le affermazioni storiche incompatibili.
 
@@ -307,10 +307,28 @@ Il token è letto soltanto dopo conferma TTY e claim durevole, dal path fisso de
 7. Riaffermare il lease HOME attivo, leggere il PAT PUBLISHER dal path locale fisso e riaffermare il lease immediatamente prima di invocare una sola volta il client POST-only sull'endpoint issue-comments del PR locale. Se il lease è perso, non effettuare POST e scartare il riferimento al token. Nessun retry, redirect, DELETE, label, dequeue o requeue.
 8. Scartare il riferimento al token e riconciliare con read-back GET-only bounded. Receipt esatta trovata → `succeeded`; rifiuto HTTP certo senza read-back esatto → `failed`; POST accettato/ambiguo senza read-back esatto → `IN_DOUBT`. Nessun esito ambiguo autorizza un secondo POST automatico.
 
-Il consumer `publish_receipt_only()` è un'API locale in-process, non una CLI autonoma e non un handler remoto. Il catalogo mantiene `dispatch_enabled=False`; polling, dispatcher, webhook, Goose e label lifecycle non sono abilitati. Non è stato eseguito alcun test API live, non è stato letto un token reale e non è stata modificata la configurazione Termux.
+Il consumer `publish_receipt_only()` resta un'API locale in-process e non un handler remoto. La CLI manuale `pr_cluster_audit_cli.py` può invocarlo soltanto dopo V1-A completato e con i flag locali accoppiati `--publish-receipt --accept-repo-wide-issues-write` e `--anonymous-fetch` obbligatorio per V1-A; così il PAT publisher non viene riutilizzato prima del claim. Il consumer mantiene un grant autonomo, preview TTY e un solo POST commento. Il catalogo mantiene `dispatch_enabled=False`; polling, dispatcher, webhook, Goose e label lifecycle non sono abilitati. Nessun test API live, token reale o modifica Termux è incluso in questa tranche.
 
 ### Limiti residui e compatibilità
 
 Il read-back GitHub non è uno snapshot atomico e il lock HOME coordina soltanto processi sullo stesso HOME. Un altro dispositivo o publisher esterno può concorrere tra il controllo GET e il POST; il read-back successivo rileva marker duplicati/conflittuali ma non rende atomica l'operazione. In caso di ambiguità il run resta `IN_DOUBT` e non viene ripetuto.
 
 Il percorso legacy `GitHubPrReportPublisher` resta combinato per la pubblicazione del commento e la DELETE di `tab:ready`; la riconciliazione dopo una DELETE ambigua è ora GET-only e non esegue un riaccodamento automatico su head race. La separazione completa di commento, dequeue e requeue resta tracciata nell'issue [#249](https://github.com/FrancescoCognome/termoose/issues/249). Le operazioni `tab.pr.dequeue_ready.v1` e `tab.pr.requeue_ready.v1` restano non registrate e non invocabili.
+
+
+## 16. Login locale settimanale dell'operatore — tranche proposta 27 dicembre 2026
+
+Il modulo `pr_cluster_operator_auth.py` aggiunge un controllo di presenza locale prima dei tre entrypoint operativi manuali del bridge: V1-A, verifier PR legacy e approved fixed-byte smoke. La password è impostata e digitata soltanto sul dispositivo tramite `getpass`; non viene salvata in chiaro né passata in argv, ambiente, request, receipt o GitHub. Il verificatore usa scrypt (`N=32768, r=8, p=1, dkLen=32`) con salt casuale da 16 byte. Il file credenziale è `0600`, le directory sono `0700`, e vengono verificati tipo, owner, hard-link, symlink e permessi.
+
+Una sessione autenticata dura al massimo sette giorni sullo stesso boot. Scadenza e rollback sono valutati con `CLOCK_BOOTTIME` e boot ID del kernel; se il dispositivo si riavvia, la sessione è invalidata e occorre autenticarsi di nuovo. La sessione è conservata soltanto in HOME locale e non contiene la password. Il setup rifiuta di sovrascrivere una credenziale già configurata; questa tranche non aggiunge reset o cambio password.
+
+Comandi:
+- `python -m coordination.worker.pr_cluster_operator_auth_cli setup`: configura la password una sola volta;
+- `python -m coordination.worker.pr_cluster_operator_auth_cli login`: verifica e rinnova la sessione;
+- `python -m coordination.worker.pr_cluster_operator_auth_cli status`: mostra stato e tempo residuo senza dati del verificatore.
+
+Il gate viene eseguito prima del client GitHub o della lettura delle credenziali nei tre entrypoint operativi manuali: CLI V1-A, verifier PR legacy e approved fixed-byte smoke. Diagnostica e intake read-only restano disponibili senza login. Il login non è un grant: il flusso conserva integralmente lease HOME, preflight pinned, preview digest, conferma esatta `CONFERMA`, grant con TTL default 1200 secondi, claim atomico monouso e recovery `IN_DOUBT`. Nessun operation ID viene reso dispatchable; publisher, polling, dispatcher e Goose restano disabilitati.
+
+**Limite residuo:** il file sessione e il verificatore sono accessibili a processi con lo stesso UID Android/Termux. Un processo malevolo con lo stesso UID può leggere o modificare i file e aggirare il gate. Questa misura è quindi una protezione contro l'uso accidentale/presenza locale, non un confine contro compromissione same-UID, root o malware. Non equivale ad Android Keystore o autenticazione hardware.
+
+La tranche è proposta sul branch dedicato; la validazione automatica deve includere regressioni TAB complete e test specifici del gate. I test CI non certificano il comportamento Android/Termux. Non installare né attivare il controllo sul dispositivo prima di review, CI exact-head PASSED e autorizzazione operativa separata.
