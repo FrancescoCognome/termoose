@@ -9,6 +9,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from coordination.worker.orchestrator_cli import main
+from coordination.worker.pr_cluster_operator_auth import OperatorAuthError
 
 
 class OrchestratorCliClaimGateTests(unittest.TestCase):
@@ -108,10 +109,7 @@ class OrchestratorCliWeeklyLoginTests(unittest.TestCase):
                 with (
                     patch(
                         "coordination.worker.orchestrator_cli.require_weekly_login",
-                        side_effect=__import__(
-                            "coordination.worker.pr_cluster_operator_auth",
-                            fromlist=["OperatorAuthError"],
-                        ).OperatorAuthError("weekly login required"),
+                        side_effect=OperatorAuthError("weekly login required"),
                     ) as login,
                     patch("coordination.worker.orchestrator_cli.load_local_policy") as load_policy,
                     patch("coordination.worker.orchestrator_cli.GitTransport") as transport,
