@@ -1,6 +1,6 @@
 # TAB — correlazione request/receipt e grant monouso
 
-**Stato:** aggiornato al 26 dicembre 2026 — correlazione, receipt builder, consumer audit-only e ledger SQLite con grant session-bound sono implementati. Il publisher receipt-only è una capability separata con grant autonomo, policy locale default-disabled e nessun uso live del PAT. I cinque operation ID registrati restano non-dispatchable; verifica Termux end-to-end, dispatcher e polling non sono attivi.
+**Stato:** aggiornato al 27 dicembre 2026 — correlazione, receipt builder, consumer audit-only, CLI V1-A e ledger SQLite con grant session-bound sono implementati. La CLI V1-A è stata verificata manualmente su Termux con fetch anonimo, prepare riuscito e audit `findings` (3/9), receipt locale self-reported e nessuna pubblicazione; non è un audit clean. Il report completo non è stato persistito e i dettagli dei findings non sono recuperabili. Il publisher receipt-only resta separato, grantable solo da solo, default-disabled e non usato live. I cinque operation ID registrati restano non-dispatchable; dispatcher e polling non sono attivi.
 
 > Nota di lettura: le sezioni 1–13 conservano requisiti e fotografie storiche del design precedente. Per decisioni approvate e stato implementativo aggiornato prevalgono le sezioni 14 e 15; la sezione 15 è la fotografia verificata più recente e sostituisce le affermazioni storiche incompatibili.
 
