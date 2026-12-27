@@ -107,16 +107,24 @@ class PrAuditRunnerTests(unittest.TestCase):
         self.assertEqual(result.report["status"], "findings")
         self.assertEqual(result.report["source"], "trusted")
 
-    def test_persist_report_flag_is_passed_only_for_requested_trusted_audit(self):
+    def test_persist_report_stores_the_complete_postprocessed_audit_privately(self):
+        report_id = "a" * 32
         self._write_module(
-            "import json,sys\\n"
-            "print(json.dumps({'schema':'TAB-repository-audit-v1','status':'findings','args':sys.argv[1:]}))\\n"
+            "import json\\n"
+            f"print(json.dumps({{'schema':'TAB-repository-audit-v1','report_id':'{report_id}','status':'findings','findings':[{{'check_id':'synthetic'}}]}}))\\n"
             "raise SystemExit(1)\\n"
         )
         result = self.run_audit(persist_report=True)
         self.assertEqual(result.status, "completed")
         self.assertEqual(result.report["status"], "findings")
-        self.assertEqual(result.report["args"][-1], "--persist-report")
+        self.assertEqual(result.report["report_storage"]["status"], "stored")
+        stored_path = Path(result.report["report_storage"]["path"])
+        self.assertEqual(stored_path, self.home / ".termoose" / "audits" / f"{report_id}.json")
+        self.assertEqual(stored_path.stat().st_mode & 0o777, 0o600)
+        from coordination.worker.audit_report_store import load_report
+        stored = load_report(report_id)
+        self.assertEqual(stored["findings"], [{"check_id": "synthetic"}])
+        self.assertNotIn("report_storage", stored)
 
     def test_persist_report_is_rejected_for_non_audit_operation(self):
         with self.assertRaises(PrAuditError):
