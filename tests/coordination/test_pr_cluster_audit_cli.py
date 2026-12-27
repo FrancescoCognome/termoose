@@ -156,6 +156,20 @@ class PrClusterAuditCliTests(unittest.TestCase):
         _, token_kwargs = self._single_call()
         self.assertNotEqual(anonymous_digest, token_kwargs["component_digest"])
 
+    def test_no_report_persistence_is_local_opt_in_and_changes_component_digest(self):
+        default_code, default_docs = self._invoke()
+        self.assertEqual(default_code, 0)
+        _, default_kwargs = self._single_call()
+        default_digest = default_kwargs["component_digest"]
+        self.calls.clear()
+        disabled_code, disabled_docs = self._invoke(argv=[*_ARGS, "--no-report-persistence"])
+        self.assertEqual(disabled_code, 0)
+        _, disabled_kwargs = self._single_call()
+        self.assertEqual(disabled_kwargs["report_persistence"], "disabled")
+        self.assertNotEqual(disabled_kwargs["component_digest"], default_digest)
+        self.assertEqual(disabled_docs[0]["report_persistence"], "disabled")
+        self.assertEqual(default_docs[0]["report_persistence"], "private")
+
     def test_authentication_mode_must_be_explicit_and_exclusive(self):
         missing_mode = list(_ARGS[:-2])
         with self.assertRaises(SystemExit) as missing:
