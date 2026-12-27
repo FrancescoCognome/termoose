@@ -535,7 +535,7 @@ def run_trusted_readonly_audit(
     }
     if (not isinstance(report, dict) or report.get("schema") != expected_schemas[operation]
             or report.get("status") not in {"passed", "findings", "blocked"}
-            or (operation != "audit" and report.get("profile") != "audit-only")):
+            or (operation != "audit" and report.get("profile") != profile)):
         return PrAuditResult(
             status="blocked", exit_code=2,
             duration_ms=int((time.monotonic() - started) * 1000),
