@@ -411,7 +411,7 @@ def preflight_pinned_request(
             if not _is_passed_auditor_preflight(preflight):
                 preflight_status = "blocked"
                 raise PrepareAuditStageError(
-                    "trusted auditor doctor/self-test and private report-store preflight did not pass"
+                    "trusted auditor doctor and full private report-store preflight did not pass"
                 )
             return _preflight_result(
                 status="passed", repository=repository,
