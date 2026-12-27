@@ -8,7 +8,7 @@ Questa sezione governa le priorità e i gate correnti. Gli audit e le roadmap da
 
 ## Priorità operative correnti — 27 dicembre 2026
 
-Questa fotografia supersede le precedenti note operative quando divergono; le evidenze storiche restano conservate.
+Questa fotografia sostituisce le precedenti note operative quando divergono; le evidenze storiche restano conservate.
 
 **P0 — completare il bridge manuale V1-A/V1-B senza aprire dispatch generale.**
 
