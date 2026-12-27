@@ -151,13 +151,14 @@ class OrchestratorCliWeeklyLoginTests(unittest.TestCase):
         )
         self.assertEqual(json.loads(output.getvalue()), expected)
 
+        publish_expected = {"task_id": task_id, "status": "published"}
         output = StringIO()
         with (
             patch("coordination.worker.orchestrator_cli.require_weekly_login") as login,
             patch("coordination.worker.orchestrator_cli.load_local_policy", return_value=policy),
             patch("coordination.worker.orchestrator_cli.GitTransport", return_value=transport),
             patch("coordination.worker.orchestrator_cli.GitHubCliPullRequestProvider"),
-            patch("coordination.worker.orchestrator_cli.publish_prepared_task", return_value=expected) as publish_task,
+            patch("coordination.worker.orchestrator_cli.publish_prepared_task", return_value=publish_expected) as publish_task,
             redirect_stdout(output),
         ):
             result = main([
@@ -167,7 +168,7 @@ class OrchestratorCliWeeklyLoginTests(unittest.TestCase):
         self.assertEqual(result, 0)
         login.assert_called_once()
         publish_task.assert_called_once()
-        self.assertEqual(json.loads(output.getvalue()), expected)
+        self.assertEqual(json.loads(output.getvalue()), publish_expected)
 
         output = StringIO()
         poll_result = {"status": "selected-task-prepared", "pipeline": {"status": "prepared"}}
