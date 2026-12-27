@@ -135,7 +135,6 @@ def _blocked_audit(
     base_sha: str,
     head_sha: str,
     workspace_name: str | None,
-    report_persistence: str = "private",
 ) -> AuditTrustedResult:
     """Represent a local handoff/audit exception without leaking its details."""
     return AuditTrustedResult(
@@ -158,7 +157,6 @@ def _blocked_audit(
         github_access="none",
         workspace_mutations="none",
         reason="local cluster handoff or audit stage failed",
-        report_persistence=report_persistence,
     )
 
 
@@ -370,7 +368,6 @@ def run_audit_only_cluster(
                         base_sha=base_sha,
                         head_sha=head_sha,
                         workspace_name=prepare_result.workspace_name,
-                        report_persistence=report_persistence,
                     )
                 else:
                     audit_kwargs: dict[str, Any] = {
