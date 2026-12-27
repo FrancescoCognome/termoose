@@ -13,6 +13,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from coordination.worker import bridge_smoke_cli as smoke
+from coordination.worker.pr_cluster_operator_auth import OperatorAuthError
 from coordination.worker.pr_queue import PrQueueError, PrQueueSnapshot, ReadyPullRequest
 from coordination.worker.pr_worktree import PrWorktreeError
 
@@ -539,7 +540,8 @@ class SmokeMainCliTests(unittest.TestCase):
     def invoke(self, *, candidate=None, requested_sha=HEAD, truncated=False,
                comment_state=("missing", None), current_pr_ready=True,
                execution_pr_ready=True, publisher_token_error=False,
-               prepare_error=False, publish_error=False):
+               prepare_error=False, publish_error=False,
+               operator_authenticator=lambda _home: None):
         candidate = candidate or self.candidate
         snapshot = PrQueueSnapshot(
             repository="FrancescoCognome/termoose",
@@ -595,7 +597,7 @@ class SmokeMainCliTests(unittest.TestCase):
                 "--token-file", str(self.home + "/read.token"),
                 "--publisher-token-file", str(self.home + "/publisher.token"),
             ]
-            status = smoke.main(args)
+            status = smoke.main(args, operator_authenticator=operator_authenticator)
 
         import json
         return {
@@ -610,6 +612,15 @@ class SmokeMainCliTests(unittest.TestCase):
             "token_reads": token_reads,
             "read_publisher": read_publisher,
         }
+
+    def test_weekly_login_failure_blocks_before_token_reads(self):
+        def reject(_home):
+            raise OperatorAuthError("weekly login required")
+
+        result = self.invoke(operator_authenticator=reject)
+        self.assertEqual(result["status"], 2)
+        self.assertEqual(result["token_reads"], [])
+        self.assertEqual(result["result"]["stage"], "preflight")
 
     def test_main_runs_only_selected_sha_and_publishes_receipt(self):
         result = self.invoke()
