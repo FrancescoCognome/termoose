@@ -142,7 +142,7 @@ def _bounded_reason(exc: BaseException) -> str:
 
 
 def _is_passed_auditor_preflight(value: Any) -> bool:
-    """Validate both fixed audit-only preflight reports without trusting shape."""
+    """Require the trusted doctor and full private report-store self-test reports."""
     if not isinstance(value, AuditorPreflightResult) or value.status != "passed":
         return False
     expected = (
