@@ -162,6 +162,7 @@ class PrClusterAuditCliTests(unittest.TestCase):
         _, default_kwargs = self._single_call()
         default_digest = default_kwargs["component_digest"]
         self.calls.clear()
+        self.lines.clear()
         disabled_code, disabled_docs = self._invoke(argv=[*_ARGS, "--no-report-persistence"])
         self.assertEqual(disabled_code, 0)
         _, disabled_kwargs = self._single_call()
