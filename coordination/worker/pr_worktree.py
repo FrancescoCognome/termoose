@@ -10,8 +10,8 @@ import resource
 import shutil
 import signal
 import stat
-import sys
 import subprocess
+import sys
 import time
 
 from .pr_queue import PrTreeSnapshot, _TOKEN_RE
