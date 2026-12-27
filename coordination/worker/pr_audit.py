@@ -332,12 +332,15 @@ def run_trusted_readonly_audit(
     timeout_seconds: int = 300,
     max_output_bytes: int = _MAX_AUDIT_OUTPUT,
     git_executable: str | Path | None = None,
+    persist_report: bool = False,
 ) -> PrAuditResult:
     """Run one fixed trusted auditor operation with bounded output/time."""
     repo_path = Path(worktree).expanduser() if worktree is not None else None
     trusted_root = Path(trusted_auditor_root).expanduser()
     if operation not in {"audit", "doctor", "self-test"}:
         raise PrAuditError("unsupported trusted auditor operation")
+    if type(persist_report) is not bool or (persist_report and operation != "audit"):
+        raise PrAuditError("report persistence is valid only for an explicit repository audit")
     if base_sha is not None and operation != "audit":
         raise PrAuditError("base_sha is valid only for repository audit")
     if base_sha is not None and git_executable is None:
@@ -364,6 +367,8 @@ def run_trusted_readonly_audit(
         raise PrAuditError("current Python interpreter path is not absolute")
     if operation == "audit":
         operation_args = ["--repo", str(repo_path)]
+        if persist_report:
+            operation_args.append("--persist-report")
     elif operation == "doctor":
         operation_args = ["--doctor", "--profile", "audit-only"]
     else:
