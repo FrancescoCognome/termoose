@@ -135,6 +135,7 @@ def _blocked_audit(
     base_sha: str,
     head_sha: str,
     workspace_name: str | None,
+    report_persistence: str = "private",
 ) -> AuditTrustedResult:
     """Represent a local handoff/audit exception without leaking its details."""
     return AuditTrustedResult(
@@ -157,6 +158,7 @@ def _blocked_audit(
         github_access="none",
         workspace_mutations="none",
         reason="local cluster handoff or audit stage failed",
+        report_persistence=report_persistence,
     )
 
 
@@ -180,6 +182,7 @@ def run_audit_only_cluster(
     confirm_grant: Callable[[dict[str, Any]], bool] = confirm_grant_interactively,
     requested_ttl_seconds: int | None = None,
     fetch_auth_mode: str = "token",
+    report_persistence: str = "private",
     preflight_runner: Callable[..., PinnedPrPreflightResult] = preflight_pinned_request,
     materialize_runner: Callable[..., PrepareAuditResult] = materialize_prepared_workspace,
     handoff_builder: Callable[..., Any] = prepared_worktree_from_result,
@@ -213,6 +216,8 @@ def run_audit_only_cluster(
             raise PrClusterConsumerError("consumer requires an anonymous read-only GitHub client")
         if fetch_auth_mode not in {"token", "anonymous"}:
             raise PrClusterConsumerError("fetch authentication mode is invalid")
+        if report_persistence not in {"private", "disabled"}:
+            raise PrClusterConsumerError("report persistence selection is invalid")
         if (fetch_auth_mode == "token" and token_file is None) or (
             fetch_auth_mode == "anonymous" and token_file is not None
         ):
@@ -245,6 +250,7 @@ def run_audit_only_cluster(
                 "allowed_base_refs": (base_ref,),
                 "trusted_auditor_root": trusted_auditor_root,
                 "lock_lease": lease,
+                "report_store_required": report_persistence == "private",
             }
             if trusted_git_loader is not None:
                 preflight_kwargs["trusted_git_loader"] = trusted_git_loader
@@ -260,6 +266,7 @@ def run_audit_only_cluster(
                     request, policy=grant_policy, component_digest=component_digest,
                     requested_ttl_seconds=requested_ttl_seconds,
                     fetch_auth_mode=fetch_auth_mode,
+                    report_persistence=report_persistence,
                 )
                 lease.assert_active(home)
                 approved_digest = preview["summary_digest"]
@@ -361,6 +368,7 @@ def run_audit_only_cluster(
                         base_sha=base_sha,
                         head_sha=head_sha,
                         workspace_name=prepare_result.workspace_name,
+                        report_persistence=report_persistence,
                     )
                 else:
                     audit_kwargs: dict[str, Any] = {
@@ -375,6 +383,7 @@ def run_audit_only_cluster(
                         "head_sha": head_sha,
                         "trusted_auditor_root": trusted_auditor_root,
                         "lock_lease": lease,
+                        "report_persistence": report_persistence,
                     }
                     if trusted_git_loader is not None:
                         audit_kwargs["trusted_git_loader"] = trusted_git_loader
