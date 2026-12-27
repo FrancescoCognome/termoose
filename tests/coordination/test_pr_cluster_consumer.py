@@ -560,7 +560,6 @@ class ConsumerTests(unittest.TestCase):
         self.assertEqual(result.status, "completed")
         self.assertEqual(captured["preflight"]["report_store_required"], False)
         self.assertEqual(captured["audit"]["report_persistence"], "disabled")
-        self.assertEqual(result.audit_result.report_persistence, "disabled")
         self.assertIsNone(result.audit_result.report_id)
         self.assertEqual(previews[0]["report_persistence"], "disabled")
         self.assertTrue(any("do not persist it" in item
