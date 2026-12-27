@@ -526,6 +526,45 @@ class ConsumerTests(unittest.TestCase):
         self.assertIn("Modalità fetch GitHub: ANONIMA (nessuna credenziale)", rendered)
         self.assertIsNotNone(result.receipt)
 
+    def test_no_persistence_mode_is_bound_to_preview_and_both_audit_preflights(self):
+        captured = {}
+        previews = []
+
+        def preflight_runner(**kwargs):
+            captured["preflight"] = kwargs
+            return PinnedPrPreflightResult(
+                schema="TAB-pr-pinned-preflight-v1",
+                operation_id=PREPARE_OPERATION_ID,
+                status="passed",
+                repository=_REPOSITORY,
+                repository_id=_REPOSITORY_ID,
+                pull_request_number=_NUMBER,
+                base_ref=_BASE_REF,
+                base_sha=_BASE_SHA,
+                head_ref=_HEAD_REF,
+                head_sha=_HEAD_SHA,
+                auditor_preflight="passed",
+                reason=None,
+            )
+
+        def audit_runner(**kwargs):
+            captured["audit"] = kwargs
+            return _audit_result()
+
+        result = self.invoke(
+            report_persistence="disabled",
+            preflight_runner=preflight_runner,
+            audit_runner=audit_runner,
+            confirm_grant=lambda preview: previews.append(preview) or True,
+        )
+        self.assertEqual(result.status, "completed")
+        self.assertEqual(captured["preflight"]["report_store_required"], False)
+        self.assertEqual(captured["audit"]["report_persistence"], "disabled")
+        self.assertIsNone(result.audit_result.report_id)
+        self.assertEqual(previews[0]["report_persistence"], "disabled")
+        self.assertTrue(any("do not persist it" in item
+                            for item in previews[0]["operations"][1]["effects"]))
+
     def test_fetch_auth_mode_and_token_file_must_match_before_preflight(self):
         anonymous_with_token = self.invoke(fetch_auth_mode="anonymous")
         self.assertEqual(anonymous_with_token.status, "blocked")

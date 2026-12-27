@@ -106,7 +106,11 @@ La prova manuale autorizzata è stata completata sulla PR draft [#297](https://g
 - Receipt: completata e self-reported, non pubblicata. Nessuna chiamata GitHub dal processo audit, nessuna mutazione della workspace, nessuna operazione label o pubblicazione.
 - Dispatch: nessuno; polling non avviato; Goose non invocato; codice della PR non eseguito.
 
-La receipt sanitizzata espone conteggi e stato, non i dettagli dei singoli findings. Nel run storico il report completo non fu persistito: il runner V1-A non collegava il risultato finale allo store R5 già disponibile. È un'omissione d'integrazione, non un limite della receipt o di Termux. La correzione in `fix/tab-v1a-private-audit-report-20261227` aggiunge prima del grant un self-test full sintetico dello store R5; dopo l'audit e la validazione dell'identità pinned salva il report redatto completo, incluso il controllo aggiuntivo del diff PR, verifica il read-back di ID e contenuto e controlla path/permessi; nell'output espone soltanto l'ID opaco. La correzione è ancora da integrare e verificare sul dispositivo. I tre findings del run storico restano irrecuperabili: non riutilizzare grant/request né ripetere quell'esecuzione per tentare di ricostruire il report.
+La receipt sanitizzata espone conteggi e stato, non i dettagli dei singoli findings. Il report completo, quando conservato, resta separato dalla receipt e non viene pubblicato da questo percorso. La persistenza privata R5 salva il report redatto soltanto dopo la validazione dell'identità pinned e dell'exit code, quindi verifica il read-back del contenuto senza esporre path locali.
+
+### Profili di persistenza del report
+
+R5 è il profilo predefinito: richiede doctor e self-test `full`, usa lo store privato e verifica il read-back. Il flag locale `--no-report-persistence` seleziona invece il percorso senza persistenza: il preflight usa doctor e self-test `audit-only`, mentre l'audit vero e proprio resta il normale audit trusted read-only con verifiche di identità pinned. Non legge né scrive il report store e non restituisce un `report_id`. La scelta è inclusa nel component digest e nella preview del grant; non è un parametro della request GitHub. I profili sono espliciti e non esiste fallback automatico. Se la piattaforma non supporta la primitiva atomica richiesta da R5, il profilo full deve bloccarsi: non è ammesso sostituirla con una scrittura che possa sovrascrivere un report esistente.
 
 Questa prova verifica il ciclo manuale PR-pinned anonimo prepare → audit trusted → receipt locale su Termux. Non verifica crash/power-loss, suspend/resume, concorrenza multiprocesso, recovery dopo interruzione, persistenza R5, pubblicazione o attivazione di polling/dispatch/Goose. La PR #297 resta Draft e non destinata al merge: è un fixture documentale, non una modifica da integrare.
 
@@ -122,8 +126,9 @@ La CLI `python -m coordination.worker.pr_cluster_audit_cli` richiede esattamente
 
 - `--token-file <path-assoluto>`: percorso autenticato preesistente; il token READ viene letto soltanto dopo preflight, conferma locale e claim, usato solo per il fetch Git e scartato.
 - `--anonymous-fetch`: modalità opt-in per il repository pubblico allowlisted. Non legge file di token, non invia credenziali e non effettua fallback autenticato. Se il repository non è più pubblicamente fetchabile, il fetch si blocca.
+- `--no-report-persistence`: opt-in locale separato per eseguire il trusted audit senza salvare il report completo. Usa self-test `audit-only`, non accede al report store e non produce un report ID. Il default, senza flag, resta la persistenza privata R5.
 
-Entrambe le modalità mantengono lo stesso pinning PR/base/head, tree bounded, trusted Git, preflight auditor, grant locale monouso, workspace privata detached e audit read-only. Il preview di grant descrive la modalità scelta e lega la scelta al digest di conferma; la modalità anonima dichiara zero credenziali. Nessuna modalità aggiunge pubblicazione, label lifecycle, polling, dispatch o esecuzione di codice PR.
+Le modalità fetch e persistenza sono indipendenti. Entrambe le scelte sono visualizzate nella preview e legate al digest del grant; la request GitHub non può modificarle. Pinning PR/base/head, tree bounded, trusted Git, grant locale monouso, workspace privata detached e audit read-only restano invariati. Nessuna modalità aggiunge pubblicazione, label lifecycle, polling, dispatch o esecuzione di codice PR.
 
 Esempio anonimo con placeholder da sostituire soltanto dopo il preflight live:
 ```bash

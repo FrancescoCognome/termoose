@@ -127,12 +127,59 @@ class GrantLedgerTests(unittest.TestCase):
         self.assertTrue(any("never falls back to credentials" in item for item in prepare["preconditions"]))
         self.assertEqual(preview["operations"][1]["credentials_involved"], [])
 
+    def test_no_persistence_preview_binds_disabled_effects_and_preconditions(self):
+        default_preview = preview_grant(
+            REQUEST, policy=self.policy, component_digest=DIGEST,
+        )
+        preview = preview_grant(
+            REQUEST, policy=self.policy, component_digest=DIGEST,
+            report_persistence="disabled",
+        )
+        self.assertEqual(preview["report_persistence"], "disabled")
+        self.assertNotEqual(preview["summary_digest"], default_preview["summary_digest"])
+        prepare, audit = preview["operations"]
+        self.assertTrue(any("audit-only synthetic self-test without report-store access" in item
+                            for item in prepare["effects"]))
+        self.assertFalse(any("private report-store round-trip" in item for item in prepare["effects"]))
+        self.assertFalse(any(item.startswith("Persist the redacted full audit report")
+                             for item in audit["effects"]))
+        self.assertEqual(audit["effect_class"], "local_read_with_home_lock_no_report_write")
+        self.assertEqual(audit["risk_class"], "local_read_with_home_lock")
+        self.assertIn("without persisting", audit["description"])
+        self.assertTrue(any("do not persist it" in item for item in audit["effects"]))
+        self.assertTrue(any("No report-store read or write is permitted" in item
+                            for item in audit["preconditions"]))
+
+    def test_invalid_report_persistence_mode_is_rejected(self):
+        with self.assertRaises(GrantLedgerError):
+            preview_grant(
+                REQUEST, policy=self.policy, component_digest=DIGEST,
+                report_persistence="automatic",
+            )
+
     def test_invalid_fetch_auth_mode_is_rejected(self):
         with self.assertRaises(GrantLedgerError):
             preview_grant(
                 REQUEST, policy=self.policy, component_digest=DIGEST,
                 fetch_auth_mode="automatic",
             )
+
+    def test_no_persistence_grant_issuance_recomputes_the_same_selected_preview(self):
+        context, lease = self.start_session()
+        try:
+            preview = preview_grant(
+                REQUEST, policy=self.policy, component_digest=DIGEST,
+                report_persistence="disabled",
+            )
+            grant_id = self.ledger.issue_grant(
+                REQUEST, policy=self.policy, component_digest=DIGEST,
+                report_persistence="disabled",
+                confirmed=True, confirmation_digest=preview["summary_digest"],
+                lock_lease=lease,
+            )
+            self.assertTrue(grant_id)
+        finally:
+            context.__exit__(None, None, None)
 
     def test_metadata_only_operations_are_not_grantable(self):
         with self.assertRaises(GrantLedgerError):

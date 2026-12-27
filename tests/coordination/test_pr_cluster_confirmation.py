@@ -174,6 +174,20 @@ class GrantConfirmationTests(unittest.TestCase):
         with self.assertRaises(GrantConfirmationError):
             render_grant_preview(tampered)
 
+    def test_no_persistence_mode_is_explicit_in_tty_confirmation(self):
+        preview = preview_grant(
+            _REQUEST,
+            policy=GrantPolicy("test-v1", _DIGEST, 1200, 7200),
+            component_digest=_DIGEST,
+            report_persistence="disabled",
+        )
+        rendered = render_grant_preview(preview)
+        self.assertIn("Persistenza report: DISABILITATA (report non salvato)", rendered)
+        tampered = dict(preview)
+        tampered["report_persistence"] = "private"
+        with self.assertRaises(GrantConfirmationError):
+            render_grant_preview(tampered)
+
     def test_invalid_fetch_authentication_mode_is_rejected(self):
         malformed = dict(self.preview)
         for invalid_mode in ("unrestricted", [], {}):
@@ -195,6 +209,18 @@ class GrantConfirmationTests(unittest.TestCase):
                 policy=GrantPolicy("test-v1", _DIGEST, 1200, 7200),
                 component_digest=_DIGEST,
             )
+
+    def test_publisher_preview_marks_report_persistence_not_applicable(self):
+        publisher_request = {**_REQUEST, "operation_ids": ["tab.pr.publish_receipt.v1"]}
+        preview = preview_grant(
+            publisher_request,
+            policy=GrantPolicy("test-v1", _DIGEST, 1200, 7200),
+            component_digest=_DIGEST,
+            artifact_digest=hashlib.sha256(b"receipt").hexdigest(),
+        )
+        self.assertEqual(preview["report_persistence"], "not_applicable")
+        rendered = render_grant_preview(preview)
+        self.assertIn("Persistenza report: NON APPLICABILE", rendered)
 
     def test_dispatchable_or_non_grantable_preview_is_rejected(self):
         unsafe = {**self.preview, "operations": [dict(x) for x in self.preview["operations"]]}

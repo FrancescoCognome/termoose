@@ -17,6 +17,7 @@ from coordination.worker.pr_cluster_audit_cli import (
     build_parser,
     main,
 )
+from coordination.worker.pr_cluster_audit_stage import AuditTrustedResult
 from coordination.worker.pr_cluster_consumer import PrClusterConsumerResult
 from coordination.worker.pr_cluster_grant import GrantPolicy
 from coordination.worker.pr_queue import GitHubPrQueueClient
@@ -45,11 +46,11 @@ def _args_with(flag: str, value: str) -> list[str]:
     return argv
 
 
-def _completed_result() -> PrClusterConsumerResult:
+def _completed_result(audit_result: AuditTrustedResult | None = None) -> PrClusterConsumerResult:
     return PrClusterConsumerResult(
         status="completed",
         prepare_result=None,
-        audit_result=None,
+        audit_result=audit_result,
         receipt={
             "contract": "tab.pr-cluster-receipt",
             "contract_version": "1.0",
@@ -155,6 +156,48 @@ class PrClusterAuditCliTests(unittest.TestCase):
         self._invoke(argv=list(_ARGS))
         _, token_kwargs = self._single_call()
         self.assertNotEqual(anonymous_digest, token_kwargs["component_digest"])
+
+    def test_no_report_persistence_is_local_opt_in_and_changes_component_digest(self):
+        default_code, default_docs = self._invoke()
+        self.assertEqual(default_code, 0)
+        _, default_kwargs = self._single_call()
+        default_digest = default_kwargs["component_digest"]
+        self.calls.clear()
+        self.lines.clear()
+        audit_result = AuditTrustedResult(
+            schema="TAB-pr-audit-trusted-v1",
+            operation_id="tab.pr.audit_trusted.v1",
+            status="passed",
+            repository="FrancescoCognome/termoose",
+            pull_request_number=216,
+            base_sha=_BASE_SHA,
+            head_sha=_HEAD_SHA,
+            workspace_name="pr-216-bbbbbbbbbbbb",
+            auditor_preflight="passed",
+            audit_status="passed",
+            exit_code=0,
+            duration_ms=25,
+            output_bytes=128,
+            identity_matches=True,
+            findings_count=0,
+            checks_count=4,
+            github_access="none",
+            workspace_mutations="none",
+            reason=None,
+            report_id=None,
+        )
+        disabled_code, disabled_docs = self._invoke(
+            argv=[*_ARGS, "--no-report-persistence"],
+            result=_completed_result(audit_result),
+        )
+        self.assertEqual(disabled_code, 0)
+        _, disabled_kwargs = self._single_call()
+        self.assertEqual(disabled_kwargs["report_persistence"], "disabled")
+        self.assertNotEqual(disabled_kwargs["component_digest"], default_digest)
+        self.assertEqual(disabled_docs[0]["report_persistence"], "disabled")
+        self.assertEqual(disabled_docs[0]["audit"]["report_persistence"], "disabled")
+        self.assertNotIn("report_id", disabled_docs[0]["audit"])
+        self.assertEqual(default_docs[0]["report_persistence"], "private")
 
     def test_authentication_mode_must_be_explicit_and_exclusive(self):
         missing_mode = list(_ARGS[:-2])
@@ -313,6 +356,7 @@ class PrClusterAuditCliTests(unittest.TestCase):
                     "grant_policy_version": "tab-audit-cluster-policy-v1",
                     "contract_version": "1.0",
                     "audit_report_persistence": "private-home-store-v1",
+                    "report_persistence_selection": "local-mode-v1",
                 },
                 sort_keys=True,
                 separators=(",", ":"),

@@ -75,20 +75,29 @@ def _fixed_grant_policy() -> GrantPolicy:
     )
 
 
-def _fixed_component_digest(fetch_auth_mode: str = "token") -> str:
-    """Digest of fixed trusted components and the selected fetch-auth mode."""
+def _fixed_component_digest(
+    fetch_auth_mode: str = "token", report_persistence: str = "private"
+) -> str:
+    """Digest fixed trusted components and both locally selected execution modes."""
     if fetch_auth_mode not in {"token", "anonymous"}:
         raise PrClusterAuditCliError("fetch authentication mode is invalid")
+    if (not isinstance(report_persistence, str)
+            or report_persistence not in {"private", "disabled"}):
+        raise PrClusterAuditCliError("report persistence selection is invalid")
     payload_data = {
         "repository": _REPOSITORY,
         "repository_id": _REPOSITORY_ID,
         "operation_ids": list(_OPERATION_IDS),
         "grant_policy_version": _GRANT_POLICY_VERSION,
         "contract_version": "1.0",
-        "audit_report_persistence": "private-home-store-v1",
+        "audit_report_persistence": (
+            "private-home-store-v1" if report_persistence == "private"
+            else "disabled-local-only-v1"
+        ),
+        "report_persistence_selection": "local-mode-v1",
     }
-    # Private report persistence is bound into every V1-A grant; anonymous
-    # fetch remains a distinct, digest-bound configuration.
+    # The report-persistence selection is bound into every V1-A grant;
+    # anonymous fetch remains a distinct, digest-bound configuration.
     if fetch_auth_mode == "anonymous":
         payload_data["fetch_auth_mode"] = "anonymous"
     payload = json.dumps(
@@ -184,6 +193,11 @@ def build_parser() -> argparse.ArgumentParser:
         default=_DEFAULT_AUDITOR_VERSION,
         help="trusted auditor release under ~/.local/opt/termoose-auditor",
     )
+    parser.add_argument(
+        "--no-report-persistence",
+        action="store_true",
+        help="opt in to a trusted audit without saving the full report; this mode is bound into the local grant",
+    )
     parser.add_argument("--api-timeout-seconds", type=int, default=10)
     return parser
 
@@ -213,6 +227,7 @@ def main(
         if not home.is_absolute():
             raise PrClusterAuditCliError("HOME must be absolute")
         fetch_auth_mode = "anonymous" if args.anonymous_fetch else "token"
+        report_persistence = "disabled" if args.no_report_persistence else "private"
         token_file = Path(args.token_file).expanduser() if args.token_file is not None else None
         if token_file is not None and not token_file.is_absolute():
             raise PrClusterAuditCliError("token file must be an absolute path")
@@ -254,17 +269,25 @@ def main(
             receipt_validator=receipt_validator,
             grant_ledger=ledger,
             grant_policy=_fixed_grant_policy(),
-            component_digest=_fixed_component_digest(fetch_auth_mode),
+            component_digest=_fixed_component_digest(fetch_auth_mode, report_persistence),
             fetch_auth_mode=fetch_auth_mode,
+            report_persistence=report_persistence,
         )
         if not isinstance(result, PrClusterConsumerResult):
             raise PrClusterAuditCliError("consumer returned an invalid result type")
+        audit_output = None
+        if result.audit_result is not None:
+            audit_output = asdict(result.audit_result)
+            if report_persistence == "disabled":
+                audit_output.pop("report_id", None)
+            audit_output["report_persistence"] = report_persistence
         output = {
             "status": result.status,
             "reason": result.reason,
+            "report_persistence": report_persistence,
             "receipt": result.receipt,
             "prepare": asdict(result.prepare_result) if result.prepare_result is not None else None,
-            "audit": asdict(result.audit_result) if result.audit_result is not None else None,
+            "audit": audit_output,
             "publication": "not-performed",
             "publisher": "not-invoked",
             "label_operations": "none",
