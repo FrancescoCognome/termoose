@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+import getpass
 import json
 import os
 from pathlib import Path
 import tempfile
 import unittest
+import warnings
 from unittest import mock
 
 from coordination.worker.pr_cluster_operator_auth import (
@@ -206,6 +208,45 @@ class OperatorAuthTests(unittest.TestCase):
         credential.symlink_to(target)
         with self.assertRaises(OperatorAuthError):
             self.status()
+
+    def test_password_prompt_fails_closed_when_getpass_cannot_disable_echo(self):
+        def warn_about_echo(_prompt: str) -> str:
+            warnings.warn(
+                "Can not control echo on the terminal.",
+                getpass.GetPassWarning,
+            )
+            self.fail("password input must not continue after an echo-control warning")
+            return PASSWORD
+
+        with mock.patch(
+            "coordination.worker.pr_cluster_operator_auth.sys.stdin"
+        ) as stdin, mock.patch(
+            "coordination.worker.pr_cluster_operator_auth.sys.stdout"
+        ) as stdout, mock.patch(
+            "coordination.worker.pr_cluster_operator_auth.getpass.getpass",
+            side_effect=warn_about_echo,
+        ) as prompt:
+            stdin.isatty.return_value = True
+            stdout.isatty.return_value = True
+
+            with self.assertRaisesRegex(OperatorAuthError, "cannot hide password input"):
+                interactive_setup(self.home)
+            credential = self.home / ".config" / "termoose" / "operator-auth.json"
+            self.assertFalse(credential.exists())
+
+            self.setup()
+            self.clock.boot = BOOT_B
+            with self.assertRaisesRegex(OperatorAuthError, "cannot hide password input"):
+                require_weekly_login(
+                    self.home,
+                    boot_id_reader=self.clock.boot_id,
+                    clock_ns=self.clock.clock,
+                )
+            self.assertEqual(self.status(), ("login-required", 0))
+
+            with self.assertRaisesRegex(OperatorAuthError, "cannot hide password input"):
+                interactive_login(self.home)
+            self.assertEqual(prompt.call_count, 3)
 
     def test_clock_rollback_invalidates_session(self):
         self.setup()

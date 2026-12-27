@@ -19,7 +19,7 @@ La password settimanale non apre dispatcher, polling, publisher, mutazioni GitHu
 
 ## Contratto
 
-- La password è scelta e digitata esclusivamente sul dispositivo, tramite prompt nascosto `getpass`.
+- La password è scelta e digitata esclusivamente sul dispositivo, tramite prompt nascosto `getpass`; se `getpass` non riesce a disabilitare l'echo e genera `GetPassWarning`, setup/login abortiscono prima di leggere la password (fail-closed).
 - Non va inserita in chat, allegati, system prompt, argomenti CLI, variabili d'ambiente, repository, commenti, receipt o log.
 - Lunghezza minima: 12 caratteri; massimo 1.024 byte UTF-8.
 - Il dispositivo conserva un salt casuale da 16 byte e un verificatore derivato con scrypt (`N=32768, r=8, p=1, dkLen=32`). La password in chiaro non viene persistita.
@@ -55,6 +55,6 @@ In questa tranche il gate è collegato ai tre entrypoint operativi manuali del b
 
 ## Verifiche richieste
 
-La CI deve coprire setup, mancata sovrascrittura, password errata, file/dir non privati, symlink, scadenza, rollback del clock, cambio boot, sessione valida tra processi e blocco dei tre entrypoint prima di qualsiasi accesso remoto o lettura delle credenziali. I test restano mock/offline e non certificano Termux/Android.
+La CI deve coprire setup, mancata sovrascrittura, password errata, file/dir non privati, symlink, scadenza, rollback del clock, cambio boot, sessione valida tra processi, rifiuto del fallback `getpass` con echo non disattivabile e blocco dei tre entrypoint prima di qualsiasi accesso remoto o lettura delle credenziali. I test restano mock/offline e non certificano Termux/Android.
 
 L'installazione e l'attivazione sul dispositivo richiedono una fase separata, dopo review della PR e CI exact-head PASSED.

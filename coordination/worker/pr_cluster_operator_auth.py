@@ -19,6 +19,7 @@ import secrets
 import stat
 import sys
 import time
+import warnings
 from typing import Any, Callable
 
 _SCHEMA_CREDENTIAL = "tab-operator-credential-v1"
@@ -465,6 +466,18 @@ def weekly_login_status(
     return ("valid", remaining) if valid else ("login-required", 0)
 
 
+def _read_hidden_password(prompt: str) -> str:
+    """Fail closed if getpass cannot guarantee that terminal echo is disabled."""
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", getpass.GetPassWarning)
+            return getpass.getpass(prompt)
+    except getpass.GetPassWarning:
+        raise OperatorAuthError(
+            "terminal cannot hide password input; refusing to read the password"
+        ) from None
+
+
 def require_weekly_login(
     home: str | Path,
     *,
@@ -485,7 +498,7 @@ def require_weekly_login(
     if password_reader is None:
         if not sys.stdin.isatty() or not sys.stdout.isatty():
             raise OperatorAuthError("weekly login is required and a terminal is not available")
-        password_reader = lambda: getpass.getpass("Password locale TAB: ")
+        password_reader = lambda: _read_hidden_password("Password locale TAB: ")
     try:
         password = password_reader()
     except EOFError:
@@ -499,8 +512,8 @@ def interactive_setup(home: str | Path) -> None:
     if not sys.stdin.isatty() or not sys.stdout.isatty():
         raise OperatorAuthError("password setup requires an interactive terminal")
     try:
-        first = getpass.getpass("Nuova password locale TAB (minimo 12 caratteri): ")
-        second = getpass.getpass("Ripeti la password: ")
+        first = _read_hidden_password("Nuova password locale TAB (minimo 12 caratteri): ")
+        second = _read_hidden_password("Ripeti la password: ")
     except EOFError:
         raise OperatorAuthError("password setup cancelled") from None
     setup_operator_password(home, first, second)
@@ -510,7 +523,7 @@ def interactive_login(home: str | Path) -> None:
     if not sys.stdin.isatty() or not sys.stdout.isatty():
         raise OperatorAuthError("weekly login requires an interactive terminal")
     try:
-        password = getpass.getpass("Password locale TAB: ")
+        password = _read_hidden_password("Password locale TAB: ")
     except EOFError:
         raise OperatorAuthError("weekly login cancelled") from None
     login_operator_password(home, password)
