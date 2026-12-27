@@ -10,7 +10,6 @@ import unittest
 from unittest.mock import patch
 
 from coordination.worker.pr_audit import AuditorPreflightResult, PrAuditResult
-from coordination.worker.audit_report_store import save_report
 from coordination.worker.pr_cluster_audit_stage import (
     AUDIT_TRUSTED_SCHEMA,
     audit_trusted_workspace,
@@ -87,7 +86,7 @@ class AuditTrustedStageTests(unittest.TestCase):
         self.home_patch.start()
         self.addCleanup(self.home_patch.stop)
         self.report_id = "d" * 32
-        audit_report = {
+        self.audit_report = {
             "schema": "TAB-repository-audit-v1",
             "report_id": self.report_id,
             "status": "passed",
@@ -100,9 +99,7 @@ class AuditTrustedStageTests(unittest.TestCase):
             "checks": [{"id": "sample", "status": "passed"}],
             "local_path": str(self.home / "private"),
         }
-        self.report_file = save_report(audit_report, repository=self.destination)
-        audit_report["report_storage"] = {"status": "stored", "path": str(self.report_file)}
-        self.audit = PrAuditResult("completed", 0, 10, 128, audit_report)
+        self.audit = PrAuditResult("completed", 0, 10, 128, self.audit_report)
         self.loader_calls = []
         self.preflight_calls = []
         self.audit_calls = []
@@ -140,7 +137,10 @@ class AuditTrustedStageTests(unittest.TestCase):
         self.assertEqual(result.findings_count, 0)
         self.assertEqual(result.checks_count, 1)
         self.assertEqual(result.report_id, self.report_id)
-        self.assertTrue(self.audit_calls[0]["persist_report"])
+        report_path = self.home / ".termoose" / "audits" / f"{self.report_id}.json"
+        self.assertEqual(report_path.stat().st_mode & 0o777, 0o600)
+        from coordination.worker.audit_report_store import load_report
+        self.assertEqual(load_report(self.report_id), self.audit.report)
         self.assertEqual(result.github_access, "none")
         self.assertEqual(result.workspace_mutations, "none")
         self.assertEqual(len(self.manager.verify_calls), 1)
@@ -204,25 +204,32 @@ class AuditTrustedStageTests(unittest.TestCase):
         report = dict(self.audit.report)
         report["status"] = "findings"
         report["findings"] = [{"id": "F-1"}]
-        report.pop("report_storage")
         report["report_id"] = "e" * 32
         self.report_id = report["report_id"]
-        self.report_file = save_report(report, repository=self.destination)
-        report["report_storage"] = {"status": "stored", "path": str(self.report_file)}
         self.audit = PrAuditResult("completed", 1, 10, 128, report)
         result = self.invoke()
         self.assertEqual(result.status, "findings")
         self.assertEqual(result.findings_count, 1)
         self.assertEqual(result.report_id, self.report_id)
 
-    def test_missing_private_report_storage_blocks_audit_handoff(self):
+    def test_missing_report_identifier_blocks_private_persistence(self):
         report = dict(self.audit.report)
-        report.pop("report_storage")
+        report.pop("report_id")
         self.audit = PrAuditResult("completed", 0, 10, 128, report)
         result = self.invoke()
         self.assertEqual(result.status, "blocked")
         self.assertIsNone(result.report_id)
-        self.assertIn("persist", result.reason or "")
+        self.assertIn("identifier", result.reason or "")
+
+    def test_private_report_storage_failure_blocks_audit_stage(self):
+        with patch(
+            "coordination.worker.pr_cluster_audit_stage.save_report",
+            side_effect=OSError("private store unavailable"),
+        ):
+            result = self.invoke()
+        self.assertEqual(result.status, "blocked")
+        self.assertIsNone(result.report_id)
+        self.assertIn("stored and verified safely", result.reason or "")
 
     def test_missing_workspace_blocks_before_trusted_components(self):
         self.destination.rename(self.destination.with_name("moved"))
@@ -431,7 +438,6 @@ class AuditTrustedStageTests(unittest.TestCase):
         self.assertNotIn(str(self.home), rendered)
         self.assertNotIn("local_path", rendered)
         self.assertNotIn("private", rendered)
-        self.assertNotIn(self.report_id, repr(result.receipt))
 
     def test_pinned_input_mismatch_blocks(self):
         result = self.invoke(head_sha="c" * 40)
