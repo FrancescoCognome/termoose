@@ -281,7 +281,10 @@ def main(
             "report_persistence": report_persistence,
             "receipt": result.receipt,
             "prepare": asdict(result.prepare_result) if result.prepare_result is not None else None,
-            "audit": asdict(result.audit_result) if result.audit_result is not None else None,
+            "audit": (
+                {**asdict(result.audit_result), "report_persistence": report_persistence}
+                if result.audit_result is not None else None
+            ),
             "publication": "not-performed",
             "publisher": "not-invoked",
             "label_operations": "none",
