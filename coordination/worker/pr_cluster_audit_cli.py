@@ -53,6 +53,7 @@ _GRANT_POLICY_VERSION = "tab-audit-cluster-policy-v1"
 _GRANT_POLICY_DEFAULT_TTL_SECONDS = 1200
 _GRANT_POLICY_MAX_TTL_SECONDS = 7200
 _RECEIPT_PUBLISHER_POLICY_VERSION = "tab-receipt-publisher-policy-v1"
+_RECEIPT_PUBLISH_GRANT_POLICY_VERSION = "tab-receipt-publish-grant-policy-v1"
 _CONTRACTS_ROOT = Path(__file__).resolve().parents[2] / "packages" / "contracts" / "v1"
 _OPERATION_IDS = (PREPARE_OPERATION_ID, AUDIT_OPERATION_ID)
 
@@ -76,6 +77,26 @@ def _fixed_grant_policy() -> GrantPolicy:
     return GrantPolicy(
         _GRANT_POLICY_VERSION,
         hashlib.sha256(digest_input).hexdigest(),
+        _GRANT_POLICY_DEFAULT_TTL_SECONDS,
+        _GRANT_POLICY_MAX_TTL_SECONDS,
+    )
+
+
+def _fixed_receipt_publish_grant_policy() -> GrantPolicy:
+    """Distinct session-bound grant policy for the receipt POST operation."""
+    payload = {
+        "version": _RECEIPT_PUBLISH_GRANT_POLICY_VERSION,
+        "default_ttl_seconds": _GRANT_POLICY_DEFAULT_TTL_SECONDS,
+        "max_ttl_seconds": _GRANT_POLICY_MAX_TTL_SECONDS,
+    }
+    digest = hashlib.sha256(
+        json.dumps(
+            payload, sort_keys=True, separators=(",", ":"), allow_nan=False,
+        ).encode("utf-8")
+    ).hexdigest()
+    return GrantPolicy(
+        _RECEIPT_PUBLISH_GRANT_POLICY_VERSION,
+        digest,
         _GRANT_POLICY_DEFAULT_TTL_SECONDS,
         _GRANT_POLICY_MAX_TTL_SECONDS,
     )
@@ -385,7 +406,7 @@ def main(
                     request_validator=request_validator,
                     receipt_validator=receipt_validator,
                     grant_ledger=ledger,
-                    grant_policy=_fixed_grant_policy(),
+                    grant_policy=_fixed_receipt_publish_grant_policy(),
                     publisher_policy=_fixed_receipt_publisher_policy(),
                     component_digest=_fixed_component_digest(fetch_auth_mode),
                     timeout_seconds=args.api_timeout_seconds,
