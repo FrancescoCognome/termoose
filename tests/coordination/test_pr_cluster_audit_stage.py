@@ -330,7 +330,7 @@ class AuditTrustedStageTests(unittest.TestCase):
     def test_finding_summary_rejects_windows_drive_and_unicode_format_paths(self):
         from coordination.worker.pr_cluster_audit_stage import _safe_finding_summaries
 
-        for unsafe_path in ("C:/outside.env", "docs/safe\u202eenv.txt", "docs/line\u2028break.txt"):
+        for unsafe_path in ("C:/outside.env", "docs/safe\u202eenv.txt", "docs/line\u2028break.txt", "docs/surrogate\udcffname.txt"):
             with self.subTest(path=repr(unsafe_path)):
                 findings = [{
                     "check_id": "policy-paths", "rule_id": "credential-shaped-path",
