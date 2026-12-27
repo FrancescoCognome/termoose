@@ -275,7 +275,17 @@ def audit_trusted_workspace(
                 report_store_required=True,
             )
             preflight_status = preflight.status if preflight.status in {"passed", "blocked"} else "blocked"
-            if preflight.status != "passed":
+            doctor_report = preflight.doctor.report if isinstance(preflight.doctor, PrAuditResult) else None
+            self_test_report = preflight.self_test.report if isinstance(preflight.self_test, PrAuditResult) else None
+            if (preflight.status != "passed"
+                    or preflight.doctor.status != "completed"
+                    or preflight.doctor.exit_code != 0
+                    or not isinstance(doctor_report, dict)
+                    or doctor_report.get("profile") != "audit-only"
+                    or preflight.self_test.status != "completed"
+                    or preflight.self_test.exit_code != 0
+                    or not isinstance(self_test_report, dict)
+                    or self_test_report.get("profile") != "full"):
                 raise AuditTrustedStageError("trusted auditor doctor/self-test and private report-store preflight did not pass")
     
             audit = audit_runner(
