@@ -327,6 +327,7 @@ class PrClusterAuditCliTests(unittest.TestCase):
                     "grant_policy_version": "tab-audit-cluster-policy-v1",
                     "contract_version": "1.0",
                     "audit_report_persistence": "private-home-store-v1",
+                    "report_persistence_selection": "local-mode-v1",
                 },
                 sort_keys=True,
                 separators=(",", ":"),
