@@ -336,7 +336,7 @@ def run_trusted_readonly_audit(
     git_executable: str | Path | None = None,
     persist_report: bool = False,
 ) -> PrAuditResult:
-    """Run one fixed trusted auditor operation with bounded output/time."""
+    """Run one fixed trusted auditor operation; optionally store its final redacted report."""
     repo_path = Path(worktree).expanduser() if worktree is not None else None
     trusted_root = Path(trusted_auditor_root).expanduser()
     if operation not in {"audit", "doctor", "self-test"}:
