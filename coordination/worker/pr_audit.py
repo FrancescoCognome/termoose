@@ -19,6 +19,8 @@ import sys
 import time
 from typing import Any
 
+from .audit_report_store import ReportStoreError, save_report
+
 
 _MAX_AUDIT_OUTPUT = 2 * 1024 * 1024
 
@@ -339,7 +341,7 @@ def run_trusted_readonly_audit(
     trusted_root = Path(trusted_auditor_root).expanduser()
     if operation not in {"audit", "doctor", "self-test"}:
         raise PrAuditError("unsupported trusted auditor operation")
-    if type(persist_report) is not bool or (persist_report and operation != "audit"):
+    if type(persist_report) is not bool or (persist_report and (operation != "audit" or repo_path is None)):
         raise PrAuditError("report persistence is valid only for an explicit repository audit")
     if base_sha is not None and operation != "audit":
         raise PrAuditError("base_sha is valid only for repository audit")
@@ -367,8 +369,6 @@ def run_trusted_readonly_audit(
         raise PrAuditError("current Python interpreter path is not absolute")
     if operation == "audit":
         operation_args = ["--repo", str(repo_path)]
-        if persist_report:
-            operation_args.append("--persist-report")
     elif operation == "doctor":
         operation_args = ["--doctor", "--profile", "audit-only"]
     else:
@@ -553,6 +553,17 @@ def run_trusted_readonly_audit(
             report=None,
             error="trusted auditor exit code does not match report status",
         )
+    if persist_report:
+        try:
+            stored_path = save_report(report, repository=repo_path)
+        except (ReportStoreError, OSError):
+            return PrAuditResult(
+                status="blocked", exit_code=2,
+                duration_ms=int((time.monotonic() - started) * 1000),
+                output_bytes=output_size, report=None,
+                error="private audit report could not be persisted safely",
+            )
+        report["report_storage"] = {"status": "stored", "path": str(stored_path)}
     return PrAuditResult(
         status="completed",
         exit_code=exit_code,
