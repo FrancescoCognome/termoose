@@ -126,6 +126,86 @@ class OrchestratorCliWeeklyLoginTests(unittest.TestCase):
                 transport.assert_not_called()
                 self.assertIn("weekly login required", error.getvalue())
 
+    def test_successful_login_preserves_prepare_publish_and_selected_poll_dispatch(self):
+        task_id = "TAB-20261227-002"
+        policy = object()
+        transport = object()
+        expected = {"task_id": task_id, "status": "prepared"}
+        prepared = SimpleNamespace(to_dict=lambda: expected)
+        output = StringIO()
+        with (
+            patch("coordination.worker.orchestrator_cli.require_weekly_login") as login,
+            patch("coordination.worker.orchestrator_cli.load_local_policy", return_value=policy),
+            patch("coordination.worker.orchestrator_cli.GitTransport", return_value=transport),
+            patch("coordination.worker.orchestrator_cli.prepare_task", return_value=prepared) as prepare_task,
+            redirect_stdout(output),
+        ):
+            result = main([
+                "--repo", "/unused/repo", "--policy", "/unused/policy.json",
+                "prepare", task_id,
+            ])
+        self.assertEqual(result, 0)
+        login.assert_called_once()
+        prepare_task.assert_called_once_with(
+            transport, policy=policy, task_id=task_id, task_ref="main"
+        )
+        self.assertEqual(json.loads(output.getvalue()), expected)
+
+        output = StringIO()
+        with (
+            patch("coordination.worker.orchestrator_cli.require_weekly_login") as login,
+            patch("coordination.worker.orchestrator_cli.load_local_policy", return_value=policy),
+            patch("coordination.worker.orchestrator_cli.GitTransport", return_value=transport),
+            patch("coordination.worker.orchestrator_cli.GitHubCliPullRequestProvider"),
+            patch("coordination.worker.orchestrator_cli.publish_prepared_task", return_value=expected) as publish_task,
+            redirect_stdout(output),
+        ):
+            result = main([
+                "--repo", "/unused/repo", "--policy", "/unused/policy.json",
+                "publish", task_id,
+            ])
+        self.assertEqual(result, 0)
+        login.assert_called_once()
+        publish_task.assert_called_once()
+        self.assertEqual(json.loads(output.getvalue()), expected)
+
+        output = StringIO()
+        poll_result = {"status": "selected-task-prepared", "pipeline": {"status": "prepared"}}
+        with (
+            patch("coordination.worker.orchestrator_cli.require_weekly_login") as login,
+            patch("coordination.worker.orchestrator_cli.load_local_policy", return_value=policy),
+            patch("coordination.worker.orchestrator_cli.GitOperationControl"),
+            patch("coordination.worker.orchestrator_cli.GitTransport", return_value=transport),
+            patch("coordination.worker.orchestrator_cli.poll_tasks_once", return_value=poll_result) as poll_once,
+            redirect_stdout(output),
+        ):
+            result = main([
+                "--repo", "/unused/repo", "--policy", "/unused/policy.json",
+                "poll-once", "--prepare-task-id", task_id,
+            ])
+        self.assertEqual(result, 0)
+        login.assert_called_once()
+        poll_once.assert_called_once_with(
+            transport, policy=policy, task_ref="main", prepare_task_id=task_id
+        )
+        self.assertEqual(json.loads(output.getvalue()), poll_result)
+
+    def test_plan_remains_available_without_weekly_login(self):
+        output = StringIO()
+        with (
+            patch("coordination.worker.orchestrator_cli.require_weekly_login") as login,
+            patch("coordination.worker.orchestrator_cli.load_local_policy", return_value=object()),
+            patch("coordination.worker.orchestrator_cli.GitTransport"),
+            patch("coordination.worker.orchestrator_cli.plan_pending_tasks", return_value=[]),
+            redirect_stdout(output),
+        ):
+            result = main([
+                "--repo", "/unused/repo", "--policy", "/unused/policy.json", "plan",
+            ])
+        self.assertEqual(result, 0)
+        login.assert_not_called()
+        self.assertEqual(json.loads(output.getvalue())["tasks"], [])
+
     def test_read_only_poll_once_does_not_require_weekly_login(self):
         transport = object()
         expected = {"status": "scanned", "execution": "not-performed", "goose": "not-invoked"}
