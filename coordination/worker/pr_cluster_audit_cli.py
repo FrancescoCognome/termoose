@@ -35,6 +35,7 @@ from .pr_cluster_consumer import (
 )
 from .pr_cluster_grant import GrantLedgerError, GrantPolicy, RunGrantLedger
 from .pr_cluster_prepare import OPERATION_ID as PREPARE_OPERATION_ID
+from .pr_cluster_operator_auth import OperatorAuthError, require_weekly_login
 from .pr_queue import GitHubPrQueueClient
 
 _REPOSITORY_ID = 1473002773
@@ -192,6 +193,7 @@ def main(
     *,
     consumer_runner=run_audit_only_cluster,
     emit=print,
+    operator_authenticator=require_weekly_login,
 ) -> int:
     """Run one explicit audit-only cluster invocation; never dispatch or publish."""
     args = build_parser().parse_args(argv)
@@ -211,6 +213,9 @@ def main(
         home = Path(os.environ.get("HOME", "")).expanduser()
         if not home.is_absolute():
             raise PrClusterAuditCliError("HOME must be absolute")
+        if not callable(operator_authenticator):
+            raise PrClusterAuditCliError("trusted weekly operator authenticator is required")
+        operator_authenticator(home)
         fetch_auth_mode = "anonymous" if args.anonymous_fetch else "token"
         token_file = Path(args.token_file).expanduser() if args.token_file is not None else None
         if token_file is not None and not token_file.is_absolute():
@@ -273,7 +278,7 @@ def main(
         }
         emit(json.dumps(output, ensure_ascii=False, sort_keys=True, indent=2))
         return 0 if result.status == "completed" else 1
-    except (PrClusterAuditCliError, PrClusterConsumerError, GrantLedgerError, OSError) as exc:
+    except (PrClusterAuditCliError, PrClusterConsumerError, GrantLedgerError, OperatorAuthError, OSError) as exc:
         print(f"TAB ERROR: {exc}", file=sys.stderr)
         return 2
 
