@@ -146,7 +146,8 @@ def preview_grant(
         raise GrantLedgerError("authorization artifact digest is invalid")
     if fetch_auth_mode not in {"token", "anonymous"}:
         raise GrantLedgerError("fetch authentication mode is invalid")
-    if report_persistence not in {"private", "disabled"}:
+    if (not isinstance(report_persistence, str)
+            or report_persistence not in {"private", "disabled"}):
         raise GrantLedgerError("report persistence selection is invalid")
     identity = identity_from_request(request, component_digest=component_digest)
     if fetch_auth_mode == "anonymous" and "tab.pr.prepare_audit.v1" not in identity.operation_ids:
