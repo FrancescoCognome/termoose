@@ -316,6 +316,8 @@ def audit_trusted_workspace(
             )
             identity_matches = validation.identity_matches
             report = audit.report if isinstance(audit.report, dict) else {}
+            if report.get("schema") != "TAB-repository-audit-v1":
+                raise AuditTrustedStageError("trusted auditor report schema is invalid")
             findings = report.get("findings")
             checks = report.get("checks")
             if not isinstance(findings, list) or not isinstance(checks, list):
