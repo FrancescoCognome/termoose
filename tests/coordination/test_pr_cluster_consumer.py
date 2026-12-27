@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import sqlite3
 import os
 import tempfile
 import unittest
@@ -15,6 +16,7 @@ from coordination.worker.pr_cluster_audit_stage import (
     OPERATION_ID as AUDIT_OPERATION_ID,
     AuditTrustedResult,
 )
+from coordination.worker.pr_cluster_confirmation import GrantConfirmationError
 from coordination.worker.pr_cluster_consumer import (
     PrClusterConsumerResult,
     run_audit_only_cluster,
@@ -534,6 +536,51 @@ class ConsumerTests(unittest.TestCase):
         self.assertEqual(result.status, "blocked")
         self.assertEqual(self.calls, [])
         self.assertIn("did not confirm", result.reason)
+
+    def test_confirmation_io_error_is_classified_without_exposing_exception_text(self):
+        ledger = RunGrantLedger(self.home)
+
+        def fail_confirmation(_preview):
+            raise OSError(f"private path {self.home}/token=hidden")
+
+        result = self.invoke(confirm_grant=fail_confirmation, grant_ledger=ledger)
+        rendered = json.dumps(asdict(result))
+        self.assertEqual(result.status, "blocked")
+        self.assertEqual(result.reason, "terminal I/O failed during grant confirmation")
+        self.assertNotIn(str(self.home), rendered)
+        self.assertNotIn("hidden", rendered)
+        with sqlite3.connect(f"file:{ledger.path}?mode=ro", uri=True) as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM grants").fetchone()[0], 0)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM runs").fetchone()[0], 0)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM stages").fetchone()[0], 0)
+
+    def test_confirmation_preview_error_is_classified_without_exposing_details(self):
+        def fail_preview(_preview):
+            raise GrantConfirmationError("private token=hidden")
+
+        result = self.invoke(confirm_grant=fail_preview)
+        rendered = json.dumps(asdict(result))
+        self.assertEqual(result.status, "blocked")
+        self.assertEqual(result.reason, "local grant preview could not be validated")
+        self.assertNotIn("hidden", rendered)
+
+    def test_lease_loss_after_confirmation_is_classified_before_grant_issuance(self):
+        ledger = RunGrantLedger(self.home)
+
+        def invalidate_lease(_preview):
+            lock_path = self.home / ".config" / "termoose" / "pr-verifier.lock"
+            lock_path.chmod(0o644)
+            return True
+
+        result = self.invoke(confirm_grant=invalidate_lease, grant_ledger=ledger)
+        rendered = json.dumps(asdict(result))
+        self.assertEqual(result.status, "blocked")
+        self.assertEqual(result.reason, "HOME lease validation failed after grant confirmation")
+        self.assertNotIn(str(self.home), rendered)
+        with sqlite3.connect(f"file:{ledger.path}?mode=ro", uri=True) as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM grants").fetchone()[0], 0)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM runs").fetchone()[0], 0)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM stages").fetchone()[0], 0)
 
     def test_prepare_blocked_skips_handoff_and_audit_and_returns_blocked_receipt(self):
         result = self.invoke(prepare=_prepare_result("blocked"))

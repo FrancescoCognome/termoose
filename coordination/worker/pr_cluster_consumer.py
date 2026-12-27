@@ -30,6 +30,7 @@ from .pr_cluster_audit_stage import (
 )
 from .pr_cluster_handoff import prepared_worktree_from_result
 from .pr_cluster_lock import PrClusterLockLease, pr_cluster_session_lock
+from .pr_queue import PrQueueError
 from .pr_cluster_prepare import (
     OPERATION_ID as PREPARE_OPERATION_ID,
     PinnedPrPreflightResult,
@@ -40,7 +41,7 @@ from .pr_cluster_prepare import (
 )
 from .pr_cluster_protocol import ProtocolError
 from .pr_cluster_receipt import build_local_receipt
-from .pr_cluster_confirmation import confirm_grant_interactively
+from .pr_cluster_confirmation import GrantConfirmationError, confirm_grant_interactively
 from .pr_cluster_grant import GrantLedgerError, GrantPolicy, RunGrantLedger, preview_grant
 
 
@@ -263,9 +264,22 @@ def run_audit_only_cluster(
                 lease.assert_active(home)
                 approved_digest = preview["summary_digest"]
                 phase = "grant confirmation"
-                if confirm_grant(deepcopy(preview)) is not True:
+                try:
+                    confirmed = confirm_grant(deepcopy(preview))
+                except GrantConfirmationError:
+                    raise PrClusterConsumerError("local grant preview could not be validated") from None
+                except UnicodeError:
+                    raise PrClusterConsumerError("terminal output encoding failed during grant confirmation") from None
+                except OSError:
+                    raise PrClusterConsumerError("terminal I/O failed during grant confirmation") from None
+                except Exception:
+                    raise PrClusterConsumerError("local grant confirmation failed unexpectedly") from None
+                if confirmed is not True:
                     raise PrClusterConsumerError("local operator did not confirm the complete grant preview")
-                lease.assert_active(home)
+                try:
+                    lease.assert_active(home)
+                except PrQueueError:
+                    raise PrClusterConsumerError("HOME lease validation failed after grant confirmation") from None
                 phase = "grant issuance"
                 grant_id = grant_ledger.issue_grant(
                     request, policy=grant_policy, component_digest=component_digest,
