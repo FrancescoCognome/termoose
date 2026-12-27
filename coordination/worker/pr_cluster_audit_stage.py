@@ -92,6 +92,7 @@ def _safe_finding_summaries(findings: list[object]) -> tuple[tuple[dict[str, obj
         status = finding.get("status")
         if (not isinstance(check_id, str) or _SAFE_FINDING_ID_RE.fullmatch(check_id) is None
                 or not isinstance(rule_id, str) or _SAFE_FINDING_ID_RE.fullmatch(rule_id) is None
+                or not isinstance(status, str)
                 or status not in {"failed", "blocked", "skipped"}):
             omitted = True
             continue
