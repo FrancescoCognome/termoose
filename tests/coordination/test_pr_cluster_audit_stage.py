@@ -201,6 +201,23 @@ class AuditTrustedStageTests(unittest.TestCase):
         self.assertEqual(self.manager.verify_calls, [(self.destination, "a" * 40)])
         self.assertEqual(len(self.audit_calls), 1)
 
+    def test_audit_stage_rejects_audit_only_self_test_for_report_store_gate(self):
+        self.preflight = AuditorPreflightResult(
+            status="passed",
+            doctor=PrAuditResult(
+                "completed", 0, 1, 1,
+                {"status": "passed", "profile": "audit-only"},
+            ),
+            self_test=PrAuditResult(
+                "completed", 0, 1, 1,
+                {"status": "passed", "profile": "audit-only"},
+            ),
+        )
+        result = self.invoke()
+        self.assertEqual(result.status, "blocked")
+        self.assertEqual(self.audit_calls, [])
+        self.assertIn("report-store preflight", result.reason or "")
+
     def test_findings_are_a_valid_non_blocked_outcome(self):
         report = dict(self.audit.report)
         report["status"] = "findings"
