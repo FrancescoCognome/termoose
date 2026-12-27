@@ -101,7 +101,7 @@ def _safe_finding_summaries(findings: list[object]) -> tuple[tuple[dict[str, obj
         path = finding.get("path")
         if path is not None:
             if (not isinstance(path, str) or not path or len(path) > 256
-                    or path.startswith("/") or "\\\\" in path
+                    or path.startswith("/") or "\\" in path
                     or any(ord(char) < 32 or ord(char) == 127 for char in path)
                     or any(part in {"", ".", ".."} for part in path.split("/"))):
                 omitted = True
