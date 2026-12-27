@@ -359,7 +359,8 @@ def main(
                     else publication_result.status
                 )
         output = {
-            "status": result.status,
+            "status": final_status,
+            "audit_status": result.status,
             "reason": result.reason,
             "receipt": result.receipt,
             "prepare": asdict(result.prepare_result) if result.prepare_result is not None else None,
