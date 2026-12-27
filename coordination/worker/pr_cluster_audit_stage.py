@@ -38,6 +38,7 @@ from .trusted_git import TrustedGit, load_trusted_git_config
 OPERATION_ID = "tab.pr.audit_trusted.v1"
 AUDIT_TRUSTED_SCHEMA = "TAB-pr-audit-trusted-v1"
 _MAX_REASON_CHARS = 240
+_REPORT_ID_RE = re.compile(r"^[0-9a-f]{32}$")
 
 
 class AuditTrustedStageError(RuntimeError):
@@ -67,6 +68,7 @@ class AuditTrustedResult:
     github_access: str
     workspace_mutations: str
     reason: str | None
+    report_id: str | None = None
 
 
 def _safe_reason(exc: BaseException) -> str:
@@ -154,6 +156,7 @@ def audit_trusted_workspace(
     trusted_auditor_root: str | Path,
     git_timeout_seconds: int = 30,
     audit_timeout_seconds: int = 300,
+    persist_report: bool = True,
     trusted_git_loader: Callable[[str | Path], Any] = load_trusted_git_config,
     auditor_preflight_runner: Callable[..., AuditorPreflightResult] = run_trusted_auditor_preflight,
     audit_runner: Callable[..., PrAuditResult] = run_trusted_readonly_audit,
@@ -195,6 +198,8 @@ def audit_trusted_workspace(
             raise AuditTrustedStageError("git_timeout_seconds must be in 1..60")
         if type(audit_timeout_seconds) is not int or not 1 <= audit_timeout_seconds <= 600:
             raise AuditTrustedStageError("audit_timeout_seconds must be in 1..600")
+        if type(persist_report) is not bool:
+            raise AuditTrustedStageError("report persistence selection is invalid")
 
         expected_root = home_path / ".local" / "share" / "termoose" / "tab"
         expected_worktrees = expected_root / "worktrees"
@@ -281,6 +286,7 @@ def audit_trusted_workspace(
                 base_sha=base_sha,
                 timeout_seconds=audit_timeout_seconds,
                 git_executable=trusted_git.executable,
+                persist_report=persist_report,
             )
             validation = validate_pinned_audit_result(
                 audit=audit,
@@ -295,6 +301,32 @@ def audit_trusted_workspace(
                 raise AuditTrustedStageError("trusted auditor report schema is incomplete")
             findings_count = len(findings)
             checks_count = len(checks)
+            report_id: str | None = None
+            if persist_report:
+                storage = report.get("report_storage")
+                candidate_id = report.get("report_id")
+                if (not isinstance(candidate_id, str)
+                        or _REPORT_ID_RE.fullmatch(candidate_id) is None
+                        or not isinstance(storage, dict)
+                        or storage.get("status") != "stored"):
+                    raise AuditTrustedStageError("trusted auditor did not persist the complete report")
+                expected_report = (
+                    home_path.resolve(strict=True) / ".termoose" / "audits" / f"{candidate_id}.json"
+                )
+                try:
+                    stored_path = Path(storage.get("path", ""))
+                    stored_info = expected_report.lstat()
+                except (OSError, TypeError, ValueError):
+                    raise AuditTrustedStageError("private audit report is unavailable") from None
+                if (stored_path != expected_report
+                        or not stat.S_ISREG(stored_info.st_mode)
+                        or stat.S_ISLNK(stored_info.st_mode)
+                        or stored_info.st_uid != os.getuid()
+                        or stat.S_IMODE(stored_info.st_mode) != 0o600
+                        or stored_info.st_nlink != 1
+                        or stored_info.st_size > 4 * 1024 * 1024):
+                    raise AuditTrustedStageError("private audit report failed owner, mode or path checks")
+                report_id = candidate_id
             if not validation.consistent:
                 raise AuditTrustedStageError("trusted auditor result failed pinned identity or exit-code validation")
             if validation.report_status == "passed":
@@ -312,6 +344,7 @@ def audit_trusted_workspace(
                 output_bytes=audit.output_bytes, identity_matches=identity_matches,
                 findings_count=findings_count, checks_count=checks_count,
                 github_access="none", workspace_mutations="none", reason=None,
+                report_id=report_id,
             )
     except Exception as exc:
         return AuditTrustedResult(
