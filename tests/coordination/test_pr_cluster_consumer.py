@@ -485,7 +485,7 @@ class ConsumerTests(unittest.TestCase):
             kwargs["lock_lease"].assert_active(self.home)
             captured.update(kwargs)
             self.calls.append("prepare")
-            return _prepare_result()
+            return _prepare_result(fetch_credential="not-read")
 
         previews = []
 
