@@ -95,7 +95,7 @@ La prova end-to-end manuale su Termux è stata completata sulla PR draft [#297](
 - Receipt locale completata, self-reported e non pubblicata; nessun accesso GitHub o mutazione workspace nello stage audit.
 - Nessun dispatch, polling, publisher, operazione label o Goose; nessun codice PR eseguito.
 
-La receipt dello stage è intenzionalmente sanitizzata: contiene conteggi e stato, non il contenuto dei findings. Il runner non passa `--persist-report`, quindi non è atteso un file in `~/.termoose/audits/`. Il report completo non è stato conservato e i tre findings non sono ricostruibili da questa receipt. Non classificare i findings senza il report originale e non ripetere il run consumato.
+La receipt dello stage è intenzionalmente sanitizzata: contiene conteggi e stato, non il contenuto dei findings. Nel run del 27 dicembre il runner V1-A non collegava il risultato finale allo store R5, benché il bundle trusted supportasse la persistenza privata. L'omissione è stata individuata nel codice: il report viene arricchito dal wrapper con il controllo del diff PR, quindi la persistenza corretta deve avvenire dopo tale post-processing, non dentro il processo auditor prima del controllo. La correzione in `fix/tab-v1a-private-audit-report-20261227` richiede prima del grant il self-test full sintetico del report store, poi usa `audit_report_store.save_report()` dopo la validazione dell'identità pinned e dell'exit code, verifica il read-back del contenuto e restituisce soltanto il report ID, senza path locali. È IMPLEMENTED nella branch, ma non ancora integrata né verificata su Termux. Il report del run storico non è stato conservato e i tre findings non sono ricostruibili: non classificarli senza il report originale e non ripetere il run consumato.
 
 Questa evidenza verifica il percorso manuale V1-A anonimo prepare → audit → receipt locale. Non verifica la persistenza R5, che resta opt-in e non verificata su Termux, né crash/power-loss, recovery end-to-end, concorrenza multiprocesso o pubblicazione.
 
@@ -109,7 +109,7 @@ La CI privata sulla baseline consolidata e sulla PR #174 è una verifica distint
 
 1. Correggere i falsi positivi dello scanner in una revisione separata, con nuova versione e nuovi pin del bundle.
 2. Aggiungere regressioni che mantengano il rilevamento dei segreti reali; non abbassare soglie o introdurre esclusioni ampie senza prove positive/negative.
-3. Mantenere separati audit stdout-only e persistenza report R5; la persistenza non va dichiarata disponibile su Termux senza la verifica della primitiva richiesta.
+3. Mantenere separato il comportamento stdout-only dell'auditor standalone dalla persistenza locale richiesta dal consumer V1-A; verificare su Termux il round-trip R5 e le primitive atomiche prima di dichiarare la persistenza runtime PASSED.
 4. Non ripetere M1 come se fosse ancora da eseguire: è una prova completata e documentata.
 5. Qualunque nuovo audit su checkout reale richiede una scelta esplicita del checkout e autorizzazione separata; nessun polling o audit automatico è attivo.
 ## Fonti storiche

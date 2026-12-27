@@ -85,9 +85,10 @@ def _fixed_component_digest(fetch_auth_mode: str = "token") -> str:
         "operation_ids": list(_OPERATION_IDS),
         "grant_policy_version": _GRANT_POLICY_VERSION,
         "contract_version": "1.0",
+        "audit_report_persistence": "private-home-store-v1",
     }
-    # Preserve the existing token-mode digest for compatibility with prior
-    # local grants; anonymous mode is a distinct, digest-bound configuration.
+    # Private report persistence is bound into every V1-A grant; anonymous
+    # fetch remains a distinct, digest-bound configuration.
     if fetch_auth_mode == "anonymous":
         payload_data["fetch_auth_mode"] = "anonymous"
     payload = json.dumps(

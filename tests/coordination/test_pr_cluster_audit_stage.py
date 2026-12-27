@@ -77,23 +77,29 @@ class AuditTrustedStageTests(unittest.TestCase):
         self.manager = FakeManager(mirror=self.mirror)
         self.preflight = AuditorPreflightResult(
             status="passed",
-            doctor=PrAuditResult("completed", 0, 1, 1, {"status": "passed"}),
-            self_test=PrAuditResult("completed", 0, 1, 1, {"status": "passed"}),
+            doctor=PrAuditResult("completed", 0, 1, 1, {"status": "passed", "profile": "audit-only"}),
+            self_test=PrAuditResult("completed", 0, 1, 1, {"status": "passed", "profile": "full"}),
         )
-        self.audit = PrAuditResult(
-            "completed", 0, 10, 128,
-            {
-                "status": "passed",
-                "repository": {"head": "a" * 40},
-                "pr_diff": {
-                    "base_sha": "b" * 40, "head_sha": "a" * 40,
-                    "whitespace_check": "passed",
-                },
-                "findings": [],
-                "checks": [{"id": "sample", "status": "passed"}],
-                "local_path": str(self.home / "private"),
+        self.home_patch = patch(
+            "coordination.worker.audit_report_store.Path.home", return_value=self.home
+        )
+        self.home_patch.start()
+        self.addCleanup(self.home_patch.stop)
+        self.report_id = "d" * 32
+        self.audit_report = {
+            "schema": "TAB-repository-audit-v1",
+            "report_id": self.report_id,
+            "status": "passed",
+            "repository": {"head": "a" * 40},
+            "pr_diff": {
+                "base_sha": "b" * 40, "head_sha": "a" * 40,
+                "whitespace_check": "passed",
             },
-        )
+            "findings": [],
+            "checks": [{"id": "sample", "status": "passed"}],
+            "local_path": str(self.home / "private"),
+        }
+        self.audit = PrAuditResult("completed", 0, 10, 128, self.audit_report)
         self.loader_calls = []
         self.preflight_calls = []
         self.audit_calls = []
@@ -130,6 +136,12 @@ class AuditTrustedStageTests(unittest.TestCase):
         self.assertTrue(result.identity_matches)
         self.assertEqual(result.findings_count, 0)
         self.assertEqual(result.checks_count, 1)
+        self.assertTrue(self.preflight_calls[0]["report_store_required"])
+        self.assertEqual(result.report_id, self.report_id)
+        report_path = self.home / ".termoose" / "audits" / f"{self.report_id}.json"
+        self.assertEqual(report_path.stat().st_mode & 0o777, 0o600)
+        from coordination.worker.audit_report_store import load_report
+        self.assertEqual(load_report(self.report_id), self.audit.report)
         self.assertEqual(result.github_access, "none")
         self.assertEqual(result.workspace_mutations, "none")
         self.assertEqual(len(self.manager.verify_calls), 1)
@@ -189,14 +201,53 @@ class AuditTrustedStageTests(unittest.TestCase):
         self.assertEqual(self.manager.verify_calls, [(self.destination, "a" * 40)])
         self.assertEqual(len(self.audit_calls), 1)
 
+    def test_audit_stage_rejects_audit_only_self_test_for_report_store_gate(self):
+        self.preflight = AuditorPreflightResult(
+            status="passed",
+            doctor=PrAuditResult(
+                "completed", 0, 1, 1,
+                {"status": "passed", "profile": "audit-only"},
+            ),
+            self_test=PrAuditResult(
+                "completed", 0, 1, 1,
+                {"status": "passed", "profile": "audit-only"},
+            ),
+        )
+        result = self.invoke()
+        self.assertEqual(result.status, "blocked")
+        self.assertEqual(self.audit_calls, [])
+        self.assertIn("report-store preflight", result.reason or "")
+
     def test_findings_are_a_valid_non_blocked_outcome(self):
         report = dict(self.audit.report)
         report["status"] = "findings"
         report["findings"] = [{"id": "F-1"}]
+        report["report_id"] = "e" * 32
+        self.report_id = report["report_id"]
         self.audit = PrAuditResult("completed", 1, 10, 128, report)
         result = self.invoke()
         self.assertEqual(result.status, "findings")
         self.assertEqual(result.findings_count, 1)
+        self.assertEqual(result.report_id, self.report_id)
+
+    def test_missing_report_identifier_blocks_private_persistence(self):
+        report = dict(self.audit.report)
+        report.pop("report_id")
+        self.audit = PrAuditResult("completed", 0, 10, 128, report)
+        result = self.invoke()
+        self.assertEqual(result.status, "blocked")
+        self.assertIsNone(result.report_id)
+        self.assertIn("identifier", result.reason or "")
+
+    def test_private_report_storage_failure_blocks_audit_stage(self):
+        with patch(
+            "coordination.worker.pr_cluster_audit_stage.save_report",
+            side_effect=OSError("private store unavailable"),
+        ):
+            result = self.invoke()
+        self.assertEqual(result.status, "blocked")
+        self.assertIsNone(result.report_id)
+        self.assertIn("stored and verified safely", result.reason or "")
 
     def test_missing_workspace_blocks_before_trusted_components(self):
         self.destination.rename(self.destination.with_name("moved"))

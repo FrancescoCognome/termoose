@@ -21,7 +21,7 @@ Boundary properties, all delegated to existing components:
   client/parser before the fetch, and re-verified by the worktree manager
   after materialization.
 - Local prerequisites: the trusted Git pin (`load_trusted_git_config`) and the
-  trusted auditor audit-only doctor/self-test preflight must pass before any
+  trusted auditor doctor and full private report-store self-test must pass before any
   credential is read.
 - READ token: read only after all preflights pass, passed only to the worktree
   manager for the trusted fetch, never to the client, the auditor, child
@@ -142,20 +142,20 @@ def _bounded_reason(exc: BaseException) -> str:
 
 
 def _is_passed_auditor_preflight(value: Any) -> bool:
-    """Validate both fixed audit-only preflight reports without trusting shape."""
+    """Require the trusted doctor and full private report-store self-test reports."""
     if not isinstance(value, AuditorPreflightResult) or value.status != "passed":
         return False
     expected = (
-        (value.doctor, "TAB-auditor-doctor-v1"),
-        (value.self_test, "TAB-auditor-self-test-v1"),
+        (value.doctor, "TAB-auditor-doctor-v1", "audit-only"),
+        (value.self_test, "TAB-auditor-self-test-v1", "full"),
     )
-    for result, schema in expected:
+    for result, schema, profile in expected:
         if (not isinstance(result, PrAuditResult)
                 or result.status != "completed"
                 or result.exit_code != 0
                 or not isinstance(result.report, dict)
                 or result.report.get("schema") != schema
-                or result.report.get("profile") != "audit-only"
+                or result.report.get("profile") != profile
                 or result.report.get("status") != "passed"):
             return False
     return True
@@ -402,6 +402,7 @@ def preflight_pinned_request(
                 trusted_auditor_root=trusted_auditor_root,
                 git_executable=trusted_git.executable,
                 timeout_seconds=audit_timeout_seconds,
+                report_store_required=True,
             )
             preflight_status = (
                 preflight.status if isinstance(preflight, AuditorPreflightResult)
@@ -410,7 +411,7 @@ def preflight_pinned_request(
             if not _is_passed_auditor_preflight(preflight):
                 preflight_status = "blocked"
                 raise PrepareAuditStageError(
-                    "trusted auditor audit-only doctor/self-test preflight did not pass"
+                    "trusted auditor doctor and full private report-store preflight did not pass"
                 )
             return _preflight_result(
                 status="passed", repository=repository,

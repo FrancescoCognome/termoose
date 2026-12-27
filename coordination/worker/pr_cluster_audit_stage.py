@@ -17,6 +17,7 @@ import re
 import stat
 from typing import Any, Callable
 
+from .audit_report_store import load_report, save_report
 from .pr_audit import (
     AuditorPreflightResult,
     PrAuditError,
@@ -38,6 +39,7 @@ from .trusted_git import TrustedGit, load_trusted_git_config
 OPERATION_ID = "tab.pr.audit_trusted.v1"
 AUDIT_TRUSTED_SCHEMA = "TAB-pr-audit-trusted-v1"
 _MAX_REASON_CHARS = 240
+_REPORT_ID_RE = re.compile(r"^[0-9a-f]{32}$")
 
 
 class AuditTrustedStageError(RuntimeError):
@@ -67,6 +69,7 @@ class AuditTrustedResult:
     github_access: str
     workspace_mutations: str
     reason: str | None
+    report_id: str | None = None
 
 
 def _safe_reason(exc: BaseException) -> str:
@@ -161,7 +164,7 @@ def audit_trusted_workspace(
     invocation_lock: Callable[[Path], Any] = pr_cluster_lock,
     lock_lease: PrClusterLockLease | None = None,
 ) -> AuditTrustedResult:
-    """Verify and audit one prepared workspace without network or workspace writes."""
+    """Verify and audit one prepared workspace; persist only its redacted report outside it."""
     repository = f"{owner}/{repo}" if isinstance(owner, str) and isinstance(repo, str) else None
     workspace_name: str | None = None
     preflight_status = "not-run"
@@ -269,10 +272,25 @@ def audit_trusted_workspace(
                 trusted_auditor_root=auditor_root,
                 git_executable=trusted_git.executable,
                 timeout_seconds=audit_timeout_seconds,
+                report_store_required=True,
             )
+            if not isinstance(preflight, AuditorPreflightResult):
+                raise AuditTrustedStageError("trusted auditor preflight returned an invalid result type")
             preflight_status = preflight.status if preflight.status in {"passed", "blocked"} else "blocked"
-            if preflight.status != "passed":
-                raise AuditTrustedStageError("trusted auditor audit-only doctor/self-test preflight did not pass")
+            doctor = preflight.doctor
+            self_test = preflight.self_test
+            doctor_report = doctor.report if isinstance(doctor, PrAuditResult) else None
+            self_test_report = self_test.report if isinstance(self_test, PrAuditResult) else None
+            if (preflight.status != "passed"
+                    or not isinstance(doctor, PrAuditResult)
+                    or doctor.status != "completed" or doctor.exit_code != 0
+                    or not isinstance(doctor_report, dict)
+                    or doctor_report.get("profile") != "audit-only"
+                    or not isinstance(self_test, PrAuditResult)
+                    or self_test.status != "completed" or self_test.exit_code != 0
+                    or not isinstance(self_test_report, dict)
+                    or self_test_report.get("profile") != "full"):
+                raise AuditTrustedStageError("trusted auditor doctor and full private report-store preflight did not pass")
     
             audit = audit_runner(
                 worktree=expected_path,
@@ -295,6 +313,7 @@ def audit_trusted_workspace(
                 raise AuditTrustedStageError("trusted auditor report schema is incomplete")
             findings_count = len(findings)
             checks_count = len(checks)
+            report_id: str | None = None
             if not validation.consistent:
                 raise AuditTrustedStageError("trusted auditor result failed pinned identity or exit-code validation")
             if validation.report_status == "passed":
@@ -303,6 +322,20 @@ def audit_trusted_workspace(
                 status = "findings"
             else:
                 raise AuditTrustedStageError("trusted auditor returned an unsupported audit status")
+            candidate_id = report.get("report_id")
+            if not isinstance(candidate_id, str) or _REPORT_ID_RE.fullmatch(candidate_id) is None:
+                raise AuditTrustedStageError("trusted auditor report identifier is invalid")
+            expected_report = (
+                home_path.resolve(strict=True) / ".termoose" / "audits" / f"{candidate_id}.json"
+            )
+            try:
+                stored_path = save_report(report, repository=expected_path)
+                stored_report = load_report(candidate_id)
+            except Exception:
+                raise AuditTrustedStageError("private audit report could not be stored and verified safely") from None
+            if stored_path != expected_report or stored_report != report:
+                raise AuditTrustedStageError("private audit report failed identity or content read-back")
+            report_id = candidate_id
             return AuditTrustedResult(
                 schema=AUDIT_TRUSTED_SCHEMA, operation_id=OPERATION_ID,
                 status=status, repository=repository, pull_request_number=number,
@@ -312,6 +345,7 @@ def audit_trusted_workspace(
                 output_bytes=audit.output_bytes, identity_matches=identity_matches,
                 findings_count=findings_count, checks_count=checks_count,
                 github_access="none", workspace_mutations="none", reason=None,
+                report_id=report_id,
             )
     except Exception as exc:
         return AuditTrustedResult(

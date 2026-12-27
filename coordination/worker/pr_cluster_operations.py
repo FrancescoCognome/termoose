@@ -50,12 +50,12 @@ OPERATION_SPECS: Final[Mapping[str, OperationSpec]] = MappingProxyType({
         effect_class="network_read_local_write",
         effects=(
             "Already completed before confirmation: anonymous GitHub GET of the pinned PR/commit and bounded recursive tree snapshot.",
-            "Already completed before confirmation: trusted auditor doctor and synthetic self-test preflight; the temporary fixture is removed.",
+            "Already completed before confirmation: trusted auditor doctor (audit-only) and full synthetic self-test including private report-store round-trip; temporary fixtures are removed.",
             "After local confirmation and durable claim: trusted Git fetch using the dedicated READ token, discarded after fetch.",
             "After local confirmation and durable claim: create bounded private local workspace data.",
         ),
         preconditions=(
-            "The pinned PR snapshot, bounded tree and trusted auditor audit-only preflight must pass before the confirmation prompt.",
+            "The pinned PR snapshot, bounded tree, trusted auditor doctor and full private report-store self-test must pass before the confirmation prompt.",
             "Tree, fetch and workspace limits plus trusted Git configuration are local.",
             "No PR code, hook, test, build or script is executed.",
         ),
@@ -68,25 +68,26 @@ OPERATION_SPECS: Final[Mapping[str, OperationSpec]] = MappingProxyType({
     ),
     "tab.pr.audit_trusted.v1": OperationSpec(
         operation_id="tab.pr.audit_trusted.v1",
-        description="Run the trusted read-only auditor on an already prepared workspace.",
-        effect_class="local_read_with_ephemeral_write_and_home_lock",
+        description="Run the trusted read-only auditor on an already prepared workspace and privately retain its redacted report.",
+        effect_class="local_read_with_private_report_write_and_home_lock",
         effects=(
             "Continue under the same per-HOME lock lease acquired before preflight and confirmation.",
-            "Run trusted auditor doctor/self-test against bounded temporary synthetic data; the fixture is removed.",
-            "Read the prepared workspace and produce a bounded audit result without modifying it.",
+            "Run trusted auditor doctor (audit-only) and a full synthetic self-test including private report-store round-trip; all temporary fixtures are removed before the trusted audit invocation.",
+            "Read the prepared workspace without modifying it and produce a bounded audit result.",
+            "Persist the redacted full audit report under HOME/.termoose/audits with private directory/file permissions; expose only its opaque report ID in the sanitized result. No publication or automatic cleanup.",
         ),
         preconditions=(
             "The workspace was prepared by the trusted local preparation step.",
             "The deterministic workspace path, private owner/mode, trusted mirror, detached HEAD and clean state are re-verified.",
-            "The trusted Git pin and auditor audit-only doctor/self-test preflight must pass.",
-            "The result is validated against the pinned base/head SHA and reduced to a sanitized receipt.",
+            "The trusted Git pin, auditor doctor, and full synthetic report-store self-test must pass before the audit invocation; prepare repeats this gate before grant and materialization.",
+            "The result and private report-store file are validated against the pinned base/head SHA and local owner/mode/path constraints; only the opaque report ID is exposed in the sanitized result.",
             "No GitHub access, workspace mutation, credential or PR-controlled executable is used.",
         ),
-        # Implemented local audit stage; only the documented synthetic preflight
-        # fixture is written and removed. The entry remains non-dispatchable.
+        # Local audit stage with a bounded private report write after pinned validation;
+        # synthetic preflight fixtures are removed and the entry remains non-dispatchable.
         implementation_status="implemented_readonly_local",
         grant_eligible=True,
-        risk_class="local_read_with_temporary_fixture_write",
+        risk_class="local_read_with_private_report_write",
         credentials_involved=(),
     ),
     "tab.pr.publish_receipt.v1": OperationSpec(
