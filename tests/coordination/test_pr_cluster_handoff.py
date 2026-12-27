@@ -165,8 +165,12 @@ class PrepareAuditHandoffTests(unittest.TestCase):
         with self.assertRaises(PrepareAuditHandoffError):
             self._handoff(_result(github_mutations="performed"))
 
+    def test_accepts_anonymous_fetch_without_reading_a_credential(self):
+        prepared = self._handoff(_result(fetch_credential="not-read"))
+        self.assertEqual(prepared.head_sha, _HEAD_SHA)
+
     def test_rejects_credential_not_discarded_after_fetch(self):
-        for state in ("not-read", "discarded", ""):
+        for state in ("discarded", ""):
             with self.subTest(state=state), self.assertRaises(PrepareAuditHandoffError):
                 self._handoff(_result(fetch_credential=state))
 

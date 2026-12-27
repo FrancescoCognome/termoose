@@ -99,8 +99,11 @@ def prepared_worktree_from_result(
         raise PrepareAuditHandoffError("prepared workspace flags are not both true")
     if result.github_mutations != "none":
         raise PrepareAuditHandoffError("prepare result reports GitHub mutations")
-    if result.fetch_credential != "discarded-after-fetch":
-        raise PrepareAuditHandoffError("prepare fetch credential was not discarded after fetch")
+    # A prepared result with "not-read" represents anonymous fetch mode:
+    # no token existed to discard. The audit stage independently verifies the
+    # deterministic workspace, mirror, detached HEAD and pinned SHAs on disk.
+    if result.fetch_credential not in {"discarded-after-fetch", "not-read"}:
+        raise PrepareAuditHandoffError("prepare fetch credential state is not valid for a completed fetch")
     if result.auditor_preflight != "passed" or result.reason is not None:
         raise PrepareAuditHandoffError("prepare result does not report a clean preflight")
 

@@ -122,8 +122,9 @@ class PrepareAuditResult:
     workspace_detached: bool
     workspace_private: bool
     github_mutations: str
-    # Receipt states: "not-read" (token never read), "discarded" (token was
-    # read and destroyed, but a completed fetch is not proven) and
+    # Receipt states: "not-read" (token never read; with status "prepared",
+    # the completed fetch was anonymous), "discarded" (token was read and
+    # destroyed, but a completed fetch is not proven) and
     # "discarded-after-fetch" (the bounded fetch pipeline provably completed).
     fetch_credential: str
     reason: str | None
