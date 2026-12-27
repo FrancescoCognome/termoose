@@ -309,6 +309,7 @@ def run_audit_only_cluster(
                     "expected_head_sha": head_sha,
                     "allowed_base_refs": (base_ref,),
                     "token_file": token_file,
+                    "report_store_required": report_persistence == "private",
                     "lock_lease": lease,
                 }
                 if token_reader is not None:
