@@ -185,6 +185,11 @@ class PrClusterAuditCliTests(unittest.TestCase):
             workspace_mutations="none",
             reason=None,
             report_id=None,
+            finding_summaries=({
+                "check_id": "policy-paths", "status": "failed",
+                "rule_id": "credential-shaped-path", "path": "docs/example.env",
+            },),
+            finding_summaries_truncated=False,
         )
         disabled_code, disabled_docs = self._invoke(
             argv=[*_ARGS, "--no-report-persistence"],
@@ -197,6 +202,11 @@ class PrClusterAuditCliTests(unittest.TestCase):
         self.assertEqual(disabled_docs[0]["report_persistence"], "disabled")
         self.assertEqual(disabled_docs[0]["audit"]["report_persistence"], "disabled")
         self.assertNotIn("report_id", disabled_docs[0]["audit"])
+        self.assertEqual(disabled_docs[0]["audit"]["finding_summaries"], [{
+            "check_id": "policy-paths", "status": "failed",
+            "rule_id": "credential-shaped-path", "path": "docs/example.env",
+        }])
+        self.assertFalse(disabled_docs[0]["audit"]["finding_summaries_truncated"])
         self.assertEqual(default_docs[0]["report_persistence"], "private")
 
     def test_authentication_mode_must_be_explicit_and_exclusive(self):
