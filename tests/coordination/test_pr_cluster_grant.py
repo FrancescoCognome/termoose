@@ -161,6 +161,23 @@ class GrantLedgerTests(unittest.TestCase):
                 fetch_auth_mode="automatic",
             )
 
+    def test_no_persistence_grant_issuance_recomputes_the_same_selected_preview(self):
+        context, lease = self.start_session()
+        try:
+            preview = preview_grant(
+                REQUEST, policy=self.policy, component_digest=DIGEST,
+                report_persistence="disabled",
+            )
+            grant_id = self.ledger.issue_grant(
+                REQUEST, policy=self.policy, component_digest=DIGEST,
+                report_persistence="disabled",
+                confirmed=True, confirmation_digest=preview["summary_digest"],
+                lock_lease=lease,
+            )
+            self.assertTrue(grant_id)
+        finally:
+            context.__exit__(None, None, None)
+
     def test_metadata_only_operations_are_not_grantable(self):
         with self.assertRaises(GrantLedgerError):
             identity_from_request(
