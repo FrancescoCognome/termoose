@@ -743,7 +743,7 @@
       "classified_at": "2026-12-27",
       "content_review_status": "authored_or_reconciled",
       "content_status_recorded_at": "2026-12-27",
-      "note": "Contratto del login locale settimanale: autenticazione di presenza, separata dai grant TAB e con limite same-UID esplicito; implementazione proposta sul branch dedicato, non ancora attiva su Termux."
+      "note": "Contratto del login locale settimanale: autenticazione di presenza separata dai grant TAB e con limite same-UID esplicito; copertura proposta per i tre entrypoint manuali e gate selettivo dell'orchestrator implementati nella PR #268, non ancora merged o attivi su Termux."
     },
     {
       "path": "docs/TAB/README.md",
