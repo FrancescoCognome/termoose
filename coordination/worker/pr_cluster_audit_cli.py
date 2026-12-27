@@ -1,16 +1,13 @@
-"""One-shot foreground local CLI for the audit-only TAB PR cluster (V1-A).
+"""One-shot foreground local CLI for TAB PR-cluster audit (V1-A) and optional receipt publish (V1-B).
 
-This is the minimal trusted local entrypoint identified in issue #255: it
-loads fixed local configuration, accepts only an explicitly selected PR plus
-exact base/head identity, builds and validates the canonical request, invokes
-the existing ``run_audit_only_cluster()`` consumer directly, and prints only
-the sanitized result/receipt. It is manual, foreground and one-shot. It adds
-no new check: every security property remains in the consumer and its stages.
-It is not a dispatcher, poller, queue intake, publisher, label operation or
-remote capability, and it never routes through the legacy
-``pr_verifier_cli --publish-report`` combined publisher path. Receipt
-publication (V1-B) stays a separate, default-disabled capability pending the
-owner's repo-wide ``Issues: write`` live-use decision.
+The default path loads fixed local configuration, pins one explicitly selected
+PR/base/head, validates the canonical request and invokes the existing
+audit-only consumer. Optional V1-B publication is a separate operation with
+its own grant, TTY confirmation and explicit owner acceptance of the
+publisher PAT's repository-wide Issues: write permission. It runs only after
+V1-A returns a completed receipt. No label lifecycle, dispatcher, poller,
+queue intake or remote capability is added; the legacy combined publisher
+path is never used.
 """
 from __future__ import annotations
 
@@ -83,6 +80,7 @@ def _fixed_grant_policy() -> GrantPolicy:
         _GRANT_POLICY_MAX_TTL_SECONDS,
     )
 
+
 def _fixed_receipt_publisher_policy() -> ReceiptPublisherPolicy:
     """Explicit one-invocation opt-in for the repo-wide Issues: write risk."""
     payload = {
@@ -101,7 +99,6 @@ def _fixed_receipt_publisher_policy() -> ReceiptPublisherPolicy:
         allow_receipt_post=True,
         owner_accepted_repo_wide_issues_write=True,
     )
-
 
 
 def _fixed_component_digest(fetch_auth_mode: str = "token") -> str:
@@ -165,7 +162,7 @@ def _build_request(
 
 
 def build_parser() -> argparse.ArgumentParser:
-    """The fixed argument surface; no publisher, dispatch or remote-command flag exists."""
+    """Fixed local arguments; only the separate receipt-only publisher is opt-in."""
     parser = argparse.ArgumentParser(
         description=(
             "One-shot TAB PR-cluster audit run (V1-A): pinned PR prepare + trusted "
@@ -234,7 +231,7 @@ def main(
     operator_authenticator=require_weekly_login,
     publisher_runner=publish_receipt_only,
 ) -> int:
-    """Run one explicit audit-only cluster invocation; never dispatch or publish."""
+    """Run one explicit audit invocation and, only when requested, a separate receipt-only publish."""
     args = build_parser().parse_args(argv)
 
     try:
