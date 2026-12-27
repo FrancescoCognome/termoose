@@ -79,7 +79,7 @@ class OrchestratorCliClaimGateTests(unittest.TestCase):
         }
         output = StringIO()
         with (
-            patch("coordination.worker.orchestrator_cli.require_weekly_login"),
+            patch("coordination.worker.orchestrator_cli.require_weekly_login") as login,
             patch("coordination.worker.orchestrator_cli.load_local_policy", return_value=policy_value),
             patch("coordination.worker.orchestrator_cli.GitTransport", return_value=transport),
             patch("coordination.worker.orchestrator_cli.run_task_once", return_value=expected) as run_pipeline,
@@ -92,6 +92,7 @@ class OrchestratorCliClaimGateTests(unittest.TestCase):
             ])
 
         self.assertEqual(result, 0)
+        login.assert_called_once()
         run_pipeline.assert_called_once_with(
             transport, policy=policy_value, task_id=task_id, task_ref="main"
         )
