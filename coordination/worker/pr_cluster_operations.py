@@ -68,25 +68,26 @@ OPERATION_SPECS: Final[Mapping[str, OperationSpec]] = MappingProxyType({
     ),
     "tab.pr.audit_trusted.v1": OperationSpec(
         operation_id="tab.pr.audit_trusted.v1",
-        description="Run the trusted read-only auditor on an already prepared workspace.",
-        effect_class="local_read_with_ephemeral_write_and_home_lock",
+        description="Run the trusted read-only auditor on an already prepared workspace and privately retain its redacted report.",
+        effect_class="local_read_with_private_report_write_and_home_lock",
         effects=(
             "Continue under the same per-HOME lock lease acquired before preflight and confirmation.",
             "Run trusted auditor doctor/self-test against bounded temporary synthetic data; the fixture is removed.",
-            "Read the prepared workspace and produce a bounded audit result without modifying it.",
+            "Read the prepared workspace without modifying it and produce a bounded audit result.",
+            "Persist the redacted full audit report under HOME/.termoose/audits with private directory/file permissions; expose only its opaque report ID in the sanitized result. No publication or automatic cleanup.",
         ),
         preconditions=(
             "The workspace was prepared by the trusted local preparation step.",
             "The deterministic workspace path, private owner/mode, trusted mirror, detached HEAD and clean state are re-verified.",
             "The trusted Git pin and auditor audit-only doctor/self-test preflight must pass.",
-            "The result is validated against the pinned base/head SHA and reduced to a sanitized receipt.",
+            "The result and private report-store file are validated against the pinned base/head SHA and local owner/mode/path constraints; only the opaque report ID is exposed in the sanitized result.",
             "No GitHub access, workspace mutation, credential or PR-controlled executable is used.",
         ),
         # Implemented local audit stage; only the documented synthetic preflight
         # fixture is written and removed. The entry remains non-dispatchable.
         implementation_status="implemented_readonly_local",
         grant_eligible=True,
-        risk_class="local_read_with_temporary_fixture_write",
+        risk_class="local_read_with_private_report_write",
         credentials_involved=(),
     ),
     "tab.pr.publish_receipt.v1": OperationSpec(
