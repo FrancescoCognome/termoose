@@ -292,6 +292,7 @@ def run_audit_only_cluster(
                     request, policy=grant_policy, component_digest=component_digest,
                     requested_ttl_seconds=requested_ttl_seconds,
                     fetch_auth_mode=fetch_auth_mode,
+                    report_persistence=report_persistence,
                     confirmed=True, confirmation_digest=approved_digest, lock_lease=lease,
                 )
                 phase = "durable run claim"
