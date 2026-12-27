@@ -146,16 +146,16 @@ def _is_passed_auditor_preflight(value: Any) -> bool:
     if not isinstance(value, AuditorPreflightResult) or value.status != "passed":
         return False
     expected = (
-        (value.doctor, "TAB-auditor-doctor-v1"),
-        (value.self_test, "TAB-auditor-self-test-v1"),
+        (value.doctor, "TAB-auditor-doctor-v1", "audit-only"),
+        (value.self_test, "TAB-auditor-self-test-v1", "full"),
     )
-    for result, schema in expected:
+    for result, schema, profile in expected:
         if (not isinstance(result, PrAuditResult)
                 or result.status != "completed"
                 or result.exit_code != 0
                 or not isinstance(result.report, dict)
                 or result.report.get("schema") != schema
-                or result.report.get("profile") != "audit-only"
+                or result.report.get("profile") != profile
                 or result.report.get("status") != "passed"):
             return False
     return True
