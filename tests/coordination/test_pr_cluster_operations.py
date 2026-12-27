@@ -64,12 +64,13 @@ class PrClusterOperationCatalogTests(unittest.TestCase):
         self.assertEqual(pr_cluster_prepare.OPERATION_ID, spec.operation_id)
         self.assertTrue(callable(pr_cluster_prepare.prepare_audit_workspace))
 
-    def test_audit_metadata_discloses_ephemeral_preflight_writes(self):
+    def test_audit_metadata_discloses_private_report_and_full_preflight_writes(self):
         spec = get_operation_spec("tab.pr.audit_trusted.v1")
-        self.assertEqual(spec.effect_class, "local_read_with_ephemeral_write_and_home_lock")
+        self.assertEqual(spec.effect_class, "local_read_with_private_report_write_and_home_lock")
         effects = " ".join(spec.effects)
-        self.assertIn("temporary synthetic data", effects)
-        self.assertIn("fixture is removed", effects)
+        self.assertIn("full synthetic self-test", effects)
+        self.assertIn("private report-store round-trip", effects)
+        self.assertIn("Persist the redacted full audit report", effects)
 
     def test_audit_trusted_status_matches_the_implemented_local_stage(self):
         spec = get_operation_spec("tab.pr.audit_trusted.v1")
@@ -84,9 +85,10 @@ class PrClusterOperationCatalogTests(unittest.TestCase):
         effects = " ".join(spec.effects)
         preconditions = " ".join(spec.preconditions)
         self.assertIn("recursive tree snapshot", effects)
-        self.assertIn("doctor and synthetic self-test", effects)
+        self.assertIn("doctor (audit-only) and full synthetic self-test", effects)
+        self.assertIn("private report-store round-trip", effects)
         self.assertIn("dedicated READ token", effects)
-        self.assertIn("audit-only preflight must pass", preconditions)
+        self.assertIn("full private report-store self-test must pass", preconditions)
 
     def test_catalog_mapping_and_specs_are_immutable(self):
         spec = get_operation_spec("tab.pr.snapshot.v1")
