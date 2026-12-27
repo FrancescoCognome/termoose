@@ -50,7 +50,7 @@ class AuditTrustedStageError(RuntimeError):
 
 @dataclass(frozen=True, slots=True)
 class AuditTrustedResult:
-    """Sanitized audit receipt; never contains local paths or report contents."""
+    """Sanitized audit result; never contains absolute local paths or raw report contents."""
 
     schema: str
     operation_id: str
