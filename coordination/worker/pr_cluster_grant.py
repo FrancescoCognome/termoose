@@ -136,6 +136,7 @@ def preview_grant(
     requested_ttl_seconds: int | None = None,
     artifact_digest: str | None = None,
     fetch_auth_mode: str = "token",
+    report_persistence: str = "private",
 ) -> dict[str, Any]:
     """Build the exact non-secret summary a local operator must review."""
     policy.validate()
@@ -145,6 +146,8 @@ def preview_grant(
         raise GrantLedgerError("authorization artifact digest is invalid")
     if fetch_auth_mode not in {"token", "anonymous"}:
         raise GrantLedgerError("fetch authentication mode is invalid")
+    if report_persistence not in {"private", "disabled"}:
+        raise GrantLedgerError("report persistence selection is invalid")
     identity = identity_from_request(request, component_digest=component_digest)
     if fetch_auth_mode == "anonymous" and "tab.pr.prepare_audit.v1" not in identity.operation_ids:
         raise GrantLedgerError("anonymous fetch mode is available only for the prepare/audit cluster")
@@ -153,6 +156,65 @@ def preview_grant(
     ttl = policy.default_ttl_seconds if requested_ttl_seconds is None else requested_ttl_seconds
     if type(ttl) is not int or not 1 <= ttl <= policy.max_ttl_seconds:
         raise GrantLedgerError("requested TTL is outside the trusted local policy")
+
+    def selected_effects(spec: Any) -> list[str]:
+        effects = list(spec.effects)
+        if report_persistence == "disabled":
+            effects = [
+                item.replace(
+                    "full synthetic self-test including private report-store round-trip",
+                    "audit-only synthetic self-test without report-store access",
+                ).replace(
+                    "full private report-store self-test",
+                    "audit-only self-test without report-store access",
+                )
+                for item in effects
+            ]
+            if spec.operation_id == "tab.pr.audit_trusted.v1":
+                effects = [
+                    item for item in effects
+                    if not item.startswith("Persist the redacted full audit report")
+                ]
+                effects.append(
+                    "Keep the redacted audit report in memory only for validation; do not persist it. "
+                    "Expose no report ID and declare report_persistence=disabled."
+                )
+        if fetch_auth_mode == "anonymous" and spec.operation_id == "tab.pr.prepare_audit.v1":
+            effects = [
+                "Already completed before confirmation: anonymous GitHub GET of the pinned PR/commit and bounded recursive tree snapshot.",
+                "Already completed before confirmation: trusted auditor doctor and selected synthetic self-test; temporary fixtures are removed.",
+                "After local confirmation and durable claim: anonymous HTTPS Git fetch of the public, locally allowlisted repository; no credential is read or supplied and no authenticated fallback is attempted.",
+                "After local confirmation and durable claim: create bounded private local workspace data.",
+            ]
+        return effects
+
+    def selected_preconditions(spec: Any) -> list[str]:
+        preconditions = list(spec.preconditions)
+        if report_persistence == "disabled":
+            preconditions = [
+                item.replace(
+                    "full private report-store self-test",
+                    "audit-only self-test without report-store access",
+                ).replace(
+                    "full synthetic report-store self-test",
+                    "audit-only synthetic self-test",
+                )
+                for item in preconditions
+            ]
+            if spec.operation_id == "tab.pr.audit_trusted.v1":
+                preconditions = [
+                    item for item in preconditions
+                    if not item.startswith("The result and private report-store file")
+                ]
+                preconditions.append(
+                    "No report-store read or write is permitted; the local result must state report_persistence=disabled."
+                )
+        if fetch_auth_mode == "anonymous" and spec.operation_id == "tab.pr.prepare_audit.v1":
+            preconditions.append(
+                "The allowlisted repository must remain publicly fetchable; anonymous mode never falls back to credentials."
+            )
+        return preconditions
+
     summary = {
         "request_id": identity.request_id,
         "repository": identity.repository,
@@ -169,23 +231,8 @@ def preview_grant(
                 "description": spec.description,
                 "risk_class": spec.risk_class,
                 "effect_class": spec.effect_class,
-                "effects": (
-                    [
-                        "Already completed before confirmation: anonymous GitHub GET of the pinned PR/commit and bounded recursive tree snapshot.",
-                        "Already completed before confirmation: trusted auditor doctor and synthetic self-test preflight; the temporary fixture is removed.",
-                        "After local confirmation and durable claim: anonymous HTTPS Git fetch of the public, locally allowlisted repository; no credential is read or supplied and no authenticated fallback is attempted.",
-                        "After local confirmation and durable claim: create bounded private local workspace data.",
-                    ]
-                    if fetch_auth_mode == "anonymous" and spec.operation_id == "tab.pr.prepare_audit.v1"
-                    else list(spec.effects)
-                ),
-                "preconditions": (
-                    list(spec.preconditions) + [
-                        "The allowlisted repository must remain publicly fetchable; anonymous mode never falls back to credentials."
-                    ]
-                    if fetch_auth_mode == "anonymous" and spec.operation_id == "tab.pr.prepare_audit.v1"
-                    else list(spec.preconditions)
-                ),
+                "effects": selected_effects(spec),
+                "preconditions": selected_preconditions(spec),
                 "credentials_involved": (
                     [] if fetch_auth_mode == "anonymous" and spec.operation_id == "tab.pr.prepare_audit.v1"
                     else list(spec.credentials_involved)
@@ -197,6 +244,7 @@ def preview_grant(
         ],
         "request_digest": identity.request_digest,
         "component_digest": identity.component_digest,
+        "report_persistence": report_persistence,
         "artifact_digest": artifact_digest,
         **({"fetch_auth_mode": "anonymous"} if fetch_auth_mode == "anonymous" else {}),
         "policy_version": policy.version,
