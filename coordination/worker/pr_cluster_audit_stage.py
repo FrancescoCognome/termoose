@@ -200,7 +200,8 @@ def audit_trusted_workspace(
             raise AuditTrustedStageError("git_timeout_seconds must be in 1..60")
         if type(audit_timeout_seconds) is not int or not 1 <= audit_timeout_seconds <= 600:
             raise AuditTrustedStageError("audit_timeout_seconds must be in 1..600")
-        if report_persistence not in {"private", "disabled"}:
+        if (not isinstance(report_persistence, str)
+                or report_persistence not in {"private", "disabled"}):
             raise AuditTrustedStageError("report persistence selection is invalid")
         report_store_required = report_persistence == "private"
 
@@ -371,5 +372,9 @@ def audit_trusted_workspace(
             output_bytes=audit.output_bytes if audit is not None and type(audit.output_bytes) is int else None,
             identity_matches=identity_matches, findings_count=None, checks_count=None,
             github_access="none", workspace_mutations="none", reason=_safe_reason(exc),
-            report_persistence=report_persistence if report_persistence in {"private", "disabled"} else "private",
+            report_persistence=(
+                report_persistence
+                if isinstance(report_persistence, str) and report_persistence in {"private", "disabled"}
+                else "private"
+            ),
         )
