@@ -263,6 +263,7 @@ def reconcile_ambiguous_label_delete(
         return {"status": "failed", "error": "label DELETE outcome is uncertain; tab:ready remains present"}
     return {"status": "removed"}
 
+
 class GitHubPrReportPublisher:
     """Publish a redacted PR audit comment, then remove only tab:ready."""
 
@@ -524,11 +525,6 @@ class GitHubPrReportPublisher:
                 return PrPublishResult(
                     "published" if state == "missing" else "already_published",
                     comment_url, True,
-                )
-            if reconciliation["status"] == "requeued":
-                return PrPublishResult(
-                    "partial", comment_url, False,
-                    "tab:ready was restored for the new eligible head after an ambiguous DELETE",
                 )
             return PrPublishResult(
                 "partial", comment_url, False,
