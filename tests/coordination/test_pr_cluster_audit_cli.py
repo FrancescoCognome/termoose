@@ -19,6 +19,7 @@ from coordination.worker.pr_cluster_audit_cli import (
 )
 from coordination.worker.pr_cluster_consumer import PrClusterConsumerResult
 from coordination.worker.pr_cluster_grant import GrantPolicy
+from coordination.worker.pr_cluster_operator_auth import OperatorAuthError
 from coordination.worker.pr_queue import GitHubPrQueueClient
 
 _ROOT = Path(__file__).resolve().parents[2]
@@ -78,6 +79,7 @@ class PrClusterAuditCliTests(unittest.TestCase):
         self,
         argv: list[str] | None = None,
         result: PrClusterConsumerResult | None = None,
+        operator_authenticator=lambda _home: None,
     ) -> tuple[int, list[dict[str, object]]]:
         args = list(_ARGS) if argv is None else list(argv)
         factory_result = _completed_result() if result is None else result
@@ -90,13 +92,38 @@ class PrClusterAuditCliTests(unittest.TestCase):
             self.lines.append(text)
 
         with mock.patch.dict(os.environ, {"HOME": str(self.home)}):
-            code = main(args, consumer_runner=consumer_runner, emit=emit)
+            code = main(
+                args, consumer_runner=consumer_runner, emit=emit,
+                operator_authenticator=operator_authenticator,
+            )
         documents = [json.loads(line) for line in self.lines if line.startswith("{")]
         return code, documents
 
     def _single_call(self) -> tuple[object, dict[str, object]]:
         self.assertEqual(len(self.calls), 1)
         return self.calls[0]
+
+    def test_weekly_login_gate_runs_before_consumer(self):
+        events = []
+
+        def authenticate(home):
+            events.append(("login", home))
+
+        code, _ = self._invoke(operator_authenticator=authenticate)
+        self.assertEqual(code, 0)
+        self.assertEqual(events, [("login", self.home)])
+        self.assertEqual(len(self.calls), 1)
+
+    def test_failed_weekly_login_blocks_consumer_before_any_request(self):
+        def reject(_home):
+            raise OperatorAuthError("weekly login required")
+
+        stderr = io.StringIO()
+        with contextlib.redirect_stderr(stderr):
+            code, _ = self._invoke(operator_authenticator=reject)
+        self.assertEqual(code, 2)
+        self.assertEqual(self.calls, [])
+        self.assertIn("weekly login required", stderr.getvalue())
 
     def test_invokes_consumer_with_fixed_trusted_configuration(self):
         code, _ = self._invoke()
