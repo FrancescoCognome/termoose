@@ -347,6 +347,7 @@ class OrchestratorCliBoundedPollingTests(unittest.TestCase):
         }
         output = StringIO()
         with (
+            patch("coordination.worker.orchestrator_cli.require_weekly_login") as login,
             patch("coordination.worker.orchestrator_cli.load_local_policy", return_value=policy_value),
             patch("coordination.worker.orchestrator_cli.GitOperationControl", return_value=control) as make_control,
             patch("coordination.worker.orchestrator_cli.GitTransport", return_value=transport) as make_transport,
@@ -366,6 +367,7 @@ class OrchestratorCliBoundedPollingTests(unittest.TestCase):
                 "--stop-file", "/tmp/TAB-STOP",
             ])
         self.assertEqual(result, 0)
+        login.assert_not_called()
         make_control.assert_called_once_with(
             budget_seconds=30, max_tasks=20, stop_file=Path("/tmp/TAB-STOP")
         )
