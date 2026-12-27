@@ -274,16 +274,20 @@ def audit_trusted_workspace(
                 timeout_seconds=audit_timeout_seconds,
                 report_store_required=True,
             )
+            if not isinstance(preflight, AuditorPreflightResult):
+                raise AuditTrustedStageError("trusted auditor preflight returned an invalid result type")
             preflight_status = preflight.status if preflight.status in {"passed", "blocked"} else "blocked"
-            doctor_report = preflight.doctor.report if isinstance(preflight.doctor, PrAuditResult) else None
-            self_test_report = preflight.self_test.report if isinstance(preflight.self_test, PrAuditResult) else None
+            doctor = preflight.doctor
+            self_test = preflight.self_test
+            doctor_report = doctor.report if isinstance(doctor, PrAuditResult) else None
+            self_test_report = self_test.report if isinstance(self_test, PrAuditResult) else None
             if (preflight.status != "passed"
-                    or preflight.doctor.status != "completed"
-                    or preflight.doctor.exit_code != 0
+                    or not isinstance(doctor, PrAuditResult)
+                    or doctor.status != "completed" or doctor.exit_code != 0
                     or not isinstance(doctor_report, dict)
                     or doctor_report.get("profile") != "audit-only"
-                    or preflight.self_test.status != "completed"
-                    or preflight.self_test.exit_code != 0
+                    or not isinstance(self_test, PrAuditResult)
+                    or self_test.status != "completed" or self_test.exit_code != 0
                     or not isinstance(self_test_report, dict)
                     or self_test_report.get("profile") != "full"):
                 raise AuditTrustedStageError("trusted auditor doctor/self-test and private report-store preflight did not pass")
