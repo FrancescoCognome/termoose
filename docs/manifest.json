@@ -70,7 +70,8 @@
     "THREAT_MODEL.md",
     "VISION.md",
     "TAB/RECEIPT_TRANSPORT.md",
-    "TAB/RECEIPT_READBACK.md"
+    "TAB/RECEIPT_READBACK.md",
+    "TAB/V1A_TERMUX_TEST_TARGET.md"
   ],
   "configuration": [
     "../config/models.yaml",
