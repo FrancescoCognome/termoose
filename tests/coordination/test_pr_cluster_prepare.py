@@ -241,7 +241,7 @@ class PrepareAuditStageTests(unittest.TestCase):
 
     # --- success and reuse of the existing chain ---
 
-    def _run_preflight(self, *, preflight=None):
+    def _run_preflight(self, *, preflight=None, report_store_required=True):
         client = FakeClient(candidate=self.candidate, tree_snapshot=self.tree_snapshot)
         calls = {"token": 0, "factory": 0}
 
@@ -262,6 +262,7 @@ class PrepareAuditStageTests(unittest.TestCase):
             number=12,
             expected_base_sha="b" * 40,
             expected_head_sha="a" * 40,
+            report_store_required=report_store_required,
             trusted_auditor_root=self.auditor_root,
             trusted_git_loader=lambda home: TrustedGit(
                 "/trusted/bin/git", "e" * 64, "git version 2.56.1"
@@ -282,6 +283,24 @@ class PrepareAuditStageTests(unittest.TestCase):
         self.assertEqual(calls, {"token": 0, "factory": 0})
         self.assertFalse(self.worktree.path.exists())
         self.assertIsNone(result.reason)
+
+    def test_preflight_accepts_audit_only_self_test_when_report_persistence_is_disabled(self):
+        preflight = replace(
+            _passed_preflight(),
+            self_test=PrAuditResult(
+                status="completed", exit_code=0, duration_ms=10, output_bytes=90,
+                report={"schema": "TAB-auditor-self-test-v1", "profile": "audit-only", "status": "passed"},
+            ),
+        )
+        result, client, calls, _, _ = self._run_preflight(
+            preflight=preflight, report_store_required=False
+        )
+        self.assertEqual(result.status, "passed")
+        self.assertEqual(result.auditor_preflight, "passed")
+        self.assertEqual([name for name, _ in client.calls],
+                         ["get_pinned_pr", "get_tree_snapshot"])
+        self.assertEqual(calls, {"token": 0, "factory": 0})
+        self.assertFalse(self.worktree.path.exists())
 
     def test_preflight_rejects_audit_only_self_test_without_report_store_coverage(self):
         preflight = _passed_preflight()
