@@ -402,6 +402,7 @@ def preflight_pinned_request(
                 trusted_auditor_root=trusted_auditor_root,
                 git_executable=trusted_git.executable,
                 timeout_seconds=audit_timeout_seconds,
+                report_store_required=True,
             )
             preflight_status = (
                 preflight.status if isinstance(preflight, AuditorPreflightResult)
@@ -410,7 +411,7 @@ def preflight_pinned_request(
             if not _is_passed_auditor_preflight(preflight):
                 preflight_status = "blocked"
                 raise PrepareAuditStageError(
-                    "trusted auditor audit-only doctor/self-test preflight did not pass"
+                    "trusted auditor doctor/self-test and private report-store preflight did not pass"
                 )
             return _preflight_result(
                 status="passed", repository=repository,
