@@ -309,6 +309,11 @@ def main(
             raise PrClusterAuditCliError(
                 "--publish-receipt and --accept-repo-wide-issues-write must be supplied together"
             )
+        if args.publish_receipt and not args.anonymous_fetch:
+            raise PrClusterAuditCliError(
+                "--publish-receipt requires --anonymous-fetch so the publisher credential "
+                "is never reused for the V1-A read/fetch stage"
+            )
         if args.publish_receipt and not callable(publisher_runner):
             raise PrClusterAuditCliError("trusted local receipt publisher is required")
         if args.publish_receipt:
