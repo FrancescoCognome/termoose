@@ -172,6 +172,14 @@ class LocalReceiptBuilderTests(unittest.TestCase):
         )
         self.assertEqual(parsed, receipt)
 
+    def test_anonymous_fetch_result_builds_a_completed_receipt(self):
+        receipt = self.build(prepare=_prepare_result(fetch_credential="not-read"))
+        self.assertEqual(receipt["status"], "completed")
+        self.assertEqual(
+            receipt["outcomes"][PREPARE_OPERATION_ID],
+            {"status": "succeeded"},
+        )
+
     def test_findings_are_a_successful_execution_outcome_not_a_failed_operation(self):
         receipt = self.build(audit=_audit_result(
             status="findings", audit_status="findings",
