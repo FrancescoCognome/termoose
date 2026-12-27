@@ -385,7 +385,7 @@ class PrClusterAuditCliTests(unittest.TestCase):
         self.assertIsInstance(kwargs["snapshot_client"], GitHubPrQueueClient)
         self.assertIsNone(kwargs["snapshot_client"].token)
         self.assertIsInstance(kwargs["readback_client"], GitHubReceiptReadbackClient)
-        self.assertIsNone(kwargs["readback_client"].token)
+        self.assertFalse(hasattr(kwargs["readback_client"], "token"))
         self.assertEqual(kwargs["request_validator"].__class__.__name__, "Draft202012Validator")
         self.assertEqual(kwargs["receipt_validator"].__class__.__name__, "Draft202012Validator")
         self.assertEqual(kwargs["timeout_seconds"], 10)
