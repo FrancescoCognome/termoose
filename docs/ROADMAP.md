@@ -10,7 +10,7 @@ Questa sezione governa le priorità e i gate correnti. Gli audit e le roadmap da
 
 Questa fotografia sostituisce le precedenti note operative quando divergono; le evidenze storiche restano conservate.
 
-**P0 — consolidare V1-A verificata e mantenere V1-B separata, senza aprire il dispatch generale.**
+**P0 — consolidare il percorso V1-A runtime verificato (audit con findings) e mantenere V1-B separata, senza aprire il dispatch generale.**
 
 - **PR #288 — MERGED / VERIFIED:** merge commit `d0bf42d22e96a6bc17fb0f7836e0c7e424b71171`; etichette statiche di fase e test di sanitizzazione. CI exact-head #3439 e post-merge #3440 **PASSED**. **PR #289 — MERGED / VERIFIED:** merge commit `fba57f0e2f2c88702f54c9cd12450f4df89e2147`; CI exact-head #3441 e post-merge #3442 **PASSED**. **PR #296 — MERGED / VERIFIED:** fix del handoff anonimo `fetch_credential=not-read`; merge commit e main corrente `2a90a07422d3f1c825bfce58bbe034c79f58fec9`; CI exact-head #3457 e post-merge #3458 **PASSED**. Prima di ogni operazione locale va comunque riletto lo SHA live.
 - **Test isolato ledger Termux — PASSED:** backup SQLite coerente via Online Backup API; `initialize()` e `recover_abandoned_runs()` completati sotto un lease HOME autentico su una HOME temporanea; integrità `ok`, schema v2, tabelle grants/runs/stages vuote e invariate; pulizia temporanea PASSED. Il ledger originale non è stato modificato. Questo test non identifica da solo la causa del primo blocco V1-A e non è una prova end-to-end.
