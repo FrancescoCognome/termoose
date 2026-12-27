@@ -1,5 +1,7 @@
 # V1-A Termux test target
 
+**Stato:** target documentale temporaneo, autorizzato per la verifica manuale V1-A; non destinato al merge.
+
 This documentation-only change is a disposable, owner-authorized target for the manual V1-A PR-pinned audit verification.
 
 - No executable source, scripts, workflows, credentials, device information, or personal data are included.
