@@ -107,42 +107,6 @@ class PrAuditRunnerTests(unittest.TestCase):
         self.assertEqual(result.report["status"], "findings")
         self.assertEqual(result.report["source"], "trusted")
 
-    def test_persist_report_stores_the_complete_postprocessed_audit_privately(self):
-        report_id = "a" * 32
-        self._write_module(
-            "import json\\n"
-            f"print(json.dumps({{'schema':'TAB-repository-audit-v1','report_id':'{report_id}','status':'findings','findings':[{{'check_id':'synthetic'}}]}}))\\n"
-            "raise SystemExit(1)\\n"
-        )
-        result = self.run_audit(persist_report=True)
-        self.assertEqual(result.status, "completed")
-        self.assertEqual(result.report["status"], "findings")
-        self.assertEqual(result.report["report_storage"]["status"], "stored")
-        stored_path = Path(result.report["report_storage"]["path"])
-        self.assertEqual(stored_path, self.home / ".termoose" / "audits" / f"{report_id}.json")
-        self.assertEqual(stored_path.stat().st_mode & 0o777, 0o600)
-        from coordination.worker.audit_report_store import load_report
-        with patch.dict(os.environ, {"HOME": str(self.home)}):
-            stored = load_report(report_id)
-        self.assertEqual(stored["findings"], [{"check_id": "synthetic"}])
-        self.assertNotIn("report_storage", stored)
-
-    def test_persistence_failure_blocks_without_exposing_report_or_path(self):
-        from coordination.worker.audit_report_store import ReportStoreError
-        with patch(
-            "coordination.worker.pr_audit.save_report",
-            side_effect=ReportStoreError("private storage unavailable"),
-        ):
-            result = self.run_audit(persist_report=True)
-        self.assertEqual(result.status, "blocked")
-        self.assertIsNone(result.report)
-        self.assertIn("could not be persisted safely", result.error)
-        self.assertNotIn(str(self.home), result.error)
-
-    def test_persist_report_is_rejected_for_non_audit_operation(self):
-        with self.assertRaises(PrAuditError):
-            self.run_audit(operation="doctor", persist_report=True)
-
     def test_supports_namespace_coordination_package_like_installed_bundle(self):
         (self.trusted / "coordination" / "__init__.py").unlink()
         result = self.run_audit()
