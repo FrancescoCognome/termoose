@@ -512,6 +512,7 @@ class RunGrantLedger:
         requested_ttl_seconds: int | None = None,
         artifact_digest: str | None = None,
         fetch_auth_mode: str = "token",
+        report_persistence: str = "private",
         confirmed: bool = False,
         confirmation_digest: str | None = None,
         lock_lease: PrClusterLockLease,
@@ -523,6 +524,7 @@ class RunGrantLedger:
             requested_ttl_seconds=requested_ttl_seconds,
             artifact_digest=artifact_digest,
             fetch_auth_mode=fetch_auth_mode,
+            report_persistence=report_persistence,
         )
         if confirmed is not True or confirmation_digest != preview["summary_digest"]:
             raise GrantLedgerError("explicit confirmation of the current grant summary is required")
