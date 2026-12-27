@@ -49,7 +49,7 @@ def _passed_preflight() -> AuditorPreflightResult:
         ),
         self_test=PrAuditResult(
             status="completed", exit_code=0, duration_ms=10, output_bytes=90,
-            report={"schema": "TAB-auditor-self-test-v1", "profile": "audit-only", "status": "passed"},
+            report={"schema": "TAB-auditor-self-test-v1", "profile": "full", "status": "passed"},
         ),
     )
 
