@@ -17,6 +17,7 @@ import re
 import stat
 from typing import Any, Callable
 
+from .audit_report_store import load_report
 from .pr_audit import (
     AuditorPreflightResult,
     PrAuditError,
@@ -315,17 +316,16 @@ def audit_trusted_workspace(
                 )
                 try:
                     stored_path = Path(storage.get("path", ""))
-                    stored_info = expected_report.lstat()
+                    stored_report = load_report(candidate_id)
                 except (OSError, TypeError, ValueError):
                     raise AuditTrustedStageError("private audit report is unavailable") from None
-                if (stored_path != expected_report
-                        or not stat.S_ISREG(stored_info.st_mode)
-                        or stat.S_ISLNK(stored_info.st_mode)
-                        or stored_info.st_uid != os.getuid()
-                        or stat.S_IMODE(stored_info.st_mode) != 0o600
-                        or stored_info.st_nlink != 1
-                        or stored_info.st_size > 4 * 1024 * 1024):
-                    raise AuditTrustedStageError("private audit report failed owner, mode or path checks")
+                except Exception:
+                    raise AuditTrustedStageError("private audit report failed secure read-back") from None
+                expected_stored_report = {
+                    key: value for key, value in report.items() if key != "report_storage"
+                }
+                if stored_path != expected_report or stored_report != expected_stored_report:
+                    raise AuditTrustedStageError("private audit report failed identity or content read-back")
                 report_id = candidate_id
             if not validation.consistent:
                 raise AuditTrustedStageError("trusted auditor result failed pinned identity or exit-code validation")
