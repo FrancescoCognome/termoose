@@ -136,6 +136,7 @@ class AuditTrustedStageTests(unittest.TestCase):
         self.assertTrue(result.identity_matches)
         self.assertEqual(result.findings_count, 0)
         self.assertEqual(result.checks_count, 1)
+        self.assertTrue(self.preflight_calls[0]["report_store_required"])
         self.assertEqual(result.report_id, self.report_id)
         report_path = self.home / ".termoose" / "audits" / f"{self.report_id}.json"
         self.assertEqual(report_path.stat().st_mode & 0o777, 0o600)
