@@ -70,7 +70,6 @@ class AuditTrustedResult:
     workspace_mutations: str
     reason: str | None
     report_id: str | None = None
-    report_persistence: str = "private"
 
 
 def _safe_reason(exc: BaseException) -> str:
@@ -358,7 +357,6 @@ def audit_trusted_workspace(
                 findings_count=findings_count, checks_count=checks_count,
                 github_access="none", workspace_mutations="none", reason=None,
                 report_id=report_id,
-                report_persistence=report_persistence,
             )
     except Exception as exc:
         return AuditTrustedResult(
@@ -374,9 +372,4 @@ def audit_trusted_workspace(
             output_bytes=audit.output_bytes if audit is not None and type(audit.output_bytes) is int else None,
             identity_matches=identity_matches, findings_count=None, checks_count=None,
             github_access="none", workspace_mutations="none", reason=_safe_reason(exc),
-            report_persistence=(
-                report_persistence
-                if isinstance(report_persistence, str) and report_persistence in {"private", "disabled"}
-                else "private"
-            ),
         )
