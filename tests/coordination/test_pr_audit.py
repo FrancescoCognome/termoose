@@ -107,6 +107,21 @@ class PrAuditRunnerTests(unittest.TestCase):
         self.assertEqual(result.report["status"], "findings")
         self.assertEqual(result.report["source"], "trusted")
 
+    def test_persist_report_flag_is_passed_only_for_requested_trusted_audit(self):
+        self._write_module(
+            "import json,sys\\n"
+            "print(json.dumps({'schema':'TAB-repository-audit-v1','status':'findings','args':sys.argv[1:]}))\\n"
+            "raise SystemExit(1)\\n"
+        )
+        result = self.run_audit(persist_report=True)
+        self.assertEqual(result.status, "completed")
+        self.assertEqual(result.report["status"], "findings")
+        self.assertEqual(result.report["args"][-1], "--persist-report")
+
+    def test_persist_report_is_rejected_for_non_audit_operation(self):
+        with self.assertRaises(PrAuditError):
+            self.run_audit(operation="doctor", persist_report=True)
+
     def test_supports_namespace_coordination_package_like_installed_bundle(self):
         (self.trusted / "coordination" / "__init__.py").unlink()
         result = self.run_audit()
