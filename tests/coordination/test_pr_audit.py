@@ -164,14 +164,14 @@ class PrAuditRunnerTests(unittest.TestCase):
 
     def test_preflight_requires_full_report_store_self_test_when_requested(self):
         self._write_module(
-            "import json,sys\\n"
-            "args=sys.argv[1:]\\n"
-            "if args == ['--doctor','--profile','audit-only']:\\n"
-            " report={'schema':'TAB-auditor-doctor-v1','profile':'audit-only','status':'passed'}\\n"
-            "elif args == ['--self-test','--profile','full']:\\n"
-            " report={'schema':'TAB-auditor-self-test-v1','profile':'full','status':'passed'}\\n"
-            "else:\\n raise SystemExit(9)\\n"
-            "print(json.dumps(report))\\n"
+            "import json,sys\n"
+            "args=sys.argv[1:]\n"
+            "if args == ['--doctor','--profile','audit-only']:\n"
+            " report={'schema':'TAB-auditor-doctor-v1','profile':'audit-only','status':'passed'}\n"
+            "elif args == ['--self-test','--profile','full']:\n"
+            " report={'schema':'TAB-auditor-self-test-v1','profile':'full','status':'passed'}\n"
+            "else:\n raise SystemExit(9)\n"
+            "print(json.dumps(report))\n"
         )
         with patch.dict(os.environ, {"HOME": str(self.home)}):
             result = run_trusted_auditor_preflight(
