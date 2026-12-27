@@ -380,6 +380,9 @@ class PrClusterAuditCliTests(unittest.TestCase):
         self.assertEqual(Path(kwargs["home"]), self.home)
         self.assertIsInstance(kwargs["grant_policy"], GrantPolicy)
         kwargs["grant_policy"].validate()
+        self.assertEqual(kwargs["grant_policy"].version, "tab-receipt-publish-grant-policy-v1")
+        self.assertEqual(kwargs["grant_policy"].default_ttl_seconds, 1200)
+        self.assertEqual(kwargs["grant_policy"].max_ttl_seconds, 7200)
         policy = kwargs["publisher_policy"]
         self.assertIsInstance(policy, ReceiptPublisherPolicy)
         self.assertTrue(policy.allow_receipt_post)
