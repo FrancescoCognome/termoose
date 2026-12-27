@@ -47,6 +47,7 @@ def render_grant_preview(preview: Mapping[str, Any]) -> str:
         "base_ref", "base_sha", "head_ref", "head_sha", "operation_ids", "operations",
         "policy_version", "policy_digest", "effective_ttl_seconds",
         "max_ttl_seconds", "summary_digest", "request_digest", "component_digest", "artifact_digest",
+        "report_persistence",
     )
     allowed_fields = set(required) | {"requested_ttl_seconds", "fetch_auth_mode"}
     if set(preview) not in (set(required) | {"requested_ttl_seconds"}, allowed_fields):
@@ -54,6 +55,10 @@ def render_grant_preview(preview: Mapping[str, Any]) -> str:
     fetch_auth_mode = preview.get("fetch_auth_mode", "token")
     if not isinstance(fetch_auth_mode, str) or fetch_auth_mode not in {"token", "anonymous"}:
         raise GrantConfirmationError("grant preview fetch authentication mode is invalid")
+    report_persistence = preview["report_persistence"]
+    if (not isinstance(report_persistence, str)
+            or report_persistence not in {"private", "disabled"}):
+        raise GrantConfirmationError("grant preview report persistence mode is invalid")
     for key in ("summary_digest", "policy_digest", "request_digest", "component_digest"):
         if not isinstance(preview[key], str) or not _DIGEST_RE.fullmatch(preview[key]):
             raise GrantConfirmationError("grant preview digest is invalid")
@@ -115,6 +120,7 @@ def render_grant_preview(preview: Mapping[str, Any]) -> str:
         f"TTL effettivo: {preview['effective_ttl_seconds']} secondi",
         f"TTL massimo consentito dalla policy: {preview['max_ttl_seconds']} secondi",
         f"Modalità fetch GitHub: {'ANONIMA (nessuna credenziale)' if fetch_auth_mode == 'anonymous' else 'TOKEN (secondo policy locale)'}",
+        f"Persistenza report: {'PRIVATA R5 (default)' if report_persistence == 'private' else 'DISABILITATA (report non salvato)'}",
         f"Policy: {_safe_terminal_text(preview['policy_version'])} ({_safe_terminal_text(preview['policy_digest'])})",
         f"Request digest: {_safe_terminal_text(preview['request_digest'])}",
         f"Componenti trusted digest: {_safe_terminal_text(preview['component_digest'])}",
