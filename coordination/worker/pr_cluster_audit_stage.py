@@ -164,7 +164,7 @@ def audit_trusted_workspace(
     invocation_lock: Callable[[Path], Any] = pr_cluster_lock,
     lock_lease: PrClusterLockLease | None = None,
 ) -> AuditTrustedResult:
-    """Verify and audit one prepared workspace without network or workspace writes."""
+    """Verify and audit one prepared workspace; persist only its redacted report outside it."""
     repository = f"{owner}/{repo}" if isinstance(owner, str) and isinstance(repo, str) else None
     workspace_name: str | None = None
     preflight_status = "not-run"
