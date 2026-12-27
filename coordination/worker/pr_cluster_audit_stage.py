@@ -290,7 +290,7 @@ def audit_trusted_workspace(
                     or self_test.status != "completed" or self_test.exit_code != 0
                     or not isinstance(self_test_report, dict)
                     or self_test_report.get("profile") != "full"):
-                raise AuditTrustedStageError("trusted auditor doctor/self-test and private report-store preflight did not pass")
+                raise AuditTrustedStageError("trusted auditor doctor and full private report-store preflight did not pass")
     
             audit = audit_runner(
                 worktree=expected_path,
