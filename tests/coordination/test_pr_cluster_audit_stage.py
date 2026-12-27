@@ -77,8 +77,8 @@ class AuditTrustedStageTests(unittest.TestCase):
         self.manager = FakeManager(mirror=self.mirror)
         self.preflight = AuditorPreflightResult(
             status="passed",
-            doctor=PrAuditResult("completed", 0, 1, 1, {"status": "passed"}),
-            self_test=PrAuditResult("completed", 0, 1, 1, {"status": "passed"}),
+            doctor=PrAuditResult("completed", 0, 1, 1, {"status": "passed", "profile": "audit-only"}),
+            self_test=PrAuditResult("completed", 0, 1, 1, {"status": "passed", "profile": "full"}),
         )
         self.home_patch = patch(
             "coordination.worker.audit_report_store.Path.home", return_value=self.home
