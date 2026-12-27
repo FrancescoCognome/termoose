@@ -48,8 +48,12 @@ def render_grant_preview(preview: Mapping[str, Any]) -> str:
         "policy_version", "policy_digest", "effective_ttl_seconds",
         "max_ttl_seconds", "summary_digest", "request_digest", "component_digest", "artifact_digest",
     )
-    if set(preview) != set(required) | {"requested_ttl_seconds"}:
+    allowed_fields = set(required) | {"requested_ttl_seconds", "fetch_auth_mode"}
+    if set(preview) not in (set(required) | {"requested_ttl_seconds"}, allowed_fields):
         raise GrantConfirmationError("grant preview fields are incomplete or unexpected")
+    fetch_auth_mode = preview.get("fetch_auth_mode", "token")
+    if not isinstance(fetch_auth_mode, str) or fetch_auth_mode not in {"token", "anonymous"}:
+        raise GrantConfirmationError("grant preview fetch authentication mode is invalid")
     for key in ("summary_digest", "policy_digest", "request_digest", "component_digest"):
         if not isinstance(preview[key], str) or not _DIGEST_RE.fullmatch(preview[key]):
             raise GrantConfirmationError("grant preview digest is invalid")
@@ -110,6 +114,7 @@ def render_grant_preview(preview: Mapping[str, Any]) -> str:
         f"TTL richiesto: {'default' if preview.get('requested_ttl_seconds') is None else str(preview['requested_ttl_seconds']) + ' secondi'}",
         f"TTL effettivo: {preview['effective_ttl_seconds']} secondi",
         f"TTL massimo consentito dalla policy: {preview['max_ttl_seconds']} secondi",
+        f"Modalità fetch GitHub: {'ANONIMA (nessuna credenziale)' if fetch_auth_mode == 'anonymous' else 'TOKEN (secondo policy locale)'}",
         f"Policy: {_safe_terminal_text(preview['policy_version'])} ({_safe_terminal_text(preview['policy_digest'])})",
         f"Request digest: {_safe_terminal_text(preview['request_digest'])}",
         f"Componenti trusted digest: {_safe_terminal_text(preview['component_digest'])}",

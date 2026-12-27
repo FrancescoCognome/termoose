@@ -160,6 +160,33 @@ class GrantConfirmationTests(unittest.TestCase):
         with self.assertRaises(GrantConfirmationError):
             render_grant_preview(tampered)
 
+    def test_anonymous_fetch_mode_is_validated_and_displayed(self):
+        anonymous_preview = preview_grant(
+            _REQUEST,
+            policy=GrantPolicy("test-v1", _DIGEST, 1200, 7200),
+            component_digest=_DIGEST,
+            fetch_auth_mode="anonymous",
+        )
+        rendered = render_grant_preview(anonymous_preview)
+        self.assertIn("Modalità fetch GitHub: ANONIMA (nessuna credenziale)", rendered)
+        tampered = dict(anonymous_preview)
+        tampered["fetch_auth_mode"] = "token"
+        with self.assertRaises(GrantConfirmationError):
+            render_grant_preview(tampered)
+
+    def test_invalid_fetch_authentication_mode_is_rejected(self):
+        malformed = dict(self.preview)
+        for invalid_mode in ("unrestricted", [], {}):
+            with self.subTest(invalid_mode=invalid_mode):
+                malformed["fetch_auth_mode"] = invalid_mode
+                with self.assertRaises(GrantConfirmationError):
+                    render_grant_preview(malformed)
+
+    def test_token_fetch_mode_remains_backward_compatible(self):
+        rendered = render_grant_preview(self.preview)
+        self.assertIn("Modalità fetch GitHub: TOKEN (secondo policy locale)", rendered)
+        self.assertNotIn("fetch_auth_mode", rendered)
+
     def test_publisher_preview_requires_an_exact_artifact_digest(self):
         publisher_request = {**_REQUEST, "operation_ids": ["tab.pr.publish_receipt.v1"]}
         with self.assertRaises(GrantLedgerError):

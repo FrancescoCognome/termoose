@@ -16,7 +16,10 @@ from coordination.worker.pr_cluster_audit_stage import (
     OPERATION_ID as AUDIT_OPERATION_ID,
     AuditTrustedResult,
 )
-from coordination.worker.pr_cluster_confirmation import GrantConfirmationError
+from coordination.worker.pr_cluster_confirmation import (
+    GrantConfirmationError,
+    render_grant_preview,
+)
 from coordination.worker.pr_cluster_consumer import (
     PrClusterConsumerResult,
     run_audit_only_cluster,
@@ -509,6 +512,8 @@ class ConsumerTests(unittest.TestCase):
         self.assertTrue(any("anonymous HTTPS Git fetch" in effect for effect in prepare_preview["effects"]))
         self.assertTrue(any("never falls back to credentials" in item for item in prepare_preview["preconditions"]))
         self.assertEqual(previews[0]["fetch_auth_mode"], "anonymous")
+        rendered = render_grant_preview(previews[0])
+        self.assertIn("Modalità fetch GitHub: ANONIMA (nessuna credenziale)", rendered)
         self.assertIsNotNone(result.receipt)
 
     def test_fetch_auth_mode_and_token_file_must_match_before_preflight(self):
