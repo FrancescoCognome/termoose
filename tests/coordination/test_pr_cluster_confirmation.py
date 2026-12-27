@@ -174,6 +174,20 @@ class GrantConfirmationTests(unittest.TestCase):
         with self.assertRaises(GrantConfirmationError):
             render_grant_preview(tampered)
 
+    def test_no_persistence_mode_is_explicit_in_tty_confirmation(self):
+        preview = preview_grant(
+            _REQUEST,
+            policy=GrantPolicy("test-v1", _DIGEST, 1200, 7200),
+            component_digest=_DIGEST,
+            report_persistence="disabled",
+        )
+        rendered = render_grant_preview(preview)
+        self.assertIn("Persistenza report: DISABILITATA (report non salvato)", rendered)
+        tampered = dict(preview)
+        tampered["report_persistence"] = "private"
+        with self.assertRaises(GrantConfirmationError):
+            render_grant_preview(tampered)
+
     def test_invalid_fetch_authentication_mode_is_rejected(self):
         malformed = dict(self.preview)
         for invalid_mode in ("unrestricted", [], {}):
