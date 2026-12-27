@@ -19,7 +19,10 @@ from coordination.worker.pr_cluster_audit_cli import (
 )
 from coordination.worker.pr_cluster_consumer import PrClusterConsumerResult
 from coordination.worker.pr_cluster_grant import GrantPolicy
-from coordination.worker.pr_cluster_publish_consumer import ReceiptPublishConsumerResult, ReceiptPublisherPolicy
+from coordination.worker.pr_cluster_publish_consumer import (
+    ReceiptPublishConsumerResult,
+    ReceiptPublisherPolicy,
+)
 from coordination.worker.pr_cluster_receipt_readback import GitHubReceiptReadbackClient
 from coordination.worker.pr_cluster_operator_auth import OperatorAuthError
 from coordination.worker.pr_queue import GitHubPrQueueClient
