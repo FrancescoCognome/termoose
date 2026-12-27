@@ -265,7 +265,11 @@ class AuditTrustedStageTests(unittest.TestCase):
     def test_findings_are_a_valid_non_blocked_outcome(self):
         report = dict(self.audit.report)
         report["status"] = "findings"
-        report["findings"] = [{"id": "F-1"}]
+        report["findings"] = [{
+            "check_id": "policy-paths", "status": "failed",
+            "rule_id": "credential-shaped-path", "path": "docs/example.env",
+            "detail": "must never be exposed",
+        }]
         report["report_id"] = "e" * 32
         self.report_id = report["report_id"]
         self.audit = PrAuditResult("completed", 1, 10, 128, report)
@@ -273,6 +277,53 @@ class AuditTrustedStageTests(unittest.TestCase):
         self.assertEqual(result.status, "findings")
         self.assertEqual(result.findings_count, 1)
         self.assertEqual(result.report_id, self.report_id)
+        self.assertEqual(result.finding_summaries, ({
+            "check_id": "policy-paths", "status": "failed",
+            "rule_id": "credential-shaped-path", "path": "docs/example.env",
+        },))
+        self.assertFalse(result.finding_summaries_truncated)
+
+    def test_no_persistence_returns_bounded_sanitized_finding_summaries_only(self):
+        selected_preflight = AuditorPreflightResult(
+            status="passed",
+            doctor=self.preflight.doctor,
+            self_test=PrAuditResult(
+                "completed", 0, 1, 1,
+                {"schema": "TAB-auditor-self-test-v1", "profile": "audit-only", "status": "passed"},
+            ),
+        )
+        findings = [{
+            "check_id": "secret-scan", "status": "failed",
+            "rule_id": "high-entropy", "path": f"src/file-{index}.py",
+            "line": index + 1, "detail": "SENSITIVE_VALUE_MUST_NOT_LEAK",
+        } for index in range(22)]
+        findings.insert(1, {
+            "check_id": "policy-paths", "status": "failed",
+            "rule_id": "credential-shaped-path", "path": "../outside.env",
+            "detail": "unsafe path must be omitted",
+        })
+        report = {
+            **self.audit_report, "status": "findings", "findings": findings,
+        }
+        self.audit = PrAuditResult("completed", 1, 10, 128, report)
+        with patch("coordination.worker.pr_cluster_audit_stage.save_report") as save_report, \\
+             patch("coordination.worker.pr_cluster_audit_stage.load_report") as load_report:
+            result = self.invoke(
+                report_persistence="disabled",
+                auditor_preflight_runner=lambda **kwargs: self.preflight_calls.append(kwargs) or selected_preflight,
+            )
+        self.assertEqual(result.status, "findings")
+        self.assertEqual(result.findings_count, 23)
+        self.assertEqual(len(result.finding_summaries), 20)
+        self.assertTrue(result.finding_summaries_truncated)
+        self.assertIsNone(result.report_id)
+        self.assertFalse(self.preflight_calls[0]["report_store_required"])
+        save_report.assert_not_called()
+        load_report.assert_not_called()
+        rendered = repr(result.finding_summaries)
+        self.assertNotIn("SENSITIVE_VALUE_MUST_NOT_LEAK", rendered)
+        self.assertNotIn("outside.env", rendered)
+        self.assertNotIn("detail", rendered)
 
     def test_missing_report_identifier_blocks_private_persistence(self):
         report = dict(self.audit.report)
