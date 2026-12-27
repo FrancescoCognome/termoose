@@ -9,6 +9,7 @@ import re
 import resource
 import shutil
 import signal
+import sys
 import stat
 import subprocess
 import time
@@ -67,6 +68,10 @@ def _apply_child_resource_limits(max_file_bytes: int) -> None:
         lower_limit(resource.RLIMIT_NOFILE, 64)
     if hasattr(resource, "RLIMIT_CORE"):
         lower_limit(resource.RLIMIT_CORE, 0)
+    # Bionic's dynamic linker can abort when RLIMIT_AS is lowered before exec.
+    # Android retains the other per-process and aggregate-tree resource bounds.
+    if hasattr(sys, "getandroidapilevel"):
+        return
     if not hasattr(resource, "RLIMIT_AS"):
         raise OSError("address-space resource limit is unavailable")
     lower_limit(resource.RLIMIT_AS, _MAX_GIT_ADDRESS_SPACE)
