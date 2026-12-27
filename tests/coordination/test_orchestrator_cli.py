@@ -72,6 +72,7 @@ class OrchestratorCliClaimGateTests(unittest.TestCase):
         }
         output = StringIO()
         with (
+            patch("coordination.worker.orchestrator_cli.require_weekly_login"),
             patch("coordination.worker.orchestrator_cli.load_local_policy", return_value=policy_value),
             patch("coordination.worker.orchestrator_cli.GitTransport", return_value=transport),
             patch("coordination.worker.orchestrator_cli.run_task_once", return_value=expected) as run_pipeline,
@@ -91,6 +92,73 @@ class OrchestratorCliClaimGateTests(unittest.TestCase):
         self.assertEqual(expected["goose"], "not-invoked")
         self.assertEqual(expected["publication"], "not-authorized")
 
+
+
+class OrchestratorCliWeeklyLoginTests(unittest.TestCase):
+    def test_sensitive_commands_require_login_before_policy_or_remote_access(self):
+        protected = [
+            ["prepare", "TAB-20261227-001"],
+            ["run", "TAB-20261227-001"],
+            ["publish", "TAB-20261227-001"],
+            ["poll-once", "--prepare-task-id", "TAB-20261227-001"],
+        ]
+        for command_args in protected:
+            with self.subTest(command=command_args[0]):
+                error = StringIO()
+                with (
+                    patch(
+                        "coordination.worker.orchestrator_cli.require_weekly_login",
+                        side_effect=__import__(
+                            "coordination.worker.pr_cluster_operator_auth",
+                            fromlist=["OperatorAuthError"],
+                        ).OperatorAuthError("weekly login required"),
+                    ) as login,
+                    patch("coordination.worker.orchestrator_cli.load_local_policy") as load_policy,
+                    patch("coordination.worker.orchestrator_cli.GitTransport") as transport,
+                    redirect_stderr(error),
+                ):
+                    result = main([
+                        "--repo", "/must-not-be-opened",
+                        "--policy", "/must-not-be-read.json",
+                        *command_args,
+                    ])
+                self.assertEqual(result, 2)
+                login.assert_called_once()
+                load_policy.assert_not_called()
+                transport.assert_not_called()
+                self.assertIn("weekly login required", error.getvalue())
+
+    def test_read_only_poll_once_does_not_require_weekly_login(self):
+        transport = object()
+        expected = {"status": "scanned", "execution": "not-performed", "goose": "not-invoked"}
+        output = StringIO()
+        with (
+            patch("coordination.worker.orchestrator_cli.require_weekly_login") as login,
+            patch("coordination.worker.orchestrator_cli.load_local_policy", return_value=object()),
+            patch("coordination.worker.orchestrator_cli.GitTransport", return_value=transport),
+            patch("coordination.worker.orchestrator_cli.poll_tasks_once", return_value=expected),
+            redirect_stdout(output),
+        ):
+            result = main([
+                "--repo", "/unused/repo", "--policy", "/unused/policy.json",
+                "poll-once",
+            ])
+        self.assertEqual(result, 0)
+        login.assert_not_called()
+        self.assertEqual(json.loads(output.getvalue()), expected)
+
+    def test_plan_and_diagnostics_do_not_require_weekly_login(self):
+        with (
+            patch("coordination.worker.orchestrator_cli.require_weekly_login") as login,
+            patch("coordination.worker.orchestrator_cli.inspect_claim_recovery", return_value={"status": "clear"}),
+            patch("coordination.worker.orchestrator_cli.GitTransport"),
+            redirect_stdout(StringIO()),
+        ):
+            result = main([
+                "--repo", "/unused/repo", "inspect-recovery", "TAB-20261227-001",
+            ])
+        self.assertEqual(result, 0)
+        login.assert_not_called()
 
 
 class OrchestratorCliGooseGateTests(unittest.TestCase):
