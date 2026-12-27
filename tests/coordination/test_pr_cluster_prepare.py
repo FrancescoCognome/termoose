@@ -383,6 +383,7 @@ class PrepareAuditStageTests(unittest.TestCase):
         self.assertEqual(result.tree_max_file_bytes, 96)
         self.assertEqual(result.tree_max_path_depth, 2)
         self.assertEqual(result.auditor_preflight, "passed")
+        self.assertTrue(run.preflight_calls[0]["report_store_required"])
         self.assertEqual(result.workspace_name, "pr-12-aaaaaaaaaaaa")
         self.assertEqual(result.workspace_head_sha, "a" * 40)
         self.assertTrue(result.workspace_detached)
