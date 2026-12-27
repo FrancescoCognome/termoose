@@ -302,6 +302,64 @@ class PrepareAuditStageTests(unittest.TestCase):
         self.assertEqual(calls, {"token": 0, "factory": 0})
         self.assertFalse(self.worktree.path.exists())
 
+    def test_materialization_accepts_audit_only_self_test_when_report_persistence_is_disabled(self):
+        preflight = replace(
+            _passed_preflight(),
+            self_test=PrAuditResult(
+                status="completed", exit_code=0, duration_ms=10, output_bytes=90,
+                report={"schema": "TAB-auditor-self-test-v1", "profile": "audit-only", "status": "passed"},
+            ),
+        )
+        result, _, calls, token_reader, manager_factory = self._run_preflight(
+            preflight=preflight, report_store_required=False
+        )
+        materialized = materialize_prepared_workspace(
+            result,
+            home=self.home,
+            owner="FrancescoCognome",
+            repo="termoose",
+            repository_id=_REPOSITORY_ID,
+            number=12,
+            expected_base_sha="b" * 40,
+            expected_head_sha="a" * 40,
+            token_file=None,
+            report_store_required=False,
+            token_reader=lambda path: self.fail("anonymous fetch must not read a token"),
+            worktree_manager_factory=manager_factory,
+        )
+        self.assertEqual(materialized.status, "prepared")
+        self.assertEqual(materialized.fetch_credential, "not-read")
+        self.assertEqual(calls, {"token": 0, "factory": 1})
+
+    def test_materialization_rejects_audit_only_profile_when_report_store_is_required(self):
+        preflight = replace(
+            _passed_preflight(),
+            self_test=PrAuditResult(
+                status="completed", exit_code=0, duration_ms=10, output_bytes=90,
+                report={"schema": "TAB-auditor-self-test-v1", "profile": "audit-only", "status": "passed"},
+            ),
+        )
+        result, _, calls, token_reader, manager_factory = self._run_preflight(
+            preflight=preflight, report_store_required=False
+        )
+        materialized = materialize_prepared_workspace(
+            result,
+            home=self.home,
+            owner="FrancescoCognome",
+            repo="termoose",
+            repository_id=_REPOSITORY_ID,
+            number=12,
+            expected_base_sha="b" * 40,
+            expected_head_sha="a" * 40,
+            token_file=self.token_file,
+            report_store_required=True,
+            token_reader=token_reader,
+            worktree_manager_factory=manager_factory,
+        )
+        self.assertEqual(materialized.status, "blocked")
+        self.assertIn("invalid or does not match", materialized.reason)
+        self.assertEqual(calls, {"token": 0, "factory": 0})
+
     def test_preflight_rejects_audit_only_self_test_without_report_store_coverage(self):
         preflight = _passed_preflight()
         preflight = replace(
