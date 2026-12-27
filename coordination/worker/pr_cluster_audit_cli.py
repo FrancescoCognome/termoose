@@ -275,16 +275,19 @@ def main(
         )
         if not isinstance(result, PrClusterConsumerResult):
             raise PrClusterAuditCliError("consumer returned an invalid result type")
+        audit_output = None
+        if result.audit_result is not None:
+            audit_output = asdict(result.audit_result)
+            if report_persistence == "disabled":
+                audit_output.pop("report_id", None)
+            audit_output["report_persistence"] = report_persistence
         output = {
             "status": result.status,
             "reason": result.reason,
             "report_persistence": report_persistence,
             "receipt": result.receipt,
             "prepare": asdict(result.prepare_result) if result.prepare_result is not None else None,
-            "audit": (
-                {**asdict(result.audit_result), "report_persistence": report_persistence}
-                if result.audit_result is not None else None
-            ),
+            "audit": audit_output,
             "publication": "not-performed",
             "publisher": "not-invoked",
             "label_operations": "none",
