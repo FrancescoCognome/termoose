@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import contextlib
+from dataclasses import replace
 import hashlib
 import io
 import json
@@ -19,6 +20,12 @@ from coordination.worker.pr_cluster_audit_cli import (
 )
 from coordination.worker.pr_cluster_consumer import PrClusterConsumerResult
 from coordination.worker.pr_cluster_grant import GrantPolicy
+from coordination.worker.pr_cluster_publish_consumer import (
+    ReceiptPublishConsumerResult,
+    ReceiptPublisherPolicy,
+)
+from coordination.worker.pr_cluster_receipt_readback import GitHubReceiptReadbackClient
+from coordination.worker.pr_cluster_operator_auth import OperatorAuthError
 from coordination.worker.pr_queue import GitHubPrQueueClient
 
 _ROOT = Path(__file__).resolve().parents[2]
@@ -42,6 +49,18 @@ def _args_with(flag: str, value: str) -> list[str]:
         argv[index + 1] = value
     else:
         argv.extend([flag, value])
+    return argv
+
+
+def _publisher_args() -> list[str]:
+    argv = list(_ARGS)
+    token_index = argv.index("--token-file")
+    del argv[token_index:token_index + 2]
+    argv.extend([
+        "--anonymous-fetch",
+        "--publish-receipt",
+        "--accept-repo-wide-issues-write",
+    ])
     return argv
 
 
@@ -69,6 +88,7 @@ class PrClusterAuditCliTests(unittest.TestCase):
         self.home.mkdir(mode=0o700)
         self.home.chmod(0o700)
         self.calls: list[tuple[object, dict[str, object]]] = []
+        self.publisher_calls: list[tuple[object, dict[str, object]]] = []
         self.lines: list[str] = []
 
     def tearDown(self) -> None:
@@ -78,6 +98,8 @@ class PrClusterAuditCliTests(unittest.TestCase):
         self,
         argv: list[str] | None = None,
         result: PrClusterConsumerResult | None = None,
+        operator_authenticator=lambda _home: None,
+        publisher_result: ReceiptPublishConsumerResult | None = None,
     ) -> tuple[int, list[dict[str, object]]]:
         args = list(_ARGS) if argv is None else list(argv)
         factory_result = _completed_result() if result is None else result
@@ -86,17 +108,63 @@ class PrClusterAuditCliTests(unittest.TestCase):
             self.calls.append((request, kwargs))
             return factory_result
 
+        def publisher_runner(request, **kwargs):
+            self.publisher_calls.append((request, kwargs))
+            if publisher_result is not None:
+                return replace(publisher_result, request_id=request["request_id"])
+            return ReceiptPublishConsumerResult(
+                schema="TAB-pr-receipt-publish-consumer-v1",
+                operation_id="tab.pr.publish_receipt.v1",
+                status="published",
+                repository="FrancescoCognome/termoose",
+                pull_request_number=216,
+                request_id=request["request_id"],
+                run_id="33333333-3333-4333-8333-333333333333",
+                post_status="accepted",
+                readback_status="found",
+                comment_url="https://github.com/FrancescoCognome/termoose/pull/216#issuecomment-1",
+                github_mutations="one-comment-post",
+                label_operations="none",
+                reason="receipt POST was read back and matched the exact local receipt",
+            )
+
         def emit(text: str) -> None:
             self.lines.append(text)
 
         with mock.patch.dict(os.environ, {"HOME": str(self.home)}):
-            code = main(args, consumer_runner=consumer_runner, emit=emit)
+            code = main(
+                args, consumer_runner=consumer_runner, emit=emit,
+                operator_authenticator=operator_authenticator,
+                publisher_runner=publisher_runner,
+            )
         documents = [json.loads(line) for line in self.lines if line.startswith("{")]
         return code, documents
 
     def _single_call(self) -> tuple[object, dict[str, object]]:
         self.assertEqual(len(self.calls), 1)
         return self.calls[0]
+
+    def test_weekly_login_gate_runs_before_consumer(self):
+        events = []
+
+        def authenticate(home):
+            events.append(("login", home))
+
+        code, _ = self._invoke(operator_authenticator=authenticate)
+        self.assertEqual(code, 0)
+        self.assertEqual(events, [("login", self.home)])
+        self.assertEqual(len(self.calls), 1)
+
+    def test_failed_weekly_login_blocks_consumer_before_any_request(self):
+        def reject(_home):
+            raise OperatorAuthError("weekly login required")
+
+        stderr = io.StringIO()
+        with contextlib.redirect_stderr(stderr):
+            code, _ = self._invoke(operator_authenticator=reject)
+        self.assertEqual(code, 2)
+        self.assertEqual(self.calls, [])
+        self.assertIn("weekly login required", stderr.getvalue())
 
     def test_invokes_consumer_with_fixed_trusted_configuration(self):
         code, _ = self._invoke()
@@ -293,6 +361,136 @@ class PrClusterAuditCliTests(unittest.TestCase):
         with self.assertRaises(SystemExit) as raised:
             self._invoke(argv=[*_ARGS, "--publish-report"])
         self.assertEqual(raised.exception.code, 2)
+
+    def test_publisher_is_not_called_without_explicit_opt_in(self):
+        code, documents = self._invoke()
+        self.assertEqual(code, 0)
+        self.assertEqual(self.publisher_calls, [])
+        self.assertEqual(documents[0]["publication"], "not-performed")
+        self.assertEqual(documents[0]["publisher"], "not-invoked")
+
+    def test_receipt_publication_requires_paired_explicit_risk_acceptance(self):
+        for flag in ("--publish-receipt", "--accept-repo-wide-issues-write"):
+            with self.subTest(flag=flag):
+                stderr = io.StringIO()
+                with contextlib.redirect_stderr(stderr):
+                    code, _ = self._invoke(argv=[*_ARGS, flag])
+                self.assertEqual(code, 2)
+                self.assertEqual(self.calls, [])
+                self.assertEqual(self.publisher_calls, [])
+                self.assertIn("must be supplied together", stderr.getvalue())
+
+    def test_receipt_publication_requires_anonymous_v1a_fetch(self):
+        argv = [
+            arg for arg in _ARGS if arg != "--anonymous-fetch"
+        ] + [
+            "--token-file", "/tmp/read-token",
+            "--publish-receipt", "--accept-repo-wide-issues-write",
+        ]
+        stderr = io.StringIO()
+        with contextlib.redirect_stderr(stderr):
+            code, _ = self._invoke(argv=argv)
+        self.assertEqual(code, 2)
+        self.assertEqual(self.calls, [])
+        self.assertEqual(self.publisher_calls, [])
+        self.assertIn("requires --anonymous-fetch", stderr.getvalue())
+
+    def test_receipt_publication_uses_a_separate_grant_and_fixed_clients(self):
+        argv = _publisher_args()
+        stderr = io.StringIO()
+        with contextlib.redirect_stderr(stderr):
+            code, documents = self._invoke(argv=argv)
+        self.assertEqual(code, 0)
+        self.assertIn("repo-wide Issues: write", stderr.getvalue())
+        self.assertEqual(len(self.publisher_calls), 1)
+        request, kwargs = self.publisher_calls[0]
+        audit_request, _ = self._single_call()
+        self.assertEqual(request, audit_request)
+        self.assertEqual(kwargs["receipt"], _completed_result().receipt)
+        self.assertEqual(Path(kwargs["home"]), self.home)
+        self.assertIsInstance(kwargs["grant_policy"], GrantPolicy)
+        kwargs["grant_policy"].validate()
+        self.assertEqual(kwargs["grant_policy"].version, "tab-receipt-publish-grant-policy-v1")
+        self.assertEqual(kwargs["grant_policy"].default_ttl_seconds, 1200)
+        self.assertEqual(kwargs["grant_policy"].max_ttl_seconds, 7200)
+        policy = kwargs["publisher_policy"]
+        self.assertIsInstance(policy, ReceiptPublisherPolicy)
+        self.assertTrue(policy.allow_receipt_post)
+        self.assertTrue(policy.owner_accepted_repo_wide_issues_write)
+        self.assertRegex(policy.digest, r"^[0-9a-f]{64}$")
+        self.assertIsInstance(kwargs["snapshot_client"], GitHubPrQueueClient)
+        self.assertIsNone(kwargs["snapshot_client"].token)
+        self.assertIsInstance(kwargs["readback_client"], GitHubReceiptReadbackClient)
+        self.assertFalse(hasattr(kwargs["readback_client"], "token"))
+        self.assertEqual(kwargs["request_validator"].__class__.__name__, "Draft202012Validator")
+        self.assertEqual(kwargs["receipt_validator"].__class__.__name__, "Draft202012Validator")
+        self.assertEqual(kwargs["timeout_seconds"], 10)
+        self.assertEqual(documents[0]["status"], "completed")
+        self.assertEqual(documents[0]["audit_status"], "completed")
+        self.assertEqual(documents[0]["publication"]["status"], "published")
+        self.assertEqual(documents[0]["publisher"], "published")
+        self.assertEqual(documents[0]["label_operations"], "none")
+
+    def test_receipt_publication_is_skipped_when_audit_did_not_complete(self):
+        result = PrClusterConsumerResult(
+            status="blocked", prepare_result=None, audit_result=None,
+            receipt=None, reason="audit blocked",
+        )
+        argv = _publisher_args()
+        code, documents = self._invoke(argv=argv, result=result)
+        self.assertEqual(code, 1)
+        self.assertEqual(self.publisher_calls, [])
+        self.assertEqual(documents[0]["status"], "blocked")
+        self.assertEqual(documents[0]["publication"]["status"], "not-performed")
+        self.assertEqual(documents[0]["publisher"], "not-invoked")
+
+    def test_uncertain_publication_is_not_reported_as_completed(self):
+        uncertain = ReceiptPublishConsumerResult(
+            schema="TAB-pr-receipt-publish-consumer-v1",
+            operation_id="tab.pr.publish_receipt.v1",
+            status="in_doubt",
+            repository="FrancescoCognome/termoose",
+            pull_request_number=216,
+            request_id="11111111-1111-4111-8111-111111111111",
+            run_id="33333333-3333-4333-8333-333333333333",
+            post_status="uncertain",
+            readback_status="blocked",
+            comment_url=None,
+            github_mutations="one-comment-post-may-have-been-attempted",
+            label_operations="none",
+            reason="receipt publication outcome is ambiguous; no retry was attempted",
+        )
+        argv = _publisher_args()
+        code, documents = self._invoke(argv=argv, publisher_result=uncertain)
+        self.assertEqual(code, 1)
+        self.assertEqual(documents[0]["audit_status"], "completed")
+        self.assertEqual(documents[0]["status"], "in_doubt")
+        self.assertEqual(documents[0]["publication"]["status"], "in_doubt")
+
+    def test_rejects_publisher_result_that_claims_label_mutation(self):
+        invalid = ReceiptPublishConsumerResult(
+            schema="TAB-pr-receipt-publish-consumer-v1",
+            operation_id="tab.pr.publish_receipt.v1",
+            status="published",
+            repository="FrancescoCognome/termoose",
+            pull_request_number=216,
+            request_id="11111111-1111-4111-8111-111111111111",
+            run_id="33333333-3333-4333-8333-333333333333",
+            post_status="accepted",
+            readback_status="found",
+            comment_url="https://github.com/FrancescoCognome/termoose/pull/216#issuecomment-1",
+            github_mutations="one-comment-post",
+            label_operations="removed",
+            reason="invalid combined publisher result",
+        )
+        argv = _publisher_args()
+        stderr = io.StringIO()
+        with contextlib.redirect_stderr(stderr):
+            code, documents = self._invoke(argv=argv, publisher_result=invalid)
+        self.assertEqual(code, 2)
+        self.assertEqual(documents, [])
+        self.assertIn("fixed receipt-only contract", stderr.getvalue())
+
 
     def test_component_digest_is_deterministic_across_runs(self):
         self._invoke()
