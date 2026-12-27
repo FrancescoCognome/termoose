@@ -307,7 +307,7 @@ Il token è letto soltanto dopo conferma TTY e claim durevole, dal path fisso de
 7. Riaffermare il lease HOME attivo, leggere il PAT PUBLISHER dal path locale fisso e riaffermare il lease immediatamente prima di invocare una sola volta il client POST-only sull'endpoint issue-comments del PR locale. Se il lease è perso, non effettuare POST e scartare il riferimento al token. Nessun retry, redirect, DELETE, label, dequeue o requeue.
 8. Scartare il riferimento al token e riconciliare con read-back GET-only bounded. Receipt esatta trovata → `succeeded`; rifiuto HTTP certo senza read-back esatto → `failed`; POST accettato/ambiguo senza read-back esatto → `IN_DOUBT`. Nessun esito ambiguo autorizza un secondo POST automatico.
 
-Il consumer `publish_receipt_only()` è un'API locale in-process, non una CLI autonoma e non un handler remoto. Il catalogo mantiene `dispatch_enabled=False`; polling, dispatcher, webhook, Goose e label lifecycle non sono abilitati. Non è stato eseguito alcun test API live, non è stato letto un token reale e non è stata modificata la configurazione Termux.
+Il consumer `publish_receipt_only()` resta un'API locale in-process e non un handler remoto. La CLI manuale `pr_cluster_audit_cli.py` può invocarlo soltanto dopo V1-A completato e con i flag locali accoppiati `--publish-receipt --accept-repo-wide-issues-write` e `--anonymous-fetch` obbligatorio per V1-A; così il PAT publisher non viene riutilizzato prima del claim. Il consumer mantiene un grant autonomo, preview TTY e un solo POST commento. Il catalogo mantiene `dispatch_enabled=False`; polling, dispatcher, webhook, Goose e label lifecycle non sono abilitati. Nessun test API live, token reale o modifica Termux è incluso in questa tranche.
 
 ### Limiti residui e compatibilità
 
