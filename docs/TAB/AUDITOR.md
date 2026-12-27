@@ -85,6 +85,20 @@ La persistenza privata R5 è implementata nel repository:
 
 L'audit R3.5.3 del 14 dicembre, eseguito con il vecchio pin dello scanner, ha restituito `findings` e non valida la nuova logica scanner della PR #154; per ripetere la verifica serve un bundle trusted pin-nato aggiornato. Questa evidenza prova implementazione e validazione CI del repository, non installazione o attivazione su Termux. Il bundle R3.5.2 da 28 moduli è stato installato ma è rimasto inattivo: doctor e self-test full hanno restituito `blocked` per la primitiva `os.link(..., dir_fd=...)` non disponibile. R3.5.4 è stata installata e verificata nel profilo audit-only; quel profilo non esercita la persistenza R5. La persistenza R5 non è quindi verificata né attiva su Termux. Una verifica device della persistenza richiede autorizzazione separata e un preflight full superato.
 
+
+## V1-A — prova runtime anonima su PR reale (27 dicembre 2026)
+
+La prova end-to-end manuale su Termux è stata completata sulla PR draft [#297](https://github.com/FrancescoCognome/termoose/pull/297), base `2a90a07422d3f1c825bfce58bbe034c79f58fec9`, head `137bac1e2c191d40845b62bd062a96b51b1bdc25`. Il fetch è stato anonimo e non ha letto credenziali.
+
+- Prepare: `prepared`; workspace privata/detached, HEAD esatto, auditor preflight `passed`.
+- Audit trusted: invocato con identità pin-nata coerente; 9 controlli e 3 findings; stato `findings`, exit code 1. Il risultato non è `passed` né `clean`.
+- Receipt locale completata, self-reported e non pubblicata; nessun accesso GitHub o mutazione workspace nello stage audit.
+- Nessun dispatch, polling, publisher, operazione label o Goose; nessun codice PR eseguito.
+
+La receipt dello stage è intenzionalmente sanitizzata: contiene conteggi e stato, non il contenuto dei findings. Il runner non passa `--persist-report`, quindi non è atteso un file in `~/.termoose/audits/`. Il report completo non è stato conservato e i tre findings non sono ricostruibili da questa receipt. Non classificare i findings senza il report originale e non ripetere il run consumato.
+
+Questa evidenza verifica il percorso manuale V1-A anonimo prepare → audit → receipt locale. Non verifica la persistenza R5, che resta opt-in e non verificata su Termux, né crash/power-loss, recovery end-to-end, concorrenza multiprocesso o pubblicazione.
+
 ## CI e limiti di provenienza
 
 La CI pubblica della PR [#1](https://github.com/FrancescoCognome/termoose-public/pull/1) ha verificato una selezione curata della linea R3.5.3. Non certifica automaticamente il bundle privato R3.5.4, il repository privato completo, Termux o l'isolamento OS.
