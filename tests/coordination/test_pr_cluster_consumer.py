@@ -547,18 +547,24 @@ class ConsumerTests(unittest.TestCase):
                 reason=None,
             )
 
+        def materialize_runner(preflight, **kwargs):
+            captured["materialize"] = kwargs
+            return _prepare_result()
+
         def audit_runner(**kwargs):
             captured["audit"] = kwargs
             return _audit_result()
 
         result = self.invoke(
             report_persistence="disabled",
+            materialize_runner=materialize_runner,
             preflight_runner=preflight_runner,
             audit_runner=audit_runner,
             confirm_grant=lambda preview: previews.append(preview) or True,
         )
         self.assertEqual(result.status, "completed")
         self.assertEqual(captured["preflight"]["report_store_required"], False)
+        self.assertEqual(captured["materialize"]["report_store_required"], False)
         self.assertEqual(captured["audit"]["report_persistence"], "disabled")
         self.assertIsNone(result.audit_result.report_id)
         self.assertEqual(previews[0]["report_persistence"], "disabled")
