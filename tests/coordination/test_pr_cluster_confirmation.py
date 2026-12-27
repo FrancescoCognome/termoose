@@ -176,9 +176,11 @@ class GrantConfirmationTests(unittest.TestCase):
 
     def test_invalid_fetch_authentication_mode_is_rejected(self):
         malformed = dict(self.preview)
-        malformed["fetch_auth_mode"] = "unrestricted"
-        with self.assertRaises(GrantConfirmationError):
-            render_grant_preview(malformed)
+        for invalid_mode in ("unrestricted", [], {}):
+            with self.subTest(invalid_mode=invalid_mode):
+                malformed["fetch_auth_mode"] = invalid_mode
+                with self.assertRaises(GrantConfirmationError):
+                    render_grant_preview(malformed)
 
     def test_token_fetch_mode_remains_backward_compatible(self):
         rendered = render_grant_preview(self.preview)
