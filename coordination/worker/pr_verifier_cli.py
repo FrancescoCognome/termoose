@@ -12,6 +12,7 @@ from typing import Any
 from .pr_audit import (PrAuditError,
                        run_trusted_auditor_preflight, run_trusted_readonly_audit)
 from .pr_queue import GitHubPrQueueClient, PrQueueError, read_dedicated_token
+from .pr_cluster_operator_auth import OperatorAuthError, require_weekly_login
 from .pr_worktree import PrWorktreeError, PrWorktreeManager
 from .trusted_git import load_trusted_git_config
 from .pr_report_publisher import GitHubPrReportPublisher
@@ -32,7 +33,11 @@ def _emit(value: dict[str, Any], exit_code: int) -> int:
     return exit_code
 
 
-def _main_unlocked(argv: list[str] | None = None) -> int:
+def _main_unlocked(
+    argv: list[str] | None = None,
+    *,
+    operator_authenticator=require_weekly_login,
+) -> int:
     parser = argparse.ArgumentParser(
         description="One-shot TAB PR verifier; read-only by default; fixed PR-code checks require a separate local OS/egress gate and explicit opt-in"
     )
@@ -91,6 +96,9 @@ def _main_unlocked(argv: list[str] | None = None) -> int:
         home = Path(os.environ.get("HOME", "")).expanduser()
         if not home.is_absolute():
             raise PrQueueError("HOME must be absolute")
+        if not callable(operator_authenticator):
+            raise PrQueueError("trusted weekly operator authenticator is required")
+        operator_authenticator(home)
         trusted_git = load_trusted_git_config(home)
         client = GitHubPrQueueClient(
             owner=owner, repo=repo,
@@ -305,7 +313,7 @@ def _main_unlocked(argv: list[str] | None = None) -> int:
             "report_publication_enabled": publisher is not None,
             "local_worktrees_retained": True,
         }, 0 if aggregate in {"passed", "idle"} else 1)
-    except PrQueueError as exc:
+    except (PrQueueError, OperatorAuthError) as exc:
         return _emit({
             "schema": "TAB-pr-verifier-v1",
             "status": "blocked",
@@ -318,12 +326,14 @@ def _main_unlocked(argv: list[str] | None = None) -> int:
 
 
 
-def main(argv: list[str] | None = None) -> int:
+def main(argv: list[str] | None = None, *, operator_authenticator=None) -> int:
     home = Path(os.environ.get("HOME", "")).expanduser()
+    if operator_authenticator is None:
+        operator_authenticator = require_weekly_login
     try:
         with _verifier_lock(home):
-            return _main_unlocked(argv)
-    except PrQueueError as exc:
+            return _main_unlocked(argv, operator_authenticator=operator_authenticator)
+    except (PrQueueError, OperatorAuthError) as exc:
         return _emit({
             "schema": "TAB-pr-verifier-v1",
             "status": "blocked",
