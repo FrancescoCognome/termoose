@@ -52,6 +52,18 @@ def _args_with(flag: str, value: str) -> list[str]:
     return argv
 
 
+def _publisher_args() -> list[str]:
+    argv = list(_ARGS)
+    token_index = argv.index("--token-file")
+    del argv[token_index:token_index + 2]
+    argv.extend([
+        "--anonymous-fetch",
+        "--publish-receipt",
+        "--accept-repo-wide-issues-write",
+    ])
+    return argv
+
+
 def _completed_result() -> PrClusterConsumerResult:
     return PrClusterConsumerResult(
         status="completed",
@@ -384,7 +396,7 @@ class PrClusterAuditCliTests(unittest.TestCase):
         self.assertIn("requires --anonymous-fetch", stderr.getvalue())
 
     def test_receipt_publication_uses_a_separate_grant_and_fixed_clients(self):
-        argv = [*_ARGS, "--publish-receipt", "--accept-repo-wide-issues-write"]
+        argv = _publisher_args()
         stderr = io.StringIO()
         with contextlib.redirect_stderr(stderr):
             code, documents = self._invoke(argv=argv)
@@ -424,7 +436,7 @@ class PrClusterAuditCliTests(unittest.TestCase):
             status="blocked", prepare_result=None, audit_result=None,
             receipt=None, reason="audit blocked",
         )
-        argv = [*_ARGS, "--publish-receipt", "--accept-repo-wide-issues-write"]
+        argv = _publisher_args()
         code, documents = self._invoke(argv=argv, result=result)
         self.assertEqual(code, 1)
         self.assertEqual(self.publisher_calls, [])
@@ -448,7 +460,7 @@ class PrClusterAuditCliTests(unittest.TestCase):
             label_operations="none",
             reason="receipt publication outcome is ambiguous; no retry was attempted",
         )
-        argv = [*_ARGS, "--publish-receipt", "--accept-repo-wide-issues-write"]
+        argv = _publisher_args()
         code, documents = self._invoke(argv=argv, publisher_result=uncertain)
         self.assertEqual(code, 1)
         self.assertEqual(documents[0]["audit_status"], "completed")
@@ -471,7 +483,7 @@ class PrClusterAuditCliTests(unittest.TestCase):
             label_operations="removed",
             reason="invalid combined publisher result",
         )
-        argv = [*_ARGS, "--publish-receipt", "--accept-repo-wide-issues-write"]
+        argv = _publisher_args()
         stderr = io.StringIO()
         with contextlib.redirect_stderr(stderr):
             code, documents = self._invoke(argv=argv, publisher_result=invalid)
