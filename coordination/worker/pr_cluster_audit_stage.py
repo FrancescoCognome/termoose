@@ -17,7 +17,7 @@ import re
 import stat
 from typing import Any, Callable
 
-from .audit_report_store import load_report
+from .audit_report_store import load_report, save_report
 from .pr_audit import (
     AuditorPreflightResult,
     PrAuditError,
@@ -157,7 +157,6 @@ def audit_trusted_workspace(
     trusted_auditor_root: str | Path,
     git_timeout_seconds: int = 30,
     audit_timeout_seconds: int = 300,
-    persist_report: bool = True,
     trusted_git_loader: Callable[[str | Path], Any] = load_trusted_git_config,
     auditor_preflight_runner: Callable[..., AuditorPreflightResult] = run_trusted_auditor_preflight,
     audit_runner: Callable[..., PrAuditResult] = run_trusted_readonly_audit,
@@ -199,8 +198,6 @@ def audit_trusted_workspace(
             raise AuditTrustedStageError("git_timeout_seconds must be in 1..60")
         if type(audit_timeout_seconds) is not int or not 1 <= audit_timeout_seconds <= 600:
             raise AuditTrustedStageError("audit_timeout_seconds must be in 1..600")
-        if type(persist_report) is not bool:
-            raise AuditTrustedStageError("report persistence selection is invalid")
 
         expected_root = home_path / ".local" / "share" / "termoose" / "tab"
         expected_worktrees = expected_root / "worktrees"
@@ -287,7 +284,6 @@ def audit_trusted_workspace(
                 base_sha=base_sha,
                 timeout_seconds=audit_timeout_seconds,
                 git_executable=trusted_git.executable,
-                persist_report=persist_report,
             )
             validation = validate_pinned_audit_result(
                 audit=audit,
@@ -303,30 +299,6 @@ def audit_trusted_workspace(
             findings_count = len(findings)
             checks_count = len(checks)
             report_id: str | None = None
-            if persist_report:
-                storage = report.get("report_storage")
-                candidate_id = report.get("report_id")
-                if (not isinstance(candidate_id, str)
-                        or _REPORT_ID_RE.fullmatch(candidate_id) is None
-                        or not isinstance(storage, dict)
-                        or storage.get("status") != "stored"):
-                    raise AuditTrustedStageError("trusted auditor did not persist the complete report")
-                expected_report = (
-                    home_path.resolve(strict=True) / ".termoose" / "audits" / f"{candidate_id}.json"
-                )
-                try:
-                    stored_path = Path(storage.get("path", ""))
-                    stored_report = load_report(candidate_id)
-                except (OSError, TypeError, ValueError):
-                    raise AuditTrustedStageError("private audit report is unavailable") from None
-                except Exception:
-                    raise AuditTrustedStageError("private audit report failed secure read-back") from None
-                expected_stored_report = {
-                    key: value for key, value in report.items() if key != "report_storage"
-                }
-                if stored_path != expected_report or stored_report != expected_stored_report:
-                    raise AuditTrustedStageError("private audit report failed identity or content read-back")
-                report_id = candidate_id
             if not validation.consistent:
                 raise AuditTrustedStageError("trusted auditor result failed pinned identity or exit-code validation")
             if validation.report_status == "passed":
@@ -335,6 +307,20 @@ def audit_trusted_workspace(
                 status = "findings"
             else:
                 raise AuditTrustedStageError("trusted auditor returned an unsupported audit status")
+            candidate_id = report.get("report_id")
+            if not isinstance(candidate_id, str) or _REPORT_ID_RE.fullmatch(candidate_id) is None:
+                raise AuditTrustedStageError("trusted auditor report identifier is invalid")
+            expected_report = (
+                home_path.resolve(strict=True) / ".termoose" / "audits" / f"{candidate_id}.json"
+            )
+            try:
+                stored_path = save_report(report, repository=expected_path)
+                stored_report = load_report(candidate_id)
+            except Exception:
+                raise AuditTrustedStageError("private audit report could not be stored and verified safely") from None
+            if stored_path != expected_report or stored_report != report:
+                raise AuditTrustedStageError("private audit report failed identity or content read-back")
+            report_id = candidate_id
             return AuditTrustedResult(
                 schema=AUDIT_TRUSTED_SCHEMA, operation_id=OPERATION_ID,
                 status=status, repository=repository, pull_request_number=number,
