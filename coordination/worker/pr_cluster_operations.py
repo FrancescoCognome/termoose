@@ -72,14 +72,14 @@ OPERATION_SPECS: Final[Mapping[str, OperationSpec]] = MappingProxyType({
         effect_class="local_read_with_private_report_write_and_home_lock",
         effects=(
             "Continue under the same per-HOME lock lease acquired before preflight and confirmation.",
-            "Run trusted auditor doctor (audit-only) and a full synthetic self-test including private report-store round-trip; all temporary fixtures are removed before grant/prepare.",
+            "Run trusted auditor doctor (audit-only) and a full synthetic self-test including private report-store round-trip; all temporary fixtures are removed before the trusted audit invocation.",
             "Read the prepared workspace without modifying it and produce a bounded audit result.",
             "Persist the redacted full audit report under HOME/.termoose/audits with private directory/file permissions; expose only its opaque report ID in the sanitized result. No publication or automatic cleanup.",
         ),
         preconditions=(
             "The workspace was prepared by the trusted local preparation step.",
             "The deterministic workspace path, private owner/mode, trusted mirror, detached HEAD and clean state are re-verified.",
-            "The trusted Git pin, auditor doctor, and full synthetic report-store self-test must pass before grant/prepare.",
+            "The trusted Git pin, auditor doctor, and full synthetic report-store self-test must pass before the audit invocation; prepare repeats this gate before grant and materialization.",
             "The result and private report-store file are validated against the pinned base/head SHA and local owner/mode/path constraints; only the opaque report ID is exposed in the sanitized result.",
             "No GitHub access, workspace mutation, credential or PR-controlled executable is used.",
         ),
