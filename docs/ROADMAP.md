@@ -6,7 +6,29 @@
 
 Questa sezione governa le priorità e i gate correnti. Gli audit e le roadmap datate conservano la provenienza storica e non prevalgono sullo stato live. Il [modello di rischio](THREAT_MODEL.md) definisce la priorità di prevenzione degli errori; non apre gate runtime.
 
-## Priorità operative correnti — 26 dicembre 2026
+## Priorità operative correnti — 27 dicembre 2026
+
+Questa fotografia sostituisce le precedenti note operative quando divergono; le evidenze storiche restano conservate.
+
+**P0 — completare il bridge manuale V1-A/V1-B senza aprire dispatch generale.**
+
+- **PR #270 — MERGED / VERIFIED:** commit `326f743730acb33a69427e5ee642980d940c4d54`; CI exact-head #3410 e post-merge #3417 **PASSED**. La riconciliazione dopo DELETE ambigua di `tab:ready` è GET-only: un head race non genera POST di riaccodamento. La separazione completa del publisher legacy (commento + DELETE) resta aperta nell'issue #249. Nota di processo: la PR è stata integrata con metodo squash, mentre `CONTRIBUTING.md` prescrive merge commit; scostamento registrato, senza impatto sul fix. Le prossime integrazioni seguiranno la convenzione merge commit; nessuna regola di governance è stata modificata.
+- **V1-A — IMPLEMENTED / TESTED, runtime Termux BLOCKED / UNVERIFIED:** il login settimanale è stato configurato localmente; il primo tentativo sul target innocuo PR #269 è terminato `blocked` prima di prepare/audit/receipt. Nessun retry è stato eseguito. La causa locale è ancora in diagnosi read-only. Non dichiarare V1-A end-to-end operativo finché un singolo run completo non produce una receipt verificata.
+- **PR #268 — Draft:** integra il login settimanale sugli entrypoint manuali TAB sensibili e preserva il no-requeue di #270 nel fixed-byte smoke. Head `db504a4f17828b602fb5ac7a43a7d6b7d98ed5d2`; confronto live con main: 18 file, 60 ahead / 1 behind, mergeable. CI #3404 aveva superato il precedente head; il tree combinato aggiornato #3425 ha superato 914 test TAB offline. La PR non è ancora merged e il runtime V1-A resta bloccato.
+- **PR #269 — target di test, Draft/open:** documento innocuo, base SHA `45b84fa8a195c441be65af932dcec3ae98ad9200`, head SHA `17fe33476c5e530c645ed2f66333083ec5ff019b`. È un input temporaneo di audit, non va mergiato. Il primo tentativo è stato blocked; non ripetere finché la causa locale non è compresa.
+- **V1-B — PROPOSED / Draft, non attivo:** PR #281 aggiunge alla CLI l'opt-in `--publish-receipt` insieme a `--accept-repo-wide-issues-write`, e richiede `--anonymous-fetch` per impedire il riuso anticipato del PAT publisher nella fase V1-A. Il publisher usa grant e conferma TTY separati, legge il PAT dedicato soltanto dopo il claim, invia un solo commento e fa read-back GET-only; nessuna label operation o retry. Head `2bcc89133ed1d986683b1bcb8a7c2707ea7644bd`, stacked su #268. Il tree combinato clean-main #3425 ha superato 316 file tracked, 28 test documentali, 111 router e 914 TAB; non è una CI sulla SHA esatta di #281. Nessun token publisher è stato creato/letto e nessun POST live è stato eseguito.
+- Il PAT richiesto da V1-B deve essere fine-grained e limitato al solo repository `FrancescoCognome/termoose`, con permesso `Issues: write`; GitHub applica comunque tale scope all'intero repository. L'accettazione resta esplicita per invocazione tramite flag locale e grant TTY. Nessun segreto va condiviso in chat o repository.
+- Il catalogo `pr_cluster_operations.py` mantiene `dispatch_enabled=False` per tutte le operation. `dequeue_ready` e `requeue_ready` restano non registrati. Polling, dispatch automatico, codice PR arbitrario e Goose restano disabilitati/non autorizzati.
+
+**Sequenza operativa successiva:**
+1. Completare la diagnosi locale read-only del blocco V1-A; nessun retry prima di conoscere la causa.
+2. Eseguire una sola prova V1-A audit-only completa sul target #269, con i pin invariati e conferma TTY esplicita.
+3. Solo dopo esito V1-A verificato, completare CI/review e integrare #268.
+4. Configurare localmente il PAT publisher dedicato senza esporlo; poi integrare #281 e svolgere un singolo round-trip V1-B con doppio grant/TTY e read-back.
+5. Valutare separatamente il lifecycle label legacy e i gate per eventuale dispatch. Nessun polling/dispatch/Goose prima di verificare isolamento OS, restrizioni egress, autenticazione, integrità/provenienza, auditing e recovery; l'autorizzazione generale non sostituisce questi gate tecnici.
+
+
+## Fotografia precedente — 26 dicembre 2026
 
 **P0 — F8 chiusa; preservare le evidenze senza ampliare i gate.** L'issue #197 è chiusa. F7 è integrata in `main`; il rapporto G5 definitivo post-F7 è stato acquisito da GLM: criteri PIANO-U1 raggiunti e 7/7 metriche a obiettivo, con limiti e riserve non bloccanti registrati nell'issue #197. La rotazione TAB e i controlli post-rotazione sono stati completati: READ verificato via GraphQL queue e Contents API; PUBLISHER verificato con letture API e pubblicazione/read-back della receipt B2. La prova B2 manuale su Android ha eseguito esclusivamente il blob fixed-byte approvato e la receipt è stata riletta da GitHub. La cronologia eventi GitHub della PR #209 registra `unlabeled` per `tab:ready` dopo la receipt: è evidenza dell'evento, non un GET indipendente dello stato della label. B3 resta l'audit read-only su #204 con esito `findings`, non `clean`.
 
@@ -18,7 +40,7 @@ La documentazione F8 è stata riconciliata con il merge della PR #210; la CI PR 
 
 **P0 parallelo — contenimento degli errori operativi.** Mantenere preflight, dry-run, autorizzazioni graduate, conferme per le operazioni distruttive, backup/rollback, idempotenza, recovery, timeout e audit. Input remoti e dipendenze restano non attendibili. Il modello canonico è [THREAT_MODEL.md](THREAT_MODEL.md).
 
-**Aggiornamento operativo — 26 dicembre 2026 (stato corrente V1-A/V1-B):**
+**Fotografia operativa — 26 dicembre 2026 (storica V1-A/V1-B):**
 
 - La CLI locale foreground `pr_cluster_audit_cli.py` è integrata (PR #256): carica configurazione trusted fissa, accetta soltanto repository/PR/ref/SHA e token file espliciti, invoca il consumer audit-only e stampa una receipt sanitizzata. Non espone publisher, dispatcher, polling, script o path arbitrari.
 - I test di regressione del consumer per read-back post-claim incompleto/bloccato e timeout non valido sono integrati (PR #259). Le correzioni Trusted Git Android sono integrate: policy owner/group ristretta (PR #257), chiarimento documentale (PR #261) e compatibilità Bionic del solo sottoprocesso `git --version` (PR #262).
