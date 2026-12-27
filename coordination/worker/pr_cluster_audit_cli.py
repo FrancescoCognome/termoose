@@ -96,8 +96,8 @@ def _fixed_component_digest(
         ),
         "report_persistence_selection": "local-mode-v1",
     }
-    # Private report persistence is bound into every V1-A grant; anonymous
-    # fetch remains a distinct, digest-bound configuration.
+    # The report-persistence selection is bound into every V1-A grant;
+    # anonymous fetch remains a distinct, digest-bound configuration.
     if fetch_auth_mode == "anonymous":
         payload_data["fetch_auth_mode"] = "anonymous"
     payload = json.dumps(
