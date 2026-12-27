@@ -52,7 +52,7 @@ def render_grant_preview(preview: Mapping[str, Any]) -> str:
     if set(preview) not in (set(required) | {"requested_ttl_seconds"}, allowed_fields):
         raise GrantConfirmationError("grant preview fields are incomplete or unexpected")
     fetch_auth_mode = preview.get("fetch_auth_mode", "token")
-    if fetch_auth_mode not in {"token", "anonymous"}:
+    if not isinstance(fetch_auth_mode, str) or fetch_auth_mode not in {"token", "anonymous"}:
         raise GrantConfirmationError("grant preview fetch authentication mode is invalid")
     for key in ("summary_digest", "policy_digest", "request_digest", "component_digest"):
         if not isinstance(preview[key], str) or not _DIGEST_RE.fullmatch(preview[key]):
