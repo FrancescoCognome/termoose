@@ -105,7 +105,7 @@ def _safe_finding_summaries(findings: list[object]) -> tuple[tuple[dict[str, obj
         if path is not None:
             if (not isinstance(path, str) or not path or len(path) > 256
                     or path.startswith("/") or _WINDOWS_DRIVE_PREFIX_RE.match(path) is not None or "\\" in path
-                    or any(unicodedata.category(char) in {"Cc", "Cf", "Zl", "Zp"} for char in path)
+                    or any(unicodedata.category(char) in {"Cc", "Cf", "Cs", "Zl", "Zp"} for char in path)
                     or any(part in {"", ".", ".."} for part in path.split("/"))):
                 omitted = True
                 continue
