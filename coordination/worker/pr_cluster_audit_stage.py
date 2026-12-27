@@ -40,6 +40,8 @@ OPERATION_ID = "tab.pr.audit_trusted.v1"
 AUDIT_TRUSTED_SCHEMA = "TAB-pr-audit-trusted-v1"
 _MAX_REASON_CHARS = 240
 _REPORT_ID_RE = re.compile(r"^[0-9a-f]{32}$")
+_MAX_FINDING_SUMMARIES = 20
+_SAFE_FINDING_ID_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{0,63}$")
 
 
 class AuditTrustedStageError(RuntimeError):
@@ -70,6 +72,49 @@ class AuditTrustedResult:
     workspace_mutations: str
     reason: str | None
     report_id: str | None = None
+    finding_summaries: tuple[dict[str, object], ...] = ()
+    finding_summaries_truncated: bool = False
+
+
+def _safe_finding_summaries(findings: list[object]) -> tuple[tuple[dict[str, object], ...], bool]:
+    """Expose bounded identifiers/locations only; never return auditor detail or values."""
+    summaries: list[dict[str, object]] = []
+    omitted = False
+    for finding in findings:
+        if len(summaries) >= _MAX_FINDING_SUMMARIES:
+            omitted = True
+            continue
+        if not isinstance(finding, dict):
+            omitted = True
+            continue
+        check_id = finding.get("check_id")
+        rule_id = finding.get("rule_id")
+        status = finding.get("status")
+        if (not isinstance(check_id, str) or _SAFE_FINDING_ID_RE.fullmatch(check_id) is None
+                or not isinstance(rule_id, str) or _SAFE_FINDING_ID_RE.fullmatch(rule_id) is None
+                or status not in {"failed", "blocked", "skipped"}):
+            omitted = True
+            continue
+        summary: dict[str, object] = {
+            "check_id": check_id, "rule_id": rule_id, "status": status,
+        }
+        path = finding.get("path")
+        if path is not None:
+            if (not isinstance(path, str) or not path or len(path) > 256
+                    or path.startswith("/") or "\\\\" in path
+                    or any(ord(char) < 32 or ord(char) == 127 for char in path)
+                    or any(part in {"", ".", ".."} for part in path.split("/"))):
+                omitted = True
+                continue
+            summary["path"] = path
+        line = finding.get("line")
+        if line is not None:
+            if type(line) is not int or not 1 <= line <= 1_000_000_000:
+                omitted = True
+                continue
+            summary["line"] = line
+        summaries.append(summary)
+    return tuple(summaries), omitted
 
 
 def _safe_reason(exc: BaseException) -> str:
@@ -322,6 +367,7 @@ def audit_trusted_workspace(
             if not isinstance(findings, list) or not isinstance(checks, list):
                 raise AuditTrustedStageError("trusted auditor report schema is incomplete")
             findings_count = len(findings)
+            finding_summaries, finding_summaries_truncated = _safe_finding_summaries(findings)
             checks_count = len(checks)
             report_id: str | None = None
             if not validation.consistent:
@@ -357,6 +403,8 @@ def audit_trusted_workspace(
                 findings_count=findings_count, checks_count=checks_count,
                 github_access="none", workspace_mutations="none", reason=None,
                 report_id=report_id,
+                finding_summaries=finding_summaries,
+                finding_summaries_truncated=finding_summaries_truncated,
             )
     except Exception as exc:
         return AuditTrustedResult(
