@@ -341,6 +341,8 @@ def main(
                         owner=_OWNER, repo=_REPO,
                         timeout_seconds=args.api_timeout_seconds,
                     ),
+                    request_validator=request_validator,
+                    receipt_validator=receipt_validator,
                     grant_ledger=ledger,
                     grant_policy=_fixed_grant_policy(),
                     publisher_policy=_fixed_receipt_publisher_policy(),
