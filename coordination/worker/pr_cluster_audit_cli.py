@@ -1,16 +1,13 @@
-"""One-shot foreground local CLI for the audit-only TAB PR cluster (V1-A).
+"""One-shot foreground local CLI for TAB PR-cluster audit (V1-A) and receipt publish (V1-B).
 
-This is the minimal trusted local entrypoint identified in issue #255: it
-loads fixed local configuration, accepts only an explicitly selected PR plus
-exact base/head identity, builds and validates the canonical request, invokes
-the existing ``run_audit_only_cluster()`` consumer directly, and prints only
-the sanitized result/receipt. It is manual, foreground and one-shot. It adds
-no new check: every security property remains in the consumer and its stages.
-It is not a dispatcher, poller, queue intake, publisher, label operation or
-remote capability, and it never routes through the legacy
-``pr_verifier_cli --publish-report`` combined publisher path. Receipt
-publication (V1-B) stays a separate, default-disabled capability pending the
-owner's repo-wide ``Issues: write`` live-use decision.
+The default path loads fixed local configuration, pins one explicitly selected
+PR/base/head, validates the canonical request and invokes the existing
+audit-only consumer. Optional V1-B publication is a separate operation with
+its own grant, TTY confirmation and explicit owner acceptance of the
+publisher PAT's repository-wide Issues: write permission. It runs only after
+V1-A returns a completed receipt. No label lifecycle, dispatcher, poller,
+queue intake or remote capability is added; the legacy combined publisher
+path is never used.
 """
 from __future__ import annotations
 
@@ -35,6 +32,14 @@ from .pr_cluster_consumer import (
 )
 from .pr_cluster_grant import GrantLedgerError, GrantPolicy, RunGrantLedger
 from .pr_cluster_prepare import OPERATION_ID as PREPARE_OPERATION_ID
+from .pr_cluster_operator_auth import OperatorAuthError, require_weekly_login
+from .pr_cluster_publish_consumer import (
+    ReceiptPublishConsumerError,
+    ReceiptPublishConsumerResult,
+    ReceiptPublisherPolicy,
+    publish_receipt_only,
+)
+from .pr_cluster_receipt_readback import GitHubReceiptReadbackClient
 from .pr_queue import GitHubPrQueueClient
 
 _REPOSITORY_ID = 1473002773
@@ -47,6 +52,8 @@ _SHA_RE = re.compile(r"^[0-9a-f]{40}$")
 _GRANT_POLICY_VERSION = "tab-audit-cluster-policy-v1"
 _GRANT_POLICY_DEFAULT_TTL_SECONDS = 1200
 _GRANT_POLICY_MAX_TTL_SECONDS = 7200
+_RECEIPT_PUBLISHER_POLICY_VERSION = "tab-receipt-publisher-policy-v1"
+_RECEIPT_PUBLISH_GRANT_POLICY_VERSION = "tab-receipt-publish-grant-policy-v1"
 _CONTRACTS_ROOT = Path(__file__).resolve().parents[2] / "packages" / "contracts" / "v1"
 _OPERATION_IDS = (PREPARE_OPERATION_ID, AUDIT_OPERATION_ID)
 
@@ -75,6 +82,46 @@ def _fixed_grant_policy() -> GrantPolicy:
     )
 
 
+def _fixed_receipt_publish_grant_policy() -> GrantPolicy:
+    """Distinct session-bound grant policy for the receipt POST operation."""
+    payload = {
+        "version": _RECEIPT_PUBLISH_GRANT_POLICY_VERSION,
+        "default_ttl_seconds": _GRANT_POLICY_DEFAULT_TTL_SECONDS,
+        "max_ttl_seconds": _GRANT_POLICY_MAX_TTL_SECONDS,
+    }
+    digest = hashlib.sha256(
+        json.dumps(
+            payload, sort_keys=True, separators=(",", ":"), allow_nan=False,
+        ).encode("utf-8")
+    ).hexdigest()
+    return GrantPolicy(
+        _RECEIPT_PUBLISH_GRANT_POLICY_VERSION,
+        digest,
+        _GRANT_POLICY_DEFAULT_TTL_SECONDS,
+        _GRANT_POLICY_MAX_TTL_SECONDS,
+    )
+
+
+def _fixed_receipt_publisher_policy() -> ReceiptPublisherPolicy:
+    """Explicit one-invocation opt-in for the repo-wide Issues: write risk."""
+    payload = {
+        "version": _RECEIPT_PUBLISHER_POLICY_VERSION,
+        "allow_receipt_post": True,
+        "owner_accepted_repo_wide_issues_write": True,
+    }
+    digest = hashlib.sha256(
+        json.dumps(
+            payload, sort_keys=True, separators=(",", ":"), allow_nan=False,
+        ).encode("utf-8")
+    ).hexdigest()
+    return ReceiptPublisherPolicy(
+        version=_RECEIPT_PUBLISHER_POLICY_VERSION,
+        digest=digest,
+        allow_receipt_post=True,
+        owner_accepted_repo_wide_issues_write=True,
+    )
+
+
 def _fixed_component_digest(fetch_auth_mode: str = "token") -> str:
     """Digest of fixed trusted components and the selected fetch-auth mode."""
     if fetch_auth_mode not in {"token", "anonymous"}:
@@ -97,6 +144,48 @@ def _fixed_component_digest(fetch_auth_mode: str = "token") -> str:
         allow_nan=False,
     ).encode("utf-8")
     return hashlib.sha256(payload).hexdigest()
+
+
+def _validate_publisher_result(
+    result: ReceiptPublishConsumerResult,
+    *,
+    request: dict[str, object],
+    pull_request_number: int,
+) -> None:
+    """Reject any publisher result outside the fixed receipt-only contract."""
+    if (
+        result.schema != "TAB-pr-receipt-publish-consumer-v1"
+        or result.operation_id != "tab.pr.publish_receipt.v1"
+        or result.repository != _REPOSITORY
+        or result.pull_request_number != pull_request_number
+        or result.request_id != request.get("request_id")
+        or result.status not in {
+            "published", "already_published", "blocked", "conflict", "failed", "in_doubt",
+        }
+        or result.github_mutations not in {
+            "none", "one-comment-post", "none-or-rejected",
+            "one-comment-post-may-have-been-attempted",
+        }
+        or result.label_operations != "none"
+    ):
+        raise PrClusterAuditCliError(
+            "publisher result does not match the fixed receipt-only contract"
+        )
+    if result.status == "published" and (
+        result.readback_status != "found"
+        or result.comment_url is None
+        or result.github_mutations != "one-comment-post"
+    ):
+        raise PrClusterAuditCliError(
+            "published result lacks exact receipt read-back evidence"
+        )
+    if result.status == "already_published" and (
+        result.readback_status != "found"
+        or result.github_mutations != "none"
+    ):
+        raise PrClusterAuditCliError(
+            "already-published result lacks read-only receipt evidence"
+        )
 
 
 def _load_contract_validator(stem: str) -> Draft202012Validator:
@@ -136,12 +225,13 @@ def _build_request(
 
 
 def build_parser() -> argparse.ArgumentParser:
-    """The fixed argument surface; no publisher, dispatch or remote-command flag exists."""
+    """Fixed local arguments; only the separate receipt-only publisher is opt-in."""
     parser = argparse.ArgumentParser(
         description=(
             "One-shot TAB PR-cluster audit run (V1-A): pinned PR prepare + trusted "
             "read-only audit under one session-bound local grant; prints only the "
-            "sanitized result/receipt; no dispatch, polling or publication"
+            "sanitized result/receipt; optional receipt-only publication requires explicit risk acceptance "
+            "and its own local grant"
         )
     )
     parser.add_argument("--repository", required=True, help="allowlisted owner/name")
@@ -183,6 +273,16 @@ def build_parser() -> argparse.ArgumentParser:
         default=_DEFAULT_AUDITOR_VERSION,
         help="trusted auditor release under ~/.local/opt/termoose-auditor",
     )
+    parser.add_argument(
+        "--publish-receipt",
+        action="store_true",
+        help="after a completed audit, invoke the separate one-comment receipt publisher with its own local grant",
+    )
+    parser.add_argument(
+        "--accept-repo-wide-issues-write",
+        action="store_true",
+        help="explicitly accept that the publisher PAT has repository-wide Issues: write permission",
+    )
     parser.add_argument("--api-timeout-seconds", type=int, default=10)
     return parser
 
@@ -192,8 +292,10 @@ def main(
     *,
     consumer_runner=run_audit_only_cluster,
     emit=print,
+    operator_authenticator=require_weekly_login,
+    publisher_runner=publish_receipt_only,
 ) -> int:
-    """Run one explicit audit-only cluster invocation; never dispatch or publish."""
+    """Run one explicit audit and, only when requested, a separate receipt-only publish."""
     args = build_parser().parse_args(argv)
 
     try:
@@ -203,6 +305,24 @@ def main(
             raise PrClusterAuditCliError("pr-number must be a positive integer")
         if type(args.api_timeout_seconds) is not int or not 1 <= args.api_timeout_seconds <= 30:
             raise PrClusterAuditCliError("api-timeout-seconds must be in 1..30")
+        if args.publish_receipt != args.accept_repo_wide_issues_write:
+            raise PrClusterAuditCliError(
+                "--publish-receipt and --accept-repo-wide-issues-write must be supplied together"
+            )
+        if args.publish_receipt and not args.anonymous_fetch:
+            raise PrClusterAuditCliError(
+                "--publish-receipt requires --anonymous-fetch so the publisher credential "
+                "is never reused for the V1-A read/fetch stage"
+            )
+        if args.publish_receipt and not callable(publisher_runner):
+            raise PrClusterAuditCliError("trusted local receipt publisher is required")
+        if args.publish_receipt:
+            print(
+                "ATTENZIONE: il publisher può eseguire un solo POST di commento sulla PR selezionata "
+                "usando un PAT con permesso repo-wide Issues: write. Il codice non restringe lo scope "
+                "del PAT. È previsto un secondo preview e grant TTY separato; nessuna label viene modificata.",
+                file=sys.stderr,
+            )
         if not _SHA_RE.fullmatch(args.expected_base_sha or ""):
             raise PrClusterAuditCliError("expected-base-sha must be a complete lowercase Git SHA")
         if not _SHA_RE.fullmatch(args.expected_head_sha or ""):
@@ -211,6 +331,9 @@ def main(
         home = Path(os.environ.get("HOME", "")).expanduser()
         if not home.is_absolute():
             raise PrClusterAuditCliError("HOME must be absolute")
+        if not callable(operator_authenticator):
+            raise PrClusterAuditCliError("trusted weekly operator authenticator is required")
+        operator_authenticator(home)
         fetch_auth_mode = "anonymous" if args.anonymous_fetch else "token"
         token_file = Path(args.token_file).expanduser() if args.token_file is not None else None
         if token_file is not None and not token_file.is_absolute():
@@ -258,22 +381,76 @@ def main(
         )
         if not isinstance(result, PrClusterConsumerResult):
             raise PrClusterAuditCliError("consumer returned an invalid result type")
+        publication: str | dict[str, object] = "not-performed"
+        publisher_state = "not-invoked"
+        final_status = result.status
+        final_reason = result.reason
+        if args.publish_receipt:
+            if (
+                result.status != "completed"
+                or not isinstance(result.receipt, dict)
+                or result.receipt.get("status") != "completed"
+            ):
+                publication = {
+                    "status": "not-performed",
+                    "reason": "audit did not produce a completed receipt",
+                }
+            else:
+                publication_result = publisher_runner(
+                    request=request,
+                    receipt=result.receipt,
+                    home=home,
+                    snapshot_client=GitHubPrQueueClient(
+                        owner=_OWNER, repo=_REPO,
+                        timeout_seconds=args.api_timeout_seconds,
+                    ),
+                    readback_client=GitHubReceiptReadbackClient(
+                        owner=_OWNER, repo=_REPO,
+                        timeout_seconds=args.api_timeout_seconds,
+                    ),
+                    request_validator=request_validator,
+                    receipt_validator=receipt_validator,
+                    grant_ledger=ledger,
+                    grant_policy=_fixed_receipt_publish_grant_policy(),
+                    publisher_policy=_fixed_receipt_publisher_policy(),
+                    component_digest=_fixed_component_digest(fetch_auth_mode),
+                    timeout_seconds=args.api_timeout_seconds,
+                )
+                if not isinstance(publication_result, ReceiptPublishConsumerResult):
+                    raise PrClusterAuditCliError("publisher returned an invalid result type")
+                _validate_publisher_result(
+                    publication_result, request=request,
+                    pull_request_number=args.pr_number,
+                )
+                publication = asdict(publication_result)
+                publisher_state = publication_result.status
+                final_status = (
+                    "completed"
+                    if publication_result.status in {"published", "already_published"}
+                    else publication_result.status
+                )
+                if final_status != "completed":
+                    final_reason = publication_result.reason
         output = {
-            "status": result.status,
-            "reason": result.reason,
+            "status": final_status,
+            "audit_status": result.status,
+            "reason": final_reason,
             "receipt": result.receipt,
             "prepare": asdict(result.prepare_result) if result.prepare_result is not None else None,
             "audit": asdict(result.audit_result) if result.audit_result is not None else None,
-            "publication": "not-performed",
-            "publisher": "not-invoked",
+            "publication": publication,
+            "publisher": publisher_state,
             "label_operations": "none",
             "polling": "not-started",
             "dispatch": "none",
             "goose": "not-invoked",
         }
         emit(json.dumps(output, ensure_ascii=False, sort_keys=True, indent=2))
-        return 0 if result.status == "completed" else 1
-    except (PrClusterAuditCliError, PrClusterConsumerError, GrantLedgerError, OSError) as exc:
+        return 0 if final_status == "completed" else 1
+    except (
+        PrClusterAuditCliError, PrClusterConsumerError, ReceiptPublishConsumerError,
+        GrantLedgerError, OperatorAuthError, OSError,
+    ) as exc:
         print(f"TAB ERROR: {exc}", file=sys.stderr)
         return 2
 
