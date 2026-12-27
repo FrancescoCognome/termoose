@@ -29,6 +29,7 @@ class OrchestratorCliClaimGateTests(unittest.TestCase):
         ))
         error = StringIO()
         with (
+            patch("coordination.worker.orchestrator_cli.require_weekly_login") as login,
             patch("coordination.worker.orchestrator_cli.load_local_policy", return_value=object()),
             patch("coordination.worker.orchestrator_cli.GitTransport", return_value=transport),
             patch("coordination.worker.orchestrator_cli.check_prepared_task", return_value=checked),
@@ -42,19 +43,24 @@ class OrchestratorCliClaimGateTests(unittest.TestCase):
                 "publish-plan", task_id,
             ])
         self.assertEqual(result, 2)
+        login.assert_not_called()
         self.assertIn("task inbox commit or digest changed", error.getvalue())
         plan_task.assert_not_called()
         build_plan.assert_not_called()
 
     def test_claim_only_mode_fails_before_policy_or_repository_access(self):
         error = StringIO()
-        with redirect_stderr(error):
+        with (
+            patch("coordination.worker.orchestrator_cli.require_weekly_login") as login,
+            redirect_stderr(error),
+        ):
             result = main([
                 "--repo", "/path/that/must/not/be-opened",
                 "--policy", "/policy/that/must/not/be-read.json",
                 "claim", "TAB-20261129-001",
             ])
         self.assertEqual(result, 2)
+        login.assert_not_called()
         self.assertIn("claim-only mode is disabled", error.getvalue())
         self.assertIn("prepare command", error.getvalue())
 
@@ -226,6 +232,28 @@ class OrchestratorCliWeeklyLoginTests(unittest.TestCase):
         login.assert_not_called()
         self.assertEqual(json.loads(output.getvalue()), expected)
 
+    def test_check_remains_available_without_weekly_login(self):
+        task_id = "TAB-20261227-003"
+        checked = SimpleNamespace(
+            report=SimpleNamespace(status="passed", to_dict=lambda: {"status": "passed"}),
+            report_path="/private/report.json", diff=None, secret_findings=[],
+        )
+        output = StringIO()
+        with (
+            patch("coordination.worker.orchestrator_cli.require_weekly_login") as login,
+            patch("coordination.worker.orchestrator_cli.load_local_policy", return_value=object()),
+            patch("coordination.worker.orchestrator_cli.GitTransport"),
+            patch("coordination.worker.orchestrator_cli.check_prepared_task", return_value=checked),
+            redirect_stdout(output),
+        ):
+            result = main([
+                "--repo", "/unused/repo", "--policy", "/unused/policy.json",
+                "check", task_id,
+            ])
+        self.assertEqual(result, 0)
+        login.assert_not_called()
+        self.assertEqual(json.loads(output.getvalue())["status"], "passed")
+
     def test_plan_and_diagnostics_do_not_require_weekly_login(self):
         with (
             patch("coordination.worker.orchestrator_cli.require_weekly_login") as login,
@@ -244,6 +272,7 @@ class OrchestratorCliGooseGateTests(unittest.TestCase):
     def test_execute_rejects_before_policy_or_repository_access_even_with_flags(self):
         stderr = StringIO()
         with (
+            patch("coordination.worker.orchestrator_cli.require_weekly_login") as login,
             patch("coordination.worker.orchestrator_cli.load_local_policy") as load_policy,
             patch("coordination.worker.orchestrator_cli.GitTransport") as transport,
             redirect_stderr(stderr),
@@ -257,6 +286,7 @@ class OrchestratorCliGooseGateTests(unittest.TestCase):
                 "--acknowledge-unconfined-risk",
             ])
         self.assertEqual(result, 2)
+        login.assert_not_called()
         load_policy.assert_not_called()
         transport.assert_not_called()
         self.assertIn("security gate is not passed", stderr.getvalue())
