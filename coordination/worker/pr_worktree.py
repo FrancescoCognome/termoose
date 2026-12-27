@@ -9,8 +9,8 @@ import re
 import resource
 import shutil
 import signal
-import sys
 import stat
+import sys
 import subprocess
 import time
 
