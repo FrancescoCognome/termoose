@@ -10,6 +10,7 @@ import unittest
 from unittest.mock import patch
 
 from coordination.worker.pr_audit import AuditorPreflightResult, PrAuditResult
+from coordination.worker.audit_report_store import save_report
 from coordination.worker.pr_cluster_audit_stage import (
     AUDIT_TRUSTED_SCHEMA,
     audit_trusted_workspace,
@@ -80,31 +81,28 @@ class AuditTrustedStageTests(unittest.TestCase):
             doctor=PrAuditResult("completed", 0, 1, 1, {"status": "passed"}),
             self_test=PrAuditResult("completed", 0, 1, 1, {"status": "passed"}),
         )
-        self.report_id = "d" * 32
-        self.report_dir = self.home / ".termoose" / "audits"
-        self.report_dir.mkdir(parents=True, mode=0o700)
-        self.report_dir.parent.chmod(0o700)
-        self.report_dir.chmod(0o700)
-        self.report_file = self.report_dir / f"{self.report_id}.json"
-        self.report_file.write_text("private redacted report", encoding="utf-8")
-        self.report_file.chmod(0o600)
-        self.audit = PrAuditResult(
-            "completed", 0, 10, 128,
-            {
-                "schema": "TAB-repository-audit-v1",
-                "report_id": self.report_id,
-                "report_storage": {"status": "stored", "path": str(self.report_file)},
-                "status": "passed",
-                "repository": {"head": "a" * 40},
-                "pr_diff": {
-                    "base_sha": "b" * 40, "head_sha": "a" * 40,
-                    "whitespace_check": "passed",
-                },
-                "findings": [],
-                "checks": [{"id": "sample", "status": "passed"}],
-                "local_path": str(self.home / "private"),
-            },
+        self.home_patch = patch(
+            "coordination.worker.audit_report_store.Path.home", return_value=self.home
         )
+        self.home_patch.start()
+        self.addCleanup(self.home_patch.stop)
+        self.report_id = "d" * 32
+        audit_report = {
+            "schema": "TAB-repository-audit-v1",
+            "report_id": self.report_id,
+            "status": "passed",
+            "repository": {"head": "a" * 40},
+            "pr_diff": {
+                "base_sha": "b" * 40, "head_sha": "a" * 40,
+                "whitespace_check": "passed",
+            },
+            "findings": [],
+            "checks": [{"id": "sample", "status": "passed"}],
+            "local_path": str(self.home / "private"),
+        }
+        self.report_file = save_report(audit_report, repository=self.destination)
+        audit_report["report_storage"] = {"status": "stored", "path": str(self.report_file)}
+        self.audit = PrAuditResult("completed", 0, 10, 128, audit_report)
         self.loader_calls = []
         self.preflight_calls = []
         self.audit_calls = []
@@ -206,6 +204,11 @@ class AuditTrustedStageTests(unittest.TestCase):
         report = dict(self.audit.report)
         report["status"] = "findings"
         report["findings"] = [{"id": "F-1"}]
+        report.pop("report_storage")
+        report["report_id"] = "e" * 32
+        self.report_id = report["report_id"]
+        self.report_file = save_report(report, repository=self.destination)
+        report["report_storage"] = {"status": "stored", "path": str(self.report_file)}
         self.audit = PrAuditResult("completed", 1, 10, 128, report)
         result = self.invoke()
         self.assertEqual(result.status, "findings")
