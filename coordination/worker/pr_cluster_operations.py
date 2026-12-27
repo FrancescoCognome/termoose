@@ -83,8 +83,8 @@ OPERATION_SPECS: Final[Mapping[str, OperationSpec]] = MappingProxyType({
             "The result and private report-store file are validated against the pinned base/head SHA and local owner/mode/path constraints; only the opaque report ID is exposed in the sanitized result.",
             "No GitHub access, workspace mutation, credential or PR-controlled executable is used.",
         ),
-        # Implemented local audit stage; only the documented synthetic preflight
-        # fixture is written and removed. The entry remains non-dispatchable.
+        # Local audit stage with a bounded private report write after pinned validation;
+        # synthetic preflight fixtures are removed and the entry remains non-dispatchable.
         implementation_status="implemented_readonly_local",
         grant_eligible=True,
         risk_class="local_read_with_private_report_write",
