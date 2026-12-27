@@ -141,6 +141,10 @@ def _validate_publisher_result(
         or result.status not in {
             "published", "already_published", "blocked", "conflict", "failed", "in_doubt",
         }
+        or result.github_mutations not in {
+            "none", "one-comment-post", "none-or-rejected",
+            "one-comment-post-may-have-been-attempted",
+        }
         or result.label_operations != "none"
     ):
         raise PrClusterAuditCliError("publisher result does not match the fixed receipt-only contract")
