@@ -205,6 +205,7 @@ class PrWorktreeManagerTests(unittest.TestCase):
             "print(json.dumps({"
             "'cpu':resource.getrlimit(resource.RLIMIT_CPU),"
             "'as':resource.getrlimit(resource.RLIMIT_AS),"
+            "'android':hasattr(__import__(\'sys\'), \'getandroidapilevel\'),"
             "'fsize':resource.getrlimit(resource.RLIMIT_FSIZE),"
             "'nofile':resource.getrlimit(resource.RLIMIT_NOFILE),"
             "'core':resource.getrlimit(resource.RLIMIT_CORE)}))"
@@ -217,10 +218,28 @@ class PrWorktreeManagerTests(unittest.TestCase):
         )
         limits = json.loads(result.stdout.decode("utf-8"))
         self.assertLessEqual(limits["cpu"][0], 60)
-        self.assertLessEqual(limits["as"][0], 1024 * 1024 * 1024)
+        if not limits["android"]:
+            self.assertLessEqual(limits["as"][0], 1024 * 1024 * 1024)
         self.assertLessEqual(limits["fsize"][0], 5 * 1024 * 1024)
         self.assertLessEqual(limits["nofile"][0], 64)
         self.assertEqual(limits["core"][0], 0)
+
+    def test_android_skips_address_space_limit_before_bionic_exec(self):
+        import resource
+        import sys
+        from coordination.worker import pr_worktree
+
+        with patch.object(sys, "getandroidapilevel", return_value=35, create=True):
+            with patch.object(pr_worktree.resource, "getrlimit", return_value=(
+                resource.RLIM_INFINITY, resource.RLIM_INFINITY,
+            )):
+                with patch.object(pr_worktree.resource, "setrlimit") as setrlimit:
+                    pr_worktree._apply_child_resource_limits(5 * 1024 * 1024)
+
+        applied_limits = [call.args[0] for call in setrlimit.call_args_list]
+        self.assertIn(resource.RLIMIT_FSIZE, applied_limits)
+        self.assertIn(resource.RLIMIT_CPU, applied_limits)
+        self.assertNotIn(resource.RLIMIT_AS, applied_limits)
 
     def test_fetch_is_depth_bounded_and_never_uses_unshallow(self):
         original_git = self.manager._git
