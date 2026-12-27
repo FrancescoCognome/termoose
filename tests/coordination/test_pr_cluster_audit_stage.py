@@ -241,6 +241,29 @@ class AuditTrustedStageTests(unittest.TestCase):
         load_report.assert_not_called()
         self.assertFalse((self.home / ".termoose" / "audits").exists())
 
+    def test_no_persistence_still_rejects_malformed_auditor_report_schema(self):
+        selected_preflight = AuditorPreflightResult(
+            status="passed",
+            doctor=self.preflight.doctor,
+            self_test=PrAuditResult(
+                "completed", 0, 1, 1,
+                {"schema": "TAB-auditor-self-test-v1", "profile": "audit-only", "status": "passed"},
+            ),
+        )
+        malformed = PrAuditResult(
+            "completed", 0, 10, 128,
+            {**self.audit_report, "schema": "unexpected-report-schema"},
+        )
+        with patch("coordination.worker.pr_cluster_audit_stage.save_report") as save_report:
+            result = self.invoke(
+                report_persistence="disabled",
+                auditor_preflight_runner=lambda **kwargs: selected_preflight,
+                audit_runner=lambda **kwargs: malformed,
+            )
+        self.assertEqual(result.status, "blocked")
+        self.assertEqual(result.report_persistence, "disabled")
+        save_report.assert_not_called()
+
     def test_findings_are_a_valid_non_blocked_outcome(self):
         report = dict(self.audit.report)
         report["status"] = "findings"
