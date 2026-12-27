@@ -93,6 +93,7 @@ def _fixed_component_digest(
             "private-home-store-v1" if report_persistence == "private"
             else "disabled-local-only-v1"
         ),
+        "report_persistence_selection": "local-mode-v1",
     }
     # Private report persistence is bound into every V1-A grant; anonymous
     # fetch remains a distinct, digest-bound configuration.
