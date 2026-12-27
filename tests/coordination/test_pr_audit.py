@@ -162,6 +162,27 @@ class PrAuditRunnerTests(unittest.TestCase):
         self.assertEqual(result.doctor.report["profile"], "audit-only")
         self.assertEqual(result.self_test.report["profile"], "audit-only")
 
+    def test_preflight_requires_full_report_store_self_test_when_requested(self):
+        self._write_module(
+            "import json,sys\\n"
+            "args=sys.argv[1:]\\n"
+            "if args == ['--doctor','--profile','audit-only']:\\n"
+            " report={'schema':'TAB-auditor-doctor-v1','profile':'audit-only','status':'passed'}\\n"
+            "elif args == ['--self-test','--profile','full']:\\n"
+            " report={'schema':'TAB-auditor-self-test-v1','profile':'full','status':'passed'}\\n"
+            "else:\\n raise SystemExit(9)\\n"
+            "print(json.dumps(report))\\n"
+        )
+        with patch.dict(os.environ, {"HOME": str(self.home)}):
+            result = run_trusted_auditor_preflight(
+                trusted_auditor_root=self.trusted,
+                git_executable=str(Path(shutil.which("git")).resolve(strict=True)),
+                report_store_required=True,
+            )
+        self.assertEqual(result.status, "passed")
+        self.assertEqual(result.doctor.report["profile"], "audit-only")
+        self.assertEqual(result.self_test.report["profile"], "full")
+
     def test_preflight_stops_when_audit_only_doctor_is_blocked(self):
         self._write_module(
             "import json,sys\n"
