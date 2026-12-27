@@ -214,7 +214,7 @@ def reconcile_ambiguous_label_delete(
     base_ref: str,
     base_sha: str,
 ) -> dict[str, str]:
-    """Reconcile uncertain label deletion and requeue only an eligible new head."""
+    """Read back an ambiguous label DELETE; never restore/requeue automatically."""
     repository = getattr(publisher, "repository", f"{publisher.owner}/{publisher.repo}")
     current_path = (
         f"/repos/{quote(publisher.owner, safe='')}/{quote(publisher.repo, safe='')}"
@@ -223,7 +223,7 @@ def reconcile_ambiguous_label_delete(
     try:
         current, _ = publisher._request("GET", current_path)
     except PrQueueError:
-        return {"status": "failed", "error": "label delete outcome is uncertain; PR state could not be reconciled"}
+        return {"status": "failed", "error": "label DELETE outcome is uncertain; PR state could not be reconciled"}
 
     base = current.get("base") if isinstance(current, dict) else None
     head = current.get("head") if isinstance(current, dict) else None
@@ -246,60 +246,22 @@ def reconcile_ambiguous_label_delete(
         and isinstance(labels, list)
     )
     if not eligible:
-        return {"status": "failed", "error": "label delete outcome is uncertain; PR is no longer an eligible queue item"}
+        return {"status": "failed", "error": "label DELETE outcome is uncertain; PR is no longer an eligible queue item"}
+
+    current_head_sha = head["sha"]
+    if current_head_sha != head_sha:
+        return {
+            "status": "head_changed",
+            "error": "PR head changed after the ambiguous label DELETE; no automatic requeue was attempted",
+        }
+
     has_ready = any(
         isinstance(label, dict) and label.get("name") == "tab:ready"
         for label in labels
     )
-    current_head_sha = head["sha"]
-    if current_head_sha == head_sha:
-        if has_ready:
-            return {"status": "failed", "error": "label delete outcome is uncertain; tab:ready remains present"}
-        return {"status": "removed"}
-
     if has_ready:
-        return {"status": "requeued"}
-
-    requeue_path = (
-        f"/repos/{quote(publisher.owner, safe='')}/{quote(publisher.repo, safe='')}"
-        f"/issues/{number}/labels"
-    )
-    try:
-        requeued, _ = publisher._request("POST", requeue_path, {"labels": ["tab:ready"]})
-    except PrQueueError:
-        try:
-            after, _ = publisher._request("GET", current_path)
-        except PrQueueError:
-            return {"status": "failed", "error": "new PR head is eligible but label restoration could not be reconciled"}
-        after_head = after.get("head") if isinstance(after, dict) else None
-        after_labels = after.get("labels") if isinstance(after, dict) else None
-        still_eligible = (
-            isinstance(after, dict) and after.get("state") == "open" and after.get("draft") is True
-            and isinstance(after.get("base"), dict)
-            and after["base"].get("ref") == base_ref and after["base"].get("sha") == base_sha
-            and isinstance(after["base"].get("repo"), dict)
-            and after["base"]["repo"].get("full_name") == repository
-            and isinstance(after_head, dict) and after_head.get("ref") == head_ref
-            and isinstance(after_head.get("sha"), str)
-            and _SHA_RE.fullmatch(after_head["sha"])
-            and after_head.get("sha") != head_sha
-            and isinstance(after_head.get("repo"), dict)
-            and after_head["repo"].get("full_name") == repository
-            and isinstance(after_labels, list)
-        )
-        restored = still_eligible and any(
-            isinstance(label, dict) and label.get("name") == "tab:ready"
-            for label in after_labels
-        )
-        if restored:
-            return {"status": "requeued"}
-        return {"status": "failed", "error": "new PR head is eligible but tab:ready restoration was not confirmed"}
-    if not isinstance(requeued, list) or not any(
-        isinstance(item, dict) and item.get("name") == "tab:ready" for item in requeued
-    ):
-        return {"status": "failed", "error": "new PR head is eligible but tab:ready restoration was not verified"}
-    return {"status": "requeued"}
-
+        return {"status": "failed", "error": "label DELETE outcome is uncertain; tab:ready remains present"}
+    return {"status": "removed"}
 
 class GitHubPrReportPublisher:
     """Publish a redacted PR audit comment, then remove only tab:ready."""
@@ -350,9 +312,6 @@ class GitHubPrReportPublisher:
         comments_write = re.fullmatch(
             re.escape(prefix) + r"/issues/[1-9][0-9]{0,9}/comments", path,
         ) is not None
-        labels_write = re.fullmatch(
-            re.escape(prefix) + r"/issues/[1-9][0-9]{0,9}/labels", path,
-        ) is not None
         ready_label_delete = re.fullmatch(
             re.escape(prefix)
             + r"/issues/[1-9][0-9]{0,9}/labels/tab%3Aready",
@@ -373,10 +332,6 @@ class GitHubPrReportPublisher:
                 raise PrQueueError("publisher comment payload is invalid") from None
             if not 1 <= size <= _MAX_COMMENT_BYTES:
                 raise PrQueueError("publisher comment payload exceeds its size limit")
-            return
-        if method == "POST" and labels_write:
-            if payload != {"labels": ["tab:ready"]}:
-                raise PrQueueError("publisher may add only the tab:ready label")
             return
         if method == "DELETE" and ready_label_delete and payload is None:
             return
