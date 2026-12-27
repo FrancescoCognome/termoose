@@ -50,12 +50,12 @@ OPERATION_SPECS: Final[Mapping[str, OperationSpec]] = MappingProxyType({
         effect_class="network_read_local_write",
         effects=(
             "Already completed before confirmation: anonymous GitHub GET of the pinned PR/commit and bounded recursive tree snapshot.",
-            "Already completed before confirmation: trusted auditor doctor and synthetic self-test preflight; the temporary fixture is removed.",
+            "Already completed before confirmation: trusted auditor doctor (audit-only) and full synthetic self-test including private report-store round-trip; temporary fixtures are removed.",
             "After local confirmation and durable claim: trusted Git fetch using the dedicated READ token, discarded after fetch.",
             "After local confirmation and durable claim: create bounded private local workspace data.",
         ),
         preconditions=(
-            "The pinned PR snapshot, bounded tree and trusted auditor audit-only preflight must pass before the confirmation prompt.",
+            "The pinned PR snapshot, bounded tree, trusted auditor doctor and full private report-store self-test must pass before the confirmation prompt.",
             "Tree, fetch and workspace limits plus trusted Git configuration are local.",
             "No PR code, hook, test, build or script is executed.",
         ),
