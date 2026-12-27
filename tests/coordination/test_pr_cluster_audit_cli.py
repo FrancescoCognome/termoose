@@ -368,6 +368,21 @@ class PrClusterAuditCliTests(unittest.TestCase):
                 self.assertEqual(self.publisher_calls, [])
                 self.assertIn("must be supplied together", stderr.getvalue())
 
+    def test_receipt_publication_requires_anonymous_v1a_fetch(self):
+        argv = [
+            arg for arg in _ARGS if arg != "--anonymous-fetch"
+        ] + [
+            "--token-file", "/tmp/read-token",
+            "--publish-receipt", "--accept-repo-wide-issues-write",
+        ]
+        stderr = io.StringIO()
+        with contextlib.redirect_stderr(stderr):
+            code, _ = self._invoke(argv=argv)
+        self.assertEqual(code, 2)
+        self.assertEqual(self.calls, [])
+        self.assertEqual(self.publisher_calls, [])
+        self.assertIn("requires --anonymous-fetch", stderr.getvalue())
+
     def test_receipt_publication_uses_a_separate_grant_and_fixed_clients(self):
         argv = [*_ARGS, "--publish-receipt", "--accept-repo-wide-issues-write"]
         stderr = io.StringIO()
