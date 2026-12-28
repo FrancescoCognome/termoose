@@ -187,12 +187,28 @@ Il task orchestrator Git-only esistente è distinto dal consumer PR-pinned. Per 
 
 Il comando esegue un solo fetch Git bounded, aggiorna soltanto metadati Git locali (`FETCH_HEAD` e object database; il lock è temporaneo), legge e valida l'inbox e valuta ogni task contro la policy locale. Non crea claim, workspace, branch o PR; non esegue controlli sui file del task, non pubblica, non usa publisher e non invoca Goose. La modalità autenticata esistente resta invariata e continua a essere il default per gli altri comandi.
 
-Esempio su checkout sacrificabile già predisposto (sostituire soltanto i path locali):
+Esempio Termux: crea un clone shallow temporaneo, usa il remote pubblico senza credenziali e rimuove il clone all'uscita. Il codice eseguito è quello fidato di `main`; nessun codice task/PR viene eseguito.
 
 ```bash
-python -m coordination.worker.orchestrator_cli \
-  --repo /path/to/dedicated-checkout \
-  --policy /absolute/path/to/local-tab-policy.json \
+tmpdir="$(mktemp -d "$HOME/.cache/segretar-tab-pollonce.XXXXXX")" &&
+trap 'rm -rf -- "$tmpdir"' EXIT &&
+env -i PATH="$PATH" HOME="$HOME" GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=https GIT_TERMINAL_PROMPT=0 GIT_ASKPASS=false git \
+  -c credential.helper= \
+  -c http.extraHeader= \
+  -c http.proxy= \
+  -c http.sslVerify=true \
+  -c http.followRedirects=false \
+  -c http.netrc=false \
+  -c http.cookieFile= \
+  -c http.sslCert= \
+  -c http.sslKey= \
+  -c http.sslCAInfo= \
+  -c http.sslCAPath= \
+  -c credential.interactive=false \
+  clone --depth=1 --single-branch --branch main --no-tags --no-recurse-submodules \
+  https://github.com/FrancescoCognome/termoose.git "$tmpdir" &&
+cd "$tmpdir" &&
+python -m coordination.worker.orchestrator_cli --repo "$tmpdir" --policy "$HOME/.config/termoose/tab-policy.json" \
   poll-once --anonymous-fetch --budget-seconds 120 --git-timeout-seconds 15 --max-tasks 100
 ```
 
