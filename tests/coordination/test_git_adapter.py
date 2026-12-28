@@ -201,6 +201,14 @@ class GitAdapterTests(unittest.TestCase):
             "http.https://github.com/FrancescoCognome/termoose.git.extraHeader",
             "Authorization: Bearer REPO_FAKE", cwd=self.worker,
         )
+        run(
+            "git", "config", "http.https://github.com/.sslCert",
+            "/tmp/fake-client-cert.pem", cwd=self.worker,
+        )
+        run(
+            "git", "config", "http.https://github.com/.cookieFile",
+            "/tmp/fake-cookie-file", cwd=self.worker,
+        )
         transport = GitTransport(self.worker, anonymous_fetch=True)
         prefix = transport._git_config_args()
         env = transport._git_env()
@@ -220,6 +228,15 @@ class GitAdapterTests(unittest.TestCase):
             text=True, capture_output=True, env=env, check=False,
         )
         self.assertEqual(header.stdout.strip(), "")
+        for key in ("http.sslCert", "http.cookieFile"):
+            value = subprocess.run(
+                [
+                    "git", *prefix, "-C", str(self.worker), "config", "--get-urlmatch",
+                    key, "https://github.com/FrancescoCognome/termoose.git",
+                ],
+                text=True, capture_output=True, env=env, check=False,
+            )
+            self.assertEqual(value.stdout.strip(), "")
 
     def test_publish_requires_clean_scoped_branch_and_pushes(self):
         base, branch = self._make_task_branch()
