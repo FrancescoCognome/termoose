@@ -1,8 +1,9 @@
 from __future__ import annotations
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
-from coordination.worker.core import MAX_TASK_BYTES, StateStore, TaskValidationError, WorkerLock, load_task, transition, validate_task
+from coordination.worker.core import MAX_TASK_BYTES, StateStore, TaskValidationError, WorkerLock, WorkerLockError, load_task, transition, validate_task
 
 def valid_task():
     return {"schema_version":"1.0","task_id":"TAB-20261128-001","status":"pending","created_at":"2026-11-28T12:00:00+01:00","created_by":"chatgpt","assigned_to":"goose","priority":"normal","title":"Task di prova","objective":"Validare il comportamento offline del worker TAB.","scope":{"include":["docs/example.md"],"exclude":["data/"]},"acceptance_criteria":["Il test passa."],"constraints":[],"requested_checks":[],"publication":"pull_request","runtime_changes":False}
@@ -51,6 +52,22 @@ class WorkerCoreTests(unittest.TestCase):
                 with self.assertRaises(RuntimeError):
                     with WorkerLock(path,"other"): pass
             self.assertFalse(path.exists())
+    def test_lock_acquisition_oserror_has_lock_specific_type(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "worker.lock"
+            with patch("coordination.worker.core.os.open", side_effect=PermissionError("denied")):
+                with self.assertRaises(WorkerLockError):
+                    WorkerLock(path, "test").__enter__()
+
+    def test_lock_cleanup_oserror_is_reported_and_descriptor_closed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "worker.lock"
+            with patch("coordination.worker.core.os.unlink", side_effect=PermissionError("denied")):
+                with self.assertRaises(WorkerLockError):
+                    with WorkerLock(path, "test"):
+                        pass
+            self.assertTrue(path.exists(), "failed cleanup must not pretend the lock was removed")
+
     def test_lock_cleanup_does_not_remove_replacement_file(self):
         with tempfile.TemporaryDirectory() as tmp:
             path=Path(tmp)/"worker.lock"
