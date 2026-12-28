@@ -429,7 +429,9 @@ def audit_repository(
     ]
     findings_truncated = len(binary_paths) > MAX_FINDINGS
     try:
-        secret_findings = scan_secret_payloads(secret_scan_files)
+        secret_findings = scan_secret_payloads(
+            secret_scan_files, max_file_bytes=inventory_limits["max_file_bytes"]
+        )
     except StaticCheckError:
         secret_findings = ()
         next(item for item in checks if item["check_id"] == "secret-scan")["status"] = "blocked"
@@ -446,7 +448,9 @@ def audit_repository(
         next(item for item in checks if item["check_id"] == "secret-scan")["status"] = "blocked"
     secret_triage: dict[str, Any] | None = None
     if include_secret_triage:
-        candidates = triage_high_entropy_payloads(secret_scan_files)
+        candidates = triage_high_entropy_payloads(
+            secret_scan_files, max_file_bytes=inventory_limits["max_file_bytes"]
+        )
         secret_triage = {
             "candidate_count": len(candidates),
             "candidate_limit": 500,
