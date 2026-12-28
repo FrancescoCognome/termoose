@@ -109,6 +109,10 @@ def transition(current: str, target: str) -> str:
     if current not in TRANSITIONS or target not in TRANSITIONS[current]: raise ValueError(f"illegal TAB transition: {current!r} -> {target!r}")
     return target
 
+class WorkerLockError(RuntimeError):
+    """Lock acquisition or release failed; distinct from transport errors."""
+
+
 class WorkerLock(AbstractContextManager):
     """Exclusive local lock; existing locks are never stolen automatically."""
     def __init__(self,path,owner): self.path,self.owner,self._fd=Path(path),owner,None
@@ -125,7 +129,7 @@ class WorkerLock(AbstractContextManager):
         self.path.parent.mkdir(parents=True,exist_ok=True)
         payload=json.dumps({"owner":self.owner,"pid":os.getpid()},sort_keys=True).encode()
         try: self._fd=os.open(self.path,os.O_CREAT|os.O_EXCL|os.O_WRONLY,0o600)
-        except FileExistsError as exc: raise RuntimeError("worker lock exists; manual recovery required") from exc
+        except FileExistsError as exc: raise WorkerLockError("worker lock exists; manual recovery required") from exc
         try: os.write(self._fd,payload); os.fsync(self._fd)
         except Exception:
             self._unlink_if_owned()
