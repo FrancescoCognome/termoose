@@ -61,7 +61,7 @@ class SourceTarget:
     max_total_bytes: int = _MAX_TOTAL_BYTES
 
     def validate(self) -> None:
-        if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,80}", self.target_id):
+        if not re.fullmatch(r"[a-z0-9][a-z0-9.-]{0,80}", self.target_id):
             raise SourceAcquireError("source target identifier is invalid")
         if self.repository != "cosmicstack-labs/mercury-agent":
             raise SourceAcquireError("source repository is not in the local target catalog")
