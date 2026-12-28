@@ -21,8 +21,10 @@ Boundary properties, all delegated to existing components:
   client/parser before the fetch, and re-verified by the worktree manager
   after materialization.
 - Local prerequisites: the trusted Git pin (`load_trusted_git_config`) and the
-  trusted auditor doctor and full private report-store self-test must pass before any
-  credential is read.
+  trusted auditor doctor must pass. The self-test profile is `full` (including the
+  private report-store round-trip) when `report_store_required=True`, and `audit-only`
+  (without report-store access) when it is explicitly `False`. The selected preflight
+  must pass before any credential is read.
 - READ token: read only after all preflights pass, passed only to the worktree
   manager for the trusted fetch, never to the client, the auditor, child
   processes other than the fetch, output or the workspace; discarded on every
