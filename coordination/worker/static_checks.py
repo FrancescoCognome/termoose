@@ -329,7 +329,7 @@ def scan_secret_payloads(
                 is_reference_document = path.startswith("docs/") and path.casefold().endswith(".md")
                 is_test_source = path.startswith("tests/") and path.casefold().endswith(".py")
                 if ((is_reference_document or is_test_source)
-                        and re.fullmatch(rb"\\{[A-Za-z_][A-Za-z0-9_]*\\}", candidate)):
+                        and re.fullmatch(rb"\{[A-Za-z_][A-Za-z0-9_]*\}", candidate)):
                     continue
                 line = payload.count(b"\n", 0, match.start()) + 1
                 findings.add(SecretFinding(path, line, rule_id))
