@@ -193,7 +193,8 @@ class OrchestratorCliBoundedPollingTests(unittest.TestCase):
             budget_seconds=30, max_tasks=20, stop_file=Path("/tmp/TAB-STOP")
         )
         make_transport.assert_called_once_with(
-            Path("/unused/repo"), "origin", timeout=5, control=control
+            Path("/unused/repo"), "origin", timeout=5, control=control,
+            anonymous_fetch=False,
         )
         bounded.assert_called_once_with(
             transport, policy=policy_value, task_ref="main",
