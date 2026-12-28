@@ -194,7 +194,6 @@ class OrchestratorCliBoundedPollingTests(unittest.TestCase):
         )
         make_transport.assert_called_once_with(
             Path("/unused/repo"), "origin", timeout=5, control=control,
-            anonymous_fetch=False,
         )
         bounded.assert_called_once_with(
             transport, policy=policy_value, task_ref="main",
@@ -276,11 +275,11 @@ class OrchestratorCliAnonymousPollTests(unittest.TestCase):
                 "--repo", "/unused/repo",
                 "--policy", "/unused/policy.json",
                 "poll-once",
+                "--max-tasks", "101",
             ])
         self.assertEqual(result, 0)
         make_transport.assert_called_once_with(
             Path("/unused/repo"), "origin", timeout=15, control=control,
-            anonymous_fetch=False,
         )
         self.assertNotIn("authentication", json.loads(output.getvalue()))
 
@@ -314,12 +313,13 @@ class OrchestratorCliAnonymousPollTests(unittest.TestCase):
                 "--repo", "/unused/repo",
                 "--policy", "/unused/policy.json",
                 "poll-once",
+                "--anonymous-fetch",
                 "--max-tasks", "101",
             ])
         self.assertEqual(result, 2)
         load_policy.assert_not_called()
         make_transport.assert_not_called()
-        self.assertIn("max-tasks for poll-once", stderr.getvalue())
+        self.assertIn("max-tasks for anonymous poll-once", stderr.getvalue())
 
 
 if __name__ == "__main__":
