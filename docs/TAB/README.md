@@ -87,7 +87,7 @@ La prova Termux del 28 dicembre ha usato la modalità `--no-report-persistence`;
 
 ## Intake anonimo GitHub → V1-A
 
-È disponibile un incremento locale manuale per collegare la coda `tab:ready` al consumer PR-pinned già esistente:
+È disponibile un incremento locale manuale sul client `pr_queue.py` per collegare la coda `tab:ready` al consumer PR-pinned già esistente:
 
 - `python -m coordination.worker.pr_cluster_queue_cli list`: lettura anonima GET-only, massimo tre elementi e blocco su paginazione/troncamento;
 - `python -m coordination.worker.pr_cluster_queue_cli audit --pr-number N`: selezione esplicita di una PR presente nella coda completa e invocazione della V1-A esistente con fetch anonimo, report non persistito e conferma locale TTY.
