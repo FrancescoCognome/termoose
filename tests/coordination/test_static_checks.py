@@ -10,7 +10,7 @@ import unittest
 from coordination.worker.orchestrator import plan_task
 from coordination.worker.policy import LocalPolicy
 from coordination.worker.static_checks import (
-    StaticCheckError, run_static_checks, triage_high_entropy_payloads,
+    StaticCheckError, run_static_checks, scan_secret_payloads, triage_high_entropy_payloads,
 )
 from coordination.worker.workspace import create_workspace
 
@@ -197,6 +197,12 @@ class StaticCheckTests(unittest.TestCase):
         )
         self.assertEqual(result.report.status, "passed")
         self.assertEqual(result.secret_findings, ())
+
+    def test_consumer_secret_scanner_keeps_entropy_heuristics_enabled_by_default(self):
+        candidate = "aB3dE5fG7hJ9kL2mN4pQ6rS8tU0vW1xY3zA5bC7dE9fG"
+        payloads = [("src/random.txt", candidate.encode("ascii"))]
+        self.assertIn("high-entropy-token", {item.rule_id for item in scan_secret_payloads(payloads)})
+        self.assertEqual(scan_secret_payloads(payloads, include_entropy=False), ())
 
     def test_secret_triage_reports_only_redacted_context_metadata(self):
         credential = ''.join(("aB3dE5fG7hJ9kL2m", "N4pQ6rS8tU0vW1xY", "3zA5bC7dE9fG"))
