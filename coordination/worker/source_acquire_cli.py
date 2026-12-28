@@ -34,7 +34,7 @@ def main(
     is_tty: bool | None = None,
     input_fn: Callable[[str], str] = input,
     emit: Callable[[str], object] = print,
-    acquire_fn=acquire_pinned_source,
+    acquire_fn=None,
 ) -> int:
     args = build_parser().parse_args(argv)
     tty = sys.stdin.isatty() if is_tty is None else is_tty
@@ -84,7 +84,8 @@ def main(
         emit("TAB: confirmation did not match; operation cancelled")
         return 2
     try:
-        result = acquire_fn(target_id=target.target_id, home=home)
+        runner = acquire_pinned_source if acquire_fn is None else acquire_fn
+        result = runner(target_id=target.target_id, home=home)
     except (SourceAcquireError, OSError) as exc:
         emit(f"TAB ERROR: {exc}")
         return 2
