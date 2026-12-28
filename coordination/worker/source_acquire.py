@@ -337,6 +337,23 @@ def _blob_sizes(
     return sizes, total
 
 
+def _fsync_directory(path: Path) -> None:
+    flags = os.O_RDONLY | getattr(os, "O_DIRECTORY", 0) | getattr(os, "O_NOFOLLOW", 0)
+    try:
+        fd = os.open(path, flags)
+    except OSError:
+        raise SourceAcquireError("source directory could not be opened for durable synchronization") from None
+    try:
+        info = os.fstat(fd)
+        if not stat.S_ISDIR(info.st_mode):
+            raise SourceAcquireError("source directory changed type before synchronization")
+        os.fsync(fd)
+    except OSError:
+        raise SourceAcquireError("source directory synchronization failed") from None
+    finally:
+        os.close(fd)
+
+
 def _write_private_file(path: Path, content: bytes) -> None:
     flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_CLOEXEC", 0)
     try:
@@ -361,6 +378,7 @@ def _materialize_blobs(
     root: Path,
 ) -> None:
     offset = 0
+    directories = {root}
     for (path_text, expected_sha, _mode), expected_size in zip(files, sizes):
         end = raw.find(b"\n", offset)
         if end < 0:
@@ -392,10 +410,13 @@ def _materialize_blobs(
             info = current.lstat()
             if not stat.S_ISDIR(info.st_mode) or stat.S_ISLNK(info.st_mode) or info.st_mode & 0o077:
                 raise SourceAcquireError("source directory failed private type/mode checks")
+            directories.add(current)
         _write_private_file(path, content)
         offset = finish + 1
     if offset != len(raw):
         raise SourceAcquireError("Git blob response contains unexpected trailing data")
+    for directory in sorted(directories, key=lambda item: len(item.parts), reverse=True):
+        _fsync_directory(directory)
 
 
 def acquire_pinned_source(
@@ -434,6 +455,7 @@ def acquire_pinned_source(
         raise SourceAcquireError("an earlier acquisition claim exists; inspect it manually, no replay attempted")
     try:
         staging_path.mkdir(mode=0o700)
+        _fsync_directory(root)
     except FileExistsError:
         raise SourceAcquireError("an earlier acquisition claim exists; inspect it manually, no replay attempted") from None
     except OSError:
@@ -450,6 +472,7 @@ def acquire_pinned_source(
         "tree_sha": target.tree_sha,
     }
     _write_private_file(staging_path / "claim.json", json.dumps(claim, sort_keys=True).encode("utf-8"))
+    _fsync_directory(staging_path)
     try:
         trusted_git = trusted_git_loader(home_path)
         bare = staging_path / "repository.git"
@@ -493,6 +516,7 @@ def acquire_pinned_source(
         sizes, total = _blob_sizes(size_output, files, target)
         source_root = staging_path / "source"
         source_root.mkdir(mode=0o700)
+        _fsync_directory(staging_path)
         blob_output = _run_git(
             trusted_git, home_path, ("cat-file", "--batch"),
             git_dir=bare, timeout_seconds=60, input_bytes=size_input,
@@ -523,7 +547,9 @@ def acquire_pinned_source(
         }
         _write_private_file(staging_path / "manifest.json", json.dumps(manifest, sort_keys=True, indent=2).encode("utf-8"))
         (staging_path / "claim.json").unlink()
+        _fsync_directory(staging_path)
         os.replace(staging_path, final_path)
+        _fsync_directory(root)
         return SourceAcquireResult(
             schema=RESULT_SCHEMA, operation_id=OPERATION_ID, status="completed",
             target_id=target.target_id, repository=target.repository,
