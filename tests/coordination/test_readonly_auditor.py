@@ -482,6 +482,26 @@ class ReadOnlyAuditorTests(unittest.TestCase):
         )
         self.assertEqual(scan_secret_payloads(files), ())
 
+    def test_entropy_scanner_classifies_model_identifiers_without_hiding_credentials(self):
+        model_setting = b"GOOSE_LEAD_MODEL=openai/gpt-oss-120b \\\\"
+        credential = ''.join(("aB3dE5fG7hJ9kL2m", "N4pQ6rS8tU0vW1xY", "3zA5bC7dE9fG"))
+        files = [
+            ("goose-hybrid.sh", model_setting + b"\n"),
+            ("settings.py", f'API_TOKEN = "{credential}"\n'.encode("ascii")),
+        ]
+        candidates = [
+            item for path_name, payload in files
+            for item in triage_high_entropy_payloads([(path_name, payload)])
+        ]
+        self.assertEqual([item.classification for item in candidates],
+                         ["model-identifier", "credential-context"])
+        findings = scan_secret_payloads(files)
+        self.assertEqual(
+            {(item.path, item.rule_id) for item in findings},
+            {("settings.py", "credential-assignment"),
+             ("settings.py", "high-entropy-token")},
+        )
+
     def test_entropy_scanner_keeps_credential_and_ambiguous_candidates(self):
         token = ''.join(("aB3dE5fG7hJ9kL2m", "N4pQ6rS8tU0vW1xY", "3zA5bC7dE9fG"))
         files = [
