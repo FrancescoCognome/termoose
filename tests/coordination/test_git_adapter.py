@@ -280,6 +280,15 @@ class GitAdapterTests(unittest.TestCase):
             "git", "config", "http.https://github.com/.sslCAPath",
             "/tmp/fake-ca-dir", cwd=self.anonymous_worker,
         )
+        run("git", "config", "http.proxy", "http://127.0.0.1:9", cwd=self.anonymous_worker)
+        run(
+            "git", "config", "http.https://github.com/.proxy",
+            "http://127.0.0.1:10", cwd=self.anonymous_worker,
+        )
+        run("git", "config", "http.netrc", "true", cwd=self.anonymous_worker)
+        run("git", "config", "http.saveCookies", "true", cwd=self.anonymous_worker)
+        run("git", "config", "http.sslVerify", "false", cwd=self.anonymous_worker)
+        run("git", "config", "credential.interactive", "true", cwd=self.anonymous_worker)
         included = self.home / "hostile-gitconfig"
         included.write_text(
             '[http "https://github.com/"]\n\tsslCert = /tmp/included-client-cert.pem\n',
@@ -294,6 +303,11 @@ class GitAdapterTests(unittest.TestCase):
         self.assertNotIn("sslCAInfo", sanitized_text)
         self.assertNotIn("cookieFile", sanitized_text)
         self.assertNotIn("extraHeader", sanitized_text)
+        self.assertNotIn("proxy", sanitized_text)
+        self.assertNotIn("netrc", sanitized_text)
+        self.assertNotIn("saveCookies", sanitized_text)
+        self.assertNotIn("sslVerify", sanitized_text)
+        self.assertNotIn("interactive", sanitized_text)
         self.assertNotIn("hostile-gitconfig", sanitized_text)
         self.assertEqual(stat.S_IMODE(sanitized_config.stat().st_mode), 0o600)
         prefix = transport._git_config_args()
