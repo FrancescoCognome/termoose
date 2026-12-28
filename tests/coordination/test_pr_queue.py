@@ -411,6 +411,94 @@ class GitHubClientTests(unittest.TestCase):
         self.assertIn("repo:FrancescoCognome/termoose is:pr is:open draft:true label:tab:ready", request_body["variables"]["query"])
         self.assertNotIn("body", request_body["query"].lower())
 
+    def test_anonymous_ready_discovery_uses_bounded_gets_and_no_token(self):
+        search_payload = {
+            "total_count": 1,
+            "incomplete_results": False,
+            "items": [{
+                "number": 12,
+                "html_url": "https://github.com/FrancescoCognome/termoose/pull/12",
+                "pull_request": {
+                    "url": "https://api.github.com/repos/FrancescoCognome/termoose/pulls/12",
+                },
+            }],
+        }
+        opener = FakeSequenceOpener([
+            FakeResponse(json.dumps(search_payload).encode("utf-8")),
+            FakeResponse(json.dumps(make_pr()).encode("utf-8")),
+        ])
+        client = GitHubPrQueueClient(
+            owner="FrancescoCognome", repo="termoose", opener=opener,
+        )
+        result = client.list_ready_anonymous(repository_id=1473002773)
+        self.assertEqual([item.number for item in result.candidates], [12])
+        self.assertEqual(result.candidates[0].head_sha, HEAD_SHA)
+        self.assertFalse(result.truncated)
+        self.assertEqual(len(opener.requests), 2)
+        self.assertTrue(all(request.get_method() == "GET" for request in opener.requests))
+        self.assertTrue(all(request.get_header("Authorization") is None
+                            for request in opener.requests))
+        self.assertIn("/search/issues?", opener.requests[0].full_url)
+        self.assertIn("label%3Atab%3Aready", opener.requests[0].full_url)
+        self.assertEqual(
+            opener.requests[1].full_url,
+            "https://api.github.com/repos/FrancescoCognome/termoose/pulls/12",
+        )
+        self.assertEqual(opener.timeouts, [10, 10])
+
+    def test_anonymous_ready_discovery_blocks_more_than_four_candidates(self):
+        search_payload = {
+            "total_count": 5,
+            "incomplete_results": False,
+            "items": [{"number": index} for index in range(1, 6)],
+        }
+        opener = FakeOpener(FakeResponse(json.dumps(search_payload).encode("utf-8")))
+        client = GitHubPrQueueClient(
+            owner="FrancescoCognome", repo="termoose", opener=opener,
+        )
+        result = client.list_ready_anonymous(repository_id=1473002773)
+        self.assertTrue(result.truncated)
+        self.assertEqual(result.candidates, ())
+        self.assertEqual(opener.request.get_method(), "GET")
+
+    def test_anonymous_ready_discovery_rejects_incomplete_search_results(self):
+        search_payload = {
+            "total_count": 1, "incomplete_results": True,
+            "items": [],
+        }
+        client, _ = self.make_public_client(
+            FakeResponse(json.dumps(search_payload).encode("utf-8"))
+        )
+        with self.assertRaisesRegex(PrQueueError, "incomplete shape"):
+            client.list_ready_anonymous(repository_id=1473002773)
+
+    def test_anonymous_ready_discovery_refuses_authenticated_client(self):
+        client, _ = self.make_client(FakeResponse(b"{}"))
+        with self.assertRaisesRegex(PrQueueError, "refuses an authenticated"):
+            client.list_ready_anonymous(repository_id=1473002773)
+
+    def test_anonymous_ready_discovery_rechecks_label_and_draft_state(self):
+        search_payload = {
+            "total_count": 1, "incomplete_results": False,
+            "items": [{
+                "number": 12,
+                "html_url": "https://github.com/FrancescoCognome/termoose/pull/12",
+                "pull_request": {
+                    "url": "https://api.github.com/repos/FrancescoCognome/termoose/pulls/12",
+                },
+            }],
+        }
+        opener = FakeSequenceOpener([
+            FakeResponse(json.dumps(search_payload).encode("utf-8")),
+            FakeResponse(json.dumps(make_pr(labels=["triage"])).encode("utf-8")),
+        ])
+        client = GitHubPrQueueClient(
+            owner="FrancescoCognome", repo="termoose", opener=opener,
+        )
+        result = client.list_ready_anonymous(repository_id=1473002773)
+        self.assertEqual(result.candidates, ())
+        self.assertFalse(result.truncated)
+
     def test_get_pinned_pr_uses_one_read_only_rest_get(self):
         response = json.dumps(make_pr(labels=["triage"])).encode("utf-8")
         client, opener = self.make_client(FakeResponse(response))
