@@ -290,8 +290,12 @@ def _entropy_candidate_classification(
     return "ambiguous-context", False, False
 
 
-def scan_secret_payloads(files: list[tuple[str, bytes]]) -> tuple[SecretFinding, ...]:
-    """Apply the V1-M redacted pattern and entropy scanner to safely-read bytes."""
+def scan_secret_payloads(
+    files: list[tuple[str, bytes]], *, include_entropy: bool = True,
+) -> tuple[SecretFinding, ...]:
+    """Scan bounded payloads; callers may keep entropy heuristics for deep review only."""
+    if type(include_entropy) is not bool:
+        raise StaticCheckError("entropy scan mode must be a boolean")
     findings: set[SecretFinding] = set()
     total = 0
     for path, payload in files:
@@ -313,27 +317,28 @@ def scan_secret_payloads(files: list[tuple[str, bytes]]) -> tuple[SecretFinding,
                 findings.add(SecretFinding(path, line, rule_id))
                 if len(findings) >= 100:
                     return tuple(sorted(findings, key=lambda item: (item.path, item.line, item.rule_id)))
-        for match in _HIGH_ENTROPY_TOKEN.finditer(payload):
-            candidate = match.group(0)
-            if _PLACEHOLDER.search(candidate):
-                continue
-            if b"tab-workspaces/" in candidate or b"/tmp/" in candidate:
-                continue
-            if len(candidate) in {40, 64, 128} and re.fullmatch(rb"[0-9a-fA-F]+", candidate):
-                continue
-            if _shannon_entropy(candidate) >= 4.3:
-                classification, _credential, _structural = _entropy_candidate_classification(
-                    path, payload, match.start(), match.end()
-                )
-                if classification in {
-                    "repository-reference", "git-reference", "git-identifier", "synthetic-fixture",
-                    "documentation-or-fixture-context", "code-symbol-expression",
-                }:
+        if include_entropy:
+            for match in _HIGH_ENTROPY_TOKEN.finditer(payload):
+                candidate = match.group(0)
+                if _PLACEHOLDER.search(candidate):
                     continue
-                line = payload.count(b"\n", 0, match.start()) + 1
-                findings.add(SecretFinding(path, line, "high-entropy-token"))
-                if len(findings) >= 100:
-                    return tuple(sorted(findings, key=lambda item: (item.path, item.line, item.rule_id)))
+                if b"tab-workspaces/" in candidate or b"/tmp/" in candidate:
+                    continue
+                if len(candidate) in {40, 64, 128} and re.fullmatch(rb"[0-9a-fA-F]+", candidate):
+                    continue
+                if _shannon_entropy(candidate) >= 4.3:
+                    classification, _credential, _structural = _entropy_candidate_classification(
+                        path, payload, match.start(), match.end()
+                    )
+                    if classification in {
+                        "repository-reference", "git-reference", "git-identifier", "synthetic-fixture",
+                        "documentation-or-fixture-context", "code-symbol-expression",
+                    }:
+                        continue
+                    line = payload.count(b"\n", 0, match.start()) + 1
+                    findings.add(SecretFinding(path, line, "high-entropy-token"))
+                    if len(findings) >= 100:
+                        return tuple(sorted(findings, key=lambda item: (item.path, item.line, item.rule_id)))
     return tuple(sorted(findings, key=lambda item: (item.path, item.line, item.rule_id)))
 
 
