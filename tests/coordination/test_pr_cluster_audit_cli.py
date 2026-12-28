@@ -21,7 +21,10 @@ from coordination.worker.pr_cluster_audit_cli import (
 from coordination.worker.pr_cluster_audit_stage import AuditTrustedResult
 from coordination.worker.pr_cluster_consumer import PrClusterConsumerResult
 from coordination.worker.pr_cluster_grant import GrantPolicy
-from coordination.worker.pr_cluster_publish_consumer import ReceiptPublishConsumerResult, ReceiptPublisherPolicy
+from coordination.worker.pr_cluster_publish_consumer import (
+    ReceiptPublishConsumerResult,
+    ReceiptPublisherPolicy,
+)
 from coordination.worker.pr_cluster_receipt_readback import GitHubReceiptReadbackClient
 from coordination.worker.pr_queue import GitHubPrQueueClient
 
@@ -112,11 +115,17 @@ class PrClusterAuditCliTests(unittest.TestCase):
                 github_mutations="one-comment-post", label_operations="none",
                 reason="receipt POST was read back and matched the exact local receipt",
             )
+
         def emit(text: str) -> None:
             self.lines.append(text)
 
         with mock.patch.dict(os.environ, {"HOME": str(self.home)}):
-            code = main(args, consumer_runner=consumer_runner, emit=emit, publisher_runner=publisher_runner)
+            code = main(
+                args,
+                consumer_runner=consumer_runner,
+                emit=emit,
+                publisher_runner=publisher_runner,
+            )
         documents = [json.loads(line) for line in self.lines if line.startswith("{")]
         return code, documents
 
@@ -473,6 +482,7 @@ class PrClusterAuditCliTests(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertEqual(documents, [])
         self.assertIn("fixed receipt-only contract", stderr.getvalue())
+
     def test_component_digest_is_deterministic_across_runs(self):
         self._invoke()
         self._invoke()

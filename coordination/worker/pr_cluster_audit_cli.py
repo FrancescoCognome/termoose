@@ -150,7 +150,12 @@ def _fixed_receipt_publisher_policy() -> ReceiptPublisherPolicy:
     )
 
 
-def _validate_publisher_result(result: ReceiptPublishConsumerResult, *, request: dict[str, object], pull_request_number: int) -> None:
+def _validate_publisher_result(
+    result: ReceiptPublishConsumerResult,
+    *,
+    request: dict[str, object],
+    pull_request_number: int,
+) -> None:
     """Reject any publisher result outside the fixed receipt-only contract."""
     if (
         result.schema != "TAB-pr-receipt-publish-consumer-v1"
@@ -158,15 +163,30 @@ def _validate_publisher_result(result: ReceiptPublishConsumerResult, *, request:
         or result.repository != _REPOSITORY
         or result.pull_request_number != pull_request_number
         or result.request_id != request.get("request_id")
-        or result.status not in {"published", "already_published", "blocked", "conflict", "failed", "in_doubt"}
-        or result.github_mutations not in {"none", "one-comment-post", "none-or-rejected", "one-comment-post-may-have-been-attempted"}
+        or result.status not in {
+            "published", "already_published", "blocked", "conflict", "failed", "in_doubt",
+        }
+        or result.github_mutations not in {
+            "none", "one-comment-post", "none-or-rejected",
+            "one-comment-post-may-have-been-attempted",
+        }
         or result.label_operations != "none"
     ):
         raise PrClusterAuditCliError("publisher result does not match the fixed receipt-only contract")
-    if result.status == "published" and (result.readback_status != "found" or result.comment_url is None or result.github_mutations != "one-comment-post"):
-        raise PrClusterAuditCliError("published result lacks exact receipt read-back evidence")
-    if result.status == "already_published" and (result.readback_status != "found" or result.github_mutations != "none"):
-        raise PrClusterAuditCliError("already-published result lacks read-only receipt evidence")
+    if result.status == "published" and (
+        result.readback_status != "found"
+        or result.comment_url is None
+        or result.github_mutations != "one-comment-post"
+    ):
+        raise PrClusterAuditCliError(
+            "published result lacks exact receipt read-back evidence"
+        )
+    if result.status == "already_published" and (
+        result.readback_status != "found" or result.github_mutations != "none"
+    ):
+        raise PrClusterAuditCliError(
+            "already-published result lacks read-only receipt evidence"
+        )
 
 def _load_contract_validator(stem: str) -> Draft202012Validator:
     schema_path = _CONTRACTS_ROOT / f"{stem}-v1.schema.json"
@@ -257,8 +277,16 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="opt in to a trusted audit without saving the full report; this mode is bound into the local grant",
     )
-    parser.add_argument("--publish-receipt", action="store_true", help="after a completed audit, invoke the separate one-comment receipt publisher with its own local grant")
-    parser.add_argument("--accept-repo-wide-issues-write", action="store_true", help="explicitly accept that the publisher PAT has repository-wide Issues: write permission")
+    parser.add_argument(
+        "--publish-receipt",
+        action="store_true",
+        help="after a completed audit, invoke the separate one-comment receipt publisher with its own local grant",
+    )
+    parser.add_argument(
+        "--accept-repo-wide-issues-write",
+        action="store_true",
+        help="explicitly accept that the publisher PAT has repository-wide Issues: write permission",
+    )
     parser.add_argument("--api-timeout-seconds", type=int, default=10)
     return parser
 
@@ -281,13 +309,23 @@ def main(
         if type(args.api_timeout_seconds) is not int or not 1 <= args.api_timeout_seconds <= 30:
             raise PrClusterAuditCliError("api-timeout-seconds must be in 1..30")
         if args.publish_receipt != args.accept_repo_wide_issues_write:
-            raise PrClusterAuditCliError("--publish-receipt and --accept-repo-wide-issues-write must be supplied together")
+            raise PrClusterAuditCliError(
+                "--publish-receipt and --accept-repo-wide-issues-write must be supplied together"
+            )
         if args.publish_receipt and not args.anonymous_fetch:
-            raise PrClusterAuditCliError("--publish-receipt requires --anonymous-fetch so the publisher credential is never reused for the V1-A read/fetch stage")
+            raise PrClusterAuditCliError(
+                "--publish-receipt requires --anonymous-fetch so the publisher credential "
+                "is never reused for the V1-A read/fetch stage"
+            )
         if args.publish_receipt and not callable(publisher_runner):
             raise PrClusterAuditCliError("trusted local receipt publisher is required")
         if args.publish_receipt:
-            print("ATTENZIONE: il publisher può eseguire un solo POST di commento sulla PR selezionata usando un PAT con permesso repo-wide Issues: write. Il codice non restringe lo scope del PAT. È previsto un secondo preview e grant TTY separato; nessuna label viene modificata.", file=sys.stderr)
+            print(
+                "ATTENZIONE: il publisher può eseguire un solo POST di commento sulla PR selezionata "
+                "usando un PAT con permesso repo-wide Issues: write. Il codice non restringe lo scope "
+                "del PAT. È previsto un secondo preview e grant TTY separato; nessuna label viene modificata.",
+                file=sys.stderr,
+            )
         if not _SHA_RE.fullmatch(args.expected_base_sha or ""):
             raise PrClusterAuditCliError("expected-base-sha must be a complete lowercase Git SHA")
         if not _SHA_RE.fullmatch(args.expected_head_sha or ""):
@@ -350,13 +388,23 @@ def main(
         final_status = result.status
         final_reason = result.reason
         if args.publish_receipt:
-            if result.status != "completed" or not isinstance(result.receipt, dict) or result.receipt.get("status") != "completed":
+            if (
+                result.status != "completed"
+                or not isinstance(result.receipt, dict)
+                or result.receipt.get("status") != "completed"
+            ):
                 publication = {"status": "not-performed", "reason": "audit did not produce a completed receipt"}
             else:
                 publication_result = publisher_runner(
                     request=request, receipt=result.receipt, home=home,
-                    snapshot_client=GitHubPrQueueClient(owner=_OWNER, repo=_REPO, timeout_seconds=args.api_timeout_seconds),
-                    readback_client=GitHubReceiptReadbackClient(owner=_OWNER, repo=_REPO, timeout_seconds=args.api_timeout_seconds),
+                    snapshot_client=GitHubPrQueueClient(
+                        owner=_OWNER, repo=_REPO,
+                        timeout_seconds=args.api_timeout_seconds,
+                    ),
+                    readback_client=GitHubReceiptReadbackClient(
+                        owner=_OWNER, repo=_REPO,
+                        timeout_seconds=args.api_timeout_seconds,
+                    ),
                     request_validator=request_validator, receipt_validator=receipt_validator,
                     grant_ledger=ledger, grant_policy=_fixed_receipt_publish_grant_policy(),
                     publisher_policy=_fixed_receipt_publisher_policy(),
@@ -365,10 +413,18 @@ def main(
                 )
                 if not isinstance(publication_result, ReceiptPublishConsumerResult):
                     raise PrClusterAuditCliError("publisher returned an invalid result type")
-                _validate_publisher_result(publication_result, request=request, pull_request_number=args.pr_number)
+                _validate_publisher_result(
+                    publication_result,
+                    request=request,
+                    pull_request_number=args.pr_number,
+                )
                 publication = asdict(publication_result)
                 publisher_state = publication_result.status
-                final_status = "completed" if publication_result.status in {"published", "already_published"} else publication_result.status
+                final_status = (
+                    "completed"
+                    if publication_result.status in {"published", "already_published"}
+                    else publication_result.status
+                )
                 if final_status != "completed":
                     final_reason = publication_result.reason
         audit_output = None
@@ -397,7 +453,13 @@ def main(
         }
         emit(json.dumps(output, ensure_ascii=False, sort_keys=True, indent=2))
         return 0 if final_status == "completed" else 1
-    except (PrClusterAuditCliError, PrClusterConsumerError, ReceiptPublishConsumerError, GrantLedgerError, OSError) as exc:
+    except (
+        PrClusterAuditCliError,
+        PrClusterConsumerError,
+        ReceiptPublishConsumerError,
+        GrantLedgerError,
+        OSError,
+    ) as exc:
         print(f"TAB ERROR: {exc}", file=sys.stderr)
         return 2
 
