@@ -96,13 +96,15 @@ def _reject_json_constant(_: str) -> None:
     raise ValueError("non-standard JSON constant")
 
 
-def check_python_syntax_payloads(files: list[tuple[str, bytes]]) -> CheckResult:
+def check_python_syntax_payloads(
+    files: list[tuple[str, bytes]], *, max_file_bytes: int = _MAX_SOURCE_FILE,
+) -> CheckResult:
     """Apply the V1-J Python parser to already safely-read repository bytes."""
     sources = [(path, payload) for path, payload in files if path.endswith(".py")]
     total = 0
     try:
         for path, payload in sources:
-            if not isinstance(payload, bytes) or len(payload) > _MAX_SOURCE_FILE:
+            if not isinstance(payload, bytes) or len(payload) > max_file_bytes:
                 raise StaticCheckError("Python source exceeds the per-file bound")
             total += len(payload)
             if total > _MAX_SYNTAX_BYTES:
@@ -114,13 +116,15 @@ def check_python_syntax_payloads(files: list[tuple[str, bytes]]) -> CheckResult:
     return CheckResult("python-syntax", "passed", f"Python syntax checked for {len(sources)} file(s)")
 
 
-def check_json_syntax_payloads(files: list[tuple[str, bytes]]) -> CheckResult:
+def check_json_syntax_payloads(
+    files: list[tuple[str, bytes]], *, max_file_bytes: int = _MAX_SOURCE_FILE,
+) -> CheckResult:
     """Apply the V1-J strict JSON parser to already safely-read repository bytes."""
     sources = [(path, payload) for path, payload in files if path.endswith(".json")]
     total = 0
     try:
         for path, payload in sources:
-            if not isinstance(payload, bytes) or len(payload) > _MAX_SOURCE_FILE:
+            if not isinstance(payload, bytes) or len(payload) > max_file_bytes:
                 raise StaticCheckError("JSON source exceeds the per-file bound")
             total += len(payload)
             if total > _MAX_SYNTAX_BYTES:
