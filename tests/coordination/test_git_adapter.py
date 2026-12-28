@@ -191,6 +191,12 @@ class GitAdapterTests(unittest.TestCase):
             "!f() { echo username=urlfake; echo password=URL_FAKE_TOKEN; }; f",
             cwd=self.worker,
         )
+        run(
+            "git", "config",
+            "credential.https://github.com/FrancescoCognome/termoose.git.helper",
+            "!f() { echo username=repofake; echo password=REPO_FAKE_TOKEN; }; f",
+            cwd=self.worker,
+        )
         run("git", "config", "http.extraHeader", "Authorization: Bearer GENERIC_FAKE", cwd=self.worker)
         run(
             "git", "config", "http.https://github.com/.extraHeader",
@@ -220,6 +226,7 @@ class GitAdapterTests(unittest.TestCase):
         self.assertNotEqual(credential.returncode, 0)
         self.assertNotIn("FAKE_TOKEN", credential.stdout + credential.stderr)
         self.assertNotIn("URL_FAKE_TOKEN", credential.stdout + credential.stderr)
+        self.assertNotIn("REPO_FAKE_TOKEN", credential.stdout + credential.stderr)
         header = subprocess.run(
             [
                 "git", *prefix, "-C", str(self.worker), "config", "--get-urlmatch",
