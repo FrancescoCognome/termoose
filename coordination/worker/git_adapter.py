@@ -8,7 +8,9 @@ import os
 import re
 import selectors
 import signal
+import stat
 import subprocess
+import tempfile
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -125,6 +127,120 @@ class GitOperationControl:
         return min(float(configured), self.check())
 
 
+def _prepare_anonymous_clone_config(repo: Path, remote: str) -> None:
+    """Sanitize only the documented private, shallow, disposable poll-once clone."""
+    canonical_url = "https://github.com/FrancescoCognome/termoose.git"
+    if not isinstance(remote, str) or not re.fullmatch(r"[A-Za-z0-9._-]{1,40}", remote):
+        raise GitAdapterError("anonymous fetch requires a validated remote name")
+
+    supplied = Path(repo).expanduser()
+    try:
+        home_value = os.environ.get("HOME")
+        if not home_value:
+            raise OSError("HOME is unavailable")
+        home = Path(home_value).resolve(strict=True)
+        cache = home / ".cache"
+        cache_stat = cache.lstat()
+        if (stat.S_ISLNK(cache_stat.st_mode) or not stat.S_ISDIR(cache_stat.st_mode)
+                or cache_stat.st_uid != os.getuid()):
+            raise OSError("private cache directory is unavailable")
+        if (not supplied.is_absolute() or supplied.parent != cache
+                or not supplied.name.startswith("segretar-tab-pollonce.")
+                or supplied.is_symlink()):
+            raise OSError("checkout is not the documented disposable clone")
+        repo_stat = supplied.lstat()
+        if (not stat.S_ISDIR(repo_stat.st_mode) or repo_stat.st_uid != os.getuid()
+                or stat.S_IMODE(repo_stat.st_mode) & 0o077
+                or supplied.resolve(strict=True) != supplied):
+            raise OSError("checkout is not a private local directory")
+
+        git_dir = supplied / ".git"
+        git_stat = git_dir.lstat()
+        if not stat.S_ISDIR(git_stat.st_mode) or stat.S_ISLNK(git_stat.st_mode) or git_stat.st_uid != os.getuid():
+            raise OSError("checkout does not contain a local Git directory")
+        objects = git_dir / "objects"
+        objects_stat = objects.lstat()
+        if not stat.S_ISDIR(objects_stat.st_mode) or stat.S_ISLNK(objects_stat.st_mode):
+            raise OSError("checkout object database is not a local directory")
+        config = git_dir / "config"
+        config_stat = config.lstat()
+        if (not stat.S_ISREG(config_stat.st_mode) or stat.S_ISLNK(config_stat.st_mode)
+                or config_stat.st_uid != os.getuid() or config_stat.st_nlink != 1):
+            raise OSError("checkout Git config is not a private regular file")
+        if (git_dir / "config.lock").exists() or (git_dir / "config.lock").is_symlink():
+            raise OSError("checkout Git config is locked")
+        shallow = git_dir / "shallow"
+        shallow_stat = shallow.lstat()
+        if (not stat.S_ISREG(shallow_stat.st_mode) or stat.S_ISLNK(shallow_stat.st_mode)
+                or shallow_stat.st_uid != os.getuid()):
+            raise OSError("checkout is not a shallow clone")
+        shallow_data = shallow.read_bytes()
+        shallow_lines = shallow_data.splitlines()
+        if (not shallow_lines or len(shallow_data) > 4096
+                or any(not re.fullmatch(rb"[0-9a-f]{40,64}", line) for line in shallow_lines)):
+            raise OSError("checkout shallow boundary is invalid")
+        head = (git_dir / "HEAD").read_text(encoding="ascii").strip()
+        if head != "ref: refs/heads/main":
+            raise OSError("checkout is not pinned to the main branch")
+
+        env = _controlled_env(anonymous_fetch=True, remote_name=remote)
+        url_result = subprocess.run(
+            ["git", "config", "--file", str(config), "--no-includes", "--get-all", f"remote.{remote}.url"],
+            stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8",
+            errors="replace", timeout=5, env=env, check=False,
+        )
+        if url_result.returncode != 0 or url_result.stdout.splitlines() != [canonical_url]:
+            raise OSError("checkout remote is not the canonical public repository")
+        push_result = subprocess.run(
+            ["git", "config", "--file", str(config), "--no-includes", "--get-all", f"remote.{remote}.pushurl"],
+            stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8",
+            errors="replace", timeout=5, env=env, check=False,
+        )
+        if push_result.returncode not in {0, 1} or (
+            push_result.returncode == 0 and push_result.stdout.splitlines() != [canonical_url]
+        ):
+            raise OSError("checkout push remote is not the canonical public repository")
+
+        # Replace the disposable clone's entire local config atomically. This
+        # removes URL-matched credential/HTTP settings and include directives
+        # without touching the user's persistent checkout or external files.
+        clean_config = (
+            "[core]\n"
+            "\trepositoryformatversion = 0\n"
+            "\tfilemode = true\n"
+            "\tbare = false\n"
+            "\tlogallrefupdates = true\n"
+            f'\n[remote "{remote}"]\n'
+            f"\turl = {canonical_url}\n"
+            f"\tfetch = +refs/heads/*:refs/remotes/{remote}/*\n"
+        )
+        fd = None
+        temporary = None
+        try:
+            fd, temporary = tempfile.mkstemp(prefix=".tab-anonymous-config.", dir=git_dir)
+            os.fchmod(fd, 0o600)
+            with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as stream:
+                fd = None
+                stream.write(clean_config)
+                stream.flush()
+                os.fsync(stream.fileno())
+            os.replace(temporary, config)
+            temporary = None
+        finally:
+            if fd is not None:
+                os.close(fd)
+            if temporary is not None:
+                try:
+                    os.unlink(temporary)
+                except FileNotFoundError:
+                    pass
+    except (OSError, subprocess.SubprocessError, UnicodeError) as exc:
+        raise GitAdapterError(
+            "anonymous fetch requires a private shallow clone under HOME/.cache/segretar-tab-pollonce.* "
+            "with the canonical public remote"
+        ) from exc
+
+
 class GitTransport:
     """Small Git CLI adapter for a pre-provisioned, dedicated checkout.
 
@@ -142,7 +258,8 @@ class GitTransport:
         control: GitOperationControl | None = None,
         anonymous_fetch: bool = False,
     ):
-        self.repo = Path(repo).expanduser().resolve()
+        supplied_repo = Path(repo).expanduser()
+        self.repo = supplied_repo.resolve()
         self.remote = remote
         self.timeout = timeout
         self.anonymous_fetch = anonymous_fetch
@@ -159,6 +276,8 @@ class GitTransport:
             raise GitAdapterError("repository directory does not exist")
         if not re.fullmatch(r"[A-Za-z0-9._-]{1,40}", remote):
             raise GitAdapterError("invalid remote name")
+        if self.anonymous_fetch:
+            _prepare_anonymous_clone_config(supplied_repo, remote)
         self._git("rev-parse", "--is-inside-work-tree")
         fetch_urls = self._git("remote", "get-url", "--all", remote).stdout.splitlines()
         push_urls = self._git("remote", "get-url", "--push", "--all", remote).stdout.splitlines()
@@ -212,8 +331,6 @@ class GitTransport:
             repository = "https://github.com/FrancescoCognome/termoose.git"
             overrides = (
                 ("credential.helper", ""),
-                ("credential.https://github.com.helper", ""),
-                ("credential.https://github.com/FrancescoCognome/termoose.git.helper", ""),
                 ("http.extraHeader", ""),
                 (f"http.{host}.extraHeader", ""),
                 (f"http.{repository}.extraHeader", ""),
@@ -223,9 +340,6 @@ class GitTransport:
                 ("http.sslVerify", "true"),
                 (f"http.{host}.sslVerify", "true"),
                 (f"http.{repository}.sslVerify", "true"),
-                ("http.sslCAInfo", ""),
-                (f"http.{host}.sslCAInfo", ""),
-                (f"http.{repository}.sslCAInfo", ""),
                 ("http.sslCAPath", ""),
                 (f"http.{host}.sslCAPath", ""),
                 (f"http.{repository}.sslCAPath", ""),
@@ -241,15 +355,10 @@ class GitTransport:
                 ("http.saveCookies", "false"),
                 (f"http.{host}.saveCookies", "false"),
                 (f"http.{repository}.saveCookies", "false"),
-                ("http.sslCert", ""),
-                (f"http.{host}.sslCert", ""),
-                (f"http.{repository}.sslCert", ""),
                 ("http.sslKey", ""),
                 (f"http.{host}.sslKey", ""),
                 (f"http.{repository}.sslKey", ""),
                 ("credential.interactive", "false"),
-                ("credential.https://github.com.interactive", "false"),
-                ("credential.https://github.com/FrancescoCognome/termoose.git.interactive", "false"),
                 (f"remote.{self.remote}.proxy", ""),
             )
             for key, value in overrides:
