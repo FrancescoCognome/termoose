@@ -43,7 +43,7 @@ from .pr_cluster_publish_consumer import (
     publish_receipt_only,
 )
 from .pr_cluster_receipt_readback import GitHubReceiptReadbackClient
-from .pr_queue import GitHubPrQueueClient
+from .pr_queue import GitHubPrQueueClient, PrQueueError
 
 _REPOSITORY_ID = 1473002773
 _REPOSITORY = "FrancescoCognome/termoose"
@@ -500,6 +500,7 @@ def main(
     except (
         PrClusterAuditCliError,
         PrClusterConsumerError,
+        PrQueueError,
         ReceiptPublishConsumerError,
         GrantLedgerError,
         OSError,
