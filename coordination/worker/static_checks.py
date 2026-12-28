@@ -326,6 +326,11 @@ def scan_secret_payloads(
                 candidate = match.group(1) if rule_id in {"aws-secret-key", "credential-assignment"} else match.group(0)
                 if _PLACEHOLDER.search(candidate) or _SYNTHETIC_NO_SECRET_BYTES.search(candidate):
                     continue
+                is_reference_document = path.startswith("docs/") and path.casefold().endswith(".md")
+                is_test_source = path.startswith("tests/") and path.casefold().endswith(".py")
+                if ((is_reference_document or is_test_source)
+                        and re.fullmatch(rb"\\{[A-Za-z_][A-Za-z0-9_]*\\}", candidate)):
+                    continue
                 line = payload.count(b"\n", 0, match.start()) + 1
                 findings.add(SecretFinding(path, line, rule_id))
                 if len(findings) >= 100:
