@@ -332,7 +332,7 @@ def audit_repository(
 ) -> dict[str, Any]:
     if type(include_secret_triage) is not bool:
         raise AuditError("secret triage mode must be a boolean")
-    if secret_scan_profile not in {"routine", "deep"}:
+    if not isinstance(secret_scan_profile, str) or secret_scan_profile not in {"routine", "deep"}:
         raise AuditError("secret scan profile is invalid")
     if include_secret_triage and secret_scan_profile != "deep":
         raise AuditError("secret triage requires the deep secret scan profile")
