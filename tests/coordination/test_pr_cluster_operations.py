@@ -15,7 +15,7 @@ from coordination.worker.pr_cluster_operations import (
 
 
 class PrClusterOperationCatalogTests(unittest.TestCase):
-    def test_catalog_registers_read_only_operations_and_one_receipt_post_capability(self):
+    def test_catalog_registers_pr_cluster_and_manual_source_capabilities(self):
         self.assertEqual(
             REGISTERED_OPERATION_IDS,
             (
