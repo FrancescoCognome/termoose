@@ -126,6 +126,16 @@ class AnonymousPrQueueIntakeTests(unittest.TestCase):
         self.assertEqual(result.candidates, ())
         self.assertEqual(len(opener.requests), 1)
 
+    def test_oversized_queue_response_is_rejected_before_json_parsing(self):
+        opener = FakeOpener([FakeResponse(b" " * (1024 * 1024 + 1))])
+        with self.assertRaisesRegex(PrQueueError, "size limit"):
+            self._client(opener).list_ready_anonymous()
+
+    def test_malformed_pagination_header_is_rejected(self):
+        opener = FakeOpener([FakeResponse([_issue()], link="not-a-valid-link")])
+        with self.assertRaisesRegex(PrQueueError, "pagination metadata"):
+            self._client(opener).list_ready_anonymous()
+
     def test_foreign_head_repository_is_rejected(self):
         detail = _detail()
         detail["head"]["repo"]["full_name"] = "attacker/other"
