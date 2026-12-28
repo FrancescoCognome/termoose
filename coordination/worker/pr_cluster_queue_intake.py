@@ -15,8 +15,6 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 
 _REPOSITORY = "FrancescoCognome/termoose"
-_OWNER = "FrancescoCognome"
-_REPO = "termoose"
 _API_ROOT = "https://api.github.com"
 _QUEUE_URL = (
     f"{_API_ROOT}/repos/{_REPOSITORY}/issues"
@@ -197,7 +195,7 @@ class AnonymousPrQueueIntake:
     def _validate_pr_detail(payload: Any, *, expected_number: int) -> ReadyPrCandidate | None:
         if not isinstance(payload, dict):
             raise QueueIntakeError("GitHub pull request detail has an invalid shape")
-        if payload.get("number") != expected_number:
+        if type(payload.get("number")) is not int or payload.get("number") != expected_number:
             raise QueueIntakeError("GitHub pull request detail number does not match queue item")
         if payload.get("state") != "open" or payload.get("draft") is not True:
             return None
