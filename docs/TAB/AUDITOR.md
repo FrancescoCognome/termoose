@@ -2,7 +2,7 @@
 
 **Stato:** CANONICO
 
-**Stato della scheda:** aggiornata al 22 dicembre 2026.
+**Stato della scheda:** aggiornata al 28 dicembre 2026.
 
 ## Ruolo
 
