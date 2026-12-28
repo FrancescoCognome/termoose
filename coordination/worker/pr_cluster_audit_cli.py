@@ -280,6 +280,9 @@ def main(
             audit_output = asdict(result.audit_result)
             if report_persistence == "disabled":
                 audit_output.pop("report_id", None)
+            else:
+                audit_output.pop("finding_summaries", None)
+                audit_output.pop("finding_summaries_truncated", None)
             audit_output["report_persistence"] = report_persistence
         output = {
             "status": result.status,
