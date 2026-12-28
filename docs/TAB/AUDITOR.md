@@ -31,6 +31,18 @@ Nel profilo esteso, parser e scanner segreti lavorano in batch di massimo 10 MiB
 - Allowlist: 9 moduli Python, 152.485 byte.
 - `static_checks.py` è l'unico blob runtime diverso rispetto a R3.5.3; lo scanner mantiene pattern noti ed euristiche ad alta entropia.
 
+## Bundle R3.5.5 — profilo esteso
+
+- Versione: 2026.12.28-r3.5.5.
+- Manifest: deployment/TAB_READ_ONLY_AUDITOR_BUNDLE_2026-12-28-r3.5.5.json.
+- Source commit: 0b87175c080718b69a19b3cbc42cdc678b6b0d5d.
+- Worker tree: 3df353ae9d22cea2ea2c592be3a8334d1773b449.
+- Allowlist: 9 moduli Python, 160.201 byte.
+- Include il profilo extended opt-in e batch parser/secret-scan bounded da 10 MiB.
+- Il profilo standard resta predefinito; persistenza report resta disabilitata nel preflight.
+
+R3.5.5 è PREPARED nel repository, ma non risulta installato né attivo su Termux. R3.5.4 resta la versione installata/verificata fino a una distinta installazione locale e al relativo doctor/self-test audit-only.
+
 ## Installazione e preflight Termux
 
 Secondo l'evidenza registrata il 15 dicembre 2026, R3.5.4 è stato installato esplicitamente in una directory privata versionata. L'inventario indipendente ha verificato 9/9 file, 152.485 byte, nessun file extra e nessun symlink.
