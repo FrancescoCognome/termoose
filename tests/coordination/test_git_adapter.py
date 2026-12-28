@@ -280,6 +280,12 @@ class GitAdapterTests(unittest.TestCase):
             "git", "config", "http.https://github.com/.sslCAPath",
             "/tmp/fake-ca-dir", cwd=self.anonymous_worker,
         )
+        included = self.home / "hostile-gitconfig"
+        included.write_text(
+            '[http "https://github.com/"]\\n\\tsslCert = /tmp/included-client-cert.pem\\n',
+            encoding="utf-8",
+        )
+        run("git", "config", "include.path", str(included), cwd=self.anonymous_worker)
         transport = self._anonymous_transport()
         sanitized_config = self.anonymous_worker / ".git" / "config"
         sanitized_text = sanitized_config.read_text(encoding="utf-8")
@@ -288,11 +294,12 @@ class GitAdapterTests(unittest.TestCase):
         self.assertNotIn("sslCAInfo", sanitized_text)
         self.assertNotIn("cookieFile", sanitized_text)
         self.assertNotIn("extraHeader", sanitized_text)
+        self.assertNotIn("hostile-gitconfig", sanitized_text)
         self.assertEqual(stat.S_IMODE(sanitized_config.stat().st_mode), 0o600)
         prefix = transport._git_config_args()
         env = transport._git_env()
         credential = subprocess.run(
-            ["git", *prefix, "-C", str(self.worker), "credential", "fill"],
+            ["git", *prefix, "-C", str(self.anonymous_worker), "credential", "fill"],
             input="protocol=https\nhost=github.com\n\n",
             text=True, capture_output=True, env=env, check=False,
         )
@@ -303,7 +310,7 @@ class GitAdapterTests(unittest.TestCase):
         self.assertNotIn("REPO_FAKE_TOKEN", credential.stdout + credential.stderr)
         header = subprocess.run(
             [
-                "git", *prefix, "-C", str(self.worker), "config", "--get-urlmatch",
+                "git", *prefix, "-C", str(self.anonymous_worker), "config", "--get-urlmatch",
                 "http.extraHeader", "https://github.com/FrancescoCognome/termoose.git",
             ],
             text=True, capture_output=True, env=env, check=False,
@@ -312,7 +319,7 @@ class GitAdapterTests(unittest.TestCase):
         for key in ("http.sslCert", "http.cookieFile", "http.sslCAInfo", "http.sslCAPath"):
             value = subprocess.run(
                 [
-                    "git", *prefix, "-C", str(self.worker), "config", "--get-urlmatch",
+                    "git", *prefix, "-C", str(self.anonymous_worker), "config", "--get-urlmatch",
                     key, "https://github.com/FrancescoCognome/termoose.git",
                 ],
                 text=True, capture_output=True, env=env, check=False,
