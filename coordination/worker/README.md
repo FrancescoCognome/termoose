@@ -300,3 +300,17 @@ Il consumer non riceve più un grant ID emesso fuori banda. Acquisisce il lease 
 ### CLI V1-A → V1-B
 
 La CLI V1-A resta audit-only per default. L'opzione receipt-only richiede `--anonymous-fetch`, `--publish-receipt` e `--accept-repo-wide-issues-write` nella stessa invocazione. V1-B parte soltanto dopo una receipt V1-A completata, usa un grant e una preview TTY separati e può eseguire un solo POST di commento, seguito da read-back GET-only. Nessuna label operation o retry. L'accettazione del rischio `Issues: write` è per-invocazione e non riduce lo scope repo-wide del PAT.
+
+
+### Poll-once anonimo — sola lettura
+
+Per una scansione foreground dell'inbox pubblica senza usare credenziali Git:
+
+```bash
+python -m coordination.worker.orchestrator_cli \\
+  --repo /path/to/dedicated-checkout \\
+  --policy /absolute/path/to/local-tab-policy.json \\
+  poll-once --anonymous-fetch --budget-seconds 120 --git-timeout-seconds 15 --max-tasks 100
+```
+
+La modalità accetta soltanto il remote HTTPS canonico del repository Segretar IA e il ref `main`; disabilita SSH agent, credential helper, header HTTP, netrc, cookie, proxy e redirect. Non accetta `--prepare-task-id`: esegue soltanto un fetch bounded, legge l'inbox e valuta i task contro la policy locale. Aggiorna `.git/FETCH_HEAD` nel checkout, ma non crea claim/workspace/branch/PR, non pubblica e non esegue codice. Nessun task viene selezionato automaticamente. La modalità standard autenticata resta il default per gli altri comandi.
