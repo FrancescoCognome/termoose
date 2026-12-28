@@ -8,7 +8,7 @@ L'obiettivo immediato è dimostrare un solo ciclo reale, circoscritto e supervis
 
 ### Percorso scelto per il primo ciclo
 
-Il percorso di riferimento resta PR-driven: la Draft PR è l'unità di lavoro. ChatGPT prepara una modifica reale su branch dedicato e apre una Draft PR; Termux, avviato manualmente, verifica quella specifica PR tramite il consumer V1-A già implementato (repository, PR, base/head SHA pin-nati, fetch anonimo, HOME lease/grant session-bound, preview e conferma TTY, prepare e audit trusted); l'esito viene riconciliato con la stessa identità della PR. Non viene eseguito codice contenuto nella PR.
+Il percorso di riferimento resta PR-driven: la Draft PR è l'unità di lavoro. ChatGPT prepara una modifica reale su branch dedicato e apre una Draft PR; Termux, avviato manualmente, verifica quella specifica PR tramite il consumer V1-A già implementato (repository, PR, base/head SHA pin-nati, fetch anonimo, HOME lease/grant session-bound, preview e conferma TTY, prepare e audit trusted); l'esito locale viene correlato alla stessa identità della PR. Per completare il ritorno GitHub → Termux → GitHub, la receipt deve poi essere pubblicata tramite V1-B; fino alla nuova autorizzazione V1-B il ciclo resta incompleto. Non viene eseguito codice contenuto nella PR.
 
 Il publisher V1-B può riportare una receipt su GitHub soltanto come capability separata, one-shot e con una nuova autorizzazione esplicita del proprietario. La singola autorizzazione D-2 è stata consumata sulla fixture #311 e non si estende a un'altra pubblicazione. Nessun token publisher va letto e nessuna receipt va pubblicata in assenza di tale nuova autorizzazione.
 
@@ -23,7 +23,7 @@ Di conseguenza non serve costruire un dispatcher generale per dimostrare il perc
 La prova V1-A/V1-B sulla Draft PR fixture #311 dimostra il percorso manuale one-shot su Termux, ma non è ancora il primo incarico reale: la fixture non conteneva una modifica di prodotto e l'audit ha restituito `findings` (3/9), non `clean`. La prova anonima #320 ha verificato soltanto l'intake con inbox vuota. Il primo ciclo reale richiede quindi:
 1. una Draft PR con una modifica utile e non di fixture, su branch dedicato;
 2. una nuova esecuzione V1-A manuale su Termux, pin-nata alla head esatta, con esito e limiti registrati;
-3. se si vuole il ritorno automatico della receipt su GitHub, una nuova autorizzazione one-shot V1-B prima di qualsiasi lettura del token o POST;
+3. una nuova autorizzazione one-shot V1-B per pubblicare la receipt su GitHub, prima di qualsiasi lettura del token o POST; senza questo passaggio il ciclo non è end-to-end completo;
 4. verifica finale della PR, della head e della CI esatta.
 
 Il completamento di questo MVP non attiva polling continuo, dispatch remoto, esecuzione di codice PR, Goose o task notturni. L'hardening successivo potrà essere pianificato separatamente, senza promuovere automaticamente capability o automazioni.
