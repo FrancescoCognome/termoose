@@ -83,12 +83,19 @@ def main(argv: list[str] | None = None) -> int:
     execute.add_argument("--publish", action="store_true", help="also publish a draft PR; requires the separate local publication grant")
     args = parser.parse_args(argv)
 
-    if args.command == "poll-once" and args.anonymous_fetch and args.prepare_task_id is not None:
-        print(
-            "TAB ERROR: --anonymous-fetch is read-only and cannot be combined with --prepare-task-id",
-            file=sys.stderr,
-        )
-        return 2
+    if args.command == "poll-once" and args.anonymous_fetch:
+        if args.prepare_task_id is not None:
+            print(
+                "TAB ERROR: --anonymous-fetch is read-only and cannot be combined with --prepare-task-id",
+                file=sys.stderr,
+            )
+            return 2
+        if args.task_ref != "main":
+            print(
+                "TAB ERROR: --anonymous-fetch is restricted to the main inbox ref",
+                file=sys.stderr,
+            )
+            return 2
 
     # A claim-only operation leaves a permanent remote reservation without
     # the workspace required by the later check/prepare lifecycle. Keep the
