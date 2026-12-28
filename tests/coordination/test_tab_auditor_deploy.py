@@ -90,6 +90,7 @@ class AuditorDeploymentDryRunTests(unittest.TestCase):
         # to resolve its pinned objects from a clean checkout of this branch.
         manifests = [
             repository / "deployment" / "TAB_READ_ONLY_AUDITOR_BUNDLE_2026-12-14-r3.5.4.json",
+            repository / "deployment" / "TAB_READ_ONLY_AUDITOR_BUNDLE_2026-12-28-r3.5.5.json",
         ]
         for manifest in manifests:
             with self.subTest(manifest=manifest.name):
