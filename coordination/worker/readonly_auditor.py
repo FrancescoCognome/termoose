@@ -38,6 +38,18 @@ MAX_DIRECTORIES = 10000
 MAX_DEPTH = 64
 MAX_TOTAL_BYTES = 50 * 1024 * 1024
 MAX_FILE_BYTES = 1024 * 1024
+INVENTORY_LIMIT_PROFILES = {
+    "standard": {
+        "max_files": MAX_FILES, "max_directories": MAX_DIRECTORIES,
+        "max_depth": MAX_DEPTH, "max_total_bytes": MAX_TOTAL_BYTES,
+        "max_file_bytes": MAX_FILE_BYTES,
+    },
+    "extended": {
+        "max_files": MAX_FILES, "max_directories": MAX_DIRECTORIES,
+        "max_depth": MAX_DEPTH, "max_total_bytes": 80 * 1024 * 1024,
+        "max_file_bytes": 5 * 1024 * 1024,
+    },
+}
 MAX_GIT_OUTPUT = 1024 * 1024
 MAX_SOURCE_BYTES = 10 * 1024 * 1024
 MAX_FINDINGS = 100
@@ -117,7 +129,10 @@ def _run_git(git: str, root: Path, args: tuple[str, ...], timeout: float = 5.0) 
     return bytes(output)
 
 
-def _read_file_at(directory_fd: int, name: str, before: os.stat_result) -> bytes:
+def _read_file_at(
+    directory_fd: int, name: str, before: os.stat_result, *,
+    max_file_bytes: int = MAX_FILE_BYTES,
+) -> bytes:
     """Open a leaf relative to an already-open directory; never follow the leaf symlink."""
     flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_CLOEXEC", 0)
     try:
@@ -130,9 +145,9 @@ def _read_file_at(directory_fd: int, name: str, before: os.stat_result) -> bytes
                     or opened.st_mtime_ns != before.st_mtime_ns
                     or opened.st_ctime_ns != before.st_ctime_ns):
                 raise AuditError("file changed or has unsafe ownership/type")
-            data = stream.read(MAX_FILE_BYTES + 1)
+            data = stream.read(max_file_bytes + 1)
             after = os.fstat(stream.fileno())
-        if (len(data) != before.st_size or len(data) > MAX_FILE_BYTES
+        if (len(data) != before.st_size or len(data) > max_file_bytes
                 or after.st_ino != opened.st_ino or after.st_dev != opened.st_dev
                 or after.st_size != opened.st_size or after.st_mtime_ns != opened.st_mtime_ns
                 or after.st_ctime_ns != opened.st_ctime_ns):
@@ -153,7 +168,11 @@ def _is_sensitive_path(path: str) -> bool:
     )
 
 
-def _inventory(root: Path) -> tuple[list[tuple[str, bytes]], dict[str, int], list[dict[str, str]]]:
+def _inventory(
+    root: Path, *, max_files: int = MAX_FILES,
+    max_directories: int = MAX_DIRECTORIES, max_depth: int = MAX_DEPTH,
+    max_total_bytes: int = MAX_TOTAL_BYTES, max_file_bytes: int = MAX_FILE_BYTES,
+) -> tuple[list[tuple[str, bytes]], dict[str, int], list[dict[str, str]]]:
     """Walk with directory descriptors so a replaced parent symlink cannot escape root."""
     files: list[tuple[str, bytes]] = []
     counts = {"files": 0, "bytes": 0, "skipped": 0, "directories": 0}
@@ -192,7 +211,7 @@ def _inventory(root: Path) -> tuple[list[tuple[str, bytes]], dict[str, int], lis
                             continue
                         if entry.name in EXCLUDED_DIRS:
                             continue
-                        if depth >= MAX_DEPTH or counts["directories"] >= MAX_DIRECTORIES:
+                        if depth >= max_depth or counts["directories"] >= max_directories:
                             raise AuditError("directory traversal exceeded its depth/count bound")
                         if info.st_uid != os.getuid():
                             raise AuditError("directory ownership is not the current user")
@@ -220,14 +239,16 @@ def _inventory(root: Path) -> tuple[list[tuple[str, bytes]], dict[str, int], lis
                         findings.append({"check_id": "inventory", "status": "skipped",
                                          "rule_id": "sensitive-file-not-read", "path": relative})
                         continue
-                    if info.st_size > MAX_FILE_BYTES:
+                    if info.st_size > max_file_bytes:
                         counts["skipped"] += 1
                         findings.append({"check_id": "inventory", "status": "skipped",
-                                         "rule_id": "file-over-1MiB", "path": relative})
+                                         "rule_id": f"file-over-{max_file_bytes // (1024 * 1024)}MiB",
+                                         "path": relative})
                         continue
-                    if counts["files"] >= MAX_FILES or counts["bytes"] + info.st_size > MAX_TOTAL_BYTES:
+                    if counts["files"] >= max_files or counts["bytes"] + info.st_size > max_total_bytes:
                         raise AuditError("repository inventory exceeded hard file/byte limits")
-                    data = _read_file_at(directory_fd, entry.name, info)
+                    data = _read_file_at(directory_fd, entry.name, info,
+                                         max_file_bytes=max_file_bytes)
                     files.append((relative, data))
                     counts["files"] += 1
                     counts["bytes"] += len(data)
@@ -254,7 +275,7 @@ def _bounded_gzip_payload(
 ) -> bytes | None:
     """Return bounded UTF-8 gzip text, or None when it is invalid/unsafe to scan."""
     if (not isinstance(payload, bytes) or type(max_output_bytes) is not int
-            or not 1 <= max_output_bytes <= MAX_FILE_BYTES
+            or not 1 <= max_output_bytes <= MAX_SOURCE_BYTES
             or not payload.startswith(b"\x1f\x8b")):
         return None
     try:
@@ -272,7 +293,7 @@ def _bounded_gzip_payload(
 
 
 def _secret_scan_inputs(
-    files: list[tuple[str, bytes]],
+    files: list[tuple[str, bytes]], *, max_file_bytes: int = MAX_FILE_BYTES,
 ) -> tuple[list[tuple[str, bytes]], list[str], list[str]]:
     """Prepare text and bounded gzip payloads without executing or persisting them."""
     text_files: list[tuple[str, bytes]] = []
@@ -294,7 +315,7 @@ def _secret_scan_inputs(
         if remaining_gzip_bytes <= 0:
             binary_paths.append(path)
             continue
-        limit = min(MAX_FILE_BYTES, remaining_gzip_bytes)
+        limit = min(max_file_bytes, remaining_gzip_bytes)
         decompressed = _bounded_gzip_payload(payload, max_output_bytes=limit)
         if decompressed is None:
             binary_paths.append(path)
@@ -305,9 +326,14 @@ def _secret_scan_inputs(
     return scan_files, binary_paths, compressed_paths
 
 
-def _check_sources(files: list[tuple[str, bytes]]) -> tuple[list[dict[str, str]], list[dict[str, str]]]:
+def _check_sources(
+    files: list[tuple[str, bytes]], *, max_file_bytes: int = 1024 * 1024,
+) -> tuple[list[dict[str, str]], list[dict[str, str]]]:
     """Reuse the trusted V1-J parsers on the bytes already read without following paths."""
-    results = [check_python_syntax_payloads(files), check_json_syntax_payloads(files)]
+    results = [
+        check_python_syntax_payloads(files, max_file_bytes=max_file_bytes),
+        check_json_syntax_payloads(files, max_file_bytes=max_file_bytes),
+    ]
     checks = [{"check_id": item.check_id, "status": item.status, "detail": item.summary}
               for item in results]
     findings = [{"check_id": item.check_id, "status": "failed",
@@ -328,9 +354,13 @@ def _check_path_policy(files: list[tuple[str, bytes]]) -> list[dict[str, str]]:
 
 def audit_repository(
     repository: str | os.PathLike[str], *, include_secret_triage: bool = False,
+    inventory_profile: str = "standard",
 ) -> dict[str, Any]:
     if type(include_secret_triage) is not bool:
         raise AuditError("secret triage mode must be a boolean")
+    if inventory_profile not in INVENTORY_LIMIT_PROFILES:
+        raise AuditError("unsupported inventory profile")
+    inventory_limits = INVENTORY_LIMIT_PROFILES[inventory_profile]
     supplied = Path(repository).expanduser()
     if not supplied.is_absolute():
         raise AuditError("repository path must be absolute")
@@ -362,14 +392,18 @@ def audit_repository(
         diff_check_failed = True
     diff_stat = _run_git(git, root, ("diff", "--no-ext-diff", "--no-textconv", "--stat"))
     log = _run_git(git, root, ("log", "--no-notes", "--no-decorate", "-5", "--format=%H"))
-    files, inventory, findings = _inventory(root)
-    source_results, source_findings = _check_sources(files)
+    files, inventory, findings = _inventory(root, **inventory_limits)
+    source_results, source_findings = _check_sources(
+        files, max_file_bytes=inventory_limits["max_file_bytes"]
+    )
     findings.extend(source_findings)
     path_findings = [item for item in findings if item.get("check_id") == "policy-paths"]
     file_path_findings = _check_path_policy(files)
     path_findings.extend(file_path_findings)
     findings.extend(file_path_findings)
-    secret_scan_files, binary_paths, compressed_paths = _secret_scan_inputs(files)
+    secret_scan_files, binary_paths, compressed_paths = _secret_scan_inputs(
+        files, max_file_bytes=inventory_limits["max_file_bytes"]
+    )
     for path in binary_paths[:MAX_FINDINGS]:
         findings.append({"check_id": "secret-scan", "status": "skipped",
                          "rule_id": "binary-file-not-secret-scanned", "path": path})
@@ -442,10 +476,13 @@ def audit_repository(
         "git": {"status_porcelain_v1_z": status.decode("utf-8", "replace"),
                 "diff_stat": diff_stat.decode("utf-8", "replace"),
                 "recent_commits": log.decode("utf-8", "replace")},
-        "inventory": inventory, "limits": {"max_files": MAX_FILES, "max_directories": MAX_DIRECTORIES, "max_depth": MAX_DEPTH,
-        "max_total_bytes": MAX_TOTAL_BYTES, "max_file_bytes": MAX_FILE_BYTES,
-        "max_git_output_bytes": MAX_GIT_OUTPUT, "max_parser_bytes": MAX_SOURCE_BYTES,
-        "max_findings": MAX_FINDINGS},
+        "inventory": inventory, "limits": {
+            "inventory_profile": inventory_profile,
+            **inventory_limits,
+            "max_git_output_bytes": MAX_GIT_OUTPUT,
+            "max_parser_bytes": MAX_SOURCE_BYTES,
+            "max_findings": MAX_FINDINGS,
+        },
         "findings_truncated": findings_truncated,
         "secret_scan": {"scanned_files": len(secret_scan_files),
                         "skipped_binary_files": len(binary_paths),
@@ -615,12 +652,16 @@ def main(argv: list[str] | None = None) -> int:
     mode.add_argument("--prune-reports", action="store_true", help="explicitly delete reports older than the retention period")
     parser.add_argument("--persist-report", action="store_true",
                         help="explicitly persist the redacted report outside the audited checkout")
+    parser.add_argument("--inventory-profile", choices=("standard", "extended"), default="standard",
+                        help="bounded repository inventory budget; extended is opt-in and does not change bridge preflight limits")
     parser.add_argument("--profile", choices=("audit-only", "full"), default="full",
                         help="capability/self-test profile; full includes private report-store checks")
     parser.add_argument("--retention-days", type=int, default=90,
                         help="age threshold for explicit --prune-reports (1–3650 days; default 90)")
     args = parser.parse_args(argv)
     audit_mode = bool(args.repo or args.triage_secrets)
+    if args.inventory_profile != "standard" and not audit_mode:
+        parser.error("--inventory-profile requires --repo or --triage-secrets")
     if args.profile != "full" and not (args.doctor or args.self_test):
         parser.error("--profile is valid only with --doctor or --self-test")
     if args.persist_report and not audit_mode:
@@ -644,9 +685,10 @@ def main(argv: list[str] | None = None) -> int:
             report = {"schema": "TAB-audit-report-prune-v1", "retention_days": args.retention_days,
                       "deleted_count": len(removed), "deleted_report_ids": removed}
         elif args.triage_secrets:
-            report = audit_repository(args.triage_secrets, include_secret_triage=True)
+            report = audit_repository(args.triage_secrets, include_secret_triage=True,
+                                      inventory_profile=args.inventory_profile)
         else:
-            report = audit_repository(args.repo)
+            report = audit_repository(args.repo, inventory_profile=args.inventory_profile)
     except (AuditError, ReportStoreError, UnicodeError, OSError) as exc:
         print(json.dumps({"schema": SCHEMA, "status": "blocked",
                           "error": str(exc), "execution": "not-performed",
