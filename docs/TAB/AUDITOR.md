@@ -51,7 +51,17 @@ Nel profilo esteso, parser e scanner segreti lavorano in batch di massimo 10 MiB
 - Include il profilo extended opt-in e batch parser/secret-scan bounded da 10 MiB.
 - Il profilo standard resta predefinito; persistenza report resta disabilitata nel preflight.
 
-R3.5.5 è PREPARED nel repository, ma non risulta installato né attivo su Termux. R3.5.4 resta la versione installata/verificata fino a una distinta installazione locale e al relativo doctor/self-test audit-only.
+## Bundle R3.5.6 — inventario esteso e scansione risk-based
+
+- Versione: 2026.12.28-r3.5.6.
+- Manifest: deployment/TAB_READ_ONLY_AUDITOR_BUNDLE_2026-12-28-r3.5.6.json.
+- Source commit: 315c501900bb9c39d29c3a3220ad36b35b1c09a9.
+- Worker tree: fdbc4cd6e08d0fe1f4cbc85c6b215adf93fd9b84.
+- Allowlist: 9 moduli Python, 164.044 byte.
+- Include inventario extended opt-in, batch bounded da 10 MiB e profili secret-scan `routine`/`deep`.
+- Le euristiche ad alta entropia restano attive nel consumer TAB e sono opt-in `deep` nell'auditor standalone.
+
+R3.5.5 resta uno snapshot storico PREPARED. R3.5.6 è PREPARED nel repository con il profilo risk-based e i limiti estesi; nessuna delle due versioni risulta installata o attiva su Termux. R3.5.4 resta la versione installata/verificata fino a una distinta installazione locale e al relativo doctor/self-test audit-only.
 
 ## Installazione e preflight Termux
 
@@ -159,8 +169,8 @@ La CI privata sulla baseline consolidata e sulla PR #174 è una verifica distint
 
 ## Lavoro residuo
 
-1. Correggere i falsi positivi dello scanner in una revisione separata, con nuova versione e nuovi pin del bundle.
-2. Aggiungere regressioni che mantengano il rilevamento dei segreti reali; non abbassare soglie o introdurre esclusioni ampie senza prove positive/negative.
+1. Valutare una distinta installazione locale di R3.5.6 su Termux, con autorizzazione esplicita e doctor/self-test `audit-only`; fino ad allora R3.5.4 resta la versione installata/verificata.
+2. Mantenere le regressioni positive/negative sullo scanner; non abbassare soglie né introdurre esclusioni ampie senza prove.
 3. Mantenere separato il comportamento stdout-only dell'auditor standalone dalla persistenza locale richiesta dal consumer V1-A; verificare su Termux il round-trip R5 e le primitive atomiche prima di dichiarare la persistenza runtime PASSED.
 4. Non ripetere M1 come se fosse ancora da eseguire: è una prova completata e documentata.
 5. Qualunque nuovo audit su checkout reale richiede una scelta esplicita del checkout e autorizzazione separata; nessun polling o audit automatico è attivo.
