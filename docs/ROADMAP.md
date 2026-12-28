@@ -2,6 +2,32 @@
 
 **Stato:** CANONICO
 
+## MVP del primo ciclo operativo — allineamento owner, 28 dicembre 2026
+
+L'obiettivo immediato è dimostrare un solo ciclo reale, circoscritto e supervisionato. Non è necessario completare in anticipo l'hardening esteso; restano però obbligatori i confini minimi già approvati: input remoto non attendibile, operazione locale esplicita, target e SHA verificati, conferma locale, nessuna shell o codice PR arbitrario, nessun retry su esito ambiguo.
+
+### Percorso scelto per il primo ciclo
+
+Il percorso di riferimento resta PR-driven: la Draft PR è l'unità di lavoro. ChatGPT prepara una modifica reale su branch dedicato e apre una Draft PR; Termux, avviato manualmente, verifica quella specifica PR tramite il consumer V1-A già implementato (repository, PR, base/head SHA pin-nati, fetch anonimo, HOME lease/grant session-bound, preview e conferma TTY, prepare e audit trusted); l'esito viene riconciliato con la stessa identità della PR. Non viene eseguito codice contenuto nella PR.
+
+Il publisher V1-B può riportare una receipt su GitHub soltanto come capability separata, one-shot e con una nuova autorizzazione esplicita del proprietario. La singola autorizzazione D-2 è stata consumata sulla fixture #311 e non si estende a un'altra pubblicazione. Nessun token publisher va letto e nessuna receipt va pubblicata in assenza di tale nuova autorizzazione.
+
+### Cosa non va confuso con il ciclo operativo
+
+Il task inbox V1 è un percorso distinto e non è, allo stato attuale, un esecutore di lavoro: `poll-once --anonymous-fetch` effettua soltanto intake read-only; `run_task_once()` esegue policy, claim, prepare, controlli statici e publication preflight, ma non modifica il contenuto della workspace né esegue il task; `publish_prepared_task()` può pubblicare soltanto una workspace già modificata e verificata. Il test composito offline usa una modifica di fixture, non task code. Goose resta hard-disabled e non è parte del primo ciclo.
+
+Di conseguenza non serve costruire un dispatcher generale per dimostrare il percorso PR-driven già disponibile. Un futuro dispatcher per task inbox richiederà invece una capability concreta, parametri tipizzati, integrazione con l'autorizzazione locale e una decisione separata sui gate di attivazione; non va simulato creando task artificiali su `main`.
+
+### Evidenza e criterio di completamento
+
+La prova V1-A/V1-B sulla Draft PR fixture #311 dimostra il percorso manuale one-shot su Termux, ma non è ancora il primo incarico reale: la fixture non conteneva una modifica di prodotto e l'audit ha restituito `findings` (3/9), non `clean`. La prova anonima #320 ha verificato soltanto l'intake con inbox vuota. Il primo ciclo reale richiede quindi:
+1. una Draft PR con una modifica utile e non di fixture, su branch dedicato;
+2. una nuova esecuzione V1-A manuale su Termux, pin-nata alla head esatta, con esito e limiti registrati;
+3. se si vuole il ritorno automatico della receipt su GitHub, una nuova autorizzazione one-shot V1-B prima di qualsiasi lettura del token o POST;
+4. verifica finale della PR, della head e della CI esatta.
+
+Il completamento di questo MVP non attiva polling continuo, dispatch remoto, esecuzione di codice PR, Goose o task notturni. L'hardening successivo potrà essere pianificato separatamente, senza promuovere automaticamente capability o automazioni.
+
 ## Verifica runtime bridge — 28 dicembre 2026
 
 La singola prova manuale autorizzata V1-A + V1-B è stata completata su Termux sulla PR fixture Draft [#311](https://github.com/FrancescoCognome/termoose/pull/311), base `234876d52b7fbe07e646afa2970bca07af6efbc8`, head `d05ed8d114da14ec2c9c731075436d2f263971f5`. Prepare è riuscito con fetch anonimo e workspace privata detached; l'audit trusted ha restituito `findings` (3/9), non clean. La persistenza R5 è stata disabilitata per questa prova; il profilo full è BLOCKED sul runtime Termux corrente perché il doctor segnala `fs-dir_fd_link: unavailable` e non è stato eseguito un round-trip. V1-B ha usato una sola volta il PAT publisher, con grant/preview/conferma TTY autonomi: un solo POST commento, iniziale read-back `missing` e stato `IN_DOUBT`; una successiva riconciliazione GET-only ha trovato la receipt esatta [#8147416917](https://github.com/FrancescoCognome/termoose/pull/311#issuecomment-8147416917). Nessun retry, duplicato rilevato o label mutation.
