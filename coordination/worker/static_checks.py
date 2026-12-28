@@ -96,15 +96,14 @@ def _reject_json_constant(_: str) -> None:
     raise ValueError("non-standard JSON constant")
 
 
-def check_python_syntax_payloads(
-    files: list[tuple[str, bytes]], *, max_file_bytes: int = _MAX_SOURCE_FILE,
-) -> CheckResult:
+def check_python_syntax_payloads(files: list[tuple[str, bytes]], *, max_file_bytes: int = _MAX_SOURCE_FILE) -> CheckResult:
     """Apply the V1-J Python parser to already safely-read repository bytes."""
     sources = [(path, payload) for path, payload in files if path.endswith(".py")]
     total = 0
     try:
         for path, payload in sources:
-            if not isinstance(payload, bytes) or len(payload) > max_file_bytes:
+            if (not isinstance(payload, bytes) or type(max_file_bytes) is not int
+                    or not 1 <= max_file_bytes <= _MAX_SYNTAX_BYTES or len(payload) > max_file_bytes):
                 raise StaticCheckError("Python source exceeds the per-file bound")
             total += len(payload)
             if total > _MAX_SYNTAX_BYTES:
@@ -116,15 +115,14 @@ def check_python_syntax_payloads(
     return CheckResult("python-syntax", "passed", f"Python syntax checked for {len(sources)} file(s)")
 
 
-def check_json_syntax_payloads(
-    files: list[tuple[str, bytes]], *, max_file_bytes: int = _MAX_SOURCE_FILE,
-) -> CheckResult:
+def check_json_syntax_payloads(files: list[tuple[str, bytes]], *, max_file_bytes: int = _MAX_SOURCE_FILE) -> CheckResult:
     """Apply the V1-J strict JSON parser to already safely-read repository bytes."""
     sources = [(path, payload) for path, payload in files if path.endswith(".json")]
     total = 0
     try:
         for path, payload in sources:
-            if not isinstance(payload, bytes) or len(payload) > max_file_bytes:
+            if (not isinstance(payload, bytes) or type(max_file_bytes) is not int
+                    or not 1 <= max_file_bytes <= _MAX_SYNTAX_BYTES or len(payload) > max_file_bytes):
                 raise StaticCheckError("JSON source exceeds the per-file bound")
             total += len(payload)
             if total > _MAX_SYNTAX_BYTES:
@@ -154,6 +152,10 @@ _FIXTURE_ASSIGNMENT_CONTEXT = re.compile(
 )
 _DOCUMENTATION_ASSIGNMENT_CONTEXT = re.compile(
     r"(?i)\b(?:sample|example|documentation)[_-](?:digest|hash|checksum|fingerprint|ref|sha|id|value)\s*[:=]"
+)
+_MODEL_IDENTIFIER_ASSIGNMENT = re.compile(
+    r"(?i)\b[A-Z0-9_]*MODEL(?:_ID|_NAME)?\s*=\s*"
+    r"([A-Za-z0-9][A-Za-z0-9._-]*/[A-Za-z0-9][A-Za-z0-9._:-]*)"
 )
 _URL_CONTEXT = re.compile(r"(?i)(?:https?|ssh|git)://|git@[A-Za-z0-9.-]+:")
 _BRANCH_LIST_ITEM = re.compile(r"^\s*-\s*['\"]?[A-Za-z0-9._/*?@!+=:-]{7,}['\"]?\s*(?:#.*)?$")
@@ -232,6 +234,15 @@ def _entropy_candidate_classification(
     if credential:
         return "credential-context", True, False
 
+    for model_match in _MODEL_IDENTIFIER_ASSIGNMENT.finditer(line):
+        model_value = model_match.group(1).encode("utf-8")
+        candidate_overlaps_model_setting = (
+            candidate_start < model_match.end() and model_match.start() < candidate_end
+        )
+        if (candidate_overlaps_model_setting and len(model_value) <= 64
+                and _shannon_entropy(model_value) < 4.3):
+            return "model-identifier", False, True
+
     for url_match in _URL_CONTEXT.finditer(line):
         url_end_match = re.search(r"""[\s"'<>)]""", line[url_match.start():])
         url_end = (url_match.start() + url_end_match.start()
@@ -250,6 +261,11 @@ def _entropy_candidate_classification(
 
     if _candidate_in_assignment_value(line, candidate_start, candidate_end, _REFERENCE_FIELD_CONTEXT):
         return "repository-reference", False, True
+
+    if (lowered_path.endswith(".md")
+            and re.search(r"\[[^\]]*$", line[:candidate_start])
+            and re.match(r"\.[A-Za-z0-9]+\]\(", line[candidate_end:])):
+        return "documentation-or-fixture-context", False, True
 
     if (("/" in candidate or "." in candidate)
             and (_PATH_PREFIX.search(line)
@@ -295,9 +311,14 @@ def _entropy_candidate_classification(
 
 
 def scan_secret_payloads(
-    files: list[tuple[str, bytes]], *, max_file_bytes: int = _MAX_SOURCE_FILE,
+    files: list[tuple[str, bytes]], *, include_entropy: bool = True,
+    max_file_bytes: int = _MAX_SOURCE_FILE,
 ) -> tuple[SecretFinding, ...]:
-    """Apply the V1-M redacted pattern and entropy scanner to safely-read bytes."""
+    """Scan bounded payloads; callers may keep entropy heuristics for deep review only."""
+    if type(include_entropy) is not bool:
+        raise StaticCheckError("entropy scan mode must be a boolean")
+    if type(max_file_bytes) is not int or not 1 <= max_file_bytes <= _MAX_SYNTAX_BYTES:
+        raise StaticCheckError("secret scan per-file bound is invalid")
     findings: set[SecretFinding] = set()
     total = 0
     for path, payload in files:
@@ -315,31 +336,37 @@ def scan_secret_payloads(
                 candidate = match.group(1) if rule_id in {"aws-secret-key", "credential-assignment"} else match.group(0)
                 if _PLACEHOLDER.search(candidate) or _SYNTHETIC_NO_SECRET_BYTES.search(candidate):
                     continue
+                is_reference_document = path.startswith("docs/") and path.casefold().endswith(".md")
+                is_test_source = path.startswith("tests/") and path.casefold().endswith(".py")
+                if ((is_reference_document or is_test_source)
+                        and re.fullmatch(rb"\{[A-Za-z_][A-Za-z0-9_]*\}", candidate)):
+                    continue
                 line = payload.count(b"\n", 0, match.start()) + 1
                 findings.add(SecretFinding(path, line, rule_id))
                 if len(findings) >= 100:
                     return tuple(sorted(findings, key=lambda item: (item.path, item.line, item.rule_id)))
-        for match in _HIGH_ENTROPY_TOKEN.finditer(payload):
-            candidate = match.group(0)
-            if _PLACEHOLDER.search(candidate):
-                continue
-            if b"tab-workspaces/" in candidate or b"/tmp/" in candidate:
-                continue
-            if len(candidate) in {40, 64, 128} and re.fullmatch(rb"[0-9a-fA-F]+", candidate):
-                continue
-            if _shannon_entropy(candidate) >= 4.3:
-                classification, _credential, _structural = _entropy_candidate_classification(
-                    path, payload, match.start(), match.end()
-                )
-                if classification in {
-                    "repository-reference", "git-reference", "git-identifier", "synthetic-fixture",
-                    "documentation-or-fixture-context", "code-symbol-expression",
-                }:
+        if include_entropy:
+            for match in _HIGH_ENTROPY_TOKEN.finditer(payload):
+                candidate = match.group(0)
+                if _PLACEHOLDER.search(candidate):
                     continue
-                line = payload.count(b"\n", 0, match.start()) + 1
-                findings.add(SecretFinding(path, line, "high-entropy-token"))
-                if len(findings) >= 100:
-                    return tuple(sorted(findings, key=lambda item: (item.path, item.line, item.rule_id)))
+                if b"tab-workspaces/" in candidate or b"/tmp/" in candidate:
+                    continue
+                if len(candidate) in {40, 64, 128} and re.fullmatch(rb"[0-9a-fA-F]+", candidate):
+                    continue
+                if _shannon_entropy(candidate) >= 4.3:
+                    classification, _credential, _structural = _entropy_candidate_classification(
+                        path, payload, match.start(), match.end()
+                    )
+                    if classification in {
+                        "repository-reference", "git-reference", "git-identifier", "synthetic-fixture",
+                        "documentation-or-fixture-context", "code-symbol-expression", "model-identifier",
+                    }:
+                        continue
+                    line = payload.count(b"\n", 0, match.start()) + 1
+                    findings.add(SecretFinding(path, line, "high-entropy-token"))
+                    if len(findings) >= 100:
+                        return tuple(sorted(findings, key=lambda item: (item.path, item.line, item.rule_id)))
     return tuple(sorted(findings, key=lambda item: (item.path, item.line, item.rule_id)))
 
 
@@ -350,6 +377,8 @@ def triage_high_entropy_payloads(
     """Classify entropy candidates using nearby context without returning token values."""
     if type(max_candidates) is not int or not 1 <= max_candidates <= 2000:
         raise StaticCheckError("secret triage candidate limit is outside the hard bound")
+    if type(max_file_bytes) is not int or not 1 <= max_file_bytes <= _MAX_SYNTAX_BYTES:
+        raise StaticCheckError("secret triage per-file bound is invalid")
     candidates: list[SecretCandidate] = []
     total = 0
     for path, payload in files:
