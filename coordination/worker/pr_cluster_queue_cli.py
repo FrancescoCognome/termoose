@@ -8,13 +8,16 @@ This CLI never publishes receipts, changes labels, polls, or executes PR code.
 from __future__ import annotations
 
 import argparse
+from dataclasses import asdict
 import json
 from typing import Any, Callable, Sequence
 
-from .pr_cluster_queue_intake import AnonymousPrQueueIntake, QueueIntakeResult
+from .pr_queue import GitHubPrQueueClient, PrQueueError, PrQueueSnapshot
 
 
-_REPOSITORY = "FrancescoCognome/termoose"
+_OWNER = "FrancescoCognome"
+_REPO = "termoose"
+_REPOSITORY = f"{_OWNER}/{_REPO}"
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -36,16 +39,16 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def _render_intake(result: QueueIntakeResult) -> dict[str, Any]:
+def _render_intake(result: PrQueueSnapshot) -> dict[str, Any]:
+    status = "blocked" if result.truncated else "ready" if result.candidates else "empty"
     return {
         "schema": "TAB-anonymous-pr-queue-intake-v1",
-        "status": result.status,
-        "repository": _REPOSITORY,
+        "status": status,
+        "repository": result.repository,
         "scanned": result.scanned,
         "candidate_count": len(result.candidates),
         "truncated": result.truncated,
-        "candidates": [item.to_dict() for item in result.candidates],
-        "reason": result.reason,
+        "candidates": [asdict(item) for item in result.candidates],
         "authentication": "anonymous",
         "github_mutations": "none",
         "execution": "not-performed",
@@ -58,7 +61,7 @@ def _render_intake(result: QueueIntakeResult) -> dict[str, Any]:
 def main(
     argv: Sequence[str] | None = None,
     *,
-    intake_factory: Callable[..., Any] = AnonymousPrQueueIntake,
+    intake_factory: Callable[..., Any] = GitHubPrQueueClient,
     audit_cli_runner: Callable[[list[str]], int] | None = None,
     emit: Callable[[str], None] = print,
 ) -> int:
@@ -73,17 +76,35 @@ def main(
         }, sort_keys=True))
         return 2
 
-    intake = intake_factory(timeout_seconds=args.timeout_seconds)
-    result = intake.list_ready()
+    try:
+        intake = intake_factory(
+            owner=_OWNER, repo=_REPO, token=None, timeout_seconds=args.timeout_seconds
+        )
+        result = intake.list_ready_anonymous()
+    except PrQueueError as exc:
+        emit(json.dumps({
+            "schema": "TAB-anonymous-pr-queue-intake-v1",
+            "status": "blocked",
+            "repository": _REPOSITORY,
+            "reason": str(exc)[:240],
+            "authentication": "anonymous",
+            "github_mutations": "none",
+            "execution": "not-performed",
+            "dispatch": "none",
+            "polling": "not-started",
+            "goose": "not-invoked",
+        }, ensure_ascii=False, sort_keys=True))
+        return 2
+
     if args.command == "list":
         document = _render_intake(result)
         emit(json.dumps(document, ensure_ascii=False, sort_keys=True))
-        return 0 if result.status in {"ready", "empty"} else 2
+        return 2 if result.truncated else 0
 
-    if result.status != "ready" or result.truncated:
+    if result.truncated or not result.candidates:
         document = _render_intake(result)
         document["status"] = "blocked"
-        document["reason"] = result.reason or "queue is not complete and ready for explicit selection"
+        document["reason"] = "queue is incomplete or contains no eligible draft PR"
         emit(json.dumps(document, ensure_ascii=False, sort_keys=True))
         return 2
 
