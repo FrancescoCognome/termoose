@@ -168,7 +168,11 @@ class GitAdapterTests(unittest.TestCase):
         self.assertNotIn("GH_TOKEN", env)
         self.assertEqual(env["GIT_ALLOW_PROTOCOL"], "https")
         self.assertIn("credential.helper=", command)
-        self.assertIn("credential.https://github.com.helper=", command)
+        self.assertNotIn("credential.https://github.com.helper=", command)
+        self.assertNotIn(
+            "credential.https://github.com/FrancescoCognome/termoose.git.helper=",
+            command,
+        )
         self.assertIn("http.https://github.com/.extraHeader=", command)
         self.assertIn(
             "http.https://github.com/FrancescoCognome/termoose.git.extraHeader=",
