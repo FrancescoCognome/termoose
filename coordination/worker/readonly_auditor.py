@@ -402,7 +402,7 @@ def audit_repository(
 ) -> dict[str, Any]:
     if type(include_secret_triage) is not bool:
         raise AuditError("secret triage mode must be a boolean")
-    if inventory_profile not in INVENTORY_LIMIT_PROFILES:
+    if not isinstance(inventory_profile, str) or inventory_profile not in INVENTORY_LIMIT_PROFILES:
         raise AuditError("unsupported inventory profile")
     inventory_limits = INVENTORY_LIMIT_PROFILES[inventory_profile]
     supplied = Path(repository).expanduser()
