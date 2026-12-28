@@ -499,7 +499,7 @@ class ReadOnlyAuditorTests(unittest.TestCase):
     def test_entropy_scanner_classifies_markdown_link_labels_as_documentation(self):
         filename = "REPOSITORY_DOCUMENTATION_COVERAGE_AUDIT_2026-11-27"
         payload = (
-            f"See [{filename}.md]({filename}.md) for the archived report.\\n"
+            f"See [{filename}.md]({filename}.md) for the archived report.\n"
         ).encode("ascii")
         candidates = triage_high_entropy_payloads(
             [("docs/archive/KNOWLEDGE_BASE_AUDIT_2026-11-26.md", payload)]
