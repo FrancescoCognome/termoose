@@ -19,7 +19,7 @@ import subprocess
 from typing import Callable, Mapping
 from types import MappingProxyType
 
-from .trusted_git import TrustedGit, load_trusted_git_config
+from .trusted_git import TrustedGit, TrustedGitError, load_trusted_git_config
 
 OPERATION_ID = "tab.source.acquire.v1"
 RESULT_SCHEMA = "TAB-source-acquire-v1"
@@ -467,7 +467,7 @@ def acquire_pinned_source(
         )
     except SourceAcquireError:
         raise
-    except (OSError, UnicodeError, ValueError, subprocess.SubprocessError):
+    except (OSError, UnicodeError, ValueError, subprocess.SubprocessError, TrustedGitError):
         raise SourceAcquireError("source acquisition failed closed; staging claim retained and no retry attempted") from None
 
 
