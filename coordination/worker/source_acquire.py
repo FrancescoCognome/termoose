@@ -209,18 +209,21 @@ def _verify_repository_identity(target: SourceTarget) -> None:
 
 
 def _git_env(home: Path) -> dict[str, str]:
-    return {
+    env = {
         "HOME": str(home),
-        "PATH": os.defpath,
         "GIT_TERMINAL_PROMPT": "0",
         "GIT_OPTIONAL_LOCKS": "0",
         "GIT_CONFIG_NOSYSTEM": "1",
         "GIT_CONFIG_GLOBAL": os.devnull,
         "GIT_ATTR_NOSYSTEM": "1",
         "GIT_ALLOW_PROTOCOL": "https",
-        "LC_ALL": "C",
-        "LANG": "C",
     }
+    # Match the existing trusted PR-worktree environment contract.
+    for key in ("PATH", "TMPDIR", "LANG", "LC_ALL"):
+        value = os.environ.get(key)
+        if value:
+            env[key] = value
+    return env
 
 
 def _run_git(
