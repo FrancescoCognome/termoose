@@ -179,3 +179,21 @@ La CLI `pr_cluster_audit_cli.py` mantiene il percorso V1-A audit-only come defau
 Sequenza: V1-A completa prepare e audit trusted; solo se restituisce una receipt `completed`, la CLI invoca `publish_receipt_only()` con un nuovo grant autonomo, preview TTY e conferma esatta `CONFERMA`. Il publisher usa client anonimi distinti per snapshot e read-back, legge il PAT publisher soltanto dopo claim durevole e preflight post-claim, invia al massimo un commento receipt e verifica il read-back. Nessun retry, redirect, label operation, dequeue/requeue o uso del publisher se l'audit non è completato. Un risultato ambiguo resta `IN_DOUBT`.
 
 Il PAT richiede `Issues: write` repository-wide: il codice restringe la singola operazione all'endpoint commenti della PR selezionata, ma non restringe lo scope GitHub del token. La receipt è self-reported, non attestazione crittografica del dispositivo. L'integrazione CLI è sottoposta a CI mock/offline; inoltre il 28 dicembre è stata verificata live su Termux una sola volta, sulla fixture #311, con esito di pubblicazione riconciliato tramite GET successivo.
+
+
+## Task inbox — poll-once anonimo e read-only
+
+Il task orchestrator Git-only esistente è distinto dal consumer PR-pinned. Per verificare l'intake senza leggere credenziali Git si può usare, in modo esplicito, `orchestrator_cli poll-once --anonymous-fetch`. La modalità è opt-in e limitata al remote HTTPS canonico pubblico `https://github.com/FrancescoCognome/termoose.git` e al ref `main`; disabilita SSH agent, credential helper, header HTTP aggiuntivi, netrc, cookie, proxy e redirect. Non è combinabile con `--prepare-task-id`.
+
+Il comando esegue un solo fetch Git bounded, aggiorna localmente `.git/FETCH_HEAD`, legge e valida l'inbox e valuta ogni task contro la policy locale. Non crea claim, workspace, branch o PR; non esegue controlli sui file del task, non pubblica, non usa publisher e non invoca Goose. La modalità autenticata esistente resta invariata e continua a essere il default per gli altri comandi.
+
+Esempio su checkout sacrificabile già predisposto (sostituire soltanto i path locali):
+
+```bash
+python -m coordination.worker.orchestrator_cli \\
+  --repo /path/to/dedicated-checkout \\
+  --policy /absolute/path/to/local-tab-policy.json \\
+  poll-once --anonymous-fetch --budget-seconds 120 --git-timeout-seconds 15 --max-tasks 100
+```
+
+Output atteso se l'inbox è vuota: `status=no-pending-tasks`, `claim=not-attempted`, `authentication=anonymous`, `credential_sources=disabled`, `execution=not-performed`, `goose=not-invoked`. Se l'inbox contiene task, vengono mostrati soltanto metadati minimizzati e la valutazione di policy; nessun task viene selezionato automaticamente. La modalità è IMPLEMENTED e sottoposta a CI offline; resta UNVERIFIED su Termux fino alla prova foreground su checkout sacrificabile. Non aggiungere `--prepare-task-id`, non usare `poll-bounded` e non modificare il remote per aggirare il pin.
