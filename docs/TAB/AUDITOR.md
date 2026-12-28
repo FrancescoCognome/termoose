@@ -8,6 +8,30 @@
 
 L'auditor read-only è un componente trusted separato dal codice della PR sottoposta a verifica. Acquisisce una fotografia bounded del repository e produce un report strutturato. Non è un dispatcher, non esegue il codice della PR e non apre i gate di esecuzione.
 
+## Profili di controllo delle credenziali
+
+Il controllo ordinario è proporzionato al rischio e viene usato per default:
+
+- **`routine` (predefinito):** ricerca pattern riconoscibili di credenziali e assegnazioni sensibili nei contenuti testuali bounded; controlla i nomi e i percorsi sensibili. Non applica l'euristica generalista ad alta entropia. I file opachi/binari sono conteggiati e dichiarati in `secret_scan.skipped_binary_files`, ma non bloccano da soli il controllo ordinario. Un esito `passed` significa che i controlli ordinari sono passati sul contenuto testuale coperto; non è una certificazione forense né una scansione dei binari.
+- **`deep` (opt-in):** aggiunge l'euristica ad alta entropia e mantiene il comportamento fail-closed quando file opachi/binari non possono essere analizzati. È la modalità da usare per anomalie concrete, integrazioni autenticate, configurazioni sensibili o verifiche approfondite.
+- **Triage:** `--triage-secrets` resta un'operazione esplicita di livello approfondito e restituisce soltanto metadati redatti, mai i valori candidati.
+
+Il cambio di profilo riguarda esclusivamente l'auditor one-shot. I controlli statici del consumer TAB continuano a usare lo scanner completo, incluse le euristiche ad alta entropia: la modifica non riduce i controlli sulle modifiche proposte tramite il bridge. Limiti di inventario, no-follow, pattern esatti, redazione, esclusione delle directory generate e controlli dei percorsi sensibili restano invariati.
+
+## Profili di inventario bounded
+
+Il profilo CLI predefinito standard mantiene i limiti storici: 5.000 file, 10.000 directory, profondità 64, 50 MiB aggregati e 1 MiB per file. L'aumento dei budget non è automatico.
+
+Il profilo extended è un opt-in esplicito per repository noti più grandi:
+- 5.000 file e 10.000 directory;
+- profondità massima 64;
+- 80 MiB aggregati;
+- 5 MiB per singolo file.
+
+Esempio: python -m coordination.worker.readonly_auditor --repo /percorso/assoluto/checkout --inventory-profile extended.
+
+Nel profilo esteso, parser e scanner segreti lavorano in batch di massimo 10 MiB ciascuno, mantenendo anche il limite per-file di 5 MiB. Questo permette di coprire il contenuto testuale entro il budget dell'inventario senza aumentare il budget di ogni singola invocazione. Non rende scansionabili i file binari e non modifica i limiti del preflight PR-pinned o delle capability TAB. File binari rilevati restano esplicitamente blocked per il controllo secret-scan; un report blocked non va presentato come audit completo o clean. I profili sono limiti applicativi, non sandbox OS.
+
 ## Bundle R3.5.4
 
 - Versione: `2026.12.14-r3.5.4`.
@@ -16,6 +40,28 @@ L'auditor read-only è un componente trusted separato dal codice della PR sottop
 - Worker tree: `0311cacc186d886c3dc36b63880d523c410b8b0e`.
 - Allowlist: 9 moduli Python, 152.485 byte.
 - `static_checks.py` è l'unico blob runtime diverso rispetto a R3.5.3; lo scanner mantiene pattern noti ed euristiche ad alta entropia.
+
+## Bundle R3.5.5 — profilo esteso
+
+- Versione: 2026.12.28-r3.5.5.
+- Manifest: deployment/TAB_READ_ONLY_AUDITOR_BUNDLE_2026-12-28-r3.5.5.json.
+- Source commit: 6bb5517f24acafbe54a9993fb8a59cd444d3237d.
+- Worker tree: b2e3c086791d9ea15290124cc3db86faf4b35217.
+- Allowlist: 9 moduli Python, 160.243 byte.
+- Include il profilo extended opt-in e batch parser/secret-scan bounded da 10 MiB.
+- Il profilo standard resta predefinito; persistenza report resta disabilitata nel preflight.
+
+## Bundle R3.5.6 — inventario esteso e scansione risk-based
+
+- Versione: 2026.12.28-r3.5.6.
+- Manifest: deployment/TAB_READ_ONLY_AUDITOR_BUNDLE_2026-12-28-r3.5.6.json.
+- Source commit: 315c501900bb9c39d29c3a3220ad36b35b1c09a9.
+- Worker tree: fdbc4cd6e08d0fe1f4cbc85c6b215adf93fd9b84.
+- Allowlist: 9 moduli Python, 164.044 byte.
+- Include inventario extended opt-in, batch bounded da 10 MiB e profili secret-scan `routine`/`deep`.
+- Le euristiche ad alta entropia restano attive nel consumer TAB e sono opt-in `deep` nell'auditor standalone.
+
+R3.5.5 resta uno snapshot storico PREPARED. R3.5.6 è PREPARED nel repository con il profilo risk-based e i limiti estesi; nessuna delle due versioni risulta installata o attiva su Termux. R3.5.4 resta la versione installata/verificata fino a una distinta installazione locale e al relativo doctor/self-test audit-only.
 
 ## Installazione e preflight Termux
 
@@ -123,8 +169,8 @@ La CI privata sulla baseline consolidata e sulla PR #174 è una verifica distint
 
 ## Lavoro residuo
 
-1. Correggere i falsi positivi dello scanner in una revisione separata, con nuova versione e nuovi pin del bundle.
-2. Aggiungere regressioni che mantengano il rilevamento dei segreti reali; non abbassare soglie o introdurre esclusioni ampie senza prove positive/negative.
+1. Valutare una distinta installazione locale di R3.5.6 su Termux, con autorizzazione esplicita e doctor/self-test `audit-only`; fino ad allora R3.5.4 resta la versione installata/verificata.
+2. Mantenere le regressioni positive/negative sullo scanner; non abbassare soglie né introdurre esclusioni ampie senza prove.
 3. Mantenere separato il comportamento stdout-only dell'auditor standalone dalla persistenza locale richiesta dal consumer V1-A; verificare su Termux il round-trip R5 e le primitive atomiche prima di dichiarare la persistenza runtime PASSED.
 4. Non ripetere M1 come se fosse ancora da eseguire: è una prova completata e documentata.
 5. Qualunque nuovo audit su checkout reale richiede una scelta esplicita del checkout e autorizzazione separata; nessun polling o audit automatico è attivo.

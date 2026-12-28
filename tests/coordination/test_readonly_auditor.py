@@ -84,6 +84,20 @@ class ReadOnlyAuditorTests(unittest.TestCase):
         self.assertEqual(hashlib.sha256((self.root / "valid.py").read_bytes()).hexdigest(), source_before)
         self.assertEqual(self.git("status", "--porcelain").stdout, b"")
 
+    def test_secret_scanner_ignores_variable_references_in_docs_and_tests(self):
+        credential = ''.join(("aB3dE5fG7hJ9kL2m", "N4pQ6rS8tU0vW1xY"))
+        files = [
+            ("docs/TAB/AUDITOR.md", b'Example: API_KEY="{credential_value}"\n'),
+            ("tests/coordination/test_readonly_auditor.py",
+             b'payload = f\'API_KEY="{credential_value}"\n\'\n'),
+            ("settings.env", f'API_KEY="{credential}"\n'.encode("ascii")),
+        ]
+        findings = scan_secret_payloads(files, include_entropy=False)
+        self.assertEqual(
+            {(item.path, item.rule_id) for item in findings},
+            {("settings.env", "credential-assignment")},
+        )
+
     def test_secret_finding_redacts_value(self):
         secret = "ghp_" + "A" * 30
         (self.root / "credential.txt").write_text(secret + "\n", encoding="ascii")
@@ -157,7 +171,7 @@ class ReadOnlyAuditorTests(unittest.TestCase):
     def test_v1m_entropy_finding_is_redacted(self):
         candidate = ''.join(("Ab3xQ9mL2pR7vT5n", "K8cW4yF6hJ1sD0gB"))
         (self.root / "opaque-token.txt").write_text(candidate + "\n", encoding="ascii")
-        report = audit_repository(self.root)
+        report = audit_repository(self.root, secret_scan_profile="deep")
         self.assertEqual(report["status"], "findings")
         rendered = json.dumps(report)
         self.assertNotIn(candidate, rendered)
@@ -228,7 +242,7 @@ class ReadOnlyAuditorTests(unittest.TestCase):
 
     def test_binary_file_blocks_secret_scan_without_corrupting_inventory_count(self):
         (self.root / "binary.dat").write_bytes(bytes([0, 255]) + b"binary")
-        report = audit_repository(self.root)
+        report = audit_repository(self.root, secret_scan_profile="deep")
         self.assertEqual(report["status"], "blocked")
         inventory_check = next(item for item in report["checks"] if item["check_id"] == "inventory")
         secret_check = next(item for item in report["checks"] if item["check_id"] == "secret-scan")
@@ -241,6 +255,35 @@ class ReadOnlyAuditorTests(unittest.TestCase):
                             and item.get("rule_id") == "binary-file-not-secret-scanned"
                             for item in report["findings"]))
 
+
+    def test_routine_profile_reports_binary_coverage_without_blocking(self):
+        (self.root / "binary.dat").write_bytes(bytes([0, 255]) + b"binary")
+        report = audit_repository(self.root)
+        secret_check = next(item for item in report["checks"] if item["check_id"] == "secret-scan")
+        self.assertEqual(report["status"], "passed")
+        self.assertEqual(secret_check["status"], "passed")
+        self.assertIn("opaque/binary assets excluded", secret_check["detail"])
+        self.assertEqual(report["secret_scan"]["profile"], "routine")
+        self.assertEqual(report["secret_scan"]["coverage"], "bounded-text-patterns")
+        self.assertEqual(report["secret_scan"]["skipped_binary_files"], 1)
+        self.assertFalse(any(item.get("rule_id") == "binary-file-not-secret-scanned"
+                             for item in report["findings"]))
+
+    def test_routine_profile_defers_entropy_heuristics_but_deep_detects_them(self):
+        entropy_candidate = "aB3dE5fG7hJ9kL2mN4pQ6rS8tU0vW1xY3zA5bC7dE9fG"
+        (self.root / "entropy.txt").write_text(entropy_candidate + "\\n", encoding="ascii")
+        routine = audit_repository(self.root)
+        deep = audit_repository(self.root, secret_scan_profile="deep")
+        self.assertEqual(routine["status"], "passed")
+        self.assertFalse(any(item.get("rule_id") == "high-entropy-token"
+                             for item in routine["findings"]))
+        self.assertTrue(any(item.get("rule_id") == "high-entropy-token"
+                            for item in deep["findings"]))
+        self.assertEqual(deep["secret_scan"]["profile"], "deep")
+
+    def test_invalid_secret_scan_profile_is_rejected(self):
+        with self.assertRaises(AuditError):
+            audit_repository(self.root, secret_scan_profile="permissive")
 
     def test_bounded_gzip_text_payload_is_secret_scanned_in_memory(self):
         secret = "ghp_" + "A" * 30
@@ -396,6 +439,59 @@ class ReadOnlyAuditorTests(unittest.TestCase):
         self.assertEqual(report["goose"], "not-invoked")
         self.assertEqual(report["network"], "not-used")
 
+    def test_extended_inventory_profile_is_opt_in_and_keeps_default_bounds(self):
+        large_text = "x" * (1536 * 1024)
+        (self.root / "large-index.txt").write_text(large_text, encoding="ascii")
+
+        standard = audit_repository(self.root)
+        self.assertEqual(standard["status"], "blocked")
+        self.assertEqual(standard["limits"]["inventory_profile"], "standard")
+        self.assertEqual(standard["inventory"]["skipped"], 1)
+
+        extended = audit_repository(self.root, inventory_profile="extended")
+        self.assertEqual(extended["limits"]["inventory_profile"], "extended")
+        self.assertEqual(extended["limits"]["max_total_bytes"], 80 * 1024 * 1024)
+        self.assertEqual(extended["limits"]["max_file_bytes"], 5 * 1024 * 1024)
+        self.assertEqual(extended["inventory"]["skipped"], 0)
+        self.assertGreater(extended["inventory"]["bytes"], 1536 * 1024)
+        self.assertEqual(extended["status"], "passed")
+
+        output = io.StringIO()
+        with redirect_stdout(output):
+            exit_code = main(["--repo", str(self.root), "--inventory-profile", "extended"])
+        cli_report = json.loads(output.getvalue())
+        self.assertEqual(exit_code, 0)
+        self.assertEqual(cli_report["limits"]["inventory_profile"], "extended")
+        self.assertEqual(cli_report["status"], "passed")
+
+    def test_extended_profile_batches_large_json_and_secret_scan_inputs(self):
+        token = "ghp_" + "A" * 30
+        padding = "x" * (4 * 1024 * 1024 - 128)
+        for name in ("large-a.json", "large-b.json"):
+            (self.root / name).write_text(json.dumps({"payload": padding}), encoding="utf-8")
+        (self.root / "large-c.json").write_text(
+            json.dumps({"payload": padding, "api_key": token}), encoding="utf-8"
+        )
+
+        report = audit_repository(self.root, inventory_profile="extended")
+        checks = {item["check_id"]: item for item in report["checks"]}
+        self.assertEqual(report["status"], "findings")
+        self.assertEqual(checks["inventory"]["status"], "passed")
+        self.assertEqual(checks["json-syntax"]["status"], "passed")
+        self.assertEqual(checks["secret-scan"]["status"], "failed")
+        self.assertEqual(report["secret_scan"]["scanned_files"], 5)
+        self.assertTrue(any(
+            item.get("path") == "large-c.json" and item.get("rule_id") in {"github-token", "credential-assignment"}
+            for item in report["findings"]
+        ))
+        self.assertNotIn(token, json.dumps(report))
+
+    def test_inventory_profile_rejects_unknown_value(self):
+        with self.assertRaises(AuditError):
+            audit_repository(self.root, inventory_profile="unbounded")
+        with self.assertRaises(AuditError):
+            audit_repository(self.root, inventory_profile=[])
+
     def test_cli_returns_stable_blocked_exit_code(self):
         self.assertEqual(main(["--repo", str(self.root / "missing")]), 2)
 
@@ -452,6 +548,46 @@ class ReadOnlyAuditorTests(unittest.TestCase):
             ["repository-reference", "git-reference", "synthetic-fixture"],
         )
         self.assertEqual(scan_secret_payloads(files), ())
+
+    def test_entropy_scanner_classifies_markdown_link_labels_as_documentation(self):
+        filename = "REPOSITORY_DOCUMENTATION_COVERAGE_AUDIT_2026-11-27"
+        payload = (
+            f"See [{filename}.md]({filename}.md) for the archived report.\n"
+        ).encode("ascii")
+        candidates = triage_high_entropy_payloads(
+            [("docs/archive/KNOWLEDGE_BASE_AUDIT_2026-11-26.md", payload)]
+        )
+        self.assertEqual(len(candidates), 2)
+        self.assertEqual(
+            [item.classification for item in candidates],
+            ["documentation-or-fixture-context", "repository-reference"],
+        )
+        self.assertEqual(
+            scan_secret_payloads(
+                [("docs/archive/KNOWLEDGE_BASE_AUDIT_2026-11-26.md", payload)]
+            ),
+            (),
+        )
+
+    def test_entropy_scanner_classifies_model_identifiers_without_hiding_credentials(self):
+        model_setting = b"GOOSE_LEAD_MODEL=openai/gpt-oss-120b \\\\"
+        credential = ''.join(("aB3dE5fG7hJ9kL2m", "N4pQ6rS8tU0vW1xY", "3zA5bC7dE9fG"))
+        files = [
+            ("goose-hybrid.sh", model_setting + b"\n"),
+            ("settings.py", f'API_KEY = "{credential}"\n'.encode("ascii")),
+        ]
+        candidates = [
+            item for path_name, payload in files
+            for item in triage_high_entropy_payloads([(path_name, payload)])
+        ]
+        self.assertEqual([item.classification for item in candidates],
+                         ["model-identifier", "credential-context"])
+        findings = scan_secret_payloads(files)
+        self.assertEqual(
+            {(item.path, item.rule_id) for item in findings},
+            {("settings.py", "credential-assignment"),
+             ("settings.py", "high-entropy-token")},
+        )
 
     def test_entropy_scanner_keeps_credential_and_ambiguous_candidates(self):
         token = ''.join(("aB3dE5fG7hJ9kL2m", "N4pQ6rS8tU0vW1xY", "3zA5bC7dE9fG"))
