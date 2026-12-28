@@ -122,7 +122,7 @@ class SourceAcquireStageTests(unittest.TestCase):
             if args[0] == "rev-parse":
                 ref = args[1]
                 if ref == "refs/tags/v1.5.7":
-                    return (("f" if mismatch else "a") * 40 + "\n").encode()
+                    return (("f" * 40 if mismatch else MERCURY_157.tag_object_sha) + "\n").encode()
                 if ref == "refs/tags/v1.5.7^{commit}":
                     return (("e" * 40 if mismatch else MERCURY_157.commit_sha) + "\n").encode()
                 if ref == f"{MERCURY_157.commit_sha}^{{tree}}":
@@ -209,6 +209,20 @@ class SourceAcquireStageTests(unittest.TestCase):
                     trusted_git_loader=lambda _home: self.trusted_git,
                 )
             run.assert_not_called()
+
+    def test_insufficient_free_space_blocks_before_claim_or_network(self):
+        with patch("coordination.worker.source_acquire.shutil.disk_usage") as disk_usage:
+            disk_usage.return_value = type("Usage", (), {"free": 1})()
+            with patch("coordination.worker.source_acquire._run_git") as run:
+                with self.assertRaisesRegex(SourceAcquireError, "insufficient free disk"):
+                    acquire_pinned_source(
+                        target_id=MERCURY_157.target_id,
+                        home=self.home,
+                        trusted_git_loader=lambda _home: self.trusted_git,
+                    )
+                run.assert_not_called()
+        root = self.home / ".local/share/termoose/tab/sources"
+        self.assertFalse((root / ".staging-mercury-agent-v1.5.7").exists())
 
     def test_unknown_target_is_rejected_before_home_mutation(self):
         with self.assertRaisesRegex(SourceAcquireError, "not in the local allowlist"):
