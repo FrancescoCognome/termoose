@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
-from .core import TaskValidationError, WorkerLock, _no_duplicate_pairs, validate_task
+from .core import TaskValidationError, WorkerLock, WorkerLockError, _no_duplicate_pairs, validate_task
 
 def _controlled_env(
     *, github_cli: bool = False, anonymous_fetch: bool = False, remote_name: str | None = None
@@ -396,7 +396,7 @@ class GitTransport:
         try:
             with WorkerLock(self._worker_lock_path(), f"fetch-commit:{ref}"):
                 return self._fetch_commit_unlocked(ref)
-        except (RuntimeError, OSError) as exc:
+        except (WorkerLockError, OSError) as exc:
             raise GitAdapterError("another TAB Git operation is in progress; base fetch was not attempted") from exc
 
     def _worker_lock_path(self) -> Path:
@@ -451,7 +451,7 @@ class GitTransport:
         try:
             with WorkerLock(self._worker_lock_path(), f"fetch-tasks:{task_ref}"):
                 return self._fetch_tasks_unlocked(task_ref)
-        except (RuntimeError, OSError) as exc:
+        except (WorkerLockError, OSError) as exc:
             raise GitAdapterError("another TAB Git operation is in progress; fetch was not attempted") from exc
 
     def inspect_claim_ref(self, task_id: str) -> str | None:
@@ -551,7 +551,7 @@ class GitTransport:
                 return commit
         except (ClaimNotCreatedError, ClaimResultUncertainError):
             raise
-        except (RuntimeError, OSError) as exc:
+        except (WorkerLockError, OSError) as exc:
             if mutation_started:
                 raise ClaimResultUncertainError(
                     "claim operation failed after mutation began; preserve artifacts and inspect remote manually"
@@ -630,7 +630,7 @@ class GitTransport:
                 return commit_sha
         except PublishResultUncertainError:
             raise
-        except (RuntimeError, OSError) as exc:
+        except (WorkerLockError, OSError) as exc:
             if mutation_started:
                 raise PublishResultUncertainError(
                     "task branch publication outcome is uncertain; inspect the remote manually"
