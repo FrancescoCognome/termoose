@@ -6,6 +6,7 @@ from urllib.error import HTTPError
 
 from coordination.worker.pr_cluster_queue_intake import (
     AnonymousPrQueueIntake,
+    QueueIntakeError,
     QueueIntakeResult,
     ReadyPrCandidate,
 )
@@ -160,7 +161,7 @@ class AnonymousPrQueueIntakeTests(unittest.TestCase):
         self.assertIn("redirected", result.reason)
 
     def test_timeout_bounds_are_enforced(self):
-        with self.assertRaises(ValueError):
+        with self.assertRaises(QueueIntakeError):
             AnonymousPrQueueIntake(timeout_seconds=31)
 
 
