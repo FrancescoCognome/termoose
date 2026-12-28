@@ -1,6 +1,6 @@
 {
   "title": "Segretar IA documentation and source baseline",
-  "baseline_date": "2026-12-25",
+  "baseline_date": "2026-12-28",
   "language": "it",
   "project_name": "Segretar IA",
   "documentation": [
@@ -70,7 +70,8 @@
     "THREAT_MODEL.md",
     "VISION.md",
     "TAB/RECEIPT_TRANSPORT.md",
-    "TAB/RECEIPT_READBACK.md"
+    "TAB/RECEIPT_READBACK.md",
+    "ROUTER_EGRESS_PRIVACY_AUDIT_2026-12-28.md"
   ],
   "configuration": [
     "../config/models.yaml",
