@@ -183,9 +183,9 @@ Il PAT richiede `Issues: write` repository-wide: il codice restringe la singola 
 
 ## Task inbox — poll-once anonimo e read-only
 
-Il task orchestrator Git-only esistente è distinto dal consumer PR-pinned. Per verificare l'intake senza leggere credenziali Git si può usare, in modo esplicito, `orchestrator_cli poll-once --anonymous-fetch`. La modalità è opt-in e limitata al remote HTTPS canonico pubblico `https://github.com/FrancescoCognome/termoose.git` e al ref `main`; disabilita SSH agent, credential helper, header HTTP aggiuntivi, netrc, cookie, proxy e redirect. Non è combinabile con `--prepare-task-id`.
+Il task orchestrator Git-only esistente è distinto dal consumer PR-pinned. Per verificare l'intake senza leggere credenziali Git si può usare, in modo esplicito, `orchestrator_cli poll-once --anonymous-fetch`. La modalità è opt-in e limitata al remote HTTPS canonico pubblico `https://github.com/FrancescoCognome/termoose.git` e al ref `main`; disabilita SSH agent, credential helper, header HTTP, netrc, cookie, client certificate, proxy e redirect. Non è combinabile con `--prepare-task-id`.
 
-Il comando esegue un solo fetch Git bounded, aggiorna localmente `.git/FETCH_HEAD`, legge e valida l'inbox e valuta ogni task contro la policy locale. Non crea claim, workspace, branch o PR; non esegue controlli sui file del task, non pubblica, non usa publisher e non invoca Goose. La modalità autenticata esistente resta invariata e continua a essere il default per gli altri comandi.
+Il comando esegue un solo fetch Git bounded, aggiorna soltanto metadati Git locali (`FETCH_HEAD` e object database; il lock è temporaneo), legge e valida l'inbox e valuta ogni task contro la policy locale. Non crea claim, workspace, branch o PR; non esegue controlli sui file del task, non pubblica, non usa publisher e non invoca Goose. La modalità autenticata esistente resta invariata e continua a essere il default per gli altri comandi.
 
 Esempio su checkout sacrificabile già predisposto (sostituire soltanto i path locali):
 
