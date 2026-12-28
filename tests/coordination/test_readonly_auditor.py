@@ -87,10 +87,10 @@ class ReadOnlyAuditorTests(unittest.TestCase):
     def test_secret_scanner_ignores_variable_references_in_docs_and_tests(self):
         credential = ''.join(("aB3dE5fG7hJ9kL2m", "N4pQ6rS8tU0vW1xY"))
         files = [
-            ("docs/TAB/AUDITOR.md", b'Example: API_KEY="{credential_value}"\\n'),
+            ("docs/TAB/AUDITOR.md", b'Example: API_KEY="{credential_value}"\n'),
             ("tests/coordination/test_readonly_auditor.py",
-             b'payload = f\'API_KEY="{credential_value}"\\n\'\\n'),
-            ("settings.env", f'API_KEY="{credential}"\\n'.encode("ascii")),
+             b'payload = f\'API_KEY="{credential_value}"\n\'\n'),
+            ("settings.env", f'API_KEY="{credential}"\n'.encode("ascii")),
         ]
         findings = scan_secret_payloads(files, include_entropy=False)
         self.assertEqual(
