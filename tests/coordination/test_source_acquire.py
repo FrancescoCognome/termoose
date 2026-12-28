@@ -134,6 +134,16 @@ class SourceAcquireValidationTests(unittest.TestCase):
             self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o600)
             self.assertEqual(stat.S_IMODE((root / "src").stat().st_mode), 0o700)
 
+    def test_materialization_rejects_tampered_blob_bytes(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp) / "source"
+            root.mkdir(mode=0o700)
+            original = b"x"
+            sha = hashlib.sha1(b"blob 1\0" + original).hexdigest()
+            raw = sha.encode() + b" blob 1\ny\n"
+            with self.assertRaisesRegex(SourceAcquireError, "object SHA-1"):
+                _materialize_blobs(raw, [("x", sha, 0o100644)], [1], root)
+
     def test_materialization_rejects_blob_header_mismatch(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp) / "source"
