@@ -307,9 +307,9 @@ La CLI V1-A resta audit-only per default. L'opzione receipt-only richiede `--ano
 Per una scansione foreground dell'inbox pubblica senza usare credenziali Git:
 
 ```bash
-python -m coordination.worker.orchestrator_cli \\
-  --repo /path/to/dedicated-checkout \\
-  --policy /absolute/path/to/local-tab-policy.json \\
+python -m coordination.worker.orchestrator_cli \
+  --repo /path/to/dedicated-checkout \
+  --policy /absolute/path/to/local-tab-policy.json \
   poll-once --anonymous-fetch --budget-seconds 120 --git-timeout-seconds 15 --max-tasks 100
 ```
 
