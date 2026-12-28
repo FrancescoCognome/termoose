@@ -179,6 +179,12 @@ La modalità anonima è stata verificata end-to-end su Termux il 27 dicembre 202
 
 Questa procedura descrive il vecchio verifier CLI e il suo marker one-shot; non è il lifecycle del nuovo ledger grant introdotto dalla PR #246. Per il grant persistente usare `docs/TAB/GRANT_PROTOCOL.md`: la recovery dei run abbandonati avviene soltanto sotto il lock HOME esclusivo e non riapre né ripete stage.
 
+## Acquisizione sorgenti esterni — Mercury Agent
+
+La PR Draft #327 aggiunge un percorso distinto dal consumer PR-pinned: tab.source.acquire.v1 acquisisce esclusivamente il target locale Mercury Agent v1.5.7, con tag object, commit e tree SHA fissati. La CLI richiede foreground TTY e conferma esatta; prima della claim effettua un GitHub API GET anonimo, senza proxy o redirect, per verificare repository ID e stato pubblico; il Git executable deve superare il trusted pin già installato. Il sorgente viene materializzato in una directory HOME privata con file 0600 non eseguibili; ogni blob è verificato anche con il calcolo SHA-1 Git indipendente. Sono applicati budget per file, tree, path, pack, CPU, timeout e spazio libero; symlink, submodule e path non sicuri bloccano l'operazione.
+
+La capability non è grantable nel ledger PR, non è dispatchable e non è invocabile da richieste remote. Non legge token, non muta GitHub, non installa o avvia Mercury e non esegue script, hook, build o codice scaricato. Il tag v1.5.7 risulta unsigned: il pin SHA locale protegge da spostamenti del tag, ma non sostituisce una firma verificata. In caso di interruzione la staging claim resta e impedisce replay automatici. La prova su Termux è ancora da eseguire dopo CI e review; vedere [SOURCE_ACQUISITION.md](SOURCE_ACQUISITION.md).
+
 ## Limiti
 
 Il lock coordina soltanto processi sullo stesso HOME; non esiste lock distribuito o garanzia exactly-once tra dispositivi. Nessun polling, webhook, timer, dispatch generale, esecuzione di codice PR arbitrario o Goose automatico è attivo. CI Linux/offline non certifica Termux, isolamento OS o egress.

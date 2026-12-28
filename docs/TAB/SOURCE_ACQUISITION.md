@@ -1,0 +1,78 @@
+# TAB — acquisizione controllata di sorgenti esterni
+
+**Stato:** implementazione proposta in PR #327; non ancora integrata né verificata su Termux.
+
+## Scopo e perimetro
+
+tab.source.acquire.v1 è una capability locale, manuale e foreground per acquisire un sorgente pubblico esplicitamente registrato nel catalogo locale. La prima e unica destinazione ammessa è Mercury Agent v1.5.7.
+
+Non è un downloader generico, non è un dispatcher e non accetta URL, owner/repository, tag, SHA, percorsi o parametri Git forniti da GitHub o dall'operatore. Per aggiungere un'altra destinazione occorre una modifica revisionata del catalogo locale.
+
+## Pin immutabili della prima destinazione
+
+| Campo | Valore |
+|---|---|
+| Repository | cosmicstack-labs/mercury-agent |
+| Repository ID | 1215974868 |
+| Tag | v1.5.7 |
+| Annotated tag object | a298c68e6d15289287938995cf46f2fceffb1ebf |
+| Commit | 1c583868048e1c200630c69be36fca48139d56cd |
+| Tree | b2bd11392e499c4fe0264d49e9640937862de543 |
+
+Il tag risulta **unsigned** secondo la verifica GitHub del 28 dicembre 2026. La capability confronta comunque l'identità dell'oggetto tag, del commit e del tree con i pin immutabili inclusi nel codice locale. Il pin impedisce di seguire silenziosamente un tag spostato, ma non equivale a una firma crittografica dell'autore.
+
+La ricognizione del tree GitHub ha contato 3.014 entry, 2.694 file e 63.278.030 byte di contenuto; il massimo blob era inferiore a 5 MiB. Questi sono dati della revisione fissata, non limiti generali del downloader.
+
+## Flusso locale
+
+Comando previsto, da eseguire soltanto quando la PR sarà stata integrata e il checkout locale sarà aggiornato:
+
+    python -m coordination.worker.source_acquire_cli --target mercury-agent-v1.5.7
+
+La CLI:
+1. rifiuta input non interattivo e richiede stdin TTY;
+2. mostra repository, tag, tag object, commit, tree, limiti ed effetti;
+3. richiede la stringa esatta ACQUIRE mercury-agent-v1.5.7;
+4. carica e verifica il Git locale tramite la configurazione trusted già esistente;
+5. esegue un singolo GitHub API GET anonimo, senza proxy o redirect, e verifica repository ID, nome completo e stato pubblico/non archiviato;
+6. controlla lo spazio libero prima di creare una staging claim privata e sincronizzata su disco;
+7. scarica esclusivamente il tag fissato via HTTPS da github.com, con redirect disabilitati;
+8. verifica tag object, commit e tree;
+9. legge l'elenco Git degli oggetti e controlla percorsi, modalità e dimensioni;
+10. verifica indipendentemente lo SHA-1 Git di ogni blob e materializza solo blob regolari in file privati non eseguibili;
+11. sincronizza file e directory, pubblica il manifest sanitizzato e rinomina atomicamente la staging directory.
+
+Destinazione derivata localmente:
+
+    $HOME/.local/share/termoose/tab/sources/mercury-agent-v1.5.7-1c583868048e/
+
+Contiene il bare repository Git, la directory source/ con i file e manifest.json. I file vengono creati con mode 0600, le directory con 0700. L'output CLI non mostra percorsi assoluti.
+
+## Limiti applicati
+
+- Un solo target locale; repository ID, URL HTTPS, tag object SHA, commit SHA e tree SHA non sono parametri della CLI.
+- 10.000 entry complessive; 5.000 file.
+- Profondità path massima 32 e path massimo 1.024 byte.
+- 5 MiB per file; 80 MiB totali.
+- 128 MiB massimi per singolo file scritto da Git; 120 secondi CPU e 150 secondi wall-clock per operazione Git.
+- Richiesto spazio libero sufficiente a coprire il massimo pack, il massimo tree materializzato e una riserva residua di 256 MiB.
+- Sono ammessi solo Git blob regolari 100644 e 100755; symlink, submodule, path traversal, path non UTF-8 e componenti .git sono rifiutati.
+- I bit eseguibili del sorgente non vengono conservati: tutti i file materializzati sono 0600.
+- Hook e template Git disabilitati, config Git globale/sistema esclusa, credential helper vuoto, protocollo limitato a HTTPS, TLS verificato, redirect e prompt credenziali disabilitati. Il GET API usa un opener senza proxy ambientali e senza redirect.
+- Nessun token, credenziale, POST/PATCH/DELETE GitHub, script, hook, filtro, test, build o codice Mercury viene eseguito.
+
+## Claim, retry e recovery
+
+La directory .staging-mercury-agent-v1.5.7 viene creata in modo esclusivo prima dell'accesso di rete. Se l'operazione viene interrotta o fallisce, la claim resta presente. Le invocazioni successive si fermano: non riprendono, non sovrascrivono e non ripetono automaticamente il fetch. Un operatore deve ispezionare la staging claim e decidere separatamente come recuperarla; nessuna pulizia automatica viene eseguita.
+
+Una destinazione finale già presente blocca ogni sovrascrittura. La capability non è inserita nella sequenza grantable PR V1-A/V1-B e rimane dispatch_enabled=False: la sua unica modalità d'uso prevista è il comando locale foreground con conferma TTY esatta. Nessuna richiesta remota può avviarla.
+
+## Cosa non dimostra
+
+- Il superamento dei test offline/CI non prova il funzionamento su Android/Termux.
+- L'acquisizione non installa né avvia Mercury, non configura provider, daemon, boot script, canali o permessi.
+- Non crea una sandbox OS e non protegge da processi ostili con lo stesso UID.
+- Il pin unsigned non certifica l'identità dell'autore.
+- Non amplia l'allowlist del consumer PR-pinned e non abilita polling, dispatch, Goose o esecuzione remota.
+
+La verifica Termux dovrà essere un passaggio separato, manuale e autorizzato, dopo CI esatta e review completa della PR.
