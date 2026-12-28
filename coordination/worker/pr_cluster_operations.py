@@ -135,6 +135,31 @@ OPERATION_SPECS: Final[Mapping[str, OperationSpec]] = MappingProxyType({
             "A found receipt remains self-reported and is not proof of local execution.",
         ),
     ),
+    "tab.source.acquire.v1": OperationSpec(
+        operation_id="tab.source.acquire.v1",
+        description="Acquire one immutable locally allowlisted public source release into a private workspace.",
+        effect_class="network_read_local_workspace_write",
+        effects=(
+            "Require a foreground TTY and an exact target-specific confirmation before acquisition.",
+            "Fetch only the locally pinned Mercury Agent v1.5.7 tag from its fixed HTTPS GitHub repository.",
+            "Verify the annotated tag object, commit and tree SHA before materializing source files.",
+            "Enforce file-count, path, per-file, total-size, Git pack, CPU and wall-clock budgets.",
+            "Materialize regular files as private non-executable files; reject symlinks, submodules and unsafe paths.",
+            "Retain an incomplete staging claim after interruption; never resume, overwrite or retry automatically.",
+            "No credentials, GitHub mutations, repository-controlled code execution, install, service activation or dispatch.",
+        ),
+        preconditions=(
+            "The source target is present in the immutable local catalog; callers cannot supply a URL, owner, repository, tag or SHA.",
+            "The trusted local Git executable passes its existing owner, mode, hash and version checks.",
+            "The destination is a new private HOME workspace; an existing destination or staging claim blocks acquisition.",
+            "The operation is manually invoked in the foreground and is not eligible for remote dispatch or the PR grant sequence.",
+        ),
+        implementation_status="implemented_manual_local",
+        dispatch_enabled=False,
+        grant_eligible=False,
+        risk_class="network_read_private_workspace_write",
+        credentials_involved=(),
+    ),
 })
 REGISTERED_OPERATION_IDS: Final[tuple[str, ...]] = tuple(OPERATION_SPECS)
 
