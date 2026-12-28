@@ -42,7 +42,7 @@ Questo è il modello architetturale, non una capacità generale già attiva. Le 
 - `GOOSE_INVOCATION_GATE_PASSED = False`.
 - `GOOSE_EXECUTION_GATE_PASSED = False`.
 - Goose resta opzionale e hard-disabled.
-- Polling, webhook, timer, dispatch generale e task execution remota non sono attivi.
+- Polling continuo/background, webhook, timer, dispatch generale e task execution remota non sono attivi. `poll-once` resta un comando foreground separato; la modalità anonima read-only è opt-in.
 - Worktree, timeout e ambienti ridotti non sono sandbox OS; i processi sotto lo stesso UID Termux possono raggiungere le risorse consentite a quell'UID.
 
 ## Documenti canonici
