@@ -48,6 +48,7 @@ Questo è il modello architetturale, non una capacità generale già attiva. Le 
 ## Documenti canonici
 
 - [Bridge e runbook](BRIDGE.md)
+- [Acquisizione controllata di sorgenti esterni](SOURCE_ACQUISITION.md) — capability manuale e pinned per Mercury Agent; non-dispatchable e non esegue codice.
 - [Auditor read-only](AUDITOR.md)
 - [Modello di sicurezza e autorizzazioni](SECURITY.md)
 - [Android companion bridge](ANDROID_COMPANION.md)
@@ -84,6 +85,10 @@ La CLI V1-A mantiene l'audit locale come comportamento predefinito. La PR [#306]
 
 Le prove Termux del 28 dicembre su #311 e #323 hanno usato la modalità `--no-report-persistence`; gli audit hanno restituito `findings`, non `clean` (3/9 e 5/9). La persistenza privata R5 introdotta da #300 è BLOCKED sul runtime Termux corrente: il doctor segnala `fs-dir_fd_link: unavailable`; non è stato eseguito un round-trip R5. Il PAT publisher è stato letto una volta per ciascuna prova e un solo POST commento è stato eseguito per prova; nessuna label operation è stata eseguita. Il publisher non è attivo per default; tutte le operation restano non-dispatchable e polling/dispatch/Goose restano disabilitati. R5 private report persistence resta BLOCKED sul runtime Termux corrente (`fs-dir_fd_link: unavailable`); nessun fallback rename/overwrite è ammesso.
 
+
+## Acquisizione controllata di sorgenti esterni — PR #327
+
+La PR Draft #327 introduce tab.source.acquire.v1 per acquisire soltanto Mercury Agent v1.5.7 dal repository e dagli SHA fissati nel catalogo locale. La capability richiede TTY e conferma esatta, usa il Git trusted già configurato, applica limiti a tree/file/path/pack/tempo/spazio, rifiuta symlink e submodule e materializza file regolari non eseguibili in una directory privata. È manual-local-only, non grantable e non-dispatchable; non legge credenziali, non modifica GitHub, non installa né avvia Mercury e non esegue codice del repository. Il tag è unsigned. Stato: IMPLEMENTED nella branch della PR; CI e verifica Termux ancora da completare. Dettagli e limiti in [SOURCE_ACQUISITION.md](SOURCE_ACQUISITION.md).
 
 ## Task orchestrator Git-only
 
