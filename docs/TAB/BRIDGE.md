@@ -1,6 +1,6 @@
 # TAB — bridge GitHub–Termux
 
-**Stato:** runbook per il solo comando manuale approved smoke; non è una procedura di dispatch generale.
+**Stato:** runbook per lo smoke fixed-byte storico e per il flusso manuale PR-pinned V1-A/V1-B; non è una procedura di dispatch generale.
 
 ## Confini e prerequisiti
 
@@ -158,7 +158,7 @@ python -m coordination.worker.pr_cluster_audit_cli \
 
 La modalità anonima è stata verificata end-to-end su Termux il 27 dicembre 2026 con una nuova preview e conferma TTY; i dettagli e i limiti dell'evidenza sono registrati nella sezione dedicata sopra.
 
-**Limiti ancora aperti:** retention massima dei worktree; verifica Termux di crash/power-loss, suspend/resume, concorrenza multiprocesso e recovery end-to-end; verifica Termux del profilo R5 full/private. La singola prova live V1-B su PR #311 è completata e non autorizza ulteriori usi del PAT. Il proprietario ha autorizzato il 28 dicembre 2026 una singola prova manuale receipt-only bounded su PR fixture, con grant locale e conferma TTY; questa autorizzazione non cambia la policy default-disabled. La PR #251 ha chiuso i finding statici su session identity e preview, ma non equivale a verifica runtime su Termux. La PR #253 implementa il publisher receipt-only con test mock/offline; la PR #306 lo collega alla CLI V1-A. Il vecchio percorso V1 `GitHubPrReportPublisher` continua a combinare la pubblicazione del commento e la DELETE di `tab:ready`; la riconciliazione dopo una DELETE ambigua è limitata a GET e non riaccoda automaticamente su head race. La separazione completa delle capability mutative resta tracciata nell'issue [#249](https://github.com/FrancescoCognome/termoose/issues/249). Il PAT con permesso repo-wide `Issues: write` non viene ristretto dal codice; nessun token reale è stato ancora letto. I controlli OS descritti sono limiti di processo, non una sandbox né un egress firewall.
+**Limiti ancora aperti:** retention massima dei worktree; verifica Termux di crash/power-loss, suspend/resume, concorrenza multiprocesso e recovery end-to-end; verifica Termux del profilo R5 full/private. La singola prova live V1-B su PR #311 è completata e non autorizza ulteriori usi del PAT. La singola prova manuale receipt-only bounded autorizzata dal proprietario è stata completata il 28 dicembre 2026 su PR fixture #311, con grant locale e conferma TTY; la prova non cambia la policy default-disabled e non autorizza ulteriori usi del PAT. La PR #251 ha chiuso i finding statici su session identity e preview, ma non equivale a verifica runtime su Termux. La PR #253 implementa il publisher receipt-only con test mock/offline; la PR #306 lo collega alla CLI V1-A. Il vecchio percorso V1 `GitHubPrReportPublisher` continua a combinare la pubblicazione del commento e la DELETE di `tab:ready`; la riconciliazione dopo una DELETE ambigua è limitata a GET e non riaccoda automaticamente su head race. La separazione completa delle capability mutative resta tracciata nell'issue [#249](https://github.com/FrancescoCognome/termoose/issues/249). Il PAT con permesso repo-wide `Issues: write` non viene ristretto dal codice; è stato letto una sola volta per la prova #311 e non è autorizzato per ulteriori usi. I controlli OS descritti sono limiti di processo, non una sandbox né un egress firewall.
 
 ## Marker e recupero — procedura legacy
 
