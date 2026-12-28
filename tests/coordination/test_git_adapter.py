@@ -400,6 +400,15 @@ class GitAdapterTests(unittest.TestCase):
         self.assertEqual([x.task["task_id"] for x in items],["TAB-20261128-007"])
         self.assertEqual(len(items[0].sha256),64)
 
+    def test_fetch_tasks_preserves_transport_error_instead_of_reporting_lock_contention(self):
+        transport = GitTransport(self.worker)
+        with patch.object(
+            transport, "_fetch_tasks_unlocked",
+            side_effect=GitAdapterError("git operation failed: fetch (exit 128)"),
+        ):
+            with self.assertRaisesRegex(GitAdapterError, "git operation failed: fetch"):
+                transport.fetch_tasks("main")
+
     def test_fetch_tasks_and_base_fetch_share_one_lock(self):
         lock = self.worker / ".git" / "tab-worker.lock"
         lock.write_text("held by another TAB operation", encoding="utf-8")
