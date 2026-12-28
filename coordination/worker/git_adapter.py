@@ -150,6 +150,7 @@ class GitTransport:
         remote: str = "origin",
         timeout: int = 30,
         control: GitOperationControl | None = None,
+        anonymous_fetch: bool = False,
     ):
         self.repo = Path(repo).expanduser().resolve()
         self.remote = remote
