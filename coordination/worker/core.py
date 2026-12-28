@@ -109,33 +109,94 @@ def transition(current: str, target: str) -> str:
     if current not in TRANSITIONS or target not in TRANSITIONS[current]: raise ValueError(f"illegal TAB transition: {current!r} -> {target!r}")
     return target
 
+class WorkerLockError(RuntimeError):
+    """Lock acquisition or release failed; distinct from transport errors."""
+
+
 class WorkerLock(AbstractContextManager):
     """Exclusive local lock; existing locks are never stolen automatically."""
-    def __init__(self,path,owner): self.path,self.owner,self._fd=Path(path),owner,None
+    def __init__(self, path, owner):
+        self.path, self.owner, self._fd = Path(path), owner, None
+
     def _unlink_if_owned(self):
-        if self._fd is None: return
+        if self._fd is None:
+            return
         try:
-            owned=os.fstat(self._fd)
-            current=os.stat(self.path,follow_symlinks=False)
-            if stat.S_ISREG(current.st_mode) and (current.st_dev,current.st_ino)==(owned.st_dev,owned.st_ino):
+            owned = os.fstat(self._fd)
+            current = os.stat(self.path, follow_symlinks=False)
+            if (stat.S_ISREG(current.st_mode)
+                    and (current.st_dev, current.st_ino) == (owned.st_dev, owned.st_ino)):
                 self.path.unlink()
         except FileNotFoundError:
             pass
+        except OSError as exc:
+            raise WorkerLockError("worker lock cleanup failed") from exc
+
     def __enter__(self):
-        self.path.parent.mkdir(parents=True,exist_ok=True)
-        payload=json.dumps({"owner":self.owner,"pid":os.getpid()},sort_keys=True).encode()
-        try: self._fd=os.open(self.path,os.O_CREAT|os.O_EXCL|os.O_WRONLY,0o600)
-        except FileExistsError as exc: raise RuntimeError("worker lock exists; manual recovery required") from exc
-        try: os.write(self._fd,payload); os.fsync(self._fd)
+        try:
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+        except OSError as exc:
+            raise WorkerLockError("worker lock directory is unavailable") from exc
+        payload = json.dumps(
+            {"owner": self.owner, "pid": os.getpid()}, sort_keys=True
+        ).encode()
+        try:
+            self._fd = os.open(self.path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+        except FileExistsError as exc:
+            raise WorkerLockError("worker lock exists; manual recovery required") from exc
+        except OSError as exc:
+            raise WorkerLockError("worker lock could not be acquired") from exc
+
+        try:
+            remaining = memoryview(payload)
+            while remaining:
+                written = os.write(self._fd, remaining)
+                if written <= 0:
+                    raise OSError("worker lock write made no progress")
+                remaining = remaining[written:]
+            os.fsync(self._fd)
+        except OSError as exc:
+            try:
+                self._unlink_if_owned()
+            except WorkerLockError:
+                pass
+            try:
+                os.close(self._fd)
+            except OSError:
+                pass
+            self._fd = None
+            raise WorkerLockError("worker lock could not be initialized") from exc
         except Exception:
-            self._unlink_if_owned()
-            os.close(self._fd); self._fd=None
+            try:
+                self._unlink_if_owned()
+            except WorkerLockError:
+                pass
+            try:
+                os.close(self._fd)
+            finally:
+                self._fd = None
             raise
         return self
-    def __exit__(self,exc_type,exc,tb):
-        if self._fd is not None:
+
+    def __exit__(self, exc_type, exc, traceback):
+        if self._fd is None:
+            return False
+        cleanup_error = None
+        try:
             self._unlink_if_owned()
-            os.close(self._fd); self._fd=None
+        except WorkerLockError as error:
+            cleanup_error = error
+        try:
+            os.close(self._fd)
+        except OSError as error:
+            if cleanup_error is None:
+                cleanup_error = WorkerLockError("worker lock descriptor could not be closed")
+                cleanup_error.__cause__ = error
+        finally:
+            self._fd = None
+        if cleanup_error is not None:
+            raise cleanup_error
+        return False
 
 class StateStore:
     """Atomic local JSON state persistence; no credentials."""
