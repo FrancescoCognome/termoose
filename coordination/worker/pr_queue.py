@@ -628,6 +628,8 @@ class GitHubPrQueueClient:
                 raise PrQueueError("GitHub PR discovery item does not match the allowlisted repository")
             seen.add(number)
             payload = get_json(api_url, resource="PR discovery detail")
+            if not isinstance(payload, dict) or type(payload.get("number")) is not int or payload.get("number") != number:
+                raise PrQueueError("GitHub PR detail does not match the discovered PR number")
             for side in ("base", "head"):
                 ref = payload.get(side) if isinstance(payload, dict) else None
                 repo_data = ref.get("repo") if isinstance(ref, dict) else None
