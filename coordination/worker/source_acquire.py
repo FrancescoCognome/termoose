@@ -18,6 +18,8 @@ import resource
 import shutil
 import stat
 import subprocess
+from urllib.error import HTTPError, URLError
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 from typing import Callable, Mapping
 from types import MappingProxyType
 
@@ -160,6 +162,49 @@ def _source_root(home: Path) -> Path:
         current = current / part
         _private_directory(current, uid=uid, create=True)
     return current
+
+
+class _NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def _verify_repository_identity(target: SourceTarget) -> None:
+    """Verify the fixed GitHub repository ID and public state using one bounded GET."""
+    request = Request(
+        f"https://api.github.com/repos/{target.repository}",
+        headers={
+            "Accept": "application/vnd.github+json",
+            "X-GitHub-Api-Version": "2022-11-28",
+            "User-Agent": "Segretar-IA-TAB-source-acquire/1",
+        },
+        method="GET",
+    )
+    try:
+        with build_opener(_NoRedirect).open(request, timeout=10) as response:
+            if response.status != 200:
+                raise SourceAcquireError("GitHub repository identity preflight returned an unexpected status")
+            raw = response.read(65537)
+    except SourceAcquireError:
+        raise
+    except (HTTPError, URLError, OSError):
+        raise SourceAcquireError("GitHub repository identity preflight failed; no local claim was created") from None
+    if len(raw) > 65536:
+        raise SourceAcquireError("GitHub repository identity response exceeded its byte limit")
+    try:
+        metadata = json.loads(raw.decode("utf-8", "strict"))
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        raise SourceAcquireError("GitHub repository identity response is invalid") from None
+    if (
+        not isinstance(metadata, dict)
+        or metadata.get("id") != target.repository_id
+        or metadata.get("full_name") != target.repository
+        or metadata.get("private") is not False
+        or metadata.get("visibility") != "public"
+        or metadata.get("archived") is not False
+        or metadata.get("disabled") is not False
+    ):
+        raise SourceAcquireError("GitHub repository identity or public state differs from the local pin")
 
 
 def _git_env(home: Path) -> dict[str, str]:
@@ -370,6 +415,7 @@ def acquire_pinned_source(
         raise SourceAcquireError("source target is not in the local allowlist")
     target.validate()
     home_path = Path(home).expanduser()
+    _verify_repository_identity(target)
     root = _source_root(home_path)
     workspace_name = f"{target.target_id}-{target.commit_sha[:12]}"
     final_path = root / workspace_name
