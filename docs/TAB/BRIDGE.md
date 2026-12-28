@@ -201,9 +201,7 @@ env -i PATH="$PATH" HOME="$HOME" PREFIX="$PREFIX" TMPDIR="${TMPDIR:-$HOME/.cache
   -c http.followRedirects=false \
   -c http.netrc=false \
   -c http.cookieFile= \
-  -c http.sslCert= \
   -c http.sslKey= \
-  -c http.sslCAInfo= \
   -c http.sslCAPath= \
   -c credential.interactive=false \
   clone --depth=1 --single-branch --branch main --no-tags --no-recurse-submodules \
