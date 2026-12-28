@@ -248,7 +248,6 @@ python -m coordination.worker.orchestrator_cli --repo "$tmpdir" --policy "$HOME/
 
 Output atteso se l'inbox è vuota: `status=no-pending-tasks`, `claim=not-attempted`, `authentication=anonymous`, `credential_sources=disabled`, `execution=not-performed`, `goose=not-invoked`. Se l'inbox contiene task, vengono mostrati soltanto metadati minimizzati e la valutazione di policy; nessun task viene selezionato automaticamente. **Verifica Termux — 28 dicembre 2026: PASSED** con la CLI dalla head PR #320 `5b72fe9326dc7844000b69b500855d37d13a3d45` e clone dati shallow separato sul base `ee73e25fefd659982e2dc680e78c3b165c62d9b2`; output `no-pending-tasks`, zero task, credenziali disabilitate, claim/prepare/execution/publication non eseguiti e cleanup completato. CI exact-head #3597 e post-merge #3598 PASSED. Non aggiungere `--prepare-task-id`, non usare `poll-bounded` e non modificare il remote per aggirare il pin.
 
-
 ## Scoperta anonima one-shot di una PR candidata — proposta in revisione
 
 La branch `feat/tab-anonymous-pr-discovery-20261228` aggiunge alla CLI V1-A la modalità locale `--discover-ready --anonymous-fetch`. Essa cerca PR aperte con `tab:ready` tramite GitHub REST anonimo GET-only, rilegge ogni candidato e accetta soltanto una singola PR draft dello stesso repository numerico, con base `main`, branch head allowlisted e SHA completi. La ricerca è limitata a quattro candidati: risultati incompleti o ambigui si fermano senza selezione.
