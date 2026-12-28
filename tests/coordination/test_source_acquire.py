@@ -18,6 +18,7 @@ from coordination.worker.source_acquire import (
     _blob_sizes,
     _materialize_blobs,
     _validate_tree,
+    _verify_repository_identity,
     acquire_pinned_source,
 )
 from coordination.worker.trusted_git import TrustedGit
@@ -56,6 +57,36 @@ class SourceAcquireValidationTests(unittest.TestCase):
         )
         with self.assertRaisesRegex(SourceAcquireError, "immutable local catalog"):
             changed_pin.validate()
+
+    def test_repository_identity_requires_the_exact_public_repository_id(self):
+        class Response:
+            status = 200
+            def __init__(self, body):
+                self.body = body
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                return False
+            def read(self, limit):
+                return self.body[:limit]
+
+        metadata = {
+            "id": MERCURY_157.repository_id,
+            "full_name": MERCURY_157.repository,
+            "private": False,
+            "visibility": "public",
+            "archived": False,
+            "disabled": False,
+        }
+        opener = type("Opener", (), {"open": lambda self, request, timeout: Response(json.dumps(metadata).encode())})()
+        with patch("coordination.worker.source_acquire.build_opener", return_value=opener):
+            _verify_repository_identity(MERCURY_157)
+
+        metadata["id"] += 1
+        opener = type("Opener", (), {"open": lambda self, request, timeout: Response(json.dumps(metadata).encode())})()
+        with patch("coordination.worker.source_acquire.build_opener", return_value=opener):
+            with self.assertRaisesRegex(SourceAcquireError, "identity or public state"):
+                _verify_repository_identity(MERCURY_157)
 
     def test_tree_accepts_only_regular_git_blobs(self):
         raw = b"100644 blob " + b"a" * 40 + b"\tREADME.md\0"
@@ -117,6 +148,9 @@ class SourceAcquireStageTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.home = Path(self.temp.name) / "home"
         self.home.mkdir(mode=0o700)
+        self.identity_patcher = patch("coordination.worker.source_acquire._verify_repository_identity")
+        self.identity_patcher.start()
+        self.addCleanup(self.identity_patcher.stop)
         self.trusted_git = TrustedGit("/trusted/git", "0" * 64, "git version 2.56.1")
         self.content = b"Mercury source fixture\n"
         self.sha = hashlib.sha1(
