@@ -49,7 +49,7 @@ The curated baseline is in [docs/](docs/):
 - [Development workflow](docs/development/DEVELOPMENT_WORKFLOW.md)
 - [Termux deployment design](docs/deployment/TERMUX_DEPLOYMENT_DESIGN.md)
 - [Router application and policy core](apps/router/README.md)
-- [Router egress and PII audit](docs/ROUTER_EGRESS_PRIVACY_AUDIT_2026-12-28.md) — audit sorgente del percorso cloud e dei log; nessuna protezione runtime dichiarata.
+- [Router egress and PII audit](docs/archive/ROUTER_EGRESS_PRIVACY_AUDIT_2026-12-28.md) — audit sorgente del percorso cloud e dei log; nessuna protezione runtime dichiarata.
 - [Router offline regression tests](tests/router/README.md)
 - [Model catalogue and launch settings](docs/MODELS.md)
 - [Model source register](docs/MODEL_SOURCES.md)
