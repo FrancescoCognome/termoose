@@ -43,6 +43,19 @@ class SourceAcquireValidationTests(unittest.TestCase):
         with self.assertRaisesRegex(SourceAcquireError, "not in the local target catalog"):
             invalid.validate()
 
+    def test_target_rejects_modified_commit_even_for_same_repository_and_tag(self):
+        changed_pin = SourceTarget(
+            target_id=MERCURY_157.target_id,
+            repository=MERCURY_157.repository,
+            repository_id=MERCURY_157.repository_id,
+            tag=MERCURY_157.tag,
+            tag_object_sha=MERCURY_157.tag_object_sha,
+            commit_sha="f" * 40,
+            tree_sha=MERCURY_157.tree_sha,
+        )
+        with self.assertRaisesRegex(SourceAcquireError, "immutable local catalog"):
+            changed_pin.validate()
+
     def test_tree_accepts_only_regular_git_blobs(self):
         raw = b"100644 blob " + b"a" * 40 + b"\tREADME.md\0"
         self.assertEqual(_validate_tree(raw, MERCURY_157), [("README.md", "a" * 40, 0o100644)])
