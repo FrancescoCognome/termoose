@@ -472,6 +472,28 @@ class GitHubClientTests(unittest.TestCase):
         with self.assertRaisesRegex(PrQueueError, "incomplete shape"):
             client.list_ready_anonymous(repository_id=1473002773)
 
+    def test_anonymous_ready_discovery_rejects_detail_number_mismatch(self):
+        search_payload = {
+            "total_count": 1, "incomplete_results": False,
+            "items": [{
+                "number": 12,
+                "html_url": "https://github.com/FrancescoCognome/termoose/pull/12",
+                "pull_request": {
+                    "url": "https://api.github.com/repos/FrancescoCognome/termoose/pulls/12",
+                },
+            }],
+        }
+        opener = FakeSequenceOpener([
+            FakeResponse(json.dumps(search_payload).encode("utf-8")),
+            FakeResponse(json.dumps(make_pr(number=13)).encode("utf-8")),
+        ])
+        client = GitHubPrQueueClient(
+            owner="FrancescoCognome", repo="termoose", opener=opener,
+        )
+        with self.assertRaisesRegex(PrQueueError, "does not match the discovered PR number"):
+            client.list_ready_anonymous(repository_id=1473002773)
+        self.assertEqual(len(opener.requests), 2)
+
     def test_anonymous_ready_discovery_refuses_authenticated_client(self):
         client, _ = self.make_client(FakeResponse(b"{}"))
         with self.assertRaisesRegex(PrQueueError, "refuses an authenticated"):
