@@ -8,7 +8,7 @@ The CLI is not a dispatcher, poller, queue intake, label lifecycle or remote
 capability. It never routes through the legacy
 ``pr_verifier_cli --publish-report`` combined publisher path. V1-B remains
 default-disabled; its single manual use on a PR fixture has been authorized
-by the owner but has not yet been exercised live.
+by the owner and was exercised once on Termux on fixture PR #311 on 28 December 2026. That one-time D-2 authorization is consumed; the publisher remains default-disabled and no further PAT use is authorized.
 """
 from __future__ import annotations
 
