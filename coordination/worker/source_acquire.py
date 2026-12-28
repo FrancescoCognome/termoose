@@ -28,6 +28,8 @@ _MAX_TREE_ENTRIES = 10000
 _MAX_FILES = 5000
 _MAX_FILE_BYTES = 5 * 1024 * 1024
 _MAX_TOTAL_BYTES = 80 * 1024 * 1024
+_MAX_PATH_DEPTH = 32
+_MAX_PATH_BYTES = 1024
 _MAX_GIT_OUTPUT_BYTES = 96 * 1024 * 1024
 _MAX_PACK_FILE_BYTES = 128 * 1024 * 1024
 _MAX_GIT_CPU_SECONDS = 120
@@ -241,6 +243,7 @@ def _validate_tree(raw: bytes, target: SourceTarget) -> list[tuple[str, str, int
             raise SourceAcquireError("source contains a non-UTF-8 path") from None
         parts = path.split("/")
         if (not path or path.startswith("/") or "\\" in path or "\x00" in path
+                or len(raw_path) > _MAX_PATH_BYTES or len(parts) > _MAX_PATH_DEPTH
                 or any(part in {"", ".", ".."} for part in parts)
                 or any(ord(char) < 32 or ord(char) == 127 for char in path)
                 or ".git" in parts):
