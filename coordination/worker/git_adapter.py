@@ -45,6 +45,9 @@ def _controlled_env(
             ("http.sslVerify", "true"),
             ("http.followRedirects", "false"),
             (f"remote.{remote_name}.proxy", ""),
+            ("http.netrc", "false"),
+            ("http.cookieFile", ""),
+            ("http.saveCookies", "false"),
         )
         env["GIT_CONFIG_GLOBAL"] = os.devnull
         env["GIT_CONFIG_SYSTEM"] = os.devnull
@@ -53,7 +56,7 @@ def _controlled_env(
             env[f"GIT_CONFIG_KEY_{index}"] = key
             env[f"GIT_CONFIG_VALUE_{index}"] = value
         env["GIT_ALLOW_PROTOCOL"] = "https"
-        env["GIT_ASKPASS"] = os.devnull
+        env["GIT_ASKPASS"] = "false"
     if github_cli:
         env["GH_PROMPT_DISABLED"] = "1"
     return env
@@ -140,8 +143,10 @@ class GitOperationControl:
 class GitTransport:
     """Small Git CLI adapter for a pre-provisioned, dedicated checkout.
 
-    Authentication is delegated to the user's existing SSH agent or Git
-    credential helper. Credentials must never be embedded in remote URLs.
+    Normal mode delegates authentication to the user's configured SSH agent
+    or Git credential helper. Opt-in anonymous mode is limited to the public
+    Segretar IA HTTPS remote and disables credential helpers and auth headers.
+    Credentials must never be embedded in remote URLs.
     """
 
     def __init__(
