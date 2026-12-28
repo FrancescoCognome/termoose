@@ -17,6 +17,7 @@ from coordination.worker.source_acquire import (
     SourceTarget,
     _blob_sizes,
     _materialize_blobs,
+    _git_env,
     _validate_tree,
     _verify_repository_identity,
     acquire_pinned_source,
@@ -57,6 +58,26 @@ class SourceAcquireValidationTests(unittest.TestCase):
         )
         with self.assertRaisesRegex(SourceAcquireError, "immutable local catalog"):
             changed_pin.validate()
+
+    def test_git_environment_matches_trusted_bridge_whitelist(self):
+        with tempfile.TemporaryDirectory() as temp:
+            home = Path(temp)
+            with patch.dict(os.environ, {
+                "PATH": "/termux/bin",
+                "TMPDIR": "/termux/tmp",
+                "LANG": "C.UTF-8",
+                "LC_ALL": "C",
+                "HTTPS_PROXY": "https://untrusted.invalid",
+                "GIT_CONFIG_COUNT": "1",
+            }, clear=True):
+                env = _git_env(home)
+        self.assertEqual(env["PATH"], "/termux/bin")
+        self.assertEqual(env["TMPDIR"], "/termux/tmp")
+        self.assertEqual(env["LANG"], "C.UTF-8")
+        self.assertEqual(env["LC_ALL"], "C")
+        self.assertEqual(env["GIT_ALLOW_PROTOCOL"], "https")
+        self.assertNotIn("HTTPS_PROXY", env)
+        self.assertNotIn("GIT_CONFIG_COUNT", env)
 
     def test_repository_identity_requires_the_exact_public_repository_id(self):
         class Response:
