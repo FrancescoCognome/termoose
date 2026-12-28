@@ -328,9 +328,14 @@ def _check_path_policy(files: list[tuple[str, bytes]]) -> list[dict[str, str]]:
 
 def audit_repository(
     repository: str | os.PathLike[str], *, include_secret_triage: bool = False,
+    secret_scan_profile: str = "routine",
 ) -> dict[str, Any]:
     if type(include_secret_triage) is not bool:
         raise AuditError("secret triage mode must be a boolean")
+    if secret_scan_profile not in {"routine", "deep"}:
+        raise AuditError("secret scan profile is invalid")
+    if include_secret_triage and secret_scan_profile != "deep":
+        raise AuditError("secret triage requires the deep secret scan profile")
     supplied = Path(repository).expanduser()
     if not supplied.is_absolute():
         raise AuditError("repository path must be absolute")
@@ -370,14 +375,15 @@ def audit_repository(
     path_findings.extend(file_path_findings)
     findings.extend(file_path_findings)
     secret_scan_files, binary_paths, compressed_paths = _secret_scan_inputs(files)
-    for path in binary_paths[:MAX_FINDINGS]:
-        findings.append({"check_id": "secret-scan", "status": "skipped",
-                         "rule_id": "binary-file-not-secret-scanned", "path": path})
+    if secret_scan_profile == "deep":
+        for path in binary_paths[:MAX_FINDINGS]:
+            findings.append({"check_id": "secret-scan", "status": "skipped",
+                             "rule_id": "binary-file-not-secret-scanned", "path": path})
     inventory_skipped = inventory["skipped"] or any(
         item.get("check_id") == "inventory" and item.get("status") == "skipped"
         for item in findings
     )
-    secret_scan_skipped = bool(binary_paths)
+    secret_scan_skipped = secret_scan_profile == "deep" and bool(binary_paths)
     checks = [
         {"check_id": "git-readonly", "status": "passed",
          "detail": "fixed read-only Git queries completed; working tree status captured"},
@@ -391,11 +397,19 @@ def audit_repository(
         {"check_id": "policy-paths", "status": "failed" if path_findings else "passed",
          "detail": "credential-shaped filenames and directories checked"},
         {"check_id": "secret-scan", "status": "blocked" if secret_scan_skipped else "passed",
-         "detail": "one or more binary files were not scanned" if secret_scan_skipped else "reused V1-M patterns; bounded UTF-8 gzip payloads scanned in memory; not exhaustive"},
+         "detail": (
+             "deep profile: one or more opaque/binary files were not scanned"
+             if secret_scan_skipped else
+             "routine profile: high-confidence credential patterns scanned in bounded text/gzip inputs; opaque/binary assets excluded"
+             if secret_scan_profile == "routine" else
+             "deep profile: credential patterns and high-entropy heuristics scanned in bounded text/gzip inputs; not exhaustive"
+         )},
     ]
-    findings_truncated = len(binary_paths) > MAX_FINDINGS
+    findings_truncated = secret_scan_profile == "deep" and len(binary_paths) > MAX_FINDINGS
     try:
-        secret_findings = scan_secret_payloads(secret_scan_files)
+        secret_findings = scan_secret_payloads(
+            secret_scan_files, include_entropy=(secret_scan_profile == "deep")
+        )
     except StaticCheckError:
         secret_findings = ()
         next(item for item in checks if item["check_id"] == "secret-scan")["status"] = "blocked"
@@ -447,9 +461,17 @@ def audit_repository(
         "max_git_output_bytes": MAX_GIT_OUTPUT, "max_parser_bytes": MAX_SOURCE_BYTES,
         "max_findings": MAX_FINDINGS},
         "findings_truncated": findings_truncated,
-        "secret_scan": {"scanned_files": len(secret_scan_files),
-                        "skipped_binary_files": len(binary_paths),
-                        "compressed_files_scanned": len(compressed_paths)},
+        "secret_scan": {
+            "profile": secret_scan_profile,
+            "coverage": (
+                "bounded-text-patterns"
+                if secret_scan_profile == "routine"
+                else "bounded-text-patterns-and-entropy"
+            ),
+            "scanned_files": len(secret_scan_files),
+            "skipped_binary_files": len(binary_paths),
+            "compressed_files_scanned": len(compressed_paths),
+        },
         **({"secret_triage": secret_triage} if secret_triage is not None else {}),
         "checks": checks, "findings": findings, "status": overall,
         "execution": "not-performed", "goose": "not-invoked",
@@ -619,8 +641,16 @@ def main(argv: list[str] | None = None) -> int:
                         help="capability/self-test profile; full includes private report-store checks")
     parser.add_argument("--retention-days", type=int, default=90,
                         help="age threshold for explicit --prune-reports (1–3650 days; default 90)")
+    parser.add_argument(
+        "--secret-scan-profile", choices=("routine", "deep"), default=None,
+        help="credential scan profile for --repo; routine is the default, deep adds entropy heuristics and blocks on opaque files",
+    )
     args = parser.parse_args(argv)
     audit_mode = bool(args.repo or args.triage_secrets)
+    if args.secret_scan_profile is not None and not audit_mode:
+        parser.error("--secret-scan-profile requires --repo or --triage-secrets")
+    if args.triage_secrets and args.secret_scan_profile not in (None, "deep"):
+        parser.error("--triage-secrets always uses the deep profile")
     if args.profile != "full" and not (args.doctor or args.self_test):
         parser.error("--profile is valid only with --doctor or --self-test")
     if args.persist_report and not audit_mode:
@@ -644,9 +674,14 @@ def main(argv: list[str] | None = None) -> int:
             report = {"schema": "TAB-audit-report-prune-v1", "retention_days": args.retention_days,
                       "deleted_count": len(removed), "deleted_report_ids": removed}
         elif args.triage_secrets:
-            report = audit_repository(args.triage_secrets, include_secret_triage=True)
+            report = audit_repository(
+                args.triage_secrets, include_secret_triage=True,
+                secret_scan_profile="deep",
+            )
         else:
-            report = audit_repository(args.repo)
+            report = audit_repository(
+                args.repo, secret_scan_profile=args.secret_scan_profile or "routine"
+            )
     except (AuditError, ReportStoreError, UnicodeError, OSError) as exc:
         print(json.dumps({"schema": SCHEMA, "status": "blocked",
                           "error": str(exc), "execution": "not-performed",
