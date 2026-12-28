@@ -1,9 +1,9 @@
-"""Metadata catalog for the first TAB PR-cluster operations.
+"""Metadata catalog for TAB's fixed local operations.
 
-Every entry remains non-dispatchable. The receipt publisher is a fixed,
-single-comment POST capability with its own local grant; it has no label
-lifecycle. Prepare/audit remain bounded local stages. This module provides
-metadata only, not a dispatcher or a general GitHub client.
+Every entry remains non-dispatchable. PR-cluster operations retain their
+existing grant boundaries; source acquisition is a separate manual-only
+capability and is deliberately not grantable. This module provides metadata,
+not a dispatcher or a general GitHub client.
 """
 from __future__ import annotations
 
