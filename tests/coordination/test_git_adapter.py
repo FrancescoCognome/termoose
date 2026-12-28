@@ -409,6 +409,15 @@ class GitAdapterTests(unittest.TestCase):
             with self.assertRaisesRegex(GitAdapterError, "git operation failed: fetch"):
                 transport.fetch_tasks("main")
 
+    def test_fetch_wrappers_do_not_misclassify_unrelated_oserrors_as_lock_contention(self):
+        transport = GitTransport(self.worker)
+        with patch.object(transport, "_fetch_tasks_unlocked", side_effect=OSError("disk read failed")):
+            with self.assertRaisesRegex(OSError, "disk read failed"):
+                transport.fetch_tasks("main")
+        with patch.object(transport, "_fetch_commit_unlocked", side_effect=OSError("disk read failed")):
+            with self.assertRaisesRegex(OSError, "disk read failed"):
+                transport.fetch_commit("main")
+
     def test_fetch_tasks_and_base_fetch_share_one_lock(self):
         lock = self.worker / ".git" / "tab-worker.lock"
         lock.write_text("held by another TAB operation", encoding="utf-8")
