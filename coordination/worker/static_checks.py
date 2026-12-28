@@ -151,6 +151,10 @@ _FIXTURE_ASSIGNMENT_CONTEXT = re.compile(
 _DOCUMENTATION_ASSIGNMENT_CONTEXT = re.compile(
     r"(?i)\b(?:sample|example|documentation)[_-](?:digest|hash|checksum|fingerprint|ref|sha|id|value)\s*[:=]"
 )
+_MODEL_IDENTIFIER_ASSIGNMENT = re.compile(
+    r"(?i)\b[A-Z0-9_]*MODEL(?:_ID|_NAME)?\s*=\s*"
+    r"([A-Za-z0-9][A-Za-z0-9._-]*/[A-Za-z0-9][A-Za-z0-9._:-]*)"
+)
 _URL_CONTEXT = re.compile(r"(?i)(?:https?|ssh|git)://|git@[A-Za-z0-9.-]+:")
 _BRANCH_LIST_ITEM = re.compile(r"^\s*-\s*['\"]?[A-Za-z0-9._/*?@!+=:-]{7,}['\"]?\s*(?:#.*)?$")
 _PATH_PREFIX = re.compile(
@@ -227,6 +231,15 @@ def _entropy_candidate_classification(
     )
     if credential:
         return "credential-context", True, False
+
+    for model_match in _MODEL_IDENTIFIER_ASSIGNMENT.finditer(line):
+        model_value = model_match.group(1).encode("utf-8")
+        candidate_overlaps_model_setting = (
+            candidate_start < model_match.end() and model_match.start() < candidate_end
+        )
+        if (candidate_overlaps_model_setting and len(model_value) <= 64
+                and _shannon_entropy(model_value) < 4.3):
+            return "model-identifier", False, True
 
     for url_match in _URL_CONTEXT.finditer(line):
         url_end_match = re.search(r"""[\s"'<>)]""", line[url_match.start():])
@@ -332,7 +345,7 @@ def scan_secret_payloads(
                     )
                     if classification in {
                         "repository-reference", "git-reference", "git-identifier", "synthetic-fixture",
-                        "documentation-or-fixture-context", "code-symbol-expression",
+                        "documentation-or-fixture-context", "code-symbol-expression", "model-identifier",
                     }:
                         continue
                     line = payload.count(b"\n", 0, match.start()) + 1
