@@ -14,11 +14,9 @@ import os
 from pathlib import Path, PurePosixPath
 import re
 import resource
-import shutil
 import stat
 import subprocess
-import uuid
-from typing import Any, Callable, Mapping
+from typing import Callable, Mapping
 from types import MappingProxyType
 
 from .trusted_git import TrustedGit, load_trusted_git_config
@@ -197,7 +195,7 @@ def _run_git(
         result = subprocess.run(
             command,
             input=input_bytes,
-            stdin=subprocess.PIPE if input_bytes is not None else subprocess.DEVNULL,
+            stdin=None if input_bytes is not None else subprocess.DEVNULL,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
             env=_git_env(home),
@@ -424,12 +422,14 @@ def acquire_pinned_source(
             output_limit=2 * 1024 * 1024,
         )
         sizes, total = _blob_sizes(size_output, files, target)
+        source_root = staging_path / "source"
+        source_root.mkdir(mode=0o700)
         blob_output = _run_git(
             trusted_git, home_path, ("cat-file", "--batch"),
             git_dir=bare, timeout_seconds=60, input_bytes=size_input,
             output_limit=_MAX_GIT_OUTPUT_BYTES,
         )
-        _materialize_blobs(blob_output, files, sizes, staging_path / "source")
+        _materialize_blobs(blob_output, files, sizes, source_root)
         manifest = {
             "schema": RESULT_SCHEMA,
             "status": "completed",
