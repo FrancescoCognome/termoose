@@ -284,6 +284,25 @@ class OrchestratorCliAnonymousPollTests(unittest.TestCase):
         )
         self.assertNotIn("authentication", json.loads(output.getvalue()))
 
+    def test_anonymous_poll_once_rejects_non_main_task_ref_before_policy_read(self):
+        stderr = StringIO()
+        with (
+            patch("coordination.worker.orchestrator_cli.load_local_policy") as load_policy,
+            patch("coordination.worker.orchestrator_cli.GitTransport") as make_transport,
+            redirect_stderr(stderr),
+        ):
+            result = main([
+                "--repo", "/unused/repo",
+                "--policy", "/unused/policy.json",
+                "--task-ref", "feature/other-inbox",
+                "poll-once",
+                "--anonymous-fetch",
+            ])
+        self.assertEqual(result, 2)
+        load_policy.assert_not_called()
+        make_transport.assert_not_called()
+        self.assertIn("main inbox ref", stderr.getvalue())
+
 
 if __name__ == "__main__":
     unittest.main()
