@@ -2,8 +2,8 @@
   "schema": "TAB-auditor-deployment-manifest-v1",
   "version": "2026.12.28-r3.5.5",
   "source_repository": "FrancescoCognome/termoose",
-  "source_commit": "0b87175c080718b69a19b3cbc42cdc678b6b0d5d",
-  "package_tree_git_sha1": "3df353ae9d22cea2ea2c592be3a8334d1773b449",
+  "source_commit": "6bb5517f24acafbe54a9993fb8a59cd444d3237d",
+  "package_tree_git_sha1": "b2e3c086791d9ea15290124cc3db86faf4b35217",
   "hash_algorithm": "git-object-sha1",
   "python_minimum": "3.10",
   "entrypoint": "python -m coordination.worker.readonly_auditor",
@@ -37,8 +37,8 @@
     },
     {
       "path": "coordination/worker/readonly_auditor.py",
-      "git_blob_sha1": "437adc9d34f94a38e23f6b2219b4b3f8cc510580",
-      "size_bytes": 42398
+      "git_blob_sha1": "6f3bea35cd589e95992fbc7be826d395f39e3fd8",
+      "size_bytes": 42440
     },
     {
       "path": "coordination/worker/report.py",
@@ -56,7 +56,7 @@
       "size_bytes": 35252
     }
   ],
-  "files_total_bytes": 160201,
+  "files_total_bytes": 160243,
   "features": [
     "explicit opt-in extended inventory profile (80 MiB aggregate, 5 MiB per file)",
     "bounded 10 MiB batches for extended Python/JSON syntax checks and secret scanning",
