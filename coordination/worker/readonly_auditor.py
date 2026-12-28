@@ -494,7 +494,7 @@ def audit_repository(
                     break
             secret_findings = tuple(sorted(
                 collected, key=lambda item: (item.path, item.line, item.rule_id)
-            ))
+            )[:MAX_FINDINGS])
     except StaticCheckError:
         secret_findings = ()
         secret_findings_truncated = False
