@@ -8,6 +8,17 @@
 
 L'auditor read-only è un componente trusted separato dal codice della PR sottoposta a verifica. Acquisisce una fotografia bounded del repository e produce un report strutturato. Non è un dispatcher, non esegue il codice della PR e non apre i gate di esecuzione.
 
+## Profili di controllo delle credenziali
+
+Il controllo ordinario è proporzionato al rischio e viene usato per default:
+
+- **`routine` (predefinito):** ricerca pattern riconoscibili di credenziali e assegnazioni sensibili nei contenuti testuali bounded; controlla i nomi e i percorsi sensibili. Non applica l'euristica generalista ad alta entropia. I file opachi/binari sono conteggiati e dichiarati in `secret_scan.skipped_binary_files`, ma non bloccano da soli il controllo ordinario. Un esito `passed` significa che i controlli ordinari sono passati sul contenuto testuale coperto; non è una certificazione forense né una scansione dei binari.
+- **`deep` (opt-in):** aggiunge l'euristica ad alta entropia e mantiene il comportamento fail-closed quando file opachi/binari non possono essere analizzati. È la modalità da usare per anomalie concrete, integrazioni autenticate, configurazioni sensibili o verifiche approfondite.
+- **Triage:** `--triage-secrets` resta un'operazione esplicita di livello approfondito e restituisce soltanto metadati redatti, mai i valori candidati.
+
+Il cambio di profilo riguarda esclusivamente l'auditor one-shot. I controlli statici del consumer TAB continuano a usare lo scanner completo, incluse le euristiche ad alta entropia: la modifica non riduce i controlli sulle modifiche proposte tramite il bridge. Limiti di inventario, no-follow, pattern esatti, redazione, esclusione delle directory generate e controlli dei percorsi sensibili restano invariati.
+
+
 ## Bundle R3.5.4
 
 - Versione: `2026.12.14-r3.5.4`.
