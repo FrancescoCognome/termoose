@@ -62,7 +62,8 @@ def main(
         "maximum_file_bytes": target.max_file_bytes,
         "maximum_total_bytes": target.max_total_bytes,
         "effects": [
-            "Fetch the exact locally pinned public Git tag using the trusted local Git executable.",
+            "Anonymous GitHub API GET verifies the fixed numeric repository ID and public, non-archived state without redirects.",
+            "Fetch the exact locally pinned public Git tag using the trusted local Git executable with redirects disabled.",
             "Verify tag object, commit and tree identities before materializing source files.",
             "Write regular files only under a new private HOME workspace.",
         ],
