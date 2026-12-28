@@ -560,6 +560,139 @@ class GitHubPrQueueClient:
             raise PrQueueError("GitHub tree response does not match the commit's tree SHA")
         return parse_pr_tree_snapshot(payload, commit_sha=commit_sha)
 
+    def list_ready_anonymous(
+        self, *, allowed_base_refs: tuple[str, ...] = ("main",)
+    ) -> PrQueueSnapshot:
+        """Read a bounded tab:ready queue using anonymous fixed-endpoint REST GETs.
+
+        The fourth issue is a truncation sentinel. No candidate is returned if
+        another page exists, so the caller cannot select from a partial queue.
+        This method deliberately requires token=None and never sends an
+        Authorization header.
+        """
+        if self.token is not None:
+            raise PrQueueError("anonymous queue intake requires a client without a token")
+        queue_url = (
+            f"{_API_ROOT}/repos/{self.owner}/{self.repo}/issues"
+            "?state=open&labels=tab%3Aready&per_page=4"
+        )
+        repository = f"{self.owner}/{self.repo}"
+
+        def unique_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+            result: dict[str, Any] = {}
+            for key, value in pairs:
+                if key in result:
+                    raise PrQueueError("GitHub JSON contains a duplicate object key")
+                result[key] = value
+            return result
+
+        def has_next_page(link_header: str | None) -> bool:
+            if link_header is None or link_header == "":
+                return False
+            if not isinstance(link_header, str) or len(link_header) > 8192:
+                raise PrQueueError("GitHub pagination metadata is invalid")
+            for item in link_header.split(","):
+                if not item.strip():
+                    raise PrQueueError("GitHub pagination metadata is malformed")
+                match = re.search(r';\\s*rel\\s*=\\s*"?([^";]+)"?', item, re.IGNORECASE)
+                if match is None:
+                    raise PrQueueError("GitHub pagination metadata is malformed")
+                if match.group(1).strip().lower() == "next":
+                    return True
+            return False
+
+        def get_bounded_json(url: str, *, queue_request: bool = False) -> tuple[Any, str | None]:
+            if queue_request:
+                if url != queue_url:
+                    raise PrQueueError("queue endpoint is outside the local allowlist")
+            elif not re.fullmatch(
+                re.escape(f"{_API_ROOT}/repos/{repository}/pulls/")
+                + r"[1-9][0-9]{0,9}",
+                url,
+            ):
+                raise PrQueueError("PR detail endpoint is outside the local allowlist")
+            request = Request(
+                url,
+                headers={
+                    "Accept": "application/vnd.github+json",
+                    "X-GitHub-Api-Version": "2022-11-28",
+                    "User-Agent": "Segretar-IA-TAB-Anonymous-Queue/1",
+                },
+                method="GET",
+            )
+            try:
+                response = self.opener.open(request, timeout=self.timeout_seconds)
+                with response:
+                    if getattr(response, "status", 200) != 200:
+                        raise PrQueueError("GitHub queue GET returned a non-success status")
+                    raw = response.read(_MAX_RESPONSE_BYTES + 1)
+                    link_header = response.headers.get("Link") if response.headers else None
+            except PrQueueError:
+                raise
+            except HTTPError as exc:
+                raise PrQueueError(
+                    f"GitHub anonymous queue GET failed with HTTP {exc.code}"
+                ) from None
+            except (URLError, TimeoutError, OSError):
+                raise PrQueueError("GitHub anonymous queue GET failed or was redirected") from None
+            if not isinstance(raw, bytes) or len(raw) > _MAX_RESPONSE_BYTES:
+                raise PrQueueError("GitHub queue response exceeded the local size limit")
+            try:
+                payload = json.loads(raw.decode("utf-8"), object_pairs_hook=unique_object)
+            except (UnicodeDecodeError, json.JSONDecodeError):
+                raise PrQueueError("GitHub queue response was not valid bounded UTF-8 JSON") from None
+            return payload, link_header
+
+        issues, link_header = get_bounded_json(queue_url, queue_request=True)
+        if not isinstance(issues, list):
+            raise PrQueueError("GitHub anonymous queue response has an invalid shape")
+        if has_next_page(link_header) or len(issues) > 3:
+            return PrQueueSnapshot(
+                repository=repository, candidates=(), scanned=min(len(issues), 4), truncated=True
+            )
+
+        normalised: list[dict[str, Any]] = []
+        seen: set[int] = set()
+        for issue in issues:
+            if not isinstance(issue, dict):
+                raise PrQueueError("GitHub anonymous queue item has an invalid shape")
+            labels = _label_names(issue.get("labels"))
+            if "tab:ready" not in labels:
+                raise PrQueueError("GitHub queue response did not preserve the requested label filter")
+            if "pull_request" not in issue:
+                continue
+            if not isinstance(issue.get("pull_request"), dict):
+                raise PrQueueError("GitHub queue pull-request marker has an invalid shape")
+            number = issue.get("number")
+            if type(number) is not int or not 1 <= number <= 2_147_483_647:
+                raise PrQueueError("queued pull request number is invalid")
+            if number in seen:
+                raise PrQueueError("GitHub anonymous queue contains a duplicate pull request")
+            seen.add(number)
+            detail_url = f"{_API_ROOT}/repos/{repository}/pulls/{number}"
+            detail, detail_link = get_bounded_json(detail_url)
+            if has_next_page(detail_link):
+                raise PrQueueError("pull request detail unexpectedly contains pagination")
+            if not isinstance(detail, dict):
+                raise PrQueueError("GitHub pull request detail has an invalid shape")
+            if type(detail.get("number")) is not int or detail.get("number") != number:
+                raise PrQueueError("GitHub pull request detail number does not match queue item")
+            detail["labels"] = issue["labels"]
+            normalised.append(detail)
+
+        candidates = parse_ready_pull_requests(
+            normalised,
+            owner=self.owner,
+            repo=self.repo,
+            allowed_base_refs=allowed_base_refs,
+        )
+        return PrQueueSnapshot(
+            repository=repository,
+            candidates=candidates,
+            scanned=len(issues),
+            truncated=False,
+        )
+
     def list_ready(self, *, allowed_base_refs: tuple[str, ...] = ("main",)) -> PrQueueSnapshot:
         if self.token is None:
             raise PrQueueError("authenticated READ token is required for the legacy GraphQL queue")
