@@ -72,6 +72,8 @@ class SourceTarget:
             raise SourceAcquireError("source tag, commit or tree pin is invalid")
         if self.tag_signature != "unsigned":
             raise SourceAcquireError("source tag signature state is not recognized")
+        if self != MERCURY_157:
+            raise SourceAcquireError("source pin differs from the immutable local catalog entry")
         if (type(self.max_tree_entries) is not int or not 1 <= self.max_tree_entries <= 10000
                 or type(self.max_files) is not int or not 1 <= self.max_files <= 5000
                 or type(self.max_file_bytes) is not int or not 1 <= self.max_file_bytes <= 5 * 1024 * 1024
@@ -193,6 +195,8 @@ def _run_git(
         "-c", "protocol.ext.allow=never",
         "-c", "core.hooksPath=/dev/null",
         "-c", "credential.helper=",
+        "-c", "http.followRedirects=false",
+        "-c", "http.sslVerify=true",
         *args,
     ])
     try:
