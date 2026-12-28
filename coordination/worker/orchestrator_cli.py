@@ -119,10 +119,10 @@ def main(argv: list[str] | None = None) -> int:
             return 2
 
     try:
-        if args.command == "poll-once" and (
+        if args.command == "poll-once" and args.anonymous_fetch and (
             type(args.max_tasks) is not int or not 1 <= args.max_tasks <= 100
         ):
-            raise PollingError("max-tasks for poll-once must be an integer in 1..100")
+            raise PollingError("max-tasks for anonymous poll-once must be an integer in 1..100")
         if args.command == "poll-bounded":
             if type(args.max_cycles) is not int or not 1 <= args.max_cycles <= 10:
                 raise PollingError("max-cycles must be an integer in 1..10")
@@ -150,12 +150,15 @@ def main(argv: list[str] | None = None) -> int:
                 max_tasks=args.max_tasks,
                 stop_file=args.stop_file,
             )
+            transport_options = {}
+            if args.command == "poll-once" and args.anonymous_fetch:
+                transport_options["anonymous_fetch"] = True
             transport = GitTransport(
                 args.repo,
                 args.remote,
                 timeout=args.git_timeout_seconds,
                 control=control,
-                anonymous_fetch=getattr(args, "anonymous_fetch", False),
+                **transport_options,
             )
         else:
             transport = GitTransport(args.repo, args.remote)
