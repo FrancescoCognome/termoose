@@ -4,11 +4,11 @@ import json
 import unittest
 from urllib.error import HTTPError
 
-from coordination.worker.pr_cluster_queue_intake import (
-    AnonymousPrQueueIntake,
-    QueueIntakeError,
-    QueueIntakeResult,
-    ReadyPrCandidate,
+from coordination.worker.pr_queue import (
+    GitHubPrQueueClient,
+    PrQueueError,
+    PrQueueSnapshot,
+    ReadyPullRequest,
 )
 from coordination.worker.pr_cluster_queue_cli import main as queue_cli_main
 
@@ -81,12 +81,15 @@ def _detail(number=311, **changes):
 
 
 class AnonymousPrQueueIntakeTests(unittest.TestCase):
+    def _client(self, opener):
+        return GitHubPrQueueClient(
+            owner="FrancescoCognome", repo="termoose", token=None, opener=opener
+        )
+
     def test_reads_fixed_queue_and_pr_endpoints_without_authorization(self):
         opener = FakeOpener([FakeResponse([_issue()]), FakeResponse(_detail())])
-        result = AnonymousPrQueueIntake(opener=opener).list_ready()
+        result = self._client(opener).list_ready_anonymous()
 
-        self.assertEqual(result.status, "ready")
-        self.assertEqual(result.scanned, 1)
         self.assertEqual(len(result.candidates), 1)
         candidate = result.candidates[0]
         self.assertEqual(candidate.number, 311)
@@ -103,92 +106,99 @@ class AnonymousPrQueueIntakeTests(unittest.TestCase):
             self.assertEqual(timeout, 10)
 
     def test_empty_queue_is_a_successful_read_only_result(self):
-        opener = FakeOpener([FakeResponse([])])
-        result = AnonymousPrQueueIntake(opener=opener).list_ready()
-        self.assertEqual(result.status, "empty")
+        result = self._client(FakeOpener([FakeResponse([])])).list_ready_anonymous()
         self.assertEqual(result.candidates, ())
+        self.assertFalse(result.truncated)
 
     def test_next_page_blocks_before_resolving_any_pull_request(self):
         opener = FakeOpener([
             FakeResponse([_issue()], link='<https://api.github.com/next>; rel="next"')
         ])
-        result = AnonymousPrQueueIntake(opener=opener).list_ready()
-        self.assertEqual(result.status, "blocked")
+        result = self._client(opener).list_ready_anonymous()
         self.assertTrue(result.truncated)
+        self.assertEqual(result.candidates, ())
         self.assertEqual(len(opener.requests), 1)
 
     def test_fourth_queue_item_is_a_truncation_sentinel(self):
         opener = FakeOpener([FakeResponse([_issue(n) for n in (1, 2, 3, 4)])])
-        result = AnonymousPrQueueIntake(opener=opener).list_ready()
-        self.assertEqual(result.status, "blocked")
+        result = self._client(opener).list_ready_anonymous()
         self.assertTrue(result.truncated)
+        self.assertEqual(result.candidates, ())
         self.assertEqual(len(opener.requests), 1)
 
     def test_foreign_head_repository_is_rejected(self):
         detail = _detail()
         detail["head"]["repo"]["full_name"] = "attacker/other"
         opener = FakeOpener([FakeResponse([_issue()]), FakeResponse(detail)])
-        result = AnonymousPrQueueIntake(opener=opener).list_ready()
-        self.assertEqual(result.status, "blocked")
-        self.assertIn("outside the fixed repository", result.reason)
+        with self.assertRaisesRegex(PrQueueError, "fork-based PRs"):
+            self._client(opener).list_ready_anonymous()
 
     def test_invalid_branch_ref_is_rejected(self):
         detail = _detail()
         detail["head"]["ref"] = "feat/../escape"
         opener = FakeOpener([FakeResponse([_issue()]), FakeResponse(detail)])
-        result = AnonymousPrQueueIntake(opener=opener).list_ready()
-        self.assertEqual(result.status, "blocked")
-        self.assertIn("branch allowlist", result.reason)
+        with self.assertRaisesRegex(PrQueueError, "head branch"):
+            self._client(opener).list_ready_anonymous()
 
     def test_non_draft_pr_is_not_a_candidate(self):
         detail = _detail(draft=False)
         opener = FakeOpener([FakeResponse([_issue()]), FakeResponse(detail)])
-        result = AnonymousPrQueueIntake(opener=opener).list_ready()
-        self.assertEqual(result.status, "empty")
+        result = self._client(opener).list_ready_anonymous()
+        self.assertEqual(result.candidates, ())
 
     def test_duplicate_json_keys_are_rejected(self):
         opener = FakeOpener([FakeResponse(b'[{"number":1,"number":2}]')])
-        result = AnonymousPrQueueIntake(opener=opener).list_ready()
-        self.assertEqual(result.status, "blocked")
-        self.assertIn("duplicate", result.reason)
+        with self.assertRaisesRegex(PrQueueError, "duplicate"):
+            self._client(opener).list_ready_anonymous()
 
     def test_redirect_is_not_followed(self):
         opener = FakeOpener([
             HTTPError("https://api.github.com/queue", 302, "redirect", {}, None)
         ])
-        result = AnonymousPrQueueIntake(opener=opener).list_ready()
-        self.assertEqual(result.status, "blocked")
-        self.assertIn("redirected", result.reason)
+        with self.assertRaisesRegex(PrQueueError, "HTTP 302"):
+            self._client(opener).list_ready_anonymous()
+
+    def test_anonymous_method_rejects_a_client_that_has_a_token(self):
+        client = GitHubPrQueueClient(
+            owner="FrancescoCognome", repo="termoose",
+            token="github_pat_" + "a" * 20,
+            opener=FakeOpener([]),
+        )
+        with self.assertRaisesRegex(PrQueueError, "without a token"):
+            client.list_ready_anonymous()
 
     def test_timeout_bounds_are_enforced(self):
-        with self.assertRaises(QueueIntakeError):
-            AnonymousPrQueueIntake(timeout_seconds=31)
+        with self.assertRaises(PrQueueError):
+            GitHubPrQueueClient(
+                owner="FrancescoCognome", repo="termoose", timeout_seconds=31
+            )
 
 
 class QueueCliTests(unittest.TestCase):
     def setUp(self):
-        self.candidate = ReadyPrCandidate(
+        self.candidate = ReadyPullRequest(
             number=311,
             title="TAB bridge fixture",
             url=f"https://github.com/{_REPOSITORY}/pull/311",
-            base_ref="main",
-            base_sha=_BASE_SHA,
             head_ref="chore/tab-bridge-fixture",
             head_sha=_HEAD_SHA,
+            base_ref="main",
+            base_sha=_BASE_SHA,
+            labels=("tab:ready",),
         )
         self.output = []
 
     def _factory(self, result):
         class FakeIntake:
-            def __init__(self, **_kwargs):
-                pass
+            def __init__(self, **kwargs):
+                self.kwargs = kwargs
 
-            def list_ready(self):
+            def list_ready_anonymous(self):
                 return result
         return FakeIntake
 
     def test_list_emits_only_sanitized_read_only_queue_data(self):
-        result = QueueIntakeResult("ready", (self.candidate,), 1, False)
+        result = PrQueueSnapshot(_REPOSITORY, (self.candidate,), 1, False)
         code = queue_cli_main(
             ["list"], intake_factory=self._factory(result), emit=self.output.append
         )
@@ -200,7 +210,7 @@ class QueueCliTests(unittest.TestCase):
         self.assertEqual(document["dispatch"], "none")
 
     def test_audit_routes_only_the_explicit_current_queue_selection_to_v1a(self):
-        result = QueueIntakeResult("ready", (self.candidate,), 1, False)
+        result = PrQueueSnapshot(_REPOSITORY, (self.candidate,), 1, False)
         calls = []
 
         def runner(args):
@@ -225,7 +235,7 @@ class QueueCliTests(unittest.TestCase):
         self.assertNotIn("--token-file", args)
 
     def test_audit_refuses_pr_not_in_current_queue(self):
-        result = QueueIntakeResult("ready", (self.candidate,), 1, False)
+        result = PrQueueSnapshot(_REPOSITORY, (self.candidate,), 1, False)
         calls = []
         code = queue_cli_main(
             ["audit", "--pr-number", "312"],
@@ -238,7 +248,7 @@ class QueueCliTests(unittest.TestCase):
         self.assertEqual(json.loads(self.output[0])["status"], "blocked")
 
     def test_audit_refuses_incomplete_queue(self):
-        result = QueueIntakeResult("blocked", (), 4, True, "truncated")
+        result = PrQueueSnapshot(_REPOSITORY, (), 4, True)
         calls = []
         code = queue_cli_main(
             ["audit", "--pr-number", "311"],
