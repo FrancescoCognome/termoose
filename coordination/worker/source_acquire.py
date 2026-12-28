@@ -438,6 +438,15 @@ def acquire_pinned_source(
         raise SourceAcquireError("source target is not in the local allowlist")
     target.validate()
     home_path = Path(home).expanduser()
+    if not home_path.is_absolute() or ".." in home_path.parts:
+        raise SourceAcquireError("HOME must be absolute and traversal-free")
+    _private_directory(home_path, uid=os.getuid(), create=False)
+    try:
+        trusted_git = trusted_git_loader(home_path)
+    except (OSError, TrustedGitError):
+        raise SourceAcquireError("trusted Git preflight failed; no acquisition claim was created") from None
+    if not isinstance(trusted_git, TrustedGit):
+        raise SourceAcquireError("trusted Git preflight returned an invalid executable")
     _verify_repository_identity(target)
     root = _source_root(home_path)
     workspace_name = f"{target.target_id}-{target.commit_sha[:12]}"
@@ -475,7 +484,6 @@ def acquire_pinned_source(
     _write_private_file(staging_path / "claim.json", json.dumps(claim, sort_keys=True).encode("utf-8"))
     _fsync_directory(staging_path)
     try:
-        trusted_git = trusted_git_loader(home_path)
         bare = staging_path / "repository.git"
         bare.mkdir(mode=0o700)
         _run_git(trusted_git, home_path, ("init", "--bare", "--template=/dev/null", str(bare)), timeout_seconds=15)
