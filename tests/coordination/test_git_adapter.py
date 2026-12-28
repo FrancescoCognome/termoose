@@ -324,6 +324,8 @@ class GitAdapterTests(unittest.TestCase):
             fake_git.chmod(0o700)
             transport = object.__new__(GitTransport)
             transport.repo = root
+            transport.anonymous_fetch = False
+            transport.remote = "origin"
             transport.timeout = 10
             transport.control = None
             with patch(
@@ -355,6 +357,8 @@ class GitAdapterTests(unittest.TestCase):
             fake_git.chmod(0o700)
             transport = object.__new__(GitTransport)
             transport.repo = root
+            transport.anonymous_fetch = False
+            transport.remote = "origin"
             transport.timeout = 5
             transport.control = None
             with patch(
