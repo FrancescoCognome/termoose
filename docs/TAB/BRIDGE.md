@@ -127,6 +127,19 @@ La seconda prova è stata eseguita sulla PR Draft [#323](https://github.com/Fran
 
 Questa seconda prova dimostra il percorso manuale sulla revisione esatta, ma non completa ancora il requisito di un incarico con una modifica di prodotto utile. L'autorizzazione one-shot è consumata e non consente ulteriori letture o usi del PAT.
 
+### Terza prova manuale V1-A + V1-B su PR #329 — 28 dicembre 2026
+
+La terza prova è stata eseguita sulla PR Draft [#329](https://github.com/FrancescoCognome/termoose/pull/329), che aggiunge il profilo `extended` opt-in all'auditor e prepara il bundle R3.5.5 senza installarlo:
+- Base pin-nata: `200536377dffe04da7ac90b4509a3c0917312515`; head: `792d819035e0d8d03fd0b31e32fe77441b5b2f23`.
+- V1-A: fetch anonimo, prepare riuscito su workspace privata detached, identità e SHA corrispondenti; nessun token READ, accesso GitHub dal processo audit o codice PR eseguito.
+- Audit trusted: preflight PASSED, 9 controlli, 5 finding `secret-scan`, stato `findings`, exit code 1. I candidati esaminati sono riferimenti/modelli documentali e fixture sintetiche; questa valutazione contestuale non annulla i finding né rende l'audit clean. Il report non è stato persistito.
+- V1-B: un grant separato e una sola pubblicazione receipt. Il primo read-back è risultato `missing`, quindi il consumer ha restituito `IN_DOUBT` senza retry. Una riconciliazione successiva esclusivamente GET ha trovato esattamente un commento [#8159890341](https://github.com/FrancescoCognome/termoose/pull/329#issuecomment-8159890341), correlato alla request `d6902868-b9af-440f-85c1-e0ed326aef75` e alla receipt `62cb821f-a9cf-45f8-a0a8-d93d7efbbdca`.
+- Provenienza della receipt: `self-reported`; presenza e correlazione del commento verificate, ma nessuna attestazione crittografica indipendente del dispositivo.
+- Il publisher resta default-disabled e non-dispatchable. La singola autorizzazione è consumata; non sono autorizzati ulteriori PAT read/POST. Nessuna label operation, dequeue/requeue, polling, dispatch, Goose o esecuzione codice PR.
+- PR #329 resta Draft/non merged: l'audit ha findings e il bundle R3.5.5 è PREPARED nel repository, non installato né attivo su Termux. Il passo di installazione isolata e audit Mercury richiede una successiva verifica locale; R3.5.4 deve restare intatto.
+
+La prova aggiunge un terzo round-trip manuale PR-pinned e conferma il comportamento di non-retry con riconciliazione GET-only. Non dimostra polling/dispatch automatico, esecuzione di codice PR, attestazione hardware o isolamento OS.
+
 ### Evidenza V1-A end-to-end su Termux — 27 dicembre 2026
 
 La prova manuale autorizzata è stata completata sulla PR draft [#297](https://github.com/FrancescoCognome/termoose/pull/297), base `2a90a07422d3f1c825bfce58bbe034c79f58fec9`, head `137bac1e2c191d40845b62bd062a96b51b1bdc25`. Il fetch è stato anonimo: nessun token è stato letto o passato.
