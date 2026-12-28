@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -93,8 +94,8 @@ class SourceAcquireValidationTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp) / "source"
             root.mkdir(mode=0o700)
-            sha = "a" * 40
             blob = b"hello\n"
+            sha = hashlib.sha1(b"blob 6\0" + blob).hexdigest()
             raw = sha.encode() + b" blob 6\n" + blob + b"\n"
             _materialize_blobs(raw, [("src/main.py", sha, 0o100755)], [6], root)
             path = root / "src" / "main.py"
@@ -117,8 +118,10 @@ class SourceAcquireStageTests(unittest.TestCase):
         self.home = Path(self.temp.name) / "home"
         self.home.mkdir(mode=0o700)
         self.trusted_git = TrustedGit("/trusted/git", "0" * 64, "git version 2.56.1")
-        self.sha = "d" * 40
         self.content = b"Mercury source fixture\n"
+        self.sha = hashlib.sha1(
+            b"blob " + str(len(self.content)).encode("ascii") + b"\0" + self.content
+        ).hexdigest()
         self.tree = b"100644 blob " + self.sha.encode() + b"\tREADME.md\0"
 
     def tearDown(self):
