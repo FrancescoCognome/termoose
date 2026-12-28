@@ -396,7 +396,7 @@ class GitTransport:
         try:
             with WorkerLock(self._worker_lock_path(), f"fetch-commit:{ref}"):
                 return self._fetch_commit_unlocked(ref)
-        except (WorkerLockError, OSError) as exc:
+        except WorkerLockError as exc:
             raise GitAdapterError("another TAB Git operation is in progress; base fetch was not attempted") from exc
 
     def _worker_lock_path(self) -> Path:
@@ -451,7 +451,7 @@ class GitTransport:
         try:
             with WorkerLock(self._worker_lock_path(), f"fetch-tasks:{task_ref}"):
                 return self._fetch_tasks_unlocked(task_ref)
-        except (WorkerLockError, OSError) as exc:
+        except WorkerLockError as exc:
             raise GitAdapterError("another TAB Git operation is in progress; fetch was not attempted") from exc
 
     def inspect_claim_ref(self, task_id: str) -> str | None:
