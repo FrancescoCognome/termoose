@@ -82,6 +82,94 @@ class GitAdapterTests(unittest.TestCase):
         self.assertEqual(env["GIT_CONFIG_NOSYSTEM"], "1")
         self.assertEqual(env["GH_PROMPT_DISABLED"], "1")
 
+    def test_anonymous_subprocess_environment_disables_all_credential_sources(self):
+        with patch.dict("os.environ", {
+            "PATH": "/usr/bin", "HOME": "/tmp/home", "SSH_AUTH_SOCK": "/tmp/agent.sock",
+            "GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "credential.helper",
+            "GIT_CONFIG_VALUE_0": "unsafe-helper", "GH_TOKEN": "must-not-leak",
+            "GIT_TRACE": "1", "GIT_ASKPASS": "/attacker/askpass",
+        }, clear=True):
+            env = _controlled_env(anonymous_fetch=True, remote_name="origin")
+        self.assertEqual(env["PATH"], "/usr/bin")
+        self.assertNotIn("SSH_AUTH_SOCK", env)
+        self.assertNotIn("GH_TOKEN", env)
+        self.assertNotIn("GIT_TRACE", env)
+        self.assertEqual(env["GIT_CONFIG_GLOBAL"], os.devnull)
+        self.assertEqual(env["GIT_CONFIG_SYSTEM"], os.devnull)
+        self.assertEqual(env["GIT_CONFIG_COUNT"], "9")
+        self.assertEqual(env["GIT_CONFIG_KEY_0"], "credential.helper")
+        self.assertEqual(env["GIT_CONFIG_VALUE_0"], "")
+        self.assertEqual(env["GIT_CONFIG_KEY_1"], "http.extraHeader")
+        self.assertEqual(env["GIT_CONFIG_VALUE_1"], "")
+        self.assertEqual(env["GIT_ALLOW_PROTOCOL"], "https")
+        self.assertEqual(env["GIT_ASKPASS"], "false")
+        self.assertEqual(env["GIT_TERMINAL_PROMPT"], "0")
+
+    def test_anonymous_transport_accepts_only_the_canonical_public_https_remote(self):
+        run(
+            "git", "remote", "set-url", "origin",
+            "https://github.com/FrancescoCognome/termoose.git", cwd=self.worker,
+        )
+        transport = GitTransport(self.worker, anonymous_fetch=True)
+        self.assertTrue(transport.anonymous_fetch)
+
+        run(
+            "git", "remote", "set-url", "origin",
+            "https://github.com/attacker/other.git", cwd=self.worker,
+        )
+        with self.assertRaisesRegex(GitAdapterError, "restricted to"):
+            GitTransport(self.worker, anonymous_fetch=True)
+
+    def test_anonymous_transport_rejects_ssh_and_embedded_credentials(self):
+        run(
+            "git", "remote", "set-url", "origin",
+            "git@github.com:FrancescoCognome/termoose.git", cwd=self.worker,
+        )
+        with self.assertRaises(GitAdapterError):
+            GitTransport(self.worker, anonymous_fetch=True)
+        run(
+            "git", "remote", "set-url", "origin",
+            "https://user:secret@github.com/FrancescoCognome/termoose.git",
+            cwd=self.worker,
+        )
+        with self.assertRaises(GitAdapterError):
+            GitTransport(self.worker, anonymous_fetch=True)
+
+    def test_anonymous_transport_blocks_claim_and_all_publication_methods(self):
+        run(
+            "git", "remote", "set-url", "origin",
+            "https://github.com/FrancescoCognome/termoose.git", cwd=self.worker,
+        )
+        transport = GitTransport(self.worker, anonymous_fetch=True)
+        with self.assertRaisesRegex(GitAdapterError, "read-only"):
+            transport.claim("TAB-20261128-007")
+        with self.assertRaisesRegex(GitAdapterError, "read-only"):
+            transport.push_snapshot_commit("agent/goose/TAB-20261128-007", "a" * 40, "b" * 40)
+        with self.assertRaisesRegex(GitAdapterError, "read-only"):
+            transport.push_task_branch("agent/goose/TAB-20261128-007", "a" * 40, ["docs/**"], [])
+        refs = run(
+            "git", "ls-remote", "--heads", str(self.remote),
+            "refs/heads/tab/claims/TAB-20261128-007", cwd=self.worker,
+        )
+        self.assertEqual(refs, "")
+
+    def test_anonymous_git_commands_use_the_credential_free_environment(self):
+        run(
+            "git", "remote", "set-url", "origin",
+            "https://github.com/FrancescoCognome/termoose.git", cwd=self.worker,
+        )
+        transport = GitTransport(self.worker, anonymous_fetch=True)
+        with patch("coordination.worker.git_adapter.subprocess.run") as run_mock:
+            run_mock.return_value = subprocess.CompletedProcess(
+                ["git", "fetch"], 0, stdout="", stderr=""
+            )
+            transport._git("fetch", "--no-tags", "origin", "main")
+        env = run_mock.call_args.kwargs["env"]
+        self.assertNotIn("SSH_AUTH_SOCK", env)
+        self.assertNotIn("GH_TOKEN", env)
+        self.assertEqual(env["GIT_ALLOW_PROTOCOL"], "https")
+        self.assertEqual(env["GIT_CONFIG_VALUE_0"], "")
+
     def test_publish_requires_clean_scoped_branch_and_pushes(self):
         base, branch = self._make_task_branch()
         published = GitTransport(self.worker).push_task_branch(
