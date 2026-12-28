@@ -38,23 +38,8 @@ def _controlled_env(
         # Prevent global/system/local credential helpers, extra Authorization
         # headers, configured proxies, and redirects from changing this
         # public-repository-only transport into an authenticated request.
-        overrides = (
-            ("credential.helper", ""),
-            ("http.extraHeader", ""),
-            ("http.proxy", ""),
-            ("http.sslVerify", "true"),
-            ("http.followRedirects", "false"),
-            (f"remote.{remote_name}.proxy", ""),
-            ("http.netrc", "false"),
-            ("http.cookieFile", ""),
-            ("http.saveCookies", "false"),
-        )
         env["GIT_CONFIG_GLOBAL"] = os.devnull
         env["GIT_CONFIG_SYSTEM"] = os.devnull
-        env["GIT_CONFIG_COUNT"] = str(len(overrides))
-        for index, (key, value) in enumerate(overrides):
-            env[f"GIT_CONFIG_KEY_{index}"] = key
-            env[f"GIT_CONFIG_VALUE_{index}"] = value
         env["GIT_ALLOW_PROTOCOL"] = "https"
         env["GIT_ASKPASS"] = "false"
     if github_cli:
@@ -217,12 +202,51 @@ class GitTransport:
             remote_name=self.remote,
         )
 
+    def _git_config_args(self) -> list[str]:
+        args = [
+            "-c", "core.hooksPath=/dev/null",
+            "-c", "protocol.ext.allow=never",
+        ]
+        if self.anonymous_fetch:
+            host = "https://github.com/"
+            repository = "https://github.com/FrancescoCognome/termoose.git"
+            overrides = (
+                ("credential.helper", ""),
+                ("credential.https://github.com.helper", ""),
+                ("credential.https://github.com/FrancescoCognome/termoose.git.helper", ""),
+                ("http.extraHeader", ""),
+                (f"http.{host}.extraHeader", ""),
+                (f"http.{repository}.extraHeader", ""),
+                ("http.proxy", ""),
+                (f"http.{host}.proxy", ""),
+                (f"http.{repository}.proxy", ""),
+                ("http.sslVerify", "true"),
+                (f"http.{host}.sslVerify", "true"),
+                (f"http.{repository}.sslVerify", "true"),
+                ("http.followRedirects", "false"),
+                (f"http.{host}.followRedirects", "false"),
+                (f"http.{repository}.followRedirects", "false"),
+                ("http.netrc", "false"),
+                (f"http.{host}.netrc", "false"),
+                (f"http.{repository}.netrc", "false"),
+                ("http.cookieFile", ""),
+                (f"http.{host}.cookieFile", ""),
+                (f"http.{repository}.cookieFile", ""),
+                ("http.saveCookies", "false"),
+                (f"http.{host}.saveCookies", "false"),
+                (f"http.{repository}.saveCookies", "false"),
+                (f"remote.{self.remote}.proxy", ""),
+            )
+            for key, value in overrides:
+                args.extend(["-c", f"{key}={value}"])
+        return args
+
     def _git_bytes(self, *args: str) -> bytes:
         env = self._git_env()
         timeout = self.control.timeout(self.timeout) if self.control is not None else self.timeout
         try:
             result = subprocess.run(
-                ["git", "-c", "core.hooksPath=/dev/null", "-c", "protocol.ext.allow=never", "-C", str(self.repo), *args], stdin=subprocess.DEVNULL,
+                ["git", *self._git_config_args(), "-C", str(self.repo), *args], stdin=subprocess.DEVNULL,
                 capture_output=True, timeout=timeout, env=env, check=False,
             )
         except (OSError, subprocess.TimeoutExpired) as exc:
@@ -241,8 +265,7 @@ class GitTransport:
         timeout = self.control.timeout(self.timeout) if self.control is not None else self.timeout
         try:
             process = subprocess.Popen(
-                ["git", "-c", "core.hooksPath=/dev/null", "-c", "protocol.ext.allow=never",
-                 "-C", str(self.repo), *args],
+                ["git", *self._git_config_args(), "-C", str(self.repo), *args],
                 stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                 env=env, close_fds=True, shell=False, start_new_session=True,
             )
