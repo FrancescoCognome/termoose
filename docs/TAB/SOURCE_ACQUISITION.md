@@ -1,6 +1,6 @@
 # TAB — acquisizione controllata di sorgenti esterni
 
-**Stato:** implementazione proposta in PR #327; non ancora integrata né verificata su Termux.
+**Stato:** IMPLEMENTED in PR #327 (squash merge `200536377dffe04da7ac90b4509a3c0917312515`); TESTED con exact-head CI #3651 e post-merge CI #3655 PASSED; VERIFIED su Termux il 28 dicembre 2026.
 
 ## Scopo e perimetro
 
@@ -25,7 +25,7 @@ La ricognizione del tree GitHub ha contato 3.014 entry, 2.694 file e 63.278.030 
 
 ## Flusso locale
 
-Comando previsto, da eseguire soltanto quando la PR sarà stata integrata e il checkout locale sarà aggiornato:
+Comando locale eseguito e verificato su Termux dopo l'integrazione della PR #327:
 
     python -m coordination.worker.source_acquire_cli --target mercury-agent-v1.5.7
 
@@ -67,6 +67,17 @@ La directory .staging-mercury-agent-v1.5.7 viene creata in modo esclusivo prima 
 
 Una destinazione finale già presente blocca ogni sovrascrittura. La capability non è inserita nella sequenza grantable PR V1-A/V1-B e rimane dispatch_enabled=False: la sua unica modalità d'uso prevista è il comando locale foreground con conferma TTY esatta. Nessuna richiesta remota può avviarla.
 
+## Evidenza Termux — 28 dicembre 2026
+
+La CLI ha restituito schema TAB-source-acquire-v1 e status completed per il target fissato. La verifica indipendente read-only del workspace ha confermato:
+- repository ID, tag object, commit e tree coincidenti con i pin locali;
+- 2.694 file regolari, 63.278.030 byte e 320 directory;
+- zero symlink, zero modalità inattese e zero file con bit eseguibile;
+- manifest e permessi privati coerenti con il contratto di acquisizione;
+- credentials=none, execution=none, github_mutations=none.
+
+Il bare repository e la sorgente sono stati acquisiti, ma Mercury non è stato installato, avviato o eseguito. Il tag v1.5.7 resta unsigned: i pin proteggono dall'uso di oggetti diversi, non autenticano l'identità dell'autore. La capability resta foreground TTY, non grantable nel ledger PR e dispatch_enabled=false.
+
 ## Cosa non dimostra
 
 - Il superamento dei test offline/CI non prova il funzionamento su Android/Termux.
@@ -75,4 +86,4 @@ Una destinazione finale già presente blocca ogni sovrascrittura. La capability 
 - Il pin unsigned non certifica l'identità dell'autore.
 - Non amplia l'allowlist del consumer PR-pinned e non abilita polling, dispatch, Goose o esecuzione remota.
 
-La verifica Termux dovrà essere un passaggio separato, manuale e autorizzato, dopo CI esatta e review completa della PR.
+La verifica Termux dell'acquisizione è completata. Restano separati e non verificati l'installazione, l'avvio, l'esecuzione e l'integrazione operativa di Mercury.
