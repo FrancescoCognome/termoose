@@ -101,6 +101,20 @@ Il consumer V1-A supporta due profili espliciti. Il default `private` richiede i
 
 Questa evidenza verifica il percorso manuale V1-A anonimo prepare → audit → receipt locale. Non verifica la persistenza R5, che resta opt-in e non verificata su Termux, né crash/power-loss, recovery end-to-end, concorrenza multiprocesso o pubblicazione.
 
+## Triage contestuale dei findings V1-A — PR #311, 28 dicembre 2026
+
+L'audit trusted sulla fixture PR #311 ha restituito 3 finding su 9 controlli e `exit_code=1`. Il triage dei tre contesti è stato effettuato leggendo i file esatti sul commit head `d05ed8d114da14ec2c9c731075436d2f263971f5`:
+
+| File e riga | Finding | Triage contestuale |
+|---|---|---|
+| `archive/recovered-2026-11-22/goose-hybrid.sh:5` | `high-entropy-token` | Il candidato è l'assegnazione shell `GOOSE_LEAD_MODEL=openai/gpt-oss-120b`: il valore è un identificatore di modello, non una credenziale. L'euristica include il nome della variabile nel candidato ad alta entropia. |
+| `docs/archive/KNOWLEDGE_BASE_AUDIT_2026-11-26.md:3` | `high-entropy-token` | Il candidato è il nome del file Markdown `REPOSITORY_DOCUMENTATION_COVERAGE_AUDIT_2026-11-27` nel testo di un collegamento; è un riferimento documentale, non un token. |
+| `tests/coordination/test_readonly_auditor.py:562` | `credential-assignment` | La riga costruisce intenzionalmente il payload sintetico `API_KEY="{credential_value}"` per verificare che una sottostringa `synthetic-no-secret` non esenti un valore credenziale composto. È una fixture del test dello scanner, non una credenziale operativa. |
+
+Nel contenuto e nel contesto di questi tre candidati non è stata identificata una credenziale operativa. Questa valutazione è un triage contestuale limitato ai tre finding e a quel commit; non prova l'assenza universale di segreti. **L'esito originale resta `findings`, con `secret-scan=failed`; non viene riclassificato come `clean`.** Non sono state modificate soglie, pattern, allowlist o receipt e non sono state introdotte soppressioni.
+
+La prova Termux del 28 dicembre ha usato `--no-report-persistence`: non ha letto né scritto lo store R5. La persistenza privata R5 resta IMPLEMENTED/TESTED in CI ma UNVERIFIED su Termux; serve una verifica device separata con il profilo full/private e nuove preview/grant locali.
+
 ## CI e limiti di provenienza
 
 La CI pubblica della PR [#1](https://github.com/FrancescoCognome/termoose-public/pull/1) ha verificato una selezione curata della linea R3.5.3. Non certifica automaticamente il bundle privato R3.5.4, il repository privato completo, Termux o l'isolamento OS.
