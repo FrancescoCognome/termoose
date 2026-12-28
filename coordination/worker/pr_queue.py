@@ -594,7 +594,7 @@ class GitHubPrQueueClient:
             for item in link_header.split(","):
                 if not item.strip():
                     raise PrQueueError("GitHub pagination metadata is malformed")
-                match = re.search(r';\\s*rel\\s*=\\s*"?([^";]+)"?', item, re.IGNORECASE)
+                match = re.search(r';\s*rel\s*=\s*"?([^";]+)"?', item, re.IGNORECASE)
                 if match is None:
                     raise PrQueueError("GitHub pagination metadata is malformed")
                 if match.group(1).strip().lower() == "next":
