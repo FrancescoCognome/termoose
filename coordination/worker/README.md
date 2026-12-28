@@ -258,7 +258,7 @@ La selezione continua a validare `tab:ready`, PR open/draft, repository base/hea
 Gli errori HTTP del publisher riportano soltanto metodo, endpoint logico, status, request ID GitHub e messaggio JSON GitHub normalizzato e limitato. Path grezzi, query, header, token e body arbitrari non vengono esposti; valori che corrispondono a PAT vengono redatti. In caso di uncertain, prima di riprovare verificare lo stato remoto di commenti e label con una lettura separata.
 
 
-**Receipt v1:** `pr_cluster_receipt_transport.py` implementa envelope canonico, parsing e correlazione puri. `pr_cluster_receipt_readback.py` aggiunge l'adapter GET anonimo bounded per una PR selezionata: cinque pagine da 100 commenti al massimo, response byte-bounded, Link URL verificati, nessun redirect e nessun header Authorization. Il risultato distingue found/missing/conflict/incomplete/blocked e conserva `provenance=self-reported`. L'ID `tab.pr.reconcile_receipt.v1` resta metadata-only e `dispatch_enabled=False`; il consumer audit-only non pubblica. Il publisher receipt-only separato è implementato in `pr_cluster_receipt_publisher.py` e `pr_cluster_publish_consumer.py`, con grant singolo `tab.pr.publish_receipt.v1`, policy locale default-disabled, un POST e read-back GET-only; resta non-dispatchable; è stato verificato live una sola volta su Termux il 28 dicembre, con un POST e read-back GET-only successivo.
+**Receipt v1:** `pr_cluster_receipt_transport.py` implementa envelope canonico, parsing e correlazione puri. `pr_cluster_receipt_readback.py` aggiunge l'adapter GET anonimo bounded per una PR selezionata: cinque pagine da 100 commenti al massimo, response byte-bounded, Link URL verificati, nessun redirect e nessun header Authorization. Il risultato distingue found/missing/conflict/incomplete/blocked e conserva `provenance=self-reported`. L'ID `tab.pr.reconcile_receipt.v1` resta metadata-only e `dispatch_enabled=False`; il consumer audit-only non pubblica. Il publisher receipt-only separato è implementato in `pr_cluster_receipt_publisher.py` e `pr_cluster_publish_consumer.py`, con grant singolo `tab.pr.publish_receipt.v1`, policy locale default-disabled, un POST e read-back GET-only; resta non-dispatchable; è stato verificato live due volte su Termux il 28 dicembre (#311 e #323), ciascuna con autorizzazione one-shot autonoma, un POST e read-back GET-only successivo. Nessun ulteriore uso del PAT è autorizzato.
 
 ## Consumer locale audit-only del cluster PR
 
@@ -278,7 +278,7 @@ Il consumer audit-only è un seam locale manualmente invocabile, non una capabil
 
 Il proprietario ha approvato la separazione tra preflight_pinned_request() e materialize_prepared_workspace(). Il primo esegue verifiche bounded PR-pinned, pin Git e doctor/self-test senza token/fetch/workspace PR. Il secondo accetta il risultato tipizzato del preflight. La PR #246, integrata in main, colloca il claim durevole tra le due fasi, mantenendo un solo lease HOME.
 
-Il ledger SQLite/TTL/clock/recovery è integrato in main dalla PR #246; session binding, preview completa e prompt terminale sono integrati dalla PR #251. CI #3225/#3226 per #246 e #51944491951/#51944654180 per #251 sono PASSED; su Termux sono passati controlli preliminari e un test temporaneo SQLite WAL/FULL, permessi e flock. Crash/power-loss, suspend/resume, concorrenza e recovery end-to-end restano non verificati. Tutti e cinque gli operation ID registrati restano non-dispatchable; dispatcher, polling, operazioni label e attivazione Termux restano esclusi. Il publisher receipt-only resta default-disabled; una singola prova manuale live su PR #311 è stata completata il 28 dicembre. Il PAT è stato letto una volta e non è autorizzato per altri usi. La CI Linux non certifica il runtime Android/Termux.
+Il ledger SQLite/TTL/clock/recovery è integrato in main dalla PR #246; session binding, preview completa e prompt terminale sono integrati dalla PR #251. CI #3225/#3226 per #246 e #51944491951/#51944654180 per #251 sono PASSED; su Termux sono passati controlli preliminari e un test temporaneo SQLite WAL/FULL, permessi e flock. Crash/power-loss, suspend/resume, concorrenza e recovery end-to-end restano non verificati. Tutti e cinque gli operation ID registrati restano non-dispatchable; dispatcher, polling, operazioni label e attivazione Termux restano esclusi. Il publisher receipt-only resta default-disabled; due prove manuali live separate su PR #311 e #323 sono state completate il 28 dicembre. Ciascuna ha usato un'autorizzazione one-shot, una lettura del PAT e un solo POST, poi riconciliato con GET-only; nessun ulteriore uso del PAT è autorizzato. La CI Linux non certifica il runtime Android/Termux.
 
 
 ## Ledger grant persistente
@@ -291,7 +291,7 @@ Questo codice fornisce un prompt terminale locale predefinito, non una CLI auton
 
 `pr_cluster_receipt_publisher.py` espone soltanto un POST a `/issues/{number}/comments` con envelope receipt v1 validato; non espone GET, DELETE, label endpoint, metodo HTTP generico, redirect o retry. Il token è one-shot e il client non può essere riutilizzato dopo il tentativo. `pr_cluster_publish_consumer.py` congela request e receipt, acquisisce il lease HOME, verifica PR e receipt, presenta una preview per il solo publisher ID con SHA-256 della receipt esatta, richiede conferma TTY, reclama il grant vincolato al digest, ripete read-back e snapshot PR prima del token, riafferma il lease HOME prima delle credenziali e del POST, effettua un POST e riconcilia con il read-back GET-only.
 
-`ReceiptPublisherPolicy` è trusted e locale: `allow_receipt_post` e `owner_accepted_repo_wide_issues_write` sono entrambi false per default. Il PAT ha scope repo-wide `Issues: write`; una sola chiamata live autorizzata è stata eseguita il 28 dicembre: un PAT letto, un POST commento, nessuna label mutation; la receipt è stata ritrovata con GET-only successivo. Il client non modifica label; dequeue/requeue restano non registrati. Il vecchio `GitHubPrReportPublisher` V1 combinato non è modificato da questa tranche.
+`ReceiptPublisherPolicy` è trusted e locale: `allow_receipt_post` e `owner_accepted_repo_wide_issues_write` sono entrambi false per default. Il PAT ha scope repo-wide `Issues: write`; due prove live V1-B autorizzate separatamente sono state eseguite il 28 dicembre su Termux (#311 e #323): ciascuna ha usato una lettura del PAT e un solo POST commento, senza label mutation; entrambe le receipt sono state ritrovate con riconciliazione GET-only successiva e senza retry. Le due autorizzazioni sono consumate e nessun ulteriore uso del PAT è autorizzato. Il client non modifica label; dequeue/requeue restano non registrati. Il vecchio `GitHubPrReportPublisher` V1 combinato non è modificato da questa tranche.
 
 ## Session-bound grant confirmation
 
@@ -332,3 +332,18 @@ python -m coordination.worker.orchestrator_cli --repo "$tmpdir" --policy "$HOME/
 ```
 
 La modalità accetta soltanto il remote HTTPS canonico del repository Segretar IA e il ref `main`; disabilita SSH agent, credential helper, header HTTP, netrc, cookie, client certificate, proxy e redirect. Non accetta `--prepare-task-id`: esegue soltanto un fetch bounded, legge l'inbox e valuta i task contro la policy locale. Aggiorna metadati Git locali (`FETCH_HEAD` e object database; lock temporaneo), ma non crea claim/workspace/branch/PR, non pubblica e non esegue codice. Nessun task viene selezionato automaticamente. La modalità standard autenticata resta il default per gli altri comandi.
+
+
+## Scoperta PR anonima one-shot — proposta in revisione
+
+La CLI V1-A può usare `--discover-ready --anonymous-fetch` per individuare una sola PR candidata con label `tab:ready`, senza chiedere numero PR o SHA da copiare. Il client esegue una ricerca GitHub REST anonima GET-only, limitata a quattro risultati; per ogni risultato rilegge la PR sul relativo endpoint REST e verifica repository numerico, repository base/head, stato open, draft, label, base `main`, prefisso branch e SHA completi. Risultati incompleti, più di quattro candidati o zero/più di una PR eleggibile bloccano la selezione.
+
+La label è soltanto un filtro di scoperta, mai un'autorizzazione. La PR selezionata passa comunque al preflight pinned e alla preview/grant locale session-bound con conferma TTY esatta. La modalità richiede fetch anonimo, rifiuta token e opzioni publisher, non legge credenziali, non effettua POST/DELETE, non avvia polling, scheduler o dispatch e non esegue codice della PR. Il percorso esplicito con numero e SHA resta invariato.
+
+Esempio foreground V1-A, senza persistenza report (profilo già usato nelle prove Termux):
+
+```bash
+python -m coordination.worker.pr_cluster_audit_cli --repository FrancescoCognome/termoose --anonymous-fetch --discover-ready --no-report-persistence
+```
+
+La modalità è one-shot: non resta in ascolto e non seleziona automaticamente una PR se la ricerca è ambigua o incompleta. La conferma locale continua a essere obbligatoria.

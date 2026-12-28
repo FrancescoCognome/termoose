@@ -26,7 +26,7 @@ from coordination.worker.pr_cluster_publish_consumer import (
     ReceiptPublisherPolicy,
 )
 from coordination.worker.pr_cluster_receipt_readback import GitHubReceiptReadbackClient
-from coordination.worker.pr_queue import GitHubPrQueueClient
+from coordination.worker.pr_queue import GitHubPrQueueClient, PrQueueSnapshot, ReadyPullRequest
 
 _ROOT = Path(__file__).resolve().parents[2]
 _BASE_SHA = "a" * 40
@@ -108,10 +108,12 @@ class PrClusterAuditCliTests(unittest.TestCase):
                 return replace(publisher_result, request_id=request["request_id"])
             return ReceiptPublishConsumerResult(
                 schema="TAB-pr-receipt-publish-consumer-v1", operation_id="tab.pr.publish_receipt.v1",
-                status="published", repository="FrancescoCognome/termoose", pull_request_number=216,
+                status="published", repository="FrancescoCognome/termoose",
+                pull_request_number=request["pull_request"]["number"],
                 request_id=request["request_id"], run_id="33333333-3333-4333-8333-333333333333",
                 post_status="accepted", readback_status="found",
-                comment_url="https://github.com/FrancescoCognome/termoose/pull/216#issuecomment-1",
+                comment_url=(f"https://github.com/FrancescoCognome/termoose/pull/"
+                             f"{request['pull_request']['number']}#issuecomment-1"),
                 github_mutations="one-comment-post", label_operations="none",
                 reason="receipt POST was read back and matched the exact local receipt",
             )
@@ -132,6 +134,128 @@ class PrClusterAuditCliTests(unittest.TestCase):
     def _single_call(self) -> tuple[object, dict[str, object]]:
         self.assertEqual(len(self.calls), 1)
         return self.calls[0]
+
+    def test_anonymous_discovery_selects_exactly_one_candidate_then_uses_local_grant(self):
+        candidate = ReadyPullRequest(
+            number=219,
+            title="Bounded feature change",
+            url="https://github.com/FrancescoCognome/termoose/pull/219",
+            head_ref="feat/bridge-small-change",
+            head_sha="c" * 40,
+            base_ref="main",
+            base_sha="d" * 40,
+            labels=("tab:ready",),
+        )
+        snapshot = PrQueueSnapshot(
+            repository="FrancescoCognome/termoose",
+            candidates=(candidate,),
+            scanned=1,
+            truncated=False,
+        )
+        argv = [
+            "--repository", "FrancescoCognome/termoose",
+            "--anonymous-fetch", "--discover-ready",
+        ]
+        with mock.patch.object(
+            GitHubPrQueueClient, "list_ready_anonymous", return_value=snapshot,
+        ) as discover:
+            code, documents = self._invoke(argv=argv)
+        self.assertEqual(code, 0)
+        discover.assert_called_once_with(repository_id=1473002773)
+        request, kwargs = self._single_call()
+        self.assertEqual(request["pull_request"]["number"], 219)
+        self.assertEqual(request["pull_request"]["base"]["sha"], "d" * 40)
+        self.assertEqual(request["pull_request"]["head"]["sha"], "c" * 40)
+        self.assertIsNone(kwargs["token_file"])
+        self.assertEqual(kwargs["fetch_auth_mode"], "anonymous")
+        self.assertEqual(documents[0]["selection"], "anonymous-ready-pr-discovery")
+
+    def test_anonymous_discovery_refuses_ambiguous_or_truncated_candidates(self):
+        candidate = ReadyPullRequest(
+            number=219, title="Candidate",
+            url="https://github.com/FrancescoCognome/termoose/pull/219",
+            head_ref="feat/bridge-small-change", head_sha="c" * 40,
+            base_ref="main", base_sha="d" * 40, labels=("tab:ready",),
+        )
+        for snapshot in (
+            PrQueueSnapshot("FrancescoCognome/termoose", (candidate, candidate), 2, False),
+            PrQueueSnapshot("FrancescoCognome/termoose", (), 5, True),
+            PrQueueSnapshot("FrancescoCognome/termoose", (), 0, False),
+        ):
+            with self.subTest(snapshot=snapshot):
+                self.calls.clear()
+                argv = [
+                    "--repository", "FrancescoCognome/termoose",
+                    "--anonymous-fetch", "--discover-ready",
+                ]
+                with mock.patch.object(
+                    GitHubPrQueueClient, "list_ready_anonymous", return_value=snapshot,
+                ):
+                    code, _ = self._invoke(argv=argv)
+                self.assertEqual(code, 2)
+                self.assertEqual(self.calls, [])
+
+    def test_anonymous_discovery_rejects_explicit_pins_and_unpaired_publisher_options(self):
+        base = [
+            "--repository", "FrancescoCognome/termoose",
+            "--anonymous-fetch", "--discover-ready",
+        ]
+        for extra in (
+            ["--pr-number", "219"],
+            ["--publish-receipt"],
+            ["--accept-repo-wide-issues-write"],
+        ):
+            with self.subTest(extra=extra):
+                self.calls.clear()
+                self.publisher_calls.clear()
+                code, _ = self._invoke(argv=[*base, *extra])
+                self.assertEqual(code, 2)
+                self.assertEqual(self.calls, [])
+                self.assertEqual(self.publisher_calls, [])
+
+    def test_anonymous_discovery_can_publish_with_a_separate_local_grant(self):
+        candidate = ReadyPullRequest(
+            number=219, title="Bounded feature change",
+            url="https://github.com/FrancescoCognome/termoose/pull/219",
+            head_ref="feat/bridge-small-change", head_sha="c" * 40,
+            base_ref="main", base_sha="d" * 40, labels=("tab:ready",),
+        )
+        snapshot = PrQueueSnapshot(
+            repository="FrancescoCognome/termoose", candidates=(candidate,),
+            scanned=1, truncated=False,
+        )
+        argv = [
+            "--repository", "FrancescoCognome/termoose",
+            "--anonymous-fetch", "--discover-ready",
+            "--publish-receipt", "--accept-repo-wide-issues-write",
+        ]
+        with mock.patch.object(
+            GitHubPrQueueClient, "list_ready_anonymous", return_value=snapshot,
+        ) as discover:
+            code, documents = self._invoke(argv=argv)
+        self.assertEqual(code, 0)
+        discover.assert_called_once_with(repository_id=1473002773)
+        request, consumer_kwargs = self._single_call()
+        self.assertEqual(request["pull_request"]["number"], 219)
+        self.assertIsNone(consumer_kwargs["token_file"])
+        self.assertEqual(consumer_kwargs["fetch_auth_mode"], "anonymous")
+        self.assertEqual(len(self.publisher_calls), 1)
+        published_request, publisher_kwargs = self.publisher_calls[0]
+        self.assertEqual(published_request, request)
+        self.assertIsInstance(publisher_kwargs["grant_policy"], GrantPolicy)
+        publisher_kwargs["grant_policy"].validate()
+        self.assertNotEqual(
+            publisher_kwargs["grant_policy"].version,
+            consumer_kwargs["grant_policy"].version,
+        )
+        publisher_policy = publisher_kwargs["publisher_policy"]
+        self.assertIsInstance(publisher_policy, ReceiptPublisherPolicy)
+        self.assertTrue(publisher_policy.allow_receipt_post)
+        self.assertTrue(publisher_policy.owner_accepted_repo_wide_issues_write)
+        self.assertIsNone(publisher_kwargs["snapshot_client"].token)
+        self.assertEqual(documents[0]["selection"], "anonymous-ready-pr-discovery")
+        self.assertEqual(documents[0]["publication"]["status"], "published")
+        self.assertEqual(documents[0]["publisher"], "published")
 
     def test_invokes_consumer_with_fixed_trusted_configuration(self):
         code, _ = self._invoke()

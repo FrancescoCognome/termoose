@@ -13,6 +13,7 @@ import re
 import stat
 from typing import Any
 from urllib.error import HTTPError, URLError
+from urllib.parse import quote
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 
@@ -559,6 +560,95 @@ class GitHubPrQueueClient:
         if not isinstance(payload, dict) or payload.get("sha") != tree_sha:
             raise PrQueueError("GitHub tree response does not match the commit's tree SHA")
         return parse_pr_tree_snapshot(payload, commit_sha=commit_sha)
+
+    def list_ready_anonymous(self, *, repository_id: int = 1473002773,
+                             allowed_base_refs: tuple[str, ...] = ("main",)) -> PrQueueSnapshot:
+        """Discover a single ready PR using bounded anonymous REST GETs only.
+
+        The label is a candidate selector, never an authorization. The caller
+        must still pin the returned identity and obtain the existing local TTY
+        grant before any workspace or audit operation.
+        """
+        if self.token is not None:
+            raise PrQueueError("anonymous PR discovery refuses an authenticated client")
+        if type(repository_id) is not int or repository_id != 1473002773:
+            raise PrQueueError("numeric repository ID is not allowlisted")
+
+        query = f"repo:{self.owner}/{self.repo} is:pr is:open label:tab:ready"
+        search_url = f"{_API_ROOT}/search/issues?q={quote(query, safe='')}&per_page=5"
+        headers = {
+            "Accept": "application/vnd.github+json",
+            "X-GitHub-Api-Version": "2022-11-28",
+            "User-Agent": "Termoose-TAB-Anonymous-PR-Discovery",
+        }
+
+        def get_json(url: str, *, resource: str) -> Any:
+            request = Request(url, headers=headers, method="GET")
+            try:
+                response = self.opener.open(request, timeout=self.timeout_seconds)
+                with response:
+                    raw = response.read(_MAX_RESPONSE_BYTES + 1)
+            except HTTPError as exc:
+                raise PrQueueError(f"GitHub {resource} API request failed with HTTP {exc.code}") from None
+            except (URLError, TimeoutError, OSError):
+                raise PrQueueError(f"GitHub {resource} lookup failed or timed out") from None
+            if len(raw) > _MAX_RESPONSE_BYTES:
+                raise PrQueueError(f"GitHub {resource} response exceeded the local size limit")
+            try:
+                return json.loads(raw.decode("utf-8"))
+            except (UnicodeDecodeError, json.JSONDecodeError):
+                raise PrQueueError(f"GitHub {resource} response was not valid bounded UTF-8 JSON") from None
+
+        search = get_json(search_url, resource="PR discovery")
+        if (not isinstance(search, dict) or type(search.get("total_count")) is not int
+                or search["total_count"] < 0 or search.get("incomplete_results") is not False
+                or not isinstance(search.get("items"), list)):
+            raise PrQueueError("GitHub PR discovery response has an invalid or incomplete shape")
+        items = search["items"]
+        total = search["total_count"]
+        if total > 4 or len(items) > 4 or len(items) != total:
+            return PrQueueSnapshot(
+                repository=f"{self.owner}/{self.repo}", candidates=(),
+                scanned=min(len(items), 5), truncated=True,
+            )
+
+        candidates: list[ReadyPullRequest] = []
+        seen: set[int] = set()
+        for item in items:
+            if not isinstance(item, dict):
+                raise PrQueueError("GitHub PR discovery item has an invalid shape")
+            number = item.get("number")
+            expected_html = f"https://github.com/{self.owner}/{self.repo}/pull/{number}"
+            api_url = f"{_API_ROOT}/repos/{self.owner}/{self.repo}/pulls/{number}"
+            pull_request = item.get("pull_request")
+            if (type(number) is not int or number < 1 or number in seen
+                    or item.get("html_url") != expected_html
+                    or not isinstance(pull_request, dict)
+                    or pull_request.get("url") != api_url):
+                raise PrQueueError("GitHub PR discovery item does not match the allowlisted repository")
+            seen.add(number)
+            payload = get_json(api_url, resource="PR discovery detail")
+            if not isinstance(payload, dict) or type(payload.get("number")) is not int or payload.get("number") != number:
+                raise PrQueueError("GitHub PR detail does not match the discovered PR number")
+            for side in ("base", "head"):
+                ref = payload.get(side) if isinstance(payload, dict) else None
+                repo_data = ref.get("repo") if isinstance(ref, dict) else None
+                if (not isinstance(repo_data, dict)
+                        or type(repo_data.get("id")) is not int
+                        or repo_data.get("id") != repository_id
+                        or repo_data.get("full_name") != f"{self.owner}/{self.repo}"):
+                    raise PrQueueError("discovered PR repository identity does not match the pinned numeric ID")
+            parsed = parse_ready_pull_requests(
+                [payload], owner=self.owner, repo=self.repo,
+                allowed_base_refs=allowed_base_refs, require_ready_label=True,
+            )
+            candidates.extend(parsed)
+
+        return PrQueueSnapshot(
+            repository=f"{self.owner}/{self.repo}",
+            candidates=tuple(sorted(candidates, key=lambda pr: pr.number)),
+            scanned=len(items), truncated=False,
+        )
 
     def list_ready(self, *, allowed_base_refs: tuple[str, ...] = ("main",)) -> PrQueueSnapshot:
         if self.token is None:
