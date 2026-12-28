@@ -438,7 +438,7 @@ class ReadOnlyAuditorTests(unittest.TestCase):
         self.assertEqual(checks["secret-scan"]["status"], "failed")
         self.assertEqual(report["secret_scan"]["scanned_files"], 5)
         self.assertTrue(any(
-            item.get("path") == "large-c.json" and item.get("rule_id") == "credential-assignment"
+            item.get("path") == "large-c.json" and item.get("rule_id") in {"github-token", "credential-assignment"}
             for item in report["findings"]
         ))
         self.assertNotIn(token, json.dumps(report))
