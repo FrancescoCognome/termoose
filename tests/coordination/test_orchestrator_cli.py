@@ -303,6 +303,24 @@ class OrchestratorCliAnonymousPollTests(unittest.TestCase):
         make_transport.assert_not_called()
         self.assertIn("main inbox ref", stderr.getvalue())
 
+    def test_poll_once_caps_max_tasks_before_policy_read(self):
+        stderr = StringIO()
+        with (
+            patch("coordination.worker.orchestrator_cli.load_local_policy") as load_policy,
+            patch("coordination.worker.orchestrator_cli.GitTransport") as make_transport,
+            redirect_stderr(stderr),
+        ):
+            result = main([
+                "--repo", "/unused/repo",
+                "--policy", "/unused/policy.json",
+                "poll-once",
+                "--max-tasks", "101",
+            ])
+        self.assertEqual(result, 2)
+        load_policy.assert_not_called()
+        make_transport.assert_not_called()
+        self.assertIn("max-tasks for poll-once", stderr.getvalue())
+
 
 if __name__ == "__main__":
     unittest.main()
