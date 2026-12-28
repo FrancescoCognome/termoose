@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-25",
+  "updated_at": "2026-12-28",
   "baseline_repository": "FrancescoCognome/termoose",
   "baseline_commit": "2c200f59e4a2f94d0f0d4b36b7954523a676f9ff",
   "purpose": "Catalogo machine-readable della documentazione Segretar IA (precedentemente Termoose); il repository principale mantiene lo slug tecnico FrancescoCognome/termoose durante la transizione.",
@@ -14,17 +14,17 @@
     "superseded_by_canonical"
   ],
   "coverage": {
-    "manifest_document_count": 68,
-    "tracked_entries": 68,
+    "manifest_document_count": 69,
+    "tracked_entries": 69,
     "canonical_entries": 32,
     "pending_entries": 0,
-    "historical_entries": 20,
+    "historical_entries": 21,
     "registry_entries": 2,
     "proposal_entries": 14,
     "unclassified_entries": 0,
     "content_review_pending_entries": 1,
     "content_reviewed_entries": 51,
-    "authored_or_reconciled_entries": 10,
+    "authored_or_reconciled_entries": 11,
     "distilled_entries": 6,
     "superseded_entries": 0,
     "catalog_self_excluded": true
@@ -851,7 +851,19 @@
       "content_review_status": "authored_or_reconciled",
       "content_status_recorded_at": "2026-12-28",
       "note": "Runbook per tab.source.acquire.v1: target Mercury Agent v1.5.7 pinned localmente, acquisizione foreground con conferma TTY, limiti bounded, nessuna esecuzione/credenziale/dispatch; implementazione in PR #327 ancora da verificare su Termux."
+    },
+    {
+      "path": "docs/archive/ROUTER_EGRESS_PRIVACY_AUDIT_2026-12-28.md",
+      "domain": "historical_evidence",
+      "role": "dated_audit_or_snapshot",
+      "status": "EVIDENZA_STORICA",
+      "distillation_status": "reviewed_historical",
+      "canonical_source": null,
+      "classified_at": "2026-12-28",
+      "content_review_status": "authored_or_reconciled",
+      "content_status_recorded_at": "2026-12-28",
+      "note": "Audit sorgente read-only del router mantenuto alla baseline 28-12-2026; registra il gap PII pre-egress e i limiti di configurazione/log. Non prova runtime né implementazione Rizzo-PII."
     }
   ],
-  "notes": "Il catalogo contiene 67 record: tutte le voci hanno una classificazione nominale (nominal_classification_complete=true). 1 voce richiede ancora una review sostanziale di contenuto; le altre 66 sono suddivise in 51 content_reviewed, 9 authored_or_reconciled, 6 distilled e 0 superseded_by_canonical. Le categorie sono stabili e indipendenti dalla data; content_status_recorded_at registra la data YYYY-MM-DD per gli stati completati ed è null per le voci ancora in attesa. content_review_complete=false. coverage.unclassified_entries=0 indica che non restano record DA_CLASSIFICARE; i conteggi della review sostanziale sono distinti e validati separatamente. La review di contenuto non equivale a privacy clearance: i documenti con dettagli personali/device restano soggetti al gate H4. Catalogo manuale: la CI verifica struttura, conteggi e copertura, non la correttezza semantica delle classificazioni."
+  "notes": "Il catalogo contiene 69 record: tutte le voci hanno una classificazione nominale (nominal_classification_complete=true). 1 voce richiede ancora una review sostanziale di contenuto; le altre 68 sono suddivise in 51 content_reviewed, 11 authored_or_reconciled, 6 distilled e 0 superseded_by_canonical. Le categorie sono stabili e indipendenti dalla data; content_status_recorded_at registra la data YYYY-MM-DD per gli stati completati ed è null per le voci ancora in attesa. content_review_complete=false. coverage.unclassified_entries=0 indica che non restano record DA_CLASSIFICARE; i conteggi della review sostanziale sono distinti e validati separatamente. La review di contenuto non equivale a privacy clearance: i documenti con dettagli personali/device restano soggetti al gate H4. Catalogo manuale: la CI verifica struttura, conteggi e copertura, non la correttezza semantica delle classificazioni."
 }

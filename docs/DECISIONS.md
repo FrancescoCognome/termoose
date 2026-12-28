@@ -61,6 +61,8 @@ Il 20 novembre la priorità è stata abbassata perché Groq risultava coperto da
 
 ZDR non equivale ad anonimizzazione, non copre automaticamente provider diversi da Groq e non protegge i log locali. Prima dell'implementazione occorre completare l'audit di egress, provider, tool call e log. Dettagli ed evidenze: [PII_PIPELINE_AUDIT_2026-11-27.md](archive/PII_PIPELINE_AUDIT_2026-11-27.md).
 
+**Audit sorgente aggiornato al 28 dicembre:** la revisione read-only di `apps/router/` sulla baseline `b9bdaa6` conferma che il percorso cloud inoltra la cronologia non-system e i campi top-level non filtrati senza uno stage PII. Le route locali hanno endpoint loopback predefiniti, ma la configurazione programmatica non impone il loopback per tutti gli endpoint locali. L'HTTP handler sopprime gli access log; i log stdout/stderr dei backend restano da verificare. Dettagli, copertura dei test e gate successivi: [audit egress 28-12](archive/ROUTER_EGRESS_PRIVACY_AUDIT_2026-12-28.md). Questo è un audit sorgente, non una prova runtime o una protezione implementata.
+
 ## D-018 — Repository proprietario e monorepo modulare
 
 Il repository `FrancescoCognome/termoose` contiene il codice sviluppato direttamente per Segretar IA, i contratti, gli adapter, le configurazioni non segrete, i test e le procedure di deployment. Goose, TermSearch e gli altri progetti esterni mantengono repository e cicli di rilascio propri; Segretar IA li integra tramite adapter, senza vendorizzarli per default.
