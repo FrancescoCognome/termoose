@@ -97,11 +97,8 @@ class GitAdapterTests(unittest.TestCase):
         self.assertNotIn("GIT_TRACE", env)
         self.assertEqual(env["GIT_CONFIG_GLOBAL"], os.devnull)
         self.assertEqual(env["GIT_CONFIG_SYSTEM"], os.devnull)
-        self.assertEqual(env["GIT_CONFIG_COUNT"], "9")
-        self.assertEqual(env["GIT_CONFIG_KEY_0"], "credential.helper")
-        self.assertEqual(env["GIT_CONFIG_VALUE_0"], "")
-        self.assertEqual(env["GIT_CONFIG_KEY_1"], "http.extraHeader")
-        self.assertEqual(env["GIT_CONFIG_VALUE_1"], "")
+        self.assertNotIn("GIT_CONFIG_COUNT", env)
+        self.assertNotIn("GIT_CONFIG_KEY_0", env)
         self.assertEqual(env["GIT_ALLOW_PROTOCOL"], "https")
         self.assertEqual(env["GIT_ASKPASS"], "false")
         self.assertEqual(env["GIT_TERMINAL_PROMPT"], "0")
@@ -166,10 +163,63 @@ class GitAdapterTests(unittest.TestCase):
             )
             transport._git("fetch", "--no-tags", "origin", "main")
         env = run_mock.call_args.kwargs["env"]
+        command = run_mock.call_args.args[0]
         self.assertNotIn("SSH_AUTH_SOCK", env)
         self.assertNotIn("GH_TOKEN", env)
         self.assertEqual(env["GIT_ALLOW_PROTOCOL"], "https")
-        self.assertEqual(env["GIT_CONFIG_VALUE_0"], "")
+        self.assertIn("credential.helper=", command)
+        self.assertIn("credential.https://github.com.helper=", command)
+        self.assertIn("http.https://github.com/.extraHeader=", command)
+        self.assertIn(
+            "http.https://github.com/FrancescoCognome/termoose.git.extraHeader=",
+            command,
+        )
+        self.assertIn("http.followRedirects=false", command)
+
+    def test_anonymous_mode_overrides_local_url_specific_credentials_and_headers(self):
+        run(
+            "git", "remote", "set-url", "origin",
+            "https://github.com/FrancescoCognome/termoose.git", cwd=self.worker,
+        )
+        run(
+            "git", "config", "credential.helper",
+            "!f() { echo username=fake; echo password=FAKE_TOKEN; }; f",
+            cwd=self.worker,
+        )
+        run(
+            "git", "config", "credential.https://github.com.helper",
+            "!f() { echo username=urlfake; echo password=URL_FAKE_TOKEN; }; f",
+            cwd=self.worker,
+        )
+        run("git", "config", "http.extraHeader", "Authorization: Bearer GENERIC_FAKE", cwd=self.worker)
+        run(
+            "git", "config", "http.https://github.com/.extraHeader",
+            "Authorization: Bearer HOST_FAKE", cwd=self.worker,
+        )
+        run(
+            "git", "config",
+            "http.https://github.com/FrancescoCognome/termoose.git.extraHeader",
+            "Authorization: Bearer REPO_FAKE", cwd=self.worker,
+        )
+        transport = GitTransport(self.worker, anonymous_fetch=True)
+        prefix = transport._git_config_args()
+        env = transport._git_env()
+        credential = subprocess.run(
+            ["git", *prefix, "-C", str(self.worker), "credential", "fill"],
+            input="protocol=https\\nhost=github.com\\n\\n",
+            text=True, capture_output=True, env=env, check=False,
+        )
+        self.assertNotEqual(credential.returncode, 0)
+        self.assertNotIn("FAKE_TOKEN", credential.stdout + credential.stderr)
+        self.assertNotIn("URL_FAKE_TOKEN", credential.stdout + credential.stderr)
+        header = subprocess.run(
+            [
+                "git", *prefix, "-C", str(self.worker), "config", "--get-urlmatch",
+                "http.extraHeader", "https://github.com/FrancescoCognome/termoose.git",
+            ],
+            text=True, capture_output=True, env=env, check=False,
+        )
+        self.assertEqual(header.stdout.strip(), "")
 
     def test_publish_requires_clean_scoped_branch_and_pushes(self):
         base, branch = self._make_task_branch()
