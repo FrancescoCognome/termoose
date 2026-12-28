@@ -240,22 +240,27 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--pr-number",
         type=int,
-        required=True,
-        help="one explicitly selected pull request number",
+        default=None,
+        help="one explicitly selected pull request number (omit with --discover-ready)",
+    )
+    parser.add_argument(
+        "--discover-ready",
+        action="store_true",
+        help="discover exactly one tab:ready PR using anonymous bounded GETs; still requires the normal local TTY grant",
     )
     parser.add_argument(
         "--expected-head-ref",
-        required=True,
+        default=None,
         help="complete expected PR head branch (for example feat/my-branch)",
     )
     parser.add_argument(
         "--expected-base-sha",
-        required=True,
+        default=None,
         help="complete expected base commit SHA",
     )
     parser.add_argument(
         "--expected-head-sha",
-        required=True,
+        default=None,
         help="complete expected head commit SHA",
     )
     auth_group = parser.add_mutually_exclusive_group(required=True)
@@ -307,10 +312,45 @@ def main(
     try:
         if args.repository != _REPOSITORY:
             raise PrClusterAuditCliError("repository is not in the local allowlist")
-        if type(args.pr_number) is not int or args.pr_number < 1:
-            raise PrClusterAuditCliError("pr-number must be a positive integer")
         if type(args.api_timeout_seconds) is not int or not 1 <= args.api_timeout_seconds <= 30:
             raise PrClusterAuditCliError("api-timeout-seconds must be in 1..30")
+        selection_mode = "explicit-pinned"
+        if args.discover_ready:
+            if (not args.anonymous_fetch or args.token_file is not None
+                    or args.publish_receipt or args.accept_repo_wide_issues_write
+                    or any(value is not None for value in (
+                        args.pr_number, args.expected_head_ref,
+                        args.expected_base_sha, args.expected_head_sha,
+                    ))):
+                raise PrClusterAuditCliError(
+                    "--discover-ready requires --anonymous-fetch, no explicit PR pins, and no publisher options"
+                )
+            discovery_client = GitHubPrQueueClient(
+                owner=_OWNER, repo=_REPO, timeout_seconds=args.api_timeout_seconds,
+            )
+            discovery = discovery_client.list_ready_anonymous(repository_id=_REPOSITORY_ID)
+            if discovery.truncated:
+                raise PrClusterAuditCliError(
+                    "anonymous PR discovery is incomplete or has more than four candidates; select one PR explicitly"
+                )
+            if len(discovery.candidates) != 1:
+                raise PrClusterAuditCliError(
+                    "anonymous PR discovery requires exactly one eligible tab:ready PR"
+                )
+            candidate = discovery.candidates[0]
+            args.pr_number = candidate.number
+            args.expected_head_ref = candidate.head_ref
+            args.expected_base_sha = candidate.base_sha
+            args.expected_head_sha = candidate.head_sha
+            selection_mode = "anonymous-ready-pr-discovery"
+        else:
+            if (type(args.pr_number) is not int or args.pr_number < 1
+                    or not isinstance(args.expected_head_ref, str) or not args.expected_head_ref
+                    or not isinstance(args.expected_base_sha, str)
+                    or not isinstance(args.expected_head_sha, str)):
+                raise PrClusterAuditCliError(
+                    "explicit mode requires PR number, expected head ref, base SHA and head SHA"
+                )
         if args.publish_receipt != args.accept_repo_wide_issues_write:
             raise PrClusterAuditCliError(
                 "--publish-receipt and --accept-repo-wide-issues-write must be supplied together"
@@ -441,6 +481,7 @@ def main(
             audit_output["report_persistence"] = report_persistence
         output = {
             "status": final_status,
+            "selection": selection_mode,
             "audit_status": result.status,
             "reason": final_reason,
             "report_persistence": report_persistence,
