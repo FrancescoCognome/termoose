@@ -35,9 +35,9 @@ def _controlled_env(
     if anonymous_fetch:
         if not isinstance(remote_name, str) or not re.fullmatch(r"[A-Za-z0-9._-]{1,40}", remote_name):
             raise GitAdapterError("anonymous fetch requires a validated remote name")
-        # Prevent global/system/local credential helpers, extra Authorization
-        # headers, configured proxies, and redirects from changing this
-        # public-repository-only transport into an authenticated request.
+        # Remove inherited/global credentials here. Command-line overrides in
+        # _git_config_args() also clear repository-local and URL-specific auth
+        # settings, which environment-only config cannot reliably supersede.
         env["GIT_CONFIG_GLOBAL"] = os.devnull
         env["GIT_CONFIG_SYSTEM"] = os.devnull
         env["GIT_ALLOW_PROTOCOL"] = "https"
@@ -342,7 +342,7 @@ class GitTransport:
         timeout = self.control.timeout(self.timeout) if self.control is not None else self.timeout
         try:
             result = subprocess.run(
-                ["git", "-c", "core.hooksPath=/dev/null", "-c", "protocol.ext.allow=never", "-C", str(self.repo), *args],
+                ["git", *self._git_config_args(), "-C", str(self.repo), *args],
                 stdin=subprocess.DEVNULL,
                 capture_output=True,
                 text=True,
