@@ -221,7 +221,7 @@ def _prepare_anonymous_clone_config(repo: Path, remote: str) -> None:
             "\tlogallrefupdates = true\n"
             f'\n[remote "{remote}"]\n'
             f"\turl = {canonical_url}\n"
-            f"\tfetch = +refs/heads/*:refs/remotes/{remote}/*\n"
+            f"\tfetch = +refs/heads/main:refs/remotes/{remote}/main\n"
         )
         fd = None
         temporary = None
