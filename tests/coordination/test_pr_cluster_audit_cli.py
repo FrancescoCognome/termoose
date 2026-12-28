@@ -374,11 +374,13 @@ class PrClusterAuditCliTests(unittest.TestCase):
             self._invoke(argv=[*_ARGS, "--auditor-version", "9.9.9-r0"])
         self.assertEqual(raised.exception.code, 2)
 
-    def test_no_publisher_dispatch_or_remote_command_flags_exist(self):
+    def test_no_legacy_publisher_dispatch_or_remote_command_flags_exist(self):
         parser = build_parser()
         surface = {action.dest for action in parser._actions}
         self.assertNotIn("publish_report", surface)
         self.assertNotIn("publish", surface)
+        self.assertIn("publish_receipt", surface)
+        self.assertIn("accept_repo_wide_issues_write", surface)
         self.assertNotIn("command", surface)
         self.assertNotIn("script", surface)
         self.assertNotIn("shell", surface)
