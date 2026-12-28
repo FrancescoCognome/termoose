@@ -421,6 +421,28 @@ class ReadOnlyAuditorTests(unittest.TestCase):
         self.assertEqual(cli_report["limits"]["inventory_profile"], "extended")
         self.assertEqual(cli_report["status"], "passed")
 
+    def test_extended_profile_batches_large_json_and_secret_scan_inputs(self):
+        token = "ghp_" + "A" * 30
+        padding = "x" * (4 * 1024 * 1024 - 128)
+        for name in ("large-a.json", "large-b.json"):
+            (self.root / name).write_text(json.dumps({"payload": padding}), encoding="utf-8")
+        (self.root / "large-c.json").write_text(
+            json.dumps({"payload": padding, "api_key": token}), encoding="utf-8"
+        )
+
+        report = audit_repository(self.root, inventory_profile="extended")
+        checks = {item["check_id"]: item for item in report["checks"]}
+        self.assertEqual(report["status"], "findings")
+        self.assertEqual(checks["inventory"]["status"], "passed")
+        self.assertEqual(checks["json-syntax"]["status"], "passed")
+        self.assertEqual(checks["secret-scan"]["status"], "failed")
+        self.assertEqual(report["secret_scan"]["scanned_files"], 5)
+        self.assertTrue(any(
+            item.get("path") == "large-c.json" and item.get("rule_id") == "credential-assignment"
+            for item in report["findings"]
+        ))
+        self.assertNotIn(token, json.dumps(report))
+
     def test_inventory_profile_rejects_unknown_value(self):
         with self.assertRaises(AuditError):
             audit_repository(self.root, inventory_profile="unbounded")
