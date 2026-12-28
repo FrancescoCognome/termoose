@@ -163,7 +163,7 @@ La roadmap è una sequenza di fasi con gate di verifica. Non implica che una fas
 - Testare falsi positivi/negativi, numeri, nomi, percorsi e codice.
 - Verificare che log/errori non reintroducano dati originali.
 
-**Audit sorgente 28-12-2026:** completata la lettura read-only del router mantenuto. Il percorso cloud non ha un gate PII e inoltra messaggi non-system, cronologia tool e campi aggiuntivi; i log dei backend non sono stati verificati. L'audit non equivale a protezione runtime: vedere [ROUTER_EGRESS_PRIVACY_AUDIT_2026-12-28.md](ROUTER_EGRESS_PRIVACY_AUDIT_2026-12-28.md).
+**Audit sorgente 28-12-2026:** completata la lettura read-only del router mantenuto. Il percorso cloud non ha un gate PII e inoltra messaggi non-system, cronologia tool e campi aggiuntivi; i log dei backend non sono stati verificati. L'audit non equivale a protezione runtime: vedere [archive/ROUTER_EGRESS_PRIVACY_AUDIT_2026-12-28.md](archive/ROUTER_EGRESS_PRIVACY_AUDIT_2026-12-28.md).
 
 **Gate ancora aperti:** recupero e verifica della sorgente PII completa e del checkpoint; contratto prepare/restore versionato; test sintetici per categorie e offset; gate egress fail-closed su ogni destinazione remota; loopback obbligatorio per route locali; verifica dei log e prova E2E sintetica.
 
