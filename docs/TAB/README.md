@@ -83,3 +83,13 @@ Il callback di conferma non è una CLI autonoma né una UI grafica: viene invoca
 La CLI V1-A mantiene l'audit locale come comportamento predefinito. La PR [#306](https://github.com/FrancescoCognome/termoose/pull/306) è merged nel commit `5da46ec34e9036305d4299374dae5c8ca8d1cec9`. Collega in modo opt-in il publisher receipt-only V1-B: richiede `--anonymous-fetch`, `--publish-receipt` e `--accept-repo-wide-issues-write`; esegue V1-B soltanto dopo una receipt V1-A completata e usa un grant autonomo con preview TTY. CI exact-head #3547 e post-merge #3548 sono PASSED. Il publisher live è stato invocato una sola volta sulla PR fixture #311; la receipt è stata ritrovata con GET-only successivo.
 
 La prova Termux del 28 dicembre ha usato la modalità `--no-report-persistence`; l'audit ha restituito `findings`, non `clean`. La persistenza privata R5 introdotta da #300 resta da verificare su Termux. Il PAT publisher è stato letto una volta e un solo POST commento è stato eseguito; nessuna label operation è stata eseguita. Il publisher non è attivo per default; tutte le operation restano non-dispatchable e polling/dispatch/Goose restano disabilitati. R5 private report persistence resta UNVERIFIED su Termux.
+
+
+## Intake anonimo GitHub → V1-A
+
+È disponibile un incremento locale manuale per collegare la coda `tab:ready` al consumer PR-pinned già esistente:
+
+- `python -m coordination.worker.pr_cluster_queue_cli list`: lettura anonima GET-only, massimo tre elementi e blocco su paginazione/troncamento;
+- `python -m coordination.worker.pr_cluster_queue_cli audit --pr-number N`: selezione esplicita di una PR presente nella coda completa e invocazione della V1-A esistente con fetch anonimo, report non persistito e conferma locale TTY.
+
+La label non autorizza l'esecuzione; il grant resta locale e monouso. Nessuna label viene modificata, non si usa il publisher, non si esegue codice della PR e non parte alcun polling o dispatch automatico. Vedere [BRIDGE.md](BRIDGE.md). L'incremento è in revisione e non è ancora verificato su Termux.
