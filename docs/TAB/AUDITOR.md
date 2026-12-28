@@ -8,7 +8,6 @@
 
 L'auditor read-only è un componente trusted separato dal codice della PR sottoposta a verifica. Acquisisce una fotografia bounded del repository e produce un report strutturato. Non è un dispatcher, non esegue il codice della PR e non apre i gate di esecuzione.
 
-
 ## Profili di inventario bounded
 
 Il profilo CLI predefinito standard mantiene i limiti storici: 5.000 file, 10.000 directory, profondità 64, 50 MiB aggregati e 1 MiB per file. L'aumento dei budget non è automatico.
@@ -21,7 +20,7 @@ Il profilo extended è un opt-in esplicito per repository noti più grandi:
 
 Esempio: python -m coordination.worker.readonly_auditor --repo /percorso/assoluto/checkout --inventory-profile extended.
 
-Il profilo esteso non aumenta il budget aggregato dei parser e dello scanner segreti (10 MiB), non rende scansionabili i file binari e non modifica i limiti del preflight PR-pinned o delle capability TAB. File binari rilevati restano esplicitamente blocked per il controllo secret-scan; un report blocked non va presentato come audit completo o clean. I profili sono limiti applicativi, non sandbox OS.
+Nel profilo esteso, parser e scanner segreti lavorano in batch di massimo 10 MiB ciascuno, mantenendo anche il limite per-file di 5 MiB. Questo permette di coprire il contenuto testuale entro il budget dell'inventario senza aumentare il budget di ogni singola invocazione. Non rende scansionabili i file binari e non modifica i limiti del preflight PR-pinned o delle capability TAB. File binari rilevati restano esplicitamente blocked per il controllo secret-scan; un report blocked non va presentato come audit completo o clean. I profili sono limiti applicativi, non sandbox OS.
 
 ## Bundle R3.5.4
 
