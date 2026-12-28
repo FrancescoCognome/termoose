@@ -304,12 +304,28 @@ La CLI V1-A resta audit-only per default. L'opzione receipt-only richiede `--ano
 
 ### Poll-once anonimo — sola lettura
 
-Per una scansione foreground dell'inbox pubblica senza usare credenziali Git:
+Per una scansione foreground dell'inbox pubblica senza usare credenziali Git: Il comando usa un clone shallow temporaneo di `main`, senza credenziali Git, e lo rimuove all'uscita.
 
 ```bash
-python -m coordination.worker.orchestrator_cli \
-  --repo /path/to/dedicated-checkout \
-  --policy /absolute/path/to/local-tab-policy.json \
+tmpdir="$(mktemp -d "$HOME/.cache/segretar-tab-pollonce.XXXXXX")" &&
+trap 'rm -rf -- "$tmpdir"' EXIT &&
+env -i PATH="$PATH" HOME="$HOME" GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=https GIT_TERMINAL_PROMPT=0 GIT_ASKPASS=false git \
+  -c credential.helper= \
+  -c http.extraHeader= \
+  -c http.proxy= \
+  -c http.sslVerify=true \
+  -c http.followRedirects=false \
+  -c http.netrc=false \
+  -c http.cookieFile= \
+  -c http.sslCert= \
+  -c http.sslKey= \
+  -c http.sslCAInfo= \
+  -c http.sslCAPath= \
+  -c credential.interactive=false \
+  clone --depth=1 --single-branch --branch main --no-tags --no-recurse-submodules \
+  https://github.com/FrancescoCognome/termoose.git "$tmpdir" &&
+cd "$tmpdir" &&
+python -m coordination.worker.orchestrator_cli --repo "$tmpdir" --policy "$HOME/.config/termoose/tab-policy.json" \
   poll-once --anonymous-fetch --budget-seconds 120 --git-timeout-seconds 15 --max-tasks 100
 ```
 
