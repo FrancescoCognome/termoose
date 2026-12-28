@@ -496,6 +496,26 @@ class ReadOnlyAuditorTests(unittest.TestCase):
         )
         self.assertEqual(scan_secret_payloads(files), ())
 
+    def test_entropy_scanner_classifies_markdown_link_labels_as_documentation(self):
+        filename = "REPOSITORY_DOCUMENTATION_COVERAGE_AUDIT_2026-11-27"
+        payload = (
+            f"See [{filename}.md]({filename}.md) for the archived report.\\n"
+        ).encode("ascii")
+        candidates = triage_high_entropy_payloads(
+            [("docs/archive/KNOWLEDGE_BASE_AUDIT_2026-11-26.md", payload)]
+        )
+        self.assertEqual(len(candidates), 2)
+        self.assertEqual(
+            [item.classification for item in candidates],
+            ["documentation-or-fixture-context", "repository-reference"],
+        )
+        self.assertEqual(
+            scan_secret_payloads(
+                [("docs/archive/KNOWLEDGE_BASE_AUDIT_2026-11-26.md", payload)]
+            ),
+            (),
+        )
+
     def test_entropy_scanner_classifies_model_identifiers_without_hiding_credentials(self):
         model_setting = b"GOOSE_LEAD_MODEL=openai/gpt-oss-120b \\\\"
         credential = ''.join(("aB3dE5fG7hJ9kL2m", "N4pQ6rS8tU0vW1xY", "3zA5bC7dE9fG"))
