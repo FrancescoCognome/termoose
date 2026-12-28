@@ -190,9 +190,9 @@ Il comando esegue un solo fetch Git bounded, aggiorna soltanto metadati Git loca
 Esempio su checkout sacrificabile già predisposto (sostituire soltanto i path locali):
 
 ```bash
-python -m coordination.worker.orchestrator_cli \\
-  --repo /path/to/dedicated-checkout \\
-  --policy /absolute/path/to/local-tab-policy.json \\
+python -m coordination.worker.orchestrator_cli \
+  --repo /path/to/dedicated-checkout \
+  --policy /absolute/path/to/local-tab-policy.json \
   poll-once --anonymous-fetch --budget-seconds 120 --git-timeout-seconds 15 --max-tasks 100
 ```
 
