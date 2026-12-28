@@ -112,6 +112,21 @@ La prima prova manuale autorizzata è stata completata sulla PR fixture Draft [#
 
 La receipt è `self-reported`: prova il risultato dichiarato dal consumer e la sua presenza su GitHub, non è un'attestazione crittografica del dispositivo. L'autorizzazione D-2 copriva soltanto questa prima prova; una seconda autorizzazione one-shot separata è stata concessa e consumata per la PR #323. Nessuna delle due autorizzazioni consente altri usi del PAT. Il publisher resta default-disabled e tutti gli operation ID restano `dispatch_enabled=False`.
 
+### Seconda prova manuale V1-A + V1-B su PR #323 — 28 dicembre 2026
+
+La seconda prova è stata eseguita sulla PR Draft [#323](https://github.com/FrancescoCognome/termoose/pull/323), una modifica documentale alla roadmap e non un incarico di prodotto:
+- Base: `f959345ed123520da1dd5a57f18f34c2e4486686`.
+- Head: `49d1959a53e8242774f8d67b58627662f5bc9551`.
+- Fetch V1-A anonimo; prepare riuscito su workspace privata detached e SHA esatto; nessun codice PR eseguito.
+- Audit trusted: 9 controlli, 5 finding, stato `findings`, exit code 1; non clean. Il triage contestuale degli excerpt non ha identificato credenziali operative nei frammenti esaminati, ma non cambia lo stato dello scanner e non equivale a un audit esaustivo.
+- Persistenza report disabilitata con `--no-report-persistence`; R5 non esercitata.
+- V1-B ha usato una seconda autorizzazione one-shot autonoma, preview e conferma TTY. Un solo PAT read e un solo POST commento; il read-back immediato è risultato `missing` e il run `IN_DOUBT`. Nessun retry.
+- Riconciliazione successiva esclusivamente GET: receipt trovata una sola volta nel commento [#8155445278](https://github.com/FrancescoCognome/termoose/pull/323#issuecomment-8155445278); il digest canonico ricostruito coincide con il preview (`1ce90676c147b6dc028ed4fda3b65a9a3755c5b3d14ae891e267d1260e1cd291`).
+- Receipt request `4000f5e3-4669-48f1-97dd-c1a51f97f24a`, receipt `b81b56ed-48fd-4802-96ca-0df00c9b2458`, provenienza `self-reported`. La presenza e il digest del commento sono stati verificati; non è un'attestazione crittografica indipendente del dispositivo o dell'esecuzione.
+- Exact-head CI #3610 è PASSED. PR #323 è rimasta aperta, Draft e non mergiata; nessuna label operation, dispatch, polling o Goose.
+
+Questa seconda prova dimostra il percorso manuale sulla revisione esatta, ma non completa ancora il requisito di un incarico con una modifica di prodotto utile. L'autorizzazione one-shot è consumata e non consente ulteriori letture o usi del PAT.
+
 ### Evidenza V1-A end-to-end su Termux — 27 dicembre 2026
 
 La prova manuale autorizzata è stata completata sulla PR draft [#297](https://github.com/FrancescoCognome/termoose/pull/297), base `2a90a07422d3f1c825bfce58bbe034c79f58fec9`, head `137bac1e2c191d40845b62bd062a96b51b1bdc25`. Il fetch è stato anonimo: nessun token è stato letto o passato.
