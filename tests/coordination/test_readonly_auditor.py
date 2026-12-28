@@ -396,6 +396,35 @@ class ReadOnlyAuditorTests(unittest.TestCase):
         self.assertEqual(report["goose"], "not-invoked")
         self.assertEqual(report["network"], "not-used")
 
+    def test_extended_inventory_profile_is_opt_in_and_keeps_default_bounds(self):
+        large_text = "x" * (1536 * 1024)
+        (self.root / "large-index.txt").write_text(large_text, encoding="ascii")
+
+        standard = audit_repository(self.root)
+        self.assertEqual(standard["status"], "blocked")
+        self.assertEqual(standard["limits"]["inventory_profile"], "standard")
+        self.assertEqual(standard["inventory"]["skipped"], 1)
+
+        extended = audit_repository(self.root, inventory_profile="extended")
+        self.assertEqual(extended["limits"]["inventory_profile"], "extended")
+        self.assertEqual(extended["limits"]["max_total_bytes"], 80 * 1024 * 1024)
+        self.assertEqual(extended["limits"]["max_file_bytes"], 5 * 1024 * 1024)
+        self.assertEqual(extended["inventory"]["skipped"], 0)
+        self.assertGreater(extended["inventory"]["bytes"], 1536 * 1024)
+        self.assertEqual(extended["status"], "passed")
+
+        output = io.StringIO()
+        with redirect_stdout(output):
+            exit_code = main(["--repo", str(self.root), "--inventory-profile", "extended"])
+        cli_report = json.loads(output.getvalue())
+        self.assertEqual(exit_code, 0)
+        self.assertEqual(cli_report["limits"]["inventory_profile"], "extended")
+        self.assertEqual(cli_report["status"], "passed")
+
+    def test_inventory_profile_rejects_unknown_value(self):
+        with self.assertRaises(AuditError):
+            audit_repository(self.root, inventory_profile="unbounded")
+
     def test_cli_returns_stable_blocked_exit_code(self):
         self.assertEqual(main(["--repo", str(self.root / "missing")]), 2)
 
