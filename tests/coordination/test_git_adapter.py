@@ -309,6 +309,7 @@ class GitAdapterTests(unittest.TestCase):
         self.assertNotIn("sslVerify", sanitized_text)
         self.assertNotIn("interactive", sanitized_text)
         self.assertNotIn("hostile-gitconfig", sanitized_text)
+        self.assertIn("fetch = +refs/heads/main:refs/remotes/origin/main", sanitized_text)
         self.assertEqual(stat.S_IMODE(sanitized_config.stat().st_mode), 0o600)
         prefix = transport._git_config_args()
         env = transport._git_env()
