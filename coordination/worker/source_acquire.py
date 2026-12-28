@@ -161,6 +161,7 @@ def _source_root(home: Path) -> Path:
     for part in (".local", "share", "termoose", "tab", "sources"):
         current = current / part
         _private_directory(current, uid=uid, create=True)
+        _fsync_directory(current.parent)
     return current
 
 
