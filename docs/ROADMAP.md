@@ -8,6 +8,14 @@ La singola prova manuale autorizzata V1-A + V1-B è stata completata su Termux s
 
 Questa è una verifica live del solo percorso manuale one-shot, non attivazione persistente. Il publisher resta default-disabled; tutti gli operation ID restano `dispatch_enabled=False`; polling, dispatch, webhook, esecuzione remota e Goose restano disabilitati. La singola autorizzazione D-2 è consumata e non autorizza ulteriori letture/usi del PAT. La receipt è self-reported, non attestazione del dispositivo.
 
+## Passo successivo dopo il primo ciclo manuale — 28 dicembre 2026
+
+Il ciclo V1-A/V1-B manuale su Termux è concluso; il passo utile successivo non è attivare dispatch generale, ma collegare in modo ripetibile la coordinazione GitHub al consumer locale già verificato. È in sviluppo un intake anonimo GET-only della coda `tab:ready`, con selezione PR esplicita e handoff alla V1-A esistente. La coda non concede autorizzazioni: preview TTY, grant HOME session-bound e claim atomico restano obbligatori. L'intake non modifica label e non esegue codice PR.
+
+**Criteri di completamento di questo incremento:** CI sulla head esatta; test offline per paginazione, troncamento, redirect, payload malformati, repo/ref/SHA non ammessi, PR non selezionata e handoff V1-A; regressioni del consumer/grant/receipt esistenti; review del diff completo. Successivamente, una prova manuale separata su Termux dovrà verificare soltanto la lettura anonima della coda e l'handoff audit-only, senza token publisher né mutazioni GitHub. Fino a tale prova: IMPLEMENTED/TESTED in CI non equivale a VERIFIED su Termux.
+
+**Fuori scope:** dispatch remoto/automatico, polling, webhook, label dequeue/requeue, publisher V1-B, Goose, esecuzione di codice PR e qualsiasi modifica persistente al dispositivo. R5 resta separatamente bloccato sul runtime Termux e non va indebolito con fallback non atomici.
+
 ## Piano esecutivo corrente
 
 Questa sezione governa le priorità e i gate correnti. Gli audit e le roadmap datate conservano la provenienza storica e non prevalgono sullo stato live. Il [modello di rischio](THREAT_MODEL.md) definisce la priorità di prevenzione degli errori; non apre gate runtime.
