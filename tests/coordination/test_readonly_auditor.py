@@ -446,6 +446,8 @@ class ReadOnlyAuditorTests(unittest.TestCase):
     def test_inventory_profile_rejects_unknown_value(self):
         with self.assertRaises(AuditError):
             audit_repository(self.root, inventory_profile="unbounded")
+        with self.assertRaises(AuditError):
+            audit_repository(self.root, inventory_profile=[])
 
     def test_cli_returns_stable_blocked_exit_code(self):
         self.assertEqual(main(["--repo", str(self.root / "missing")]), 2)
