@@ -9,6 +9,7 @@ No repository-controlled code, hooks, filters, scripts or build steps run.
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
+import hashlib
 import json
 import os
 from pathlib import Path, PurePosixPath
@@ -330,6 +331,9 @@ def _materialize_blobs(
         if finish >= len(raw) or raw[finish:finish + 1] != b"\n":
             raise SourceAcquireError("Git blob response content is truncated")
         content = raw[start:finish]
+        object_header = b"blob " + str(expected_size).encode("ascii") + b"\0"
+        if hashlib.sha1(object_header + content).hexdigest() != expected_sha:
+            raise SourceAcquireError("Git blob content failed its object SHA-1 check")
         path = root.joinpath(*PurePosixPath(path_text).parts)
         current = root
         for part in PurePosixPath(path_text).parts[:-1]:
