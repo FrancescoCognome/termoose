@@ -17,13 +17,31 @@ from urllib.parse import urlsplit
 
 from .core import TaskValidationError, WorkerLock, _no_duplicate_pairs, validate_task
 
-def _controlled_env(*, github_cli: bool = False) -> dict[str, str]:
+def _controlled_env(
+    *, github_cli: bool = False, anonymous_fetch: bool = False, remote_name: str | None = None
+) -> dict[str, str]:
     """Build a minimal subprocess environment; never inherit arbitrary task/worker vars."""
-    allowed = ("PATH", "HOME", "TMPDIR", "LANG", "LC_ALL", "SSH_AUTH_SOCK")
+    if type(github_cli) is not bool or type(anonymous_fetch) is not bool:
+        raise GitAdapterError("subprocess environment modes must be booleans")
+    if github_cli and anonymous_fetch:
+        raise GitAdapterError("GitHub CLI and anonymous Git fetch modes cannot be combined")
+    allowed = ("PATH", "HOME", "TMPDIR", "LANG", "LC_ALL")
+    if not anonymous_fetch:
+        allowed = (*allowed, "SSH_AUTH_SOCK")
     env = {key: os.environ[key] for key in allowed if os.environ.get(key)}
     env["GIT_TERMINAL_PROMPT"] = "0"
     env["GIT_OPTIONAL_LOCKS"] = "0"
     env["GIT_CONFIG_NOSYSTEM"] = "1"
+    if anonymous_fetch:
+        if not isinstance(remote_name, str) or not re.fullmatch(r"[A-Za-z0-9._-]{1,40}", remote_name):
+            raise GitAdapterError("anonymous fetch requires a validated remote name")
+        # Remove inherited/global credentials here. Command-line overrides in
+        # _git_config_args() also clear repository-local and URL-specific auth
+        # settings, which environment-only config cannot reliably supersede.
+        env["GIT_CONFIG_GLOBAL"] = os.devnull
+        env["GIT_CONFIG_SYSTEM"] = os.devnull
+        env["GIT_ALLOW_PROTOCOL"] = "https"
+        env["GIT_ASKPASS"] = "false"
     if github_cli:
         env["GH_PROMPT_DISABLED"] = "1"
     return env
@@ -110,8 +128,10 @@ class GitOperationControl:
 class GitTransport:
     """Small Git CLI adapter for a pre-provisioned, dedicated checkout.
 
-    Authentication is delegated to the user's existing SSH agent or Git
-    credential helper. Credentials must never be embedded in remote URLs.
+    Normal mode delegates authentication to the user's configured SSH agent
+    or Git credential helper. Opt-in anonymous mode is limited to the public
+    Segretar IA HTTPS remote and disables credential helpers and auth headers.
+    Credentials must never be embedded in remote URLs.
     """
 
     def __init__(
@@ -120,10 +140,14 @@ class GitTransport:
         remote: str = "origin",
         timeout: int = 30,
         control: GitOperationControl | None = None,
+        anonymous_fetch: bool = False,
     ):
         self.repo = Path(repo).expanduser().resolve()
         self.remote = remote
         self.timeout = timeout
+        self.anonymous_fetch = anonymous_fetch
+        if type(self.anonymous_fetch) is not bool:
+            raise GitAdapterError("anonymous_fetch must be a boolean")
         if control is not None and not isinstance(control, GitOperationControl):
             raise GitAdapterError("invalid Git operation control")
         self.control = control
@@ -142,6 +166,18 @@ class GitTransport:
             raise GitAdapterError("remote must have exactly one identical fetch and push URL")
         url = fetch_urls[0].strip()
         parsed = urlsplit(url)
+        if self.anonymous_fetch and (
+            parsed.scheme != "https"
+            or parsed.netloc != "github.com"
+            or parsed.path != "/FrancescoCognome/termoose.git"
+            or parsed.query
+            or parsed.fragment
+            or parsed.username is not None
+            or parsed.password is not None
+        ):
+            raise GitAdapterError(
+                "anonymous fetch is restricted to https://github.com/FrancescoCognome/termoose.git"
+            )
         if not url or chr(10) in url:
             raise GitAdapterError("invalid remote URL")
         if parsed.scheme in {"http", "https"}:
@@ -160,12 +196,72 @@ class GitTransport:
         ):
             raise GitAdapterError("unsupported Git remote URL form")
 
+    def _git_env(self) -> dict[str, str]:
+        return _controlled_env(
+            anonymous_fetch=self.anonymous_fetch,
+            remote_name=self.remote,
+        )
+
+    def _git_config_args(self) -> list[str]:
+        args = [
+            "-c", "core.hooksPath=/dev/null",
+            "-c", "protocol.ext.allow=never",
+        ]
+        if self.anonymous_fetch:
+            host = "https://github.com/"
+            repository = "https://github.com/FrancescoCognome/termoose.git"
+            overrides = (
+                ("credential.helper", ""),
+                ("credential.https://github.com.helper", ""),
+                ("credential.https://github.com/FrancescoCognome/termoose.git.helper", ""),
+                ("http.extraHeader", ""),
+                (f"http.{host}.extraHeader", ""),
+                (f"http.{repository}.extraHeader", ""),
+                ("http.proxy", ""),
+                (f"http.{host}.proxy", ""),
+                (f"http.{repository}.proxy", ""),
+                ("http.sslVerify", "true"),
+                (f"http.{host}.sslVerify", "true"),
+                (f"http.{repository}.sslVerify", "true"),
+                ("http.sslCAInfo", ""),
+                (f"http.{host}.sslCAInfo", ""),
+                (f"http.{repository}.sslCAInfo", ""),
+                ("http.sslCAPath", ""),
+                (f"http.{host}.sslCAPath", ""),
+                (f"http.{repository}.sslCAPath", ""),
+                ("http.followRedirects", "false"),
+                (f"http.{host}.followRedirects", "false"),
+                (f"http.{repository}.followRedirects", "false"),
+                ("http.netrc", "false"),
+                (f"http.{host}.netrc", "false"),
+                (f"http.{repository}.netrc", "false"),
+                ("http.cookieFile", ""),
+                (f"http.{host}.cookieFile", ""),
+                (f"http.{repository}.cookieFile", ""),
+                ("http.saveCookies", "false"),
+                (f"http.{host}.saveCookies", "false"),
+                (f"http.{repository}.saveCookies", "false"),
+                ("http.sslCert", ""),
+                (f"http.{host}.sslCert", ""),
+                (f"http.{repository}.sslCert", ""),
+                ("http.sslKey", ""),
+                (f"http.{host}.sslKey", ""),
+                (f"http.{repository}.sslKey", ""),
+                ("credential.interactive", "false"),
+                ("credential.https://github.com.interactive", "false"),
+                ("credential.https://github.com/FrancescoCognome/termoose.git.interactive", "false"),
+                (f"remote.{self.remote}.proxy", ""),
+            )
+            for key, value in overrides:
+                args.extend(["-c", f"{key}={value}"])
+        return args
+
     def _git_bytes(self, *args: str) -> bytes:
-        env = _controlled_env()
+        env = self._git_env()
         timeout = self.control.timeout(self.timeout) if self.control is not None else self.timeout
         try:
             result = subprocess.run(
-                ["git", "-c", "core.hooksPath=/dev/null", "-c", "protocol.ext.allow=never", "-C", str(self.repo), *args], stdin=subprocess.DEVNULL,
+                ["git", *self._git_config_args(), "-C", str(self.repo), *args], stdin=subprocess.DEVNULL,
                 capture_output=True, timeout=timeout, env=env, check=False,
             )
         except (OSError, subprocess.TimeoutExpired) as exc:
@@ -180,12 +276,11 @@ class GitTransport:
         """Read bounded Git stdout and terminate the whole process session on failure."""
         if type(max_output_bytes) is not int or max_output_bytes < 1:
             raise GitAdapterError("Git output limit must be a positive integer")
-        env = _controlled_env()
+        env = self._git_env()
         timeout = self.control.timeout(self.timeout) if self.control is not None else self.timeout
         try:
             process = subprocess.Popen(
-                ["git", "-c", "core.hooksPath=/dev/null", "-c", "protocol.ext.allow=never",
-                 "-C", str(self.repo), *args],
+                ["git", *self._git_config_args(), "-C", str(self.repo), *args],
                 stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                 env=env, close_fds=True, shell=False, start_new_session=True,
             )
@@ -258,11 +353,11 @@ class GitTransport:
         return bytes(output)
 
     def _git(self, *args: str, check: bool = True) -> subprocess.CompletedProcess[str]:
-        env = _controlled_env()
+        env = self._git_env()
         timeout = self.control.timeout(self.timeout) if self.control is not None else self.timeout
         try:
             result = subprocess.run(
-                ["git", "-c", "core.hooksPath=/dev/null", "-c", "protocol.ext.allow=never", "-C", str(self.repo), *args],
+                ["git", *self._git_config_args(), "-C", str(self.repo), *args],
                 stdin=subprocess.DEVNULL,
                 capture_output=True,
                 text=True,
@@ -384,6 +479,8 @@ class GitTransport:
         expected_task_commit: str | None = None,
     ) -> str:
         """Create a claim ref and classify pre-mutation vs uncertain outcomes."""
+        if self.anonymous_fetch:
+            raise GitAdapterError("anonymous Git transport is read-only")
         mutation_started = False
         try:
             if not TASK_RE.fullmatch(task_id):
@@ -478,6 +575,8 @@ class GitTransport:
         cannot update or overwrite an existing remote ref; no force update is
         permitted. Any uncertain post-push result requires manual recovery.
         """
+        if self.anonymous_fetch:
+            raise GitAdapterError("anonymous Git transport is read-only")
         if not BRANCH_RE.fullmatch(branch) or not branch.startswith("agent/goose/"):
             raise GitAdapterError("only agent/goose/TAB-... branches may be published")
         if not re.fullmatch(r"[0-9a-f]{40,64}", expected_base):
@@ -542,6 +641,8 @@ class GitTransport:
         self, branch: str, expected_base: str, include: list[str], exclude: list[str] | None = None
     ) -> str:
         """Publish only a clean, base-anchored branch whose diff stays in task scope."""
+        if self.anonymous_fetch:
+            raise GitAdapterError("anonymous Git transport is read-only")
         if not BRANCH_RE.fullmatch(branch) or not branch.startswith("agent/goose/"):
             raise GitAdapterError("only agent/goose/TAB-... branches may be published")
         if not re.fullmatch(r"[0-9a-f]{40,64}", expected_base):

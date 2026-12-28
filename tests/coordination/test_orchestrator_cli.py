@@ -193,13 +193,134 @@ class OrchestratorCliBoundedPollingTests(unittest.TestCase):
             budget_seconds=30, max_tasks=20, stop_file=Path("/tmp/TAB-STOP")
         )
         make_transport.assert_called_once_with(
-            Path("/unused/repo"), "origin", timeout=5, control=control
+            Path("/unused/repo"), "origin", timeout=5, control=control,
         )
         bounded.assert_called_once_with(
             transport, policy=policy_value, task_ref="main",
             enabled=True, max_cycles=2, interval_seconds=1,
         )
         self.assertEqual(json.loads(output.getvalue()), expected)
+
+class OrchestratorCliAnonymousPollTests(unittest.TestCase):
+    def test_anonymous_poll_once_uses_read_only_credential_free_transport(self):
+        policy_value = object()
+        control = object()
+        transport = object()
+        expected = {
+            "status": "no-pending-tasks",
+            "claim": "not-attempted",
+            "execution": "not-performed",
+            "goose": "not-invoked",
+        }
+        output = StringIO()
+        with (
+            patch("coordination.worker.orchestrator_cli.load_local_policy", return_value=policy_value),
+            patch("coordination.worker.orchestrator_cli.GitOperationControl", return_value=control),
+            patch("coordination.worker.orchestrator_cli.GitTransport", return_value=transport) as make_transport,
+            patch("coordination.worker.orchestrator_cli.poll_tasks_once", return_value=expected) as poll_once,
+            redirect_stdout(output),
+        ):
+            result = main([
+                "--repo", "/unused/repo",
+                "--policy", "/unused/policy.json",
+                "poll-once",
+                "--anonymous-fetch",
+            ])
+        self.assertEqual(result, 0)
+        make_transport.assert_called_once_with(
+            Path("/unused/repo"), "origin", timeout=15, control=control,
+            anonymous_fetch=True,
+        )
+        poll_once.assert_called_once_with(
+            transport, policy=policy_value, task_ref="main", prepare_task_id=None
+        )
+        document = json.loads(output.getvalue())
+        self.assertEqual(document["authentication"], "anonymous")
+        self.assertEqual(document["credential_sources"], "disabled")
+        self.assertEqual(document["claim"], "not-attempted")
+
+    def test_anonymous_poll_once_rejects_task_preparation_before_policy_or_repo_access(self):
+        stderr = StringIO()
+        with (
+            patch("coordination.worker.orchestrator_cli.load_local_policy") as load_policy,
+            patch("coordination.worker.orchestrator_cli.GitTransport") as make_transport,
+            redirect_stderr(stderr),
+        ):
+            result = main([
+                "--repo", "/unused/repo",
+                "--policy", "/unused/policy.json",
+                "poll-once",
+                "--anonymous-fetch",
+                "--prepare-task-id", "TAB-20261228-001",
+            ])
+        self.assertEqual(result, 2)
+        load_policy.assert_not_called()
+        make_transport.assert_not_called()
+        self.assertIn("read-only", stderr.getvalue())
+
+    def test_default_poll_once_keeps_existing_transport_mode(self):
+        policy_value = object()
+        control = object()
+        transport = object()
+        expected = {"status": "no-pending-tasks", "claim": "not-attempted"}
+        output = StringIO()
+        with (
+            patch("coordination.worker.orchestrator_cli.load_local_policy", return_value=policy_value),
+            patch("coordination.worker.orchestrator_cli.GitOperationControl", return_value=control),
+            patch("coordination.worker.orchestrator_cli.GitTransport", return_value=transport) as make_transport,
+            patch("coordination.worker.orchestrator_cli.poll_tasks_once", return_value=expected),
+            redirect_stdout(output),
+        ):
+            result = main([
+                "--repo", "/unused/repo",
+                "--policy", "/unused/policy.json",
+                "poll-once",
+                "--max-tasks", "101",
+            ])
+        self.assertEqual(result, 0)
+        make_transport.assert_called_once_with(
+            Path("/unused/repo"), "origin", timeout=15, control=control,
+        )
+        self.assertNotIn("authentication", json.loads(output.getvalue()))
+
+    def test_anonymous_poll_once_rejects_non_main_task_ref_before_policy_read(self):
+        stderr = StringIO()
+        with (
+            patch("coordination.worker.orchestrator_cli.load_local_policy") as load_policy,
+            patch("coordination.worker.orchestrator_cli.GitTransport") as make_transport,
+            redirect_stderr(stderr),
+        ):
+            result = main([
+                "--repo", "/unused/repo",
+                "--policy", "/unused/policy.json",
+                "--task-ref", "feature/other-inbox",
+                "poll-once",
+                "--anonymous-fetch",
+            ])
+        self.assertEqual(result, 2)
+        load_policy.assert_not_called()
+        make_transport.assert_not_called()
+        self.assertIn("main inbox ref", stderr.getvalue())
+
+    def test_poll_once_caps_max_tasks_before_policy_read(self):
+        stderr = StringIO()
+        with (
+            patch("coordination.worker.orchestrator_cli.load_local_policy") as load_policy,
+            patch("coordination.worker.orchestrator_cli.GitTransport") as make_transport,
+            redirect_stderr(stderr),
+        ):
+            result = main([
+                "--repo", "/unused/repo",
+                "--policy", "/unused/policy.json",
+                "poll-once",
+                "--anonymous-fetch",
+                "--max-tasks", "101",
+            ])
+        self.assertEqual(result, 2)
+        load_policy.assert_not_called()
+        make_transport.assert_not_called()
+        self.assertIn("max-tasks for anonymous poll-once", stderr.getvalue())
+
 
 if __name__ == "__main__":
     unittest.main()

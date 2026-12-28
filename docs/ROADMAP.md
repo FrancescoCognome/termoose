@@ -8,6 +8,14 @@ La singola prova manuale autorizzata V1-A + V1-B è stata completata su Termux s
 
 Questa è una verifica live del solo percorso manuale one-shot, non attivazione persistente. Il publisher resta default-disabled; tutti gli operation ID restano `dispatch_enabled=False`; polling, dispatch, webhook, esecuzione remota e Goose restano disabilitati. La singola autorizzazione D-2 è consumata e non autorizza ulteriori letture/usi del PAT. La receipt è self-reported, non attestazione del dispositivo.
 
+## Verifica successiva del task orchestrator — 28 dicembre 2026
+
+Il task orchestrator Git-only esistente non va riscritto né duplicato: `poll-once` senza selezione è read-only lato GitHub; localmente aggiorna `FETCH_HEAD` e object database e usa un lock temporaneo, mentre `run_task_once()` coordina policy, claim, prepare, controlli statici trusted e publication preflight; `publish_prepared_task()` resta un'azione separata e locale. La PR-cluster V1-A/V1-B è un percorso distinto, già provato manualmente su Termux.
+
+Per rendere verificabile l'intake senza leggere credenziali Git è stata aggiunta una modalità opt-in `poll-once --anonymous-fetch`: remote HTTPS pubblico fissato al repository, ref `main`, credential helper/SSH/header/netrc/cookie/client certificate/proxy/redirect disabilitati, nessun `--prepare-task-id`. La modalità autenticata esistente resta invariata. Acceptance: regressioni complete CI sulla head esatta; review indipendente; poi prova foreground Termux su clone shallow temporaneo con cleanup automatico, con policy locale esistente, senza selezione task, claim, workspace, publisher o Goose. L'inbox live è attualmente vuota (solo `.gitkeep`), quindi la prova potrà verificare l'intake anonimo e l'esito `no-pending-tasks`, non un task end-to-end.
+
+**Stato corrente:** codice IMPLEMENTED e in CI; non ancora VERIFIED su Termux. Nessuna credenziale, mutazione GitHub, dispatch automatico o codice task è autorizzato da questa tranche. Il successivo ciclo task→claim→check→draft PR richiede una richiesta valida nell'inbox e la separata autorizzazione locale già prevista dalla policy; non va simulato con task inventati su `main`.
+
 ## Piano esecutivo corrente
 
 Questa sezione governa le priorità e i gate correnti. Gli audit e le roadmap datate conservano la provenienza storica e non prevalgono sullo stato live. Il [modello di rischio](THREAT_MODEL.md) definisce la priorità di prevenzione degli errori; non apre gate runtime.

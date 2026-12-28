@@ -300,3 +300,35 @@ Il consumer non riceve più un grant ID emesso fuori banda. Acquisisce il lease 
 ### CLI V1-A → V1-B
 
 La CLI V1-A resta audit-only per default. L'opzione receipt-only richiede `--anonymous-fetch`, `--publish-receipt` e `--accept-repo-wide-issues-write` nella stessa invocazione. V1-B parte soltanto dopo una receipt V1-A completata, usa un grant e una preview TTY separati e può eseguire un solo POST di commento, seguito da read-back GET-only. Nessuna label operation o retry. L'accettazione del rischio `Issues: write` è per-invocazione e non riduce lo scope repo-wide del PAT.
+
+
+### Poll-once anonimo — sola lettura
+
+Per una scansione foreground dell'inbox pubblica senza usare credenziali Git: Il comando usa un clone shallow temporaneo di `main`, senza credenziali Git, e lo rimuove all'uscita.
+
+```bash
+(
+tmpdir="$(mktemp -d "$HOME/.cache/segretar-tab-pollonce.XXXXXX")" &&
+trap 'rm -rf -- "$tmpdir"' EXIT &&
+env -i PATH="$PATH" HOME="$HOME" PREFIX="$PREFIX" TMPDIR="${TMPDIR:-$HOME/.cache}" LD_PRELOAD="${LD_PRELOAD:-}" LD_LIBRARY_PATH="${LD_LIBRARY_PATH:-}" ANDROID_DATA="${ANDROID_DATA:-}" ANDROID_ROOT="${ANDROID_ROOT:-}" LANG="${LANG:-C}" LC_ALL="${LC_ALL:-}" GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=https GIT_TERMINAL_PROMPT=0 GIT_ASKPASS=false git \
+  -c credential.helper= \
+  -c http.extraHeader= \
+  -c http.proxy= \
+  -c http.sslVerify=true \
+  -c http.followRedirects=false \
+  -c http.netrc=false \
+  -c http.cookieFile= \
+  -c http.sslCert= \
+  -c http.sslKey= \
+  -c http.sslCAInfo= \
+  -c http.sslCAPath= \
+  -c credential.interactive=false \
+  clone --depth=1 --single-branch --branch main --no-tags --no-recurse-submodules \
+  https://github.com/FrancescoCognome/termoose.git "$tmpdir" &&
+cd "$tmpdir" &&
+python -m coordination.worker.orchestrator_cli --repo "$tmpdir" --policy "$HOME/.config/termoose/tab-policy.json" \
+  poll-once --anonymous-fetch --budget-seconds 120 --git-timeout-seconds 15 --max-tasks 100
+)
+```
+
+La modalità accetta soltanto il remote HTTPS canonico del repository Segretar IA e il ref `main`; disabilita SSH agent, credential helper, header HTTP, netrc, cookie, client certificate, proxy e redirect. Non accetta `--prepare-task-id`: esegue soltanto un fetch bounded, legge l'inbox e valuta i task contro la policy locale. Aggiorna metadati Git locali (`FETCH_HEAD` e object database; lock temporaneo), ma non crea claim/workspace/branch/PR, non pubblica e non esegue codice. Nessun task viene selezionato automaticamente. La modalità standard autenticata resta il default per gli altri comandi.

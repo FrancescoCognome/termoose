@@ -179,3 +179,39 @@ La CLI `pr_cluster_audit_cli.py` mantiene il percorso V1-A audit-only come defau
 Sequenza: V1-A completa prepare e audit trusted; solo se restituisce una receipt `completed`, la CLI invoca `publish_receipt_only()` con un nuovo grant autonomo, preview TTY e conferma esatta `CONFERMA`. Il publisher usa client anonimi distinti per snapshot e read-back, legge il PAT publisher soltanto dopo claim durevole e preflight post-claim, invia al massimo un commento receipt e verifica il read-back. Nessun retry, redirect, label operation, dequeue/requeue o uso del publisher se l'audit non è completato. Un risultato ambiguo resta `IN_DOUBT`.
 
 Il PAT richiede `Issues: write` repository-wide: il codice restringe la singola operazione all'endpoint commenti della PR selezionata, ma non restringe lo scope GitHub del token. La receipt è self-reported, non attestazione crittografica del dispositivo. L'integrazione CLI è sottoposta a CI mock/offline; inoltre il 28 dicembre è stata verificata live su Termux una sola volta, sulla fixture #311, con esito di pubblicazione riconciliato tramite GET successivo.
+
+
+## Task inbox — poll-once anonimo e read-only
+
+Il task orchestrator Git-only esistente è distinto dal consumer PR-pinned. Per verificare l'intake senza leggere credenziali Git si può usare, in modo esplicito, `orchestrator_cli poll-once --anonymous-fetch`. La modalità è opt-in e limitata al remote HTTPS canonico pubblico `https://github.com/FrancescoCognome/termoose.git` e al ref `main`; disabilita SSH agent, credential helper, header HTTP, netrc, cookie, client certificate, proxy e redirect. Non è combinabile con `--prepare-task-id`.
+
+Il comando esegue un solo fetch Git bounded, aggiorna soltanto metadati Git locali (`FETCH_HEAD` e object database; il lock è temporaneo), legge e valida l'inbox e valuta ogni task contro la policy locale. Non crea claim, workspace, branch o PR; non esegue controlli sui file del task, non pubblica, non usa publisher e non invoca Goose. La modalità autenticata esistente resta invariata e continua a essere il default per gli altri comandi.
+
+Esempio Termux: crea un clone shallow temporaneo, usa il remote pubblico senza credenziali e rimuove il clone all'uscita. Il codice eseguito è quello fidato di `main`; nessun codice task/PR viene eseguito.
+
+```bash
+(
+tmpdir="$(mktemp -d "$HOME/.cache/segretar-tab-pollonce.XXXXXX")" &&
+trap 'rm -rf -- "$tmpdir"' EXIT &&
+env -i PATH="$PATH" HOME="$HOME" PREFIX="$PREFIX" TMPDIR="${TMPDIR:-$HOME/.cache}" LD_PRELOAD="${LD_PRELOAD:-}" LD_LIBRARY_PATH="${LD_LIBRARY_PATH:-}" ANDROID_DATA="${ANDROID_DATA:-}" ANDROID_ROOT="${ANDROID_ROOT:-}" LANG="${LANG:-C}" LC_ALL="${LC_ALL:-}" GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=https GIT_TERMINAL_PROMPT=0 GIT_ASKPASS=false git \
+  -c credential.helper= \
+  -c http.extraHeader= \
+  -c http.proxy= \
+  -c http.sslVerify=true \
+  -c http.followRedirects=false \
+  -c http.netrc=false \
+  -c http.cookieFile= \
+  -c http.sslCert= \
+  -c http.sslKey= \
+  -c http.sslCAInfo= \
+  -c http.sslCAPath= \
+  -c credential.interactive=false \
+  clone --depth=1 --single-branch --branch main --no-tags --no-recurse-submodules \
+  https://github.com/FrancescoCognome/termoose.git "$tmpdir" &&
+cd "$tmpdir" &&
+python -m coordination.worker.orchestrator_cli --repo "$tmpdir" --policy "$HOME/.config/termoose/tab-policy.json" \
+  poll-once --anonymous-fetch --budget-seconds 120 --git-timeout-seconds 15 --max-tasks 100
+)
+```
+
+Output atteso se l'inbox è vuota: `status=no-pending-tasks`, `claim=not-attempted`, `authentication=anonymous`, `credential_sources=disabled`, `execution=not-performed`, `goose=not-invoked`. Se l'inbox contiene task, vengono mostrati soltanto metadati minimizzati e la valutazione di policy; nessun task viene selezionato automaticamente. La modalità è IMPLEMENTED e sottoposta a CI offline; resta UNVERIFIED su Termux fino alla prova foreground con il clone shallow temporaneo e cleanup automatico descritti sopra. Non aggiungere `--prepare-task-id`, non usare `poll-bounded` e non modificare il remote per aggirare il pin.

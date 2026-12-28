@@ -42,7 +42,7 @@ Questo è il modello architetturale, non una capacità generale già attiva. Le 
 - `GOOSE_INVOCATION_GATE_PASSED = False`.
 - `GOOSE_EXECUTION_GATE_PASSED = False`.
 - Goose resta opzionale e hard-disabled.
-- Polling, webhook, timer, dispatch generale e task execution remota non sono attivi.
+- Polling continuo/background, webhook, timer, dispatch generale e task execution remota non sono attivi. `poll-once` resta un comando foreground separato; la modalità anonima read-only è opt-in.
 - Worktree, timeout e ambienti ridotti non sono sandbox OS; i processi sotto lo stesso UID Termux possono raggiungere le risorse consentite a quell'UID.
 
 ## Documenti canonici
@@ -83,3 +83,8 @@ Il callback di conferma non è una CLI autonoma né una UI grafica: viene invoca
 La CLI V1-A mantiene l'audit locale come comportamento predefinito. La PR [#306](https://github.com/FrancescoCognome/termoose/pull/306) è merged nel commit `5da46ec34e9036305d4299374dae5c8ca8d1cec9`. Collega in modo opt-in il publisher receipt-only V1-B: richiede `--anonymous-fetch`, `--publish-receipt` e `--accept-repo-wide-issues-write`; esegue V1-B soltanto dopo una receipt V1-A completata e usa un grant autonomo con preview TTY. CI exact-head #3547 e post-merge #3548 sono PASSED. Il publisher live è stato invocato una sola volta sulla PR fixture #311; la receipt è stata ritrovata con GET-only successivo.
 
 La prova Termux del 28 dicembre ha usato la modalità `--no-report-persistence`; l'audit ha restituito `findings`, non `clean`. La persistenza privata R5 introdotta da #300 resta da verificare su Termux. Il PAT publisher è stato letto una volta e un solo POST commento è stato eseguito; nessuna label operation è stata eseguita. Il publisher non è attivo per default; tutte le operation restano non-dispatchable e polling/dispatch/Goose restano disabilitati. R5 private report persistence resta UNVERIFIED su Termux.
+
+
+## Task orchestrator Git-only
+
+Il task inbox e il consumer PR-pinned sono due percorsi distinti. Il primo è già implementato con `poll-once`, `run_task_once()` e `publish_prepared_task()`; non va duplicato. È in sviluppo/verifica una modalità opt-in `poll-once --anonymous-fetch` che usa soltanto il remote pubblico allowlisted e il ref `main`, disabilita credential helper/SSH/header/cookie/netrc/client certificate/proxy e redirect, e rifiuta qualsiasi `--prepare-task-id`. È read-only lato GitHub: aggiorna metadati Git locali (`FETCH_HEAD` e object database; lock temporaneo), non crea claim, workspace, branch o PR. La modalità autenticata esistente resta invariata. Stato: IMPLEMENTED, CI-TESTED, non ancora VERIFIED su Termux. Vedere [BRIDGE.md](BRIDGE.md).
