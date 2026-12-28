@@ -294,14 +294,16 @@ def _entropy_candidate_classification(
     return "ambiguous-context", False, False
 
 
-def scan_secret_payloads(files: list[tuple[str, bytes]]) -> tuple[SecretFinding, ...]:
+def scan_secret_payloads(
+    files: list[tuple[str, bytes]], *, max_file_bytes: int = _MAX_SOURCE_FILE,
+) -> tuple[SecretFinding, ...]:
     """Apply the V1-M redacted pattern and entropy scanner to safely-read bytes."""
     findings: set[SecretFinding] = set()
     total = 0
     for path, payload in files:
         if not isinstance(path, str) or not isinstance(payload, bytes):
             raise StaticCheckError("secret scan input is malformed")
-        if len(payload) > _MAX_SOURCE_FILE:
+        if len(payload) > max_file_bytes:
             raise StaticCheckError("secret scan file exceeds the per-file bound")
         total += len(payload)
         if total > _MAX_SYNTAX_BYTES:
@@ -343,6 +345,7 @@ def scan_secret_payloads(files: list[tuple[str, bytes]]) -> tuple[SecretFinding,
 
 def triage_high_entropy_payloads(
     files: list[tuple[str, bytes]], *, max_candidates: int = 500,
+    max_file_bytes: int = _MAX_SOURCE_FILE,
 ) -> tuple[SecretCandidate, ...]:
     """Classify entropy candidates using nearby context without returning token values."""
     if type(max_candidates) is not int or not 1 <= max_candidates <= 2000:
@@ -352,7 +355,7 @@ def triage_high_entropy_payloads(
     for path, payload in files:
         if not isinstance(path, str) or not isinstance(payload, bytes):
             raise StaticCheckError("secret triage input is malformed")
-        if len(payload) > _MAX_SOURCE_FILE:
+        if len(payload) > max_file_bytes:
             raise StaticCheckError("secret triage file exceeds the per-file bound")
         total += len(payload)
         if total > _MAX_SYNTAX_BYTES:
