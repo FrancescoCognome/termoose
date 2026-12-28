@@ -156,3 +156,11 @@ Il lock coordina soltanto processi sullo stesso HOME; non esiste lock distribuit
 ## Stato del grant locale
 
 Il consumer audit-only usa la conferma session-bound della PR #251: preview completa, neutralizzazione controlli/bidi, TTY obbligatorio, `CONFERMA` esatto e ordine prepare → audit. Il publisher `publish_receipt_only()` usa un grant autonomo per il solo operation ID `tab.pr.publish_receipt.v1`; la policy locale deve dichiarare sia `allow_receipt_post=True` sia l'accettazione del rischio repo-wide `Issues: write`. Entrambi i consumer sono API locali, non CLI autonome e non dispatcher. Il publisher è implementato ma default-disabled; non è stato usato con token reale o API live. Nessun polling, dispatch remoto, operazione label o attivazione Termux è abilitato.
+
+## V1-B — invocazione manuale receipt-only dalla CLI V1-A
+
+La CLI `pr_cluster_audit_cli.py` mantiene il percorso V1-A audit-only come default. La pubblicazione è un opt-in separato, disponibile soltanto con `--anonymous-fetch`, `--publish-receipt` e `--accept-repo-wide-issues-write`. I due flag di pubblicazione devono essere presenti insieme; l'accettazione è per la singola invocazione e non modifica i permessi GitHub del token.
+
+Sequenza: V1-A completa prepare e audit trusted; solo se restituisce una receipt `completed`, la CLI invoca `publish_receipt_only()` con un nuovo grant autonomo, preview TTY e conferma esatta `CONFERMA`. Il publisher usa client anonimi distinti per snapshot e read-back, legge il PAT publisher soltanto dopo claim durevole e preflight post-claim, invia al massimo un commento receipt e verifica il read-back. Nessun retry, redirect, label operation, dequeue/requeue o uso del publisher se l'audit non è completato. Un risultato ambiguo resta `IN_DOUBT`.
+
+Il PAT richiede `Issues: write` repository-wide: il codice restringe la singola operazione all'endpoint commenti della PR selezionata, ma non restringe lo scope GitHub del token. La receipt è self-reported, non attestazione crittografica del dispositivo. L'integrazione CLI è sottoposta a CI mock/offline; non equivale a prova live su Termux.
