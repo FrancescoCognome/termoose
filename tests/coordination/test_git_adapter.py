@@ -206,7 +206,7 @@ class GitAdapterTests(unittest.TestCase):
         env = transport._git_env()
         credential = subprocess.run(
             ["git", *prefix, "-C", str(self.worker), "credential", "fill"],
-            input="protocol=https\\nhost=github.com\\n\\n",
+            input="protocol=https\nhost=github.com\n\n",
             text=True, capture_output=True, env=env, check=False,
         )
         self.assertNotEqual(credential.returncode, 0)
