@@ -1,16 +1,14 @@
-"""One-shot foreground local CLI for the audit-only TAB PR cluster (V1-A).
+"""One-shot foreground local CLI for the TAB PR-cluster workflow.
 
-This is the minimal trusted local entrypoint identified in issue #255: it
-loads fixed local configuration, accepts only an explicitly selected PR plus
-exact base/head identity, builds and validates the canonical request, invokes
-the existing ``run_audit_only_cluster()`` consumer directly, and prints only
-the sanitized result/receipt. It is manual, foreground and one-shot. It adds
-no new check: every security property remains in the consumer and its stages.
-It is not a dispatcher, poller, queue intake, publisher, label operation or
-remote capability, and it never routes through the legacy
-``pr_verifier_cli --publish-report`` combined publisher path. Receipt
-publication (V1-B) stays a separate, default-disabled capability pending the
-owner's repo-wide ``Issues: write`` live-use decision.
+V1-A pinned prepare + trusted read-only audit is the default. With explicit
+paired flags, the same local invocation may then call the separate receipt-only
+V1-B consumer, which retains its own session-bound grant and TTY preview.
+
+The CLI is not a dispatcher, poller, queue intake, label lifecycle or remote
+capability. It never routes through the legacy
+``pr_verifier_cli --publish-report`` combined publisher path. V1-B remains
+default-disabled; its single manual use on a PR fixture has been authorized
+by the owner but has not yet been exercised live.
 """
 from __future__ import annotations
 
@@ -227,12 +225,12 @@ def _build_request(
 
 
 def build_parser() -> argparse.ArgumentParser:
-    """The fixed argument surface; no publisher, dispatch or remote-command flag exists."""
+    """Fixed local argument surface: optional receipt-only publish, no dispatch or remote command."""
     parser = argparse.ArgumentParser(
         description=(
-            "One-shot TAB PR-cluster audit run (V1-A): pinned PR prepare + trusted "
-            "read-only audit under one session-bound local grant; prints only the "
-            "sanitized result/receipt; no dispatch, polling or publication"
+            "One-shot TAB PR-cluster run: V1-A pinned prepare + trusted read-only audit "
+            "is the default; optional receipt-only V1-B uses a separate local grant. "
+            "No dispatch, polling or remote command execution."
         )
     )
     parser.add_argument("--repository", required=True, help="allowlisted owner/name")
