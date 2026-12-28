@@ -125,9 +125,10 @@ def _fixed_receipt_publish_grant_policy() -> GrantPolicy:
         "default_ttl_seconds": _GRANT_POLICY_DEFAULT_TTL_SECONDS,
         "max_ttl_seconds": _GRANT_POLICY_MAX_TTL_SECONDS,
     }
-    digest = hashlib.sha256(
-        json.dumps(payload, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("utf-8")
-    ).hexdigest()
+    canonical = json.dumps(
+        payload, sort_keys=True, separators=(",", ":"), allow_nan=False,
+    ).encode("utf-8")
+    digest = hashlib.sha256(canonical).hexdigest()
     return GrantPolicy(
         _RECEIPT_PUBLISH_GRANT_POLICY_VERSION, digest,
         _GRANT_POLICY_DEFAULT_TTL_SECONDS, _GRANT_POLICY_MAX_TTL_SECONDS,
@@ -187,6 +188,7 @@ def _validate_publisher_result(
         raise PrClusterAuditCliError(
             "already-published result lacks read-only receipt evidence"
         )
+
 
 def _load_contract_validator(stem: str) -> Draft202012Validator:
     schema_path = _CONTRACTS_ROOT / f"{stem}-v1.schema.json"
