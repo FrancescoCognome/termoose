@@ -190,6 +190,7 @@ Il comando esegue un solo fetch Git bounded, aggiorna soltanto metadati Git loca
 Esempio Termux: crea un clone shallow temporaneo, usa il remote pubblico senza credenziali e rimuove il clone all'uscita. Il codice eseguito è quello fidato di `main`; nessun codice task/PR viene eseguito.
 
 ```bash
+(
 tmpdir="$(mktemp -d "$HOME/.cache/segretar-tab-pollonce.XXXXXX")" &&
 trap 'rm -rf -- "$tmpdir"' EXIT &&
 env -i PATH="$PATH" HOME="$HOME" GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=https GIT_TERMINAL_PROMPT=0 GIT_ASKPASS=false git \
@@ -210,6 +211,7 @@ env -i PATH="$PATH" HOME="$HOME" GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/
 cd "$tmpdir" &&
 python -m coordination.worker.orchestrator_cli --repo "$tmpdir" --policy "$HOME/.config/termoose/tab-policy.json" \
   poll-once --anonymous-fetch --budget-seconds 120 --git-timeout-seconds 15 --max-tasks 100
+)
 ```
 
 Output atteso se l'inbox è vuota: `status=no-pending-tasks`, `claim=not-attempted`, `authentication=anonymous`, `credential_sources=disabled`, `execution=not-performed`, `goose=not-invoked`. Se l'inbox contiene task, vengono mostrati soltanto metadati minimizzati e la valutazione di policy; nessun task viene selezionato automaticamente. La modalità è IMPLEMENTED e sottoposta a CI offline; resta UNVERIFIED su Termux fino alla prova foreground su checkout sacrificabile. Non aggiungere `--prepare-task-id`, non usare `poll-bounded` e non modificare il remote per aggirare il pin.
