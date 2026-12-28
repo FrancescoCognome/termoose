@@ -49,10 +49,27 @@ class GitAdapterTests(unittest.TestCase):
         run("git","push","origin","main",cwd=self.seed)
         run("git","clone",str(self.remote),str(self.worker),cwd=root)
         run("git","clone",str(self.remote),str(self.worker2),cwd=root)
+        self.home = root / "home"
+        self.cache = self.home / ".cache"
+        self.cache.mkdir(parents=True)
+        self.anonymous_worker = self.cache / "segretar-tab-pollonce.test"
+        run(
+            "git", "clone", "--depth=1", "--single-branch", "--branch", "main", "--no-tags",
+            self.remote.as_uri(), str(self.anonymous_worker), cwd=root,
+        )
+        self.anonymous_worker.chmod(0o700)
+        run(
+            "git", "remote", "set-url", "origin",
+            "https://github.com/FrancescoCognome/termoose.git", cwd=self.anonymous_worker,
+        )
 
     def tearDown(self):
         self.tmp.cleanup()
 
+
+    def _anonymous_transport(self):
+        with patch.dict("os.environ", {"HOME": str(self.home)}):
+            return GitTransport(self.anonymous_worker, anonymous_fetch=True)
 
     def _make_task_branch(self, path="docs/example.md", content="safe change\n"):
         base = run("git", "rev-parse", "HEAD", cwd=self.worker)
@@ -103,42 +120,54 @@ class GitAdapterTests(unittest.TestCase):
         self.assertEqual(env["GIT_ASKPASS"], "false")
         self.assertEqual(env["GIT_TERMINAL_PROMPT"], "0")
 
-    def test_anonymous_transport_accepts_only_the_canonical_public_https_remote(self):
+    def test_anonymous_transport_refuses_persistent_checkout_without_modifying_it(self):
         run(
             "git", "remote", "set-url", "origin",
             "https://github.com/FrancescoCognome/termoose.git", cwd=self.worker,
         )
-        transport = GitTransport(self.worker, anonymous_fetch=True)
+        config = self.worker / ".git" / "config"
+        before = config.read_bytes()
+        with patch.dict("os.environ", {"HOME": str(self.home)}):
+            with self.assertRaisesRegex(GitAdapterError, "private shallow clone"):
+                GitTransport(self.worker, anonymous_fetch=True)
+        self.assertEqual(config.read_bytes(), before)
+
+    def test_anonymous_transport_accepts_only_the_canonical_public_https_remote(self):
+        run(
+            "git", "remote", "set-url", "origin",
+            "https://github.com/FrancescoCognome/termoose.git", cwd=self.anonymous_worker,
+        )
+        transport = self._anonymous_transport()
         self.assertTrue(transport.anonymous_fetch)
 
         run(
             "git", "remote", "set-url", "origin",
-            "https://github.com/attacker/other.git", cwd=self.worker,
+            "https://github.com/attacker/other.git", cwd=self.anonymous_worker,
         )
         with self.assertRaisesRegex(GitAdapterError, "restricted to"):
-            GitTransport(self.worker, anonymous_fetch=True)
+            self._anonymous_transport()
 
     def test_anonymous_transport_rejects_ssh_and_embedded_credentials(self):
         run(
             "git", "remote", "set-url", "origin",
-            "git@github.com:FrancescoCognome/termoose.git", cwd=self.worker,
+            "git@github.com:FrancescoCognome/termoose.git", cwd=self.anonymous_worker,
         )
         with self.assertRaises(GitAdapterError):
-            GitTransport(self.worker, anonymous_fetch=True)
+            self._anonymous_transport()
         run(
             "git", "remote", "set-url", "origin",
             "https://user:secret@github.com/FrancescoCognome/termoose.git",
-            cwd=self.worker,
+            cwd=self.anonymous_worker,
         )
         with self.assertRaises(GitAdapterError):
-            GitTransport(self.worker, anonymous_fetch=True)
+            self._anonymous_transport()
 
     def test_anonymous_transport_blocks_claim_and_all_publication_methods(self):
         run(
             "git", "remote", "set-url", "origin",
-            "https://github.com/FrancescoCognome/termoose.git", cwd=self.worker,
+            "https://github.com/FrancescoCognome/termoose.git", cwd=self.anonymous_worker,
         )
-        transport = GitTransport(self.worker, anonymous_fetch=True)
+        transport = self._anonymous_transport()
         with self.assertRaisesRegex(GitAdapterError, "read-only"):
             transport.claim("TAB-20261128-007")
         with self.assertRaisesRegex(GitAdapterError, "read-only"):
@@ -147,16 +176,16 @@ class GitAdapterTests(unittest.TestCase):
             transport.push_task_branch("agent/goose/TAB-20261128-007", "a" * 40, ["docs/**"], [])
         refs = run(
             "git", "ls-remote", "--heads", str(self.remote),
-            "refs/heads/tab/claims/TAB-20261128-007", cwd=self.worker,
+            "refs/heads/tab/claims/TAB-20261128-007", cwd=self.anonymous_worker,
         )
         self.assertEqual(refs, "")
 
     def test_anonymous_git_commands_use_the_credential_free_environment(self):
         run(
             "git", "remote", "set-url", "origin",
-            "https://github.com/FrancescoCognome/termoose.git", cwd=self.worker,
+            "https://github.com/FrancescoCognome/termoose.git", cwd=self.anonymous_worker,
         )
-        transport = GitTransport(self.worker, anonymous_fetch=True)
+        transport = self._anonymous_transport()
         with patch("coordination.worker.git_adapter.subprocess.run") as run_mock:
             run_mock.return_value = subprocess.CompletedProcess(
                 ["git", "fetch"], 0, stdout="", stderr=""
@@ -168,6 +197,8 @@ class GitAdapterTests(unittest.TestCase):
         self.assertNotIn("GH_TOKEN", env)
         self.assertEqual(env["GIT_ALLOW_PROTOCOL"], "https")
         self.assertIn("credential.helper=", command)
+        self.assertNotIn("http.sslCAInfo=", command)
+        self.assertNotIn("http.sslCert=", command)
         self.assertIn("credential.https://github.com.helper=", command)
         self.assertIn("http.https://github.com/.extraHeader=", command)
         self.assertIn(
@@ -179,60 +210,60 @@ class GitAdapterTests(unittest.TestCase):
     def test_anonymous_mode_overrides_local_url_specific_credentials_and_headers(self):
         run(
             "git", "remote", "set-url", "origin",
-            "https://github.com/FrancescoCognome/termoose.git", cwd=self.worker,
+            "https://github.com/FrancescoCognome/termoose.git", cwd=self.anonymous_worker,
         )
         run(
             "git", "config", "credential.helper",
             "!f() { echo username=fake; echo password=FAKE_TOKEN; }; f",
-            cwd=self.worker,
+            cwd=self.anonymous_worker,
         )
         run(
             "git", "config", "credential.https://github.com.helper",
             "!f() { echo username=urlfake; echo password=URL_FAKE_TOKEN; }; f",
-            cwd=self.worker,
+            cwd=self.anonymous_worker,
         )
         run(
             "git", "config", "credential.https://github.com/FrancescoCognome.helper",
             "!f() { echo username=ownerfake; echo password=OWNER_FAKE_TOKEN; }; f",
-            cwd=self.worker,
+            cwd=self.anonymous_worker,
         )
         run(
             "git", "config",
             "credential.https://github.com/FrancescoCognome/termoose.git.helper",
             "!f() { echo username=repofake; echo password=REPO_FAKE_TOKEN; }; f",
-            cwd=self.worker,
+            cwd=self.anonymous_worker,
         )
-        run("git", "config", "http.extraHeader", "Authorization: Bearer GENERIC_FAKE", cwd=self.worker)
+        run("git", "config", "http.extraHeader", "Authorization: Bearer GENERIC_FAKE", cwd=self.anonymous_worker)
         run(
             "git", "config", "http.https://github.com/.extraHeader",
-            "Authorization: Bearer HOST_FAKE", cwd=self.worker,
+            "Authorization: Bearer HOST_FAKE", cwd=self.anonymous_worker,
         )
         run(
             "git", "config", "http.https://github.com/FrancescoCognome/.extraHeader",
-            "Authorization: Bearer OWNER_FAKE", cwd=self.worker,
+            "Authorization: Bearer OWNER_FAKE", cwd=self.anonymous_worker,
         )
         run(
             "git", "config",
             "http.https://github.com/FrancescoCognome/termoose.git.extraHeader",
-            "Authorization: Bearer REPO_FAKE", cwd=self.worker,
+            "Authorization: Bearer REPO_FAKE", cwd=self.anonymous_worker,
         )
         run(
             "git", "config", "http.https://github.com/.sslCert",
-            "/tmp/fake-client-cert.pem", cwd=self.worker,
+            "/tmp/fake-client-cert.pem", cwd=self.anonymous_worker,
         )
         run(
             "git", "config", "http.https://github.com/.cookieFile",
-            "/tmp/fake-cookie-file", cwd=self.worker,
+            "/tmp/fake-cookie-file", cwd=self.anonymous_worker,
         )
         run(
             "git", "config", "http.https://github.com/.sslCAInfo",
-            "/tmp/fake-ca.pem", cwd=self.worker,
+            "/tmp/fake-ca.pem", cwd=self.anonymous_worker,
         )
         run(
             "git", "config", "http.https://github.com/.sslCAPath",
-            "/tmp/fake-ca-dir", cwd=self.worker,
+            "/tmp/fake-ca-dir", cwd=self.anonymous_worker,
         )
-        transport = GitTransport(self.worker, anonymous_fetch=True)
+        transport = self._anonymous_transport()
         prefix = transport._git_config_args()
         env = transport._git_env()
         credential = subprocess.run(
