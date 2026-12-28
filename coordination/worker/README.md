@@ -309,7 +309,7 @@ Per una scansione foreground dell'inbox pubblica senza usare credenziali Git: Il
 ```bash
 (
 tmpdir="$(mktemp -d "$HOME/.cache/segretar-tab-pollonce.XXXXXX")" &&
-trap 'rm -rf -- "$tmpdir"' EXIT &&
+trap 'cd "$HOME" && rm -rf -- "$tmpdir"' EXIT &&
 env -i PATH="$PATH" HOME="$HOME" PREFIX="$PREFIX" TMPDIR="${TMPDIR:-$HOME/.cache}" LD_PRELOAD="${LD_PRELOAD:-}" LD_LIBRARY_PATH="${LD_LIBRARY_PATH:-}" ANDROID_DATA="${ANDROID_DATA:-}" ANDROID_ROOT="${ANDROID_ROOT:-}" LANG="${LANG:-C}" LC_ALL="${LC_ALL:-}" GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=https GIT_TERMINAL_PROMPT=0 GIT_ASKPASS=false git \
   -c credential.helper= \
   -c http.extraHeader= \
