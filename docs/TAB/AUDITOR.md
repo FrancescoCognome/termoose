@@ -35,9 +35,9 @@ Nel profilo esteso, parser e scanner segreti lavorano in batch di massimo 10 MiB
 
 - Versione: 2026.12.28-r3.5.5.
 - Manifest: deployment/TAB_READ_ONLY_AUDITOR_BUNDLE_2026-12-28-r3.5.5.json.
-- Source commit: 0b87175c080718b69a19b3cbc42cdc678b6b0d5d.
-- Worker tree: 3df353ae9d22cea2ea2c592be3a8334d1773b449.
-- Allowlist: 9 moduli Python, 160.201 byte.
+- Source commit: 6bb5517f24acafbe54a9993fb8a59cd444d3237d.
+- Worker tree: b2e3c086791d9ea15290124cc3db86faf4b35217.
+- Allowlist: 9 moduli Python, 160.243 byte.
 - Include il profilo extended opt-in e batch parser/secret-scan bounded da 10 MiB.
 - Il profilo standard resta predefinito; persistenza report resta disabilitata nel preflight.
 
