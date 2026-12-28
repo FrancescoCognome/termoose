@@ -212,8 +212,8 @@ class GitTransport:
             repository = "https://github.com/FrancescoCognome/termoose.git"
             overrides = (
                 # An empty generic helper resets Git's helper chain, including
-                # URL-matched helpers. Avoid URL-scoped credential.helper keys:
-                # Termux Git rejects those overrides before an anonymous fetch.
+                # URL-matched helpers. Avoid URL-scoped credential.* overrides:
+                # Termux Git rejects those keys before an anonymous fetch.
                 ("credential.helper", ""),
                 ("http.extraHeader", ""),
                 (f"http.{host}.extraHeader", ""),
@@ -249,8 +249,6 @@ class GitTransport:
                 (f"http.{host}.sslKey", ""),
                 (f"http.{repository}.sslKey", ""),
                 ("credential.interactive", "false"),
-                ("credential.https://github.com.interactive", "false"),
-                ("credential.https://github.com/FrancescoCognome/termoose.git.interactive", "false"),
                 (f"remote.{self.remote}.proxy", ""),
             )
             for key, value in overrides:
