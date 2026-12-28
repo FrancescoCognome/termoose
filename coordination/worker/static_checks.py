@@ -261,8 +261,8 @@ def _entropy_candidate_classification(
         return "repository-reference", False, True
 
     if (lowered_path.endswith(".md")
-            and re.search(r"\\[[^\\]]*$", line[:candidate_start])
-            and re.match(r"\\.[A-Za-z0-9]+\\]\\(", line[candidate_end:])):
+            and re.search(r"\[[^\]]*$", line[:candidate_start])
+            and re.match(r"\.[A-Za-z0-9]+\]\(", line[candidate_end:])):
         return "documentation-or-fixture-context", False, True
 
     if (("/" in candidate or "." in candidate)
