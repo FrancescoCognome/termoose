@@ -19,7 +19,7 @@ import shutil
 import stat
 import subprocess
 from urllib.error import HTTPError, URLError
-from urllib.request import HTTPRedirectHandler, Request, build_opener
+from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
 from typing import Callable, Mapping
 from types import MappingProxyType
 
@@ -181,7 +181,7 @@ def _verify_repository_identity(target: SourceTarget) -> None:
         method="GET",
     )
     try:
-        with build_opener(_NoRedirect).open(request, timeout=10) as response:
+        with build_opener(ProxyHandler({}), _NoRedirect).open(request, timeout=10) as response:
             if response.status != 200:
                 raise SourceAcquireError("GitHub repository identity preflight returned an unexpected status")
             raw = response.read(65537)
@@ -406,9 +406,10 @@ def acquire_pinned_source(
 ) -> SourceAcquireResult:
     """Acquire one catalogued release after the caller has confirmed in a TTY.
 
-    A deterministic staging claim is created before network access. If the
-    process is interrupted, the staging directory remains and future calls
-    block rather than replaying or resuming an uncertain acquisition.
+    A bounded anonymous repository-identity GET runs before local writes. A
+    deterministic staging claim is then created before Git fetch. If the
+    process is interrupted after the claim, future calls block rather than
+    replaying or resuming an uncertain acquisition.
     """
     target = SOURCE_TARGETS.get(target_id)
     if target is None:
@@ -429,6 +430,8 @@ def acquire_pinned_source(
         raise SourceAcquireError("available disk space could not be checked") from None
     if free_bytes < required_free:
         raise SourceAcquireError("insufficient free disk space for the bounded source acquisition")
+    if staging_path.exists() or staging_path.is_symlink():
+        raise SourceAcquireError("an earlier acquisition claim exists; inspect it manually, no replay attempted")
     try:
         staging_path.mkdir(mode=0o700)
     except FileExistsError:
@@ -451,7 +454,7 @@ def acquire_pinned_source(
         trusted_git = trusted_git_loader(home_path)
         bare = staging_path / "repository.git"
         bare.mkdir(mode=0o700)
-        _run_git(trusted_git, home_path, ("init", "--bare", str(bare)), timeout_seconds=15)
+        _run_git(trusted_git, home_path, ("init", "--bare", "--template=/dev/null", str(bare)), timeout_seconds=15)
         remote = f"https://github.com/{target.repository}.git"
         refspec = f"+refs/tags/{target.tag}:refs/tags/{target.tag}"
         _run_git(
