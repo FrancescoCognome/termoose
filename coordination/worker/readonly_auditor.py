@@ -329,22 +329,60 @@ def _secret_scan_inputs(
     return scan_files, binary_paths, compressed_paths
 
 
+def _bounded_payload_batches(
+    files: list[tuple[str, bytes]], *, max_total_bytes: int = MAX_SOURCE_BYTES,
+) -> list[list[tuple[str, bytes]]]:
+    """Partition trusted in-memory payloads into bounded batches for large inventories."""
+    batches: list[list[tuple[str, bytes]]] = []
+    current: list[tuple[str, bytes]] = []
+    current_bytes = 0
+    for path, payload in files:
+        if len(payload) > max_total_bytes:
+            raise StaticCheckError("one audit payload exceeds the per-batch bound")
+        if current and current_bytes + len(payload) > max_total_bytes:
+            batches.append(current)
+            current = []
+            current_bytes = 0
+        current.append((path, payload))
+        current_bytes += len(payload)
+    if current or not batches:
+        batches.append(current)
+    return batches
+
+
 def _check_sources(
     files: list[tuple[str, bytes]], *, max_file_bytes: int = 1024 * 1024,
 ) -> tuple[list[dict[str, str]], list[dict[str, str]]]:
     """Reuse the trusted V1-J parsers on the bytes already read without following paths."""
     if max_file_bytes == MAX_FILE_BYTES:
         results = [check_python_syntax_payloads(files), check_json_syntax_payloads(files)]
-    else:
-        results = [
-            check_python_syntax_payloads(files, max_file_bytes=max_file_bytes),
-            check_json_syntax_payloads(files, max_file_bytes=max_file_bytes),
-        ]
-    checks = [{"check_id": item.check_id, "status": item.status, "detail": item.summary}
-              for item in results]
-    findings = [{"check_id": item.check_id, "status": "failed",
-                 "rule_id": "invalid-source", "detail": item.summary}
-                for item in results if item.status == "failed"]
+        checks = [{"check_id": item.check_id, "status": item.status, "detail": item.summary}
+                  for item in results]
+        findings = [{"check_id": item.check_id, "status": "failed",
+                     "rule_id": "invalid-source", "detail": item.summary}
+                    for item in results if item.status == "failed"]
+        return checks, findings
+
+    python_files = [(path, payload) for path, payload in files if path.endswith(".py")]
+    json_files = [(path, payload) for path, payload in files if path.endswith(".json")]
+    grouped = (
+        ("python-syntax", "Python", python_files, check_python_syntax_payloads),
+        ("json-syntax", "JSON", json_files, check_json_syntax_payloads),
+    )
+    checks: list[dict[str, str]] = []
+    findings: list[dict[str, str]] = []
+    for check_id, label, selected, checker in grouped:
+        batches = _bounded_payload_batches(selected)
+        results = [checker(batch, max_file_bytes=max_file_bytes) for batch in batches]
+        failed = any(item.status == "failed" for item in results)
+        detail = (f"{label} syntax validation failed in one or more bounded batches"
+                  if failed else
+                  f"{label} syntax checked for {len(selected)} file(s) in {len(batches)} bounded batch(es)")
+        checks.append({"check_id": check_id, "status": "failed" if failed else "passed",
+                       "detail": detail})
+        if failed:
+            findings.append({"check_id": check_id, "status": "failed",
+                             "rule_id": "invalid-source", "detail": detail})
     return checks, findings
 
 
@@ -440,19 +478,33 @@ def audit_repository(
     try:
         if inventory_profile == "standard":
             secret_findings = scan_secret_payloads(secret_scan_files)
+            secret_findings_truncated = len(secret_findings) >= MAX_FINDINGS
         else:
-            secret_findings = scan_secret_payloads(
-                secret_scan_files, max_file_bytes=inventory_limits["max_file_bytes"]
-            )
+            collected: set[Any] = set()
+            secret_findings_truncated = False
+            for batch in _bounded_payload_batches(secret_scan_files):
+                batch_findings = scan_secret_payloads(
+                    batch, max_file_bytes=inventory_limits["max_file_bytes"]
+                )
+                if len(batch_findings) >= MAX_FINDINGS:
+                    secret_findings_truncated = True
+                collected.update(batch_findings)
+                if len(collected) >= MAX_FINDINGS:
+                    secret_findings_truncated = True
+                    break
+            secret_findings = tuple(sorted(
+                collected, key=lambda item: (item.path, item.line, item.rule_id)
+            ))
     except StaticCheckError:
         secret_findings = ()
+        secret_findings_truncated = False
         next(item for item in checks if item["check_id"] == "secret-scan")["status"] = "blocked"
         findings.append({"check_id": "secret-scan", "status": "blocked",
                          "rule_id": "scan-input-bound", "detail": "secret scan exceeded trusted input bounds"})
     for item in secret_findings:
         findings.append({"check_id": "secret-scan", "status": "failed",
                          "rule_id": item.rule_id, "path": item.path, "line": item.line})
-    if len(secret_findings) >= MAX_FINDINGS:
+    if secret_findings_truncated:
         findings_truncated = True
     if any(item["check_id"] == "secret-scan" and item.get("status") == "failed" for item in findings):
         next(item for item in checks if item["check_id"] == "secret-scan")["status"] = "failed"
@@ -463,9 +515,16 @@ def audit_repository(
         if inventory_profile == "standard":
             candidates = triage_high_entropy_payloads(secret_scan_files)
         else:
-            candidates = triage_high_entropy_payloads(
-                secret_scan_files, max_file_bytes=inventory_limits["max_file_bytes"]
-            )
+            collected_candidates = []
+            for batch in _bounded_payload_batches(secret_scan_files):
+                remaining = 500 - len(collected_candidates)
+                if remaining <= 0:
+                    break
+                collected_candidates.extend(triage_high_entropy_payloads(
+                    batch, max_candidates=remaining,
+                    max_file_bytes=inventory_limits["max_file_bytes"]
+                ))
+            candidates = tuple(collected_candidates)
         secret_triage = {
             "candidate_count": len(candidates),
             "candidate_limit": 500,
