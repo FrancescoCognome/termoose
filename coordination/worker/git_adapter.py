@@ -235,6 +235,15 @@ class GitTransport:
                 ("http.saveCookies", "false"),
                 (f"http.{host}.saveCookies", "false"),
                 (f"http.{repository}.saveCookies", "false"),
+                ("http.sslCert", ""),
+                (f"http.{host}.sslCert", ""),
+                (f"http.{repository}.sslCert", ""),
+                ("http.sslKey", ""),
+                (f"http.{host}.sslKey", ""),
+                (f"http.{repository}.sslKey", ""),
+                ("credential.interactive", "false"),
+                ("credential.https://github.com.interactive", "false"),
+                ("credential.https://github.com/FrancescoCognome/termoose.git.interactive", "false"),
                 (f"remote.{self.remote}.proxy", ""),
             )
             for key, value in overrides:
