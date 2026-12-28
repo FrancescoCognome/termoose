@@ -247,8 +247,11 @@ def _inventory(
                         continue
                     if counts["files"] >= max_files or counts["bytes"] + info.st_size > max_total_bytes:
                         raise AuditError("repository inventory exceeded hard file/byte limits")
-                    data = _read_file_at(directory_fd, entry.name, info,
-                                         max_file_bytes=max_file_bytes)
+                    if max_file_bytes == MAX_FILE_BYTES:
+                        data = _read_file_at(directory_fd, entry.name, info)
+                    else:
+                        data = _read_file_at(directory_fd, entry.name, info,
+                                             max_file_bytes=max_file_bytes)
                     files.append((relative, data))
                     counts["files"] += 1
                     counts["bytes"] += len(data)
@@ -330,10 +333,13 @@ def _check_sources(
     files: list[tuple[str, bytes]], *, max_file_bytes: int = 1024 * 1024,
 ) -> tuple[list[dict[str, str]], list[dict[str, str]]]:
     """Reuse the trusted V1-J parsers on the bytes already read without following paths."""
-    results = [
-        check_python_syntax_payloads(files, max_file_bytes=max_file_bytes),
-        check_json_syntax_payloads(files, max_file_bytes=max_file_bytes),
-    ]
+    if max_file_bytes == MAX_FILE_BYTES:
+        results = [check_python_syntax_payloads(files), check_json_syntax_payloads(files)]
+    else:
+        results = [
+            check_python_syntax_payloads(files, max_file_bytes=max_file_bytes),
+            check_json_syntax_payloads(files, max_file_bytes=max_file_bytes),
+        ]
     checks = [{"check_id": item.check_id, "status": item.status, "detail": item.summary}
               for item in results]
     findings = [{"check_id": item.check_id, "status": "failed",
@@ -401,9 +407,12 @@ def audit_repository(
     file_path_findings = _check_path_policy(files)
     path_findings.extend(file_path_findings)
     findings.extend(file_path_findings)
-    secret_scan_files, binary_paths, compressed_paths = _secret_scan_inputs(
-        files, max_file_bytes=inventory_limits["max_file_bytes"]
-    )
+    if inventory_profile == "standard":
+        secret_scan_files, binary_paths, compressed_paths = _secret_scan_inputs(files)
+    else:
+        secret_scan_files, binary_paths, compressed_paths = _secret_scan_inputs(
+            files, max_file_bytes=inventory_limits["max_file_bytes"]
+        )
     for path in binary_paths[:MAX_FINDINGS]:
         findings.append({"check_id": "secret-scan", "status": "skipped",
                          "rule_id": "binary-file-not-secret-scanned", "path": path})
@@ -429,9 +438,12 @@ def audit_repository(
     ]
     findings_truncated = len(binary_paths) > MAX_FINDINGS
     try:
-        secret_findings = scan_secret_payloads(
-            secret_scan_files, max_file_bytes=inventory_limits["max_file_bytes"]
-        )
+        if inventory_profile == "standard":
+            secret_findings = scan_secret_payloads(secret_scan_files)
+        else:
+            secret_findings = scan_secret_payloads(
+                secret_scan_files, max_file_bytes=inventory_limits["max_file_bytes"]
+            )
     except StaticCheckError:
         secret_findings = ()
         next(item for item in checks if item["check_id"] == "secret-scan")["status"] = "blocked"
@@ -448,9 +460,12 @@ def audit_repository(
         next(item for item in checks if item["check_id"] == "secret-scan")["status"] = "blocked"
     secret_triage: dict[str, Any] | None = None
     if include_secret_triage:
-        candidates = triage_high_entropy_payloads(
-            secret_scan_files, max_file_bytes=inventory_limits["max_file_bytes"]
-        )
+        if inventory_profile == "standard":
+            candidates = triage_high_entropy_payloads(secret_scan_files)
+        else:
+            candidates = triage_high_entropy_payloads(
+                secret_scan_files, max_file_bytes=inventory_limits["max_file_bytes"]
+            )
         secret_triage = {
             "candidate_count": len(candidates),
             "candidate_limit": 500,
