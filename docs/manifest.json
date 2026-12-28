@@ -71,7 +71,7 @@
     "VISION.md",
     "TAB/RECEIPT_TRANSPORT.md",
     "TAB/RECEIPT_READBACK.md",
-    "ROUTER_EGRESS_PRIVACY_AUDIT_2026-12-28.md"
+    "archive/ROUTER_EGRESS_PRIVACY_AUDIT_2026-12-28.md"
   ],
   "configuration": [
     "../config/models.yaml",
