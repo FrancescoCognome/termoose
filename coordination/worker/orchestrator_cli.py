@@ -119,6 +119,10 @@ def main(argv: list[str] | None = None) -> int:
             return 2
 
     try:
+        if args.command == "poll-once" and (
+            type(args.max_tasks) is not int or not 1 <= args.max_tasks <= 100
+        ):
+            raise PollingError("max-tasks for poll-once must be an integer in 1..100")
         if args.command == "poll-bounded":
             if type(args.max_cycles) is not int or not 1 <= args.max_cycles <= 10:
                 raise PollingError("max-cycles must be an integer in 1..10")
