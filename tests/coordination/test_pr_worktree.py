@@ -104,6 +104,47 @@ class PrWorktreeManagerTests(unittest.TestCase):
         self.assertEqual(result.path.stat().st_mode & 0o777, 0o700)
         self.assertEqual((result.path / "sample.txt").read_text(encoding="utf-8"), "head\n")
 
+    def test_accepts_pinned_base_when_base_branch_advances_after_pr_snapshot(self):
+        self.git(self.seed, "switch", "main")
+        (self.seed / "base-update.txt").write_text("base update\n", encoding="utf-8")
+        self.git(self.seed, "add", "base-update.txt")
+        self.git(self.seed, "commit", "-qm", "advance base after PR snapshot")
+        current_base_sha = self.git(
+            self.seed, "rev-parse", "HEAD",
+        ).stdout.decode().strip()
+        self.git(self.seed, "push", "-q", "origin", "main")
+        self.git(self.seed, "switch", "feat/chatgpt/sample")
+
+        result = self.manager.prepare(
+            number=12,
+            head_ref="feat/chatgpt/sample",
+            head_sha=self.head_sha,
+            base_ref="main",
+            base_sha=self.base_sha,
+            tree_snapshot=self.tree_snapshot,
+        )
+        self.assertEqual(result.base_sha, self.base_sha)
+        self.assertEqual(result.head_sha, self.head_sha)
+        self.assertNotEqual(current_base_sha, self.base_sha)
+        self.git(result.path, "merge-base", "--is-ancestor", self.base_sha, "HEAD")
+
+    def test_rejects_rewritten_base_branch_that_is_not_descended_from_pinned_base(self):
+        self.git(self.seed, "switch", "--orphan", "rewritten-main")
+        (self.seed / "sample.txt").write_text("rewritten base\n", encoding="utf-8")
+        self.git(self.seed, "add", "-A")
+        self.git(self.seed, "commit", "-qm", "rewrite base history")
+        self.git(self.seed, "push", "-q", "--force", "origin", "HEAD:refs/heads/main")
+        self.git(self.seed, "switch", "feat/chatgpt/sample")
+
+        with self.assertRaisesRegex(
+            PrWorktreeError,
+            "pinned PR base is not an ancestor of the fetched base branch",
+        ):
+            self.prepare()
+        self.assertFalse(
+            (self.manager.worktrees / f"pr-12-{self.head_sha[:12]}").exists()
+        )
+
     def test_bounded_fetch_preserves_base_ancestry_within_depth_limit(self):
         result = self.prepare()
         self.git(result.path, "merge-base", "--is-ancestor", self.base_sha, "HEAD")

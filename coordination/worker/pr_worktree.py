@@ -630,8 +630,25 @@ class PrWorktreeManager:
         self._check_disk_reserve()
         fetched_head = self._git("rev-parse", "--verify", f"{head_target}^{{commit}}").decode("ascii").strip()
         fetched_base = self._git("rev-parse", "--verify", f"{base_target}^{{commit}}").decode("ascii").strip()
-        if fetched_head != head_sha or fetched_base != base_sha:
-            raise PrWorktreeError("GitHub PR head/base changed or did not match the fetched commit")
+        if fetched_head != head_sha:
+            raise PrWorktreeError("GitHub PR head changed or did not match the fetched commit")
+        # The PR's pinned base SHA may legitimately be behind the current base
+        # branch tip. Accept only a fast-forward relationship: the exact pinned
+        # base must remain an ancestor of the freshly fetched allowlisted base
+        # ref. A force-push, rewrite, unrelated history, or insufficient bounded
+        # history fails closed.
+        try:
+            fetched_base_ancestor = self._git(
+                "merge-base", base_sha, fetched_base,
+            ).decode("ascii", "strict").strip()
+        except PrWorktreeError:
+            raise PrWorktreeError(
+                "pinned PR base is not an ancestor of the fetched base branch within the bounded fetch"
+            ) from None
+        if fetched_base_ancestor != base_sha:
+            raise PrWorktreeError(
+                "pinned PR base is not an ancestor of the fetched base branch within the bounded fetch"
+            )
         try:
             merge_base = self._git(
                 "merge-base", base_sha, head_sha,

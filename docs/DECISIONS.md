@@ -45,6 +45,7 @@
 | D-034 | HarnessMM come capacità di Agent Intelligence per Goose e Mercury | Direzione architetturale approvata; nessuna integrazione runtime |
 | D-035 | Segretar IA come identità corrente del progetto, con slug e identificatori tecnici separati | Decisione di identità; M2/M3/M4/M5 restano gate distinti |
 | D-036 | Notex come dipendenza esterna indipendente, con deployment nativo Termux e routing governato da Segretar IA | Approvata dall'utente, 18-12-2026; pilot subordinato a build, auth, RAG e sicurezza; nessuna installazione o attivazione |
+| D-037 | Audit credenziali proporzionato al rischio: controllo ordinario per default e approfondimento esplicito quando motivato | Approvata dall'utente, 28-12-2026; profili routine/deep, nessuna soppressione automatica e copertura dichiarata |
 
 ## TermSearch — dipendenza esterna indipendente
 
@@ -288,3 +289,12 @@ L'utente approva `smallnest/notex` come dipendenza esterna indipendente di Segre
 **Implementazione incrementale:** (1) pin e build audit; (2) patch minima di auth single-user/token e bind; (3) configurazione provider Segretar IA; (4) prova funzionale chat/fonti e persistenza; (5) adapter HTTP Python e contratti/test; (6) tool MCP solo dopo stabilizzazione. Non abilitare OAuth di produzione, test mode, condivisione pubblica o provider esterni specifici come scorciatoie.
 
 La decisione approva la direzione e la preparazione del pilot, non dichiara Notex installato, funzionante o equivalente a NotebookLM e non autorizza modifiche al dispositivo.
+
+
+## D-037 — Controllo delle credenziali proporzionato al rischio (28 dicembre 2026)
+
+Per acquisizioni e revisioni ordinarie di software FOSS pubblico senza account o integrazioni autenticate, il controllo predefinito deve concentrarsi su pattern di credenziali riconoscibili, assegnazioni sensibili e percorsi/configurazioni notoriamente riservati. Le euristiche generaliste ad alta entropia e il triage esteso sono riservati a una modalità approfondita esplicita o a casi con segnali concreti: API e servizi autenticati, credenziali operative, deployment privilegiati, dati privati o anomalie contestuali.
+
+I finding non vengono soppressi automaticamente: sono classificati e prioritizzati, mantenendo visibili i casi non risolti. Un controllo ordinario superato non equivale a un audit forense completo. I file binari/opachi esclusi sono conteggiati e la copertura è dichiarata; il controllo ordinario non viene bloccato soltanto dalla presenza di normali asset binari, mentre la modalità approfondita resta fail-closed se non può esaminarli.
+
+La modifica deve essere incrementale e retrocompatibile. In particolare, lo scanner completo usato dai controlli statici del consumer TAB mantiene le euristiche ad alta entropia e i test esistenti: la semplificazione del profilo ordinario non riduce i controlli applicati alle modifiche candidate per il bridge. Il supporto JSONC è un tema separato e non modifica la politica delle credenziali.

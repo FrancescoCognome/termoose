@@ -127,6 +127,19 @@ La seconda prova è stata eseguita sulla PR Draft [#323](https://github.com/Fran
 
 Questa seconda prova dimostra il percorso manuale sulla revisione esatta, ma non completa ancora il requisito di un incarico con una modifica di prodotto utile. L'autorizzazione one-shot è consumata e non consente ulteriori letture o usi del PAT.
 
+### Terza prova manuale V1-A + V1-B su PR #329 — 28 dicembre 2026
+
+La terza prova è stata eseguita sulla PR Draft [#329](https://github.com/FrancescoCognome/termoose/pull/329), che aggiunge il profilo `extended` opt-in all'auditor e prepara il bundle R3.5.5 senza installarlo:
+- Base pin-nata: `200536377dffe04da7ac90b4509a3c0917312515`; head: `792d819035e0d8d03fd0b31e32fe77441b5b2f23`.
+- V1-A: fetch anonimo, prepare riuscito su workspace privata detached, identità e SHA corrispondenti; nessun token READ, accesso GitHub dal processo audit o codice PR eseguito.
+- Audit trusted: preflight PASSED, 9 controlli, 5 finding `secret-scan`, stato `findings`, exit code 1. I candidati esaminati sono riferimenti/modelli documentali e fixture sintetiche; questa valutazione contestuale non annulla i finding né rende l'audit clean. Il report non è stato persistito.
+- V1-B: un grant separato e una sola pubblicazione receipt. Il primo read-back è risultato `missing`, quindi il consumer ha restituito `IN_DOUBT` senza retry. Una riconciliazione successiva esclusivamente GET ha trovato esattamente un commento [#8159890341](https://github.com/FrancescoCognome/termoose/pull/329#issuecomment-8159890341), correlato alla request `d6902868-b9af-440f-85c1-e0ed326aef75` e alla receipt `62cb821f-a9cf-45f8-a0a8-d93d7efbbdca`.
+- Provenienza della receipt: `self-reported`; presenza e correlazione del commento verificate, ma nessuna attestazione crittografica indipendente del dispositivo.
+- Il publisher resta default-disabled e non-dispatchable. La singola autorizzazione è consumata; non sono autorizzati ulteriori PAT read/POST. Nessuna label operation, dequeue/requeue, polling, dispatch, Goose o esecuzione codice PR.
+- PR #329 resta Draft/non merged: l'audit ha findings e il bundle R3.5.5 è PREPARED nel repository, non installato né attivo su Termux. Il passo di installazione isolata e audit Mercury richiede una successiva verifica locale; R3.5.4 deve restare intatto.
+
+La prova aggiunge un terzo round-trip manuale PR-pinned e conferma il comportamento di non-retry con riconciliazione GET-only. Non dimostra polling/dispatch automatico, esecuzione di codice PR, attestazione hardware o isolamento OS.
+
 ### Evidenza V1-A end-to-end su Termux — 27 dicembre 2026
 
 La prova manuale autorizzata è stata completata sulla PR draft [#297](https://github.com/FrancescoCognome/termoose/pull/297), base `2a90a07422d3f1c825bfce58bbe034c79f58fec9`, head `137bac1e2c191d40845b62bd062a96b51b1bdc25`. Il fetch è stato anonimo: nessun token è stato letto o passato.
@@ -179,6 +192,12 @@ La modalità anonima è stata verificata end-to-end su Termux il 27 dicembre 202
 
 Questa procedura descrive il vecchio verifier CLI e il suo marker one-shot; non è il lifecycle del nuovo ledger grant introdotto dalla PR #246. Per il grant persistente usare `docs/TAB/GRANT_PROTOCOL.md`: la recovery dei run abbandonati avviene soltanto sotto il lock HOME esclusivo e non riapre né ripete stage.
 
+## Acquisizione sorgenti esterni — Mercury Agent
+
+La PR #327 è stata integrata con squash merge `200536377dffe04da7ac90b4509a3c0917312515`; aggiunge un percorso distinto dal consumer PR-pinned: tab.source.acquire.v1 acquisisce esclusivamente il target locale Mercury Agent v1.5.7, con tag object, commit e tree SHA fissati. La CLI richiede foreground TTY e conferma esatta; prima della claim effettua un GitHub API GET anonimo, senza proxy o redirect, per verificare repository ID e stato pubblico; il Git executable deve superare il trusted pin già installato. Il sorgente viene materializzato in una directory HOME privata con file 0600 non eseguibili; ogni blob è verificato anche con il calcolo SHA-1 Git indipendente. Sono applicati budget per file, tree, path, pack, CPU, timeout e spazio libero; symlink, submodule e path non sicuri bloccano l'operazione.
+
+La capability non è grantable nel ledger PR, non è dispatchable e non è invocabile da richieste remote. Non legge token, non muta GitHub, non installa o avvia Mercury e non esegue script, hook, build o codice scaricato. Il tag v1.5.7 risulta unsigned: il pin SHA locale protegge da spostamenti del tag, ma non sostituisce una firma verificata. In caso di interruzione la staging claim resta e impedisce replay automatici. La prova su Termux è stata completata il 28 dicembre 2026: acquisizione `completed`, 2.694 file e 63.278.030 byte, identità di repository/tag/commit/tree verificata, zero symlink e zero file eseguibili; nessuna credenziale, esecuzione o mutazione GitHub. Mercury non è stato installato o avviato. Il tag è unsigned e il pin non autentica l'autore. Dettagli in [SOURCE_ACQUISITION.md](SOURCE_ACQUISITION.md).
+
 ## Limiti
 
 Il lock coordina soltanto processi sullo stesso HOME; non esiste lock distribuito o garanzia exactly-once tra dispositivi. Nessun polling, webhook, timer, dispatch generale, esecuzione di codice PR arbitrario o Goose automatico è attivo. CI Linux/offline non certifica Termux, isolamento OS o egress.
@@ -228,3 +247,9 @@ python -m coordination.worker.orchestrator_cli --repo "$tmpdir" --policy "$HOME/
 ```
 
 Output atteso se l'inbox è vuota: `status=no-pending-tasks`, `claim=not-attempted`, `authentication=anonymous`, `credential_sources=disabled`, `execution=not-performed`, `goose=not-invoked`. Se l'inbox contiene task, vengono mostrati soltanto metadati minimizzati e la valutazione di policy; nessun task viene selezionato automaticamente. **Verifica Termux — 28 dicembre 2026: PASSED** con la CLI dalla head PR #320 `5b72fe9326dc7844000b69b500855d37d13a3d45` e clone dati shallow separato sul base `ee73e25fefd659982e2dc680e78c3b165c62d9b2`; output `no-pending-tasks`, zero task, credenziali disabilitate, claim/prepare/execution/publication non eseguiti e cleanup completato. CI exact-head #3597 e post-merge #3598 PASSED. Non aggiungere `--prepare-task-id`, non usare `poll-bounded` e non modificare il remote per aggirare il pin.
+
+## Scoperta anonima one-shot di una PR candidata — proposta in revisione
+
+La branch `feat/tab-anonymous-pr-discovery-20261228` aggiunge alla CLI V1-A la modalità locale `--discover-ready --anonymous-fetch`. Essa cerca PR aperte con `tab:ready` tramite GitHub REST anonimo GET-only, rilegge ogni candidato e accetta soltanto una singola PR draft dello stesso repository numerico, con base `main`, branch head allowlisted e SHA completi. La ricerca è limitata a quattro candidati: risultati incompleti o ambigui si fermano senza selezione.
+
+Questa modalità elimina la necessità di copiare manualmente numero PR e SHA, ma **non** apre il dispatch: la label è soltanto un filtro, il preflight pinned viene ripetuto e il grant session-bound richiede ancora la conferma TTY locale. Per default resta GET-only e non invoca il publisher. Se richiesto esplicitamente con entrambi i flag `--publish-receipt --accept-repo-wide-issues-write`, dopo un audit completato può seguire V1-B: il publisher usa credenziali locali separate, una seconda preview e un secondo grant TTY; il contratto consente un solo POST di commento e read-back GET-only, senza modifiche alle label. La discovery e il fetch V1-A restano anonimi e non leggono il PAT publisher. La modalità esplicita esistente resta invariata. Nessun polling persistente o scheduler viene avviato. La feature è proposta e non va considerata installata o attiva su Termux fino a CI exact-head, review e verifica runtime separata.

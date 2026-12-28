@@ -20,6 +20,10 @@ Worktree, directory temporanee, Python `-I`, ambienti ridotti, timeout e limiti 
 
 I processi eseguiti sotto lo stesso UID dell'app Termux possono conservare accesso alle risorse consentite a quell'UID. Non è dimostrato un confine OS che isoli filesystem, processi e rete; non è dimostrato un egress firewall generale. La CI Linux non certifica questi aspetti su Android/Termux.
 
+### Acquisizione manuale di sorgenti esterni
+
+La capability tab.source.acquire.v1 (PR Draft #327) è limitata a un target Mercury Agent v1.5.7 fissato localmente per repository ID, tag object, commit e tree SHA. Non accetta URL o ref remoti arbitrari; richiede TTY e conferma esatta; verifica repository ID e stato pubblico con un singolo API GET anonimo senza proxy/redirect, usa il Git trusted già configurato e disabilita redirect; applica limiti a pack, file, path, tree, CPU, timeout e spazio libero; rifiuta symlink/submodule, verifica lo SHA-1 Git di ogni blob e crea soltanto file privati non eseguibili. Il tag upstream è unsigned: il pin SHA locale non è una firma dell'autore. La capability è manual-local-only, non grantable e non-dispatchable; non legge credenziali, non esegue codice e non installa/attiva servizi. L'acquisizione resta nello stesso UID Termux e non costituisce sandbox OS. La staging claim interrotta blocca ogni replay automatico. La verifica su dispositivo è ancora pendente.
+
 ## Gate correnti
 
 - `TAB_DEVTOOLS_EXECUTION_GATE_PASSED = False`.

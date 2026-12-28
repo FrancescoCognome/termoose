@@ -2,6 +2,14 @@
 
 **Stato:** CANONICO
 
+## Stato dopo integrazione #329 e #334 — 28 dicembre 2026
+
+- **PR #329 — auditor risk-based:** MERGED con commit `00a4a1b8a75663e2ee6997f6fa77232c44cdc97f`. Exact-head CI e post-merge CI PASSED; suite rispettivamente 28 test documentali, 111 router e 969 TAB. Il manifest R3.5.6 è PREPARED nel repository, non installato né attivo su Termux.
+- **PR #334 — discovery anonima one-shot:** MERGED con commit `f9474a90cdd2626f6efc56408f03b3b168110a8b`. Exact-head CI e post-merge CI PASSED; suite 28 documentali, 111 router e 979 TAB. La CLI `--discover-ready --anonymous-fetch` cerca al massimo quattro candidati e procede soltanto con una singola PR Draft `tab:ready` verificata; default GET-only, senza token, polling o dispatch. La label resta un filtro, non un'autorizzazione; preview e grant TTY locali restano obbligatori.
+- La prova manuale V1-A/V1-B sulla PR #329 è stata eseguita su una modifica auditor reale: prepare/pinning riusciti; audit `findings` (5 finding su 9 controlli), non clean; una receipt è stata pubblicata una sola volta e poi riconciliata con GET-only dopo un esito iniziale `IN_DOUBT`. La receipt è self-reported, non attestazione indipendente del dispositivo. Questa prova non verifica la nuova modalità discovery di #334.
+- **Stato runtime:** la discovery #334 non è ancora stata verificata su Termux; R3.5.6 non è installato. Al controllo del 28 dicembre non risultano PR aperte con `tab:ready`, quindi la discovery deve fermarsi senza selezione. Non sono state modificate label, lette credenziali publisher o pubblicate nuove receipt in questa tranche.
+- **Criterio ancora aperto:** creare/selezionare una nuova PR Draft con una modifica utile e circoscritta, renderla candidata secondo il processo autorizzato, quindi verificare V1-A su Termux con discovery one-shot e head esatta. Ogni ulteriore V1-B richiede una nuova autorizzazione one-shot e un grant TTY autonomo. CI Linux non sostituisce la verifica Android/Termux.
+
 ## V1-A/V1-B — verifica manuale su PR #323 (28 dicembre 2026)
 
 La PR [#323](https://github.com/FrancescoCognome/termoose/pull/323) è stata usata per una seconda prova manuale V1-A/V1-B dopo la fixture #311. La PR è una modifica **documentale** alla roadmap: questa prova dimostra il percorso manuale sulla revisione esatta, ma non soddisfa ancora il requisito di un incarico con una modifica di prodotto utile.
@@ -42,14 +50,14 @@ Questa sezione governa i confini architetturali e le priorità. Lo stato puntual
 - **Fondazioni integrate:** consumer PR-pinned locale, HOME lease, grant session-bound con claim monouso, stage prepare/audit trusted, receipt v1, read-back anonimo GET-only e publisher receipt-only separato. Tutte le operation restano non-dispatchable.
 - **V1-A:** comando locale foreground e one-shot su PR esistente, con base/head pin-nati, fetch anonimo opt-in, workspace privata/detached, auditor trusted e receipt locale sanitizzata. I risultati runtime e i dettagli di eventuali findings vanno registrati nell'issue operativa; un audit con stato `findings` non è `clean` né `PASSED`. Non riutilizzare grant o request consumati.
 - **Verifica Termux:** distinguere sempre prepare, invocazione auditor, stato audit e receipt. Le prove device devono usare dati temporanei isolati, preview e conferma locale; CI Linux/mock non sostituisce Android/Termux. Non ripetere un run per recuperare un report non persistito.
-- **V1-B:** publisher receipt-only one-shot, grant autonomo, preview TTY, policy default-closed e read-back anonimo bounded. Le due prove manuali autorizzate separatamente su #311 e #323 sono concluse; entrambe le autorizzazioni sono consumate. Non è autorizzato altro uso del PAT repo-wide `Issues: write`; una nuova prova richiede una nuova decisione esplicita e un grant autonomo. Nessuna label operation o retry.
+- **V1-B:** publisher receipt-only one-shot, grant autonomo, preview TTY, policy default-closed e read-back anonimo bounded. Le tre prove manuali autorizzate separatamente su #311, #323 e #329 sono concluse; tutte e tre le autorizzazioni one-shot sono consumate. Non è autorizzato altro uso del PAT repo-wide `Issues: write`; una nuova prova richiede una nuova decisione esplicita e un grant autonomo. Nessuna label operation o retry.
 - **Login locale:** eventuali gate di presenza operatore sono controlli contro l'uso accidentale; non sostituiscono HOME lease, grant, preview, conferma esatta e claim monouso. Le modifiche devono preservare le CLI read-only e i contratti esistenti.
 - **Capability generali:** `dequeue_ready` e `requeue_ready` restano fuori dal catalogo. Polling automatico, webhook, dispatch generale, esecuzione di codice PR arbitrario e Goose restano disabilitati.
 
 **Sequenza operativa successiva:**
 1. Mantenere l'evidenza runtime e i risultati puntuali nell'issue operativa; non ripetere grant/request già consumati.
 2. Prima di integrare una branch, riallinearla al main corrente e verificare regressioni per fetch anonimo, handoff, receipt, limiti Android, lease e recovery.
-3. Non eseguire altre pubblicazioni V1-B senza una nuova autorizzazione esplicita; le autorizzazioni #311 e #323 sono consumate. Per una futura prova, usare soltanto i flag accoppiati, fetch V1-A anonimo e un grant TTY autonomo; non interpretare il flag locale da solo come autorizzazione.
+3. Non eseguire altre pubblicazioni V1-B senza una nuova autorizzazione esplicita; le autorizzazioni #311, #323 e #329 sono consumate. Per una futura prova, usare soltanto i flag accoppiati, fetch V1-A anonimo e un grant TTY autonomo; non interpretare il flag locale da solo come autorizzazione.
 4. Conservare separati receipt-only, read-back GET-only e publisher legacy; nessuna modifica al lifecycle `tab:ready` senza decisione e capability dedicate.
 5. Il task pipeline `run_task_once()` / `publish_prepared_task()` resta distinta (inbox → checks → branch/draft PR); V1-A verifica una PR esistente e V1-B pubblica solo la receipt. Non duplicare intake, policy o draft-PR publisher.
 6. Tutte le operation restano non-dispatchable; niente polling automatico, dispatch, webhook, codice PR arbitrario o Goose.

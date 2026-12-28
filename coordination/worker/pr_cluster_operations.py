@@ -1,9 +1,9 @@
-"""Metadata catalog for the first TAB PR-cluster operations.
+"""Metadata catalog for TAB's fixed local operations.
 
-Every entry remains non-dispatchable. The receipt publisher is a fixed,
-single-comment POST capability with its own local grant; it has no label
-lifecycle. Prepare/audit remain bounded local stages. This module provides
-metadata only, not a dispatcher or a general GitHub client.
+Every entry remains non-dispatchable. PR-cluster operations retain their
+existing grant boundaries; source acquisition is a separate manual-only
+capability and is deliberately not grantable. This module provides metadata,
+not a dispatcher or a general GitHub client.
 """
 from __future__ import annotations
 
@@ -134,6 +134,32 @@ OPERATION_SPECS: Final[Mapping[str, OperationSpec]] = MappingProxyType({
             "A complete scan is required before reporting found or missing; capped scans are incomplete.",
             "A found receipt remains self-reported and is not proof of local execution.",
         ),
+    ),
+    "tab.source.acquire.v1": OperationSpec(
+        operation_id="tab.source.acquire.v1",
+        description="Acquire one immutable locally allowlisted public source release into a private workspace.",
+        effect_class="network_read_local_workspace_write",
+        effects=(
+            "Require a foreground TTY and an exact target-specific confirmation before acquisition.",
+            "Perform one anonymous GitHub API GET without environment proxies or redirects to verify the fixed repository ID and public state.",
+            "Fetch only the locally pinned Mercury Agent v1.5.7 tag from its fixed HTTPS GitHub repository with redirects disabled.",
+            "Verify the annotated tag object, commit and tree SHA, then independently verify every materialized Git blob SHA-1.",
+            "Enforce file-count, path, per-file, total-size, Git pack, CPU and wall-clock budgets.",
+            "Materialize regular files as private non-executable files; reject symlinks, submodules and unsafe paths.",
+            "Retain an incomplete staging claim after interruption; never resume, overwrite or retry automatically.",
+            "No credentials, GitHub mutations, repository-controlled code execution, install, service activation or dispatch.",
+        ),
+        preconditions=(
+            "The source target is present in the immutable local catalog; callers cannot supply a URL, owner, repository, tag or SHA.",
+            "The trusted local Git executable passes its existing owner, mode, hash and version checks.",
+            "The destination is a new private HOME workspace; an existing destination or staging claim blocks acquisition.",
+            "The operation is manually invoked in the foreground and is not eligible for remote dispatch or the PR grant sequence.",
+        ),
+        implementation_status="implemented_manual_local",
+        dispatch_enabled=False,
+        grant_eligible=False,
+        risk_class="network_read_private_workspace_write",
+        credentials_involved=(),
     ),
 })
 REGISTERED_OPERATION_IDS: Final[tuple[str, ...]] = tuple(OPERATION_SPECS)

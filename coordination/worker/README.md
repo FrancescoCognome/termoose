@@ -332,3 +332,18 @@ python -m coordination.worker.orchestrator_cli --repo "$tmpdir" --policy "$HOME/
 ```
 
 La modalità accetta soltanto il remote HTTPS canonico del repository Segretar IA e il ref `main`; disabilita SSH agent, credential helper, header HTTP, netrc, cookie, client certificate, proxy e redirect. Non accetta `--prepare-task-id`: esegue soltanto un fetch bounded, legge l'inbox e valuta i task contro la policy locale. Aggiorna metadati Git locali (`FETCH_HEAD` e object database; lock temporaneo), ma non crea claim/workspace/branch/PR, non pubblica e non esegue codice. Nessun task viene selezionato automaticamente. La modalità standard autenticata resta il default per gli altri comandi.
+
+
+## Scoperta PR anonima one-shot — proposta in revisione
+
+La CLI V1-A può usare `--discover-ready --anonymous-fetch` per individuare una sola PR candidata con label `tab:ready`, senza chiedere numero PR o SHA da copiare. Il client esegue una ricerca GitHub REST anonima GET-only, limitata a quattro risultati; per ogni risultato rilegge la PR sul relativo endpoint REST e verifica repository numerico, repository base/head, stato open, draft, label, base `main`, prefisso branch e SHA completi. Risultati incompleti, più di quattro candidati o zero/più di una PR eleggibile bloccano la selezione.
+
+La label è soltanto un filtro di scoperta, mai un'autorizzazione. La PR selezionata passa comunque al preflight pinned e alla preview/grant locale session-bound con conferma TTY esatta. La modalità richiede fetch anonimo, rifiuta token e opzioni publisher, non legge credenziali, non effettua POST/DELETE, non avvia polling, scheduler o dispatch e non esegue codice della PR. Il percorso esplicito con numero e SHA resta invariato.
+
+Esempio foreground V1-A, senza persistenza report (profilo già usato nelle prove Termux):
+
+```bash
+python -m coordination.worker.pr_cluster_audit_cli --repository FrancescoCognome/termoose --anonymous-fetch --discover-ready --no-report-persistence
+```
+
+La modalità è one-shot: non resta in ascolto e non seleziona automaticamente una PR se la ricerca è ambigua o incompleta. La conferma locale continua a essere obbligatoria.
