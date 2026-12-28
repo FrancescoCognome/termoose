@@ -317,13 +317,12 @@ def main(
         selection_mode = "explicit-pinned"
         if args.discover_ready:
             if (not args.anonymous_fetch or args.token_file is not None
-                    or args.publish_receipt or args.accept_repo_wide_issues_write
                     or any(value is not None for value in (
                         args.pr_number, args.expected_head_ref,
                         args.expected_base_sha, args.expected_head_sha,
                     ))):
                 raise PrClusterAuditCliError(
-                    "--discover-ready requires --anonymous-fetch, no explicit PR pins, and no publisher options"
+                    "--discover-ready requires anonymous fetch and no explicit PR pins; optional publishing still requires its separate flag pair and local grant"
                 )
             discovery_client = GitHubPrQueueClient(
                 owner=_OWNER, repo=_REPO, timeout_seconds=args.api_timeout_seconds,
