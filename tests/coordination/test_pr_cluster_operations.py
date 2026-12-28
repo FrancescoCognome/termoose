@@ -24,6 +24,7 @@ class PrClusterOperationCatalogTests(unittest.TestCase):
                 "tab.pr.audit_trusted.v1",
                 "tab.pr.publish_receipt.v1",
                 "tab.pr.reconcile_receipt.v1",
+                "tab.source.acquire.v1",
             ),
         )
 
@@ -163,6 +164,20 @@ class PrClusterOperationCatalogTests(unittest.TestCase):
                 "tab.pr.audit_trusted.v1",
                 "tab.pr.prepare_audit.v1",
             ])
+
+    def test_source_acquisition_is_manual_local_only_and_never_grantable(self):
+        spec = get_operation_spec("tab.source.acquire.v1")
+        self.assertEqual(spec.implementation_status, "implemented_manual_local")
+        self.assertFalse(spec.dispatch_enabled)
+        self.assertFalse(spec.grant_eligible)
+        self.assertIn("foreground TTY", " ".join(spec.effects))
+        self.assertIn("No credentials", " ".join(spec.effects))
+        self.assertIn("not eligible for remote dispatch", " ".join(spec.preconditions))
+        from coordination.worker import source_acquire
+        self.assertEqual(source_acquire.OPERATION_ID, spec.operation_id)
+        self.assertTrue(callable(source_acquire.acquire_pinned_source))
+        with self.assertRaises(OperationRegistryError):
+            validate_grantable_operations(["tab.source.acquire.v1"])
 
     def test_deferred_mutating_operations_are_not_registered(self):
         for operation_id in (
