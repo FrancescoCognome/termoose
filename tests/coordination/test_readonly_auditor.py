@@ -487,7 +487,7 @@ class ReadOnlyAuditorTests(unittest.TestCase):
         credential = ''.join(("aB3dE5fG7hJ9kL2m", "N4pQ6rS8tU0vW1xY", "3zA5bC7dE9fG"))
         files = [
             ("goose-hybrid.sh", model_setting + b"\n"),
-            ("settings.py", f'API_TOKEN = "{credential}"\n'.encode("ascii")),
+            ("settings.py", f'API_KEY = "{credential}"\n'.encode("ascii")),
         ]
         candidates = [
             item for path_name, payload in files
