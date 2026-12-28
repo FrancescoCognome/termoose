@@ -2,6 +2,7 @@ from __future__ import annotations
 import json
 import os
 import subprocess
+import stat
 import sys
 import tempfile
 import time
@@ -147,6 +148,18 @@ class GitAdapterTests(unittest.TestCase):
         with self.assertRaisesRegex(GitAdapterError, "restricted to"):
             self._anonymous_transport()
 
+    def test_anonymous_transport_rejects_mismatched_pushurl_without_rewriting_config(self):
+        run(
+            "git", "remote", "set-url", "--push", "origin",
+            "https://github.com/attacker/other.git", cwd=self.anonymous_worker,
+        )
+        config = self.anonymous_worker / ".git" / "config"
+        before = config.read_bytes()
+        with patch.dict("os.environ", {"HOME": str(self.home)}):
+            with self.assertRaisesRegex(GitAdapterError, "identical fetch and push URL"):
+                GitTransport(self.anonymous_worker, anonymous_fetch=True)
+        self.assertEqual(config.read_bytes(), before)
+
     def test_anonymous_transport_rejects_ssh_and_embedded_credentials(self):
         run(
             "git", "remote", "set-url", "origin",
@@ -197,9 +210,13 @@ class GitAdapterTests(unittest.TestCase):
         self.assertNotIn("GH_TOKEN", env)
         self.assertEqual(env["GIT_ALLOW_PROTOCOL"], "https")
         self.assertIn("credential.helper=", command)
+        self.assertIn("credential.interactive=false", command)
+        self.assertNotIn("credential.https://github.com.helper=", command)
+        self.assertNotIn("credential.https://github.com/FrancescoCognome/termoose.git.helper=", command)
+        self.assertNotIn("credential.https://github.com.interactive=false", command)
+        self.assertNotIn("credential.https://github.com/FrancescoCognome/termoose.git.interactive=false", command)
         self.assertNotIn("http.sslCAInfo=", command)
         self.assertNotIn("http.sslCert=", command)
-        self.assertIn("credential.https://github.com.helper=", command)
         self.assertIn("http.https://github.com/.extraHeader=", command)
         self.assertIn(
             "http.https://github.com/FrancescoCognome/termoose.git.extraHeader=",
@@ -264,6 +281,14 @@ class GitAdapterTests(unittest.TestCase):
             "/tmp/fake-ca-dir", cwd=self.anonymous_worker,
         )
         transport = self._anonymous_transport()
+        sanitized_config = self.anonymous_worker / ".git" / "config"
+        sanitized_text = sanitized_config.read_text(encoding="utf-8")
+        self.assertNotIn("FAKE_TOKEN", sanitized_text)
+        self.assertNotIn("sslCert", sanitized_text)
+        self.assertNotIn("sslCAInfo", sanitized_text)
+        self.assertNotIn("cookieFile", sanitized_text)
+        self.assertNotIn("extraHeader", sanitized_text)
+        self.assertEqual(stat.S_IMODE(sanitized_config.stat().st_mode), 0o600)
         prefix = transport._git_config_args()
         env = transport._git_env()
         credential = subprocess.run(
