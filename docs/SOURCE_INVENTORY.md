@@ -52,6 +52,8 @@
 - Le chat del 23–25-11 documentano un microservizio standalone su 8098, 14/14 test servizio, 6/6 adapter e E2E sintetico superato con inferenza ONNX effettiva. Questi test sono successivi alla cattura router e non la contraddicono.
 - L'export v3 contiene la famiglia sorgente completa PII, ma esclude checkpoint e runtime data. Le chat documentano inferenza ONNX riuscita in una prova storica; hash e presenza attuale del checkpoint restano non verificati.
 - Il pacchetto d'integrazione router è stato testato su copie/mock ma non installato; il codice mantenuto non contiene ancora la pipeline PII.
+- Audit sorgente read-only del router mantenuto, 28-12-2026, baseline `b9bdaa64541ed20e69ba10d0878e7e2dcd15f31e`: il cloud path inoltra messaggi e campi non filtrati senza gate PII; i backend log sono configurati ma il contenuto runtime non è stato ispezionato. Dettagli in `docs/ROUTER_EGRESS_PRIVACY_AUDIT_2026-12-28.md`.
+- Il codice completo e il checkpoint ONNX non sono stati recuperati o verificati in questa sessione; l'estratto Library disponibile è parziale. Nessuna integrazione o protezione egress può essere dichiarata.
 
 **Gate:** recuperare gli artefatti completi e il bundle 26-11; verificare checkpoint, pseudonymizer, dipendenze, output benchmark e flusso egress senza dati reali. Dettagli: [PII_PIPELINE_AUDIT_2026-11-27.md](archive/PII_PIPELINE_AUDIT_2026-11-27.md).
 
