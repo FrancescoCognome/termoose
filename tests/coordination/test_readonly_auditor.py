@@ -228,7 +228,7 @@ class ReadOnlyAuditorTests(unittest.TestCase):
 
     def test_binary_file_blocks_secret_scan_without_corrupting_inventory_count(self):
         (self.root / "binary.dat").write_bytes(bytes([0, 255]) + b"binary")
-        report = audit_repository(self.root)
+        report = audit_repository(self.root, secret_scan_profile="deep")
         self.assertEqual(report["status"], "blocked")
         inventory_check = next(item for item in report["checks"] if item["check_id"] == "inventory")
         secret_check = next(item for item in report["checks"] if item["check_id"] == "secret-scan")
@@ -241,6 +241,35 @@ class ReadOnlyAuditorTests(unittest.TestCase):
                             and item.get("rule_id") == "binary-file-not-secret-scanned"
                             for item in report["findings"]))
 
+
+    def test_routine_profile_reports_binary_coverage_without_blocking(self):
+        (self.root / "binary.dat").write_bytes(bytes([0, 255]) + b"binary")
+        report = audit_repository(self.root)
+        secret_check = next(item for item in report["checks"] if item["check_id"] == "secret-scan")
+        self.assertEqual(report["status"], "passed")
+        self.assertEqual(secret_check["status"], "passed")
+        self.assertIn("opaque/binary assets excluded", secret_check["detail"])
+        self.assertEqual(report["secret_scan"]["profile"], "routine")
+        self.assertEqual(report["secret_scan"]["coverage"], "bounded-text-patterns")
+        self.assertEqual(report["secret_scan"]["skipped_binary_files"], 1)
+        self.assertFalse(any(item.get("rule_id") == "binary-file-not-secret-scanned"
+                             for item in report["findings"]))
+
+    def test_routine_profile_defers_entropy_heuristics_but_deep_detects_them(self):
+        entropy_candidate = "aB3dE5fG7hJ9kL2mN4pQ6rS8tU0vW1xY3zA5bC7dE9fG"
+        (self.root / "entropy.txt").write_text(entropy_candidate + "\\n", encoding="ascii")
+        routine = audit_repository(self.root)
+        deep = audit_repository(self.root, secret_scan_profile="deep")
+        self.assertEqual(routine["status"], "passed")
+        self.assertFalse(any(item.get("rule_id") == "high-entropy-token"
+                             for item in routine["findings"]))
+        self.assertTrue(any(item.get("rule_id") == "high-entropy-token"
+                            for item in deep["findings"]))
+        self.assertEqual(deep["secret_scan"]["profile"], "deep")
+
+    def test_invalid_secret_scan_profile_is_rejected(self):
+        with self.assertRaises(AuditError):
+            audit_repository(self.root, secret_scan_profile="permissive")
 
     def test_bounded_gzip_text_payload_is_secret_scanned_in_memory(self):
         secret = "ghp_" + "A" * 30
