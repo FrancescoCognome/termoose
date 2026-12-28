@@ -160,7 +160,8 @@ def _prepare_anonymous_clone_config(repo: Path, remote: str) -> None:
             raise OSError("checkout does not contain a local Git directory")
         objects = git_dir / "objects"
         objects_stat = objects.lstat()
-        if not stat.S_ISDIR(objects_stat.st_mode) or stat.S_ISLNK(objects_stat.st_mode):
+        if (not stat.S_ISDIR(objects_stat.st_mode) or stat.S_ISLNK(objects_stat.st_mode)
+                or objects_stat.st_uid != os.getuid()):
             raise OSError("checkout object database is not a local directory")
         config = git_dir / "config"
         config_stat = config.lstat()
@@ -172,14 +173,20 @@ def _prepare_anonymous_clone_config(repo: Path, remote: str) -> None:
         shallow = git_dir / "shallow"
         shallow_stat = shallow.lstat()
         if (not stat.S_ISREG(shallow_stat.st_mode) or stat.S_ISLNK(shallow_stat.st_mode)
-                or shallow_stat.st_uid != os.getuid()):
+                or shallow_stat.st_uid != os.getuid() or shallow_stat.st_nlink != 1):
             raise OSError("checkout is not a shallow clone")
-        shallow_data = shallow.read_bytes()
+        with shallow.open("rb") as stream:
+            shallow_data = stream.read(4097)
         shallow_lines = shallow_data.splitlines()
         if (not shallow_lines or len(shallow_data) > 4096
                 or any(not re.fullmatch(rb"[0-9a-f]{40,64}", line) for line in shallow_lines)):
             raise OSError("checkout shallow boundary is invalid")
-        head = (git_dir / "HEAD").read_text(encoding="ascii").strip()
+        head_path = git_dir / "HEAD"
+        head_stat = head_path.lstat()
+        if (not stat.S_ISREG(head_stat.st_mode) or stat.S_ISLNK(head_stat.st_mode)
+                or head_stat.st_uid != os.getuid()):
+            raise OSError("checkout HEAD is not a local regular file")
+        head = head_path.read_text(encoding="ascii").strip()
         if head != "ref: refs/heads/main":
             raise OSError("checkout is not pinned to the main branch")
 
@@ -190,7 +197,9 @@ def _prepare_anonymous_clone_config(repo: Path, remote: str) -> None:
             errors="replace", timeout=5, env=env, check=False,
         )
         if url_result.returncode != 0 or url_result.stdout.splitlines() != [canonical_url]:
-            raise OSError("checkout remote is not the canonical public repository")
+            raise GitAdapterError(
+                "anonymous fetch is restricted to https://github.com/FrancescoCognome/termoose.git"
+            )
         push_result = subprocess.run(
             ["git", "config", "--file", str(config), "--no-includes", "--get-all", f"remote.{remote}.pushurl"],
             stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8",
@@ -199,7 +208,7 @@ def _prepare_anonymous_clone_config(repo: Path, remote: str) -> None:
         if push_result.returncode not in {0, 1} or (
             push_result.returncode == 0 and push_result.stdout.splitlines() != [canonical_url]
         ):
-            raise OSError("checkout push remote is not the canonical public repository")
+            raise GitAdapterError("remote must have exactly one identical fetch and push URL")
 
         # Replace the disposable clone's entire local config atomically. This
         # removes URL-matched credential/HTTP settings and include directives
