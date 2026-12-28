@@ -34,12 +34,13 @@ La CLI:
 2. mostra repository, tag, tag object, commit, tree, limiti ed effetti;
 3. richiede la stringa esatta ACQUIRE mercury-agent-v1.5.7;
 4. carica e verifica il Git locale tramite la configurazione trusted già esistente;
-5. crea un claim staging privato prima del fetch;
-6. scarica esclusivamente il tag fissato via HTTPS da github.com;
-7. verifica tag object, commit e tree;
-8. legge l'elenco Git degli oggetti e controlla percorsi, modalità e dimensioni;
-9. materializza solo blob regolari in file privati non eseguibili;
-10. pubblica localmente il manifest sanitizzato e rinomina atomicamente la staging directory.
+5. esegue un singolo GitHub API GET anonimo, senza proxy o redirect, e verifica repository ID, nome completo e stato pubblico/non archiviato;
+6. controlla lo spazio libero prima di creare una staging claim privata e sincronizzata su disco;
+7. scarica esclusivamente il tag fissato via HTTPS da github.com, con redirect disabilitati;
+8. verifica tag object, commit e tree;
+9. legge l'elenco Git degli oggetti e controlla percorsi, modalità e dimensioni;
+10. verifica indipendentemente lo SHA-1 Git di ogni blob e materializza solo blob regolari in file privati non eseguibili;
+11. sincronizza file e directory, pubblica il manifest sanitizzato e rinomina atomicamente la staging directory.
 
 Destinazione derivata localmente:
 
@@ -57,7 +58,7 @@ Contiene il bare repository Git, la directory source/ con i file e manifest.json
 - Richiesto spazio libero sufficiente a coprire il massimo pack, il massimo tree materializzato e una riserva residua di 256 MiB.
 - Sono ammessi solo Git blob regolari 100644 e 100755; symlink, submodule, path traversal, path non UTF-8 e componenti .git sono rifiutati.
 - I bit eseguibili del sorgente non vengono conservati: tutti i file materializzati sono 0600.
-- Hook disabilitati, config Git globale/sistema esclusa, credential helper vuoto, protocollo limitato a HTTPS, prompt credenziali disabilitato.
+- Hook e template Git disabilitati, config Git globale/sistema esclusa, credential helper vuoto, protocollo limitato a HTTPS, TLS verificato, redirect e prompt credenziali disabilitati. Il GET API usa un opener senza proxy ambientali e senza redirect.
 - Nessun token, credenziale, POST/PATCH/DELETE GitHub, script, hook, filtro, test, build o codice Mercury viene eseguito.
 
 ## Claim, retry e recovery
