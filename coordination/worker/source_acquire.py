@@ -14,6 +14,7 @@ import os
 from pathlib import Path, PurePosixPath
 import re
 import resource
+import shutil
 import stat
 import subprocess
 from typing import Callable, Mapping
@@ -33,6 +34,7 @@ _MAX_PATH_BYTES = 1024
 _MAX_GIT_OUTPUT_BYTES = 96 * 1024 * 1024
 _MAX_PACK_FILE_BYTES = 128 * 1024 * 1024
 _MAX_GIT_CPU_SECONDS = 120
+_MIN_FREE_DISK_RESERVE = 256 * 1024 * 1024
 _MAX_TIMEOUT_SECONDS = 150
 
 
@@ -366,6 +368,13 @@ def acquire_pinned_source(
     staging_path = root / f".staging-{target.target_id}"
     if final_path.exists() or final_path.is_symlink():
         raise SourceAcquireError("pinned source already exists; overwrite is never automatic")
+    required_free = _MAX_PACK_FILE_BYTES + target.max_total_bytes + _MIN_FREE_DISK_RESERVE
+    try:
+        free_bytes = shutil.disk_usage(root).free
+    except OSError:
+        raise SourceAcquireError("available disk space could not be checked") from None
+    if free_bytes < required_free:
+        raise SourceAcquireError("insufficient free disk space for the bounded source acquisition")
     try:
         staging_path.mkdir(mode=0o700)
     except FileExistsError:
