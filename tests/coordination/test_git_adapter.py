@@ -173,6 +173,12 @@ class GitAdapterTests(unittest.TestCase):
             "credential.https://github.com/FrancescoCognome/termoose.git.helper=",
             command,
         )
+        self.assertIn("credential.interactive=false", command)
+        self.assertNotIn("credential.https://github.com.interactive=false", command)
+        self.assertNotIn(
+            "credential.https://github.com/FrancescoCognome/termoose.git.interactive=false",
+            command,
+        )
         self.assertIn("http.https://github.com/.extraHeader=", command)
         self.assertIn(
             "http.https://github.com/FrancescoCognome/termoose.git.extraHeader=",
