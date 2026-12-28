@@ -282,7 +282,7 @@ class GitAdapterTests(unittest.TestCase):
         )
         included = self.home / "hostile-gitconfig"
         included.write_text(
-            '[http "https://github.com/"]\\n\\tsslCert = /tmp/included-client-cert.pem\\n',
+            '[http "https://github.com/"]\n\tsslCert = /tmp/included-client-cert.pem\n',
             encoding="utf-8",
         )
         run("git", "config", "include.path", str(included), cwd=self.anonymous_worker)
