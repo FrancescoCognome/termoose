@@ -314,6 +314,17 @@ def main(
             raise PrClusterAuditCliError("repository is not in the local allowlist")
         if type(args.api_timeout_seconds) is not int or not 1 <= args.api_timeout_seconds <= 30:
             raise PrClusterAuditCliError("api-timeout-seconds must be in 1..30")
+        if args.publish_receipt != args.accept_repo_wide_issues_write:
+            raise PrClusterAuditCliError(
+                "--publish-receipt and --accept-repo-wide-issues-write must be supplied together"
+            )
+        if args.publish_receipt and not args.anonymous_fetch:
+            raise PrClusterAuditCliError(
+                "--publish-receipt requires --anonymous-fetch so the publisher credential "
+                "is never reused for the V1-A read/fetch stage"
+            )
+        if args.publish_receipt and not callable(publisher_runner):
+            raise PrClusterAuditCliError("trusted local receipt publisher is required")
         selection_mode = "explicit-pinned"
         if args.discover_ready:
             if (not args.anonymous_fetch or args.token_file is not None
@@ -350,17 +361,6 @@ def main(
                 raise PrClusterAuditCliError(
                     "explicit mode requires PR number, expected head ref, base SHA and head SHA"
                 )
-        if args.publish_receipt != args.accept_repo_wide_issues_write:
-            raise PrClusterAuditCliError(
-                "--publish-receipt and --accept-repo-wide-issues-write must be supplied together"
-            )
-        if args.publish_receipt and not args.anonymous_fetch:
-            raise PrClusterAuditCliError(
-                "--publish-receipt requires --anonymous-fetch so the publisher credential "
-                "is never reused for the V1-A read/fetch stage"
-            )
-        if args.publish_receipt and not callable(publisher_runner):
-            raise PrClusterAuditCliError("trusted local receipt publisher is required")
         if args.publish_receipt:
             print(
                 "ATTENZIONE: il publisher può eseguire un solo POST di commento sulla PR selezionata "
