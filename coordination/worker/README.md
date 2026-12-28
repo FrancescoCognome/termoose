@@ -307,6 +307,7 @@ La CLI V1-A resta audit-only per default. L'opzione receipt-only richiede `--ano
 Per una scansione foreground dell'inbox pubblica senza usare credenziali Git: Il comando usa un clone shallow temporaneo di `main`, senza credenziali Git, e lo rimuove all'uscita.
 
 ```bash
+(
 tmpdir="$(mktemp -d "$HOME/.cache/segretar-tab-pollonce.XXXXXX")" &&
 trap 'rm -rf -- "$tmpdir"' EXIT &&
 env -i PATH="$PATH" HOME="$HOME" GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=https GIT_TERMINAL_PROMPT=0 GIT_ASKPASS=false git \
@@ -327,6 +328,7 @@ env -i PATH="$PATH" HOME="$HOME" GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/
 cd "$tmpdir" &&
 python -m coordination.worker.orchestrator_cli --repo "$tmpdir" --policy "$HOME/.config/termoose/tab-policy.json" \
   poll-once --anonymous-fetch --budget-seconds 120 --git-timeout-seconds 15 --max-tasks 100
+)
 ```
 
 La modalità accetta soltanto il remote HTTPS canonico del repository Segretar IA e il ref `main`; disabilita SSH agent, credential helper, header HTTP, netrc, cookie, client certificate, proxy e redirect. Non accetta `--prepare-task-id`: esegue soltanto un fetch bounded, legge l'inbox e valuta i task contro la policy locale. Aggiorna metadati Git locali (`FETCH_HEAD` e object database; lock temporaneo), ma non crea claim/workspace/branch/PR, non pubblica e non esegue codice. Nessun task viene selezionato automaticamente. La modalità standard autenticata resta il default per gli altri comandi.
