@@ -21,7 +21,7 @@ from coordination.worker.source_acquire import (
     _verify_repository_identity,
     acquire_pinned_source,
 )
-from coordination.worker.trusted_git import TrustedGit
+from coordination.worker.trusted_git import TrustedGit, TrustedGitError
 from coordination.worker.source_acquire_cli import main as source_cli_main
 
 
@@ -283,6 +283,15 @@ class SourceAcquireStageTests(unittest.TestCase):
                 run.assert_not_called()
         root = self.home / ".local/share/termoose/tab/sources"
         self.assertFalse((root / ".staging-mercury-agent-v1.5.7").exists())
+
+    def test_trusted_git_preflight_failure_creates_no_local_claim(self):
+        with self.assertRaisesRegex(SourceAcquireError, "trusted Git preflight failed"):
+            acquire_pinned_source(
+                target_id=MERCURY_157.target_id,
+                home=self.home,
+                trusted_git_loader=lambda _home: (_ for _ in ()).throw(TrustedGitError()),
+            )
+        self.assertFalse((self.home / ".local").exists())
 
     def test_unknown_target_is_rejected_before_home_mutation(self):
         with self.assertRaisesRegex(SourceAcquireError, "not in the local allowlist"):
