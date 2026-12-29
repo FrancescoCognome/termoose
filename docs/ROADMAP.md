@@ -94,7 +94,7 @@ La documentazione F8 è stata riconciliata con il merge della PR #210; la CI PR 
 
 **Stato del percorso implementato:**
 - PR intake per PR draft `tab:ready`, validazione repository/base/head SHA e worktree detached: implementati; non costituiscono un dispatcher generale.
-- Auditor read-only trusted R3.5.4: installato e verificato su Termux in profilo audit-only; resta inattivo salvo invocazione manuale autorizzata.
+- Auditor trusted: R3.5.4 è mantenuto come versione legacy/default; R3.5.5 è stato installato e verificato su Termux il 28 dicembre 2026 in modalità audit-only (doctor e self-test `passed`), senza attivazione generale. La PR #336 ha aggiunto R3.5.5 alla allowlist del verifier legacy mantenendo R3.5.4 come default. Il nuovo harness PR #339 è CI-tested su Linux, ma non ancora rieseguito su Termux.
 - Profili generali repo-validation/router/TAB tests: hard-disabled dal kill switch locale statico. Ambiente ridotto e worktree non sono sandbox OS; l'egress generale deve essere isolato prima di ogni ampliamento.
 - Publisher V1 legacy: receipt redatte, PAT distinto dal READ/fetch e allowlist applicativa, ma il vecchio percorso combina ancora pubblicazione e label lifecycle. Il nuovo publisher PR-cluster è separato, non-dispatchable e default-disabled; il permesso GitHub `Issues: write` resta repository-wide.
 - Android companion bridge: operazioni fixed-purpose `status` e `isolated_probe`; distinto dal bridge GitHub–Termux.
