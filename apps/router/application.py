@@ -183,7 +183,7 @@ def build_application(
     classifier = D1Classifier(
         config.d1_endpoint,
         timeout=config.d1_timeout,
-        opener=external_opener,
+        opener=local_transport_opener,
     )
     cloud_dispatcher = None
     if config.cloud_enabled:
