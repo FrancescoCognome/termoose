@@ -17,6 +17,8 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import Any, Callable, Mapping
 
+from .providers import build_local_opener
+
 
 # Minimal Termux runtime environment for local model backends. In particular,
 # never inherit KAI_ROUTER_KEY, GROQ_API_KEY or unrelated agent credentials.
@@ -27,7 +29,7 @@ PROCESS_ENV_ALLOWLIST = frozenset({
 
 # Health URLs are validated as loopback-only; do not let environment proxies
 # redirect these local readiness probes to an external service.
-_LOCAL_HEALTH_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+_LOCAL_HEALTH_OPENER = build_local_opener()
 
 
 @dataclass(frozen=True)
