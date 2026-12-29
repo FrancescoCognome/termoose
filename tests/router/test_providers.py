@@ -5,6 +5,8 @@ import io
 import json
 import unittest
 import urllib.error
+import urllib.request
+from unittest.mock import patch
 
 from apps.router.providers import (
     DEFAULT_LOCAL_ENDPOINTS,
@@ -149,6 +151,19 @@ class ProviderTests(unittest.TestCase):
         client = OpenAIChatClient(DEFAULT_LOCAL_ENDPOINTS["coding"], max_request_bytes=10)
         result = client.complete({"messages": [{"role": "user", "content": "too long"}]})
         self.assertEqual(result.status, 413)
+
+    def test_default_local_manager_uses_proxy_free_clients(self) -> None:
+        def direct_opener(*_args, **_kwargs):
+            raise AssertionError("network must not be used by this composition test")
+
+        with patch("apps.router.providers.urllib.request.build_opener") as build_opener:
+            build_opener.return_value.open = direct_opener
+            manager = LocalBackendManager()
+            self.assertTrue(manager.clients)
+            self.assertTrue(all(client._opener is direct_opener for client in manager.clients.values()))
+            proxy_handler = build_opener.call_args.args[0]
+            self.assertIsInstance(proxy_handler, urllib.request.ProxyHandler)
+            self.assertEqual(proxy_handler.proxies, {})
 
     def test_local_manager_calls_ensure_then_health_and_dispatch(self) -> None:
         events = []
