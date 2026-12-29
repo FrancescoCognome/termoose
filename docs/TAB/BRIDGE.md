@@ -286,4 +286,18 @@ Dopo questi controlli viene chiamato il consumer V1-A esistente con fetch anonim
 
 Il prefisso `agent/goose/` è ammesso per il percorso PR-pinned esplicito, nel prepare, nell'handoff e nello schema request. La discovery anonima `tab:ready` non viene allargata: resta con la precedente allowlist e non seleziona automaticamente task PR. Il nome del branch non apre il gate Goose e non implica esecuzione.
 
-**Non è ancora il ciclo completo:** l'adapter è una funzione locale manuale, non è ancora collegato a una nuova CLI/orchestrator command; non avvia da solo la pipeline o il publisher e non effettua dispatch remoto. Nessun operation ID viene abilitato, nessun polling/webhook/Goose viene attivato. CI mock/offline non certifica Android/Termux. La receipt rimane self-reported.
+### CLI foreground one-shot
+
+La CLI `coordination.worker.task_pr_audit_cli` compone la pipeline esistente, il publisher di Draft PR e l'adapter in una sola invocazione locale. Richiede un task ID esatto già presente nell'inbox, stdin/stdout TTY prima di qualsiasi claim, flag obbligatorio `--publish-draft`, policy locale `allow_publication=true` e `allow_goose_execution=false`. Il publisher esistente mantiene i propri controlli e può creare il claim branch, il branch snapshot e la Draft PR; dopo la pubblicazione l'adapter verifica i pin e invoca V1-A con grant locale.
+
+```bash
+python -m coordination.worker.task_pr_audit_cli \
+  --repo "$HOME/termoose" \
+  --policy "$HOME/.config/termoose/tab-policy.json" \
+  --publish-draft \
+  TAB-YYYYMMDD-NNN
+```
+
+La versione auditor predefinita della CLI è R3.5.5; è possibile selezionare soltanto le versioni già allowlisted. La CLI non accetta script, argv, path remoti, operation ID o parametri di esecuzione. Non legge PAT READ/PUBLISHER; il publisher task usa il Git/gh locale già configurato, mentre V1-A usa esclusivamente GET anonimi e fetch Git anonimo. Il consumer richiede la preview e conferma TTY esatta.
+
+**Limiti:** questa è una coordinazione locale foreground, non un dispatcher remoto. Il flusso può creare claim/branch/Draft PR prima che l'audit termini; se una fase successiva è blocked o IN_DOUBT non elimina automaticamente le risorse e non ripete la fase. Il risultato è sanitizzato e non contiene i path dei report locali. Non pubblica receipt, non modifica label, non avvia polling/webhook/dispatch e non invoca Goose. La CLI è in revisione e non è stata ancora eseguita su Termux; CI mock/offline non certifica Android. La receipt resta self-reported.

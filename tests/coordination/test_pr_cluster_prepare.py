@@ -289,7 +289,7 @@ class PrepareAuditStageTests(unittest.TestCase):
             self.candidate,
             head_ref="agent/goose/TAB-20261229-001",
         )
-        result, client, calls, _, _ = self._run_preflight(report_store_required=False)
+        result, client, calls, _, _ = self._run_preflight()
         self.assertEqual(result.status, "passed")
         self.assertEqual(result.head_ref, "agent/goose/TAB-20261229-001")
         self.assertEqual([name for name, _ in client.calls],

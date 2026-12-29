@@ -358,4 +358,16 @@ Il percorso è fissato a V1-A: fetch anonimo, nessun token READ, persistenza rep
 
 Il prefisso `agent/goose/` viene ammesso soltanto nei parser/validator PR-pinned necessari a questo handoff e nello schema della request. La discovery `tab:ready` conserva la sua allowlist precedente; non seleziona automaticamente PR di task. Il prefisso è un nome storico del branch del publisher e **non significa che Goose sia stato invocato**.
 
-**Limiti:** l'adapter non invoca da solo `run_task_once()` o `publish_prepared_task()`; il chiamante locale deve comporre esplicitamente le tre funzioni. Non pubblica la receipt, non modifica label, non avvia polling/dispatch e non esegue codice della PR. Non è ancora una CLI, un dispatcher o una prova runtime Termux. La prima verifica è offline/mock in CI; la successiva prova su Termux richiede una nuova PR di prodotto e il grant locale ordinario.
+Il modulo adapter non invoca da solo la pipeline o il publisher. La CLI foreground `task_pr_audit_cli.py` compone esplicitamente `run_task_once()` → `publish_prepared_task()` → adapter; richiede task ID esplicito, TTY già disponibile, `--publish-draft` obbligatorio, LocalPolicy con `allow_publication=true` e `allow_goose_execution=false`. Può creare un claim, un branch snapshot e una Draft PR; non li annulla automaticamente in caso di blocco successivo.
+
+Esempio (il task deve già esistere nell'inbox locale):
+
+```bash
+python -m coordination.worker.task_pr_audit_cli \
+  --repo "$HOME/termoose" \
+  --policy "$HOME/.config/termoose/tab-policy.json" \
+  --publish-draft \
+  TAB-YYYYMMDD-NNN
+```
+
+La CLI non espone publisher receipt-only né token READ/PUBLISHER. Dopo la creazione della Draft PR, il consumer richiede la normale preview/grant TTY. Se pipeline, push, creazione PR o consumer restituiscono errore/ambiguità, il comando non ripete automaticamente e stampa soltanto un riepilogo sanitizzato. Nessun receipt POST, label operation, polling, dispatch, webhook o Goose. La CLI è implementata in revisione; nessuna prova runtime Termux è ancora stata eseguita.

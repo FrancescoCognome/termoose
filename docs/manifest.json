@@ -92,8 +92,7 @@
     "../deployment/TAB_READ_ONLY_AUDITOR_BUNDLE_2026-12-11-r3.5.1.json",
     "../deployment/TAB_READ_ONLY_AUDITOR_BUNDLE_2026-12-11-r3.5.2.json",
     "../deployment/TAB_READ_ONLY_AUDITOR_BUNDLE_2026-12-13-r3.5.3.json",
-    "../deployment/TAB_READ_ONLY_AUDITOR_BUNDLE_2026-12-14-r3.5.4.json",
-    "../packages/contracts/v1/tab-pr-cluster-request-v1.schema.json"
+    "../deployment/TAB_READ_ONLY_AUDITOR_BUNDLE_2026-12-14-r3.5.4.json"
   ],
   "recovered_code": [
     "../archive/recovered-2026-11-22/router-v4.py",
@@ -178,7 +177,7 @@
     "../coordination/worker/source_acquire.py",
     "../coordination/worker/source_acquire_cli.py",
     "../coordination/worker/termux_v1a_temp_home_smoke.py",
-    "../coordination/worker/pr_task_audit_adapter.py"
+    "../coordination/worker/task_pr_audit_cli.py"
   ],
   "test_code": [
     "../tests/coordination/test_tab_pr_cluster_protocol.py",
@@ -246,7 +245,7 @@
     "../tests/coordination/test_pr_cluster_grant.py",
     "../tests/coordination/test_source_acquire.py",
     "../tests/coordination/test_termux_v1a_temp_home_smoke.py",
-    "../tests/coordination/test_pr_task_audit_adapter.py"
+    "../tests/coordination/test_task_pr_audit_cli.py"
   ],
   "source_references": [
     "Kai + Goose - Parte 1.md",

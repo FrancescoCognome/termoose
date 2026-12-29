@@ -9,7 +9,7 @@
 
 Il publisher del task usa il branch fisso `agent/goose/<task-id>`; questo prefisso viene ammesso soltanto nel percorso PR-pinned esplicito, prepare, handoff e schema request. La discovery `tab:ready` resta invariata. Il nome non abilita né invoca Goose.
 
-Stato previsto per questa tranche: adapter locale manuale, non CLI e non dispatcher; nessuna receipt POST, label operation, polling, webhook, dispatch o esecuzione codice PR. L'integrazione non è verificata su Termux finché il chiamante locale non compone pipeline, publisher e consumer su una PR di prodotto con i grant ordinari. Le prove Linux/mock non sostituiscono il device test.
+La CLI foreground `coordination.worker.task_pr_audit_cli` ora compone pipeline → publisher di Draft PR → adapter → consumer V1-A con task ID esplicito, `--publish-draft` obbligatorio, TTY preventivo e LocalPolicy che consente la pubblicazione ma mantiene Goose disabilitato. Può creare claim/branch/Draft PR prima dell'audit; in caso di esito incerto non effettua retry né cleanup automatico. Resta una coordinazione locale manuale, non un dispatcher. Nessuna receipt POST, label operation, polling, webhook, dispatch o esecuzione codice PR. Implementazione e CI sono in revisione; la prova Termux su una PR di prodotto resta da eseguire. Le prove Linux/mock non sostituiscono il device test.
 
 
 ## Stato dopo integrazione #329 e #334 — 28 dicembre 2026
