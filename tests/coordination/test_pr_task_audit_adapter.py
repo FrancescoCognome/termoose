@@ -226,6 +226,7 @@ class PrTaskAuditAdapterTests(unittest.TestCase):
             "https://user@github.com/FrancescoCognome/termoose/pull/456",
             "https://github.com/FrancescoCognome/termoose/pull/456?x=1",
             "https://github.com/FrancescoCognome/termoose/pull/456#comment",
+            "\nhttps://github.com/FrancescoCognome/termoose/pull/456",
             "https://github.com/other/repo/pull/456",
             "https://github.com/FrancescoCognome/termoose/pull/0",
         )

@@ -103,7 +103,10 @@ def _published_identity(value: Any) -> tuple[str, str, str, str, int]:
         or parsed.netloc != "github.com"
     ):
         raise PrTaskAuditAdapterError("published pull request URL is outside the fixed repository")
-    return task_id, branch, base_sha, head_sha, int(match.group(1))
+    number = int(match.group(1))
+    if pull_request_url != f"https://github.com/{_REPOSITORY}/pull/{number}":
+        raise PrTaskAuditAdapterError("published pull request URL is not canonical")
+    return task_id, branch, base_sha, head_sha, number
 
 
 def audit_published_task_pr_once(
