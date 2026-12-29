@@ -326,7 +326,7 @@ env -i PATH="$PATH" HOME="$HOME" PREFIX="$PREFIX" TMPDIR="${TMPDIR:-$HOME/.cache
   clone --depth=1 --single-branch --branch main --no-tags --no-recurse-submodules \
   https://github.com/FrancescoCognome/termoose.git "$tmpdir" &&
 cd "$tmpdir" &&
-python -m coordination.worker.orchestrator_cli --repo "$tmpdir" --policy "$HOME/.config/termoose/tab-policy.json" \
+python -m coordination.worker.orchestrator_cli --repo "$tmpdir" --policy "/percorso/privato/tab-policy.json" \
   poll-once --anonymous-fetch --budget-seconds 120 --git-timeout-seconds 15 --max-tasks 100
 )
 ```
@@ -364,8 +364,8 @@ Esempio (il task deve già esistere nell'inbox locale):
 
 ```bash
 python -m coordination.worker.task_pr_audit_cli \
-  --repo "$HOME/termoose" \
-  --policy "$HOME/.config/termoose/tab-policy.json" \
+  --repo "/percorso/checkout/termoose" \
+  --policy "/percorso/privato/tab-policy.json" \
   --publish-draft \
   TAB-YYYYMMDD-NNN
 ```
