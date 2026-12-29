@@ -1,6 +1,6 @@
 {
   "title": "Segretar IA documentation and source baseline",
-  "baseline_date": "2026-12-28",
+  "baseline_date": "2026-12-29",
   "language": "it",
   "project_name": "Segretar IA",
   "documentation": [
@@ -175,7 +175,8 @@
     "../coordination/worker/pr_cluster_consumer.py",
     "../coordination/worker/pr_cluster_grant.py",
     "../coordination/worker/source_acquire.py",
-    "../coordination/worker/source_acquire_cli.py"
+    "../coordination/worker/source_acquire_cli.py",
+    "../coordination/worker/termux_v1a_temp_home_smoke.py"
   ],
   "test_code": [
     "../tests/coordination/test_tab_pr_cluster_protocol.py",
@@ -241,7 +242,8 @@
     "../tests/coordination/test_pr_cluster_receipt.py",
     "../tests/coordination/test_pr_cluster_consumer.py",
     "../tests/coordination/test_pr_cluster_grant.py",
-    "../tests/coordination/test_source_acquire.py"
+    "../tests/coordination/test_source_acquire.py",
+    "../tests/coordination/test_termux_v1a_temp_home_smoke.py"
   ],
   "source_references": [
     "Kai + Goose - Parte 1.md",
