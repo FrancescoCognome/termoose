@@ -42,7 +42,6 @@ _MAX_AM_OUTPUT_BYTES = 8192
 _WRITER_ERROR = re.compile(rb"^error:(temporary_create|payload_write|publish_link|temporary_cleanup):([A-Za-z][A-Za-z0-9_]{0,40}):([0-9]{1,6})$")
 
 
-
 def _run_bounded(
     command: list[str], *, timeout_seconds: float, env: dict[str, str]
 ) -> subprocess.CompletedProcess:
