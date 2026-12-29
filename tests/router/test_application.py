@@ -44,6 +44,22 @@ class ApplicationCompositionTests(unittest.TestCase):
         with self.assertRaises(TypeError):
             config.local_endpoints["coding"] = "https://provider.example/v1/chat/completions"
 
+    def test_process_specs_are_copied_and_immutable_after_validation(self) -> None:
+        from apps.router.processes import ProcessSpec
+
+        specs = {}
+        config = RouterRuntimeConfig(process_specs=specs)
+        spec = ProcessSpec(
+            route="coding",
+            command=("/usr/bin/llama-server",),
+            health_url="http://127.0.0.1:8086/health",
+        )
+
+        specs["coding"] = spec
+        self.assertNotIn("coding", config.process_specs)
+        with self.assertRaises(TypeError):
+            config.process_specs["coding"] = spec
+
     def test_legacy_remote_local_endpoint_requires_explicit_opt_in(self) -> None:
         endpoints = dict(DEFAULT_LOCAL_ENDPOINTS)
         endpoints["coding"] = "https://provider.example/v1/chat/completions"
