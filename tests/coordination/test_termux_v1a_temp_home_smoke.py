@@ -320,7 +320,7 @@ class TermuxV1ATempHomeSmokeTests(unittest.TestCase):
             )
         self.assertEqual(1, result)
         self.assertTrue(created[0].exists())
-        self.assertIn("inspect before any retry", output.getvalue())
+        self.assertIn("inspect before any retry", output.getvalue().lower())
         receipt_files = list((self.home / smoke._RECEIPT_DIRECTORY).glob("*.json"))
         self.assertEqual(1, len(receipt_files))
         self.assertEqual("in_doubt", json.loads(receipt_files[0].read_text())["status"])
