@@ -203,10 +203,16 @@ class LocalBackendManager:
         clients: dict[str, OpenAIChatClient] | None = None,
         ensure_callback: Callable[[str], bool] | None = None,
     ) -> None:
-        self.clients = clients or {
-            route: OpenAIChatClient(endpoint)
-            for route, endpoint in DEFAULT_LOCAL_ENDPOINTS.items()
-        }
+        if clients:
+            self.clients = clients
+        else:
+            local_opener = urllib.request.build_opener(
+                urllib.request.ProxyHandler({})
+            ).open
+            self.clients = {
+                route: OpenAIChatClient(endpoint, opener=local_opener)
+                for route, endpoint in DEFAULT_LOCAL_ENDPOINTS.items()
+            }
         self.ensure_callback = ensure_callback
 
     def ensure(self, route: str) -> bool:
