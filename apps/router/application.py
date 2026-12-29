@@ -49,11 +49,15 @@ class RouterRuntimeConfig:
 
     def __post_init__(self) -> None:
         # A frozen dataclass does not freeze caller-owned mappings. Copy and
-        # expose an immutable snapshot so later mutations cannot bypass the
-        # endpoint validation performed below.
+        # expose immutable snapshots so later mutations cannot bypass the
+        # endpoint and process-spec validation performed below.
         object.__setattr__(
             self, "local_endpoints",
             MappingProxyType(dict(self.local_endpoints)),
+        )
+        object.__setattr__(
+            self, "process_specs",
+            MappingProxyType(dict(self.process_specs)),
         )
         hostname = self.host.lower()
         loopback = hostname == "localhost"
