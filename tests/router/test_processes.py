@@ -60,6 +60,27 @@ def spec(route: str, port: int, timeout: float = 3.0) -> ProcessSpec:
 
 
 class ProcessSupervisorTests(unittest.TestCase):
+    def test_process_spec_freezes_caller_owned_argv_and_environment(self) -> None:
+        command = ["/usr/bin/llama-server", "--port", "8086"]
+        environment = {"LD_LIBRARY_PATH": "/vendor/lib64"}
+        process_spec = ProcessSpec(
+            route="coding",
+            command=command,
+            health_url="http://127.0.0.1:8086/health",
+            env=environment,
+        )
+
+        command[0] = "/tmp/untrusted"
+        environment["LD_PRELOAD"] = "/tmp/untrusted.so"
+
+        self.assertEqual(
+            process_spec.command,
+            ("/usr/bin/llama-server", "--port", "8086"),
+        )
+        self.assertEqual(dict(process_spec.env), {"LD_LIBRARY_PATH": "/vendor/lib64"})
+        with self.assertRaises(TypeError):
+            process_spec.env["LD_PRELOAD"] = "/tmp/untrusted.so"
+
     def test_starts_direct_argv_without_shell(self) -> None:
         clock = FakeClock()
         calls = []

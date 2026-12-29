@@ -54,6 +54,23 @@ def validate_chat_endpoint(endpoint: str) -> str:
     return endpoint.rstrip("/")
 
 
+def validate_local_chat_endpoint(endpoint: str) -> str:
+    """Validate a local backend URL and require a literal loopback host."""
+    normalized = validate_chat_endpoint(endpoint)
+    hostname = urllib.parse.urlparse(normalized).hostname
+    if hostname is None:
+        raise ValueError("local provider endpoints must use loopback")
+    hostname = hostname.lower()
+    loopback = hostname == "localhost"
+    try:
+        loopback = loopback or ipaddress.ip_address(hostname).is_loopback
+    except ValueError:
+        pass
+    if not loopback:
+        raise ValueError("local provider endpoints must use loopback")
+    return normalized
+
+
 def _response_headers(response: Any) -> dict[str, str]:
     headers = getattr(response, "headers", {})
     content_type = headers.get("Content-Type", "application/json")

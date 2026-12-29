@@ -10,6 +10,7 @@ import ipaddress
 import threading
 import urllib.request
 from dataclasses import dataclass, field
+from types import MappingProxyType
 from typing import Any, Callable, Mapping
 
 from .classifier import DEFAULT_D1_ENDPOINT, D1Classifier
@@ -22,6 +23,8 @@ from .providers import (
     GroqChatDispatcher,
     LocalBackendManager,
     OpenAIChatClient,
+    validate_chat_endpoint,
+    validate_local_chat_endpoint,
 )
 
 
@@ -42,8 +45,20 @@ class RouterRuntimeConfig:
     max_body_bytes: int = 1_048_576
     max_sse_bytes: int = 8 * 1024 * 1024
     max_response_bytes: int = 8 * 1024 * 1024
+    allow_non_loopback_local_endpoints: bool = False
 
     def __post_init__(self) -> None:
+        # A frozen dataclass does not freeze caller-owned mappings. Copy and
+        # expose immutable snapshots so later mutations cannot bypass the
+        # endpoint and process-spec validation performed below.
+        object.__setattr__(
+            self, "local_endpoints",
+            MappingProxyType(dict(self.local_endpoints)),
+        )
+        object.__setattr__(
+            self, "process_specs",
+            MappingProxyType(dict(self.process_specs)),
+        )
         hostname = self.host.lower()
         loopback = hostname == "localhost"
         try:
@@ -60,6 +75,15 @@ class RouterRuntimeConfig:
             raise ValueError("HTTP byte limits must be positive")
         if set(self.local_endpoints) != {"agenda", "coding", "chat"}:
             raise ValueError("local endpoint map must define agenda, coding and chat")
+        if type(self.allow_non_loopback_local_endpoints) is not bool:
+            raise ValueError("allow_non_loopback_local_endpoints must be a boolean")
+        endpoint_validator = (
+            validate_chat_endpoint
+            if self.allow_non_loopback_local_endpoints
+            else validate_local_chat_endpoint
+        )
+        for endpoint in self.local_endpoints.values():
+            endpoint_validator(endpoint)
         if not isinstance(self.cloud_model, str) or not self.cloud_model.strip():
             raise ValueError("cloud model must be a non-empty string")
         if not set(self.process_specs).issubset(set(self.local_endpoints)):
@@ -108,7 +132,8 @@ def build_application(
     api_key_provider: Callable[[], str | None] | None = None,
     router_auth_token_provider: Callable[[], str | None] | None = None,
     ensure_classifier: Callable[[], bool] | None = None,
-    opener: Callable[..., Any] = urllib.request.urlopen,
+    opener: Callable[..., Any] | None = None,
+    local_opener: Callable[..., Any] | None = None,
     health_check: Callable[[str], bool] = default_health_check,
     popen_factory: Callable[..., Any] | None = None,
 ) -> RouterApplication:
@@ -117,8 +142,24 @@ def build_application(
     if config.cloud_enabled and api_key_provider is None:
         raise ValueError("cloud is enabled but no credential provider was supplied")
 
+    external_opener = opener if opener is not None else urllib.request.urlopen
+    if local_opener is not None:
+        local_transport_opener = local_opener
+    elif opener is not None:
+        # Preserve the existing injected transport seam for tests and trusted
+        # embedders; the production default below is explicitly proxy-free.
+        local_transport_opener = opener
+    else:
+        # Loopback URL validation is not sufficient if urllib sends the request
+        # through HTTP_PROXY/HTTPS_PROXY. Local backends must connect directly.
+        local_transport_opener = urllib.request.build_opener(
+            urllib.request.ProxyHandler({})
+        ).open
+
     local_clients = {
-        route: OpenAIChatClient(endpoint, timeout=config.local_timeout, opener=opener)
+        route: OpenAIChatClient(
+            endpoint, timeout=config.local_timeout, opener=local_transport_opener
+        )
         for route, endpoint in config.local_endpoints.items()
     }
 
@@ -142,7 +183,7 @@ def build_application(
     classifier = D1Classifier(
         config.d1_endpoint,
         timeout=config.d1_timeout,
-        opener=opener,
+        opener=local_transport_opener,
     )
     cloud_dispatcher = None
     if config.cloud_enabled:
@@ -150,7 +191,7 @@ def build_application(
             api_key_provider,
             endpoint=config.cloud_endpoint,
             timeout=config.cloud_timeout,
-            opener=opener,
+            opener=external_opener,
             tpm_limit=config.cloud_tpm_limit,
         )
 
