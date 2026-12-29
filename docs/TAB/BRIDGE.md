@@ -273,7 +273,7 @@ Prima di avviare la CLI, il wrapper crea una receipt diagnostica locale e minima
 
 **Stato della tranche:** adapter locale manuale in revisione; nessun gate operativo viene aperto.
 
-Il task pipeline esistente resta separato: `run_task_once()` esegue intake, policy, claim, prepare, controlli statici e publication preflight; `publish_prepared_task()` crea un branch snapshot e una Draft PR soltanto se la LocalPolicy locale consente la pubblicazione. Il nuovo `audit_published_task_pr_once()` in `pr_task_audit_adapter.py` accetta il risultato del publisher e lo collega al consumer PR-cluster V1-A già implementato.
+Il task pipeline esistente resta separato: `prepare_task()` crea il claim e la workspace privata; un workflow locale trusted deve applicare le modifiche previste e `check_prepared_task()` deve registrare `checks-passed`. `publish_prepared_task()` rilegge policy, task, commit, manifest e diff, ripete i controlli statici e crea un branch snapshot e una Draft PR soltanto se il diff non è vuoto e rientra nello scope. La CLI di handoff parte da questo stato già preparato e modificato: non richiama `run_task_once()` e non crea una workspace nuova e vuota. Il nuovo `audit_published_task_pr_once()` in `pr_task_audit_adapter.py` accetta il risultato del publisher e lo collega al consumer PR-cluster V1-A già implementato.
 
 L'adapter applica questi controlli prima del consumer:
 
@@ -286,9 +286,26 @@ Dopo questi controlli viene chiamato il consumer V1-A esistente con fetch anonim
 
 Il prefisso `agent/goose/` è ammesso per il percorso PR-pinned esplicito, nel prepare, nell'handoff e nello schema request. La discovery anonima `tab:ready` non viene allargata: resta con la precedente allowlist e non seleziona automaticamente task PR. Il nome del branch non apre il gate Goose e non implica esecuzione.
 
+### Preparazione della workspace prima dell'handoff
+
+La CLI di handoff non crea né modifica il contenuto della workspace. Il percorso locale è composto da tre passaggi distinti:
+
+1. `orchestrator_cli prepare TASK-ID` acquisisce il task secondo LocalPolicy e crea la workspace privata; l'output identifica il percorso locale.
+2. Un workflow locale trusted applica nella workspace le modifiche previste. Non modificare il checkout principale e non usare shell/task code provenienti dalla richiesta remota.
+3. `orchestrator_cli check TASK-ID` ripete i controlli trusted e registra `checks-passed`. Solo allora è ammessa la CLI di handoff, che ripete comunque i controlli nel publisher prima del push.
+
+Esempio dei comandi, con gli stessi percorsi locali fidati:
+
+```bash
+python -m coordination.worker.orchestrator_cli --repo "/percorso/checkout/termoose" --policy "/percorso/privato/tab-policy.json" prepare TAB-YYYYMMDD-NNN
+python -m coordination.worker.orchestrator_cli --repo "/percorso/checkout/termoose" --policy "/percorso/privato/tab-policy.json" check TAB-YYYYMMDD-NNN
+```
+
+Questi due comandi non eseguono il task né Goose. La fase che modifica la workspace deve essere un'attività locale separata e trusted; senza modifiche, il publisher rifiuta il diff vuoto.
+
 ### CLI foreground one-shot
 
-La CLI `coordination.worker.task_pr_audit_cli` compone la pipeline esistente, il publisher di Draft PR e l'adapter in una sola invocazione locale. Richiede un task ID esatto già presente nell'inbox, stdin/stdout TTY prima di qualsiasi claim, flag obbligatorio `--publish-draft`, policy locale `allow_publication=true` e `allow_goose_execution=false`. Il publisher esistente mantiene i propri controlli e può creare il claim branch, il branch snapshot e la Draft PR; dopo la pubblicazione l'adapter verifica i pin e invoca V1-A con grant locale. La CLI vincola il remote Git selezionato all'URL HTTPS canonico del repository e passa `--repo FrancescoCognome/termoose` esplicito a ogni comando `gh` usato per elencare, creare e rileggere la PR: un remote o un repository predefinito differente viene rifiutato.
+La CLI `coordination.worker.task_pr_audit_cli` pubblica un task già preparato, modificato e controllato (`checks-passed`), quindi collega la Draft PR al consumer V1-A. Non esegue `run_task_once()` perché quello crea una workspace nuova dal base e non contiene le modifiche del task; non crea un nuovo claim. `publish_prepared_task()` ripete i controlli trusted e richiede `required_base_ref=main` prima di qualsiasi push. La CLI richiede task ID esatto, stdin/stdout TTY, flag `--publish-draft`, policy locale `allow_publication=true` e `allow_goose_execution=false`. Dopo la pubblicazione l'adapter rilegge i pin e invoca V1-A con grant locale. Il remote Git è vincolato all'URL HTTPS canonico e ogni comando `gh` usa `--repo FrancescoCognome/termoose` esplicito.
 
 ```bash
 python -m coordination.worker.task_pr_audit_cli \

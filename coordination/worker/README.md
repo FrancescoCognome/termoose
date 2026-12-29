@@ -358,9 +358,9 @@ Il percorso è fissato a V1-A: fetch anonimo, nessun token READ, persistenza rep
 
 Il prefisso `agent/goose/` viene ammesso soltanto nei parser/validator PR-pinned necessari a questo handoff e nello schema della request. La discovery `tab:ready` conserva la sua allowlist precedente; non seleziona automaticamente PR di task. Il prefisso è un nome storico del branch del publisher e **non significa che Goose sia stato invocato**.
 
-Il modulo adapter non invoca da solo la pipeline o il publisher. La CLI foreground `task_pr_audit_cli.py` compone esplicitamente `run_task_once()` → `publish_prepared_task()` → adapter; richiede task ID esplicito, TTY già disponibile, `--publish-draft` obbligatorio, LocalPolicy con `allow_publication=true` e `allow_goose_execution=false`. Può creare un claim, un branch snapshot e una Draft PR; non li annulla automaticamente in caso di blocco successivo. Prima di qualsiasi claim il GitTransport rifiuta un remote diverso dall'URL HTTPS canonico `https://github.com/FrancescoCognome/termoose.git`; i comandi `gh pr list/create/view` ricevono inoltre `--repo FrancescoCognome/termoose` esplicito, indipendentemente dal repository predefinito configurato in gh.
+Il modulo adapter non invoca da solo la pipeline o il publisher. La CLI foreground `task_pr_audit_cli.py` parte da un task già preparato: il claim/workspace e le modifiche devono esistere localmente, e lo stato deve essere `checks-passed`. La CLI invoca `publish_prepared_task()`, che ricarica la LocalPolicy, verifica nuovamente task/commit/manifest, diff non vuoto, scope, controlli statici e base richiesta `main` prima del push; poi collega la Draft PR al consumer V1-A. Non crea un nuovo claim né una workspace vuota. Richiede task ID esplicito, TTY, `--publish-draft`, LocalPolicy con `allow_publication=true` e `allow_goose_execution=false`. Se una fase dopo push/creazione PR è incerta, non effettua retry o cleanup automatico. Il GitTransport rifiuta un remote diverso dall'URL HTTPS canonico `https://github.com/FrancescoCognome/termoose.git`; i comandi `gh pr list/create/view` ricevono inoltre `--repo FrancescoCognome/termoose` esplicito.
 
-Esempio (il task deve già esistere nell'inbox locale):
+Esempio (il task deve già essere preparato, modificato e controllato nella workspace locale):
 
 ```bash
 python -m coordination.worker.task_pr_audit_cli \

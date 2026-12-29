@@ -28,6 +28,7 @@ def publication(**overrides):
         "status": "published",
         "task_id": _TASK_ID,
         "branch": _BRANCH,
+        "base_ref": "main",
         "base_commit": _BASE_SHA,
         "commit_sha": _HEAD_SHA,
         "pull_request_url": _PR_URL,
@@ -203,6 +204,7 @@ class PrTaskAuditAdapterTests(unittest.TestCase):
             publication(branch="agent/goose/TAB-20261229-002"),
             publication(base_commit="not-a-sha"),
             publication(commit_sha="f" * 39),
+            publication(base_ref="release"),
         )
         for value in invalid:
             with self.subTest(value=value):

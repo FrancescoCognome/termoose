@@ -63,12 +63,14 @@ def _published_identity(value: Any) -> tuple[str, str, str, str, int]:
     base_sha = value.get("base_commit")
     head_sha = value.get("commit_sha")
     pull_request_url = value.get("pull_request_url")
+    base_ref = value.get("base_ref")
     if (
         value.get("status") != "published"
         or value.get("publication") != "draft-pr-created"
         or value.get("execution") != "not-performed"
         or value.get("goose") != "not-invoked"
         or value.get("polling") != "not-started"
+        or base_ref != _BASE_REF
     ):
         raise PrTaskAuditAdapterError("publication result is not a completed non-executing draft-PR publication")
     if not isinstance(task_id, str) or not TASK_RE.fullmatch(task_id):

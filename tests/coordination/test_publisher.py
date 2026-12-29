@@ -5,6 +5,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 import unittest
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from coordination.worker.core import StateStore
@@ -13,6 +14,8 @@ from coordination.worker.lifecycle import check_prepared_task, prepare_task
 from coordination.worker.policy import LocalPolicy
 from coordination.worker.pipeline import run_task_once
 from coordination.worker.publisher import PublicationError, publish_prepared_task
+from coordination.worker.pr_cluster_grant import GrantPolicy
+from coordination.worker.task_pr_audit_cli import main as task_pr_audit_main
 
 
 TASK_ID = "TAB-20261130-091"
@@ -136,6 +139,7 @@ class PublisherTests(unittest.TestCase):
         )
         self.assertEqual(result["status"], "published")
         self.assertEqual(result["publication"], "draft-pr-created")
+        self.assertEqual(result["base_ref"], "main")
         self.assertEqual(result["execution"], "not-performed")
         self.assertEqual(result["goose"], "not-invoked")
         self.assertEqual(result["polling"], "not-started")
@@ -150,6 +154,83 @@ class PublisherTests(unittest.TestCase):
         self.assertEqual(main_sha, self.base_commit)
         for path in result["publication_report_paths"]:
             self.assertTrue(Path(path).is_file())
+
+    def test_required_base_ref_blocks_before_remote_mutation(self):
+        provider = FakeProvider()
+        with self.assertRaisesRegex(PublicationError, "differs from the required publication base"):
+            publish_prepared_task(
+                self.transport, policy=self.policy, policy_path=self.policy_path,
+                task_id=TASK_ID, task_ref="main", pr_provider=provider,
+                required_base_ref="release",
+            )
+        self.assertEqual(provider.preflight, [])
+        self.assertEqual(provider.created, [])
+        branch = f"refs/heads/agent/goose/{TASK_ID}"
+        self.assertEqual(git("ls-remote", "--heads", str(self.remote), branch, cwd=self.root), "")
+
+    def test_task_pr_audit_cli_publishes_existing_prepared_workspace(self):
+        home = self.root / "home"
+        home.mkdir(mode=0o700)
+        consumer = SimpleNamespace(
+            prepare_result=SimpleNamespace(status="prepared"),
+            audit_result=SimpleNamespace(status="findings"),
+            receipt={"status": "completed", "provenance": "self-reported"},
+        )
+        handoff = SimpleNamespace(
+            status="completed",
+            task_id=TASK_ID,
+            pull_request_number=456,
+            base_sha=self.base_commit,
+            head_sha="b" * 40,
+            consumer_result=consumer,
+        )
+        provider = FakeProvider()
+
+        def create_canonical_draft(branch, base, title, body):
+            provider.created.append((branch, base, title, body))
+            return "https://github.com/FrancescoCognome/termoose/pull/456"
+
+        provider.create_draft_verified = create_canonical_draft
+        output = []
+        with (
+            patch.dict("os.environ", {"HOME": str(home)}),
+            patch("sys.stdin", SimpleNamespace(isatty=lambda: True)),
+            patch("sys.stdout", SimpleNamespace(isatty=lambda: True)),
+            patch("coordination.worker.task_pr_audit_cli.GitTransport", return_value=self.transport) as transport_factory,
+            patch("coordination.worker.task_pr_audit_cli.GitHubCliPullRequestProvider", return_value=provider),
+            patch("coordination.worker.task_pr_audit_cli.GitHubPrQueueClient"),
+            patch("coordination.worker.task_pr_audit_cli._load_contract_validator", return_value=object()),
+            patch("coordination.worker.task_pr_audit_cli._fixed_grant_policy", return_value=GrantPolicy("test", "c" * 64)),
+            patch("coordination.worker.task_pr_audit_cli._fixed_component_digest", return_value="d" * 64),
+            patch("coordination.worker.task_pr_audit_cli.RunGrantLedger"),
+            patch("coordination.worker.task_pr_audit_cli.audit_published_task_pr_once", return_value=handoff) as adapter,
+        ):
+            code = task_pr_audit_main([
+                "--repo", str(self.repo),
+                "--policy", str(self.policy_path),
+                "--publish-draft",
+                TASK_ID,
+            ], emit=output.append)
+
+        self.assertEqual(code, 0)
+        transport_factory.assert_called_once_with(
+            self.repo, "origin",
+            allowed_remote_url="https://github.com/FrancescoCognome/termoose.git",
+        )
+        self.assertEqual(provider.preflight, [f"agent/goose/{TASK_ID}"])
+        self.assertEqual(len(provider.created), 1)
+        self.assertEqual(provider.created[0][1], "main")
+        publication = adapter.call_args.args[0]
+        self.assertEqual(publication["task_id"], TASK_ID)
+        self.assertEqual(publication["base_ref"], "main")
+        self.assertEqual(publication["publication"], "draft-pr-created")
+        remote_branch = f"refs/heads/agent/goose/{TASK_ID}"
+        remote_sha = git("ls-remote", "--heads", str(self.remote), remote_branch, cwd=self.root).split()[0]
+        self.assertEqual(remote_sha, publication["commit_sha"])
+        payload = json.loads(output[0])
+        self.assertEqual(payload["prepared_task_status"], "revalidated")
+        self.assertEqual(payload["goose"], "not-invoked")
+        self.assertEqual(payload["receipt_publication"], "not-performed")
 
     def test_publication_is_disabled_by_default_and_does_not_push(self):
         self.write_policy(False)
