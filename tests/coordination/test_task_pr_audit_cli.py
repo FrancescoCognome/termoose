@@ -233,7 +233,7 @@ class TaskPrAuditCliTests(unittest.TestCase):
         branch = "agent/goose/TAB-20261229-001"
         responses = [
             subprocess.CompletedProcess(["gh"], 0, "[]", ""),
-            subprocess.CompletedProcess(["gh"], 0, url + "\\n", ""),
+            subprocess.CompletedProcess(["gh"], 0, url + "\n", ""),
             subprocess.CompletedProcess(["gh"], 0, json.dumps({
                 "url": url, "state": "OPEN", "isDraft": True,
                 "baseRefName": "main", "headRefName": branch,
