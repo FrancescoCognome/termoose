@@ -111,7 +111,7 @@ def _write_attempt_receipt(
     )
     try:
         with os.fdopen(descriptor, "wb") as stream:
-            encoded = (json.dumps(
+            encoded = json.dumps(
                 payload, sort_keys=True, separators=(",", ":"), ensure_ascii=True,
             ).encode("utf-8")
             stream.write(encoded)
