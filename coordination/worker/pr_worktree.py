@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import base64
+import errno
 from dataclasses import dataclass
 import os
 from pathlib import Path
@@ -227,6 +228,7 @@ class PrWorktreeManager:
         max_bytes: int,
         max_files: int,
         ignore_git_marker: bool = False,
+        allow_transient_missing: bool = False,
     ) -> tuple[int, int]:
         try:
             root_info = path.lstat()
@@ -238,7 +240,13 @@ class PrWorktreeManager:
             raise PrWorktreeError("monitored path is not a trusted local directory")
         total_bytes = 0
         file_count = 0
-        def walk_error(_error: OSError) -> None:
+        def walk_error(error: OSError) -> None:
+            # Git may atomically create/remove object or checkout directories
+            # while the bounded monitor samples the tree. A transient ENOENT
+            # is tolerated only during those live samples; the final scan
+            # after Git exits remains strict.
+            if allow_transient_missing and error.errno == errno.ENOENT:
+                return
             raise PrWorktreeError("monitored tree could not be enumerated")
 
         for root, dirs, files in os.walk(
@@ -331,6 +339,7 @@ class PrWorktreeManager:
                 total_bytes, file_count = self._directory_usage(
                     monitor_path, max_bytes=max_bytes, max_files=max_files,
                     ignore_git_marker=ignore_git_marker,
+                    allow_transient_missing=True,
                 )
                 if total_bytes > max_bytes or file_count > max_files:
                     blocked_reason = "monitored Git operation exceeded its aggregate resource budget"

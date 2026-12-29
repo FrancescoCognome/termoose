@@ -298,6 +298,37 @@ class PrWorktreeManagerTests(unittest.TestCase):
         self.assertNotIn("--unshallow", fetch_commands[0])
         self.assertIn("--depth=128", fetch_commands[0])
 
+    def test_monitored_directory_usage_tolerates_only_transient_enoent(self):
+        import errno
+
+        def transient_walk(path, *, topdown, followlinks, onerror):
+            onerror(FileNotFoundError(errno.ENOENT, "entry disappeared", str(path / "racing")))
+            yield str(path), [], []
+
+        with patch("coordination.worker.pr_worktree.os.walk", side_effect=transient_walk):
+            self.assertEqual(
+                self.manager._directory_usage(
+                    self.seed, max_bytes=1024, max_files=10,
+                    allow_transient_missing=True,
+                ),
+                (0, 0),
+            )
+            with self.assertRaisesRegex(PrWorktreeError, "could not be enumerated"):
+                self.manager._directory_usage(
+                    self.seed, max_bytes=1024, max_files=10,
+                )
+
+        def permission_walk(path, *, topdown, followlinks, onerror):
+            onerror(PermissionError(errno.EACCES, "permission denied", str(path)))
+            yield str(path), [], []
+
+        with patch("coordination.worker.pr_worktree.os.walk", side_effect=permission_walk):
+            with self.assertRaisesRegex(PrWorktreeError, "could not be enumerated"):
+                self.manager._directory_usage(
+                    self.seed, max_bytes=1024, max_files=10,
+                    allow_transient_missing=True,
+                )
+
     def test_post_fetch_disk_reserve_is_rechecked_before_worktree(self):
         calls = []
         original_git = self.manager._git
