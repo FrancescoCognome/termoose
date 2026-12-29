@@ -38,6 +38,7 @@ class PublicationPlan:
     publication: str = "not-authorized"
     execution: str = "not-performed"
     goose: str = "not-invoked"
+    base_ref: str = "main"
 
     def to_dict(self) -> dict[str, Any]:
         value = asdict(self)
@@ -111,6 +112,7 @@ def build_publication_plan(
         policy_id=policy.policy_id,
         plan_sha256=plan_digest(plan),
         base_commit=expected_base_commit,
+        base_ref=plan.base_ref,
         candidate_branch=f"agent/goose/{plan.task_id}",
         changed_paths=changed,
         diff_sha256=hashlib.sha256(diff_payload).hexdigest(),

@@ -21,6 +21,7 @@ _OWNER_RE = re.compile(r"^[A-Za-z0-9_.-]{1,100}$")
 _REPO_RE = re.compile(r"^[A-Za-z0-9_.-]{1,100}$")
 _SHA_RE = re.compile(r"^[0-9a-f]{40}$")
 _BRANCH_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/-]{0,119}$")
+_TASK_PUBLISHER_BRANCH_RE = re.compile(r"^agent/goose/TAB-[0-9]{8}-[0-9]{3}$")
 _TOKEN_RE = re.compile(r"^github_pat_[A-Za-z0-9_]{20,500}$")
 _MAX_RESPONSE_BYTES = 1024 * 1024
 _MAX_TREE_ENTRIES = 10000
@@ -272,7 +273,7 @@ def parse_pinned_pull_request(
     expected_base_sha: str,
     expected_head_sha: str,
     allowed_base_refs: tuple[str, ...] = ("main",),
-    allowed_head_prefixes: tuple[str, ...] = ("feat/", "feature/", "fix/", "docs/", "chore/"),
+    allowed_head_prefixes: tuple[str, ...] = ("feat/", "feature/", "fix/", "docs/", "chore/", "agent/goose/"),
 ) -> ReadyPullRequest:
     """Validate one REST PR against the local repository ID and caller-pinned identity."""
     if type(repository_id) is not int or repository_id < 1:
@@ -303,6 +304,9 @@ def parse_pinned_pull_request(
     if len(candidates) != 1:
         raise PrQueueError("selected PR is not open, draft, same-repository and allowlisted")
     candidate = candidates[0]
+    if (candidate.head_ref.startswith("agent/goose/")
+            and not _TASK_PUBLISHER_BRANCH_RE.fullmatch(candidate.head_ref)):
+        raise PrQueueError("task-publisher branch does not match the fixed task ID format")
     if candidate.base_sha != expected_base_sha or candidate.head_sha != expected_head_sha:
         raise PrQueueError("live PR base/head SHA does not match the explicit pinned identity")
     return candidate

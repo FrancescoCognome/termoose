@@ -2,6 +2,16 @@
 
 **Stato:** CANONICO
 
+
+## Adapter locale task → PR-cluster — 29 dicembre 2026
+
+È in sviluppo una composizione incrementale tra la pipeline task esistente e il consumer PR-cluster V1-A. Il nuovo adapter riceve il risultato locale di `publish_prepared_task()`, verifica nuovamente via GET anonimo la Draft PR e i pin base/head, costruisce la request canonica e richiama il consumer con fetch anonimo e report persistence disabilitata. Riutilizza grant, lease, claim e stage esistenti; non duplica intake o publisher.
+
+Il publisher del task usa il branch fisso `agent/goose/<task-id>`; questo prefisso viene ammesso soltanto nel percorso PR-pinned esplicito, prepare, handoff e schema request. La discovery `tab:ready` resta invariata. Il nome non abilita né invoca Goose.
+
+La CLI foreground `coordination.worker.task_pr_audit_cli` ora compone pipeline → publisher di Draft PR → adapter → consumer V1-A con task ID esplicito, `--publish-draft` obbligatorio, TTY preventivo e LocalPolicy che consente la pubblicazione ma mantiene Goose disabilitato. Il remote Git viene confrontato con l'URL HTTPS canonico e i comandi `gh` sono vincolati al repository esplicito, per impedire pubblicazioni su un repository errato. Può creare claim/branch/Draft PR prima dell'audit; in caso di esito incerto non effettua retry né cleanup automatico. Resta una coordinazione locale manuale, non un dispatcher. Nessuna receipt POST, label operation, polling, webhook, dispatch o esecuzione codice PR. Implementazione e CI sono in revisione; la prova Termux su una PR di prodotto resta da eseguire. Le prove Linux/mock non sostituiscono il device test.
+
+
 ## Stato dopo integrazione #329 e #334 — 28 dicembre 2026
 
 - **PR #329 — auditor risk-based:** MERGED con commit `00a4a1b8a75663e2ee6997f6fa77232c44cdc97f`. Exact-head CI e post-merge CI PASSED; suite rispettivamente 28 test documentali, 111 router e 969 TAB. Il manifest R3.5.6 è PREPARED nel repository, non installato né attivo su Termux.

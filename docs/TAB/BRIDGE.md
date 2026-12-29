@@ -241,7 +241,7 @@ env -i PATH="$PATH" HOME="$HOME" PREFIX="$PREFIX" TMPDIR="${TMPDIR:-$HOME/.cache
   clone --depth=1 --single-branch --branch main --no-tags --no-recurse-submodules \
   https://github.com/FrancescoCognome/termoose.git "$tmpdir" &&
 cd "$tmpdir" &&
-python -m coordination.worker.orchestrator_cli --repo "$tmpdir" --policy "$HOME/.config/termoose/tab-policy.json" \
+python -m coordination.worker.orchestrator_cli --repo "$tmpdir" --policy "/percorso/privato/tab-policy.json" \
   poll-once --anonymous-fetch --budget-seconds 120 --git-timeout-seconds 15 --max-tasks 100
 )
 ```
@@ -268,3 +268,36 @@ Il percorso esegue soltanto GET anonimi GitHub e fetch Git anonimo, prepare pinn
 La HOME temporanea viene eliminata soltanto se la CLI termina con esito `completed` (anche quando l'audit segnala `findings`). Se il comando è bloccato, interrotto o termina con esito incerto, la HOME viene conservata per ispezione e **non va ripetuto automaticamente**. Il test non modifica app, configurazioni o installazioni Termux permanenti. L'esito è una verifica manuale del dispositivo, distinta dalla CI Linux.
 
 Prima di avviare la CLI, il wrapper crea una receipt diagnostica locale e minimale in `~/.local/state/termoose/tab-v1a-smoke-receipts/`, con directory `0700` e file `0600`. La creazione iniziale usa `O_CREAT | O_EXCL` (e `O_NOFOLLOW` quando disponibile): il file non può sovrascrivere un identificativo esistente né seguire un symlink. Il wrapper scrive e sincronizza il file, poi sincronizza la directory; soltanto dopo il completamento di questi passaggi invoca la CLI. Se il processo si interrompe durante la scrittura iniziale può restare un file parziale, ma la CLI non è ancora partita: quel residuo non prova l'avvio dell'audit e va trattato come blocco, senza retry automatico. Gli errori gestibili rimuovono il file parziale verificando l'identità dell'inode; se la pulizia non è confermabile, il wrapper resta bloccato e il residuo va ispezionato manualmente. Gli aggiornamenti successivi della receipt mantengono il percorso temporaneo seguito da `os.replace`, con `fsync` del file e della directory. La receipt contiene solo identificativo casuale del tentativo, fixture/SHA, versione auditor, stato ed esiti/tempi; non contiene token, output grezzo o percorsi temporanei. `in_progress` lasciato da una terminazione improvvisa dopo l'avvio del child deve essere trattato come **IN_DOUBT**. Lo stato `completed` viene scritto soltanto dopo exit code `0` della CLI e cleanup verificato della HOME temporanea. Se la scrittura o il `fsync` finale non può essere confermato, l'esito complessivo deve essere trattato come **IN_DOUBT**, anche se il file visibile può già contenere stato `completed`: in quel caso conta l'esito comunicato dal wrapper, non il solo contenuto visibile. La receipt è evidenza diagnostica locale: non concede grant, non prova autenticità remota e non abilita recovery o retry.
+
+## Handoff locale task pipeline → PR-cluster V1-A
+
+**Stato della tranche:** adapter locale manuale in revisione; nessun gate operativo viene aperto.
+
+Il task pipeline esistente resta separato: `run_task_once()` esegue intake, policy, claim, prepare, controlli statici e publication preflight; `publish_prepared_task()` crea un branch snapshot e una Draft PR soltanto se la LocalPolicy locale consente la pubblicazione. Il nuovo `audit_published_task_pr_once()` in `pr_task_audit_adapter.py` accetta il risultato del publisher e lo collega al consumer PR-cluster V1-A già implementato.
+
+L'adapter applica questi controlli prima del consumer:
+
+- risultato publisher `published / draft-pr-created`, Goose non invocato, execution non eseguita e polling non avviato;
+- task ID e branch esatti `agent/goose/<task-id>`, commit SHA completi e URL HTTPS canonico della PR nel repository allowlisted;
+- nuova GET anonima della PR: stesso repository numerico, PR open/draft, base `main`, branch, base SHA e head SHA esattamente corrispondenti al risultato locale;
+- request v1 costruita localmente e validata contro lo schema canonico.
+
+Dopo questi controlli viene chiamato il consumer V1-A esistente con fetch anonimo, `token_file=None` e `report_persistence=disabled`. Il consumer ripete il proprio preflight PR-pinned e mantiene preview TTY, conferma esatta, HOME lease, grant persistente e claim monouso. Non viene invocato il publisher V1-B: nessun PAT publisher, POST receipt o read-back di pubblicazione è coinvolto.
+
+Il prefisso `agent/goose/` è ammesso per il percorso PR-pinned esplicito, nel prepare, nell'handoff e nello schema request. La discovery anonima `tab:ready` non viene allargata: resta con la precedente allowlist e non seleziona automaticamente task PR. Il nome del branch non apre il gate Goose e non implica esecuzione.
+
+### CLI foreground one-shot
+
+La CLI `coordination.worker.task_pr_audit_cli` compone la pipeline esistente, il publisher di Draft PR e l'adapter in una sola invocazione locale. Richiede un task ID esatto già presente nell'inbox, stdin/stdout TTY prima di qualsiasi claim, flag obbligatorio `--publish-draft`, policy locale `allow_publication=true` e `allow_goose_execution=false`. Il publisher esistente mantiene i propri controlli e può creare il claim branch, il branch snapshot e la Draft PR; dopo la pubblicazione l'adapter verifica i pin e invoca V1-A con grant locale. La CLI vincola il remote Git selezionato all'URL HTTPS canonico del repository e passa `--repo FrancescoCognome/termoose` esplicito a ogni comando `gh` usato per elencare, creare e rileggere la PR: un remote o un repository predefinito differente viene rifiutato.
+
+```bash
+python -m coordination.worker.task_pr_audit_cli \
+  --repo "/percorso/checkout/termoose" \
+  --policy "/percorso/privato/tab-policy.json" \
+  --publish-draft \
+  TAB-YYYYMMDD-NNN
+```
+
+La versione auditor predefinita della CLI è R3.5.5; è possibile selezionare soltanto le versioni già allowlisted. La CLI non accetta script, argv, path remoti, operation ID o parametri di esecuzione. Non legge PAT READ/PUBLISHER; il publisher task usa il Git/gh locale già configurato, mentre V1-A usa esclusivamente GET anonimi e fetch Git anonimo. Il consumer richiede la preview e conferma TTY esatta.
+
+**Limiti:** questa è una coordinazione locale foreground, non un dispatcher remoto. Il flusso può creare claim/branch/Draft PR prima che l'audit termini; se una fase successiva è blocked o IN_DOUBT non elimina automaticamente le risorse e non ripete la fase. Il risultato è sanitizzato e non contiene i path dei report locali. Non pubblica receipt, non modifica label, non avvia polling/webhook/dispatch e non invoca Goose. La CLI è in revisione e non è stata ancora eseguita su Termux; CI mock/offline non certifica Android. La receipt resta self-reported.

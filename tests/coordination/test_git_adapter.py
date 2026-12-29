@@ -613,6 +613,15 @@ class GitAdapterTests(unittest.TestCase):
         with self.assertRaises(GitAdapterError):
             GitTransport(self.worker)
 
+    def test_allowed_remote_url_pins_publication_target(self):
+        with self.assertRaises(GitAdapterError):
+            GitTransport(
+                self.worker,
+                allowed_remote_url="https://github.com/FrancescoCognome/termoose.git",
+            )
+        transport = GitTransport(self.worker, allowed_remote_url=str(self.remote))
+        self.assertEqual(transport.remote, "origin")
+
     def test_invalid_task_fails_closed(self):
         bad = self.seed/"coordination/inbox/TAB-20261128-007.json"
         bad.write_text('{"unknown":true}',encoding="utf-8")

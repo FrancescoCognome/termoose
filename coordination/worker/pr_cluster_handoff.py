@@ -20,7 +20,8 @@ from .pr_worktree import PreparedPrWorktree, _safe_ref
 _HANDOFF_SHA_RE = re.compile(r"^[0-9a-f]{40}$")
 _OWNER_RE = re.compile(r"^[A-Za-z0-9_.-]{1,100}$")
 _REPO_RE = re.compile(r"^[A-Za-z0-9_.-]{1,100}$")
-_ALLOWED_HEAD_PREFIXES = ("feat/", "feature/", "fix/", "docs/", "chore/")
+_ALLOWED_HEAD_PREFIXES = ("feat/", "feature/", "fix/", "docs/", "chore/", "agent/goose/")
+_TASK_PUBLISHER_BRANCH_RE = re.compile(r"^agent/goose/TAB-[0-9]{8}-[0-9]{3}$")
 _MAX_TREE_ENTRIES = 10000
 _MAX_TREE_FILES = 5000
 _MAX_TREE_FILE_BYTES = 5 * 1024 * 1024
@@ -69,6 +70,9 @@ def prepared_worktree_from_result(
             or not isinstance(head_ref, str) or not _safe_ref(head_ref)
             or not head_ref.startswith(_ALLOWED_HEAD_PREFIXES)):
         raise PrepareAuditHandoffError("pinned PR refs are invalid or not allowlisted")
+    if (head_ref.startswith("agent/goose/")
+            and not _TASK_PUBLISHER_BRANCH_RE.fullmatch(head_ref)):
+        raise PrepareAuditHandoffError("task-publisher branch does not match the fixed task ID format")
     if (not isinstance(base_sha, str) or not _HANDOFF_SHA_RE.fullmatch(base_sha)
             or not isinstance(head_sha, str) or not _HANDOFF_SHA_RE.fullmatch(head_sha)):
         raise PrepareAuditHandoffError("pinned base/head SHA is invalid")

@@ -266,6 +266,7 @@ class GitTransport:
         timeout: int = 30,
         control: GitOperationControl | None = None,
         anonymous_fetch: bool = False,
+        allowed_remote_url: str | None = None,
     ):
         supplied_repo = Path(repo).expanduser()
         self.repo = supplied_repo.resolve()
@@ -293,6 +294,11 @@ class GitTransport:
         if len(fetch_urls) != 1 or len(push_urls) != 1 or fetch_urls[0] != push_urls[0]:
             raise GitAdapterError("remote must have exactly one identical fetch and push URL")
         url = fetch_urls[0].strip()
+        if allowed_remote_url is not None and (
+            not isinstance(allowed_remote_url, str) or not allowed_remote_url
+            or url != allowed_remote_url
+        ):
+            raise GitAdapterError("selected Git remote does not match the fixed publication repository")
         parsed = urlsplit(url)
         if self.anonymous_fetch and (
             parsed.scheme != "https"
@@ -814,15 +820,21 @@ class GitTransport:
 class GitHubCliPullRequestProvider:
     """GitHub/GHE PR adapter; gh owns authentication and never receives a token argument."""
 
-    def __init__(self, repo: str | Path, timeout: int = 45):
+    def __init__(
+        self, repo: str | Path, timeout: int = 45, *, repository: str | None = None
+    ):
         self.repo = Path(repo).expanduser().resolve()
         self.timeout = timeout
+        if repository is not None and not re.fullmatch(r"[A-Za-z0-9_.-]{1,100}/[A-Za-z0-9_.-]{1,100}", repository):
+            raise GitAdapterError("invalid explicit GitHub repository selector")
+        self.repository = repository
 
     def _gh_json(self, *args: str) -> Any:
         env = _controlled_env(github_cli=True)
         try:
             result = subprocess.run(
-                ["gh", *args], cwd=self.repo, stdin=subprocess.DEVNULL,
+                ["gh", *args, *( ["--repo", self.repository] if self.repository is not None else [] )],
+                cwd=self.repo, stdin=subprocess.DEVNULL,
                 capture_output=True, text=True, encoding="utf-8", errors="replace",
                 timeout=self.timeout, env=env, check=False,
             )
@@ -873,9 +885,12 @@ class GitHubCliPullRequestProvider:
             raise GitAdapterError("invalid PR title/body")
         env = _controlled_env(github_cli=True)
         try:
+            command = ["gh", "pr", "create", "--draft", "--base", base, "--head", branch,
+                       "--title", title, "--body", body]
+            if self.repository is not None:
+                command.extend(["--repo", self.repository])
             result = subprocess.run(
-                ["gh", "pr", "create", "--draft", "--base", base, "--head", branch,
-                 "--title", title, "--body", body],
+                command,
                 cwd=self.repo, stdin=subprocess.DEVNULL, capture_output=True,
                 text=True, encoding="utf-8", errors="replace",
                 timeout=self.timeout, env=env, check=False,

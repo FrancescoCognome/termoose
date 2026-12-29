@@ -326,7 +326,7 @@ env -i PATH="$PATH" HOME="$HOME" PREFIX="$PREFIX" TMPDIR="${TMPDIR:-$HOME/.cache
   clone --depth=1 --single-branch --branch main --no-tags --no-recurse-submodules \
   https://github.com/FrancescoCognome/termoose.git "$tmpdir" &&
 cd "$tmpdir" &&
-python -m coordination.worker.orchestrator_cli --repo "$tmpdir" --policy "$HOME/.config/termoose/tab-policy.json" \
+python -m coordination.worker.orchestrator_cli --repo "$tmpdir" --policy "/percorso/privato/tab-policy.json" \
   poll-once --anonymous-fetch --budget-seconds 120 --git-timeout-seconds 15 --max-tasks 100
 )
 ```
@@ -347,3 +347,27 @@ python -m coordination.worker.pr_cluster_audit_cli --repository FrancescoCognome
 ```
 
 La modalità è one-shot: non resta in ascolto e non seleziona automaticamente una PR se la ricerca è ambigua o incompleta. La conferma locale continua a essere obbligatoria.
+
+## Handoff manuale task publisher → PR-cluster V1-A
+
+Il modulo `pr_task_audit_adapter.py` aggiunge il seam locale `audit_published_task_pr_once()` tra il risultato restituito da `publish_prepared_task()` e il consumer PR-cluster già esistente. Non sostituisce né duplica `run_task_once()`, il publisher, il ledger o gli stage PR-pinned.
+
+Il chiamante deve passare il risultato trusted del publisher e il client GitHub anonimo locale. L'adapter accetta esclusivamente una pubblicazione `published / draft-pr-created` con task ID valido, branch esatto `agent/goose/<task-id>`, base/head SHA completi e URL canonico della PR nel repository allowlisted. Rilegge la PR con `get_pinned_pr()` e richiede PR open/draft, same-repository, base `main`, branch e SHA identici; poi costruisce e valida la request canonica e invoca `run_audit_only_cluster()`.
+
+Il percorso è fissato a V1-A: fetch anonimo, nessun token READ, persistenza report disabilitata, operation IDs soltanto `prepare_audit` e `audit_trusted`. La conferma predefinita TTY `CONFERMA`, il grant session-bound e il claim durevole restano quelli del consumer. L'adapter non espone callback sostitutive per consumer o conferma.
+
+Il prefisso `agent/goose/` viene ammesso soltanto nei parser/validator PR-pinned necessari a questo handoff e nello schema della request. La discovery `tab:ready` conserva la sua allowlist precedente; non seleziona automaticamente PR di task. Il prefisso è un nome storico del branch del publisher e **non significa che Goose sia stato invocato**.
+
+Il modulo adapter non invoca da solo la pipeline o il publisher. La CLI foreground `task_pr_audit_cli.py` compone esplicitamente `run_task_once()` → `publish_prepared_task()` → adapter; richiede task ID esplicito, TTY già disponibile, `--publish-draft` obbligatorio, LocalPolicy con `allow_publication=true` e `allow_goose_execution=false`. Può creare un claim, un branch snapshot e una Draft PR; non li annulla automaticamente in caso di blocco successivo. Prima di qualsiasi claim il GitTransport rifiuta un remote diverso dall'URL HTTPS canonico `https://github.com/FrancescoCognome/termoose.git`; i comandi `gh pr list/create/view` ricevono inoltre `--repo FrancescoCognome/termoose` esplicito, indipendentemente dal repository predefinito configurato in gh.
+
+Esempio (il task deve già esistere nell'inbox locale):
+
+```bash
+python -m coordination.worker.task_pr_audit_cli \
+  --repo "/percorso/checkout/termoose" \
+  --policy "/percorso/privato/tab-policy.json" \
+  --publish-draft \
+  TAB-YYYYMMDD-NNN
+```
+
+La CLI non espone publisher receipt-only né token READ/PUBLISHER. Dopo la creazione della Draft PR, il consumer richiede la normale preview/grant TTY. Se pipeline, push, creazione PR o consumer restituiscono errore/ambiguità, il comando non ripete automaticamente e stampa soltanto un riepilogo sanitizzato. Nessun receipt POST, label operation, polling, dispatch, webhook o Goose. La CLI è implementata in revisione; nessuna prova runtime Termux è ancora stata eseguita.

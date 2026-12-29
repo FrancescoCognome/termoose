@@ -75,7 +75,8 @@ _MAX_TREE_PATH_DEPTH = 32
 _MAX_REASON_CHARS = 300
 # Fixed local head-branch allowlist; `hardening/*` stays excluded pending
 # decision O1 and must not be widened here.
-_ALLOWED_HEAD_PREFIXES: tuple[str, ...] = ("feat/", "feature/", "fix/", "docs/", "chore/")
+_ALLOWED_HEAD_PREFIXES: tuple[str, ...] = ("feat/", "feature/", "fix/", "docs/", "chore/", "agent/goose/")
+_TASK_PUBLISHER_BRANCH_RE = re.compile(r"^agent/goose/TAB-[0-9]{8}-[0-9]{3}$")
 
 
 class PrepareAuditStageError(RuntimeError):
@@ -227,6 +228,9 @@ def _verify_snapshot_matches_selection(
         raise PrepareAuditStageError("protected branch cannot be used as PR head")
     if not any(candidate.head_ref.startswith(prefix) for prefix in _ALLOWED_HEAD_PREFIXES):
         raise PrepareAuditStageError("pinned PR snapshot head branch is not allowlisted")
+    if (candidate.head_ref.startswith("agent/goose/")
+            and not _TASK_PUBLISHER_BRANCH_RE.fullmatch(candidate.head_ref)):
+        raise PrepareAuditStageError("task-publisher branch does not match the fixed task ID format")
 
 
 def _verify_tree_snapshot(

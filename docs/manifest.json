@@ -174,9 +174,11 @@
     "../coordination/worker/pr_cluster_receipt.py",
     "../coordination/worker/pr_cluster_consumer.py",
     "../coordination/worker/pr_cluster_grant.py",
+    "../coordination/worker/pr_task_audit_adapter.py",
     "../coordination/worker/source_acquire.py",
     "../coordination/worker/source_acquire_cli.py",
-    "../coordination/worker/termux_v1a_temp_home_smoke.py"
+    "../coordination/worker/termux_v1a_temp_home_smoke.py",
+    "../coordination/worker/task_pr_audit_cli.py"
   ],
   "test_code": [
     "../tests/coordination/test_tab_pr_cluster_protocol.py",
@@ -242,8 +244,10 @@
     "../tests/coordination/test_pr_cluster_receipt.py",
     "../tests/coordination/test_pr_cluster_consumer.py",
     "../tests/coordination/test_pr_cluster_grant.py",
+    "../tests/coordination/test_pr_task_audit_adapter.py",
     "../tests/coordination/test_source_acquire.py",
-    "../tests/coordination/test_termux_v1a_temp_home_smoke.py"
+    "../tests/coordination/test_termux_v1a_temp_home_smoke.py",
+    "../tests/coordination/test_task_pr_audit_cli.py"
   ],
   "source_references": [
     "Kai + Goose - Parte 1.md",
