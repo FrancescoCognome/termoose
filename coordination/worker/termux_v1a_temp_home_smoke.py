@@ -107,9 +107,10 @@ def _write_attempt_receipt(
         except FileExistsError as exc:
             raise SmokeError("smoke receipt identifier already exists") from exc
 
-        opened = os.fstat(descriptor)
-        identity = (opened.st_dev, opened.st_ino)
+        identity: tuple[int, int] | None = None
         try:
+            opened = os.fstat(descriptor)
+            identity = (opened.st_dev, opened.st_ino)
             with os.fdopen(descriptor, "wb") as stream:
                 stream.write(encoded)
                 stream.flush()
@@ -123,12 +124,17 @@ def _write_attempt_receipt(
             finally:
                 os.close(directory_fd)
         except BaseException:
+            try:
+                os.close(descriptor)
+            except OSError:
+                pass
             # Remove only the inode created by this invocation. The receipt
             # directory is private; the identity check also avoids unlinking a
             # path that was unexpectedly substituted after creation.
             try:
                 current = target.lstat()
-                if ((current.st_dev, current.st_ino) == identity
+                if (identity is not None
+                        and (current.st_dev, current.st_ino) == identity
                         and stat.S_ISREG(current.st_mode)
                         and current.st_uid == uid):
                     target.unlink()
