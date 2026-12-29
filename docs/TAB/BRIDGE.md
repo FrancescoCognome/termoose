@@ -271,7 +271,7 @@ Prima di avviare la CLI, il wrapper crea una receipt diagnostica locale e minima
 
 ## Handoff locale task pipeline → PR-cluster V1-A
 
-**Stato della tranche:** adapter locale manuale in revisione; nessun gate operativo viene aperto.
+**Stato della tranche:** adapter e CLI locale manuale integrati in `main` tramite PR #342 e #343 (merge commit `00e75882a824a7c0a7aac0970df0685440a6b6da`); CI exact-head e post-merge PASSED (28 test documentali, 111 router, 1036 TAB). Il runtime Termux della nuova CLI resta NON VERIFICATO; nessun gate operativo viene aperto.
 
 Il task pipeline esistente resta separato: `prepare_task()` crea il claim e la workspace privata; un workflow locale trusted deve applicare le modifiche previste e `check_prepared_task()` deve registrare `checks-passed`. `publish_prepared_task()` rilegge policy, task, commit, manifest e diff, ripete i controlli statici e crea un branch snapshot e una Draft PR soltanto se il diff non è vuoto e rientra nello scope. La CLI di handoff parte da questo stato già preparato e modificato: non richiama `run_task_once()` e non crea una workspace nuova e vuota. Il nuovo `audit_published_task_pr_once()` in `pr_task_audit_adapter.py` accetta il risultato del publisher e lo collega al consumer PR-cluster V1-A già implementato.
 
