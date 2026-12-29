@@ -330,9 +330,6 @@ class PrWorktreeManagerTests(unittest.TestCase):
                 )
 
     def test_directory_usage_only_tolerates_missing_entries_during_monitor(self):
-        missing_directory = self.seed / "vanished-directory"
-        missing_file = self.seed / "vanished-file"
-
         def directory_walk(path, *, topdown, followlinks, onerror):
             yield str(path), ["vanished-directory"], []
 
