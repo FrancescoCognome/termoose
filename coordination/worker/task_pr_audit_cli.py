@@ -108,7 +108,7 @@ def main(argv: list[str] | None = None, *, emit=print) -> int:
         if type(args.grant_ttl_seconds) is not int or not 1200 <= args.grant_ttl_seconds <= 7200:
             raise TaskPrAuditCliError("grant TTL must be in 1200..7200 seconds")
         if not sys.stdin.isatty() or not sys.stdout.isatty():
-            raise TaskPrAuditCliError("foreground stdin/stdout TTY is required before any task claim or publication")
+            raise TaskPrAuditCliError("foreground stdin/stdout TTY is required before publication and local grant confirmation")
         home = Path(os.environ.get("HOME", "")).expanduser()
         if not home.is_absolute():
             raise TaskPrAuditCliError("HOME must be absolute")
