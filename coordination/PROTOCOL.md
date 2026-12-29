@@ -89,13 +89,14 @@ Ogni task dichiara `schema_version: "1.0"`. Campi obbligatori non si rimuovono n
 
 ## 9. Modello PR-driven ChatGPT-led — decisione D-026
 
-Il protocollo JSON v1 sopra descritto resta il contratto della linea TAB legacy Goose-centered; non è il protocollo operativo del primo alpha ChatGPT-led. Per il primo alpha, la PR draft GitHub diventa l'unità di lavoro e la head SHA è l'identità immutabile del codice da verificare.
+Il protocollo JSON v1 sopra descritto resta il contratto della linea TAB legacy Goose-centered; non è il task envelope del percorso operativo PR-driven. Per il percorso PR-driven, la PR draft GitHub identifica il lavoro e la head SHA identifica in modo immutabile la revisione da controllare.
 
-- ChatGPT crea/aggiorna branch, codice e PR draft; assegna `tab:ready` solo quando criteri e profili richiesti sono definiti.
-- TAB elenca soltanto PR draft/open del repository allowlisted con `tab:ready`, valida base/head SHA e policy locale, quindi verifica un worktree dedicato al commit esatto.
-- Le richieste di verifica possono selezionare solo ID di profili già presenti nel catalogo trusted locale; mai comandi, argv, script, URL o path assoluti.
-- TAB pubblica commento di report e label di stato legati a PR + head SHA. Un nuovo SHA richiede una nuova verifica; una head che cambia durante il controllo produce `uncertain` e non viene marcata passed.
-- Il PAT iniziale è fine-grained, repository-scoped e privo di Contents write: Contents read, Pull requests read, Issues write, Metadata read. Il token è disponibile solo al client API/publisher ristretto, mai a Goose o ai processi di test/build.
-- Non si eseguono task code, non si modifica il branch della PR, non si fa push a main, merge o deploy. Goose resta facoltativo e gate-closed.
+- ChatGPT prepara il lavoro in un branch dedicato e in una PR draft; repository, base, branch e head SHA sono verificati prima di ogni audit.
+- Il percorso operativo V1-A è una CLI locale foreground e one-shot: accetta una PR fissata esplicitamente oppure usa la discovery anonima bounded per individuare una sola candidata compatibile. Non dipende dalla label `tab:ready`; la vecchia coda GraphQL e il suo publisher restano percorsi legacy separati.
+- TAB prepara una workspace privata detached dal commit esatto e invoca soltanto l'auditor trusted locale. Non esegue codice, test o script controllati dalla PR. Il risultato è correlato agli SHA fissati; una variazione o un esito ambiguo blocca il flusso e richiede riconciliazione.
+- Il consumer locale usa grant persistenti monouso legati alla sessione HOME, preview e conferma TTY. Gli operation ID restano `dispatch_enabled=False`: il grant abilita soltanto la specifica invocazione locale prevista, non un dispatcher remoto.
+- La pubblicazione receipt V1-B è una capability separata, opt-in e default-disabled, con grant locale distinto. Può effettuare una sola POST del commento receipt e usa read-back GET-only per riconciliare l'esito; non esegue DELETE/POST di label. Le autorizzazioni one-shot già usate sono consumate; non è autorizzato alcun ulteriore uso del PAT.
+- Il task inbox/claim legacy e il percorso manuale task→Draft PR→V1-A restano separati dal consumer PR-cluster. La CLI di handoff richiede una workspace già preparata, modificata e con controlli superati; non crea da sola un task né esegue Goose.
+- Non sono attivi polling persistente, webhook, dispatch automatico, shell remota, esecuzione di codice PR, Goose o deploy. Il primo ciclo task reale→Termux→risultato GitHub verificato non è ancora dimostrato end-to-end.
 
-La specifica completa e le fasi di accettazione sono in [TAB ChatGPT → GitHub → Termux execution loop](../docs/archive/TAB_CHATGPT_GITHUB_TERMUX_EXECUTION_LOOP_2026-12-11.md). Il supporto software per questo modello è ancora da implementare: non inferire che il vecchio `poll-once` interroghi PR label o che il publisher V1 sia già compatibile.
+La specifica storica e le fasi originarie sono conservate in [TAB ChatGPT → GitHub → Termux execution loop](../docs/archive/TAB_CHATGPT_GITHUB_TERMUX_EXECUTION_LOOP_2026-12-11.md); per lo stato operativo corrente prevalgono [TAB bridge](../docs/TAB/BRIDGE.md), [TAB security](../docs/TAB/SECURITY.md) e [roadmap](../docs/ROADMAP.md). Il vecchio `poll-once` dell'inbox non interroga la coda PR e non deve essere confuso con la CLI PR-pinned V1-A.
