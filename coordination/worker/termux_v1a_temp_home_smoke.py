@@ -7,13 +7,16 @@ executes PR-controlled code.
 """
 from __future__ import annotations
 
+import json
 import os
+from datetime import datetime, timezone
 from pathlib import Path
 import shutil
 import stat
 import subprocess
 import sys
 import tempfile
+import uuid
 from typing import Any
 
 _REPOSITORY = "FrancescoCognome/termoose"
@@ -27,6 +30,8 @@ _FIXTURE_BASE_SHA = "234876d52b7fbe07e646afa2970bca07af6efbc8"
 _FIXTURE_HEAD_SHA = "d05ed8d114da14ec2c9c731075436d2f263971f5"
 _FIXTURE_HEAD_REF = "chore/v1a-termux-runtime-fixture-20261228-r4"
 _MARKER_NAME = ".tab-v1a-temp-home-smoke"
+_RECEIPT_DIRECTORY = Path(".local/state/termoose/tab-v1a-smoke-receipts")
+_RECEIPT_SCHEMA = "TAB-v1a-smoke-receipt-v1"
 _MARKER_VALUE = b"Segretar-IA-TAB-V1A-temp-home-smoke-v1\\n"
 _ALLOWED_ENV = ("LANG", "LC_ALL", "TERM", "COLORTERM", "TZ")
 
@@ -58,6 +63,83 @@ def _verify_private_file(path: Path, *, uid: int, label: str) -> None:
     if (not stat.S_ISREG(info.st_mode) or info.st_uid != uid
             or stat.S_IMODE(info.st_mode) != 0o600):
         raise SmokeError(f"{label} must be a user-owned mode-0600 regular file")
+
+
+def _ensure_receipt_directory(original_home: Path, *, uid: int) -> Path:
+    current = original_home
+    for part in Path(".local/state/termoose").parts:
+        current = current / part
+        try:
+            current.lstat()
+        except FileNotFoundError:
+            current.mkdir(mode=0o700)
+        _verify_directory(
+            current, uid=uid, private=False, label="local smoke receipt parent",
+        )
+    receipt_directory = current / "tab-v1a-smoke-receipts"
+    try:
+        receipt_directory.lstat()
+    except FileNotFoundError:
+        receipt_directory.mkdir(mode=0o700)
+    _verify_directory(
+        receipt_directory, uid=uid, private=True, label="local smoke receipt directory",
+    )
+    return receipt_directory
+
+
+def _write_attempt_receipt(
+    original_home: Path, *, uid: int, attempt_id: str,
+    payload: dict[str, Any], create: bool,
+) -> Path:
+    directory = _ensure_receipt_directory(original_home, uid=uid)
+    target = directory / f"{attempt_id}.json"
+    if create:
+        try:
+            target.lstat()
+        except FileNotFoundError:
+            pass
+        else:
+            raise SmokeError("smoke receipt identifier already exists")
+    else:
+        _verify_private_file(target, uid=uid, label="existing smoke receipt")
+
+    temporary = directory / f".{attempt_id}.{uuid.uuid4().hex}.tmp"
+    descriptor = os.open(
+        temporary,
+        os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0),
+        0o600,
+    )
+    try:
+        with os.fdopen(descriptor, "wb") as stream:
+            encoded = (json.dumps(
+                payload, sort_keys=True, separators=(",", ":"), ensure_ascii=True,
+            ) + "\\n").encode("utf-8")
+            stream.write(encoded)
+            stream.flush()
+            os.fsync(stream.fileno())
+        if create:
+            os.link(temporary, target, follow_symlinks=False)
+            temporary.unlink()
+        else:
+            os.replace(temporary, target)
+        directory_fd = os.open(
+            directory, os.O_RDONLY | getattr(os, "O_DIRECTORY", 0)
+        )
+        try:
+            os.fsync(directory_fd)
+        finally:
+            os.close(directory_fd)
+    finally:
+        try:
+            temporary.unlink()
+        except FileNotFoundError:
+            pass
+    _verify_private_file(target, uid=uid, label="written smoke receipt")
+    return target
+
+
+def _receipt_time() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
 
 
 def _verify_bundle_tree(root: Path, *, uid: int) -> None:
@@ -284,9 +366,38 @@ def main(
             _cleanup_temporary_home(original_home, temporary_home, uid=uid)
             raise
 
+        attempt_id = uuid.uuid4().hex
+        receipt = {
+            "schema": _RECEIPT_SCHEMA,
+            "attempt_id": attempt_id,
+            "status": "in_progress",
+            "started_at": _receipt_time(),
+            "fixture": {
+                "repository": _REPOSITORY,
+                "pr_number": _FIXTURE_PR,
+                "base_sha": _FIXTURE_BASE_SHA,
+                "head_sha": _FIXTURE_HEAD_SHA,
+                "auditor_version": _AUDITOR_VERSION,
+            },
+        }
+        try:
+            _write_attempt_receipt(
+                original_home, uid=uid, attempt_id=attempt_id,
+                payload=receipt, create=True,
+            )
+        except (OSError, SmokeError):
+            _cleanup_temporary_home(original_home, temporary_home, uid=uid)
+            print(
+                "TAB V1-A smoke blocked: the durable local attempt receipt could not be created; "
+                "the CLI was not invoked.",
+                file=output_stream,
+            )
+            return 2
+
         print(
             "Starting one anonymous V1-A audit of fixed Draft fixture PR #311. "
-            "No token, publisher, label operation, task execution or Goose is enabled.",
+            "No token, publisher, label operation, task execution or Goose is enabled. "
+            f"Local attempt receipt: {attempt_id}.",
             file=output_stream,
         )
         try:
@@ -297,37 +408,91 @@ def main(
                 stdin=None, stdout=None, stderr=None, shell=False, check=False,
             )
         except KeyboardInterrupt:
+            receipt.update({"status": "in_doubt", "finished_at": _receipt_time(),
+                            "reason": "child_interrupted"})
+            try:
+                _write_attempt_receipt(
+                    original_home, uid=uid, attempt_id=attempt_id,
+                    payload=receipt, create=False,
+                )
+            except (OSError, SmokeError):
+                pass
             print(
-                "TAB V1-A smoke interrupted. Temporary HOME retained; inspect before any retry.",
+                "TAB V1-A smoke interrupted. Temporary HOME retained; receipt remains "
+                "in_doubt/in_progress. Inspect before any retry.",
                 file=output_stream,
             )
             return 130
         except OSError:
+            receipt.update({"status": "in_doubt", "finished_at": _receipt_time(),
+                            "reason": "child_start_or_wait_error"})
+            try:
+                _write_attempt_receipt(
+                    original_home, uid=uid, attempt_id=attempt_id,
+                    payload=receipt, create=False,
+                )
+            except (OSError, SmokeError):
+                pass
             print(
-                "TAB V1-A smoke could not start or complete. Temporary HOME retained for inspection.",
+                "TAB V1-A smoke could not start or complete. Temporary HOME retained; "
+                "receipt remains in_doubt/in_progress.",
                 file=output_stream,
             )
             return 2
 
         if completed.returncode != 0:
+            receipt.update({"status": "in_doubt", "finished_at": _receipt_time(),
+                            "cli_exit_code": completed.returncode})
+            try:
+                _write_attempt_receipt(
+                    original_home, uid=uid, attempt_id=attempt_id,
+                    payload=receipt, create=False,
+                )
+            except (OSError, SmokeError):
+                pass
             print(
                 f"TAB V1-A smoke did not complete (CLI exit {completed.returncode}). "
-                "Temporary HOME retained; inspect before any retry.",
+                "Temporary HOME retained; receipt remains in_doubt/in_progress. "
+                "Inspect before any retry.",
                 file=output_stream,
             )
             return 1
         try:
             _cleanup_temporary_home(original_home, temporary_home, uid=uid)
         except (SmokeError, OSError):
+            receipt.update({"status": "in_doubt", "finished_at": _receipt_time(),
+                            "cli_exit_code": 0, "reason": "cleanup_unverified"})
+            try:
+                _write_attempt_receipt(
+                    original_home, uid=uid, attempt_id=attempt_id,
+                    payload=receipt, create=False,
+                )
+            except (OSError, SmokeError):
+                pass
             print(
                 "TAB V1-A audit completed, but temporary HOME cleanup was not verified. "
-                "Retain the directory and inspect it manually.",
+                "Receipt remains in_doubt/in_progress; inspect manually.",
+                file=output_stream,
+            )
+            return 1
+        receipt.update({"status": "completed", "finished_at": _receipt_time(),
+                        "cli_exit_code": 0, "temporary_home_removed": True})
+        try:
+            _write_attempt_receipt(
+                original_home, uid=uid, attempt_id=attempt_id,
+                payload=receipt, create=False,
+            )
+        except (OSError, SmokeError):
+            print(
+                "TAB V1-A CLI and cleanup completed, but the durable receipt could not be "
+                "finalized; its in_progress state must be treated as IN_DOUBT.",
                 file=output_stream,
             )
             return 1
         print(
             "TAB V1-A TEMP-HOME SMOKE PASSED. The CLI completed; audit findings remain "
-            "distinct from execution errors. Temporary HOME removed. No dispatch or PR-code execution.",
+            "distinct from execution errors. Temporary HOME removed; local receipt completed. "
+            "No dispatch or PR-code execution.",
             file=output_stream,
         )
         return 0
