@@ -73,8 +73,13 @@ def _verify_bundle_tree(root: Path, *, uid: int) -> None:
                     raise SmokeError("trusted auditor bytecode cache must be private")
                 directories.remove(name)
                 continue
+            # The installer creates some intermediate package parents
+            # with the process umask (commonly 0755); accept readable,
+            # non-writable parents while still requiring ownership and
+            # rejecting group/world-writable directories. The bundle root
+            # and bytecode caches retain their stricter private-mode checks.
             _verify_directory(
-                child, uid=uid, private=True,
+                child, uid=uid, private=False,
                 label="trusted auditor bundle directory",
             )
         for name in files:
