@@ -22,7 +22,11 @@ from .tab_devtools import (TAB_DEVTOOLS_EXECUTION_GATE_PASSED, DevtoolsError,
                            available_profiles, run_profile)
 
 
-_TRUSTED_AUDITOR_VERSIONS = ("2026.12.13-r3.5.3", "2026.12.14-r3.5.4")
+_TRUSTED_AUDITOR_VERSIONS = (
+    "2026.12.13-r3.5.3",
+    "2026.12.14-r3.5.4",
+    "2026.12.28-r3.5.5",
+)
 _REPOSITORY_ID = 1473002773
 _ALLOWED_REPOSITORY = "FrancescoCognome/termoose"
 
