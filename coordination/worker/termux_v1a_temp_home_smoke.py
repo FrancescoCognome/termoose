@@ -93,16 +93,60 @@ def _write_attempt_receipt(
 ) -> Path:
     directory = _ensure_receipt_directory(original_home, uid=uid)
     target = directory / f"{attempt_id}.json"
-    if create:
-        try:
-            target.lstat()
-        except FileNotFoundError:
-            pass
-        else:
-            raise SmokeError("smoke receipt identifier already exists")
-    else:
-        _verify_private_file(target, uid=uid, label="existing smoke receipt")
+    encoded = json.dumps(
+        payload, sort_keys=True, separators=(",", ":"), ensure_ascii=True,
+    ).encode("utf-8")
 
+    if create:
+        # O_CREAT|O_EXCL is the no-clobber operation: it fails for an existing
+        # file or symlink without following or replacing that path. The CLI is
+        # not started until the complete file and its directory entry are fsynced.
+        flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0)
+        try:
+            descriptor = os.open(target, flags, 0o600)
+        except FileExistsError as exc:
+            raise SmokeError("smoke receipt identifier already exists") from exc
+
+        opened = os.fstat(descriptor)
+        identity = (opened.st_dev, opened.st_ino)
+        try:
+            with os.fdopen(descriptor, "wb") as stream:
+                stream.write(encoded)
+                stream.flush()
+                os.fsync(stream.fileno())
+            _verify_private_file(target, uid=uid, label="written smoke receipt")
+            directory_fd = os.open(
+                directory, os.O_RDONLY | getattr(os, "O_DIRECTORY", 0)
+            )
+            try:
+                os.fsync(directory_fd)
+            finally:
+                os.close(directory_fd)
+        except BaseException:
+            # Remove only the inode created by this invocation. The receipt
+            # directory is private; the identity check also avoids unlinking a
+            # path that was unexpectedly substituted after creation.
+            try:
+                current = target.lstat()
+                if ((current.st_dev, current.st_ino) == identity
+                        and stat.S_ISREG(current.st_mode)
+                        and current.st_uid == uid):
+                    target.unlink()
+                    cleanup_fd = os.open(
+                        directory, os.O_RDONLY | getattr(os, "O_DIRECTORY", 0)
+                    )
+                    try:
+                        os.fsync(cleanup_fd)
+                    finally:
+                        os.close(cleanup_fd)
+            except OSError:
+                # The caller must block CLI invocation even if cleanup cannot
+                # be confirmed; any residue is diagnostic, never authorization.
+                pass
+            raise
+        return target
+
+    _verify_private_file(target, uid=uid, label="existing smoke receipt")
     temporary = directory / f".{attempt_id}.{uuid.uuid4().hex}.tmp"
     descriptor = os.open(
         temporary,
@@ -111,23 +155,10 @@ def _write_attempt_receipt(
     )
     try:
         with os.fdopen(descriptor, "wb") as stream:
-            encoded = json.dumps(
-                payload, sort_keys=True, separators=(",", ":"), ensure_ascii=True,
-            ).encode("utf-8")
             stream.write(encoded)
             stream.flush()
             os.fsync(stream.fileno())
-        if create:
-            _verify_private_file(
-                temporary, uid=uid, label="temporary smoke receipt",
-            )
-            # The source was opened with O_NOFOLLOW and verified as a regular
-            # private file; omit the optional follow_symlinks argument for
-            # broader Android/Python portability.
-            os.link(temporary, target)
-            temporary.unlink()
-        else:
-            os.replace(temporary, target)
+        os.replace(temporary, target)
         directory_fd = os.open(
             directory, os.O_RDONLY | getattr(os, "O_DIRECTORY", 0)
         )
@@ -142,7 +173,6 @@ def _write_attempt_receipt(
             pass
     _verify_private_file(target, uid=uid, label="written smoke receipt")
     return target
-
 
 def _receipt_time() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
@@ -392,13 +422,24 @@ def main(
                 payload=receipt, create=True,
             )
         except (OSError, SmokeError):
-            _cleanup_temporary_home(original_home, temporary_home, uid=uid)
+            try:
+                _cleanup_temporary_home(original_home, temporary_home, uid=uid)
+            except (OSError, SmokeError):
+                pass
             print(
                 "TAB V1-A smoke blocked: the durable local attempt receipt could not be created; "
                 "the CLI was not invoked.",
                 file=output_stream,
             )
             return 2
+        except BaseException:
+            # Unexpected failures before the child starts must not strand a
+            # disposable HOME or be mistaken for an audit in progress.
+            try:
+                _cleanup_temporary_home(original_home, temporary_home, uid=uid)
+            except (OSError, SmokeError):
+                pass
+            raise
 
         print(
             "Starting one anonymous V1-A audit of fixed Draft fixture PR #311. "
