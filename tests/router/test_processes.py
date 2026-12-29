@@ -66,8 +66,9 @@ class ProcessSupervisorTests(unittest.TestCase):
             handler for handler in _LOCAL_HEALTH_OPENER.handlers
             if isinstance(handler, urllib.request.ProxyHandler)
         ]
-        self.assertEqual(len(proxy_handlers), 1)
-        self.assertEqual(proxy_handlers[0].proxies, {})
+        # An empty ProxyHandler suppresses urllib's environment-derived
+        # default handler, so the resulting opener has no proxy handler.
+        self.assertEqual(proxy_handlers, [])
 
     def test_process_spec_freezes_caller_owned_argv_and_environment(self) -> None:
         command = ["/usr/bin/llama-server", "--port", "8086"]
