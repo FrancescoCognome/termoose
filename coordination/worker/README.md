@@ -347,3 +347,15 @@ python -m coordination.worker.pr_cluster_audit_cli --repository FrancescoCognome
 ```
 
 La modalità è one-shot: non resta in ascolto e non seleziona automaticamente una PR se la ricerca è ambigua o incompleta. La conferma locale continua a essere obbligatoria.
+
+## Handoff manuale task publisher → PR-cluster V1-A
+
+Il modulo `pr_task_audit_adapter.py` aggiunge il seam locale `audit_published_task_pr_once()` tra il risultato restituito da `publish_prepared_task()` e il consumer PR-cluster già esistente. Non sostituisce né duplica `run_task_once()`, il publisher, il ledger o gli stage PR-pinned.
+
+Il chiamante deve passare il risultato trusted del publisher e il client GitHub anonimo locale. L'adapter accetta esclusivamente una pubblicazione `published / draft-pr-created` con task ID valido, branch esatto `agent/goose/<task-id>`, base/head SHA completi e URL canonico della PR nel repository allowlisted. Rilegge la PR con `get_pinned_pr()` e richiede PR open/draft, same-repository, base `main`, branch e SHA identici; poi costruisce e valida la request canonica e invoca `run_audit_only_cluster()`.
+
+Il percorso è fissato a V1-A: fetch anonimo, nessun token READ, persistenza report disabilitata, operation IDs soltanto `prepare_audit` e `audit_trusted`. La conferma predefinita TTY `CONFERMA`, il grant session-bound e il claim durevole restano quelli del consumer. L'adapter non espone callback sostitutive per consumer o conferma.
+
+Il prefisso `agent/goose/` viene ammesso soltanto nei parser/validator PR-pinned necessari a questo handoff e nello schema della request. La discovery `tab:ready` conserva la sua allowlist precedente; non seleziona automaticamente PR di task. Il prefisso è un nome storico del branch del publisher e **non significa che Goose sia stato invocato**.
+
+**Limiti:** l'adapter non invoca da solo `run_task_once()` o `publish_prepared_task()`; il chiamante locale deve comporre esplicitamente le tre funzioni. Non pubblica la receipt, non modifica label, non avvia polling/dispatch e non esegue codice della PR. Non è ancora una CLI, un dispatcher o una prova runtime Termux. La prima verifica è offline/mock in CI; la successiva prova su Termux richiede una nuova PR di prodotto e il grant locale ordinario.

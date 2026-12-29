@@ -75,7 +75,7 @@ _MAX_TREE_PATH_DEPTH = 32
 _MAX_REASON_CHARS = 300
 # Fixed local head-branch allowlist; `hardening/*` stays excluded pending
 # decision O1 and must not be widened here.
-_ALLOWED_HEAD_PREFIXES: tuple[str, ...] = ("feat/", "feature/", "fix/", "docs/", "chore/")
+_ALLOWED_HEAD_PREFIXES: tuple[str, ...] = ("feat/", "feature/", "fix/", "docs/", "chore/", "agent/goose/")
 
 
 class PrepareAuditStageError(RuntimeError):

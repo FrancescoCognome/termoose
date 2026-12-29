@@ -88,6 +88,14 @@ class PrepareAuditHandoffTests(unittest.TestCase):
         self.assertEqual(prepared.base_ref, _BASE_REF)
         self.assertFalse(self.home.exists(), "handoff helper must not access the filesystem")
 
+    def test_accepts_task_pipeline_agent_goose_branch(self):
+        task_head = "agent/goose/TAB-20261229-001"
+        prepared = self._handoff(
+            _result(head_ref=task_head),
+            head_ref=task_head,
+        )
+        self.assertEqual(prepared.head_ref, task_head)
+
     def test_rejects_non_result_type(self):
         with self.assertRaises(PrepareAuditHandoffError):
             self._handoff(result={"status": "prepared"})

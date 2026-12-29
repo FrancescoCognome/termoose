@@ -272,7 +272,7 @@ def parse_pinned_pull_request(
     expected_base_sha: str,
     expected_head_sha: str,
     allowed_base_refs: tuple[str, ...] = ("main",),
-    allowed_head_prefixes: tuple[str, ...] = ("feat/", "feature/", "fix/", "docs/", "chore/"),
+    allowed_head_prefixes: tuple[str, ...] = ("feat/", "feature/", "fix/", "docs/", "chore/", "agent/goose/"),
 ) -> ReadyPullRequest:
     """Validate one REST PR against the local repository ID and caller-pinned identity."""
     if type(repository_id) is not int or repository_id < 1:

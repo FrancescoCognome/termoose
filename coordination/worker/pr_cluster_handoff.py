@@ -20,7 +20,7 @@ from .pr_worktree import PreparedPrWorktree, _safe_ref
 _HANDOFF_SHA_RE = re.compile(r"^[0-9a-f]{40}$")
 _OWNER_RE = re.compile(r"^[A-Za-z0-9_.-]{1,100}$")
 _REPO_RE = re.compile(r"^[A-Za-z0-9_.-]{1,100}$")
-_ALLOWED_HEAD_PREFIXES = ("feat/", "feature/", "fix/", "docs/", "chore/")
+_ALLOWED_HEAD_PREFIXES = ("feat/", "feature/", "fix/", "docs/", "chore/", "agent/goose/")
 _MAX_TREE_ENTRIES = 10000
 _MAX_TREE_FILES = 5000
 _MAX_TREE_FILE_BYTES = 5 * 1024 * 1024

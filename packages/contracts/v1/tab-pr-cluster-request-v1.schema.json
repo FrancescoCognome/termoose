@@ -77,7 +77,7 @@
               "type": "string",
               "minLength": 6,
               "maxLength": 120,
-              "pattern": "^(?!.*\\.\\.)(?!.*@\\{)(?!.*\\/\\.)(?!.*\\.lock(?:\\/|$))(?:feat|feature|fix|docs|chore)\\/[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9_-])?(?:\\/[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9_-])?)*$"
+              "pattern": "^(?!.*\\.\\.)(?!.*@\\{)(?!.*\\/\\.)(?!.*\\.lock(?:\\/|$))(?:feat|feature|fix|docs|chore|agent\\/goose)\\/[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9_-])?(?:\\/[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9_-])?)*$"
             },
             "sha": {
               "type": "string",

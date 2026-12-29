@@ -268,3 +268,22 @@ Il percorso esegue soltanto GET anonimi GitHub e fetch Git anonimo, prepare pinn
 La HOME temporanea viene eliminata soltanto se la CLI termina con esito `completed` (anche quando l'audit segnala `findings`). Se il comando è bloccato, interrotto o termina con esito incerto, la HOME viene conservata per ispezione e **non va ripetuto automaticamente**. Il test non modifica app, configurazioni o installazioni Termux permanenti. L'esito è una verifica manuale del dispositivo, distinta dalla CI Linux.
 
 Prima di avviare la CLI, il wrapper crea una receipt diagnostica locale e minimale in `~/.local/state/termoose/tab-v1a-smoke-receipts/`, con directory `0700` e file `0600`. La creazione iniziale usa `O_CREAT | O_EXCL` (e `O_NOFOLLOW` quando disponibile): il file non può sovrascrivere un identificativo esistente né seguire un symlink. Il wrapper scrive e sincronizza il file, poi sincronizza la directory; soltanto dopo il completamento di questi passaggi invoca la CLI. Se il processo si interrompe durante la scrittura iniziale può restare un file parziale, ma la CLI non è ancora partita: quel residuo non prova l'avvio dell'audit e va trattato come blocco, senza retry automatico. Gli errori gestibili rimuovono il file parziale verificando l'identità dell'inode; se la pulizia non è confermabile, il wrapper resta bloccato e il residuo va ispezionato manualmente. Gli aggiornamenti successivi della receipt mantengono il percorso temporaneo seguito da `os.replace`, con `fsync` del file e della directory. La receipt contiene solo identificativo casuale del tentativo, fixture/SHA, versione auditor, stato ed esiti/tempi; non contiene token, output grezzo o percorsi temporanei. `in_progress` lasciato da una terminazione improvvisa dopo l'avvio del child deve essere trattato come **IN_DOUBT**. Lo stato `completed` viene scritto soltanto dopo exit code `0` della CLI e cleanup verificato della HOME temporanea. Se la scrittura o il `fsync` finale non può essere confermato, l'esito complessivo deve essere trattato come **IN_DOUBT**, anche se il file visibile può già contenere stato `completed`: in quel caso conta l'esito comunicato dal wrapper, non il solo contenuto visibile. La receipt è evidenza diagnostica locale: non concede grant, non prova autenticità remota e non abilita recovery o retry.
+
+## Handoff locale task pipeline → PR-cluster V1-A
+
+**Stato della tranche:** adapter locale manuale in revisione; nessun gate operativo viene aperto.
+
+Il task pipeline esistente resta separato: `run_task_once()` esegue intake, policy, claim, prepare, controlli statici e publication preflight; `publish_prepared_task()` crea un branch snapshot e una Draft PR soltanto se la LocalPolicy locale consente la pubblicazione. Il nuovo `audit_published_task_pr_once()` in `pr_task_audit_adapter.py` accetta il risultato del publisher e lo collega al consumer PR-cluster V1-A già implementato.
+
+L'adapter applica questi controlli prima del consumer:
+
+- risultato publisher `published / draft-pr-created`, Goose non invocato, execution non eseguita e polling non avviato;
+- task ID e branch esatti `agent/goose/<task-id>`, commit SHA completi e URL HTTPS canonico della PR nel repository allowlisted;
+- nuova GET anonima della PR: stesso repository numerico, PR open/draft, base `main`, branch, base SHA e head SHA esattamente corrispondenti al risultato locale;
+- request v1 costruita localmente e validata contro lo schema canonico.
+
+Dopo questi controlli viene chiamato il consumer V1-A esistente con fetch anonimo, `token_file=None` e `report_persistence=disabled`. Il consumer ripete il proprio preflight PR-pinned e mantiene preview TTY, conferma esatta, HOME lease, grant persistente e claim monouso. Non viene invocato il publisher V1-B: nessun PAT publisher, POST receipt o read-back di pubblicazione è coinvolto.
+
+Il prefisso `agent/goose/` è ammesso per il percorso PR-pinned esplicito, nel prepare, nell'handoff e nello schema request. La discovery anonima `tab:ready` non viene allargata: resta con la precedente allowlist e non seleziona automaticamente task PR. Il nome del branch non apre il gate Goose e non implica esecuzione.
+
+**Non è ancora il ciclo completo:** l'adapter è una funzione locale manuale, non è ancora collegato a una nuova CLI/orchestrator command; non avvia da solo la pipeline o il publisher e non effettua dispatch remoto. Nessun operation ID viene abilitato, nessun polling/webhook/Goose viene attivato. CI mock/offline non certifica Android/Termux. La receipt rimane self-reported.

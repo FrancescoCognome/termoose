@@ -284,6 +284,18 @@ class PrepareAuditStageTests(unittest.TestCase):
         self.assertFalse(self.worktree.path.exists())
         self.assertIsNone(result.reason)
 
+    def test_preflight_accepts_task_pipeline_agent_goose_branch(self):
+        self.candidate = replace(
+            self.candidate,
+            head_ref="agent/goose/TAB-20261229-001",
+        )
+        result, client, calls, _, _ = self._run_preflight(report_store_required=False)
+        self.assertEqual(result.status, "passed")
+        self.assertEqual(result.head_ref, "agent/goose/TAB-20261229-001")
+        self.assertEqual([name for name, _ in client.calls],
+                         ["get_pinned_pr", "get_tree_snapshot"])
+        self.assertEqual(calls, {"token": 0, "factory": 0})
+
     def test_preflight_accepts_audit_only_self_test_when_report_persistence_is_disabled(self):
         preflight = replace(
             _passed_preflight(),
