@@ -233,7 +233,9 @@ class PrWorktreeManager:
         try:
             root_info = path.lstat()
         except FileNotFoundError:
-            return 0, 0
+            if allow_transient_missing:
+                return 0, 0
+            raise PrWorktreeError("monitored directory could not be inspected") from None
         except OSError:
             raise PrWorktreeError("monitored directory could not be inspected") from None
         if not stat.S_ISDIR(root_info.st_mode) or stat.S_ISLNK(root_info.st_mode) or root_info.st_uid != self.uid:
@@ -261,8 +263,10 @@ class PrWorktreeManager:
                 try:
                     info = item.lstat()
                 except FileNotFoundError:
-                    dirs.remove(name)
-                    continue
+                    if allow_transient_missing:
+                        dirs.remove(name)
+                        continue
+                    raise PrWorktreeError("monitored directory entry could not be inspected") from None
                 except OSError:
                     raise PrWorktreeError("monitored directory entry could not be inspected") from None
                 if not stat.S_ISDIR(info.st_mode) or stat.S_ISLNK(info.st_mode) or info.st_uid != self.uid:
@@ -274,7 +278,9 @@ class PrWorktreeManager:
                 try:
                     info = item.lstat()
                 except FileNotFoundError:
-                    continue
+                    if allow_transient_missing:
+                        continue
+                    raise PrWorktreeError("monitored file entry could not be inspected") from None
                 except OSError:
                     raise PrWorktreeError("monitored file entry could not be inspected") from None
                 if (not stat.S_ISREG(info.st_mode) or stat.S_ISLNK(info.st_mode)
