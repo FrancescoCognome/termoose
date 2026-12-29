@@ -136,7 +136,7 @@ La terza prova è stata eseguita sulla PR Draft [#329](https://github.com/France
 - V1-B: un grant separato e una sola pubblicazione receipt. Il primo read-back è risultato `missing`, quindi il consumer ha restituito `IN_DOUBT` senza retry. Una riconciliazione successiva esclusivamente GET ha trovato esattamente un commento [#8159890341](https://github.com/FrancescoCognome/termoose/pull/329#issuecomment-8159890341), correlato alla request `d6902868-b9af-440f-85c1-e0ed326aef75` e alla receipt `62cb821f-a9cf-45f8-a0a8-d93d7efbbdca`.
 - Provenienza della receipt: `self-reported`; presenza e correlazione del commento verificate, ma nessuna attestazione crittografica indipendente del dispositivo.
 - Il publisher resta default-disabled e non-dispatchable. La singola autorizzazione è consumata; non sono autorizzati ulteriori PAT read/POST. Nessuna label operation, dequeue/requeue, polling, dispatch, Goose o esecuzione codice PR.
-- PR #329 resta Draft/non merged: l'audit ha findings e il bundle R3.5.5 è PREPARED nel repository, non installato né attivo su Termux. Il passo di installazione isolata e audit Mercury richiede una successiva verifica locale; R3.5.4 deve restare intatto.
+- Al momento della prova #329 il bundle R3.5.5 era soltanto PREPARED nel repository; la PR resta Draft/non merged perché l'audit ha findings. Successivamente, il 28 dicembre 2026, R3.5.5 è stato installato su Termux in modalità audit-only: doctor e self-test hanno restituito `passed`; non è stata effettuata un'attivazione generale. R3.5.4 è stato mantenuto. La PR #336 ha aggiunto R3.5.5 alla allowlist del verifier legacy senza cambiarne il default R3.5.4. La PR #339 usa il bundle R3.5.5 nel proprio harness temporaneo, ma la relativa CI Linux non sostituisce una nuova verifica runtime Termux.
 
 La prova aggiunge un terzo round-trip manuale PR-pinned e conferma il comportamento di non-retry con riconciliazione GET-only. Non dimostra polling/dispatch automatico, esecuzione di codice PR, attestazione hardware o isolamento OS.
 
@@ -255,8 +255,6 @@ La modalità `--discover-ready --anonymous-fetch` della CLI V1-A consente di ric
 La label `tab:ready` è soltanto un filtro, non un'autorizzazione. Il grant session-bound e la conferma TTY locale restano obbligatori. Per default il flusso non legge credenziali e non pubblica; il publisher è invocabile soltanto con entrambi i flag `--publish-receipt --accept-repo-wide-issues-write`, dopo audit completato, e richiede credenziali locali separate, una seconda preview e un secondo grant TTY. Il contratto consente un solo POST di commento e read-back GET-only, senza modifiche alle label.
 
 La discovery è foreground e one-shot: non avvia polling persistente, scheduler, dispatch automatico o esecuzione di codice PR. Il percorso esplicito PR-pinned resta disponibile e invariato.
-
-
 ## Verifica V1-A su Termux con HOME temporanea
 
 Per verificare la CLI senza riutilizzare il ledger, la workspace o le credenziali del HOME operativo è disponibile:
