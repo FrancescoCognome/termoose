@@ -329,6 +329,55 @@ class PrWorktreeManagerTests(unittest.TestCase):
                     allow_transient_missing=True,
                 )
 
+    def test_directory_usage_only_tolerates_missing_entries_during_monitor(self):
+        missing_directory = self.seed / "vanished-directory"
+        missing_file = self.seed / "vanished-file"
+
+        def directory_walk(path, *, topdown, followlinks, onerror):
+            yield str(path), ["vanished-directory"], []
+
+        with patch("coordination.worker.pr_worktree.os.walk", side_effect=directory_walk):
+            self.assertEqual(
+                self.manager._directory_usage(
+                    self.seed, max_bytes=1024, max_files=10,
+                    allow_transient_missing=True,
+                ),
+                (0, 0),
+            )
+            with self.assertRaisesRegex(PrWorktreeError, "directory entry could not be inspected"):
+                self.manager._directory_usage(
+                    self.seed, max_bytes=1024, max_files=10,
+                )
+
+        def file_walk(path, *, topdown, followlinks, onerror):
+            yield str(path), [], ["vanished-file"]
+
+        with patch("coordination.worker.pr_worktree.os.walk", side_effect=file_walk):
+            self.assertEqual(
+                self.manager._directory_usage(
+                    self.seed, max_bytes=1024, max_files=10,
+                    allow_transient_missing=True,
+                ),
+                (0, 0),
+            )
+            with self.assertRaisesRegex(PrWorktreeError, "file entry could not be inspected"):
+                self.manager._directory_usage(
+                    self.seed, max_bytes=1024, max_files=10,
+                )
+
+        missing_root = self.seed / "vanished-root"
+        self.assertEqual(
+            self.manager._directory_usage(
+                missing_root, max_bytes=1024, max_files=10,
+                allow_transient_missing=True,
+            ),
+            (0, 0),
+        )
+        with self.assertRaisesRegex(PrWorktreeError, "directory could not be inspected"):
+            self.manager._directory_usage(
+                missing_root, max_bytes=1024, max_files=10,
+            )
+
     def test_post_fetch_disk_reserve_is_rechecked_before_worktree(self):
         calls = []
         original_git = self.manager._git
