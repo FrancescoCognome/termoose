@@ -34,6 +34,21 @@ class ProviderTransportError(RuntimeError):
     """Raised when a provider transport cannot complete a request."""
 
 
+class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Reject redirects so local transports cannot escape their loopback target."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def build_local_opener() -> urllib.request.OpenerDirector:
+    """Build a direct local opener: no environment proxy and no redirects."""
+    return urllib.request.build_opener(
+        urllib.request.ProxyHandler({}),
+        _NoRedirectHandler(),
+    )
+
+
 def validate_chat_endpoint(endpoint: str) -> str:
     parsed = urllib.parse.urlparse(endpoint)
     if parsed.scheme not in {"http", "https"} or not parsed.hostname:
@@ -206,9 +221,7 @@ class LocalBackendManager:
         if clients:
             self.clients = clients
         else:
-            local_opener = urllib.request.build_opener(
-                urllib.request.ProxyHandler({})
-            ).open
+            local_opener = build_local_opener().open
             self.clients = {
                 route: OpenAIChatClient(endpoint, opener=local_opener)
                 for route, endpoint in DEFAULT_LOCAL_ENDPOINTS.items()
