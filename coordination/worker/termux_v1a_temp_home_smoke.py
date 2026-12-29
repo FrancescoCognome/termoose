@@ -484,8 +484,8 @@ def main(
             )
         except (OSError, SmokeError):
             print(
-                "TAB V1-A CLI and cleanup completed, but the durable receipt could not be "
-                "finalized; its in_progress state must be treated as IN_DOUBT.",
+                "TAB V1-A CLI and cleanup completed, but receipt durability could not be "
+                "confirmed; treat the attempt as IN_DOUBT even if the visible receipt says completed.",
                 file=output_stream,
             )
             return 1
