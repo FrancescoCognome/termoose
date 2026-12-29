@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import io
+import json
 import os
 from pathlib import Path
 import subprocess
@@ -254,7 +255,7 @@ class TermuxV1ATempHomeSmokeTests(unittest.TestCase):
             receipt_dir = self.home / smoke._RECEIPT_DIRECTORY
             files = list(receipt_dir.glob("*.json"))
             self.assertEqual(1, len(files))
-            payload = __import__("json").loads(files[0].read_text())
+            payload = json.loads(files[0].read_text())
             self.assertEqual("in_progress", payload["status"])
             self.assertNotIn("token", files[0].read_text().lower())
             receipts.append(files[0])
@@ -320,6 +321,9 @@ class TermuxV1ATempHomeSmokeTests(unittest.TestCase):
         self.assertEqual(1, result)
         self.assertTrue(created[0].exists())
         self.assertIn("inspect before any retry", output.getvalue())
+        receipt_files = list((self.home / smoke._RECEIPT_DIRECTORY).glob("*.json"))
+        self.assertEqual(1, len(receipt_files))
+        self.assertEqual("in_doubt", json.loads(receipt_files[0].read_text())["status"])
         smoke._cleanup_temporary_home(self.home, created[0], uid=os.getuid())
 
     def test_main_rejects_caller_options_before_creating_temporary_home(self):
