@@ -185,6 +185,9 @@ class PublisherTests(unittest.TestCase):
             consumer_result=consumer,
         )
         provider = FakeProvider()
+        provider.create_draft_verified = lambda branch, base, title, body: (
+            "https://github.com/FrancescoCognome/termoose/pull/456"
+        )
         output = []
         with (
             patch.dict("os.environ", {"HOME": str(home)}),
