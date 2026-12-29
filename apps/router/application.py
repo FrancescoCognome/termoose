@@ -23,6 +23,7 @@ from .providers import (
     GroqChatDispatcher,
     LocalBackendManager,
     OpenAIChatClient,
+    build_local_opener,
     validate_chat_endpoint,
     validate_local_chat_endpoint,
 )
@@ -152,9 +153,7 @@ def build_application(
     else:
         # Loopback URL validation is not sufficient if urllib sends the request
         # through HTTP_PROXY/HTTPS_PROXY. Local backends must connect directly.
-        local_transport_opener = urllib.request.build_opener(
-            urllib.request.ProxyHandler({})
-        ).open
+        local_transport_opener = build_local_opener().open
 
     local_clients = {
         route: OpenAIChatClient(
