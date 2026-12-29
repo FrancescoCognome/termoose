@@ -185,6 +185,7 @@ def main(argv: list[str] | None = None, *, emit=print) -> int:
             "local-preflight": "local preflight failed before task processing",
             "policy": "local policy blocked the operation",
             "task-pipeline": "task pipeline failed or is uncertain; inspect claim recovery before retry",
+            "publication-preflight": "publication plan is incompatible with the fixed main-based V1-A handoff",
             "draft-publication": "draft publication failed or is uncertain; inspect local publication reports and remote branch/PR before retry",
             "audit-handoff": "V1-A handoff failed or is uncertain; preserve local state and inspect before retry",
         }

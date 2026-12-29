@@ -81,6 +81,8 @@ class PublicationPreflightTests(unittest.TestCase):
             checks=checks, expected_base_commit=self.base,
         )
         self.assertEqual(result.status, "preflight-passed")
+        self.assertEqual(result.base_ref, self.plan.base_ref)
+        self.assertEqual(result.to_dict()["base_ref"], self.plan.base_ref)
         self.assertEqual(result.candidate_branch, "agent/goose/TAB-20261129-001")
         self.assertEqual(result.changed_paths, ("docs/base.md",))
         self.assertFalse(result.commit_created)
