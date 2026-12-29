@@ -105,7 +105,7 @@ class ApplicationCompositionTests(unittest.TestCase):
             try:
                 self.assertIs(app.backends.clients["coding"]._opener, direct_opener)
                 self.assertIs(app.dispatcher.cloud_dispatcher.client._opener, default_opener)
-                self.assertIs(app.dispatcher.classifier.opener, default_opener)
+                self.assertIs(app.dispatcher.classifier._opener, direct_opener)
                 proxy_handler = build_opener.call_args.args[0]
                 self.assertIsInstance(proxy_handler, urllib.request.ProxyHandler)
                 self.assertEqual(proxy_handler.proxies, {})
@@ -133,7 +133,7 @@ class ApplicationCompositionTests(unittest.TestCase):
         try:
             self.assertIs(app.backends.clients["coding"]._opener, local_opener)
             self.assertIs(app.dispatcher.cloud_dispatcher.client._opener, external_opener)
-            self.assertIs(app.dispatcher.classifier.opener, external_opener)
+            self.assertIs(app.dispatcher.classifier._opener, local_opener)
         finally:
             app.shutdown()
 
