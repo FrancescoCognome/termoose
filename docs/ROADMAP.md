@@ -3,13 +3,15 @@
 **Stato:** CANONICO
 
 
-## Adapter locale task → PR-cluster — 29 dicembre 2026
+## Adapter locale task → PR-cluster — IMPLEMENTATO, runtime Termux NON VERIFICATO (29 dicembre 2026)
 
-È in sviluppo una composizione incrementale tra la pipeline task esistente e il consumer PR-cluster V1-A. Il nuovo adapter riceve il risultato locale di `publish_prepared_task()`, verifica nuovamente via GET anonimo la Draft PR e i pin base/head, costruisce la request canonica e richiama il consumer con fetch anonimo e report persistence disabilitata. Riutilizza grant, lease, claim e stage esistenti; non duplica intake o publisher.
+La composizione incrementale tra la pipeline task esistente e il consumer PR-cluster V1-A è integrata in `main` tramite PR #342 e #343. Le CI exact-head e post-merge sono **PASSED** (PR #342: run #52516742856 e #52523226002; PR #343: run #52524702061 e #52524959429). L'adapter riceve il risultato locale di `publish_prepared_task()`, verifica nuovamente via GET anonimo la Draft PR e i pin base/head, costruisce la request canonica e richiama il consumer con fetch anonimo e report persistence disabilitata. Riutilizza grant, lease, claim e stage esistenti; non duplica intake o publisher.
 
 Il publisher del task usa il branch fisso `agent/goose/<task-id>`; questo prefisso viene ammesso soltanto nel percorso PR-pinned esplicito, prepare, handoff e schema request. La discovery `tab:ready` resta invariata. Il nome non abilita né invoca Goose.
 
-La CLI foreground `coordination.worker.task_pr_audit_cli` parte da un task già preparato e modificato nella workspace locale (`checks-passed`), quindi invoca `publish_prepared_task()` e l'adapter/consumer V1-A. Non richiama `run_task_once()` e non crea una workspace nuova e vuota; non crea un nuovo claim. Il publisher ripete i controlli trusted e richiede base `main` prima del push. Il remote Git e i comandi `gh` sono vincolati al repository canonico. In caso di esito incerto non effettua retry né cleanup automatico. Resta una coordinazione locale manuale, non un dispatcher. Nessuna receipt POST, label operation, polling, webhook, dispatch o esecuzione codice PR. La CI Linux/mock non sostituisce la prova Termux su una workspace reale.
+La CLI foreground `coordination.worker.task_pr_audit_cli` parte da un task già preparato e modificato nella workspace locale (`checks-passed`), quindi invoca `publish_prepared_task()` e l'adapter/consumer V1-A. Non richiama `run_task_once()` e non crea una workspace nuova e vuota; non crea un nuovo claim. Il publisher ripete i controlli trusted e richiede base `main` prima del push. Il remote Git e i comandi `gh` sono vincolati al repository canonico. In caso di esito incerto non effettua retry né cleanup automatico. Resta una coordinazione locale manuale, non un dispatcher.
+
+**Limite operativo:** la CLI e l'adapter non sono ancora stati eseguiti su Termux con una workspace task reale già modificata e in stato `checks-passed`. La CI Linux/mock non sostituisce la prova Android. Nessuna receipt POST, label operation, polling, webhook, dispatch o esecuzione di codice PR; Goose non viene invocato.
 
 
 ## Stato dopo integrazione #329 e #334 — 28 dicembre 2026
