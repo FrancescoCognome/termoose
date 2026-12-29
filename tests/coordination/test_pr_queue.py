@@ -237,11 +237,13 @@ class PullRequestParsingTests(unittest.TestCase):
             expected_base_sha=BASE_SHA, expected_head_sha=HEAD_SHA,
         )
         self.assertEqual(result.head_ref, "agent/goose/TAB-20261229-001")
-        with self.assertRaises(PrQueueError):
+        self.assertEqual(
             parse_ready_pull_requests(
                 [item], owner="FrancescoCognome", repo="termoose",
                 require_ready_label=False,
-            )
+            ),
+            (),
+        )
 
     def test_rejects_malformed_task_publisher_branch_for_pinned_selection(self):
         item = make_pr(head_ref="agent/goose/not-a-task", labels=["triage"])
