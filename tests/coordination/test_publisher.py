@@ -185,9 +185,12 @@ class PublisherTests(unittest.TestCase):
             consumer_result=consumer,
         )
         provider = FakeProvider()
-        provider.create_draft_verified = lambda branch, base, title, body: (
-            "https://github.com/FrancescoCognome/termoose/pull/456"
-        )
+
+        def create_canonical_draft(branch, base, title, body):
+            provider.created.append((branch, base, title, body))
+            return "https://github.com/FrancescoCognome/termoose/pull/456"
+
+        provider.create_draft_verified = create_canonical_draft
         output = []
         with (
             patch.dict("os.environ", {"HOME": str(home)}),
