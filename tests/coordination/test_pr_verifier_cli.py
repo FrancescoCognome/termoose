@@ -64,7 +64,8 @@ class PrVerifierCliTests(unittest.TestCase):
     def invoke(self, *, audit=None,
                publish=False, publication=None, check_profile=None,
                execute_checks=False, execution_gate=False, publisher_token_error=False,
-               worktrees=None, devtools=None, preflight=None, trusted_git_error=None):
+               worktrees=None, devtools=None, preflight=None, trusted_git_error=None,
+               auditor_version=None):
         output = io.StringIO()
         env_home = os.environ.get("HOME")
         os.environ["HOME"] = str(self.home)
@@ -139,6 +140,8 @@ class PrVerifierCliTests(unittest.TestCase):
                     "--expected-base-sha", self.candidate.base_sha,
                     "--expected-head-sha", self.candidate.head_sha,
                 ]
+                if auditor_version is not None:
+                    args.extend(["--auditor-version", auditor_version])
                 if publish:
                     args.append("--publish-report")
                 if check_profile:
@@ -235,6 +238,53 @@ class PrVerifierCliTests(unittest.TestCase):
             fetch_token="secret-token",
             git_executable="/trusted/bin/git",
         )
+
+    def test_explicit_r3555_uses_its_versioned_trusted_installation(self):
+        version = "2026.12.28-r3.5.5"
+        status, result, _, audit_call, devtools_call, publisher_type = self.invoke(
+            auditor_version=version,
+        )
+        self.assertEqual(status, 0)
+        self.assertEqual(result["status"], "passed")
+        self.assertEqual(result["auditor_version"], version)
+        expected_root = self.home / ".local" / "opt" / "termoose-auditor" / version
+        self.preflight_call.assert_called_once_with(
+            trusted_auditor_root=expected_root,
+            timeout_seconds=300,
+            git_executable="/trusted/bin/git",
+        )
+        audit_call.assert_called_once_with(
+            worktree=self.worktree.path,
+            trusted_auditor_root=expected_root,
+            base_sha=self.candidate.base_sha,
+            timeout_seconds=300,
+            git_executable="/trusted/bin/git",
+        )
+        devtools_call.assert_not_called()
+        publisher_type.assert_not_called()
+
+    def test_unverified_r356_remains_rejected(self):
+        output = io.StringIO()
+        error = io.StringIO()
+        env_home = os.environ.get("HOME")
+        os.environ["HOME"] = str(self.home)
+        try:
+            with redirect_stdout(output), patch("sys.stderr", error):
+                with self.assertRaises(SystemExit):
+                    pr_verifier_cli.main([
+                        "--repository", "FrancescoCognome/termoose",
+                        "--token-file", str(self.home / ".config/token"),
+                        "--pr-number", str(self.candidate.number),
+                        "--expected-base-sha", self.candidate.base_sha,
+                        "--expected-head-sha", self.candidate.head_sha,
+                        "--auditor-version", "2026.12.28-r3.5.6",
+                    ])
+        finally:
+            if env_home is None:
+                os.environ.pop("HOME", None)
+            else:
+                os.environ["HOME"] = env_home
+        self.assertIn("invalid choice", error.getvalue())
 
     def test_explicit_publish_flag_posts_report_and_removes_ready_label(self):
         status, result, _, _, _, publisher_type = self.invoke(publish=True)
