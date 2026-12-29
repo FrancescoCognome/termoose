@@ -118,7 +118,13 @@ def _write_attempt_receipt(
             stream.flush()
             os.fsync(stream.fileno())
         if create:
-            os.link(temporary, target, follow_symlinks=False)
+            _verify_private_file(
+                temporary, uid=uid, label="temporary smoke receipt",
+            )
+            # The source was opened with O_NOFOLLOW and verified as a regular
+            # private file; omit the optional follow_symlinks argument for
+            # broader Android/Python portability.
+            os.link(temporary, target)
             temporary.unlink()
         else:
             os.replace(temporary, target)
