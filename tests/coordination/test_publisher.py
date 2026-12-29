@@ -136,6 +136,7 @@ class PublisherTests(unittest.TestCase):
         )
         self.assertEqual(result["status"], "published")
         self.assertEqual(result["publication"], "draft-pr-created")
+        self.assertEqual(result["base_ref"], "main")
         self.assertEqual(result["execution"], "not-performed")
         self.assertEqual(result["goose"], "not-invoked")
         self.assertEqual(result["polling"], "not-started")
@@ -150,6 +151,19 @@ class PublisherTests(unittest.TestCase):
         self.assertEqual(main_sha, self.base_commit)
         for path in result["publication_report_paths"]:
             self.assertTrue(Path(path).is_file())
+
+    def test_required_base_ref_blocks_before_remote_mutation(self):
+        provider = FakeProvider()
+        with self.assertRaisesRegex(PublicationError, "differs from the required publication base"):
+            publish_prepared_task(
+                self.transport, policy=self.policy, policy_path=self.policy_path,
+                task_id=TASK_ID, task_ref="main", pr_provider=provider,
+                required_base_ref="release",
+            )
+        self.assertEqual(provider.preflight, [])
+        self.assertEqual(provider.created, [])
+        branch = f"refs/heads/agent/goose/{TASK_ID}"
+        self.assertEqual(git("ls-remote", "--heads", str(self.remote), branch, cwd=self.root), "")
 
     def test_publication_is_disabled_by_default_and_does_not_push(self):
         self.write_policy(False)
