@@ -14,7 +14,10 @@ import urllib.parse
 import urllib.request
 from dataclasses import dataclass, field
 from pathlib import Path
+from types import MappingProxyType
 from typing import Any, Callable, Mapping
+
+from .providers import build_local_opener
 
 
 # Minimal Termux runtime environment for local model backends. In particular,
@@ -23,6 +26,10 @@ PROCESS_ENV_ALLOWLIST = frozenset({
     "PATH", "HOME", "TMPDIR", "TMP", "TEMP", "PREFIX",
     "ANDROID_DATA", "ANDROID_ROOT", "LANG", "LC_ALL", "TERM",
 })
+
+# Health URLs are validated as loopback-only; do not let environment proxies
+# redirect these local readiness probes to an external service.
+_LOCAL_HEALTH_OPENER = build_local_opener()
 
 
 @dataclass(frozen=True)
@@ -38,8 +45,24 @@ class ProcessSpec:
     stop_timeout: float = 5.0
 
     def __post_init__(self) -> None:
-        if not self.route or not self.command or any(not isinstance(arg, str) or not arg for arg in self.command):
+        # Frozen dataclasses do not recursively freeze caller-owned containers.
+        # Snapshot argv and environment before the supervisor can launch them.
+        if not isinstance(self.command, (tuple, list)):
+            raise ValueError("process command must be a tuple or list of argv strings")
+        command = tuple(self.command)
+        if not self.route or not command or any(not isinstance(arg, str) or not arg for arg in command):
             raise ValueError("route and non-empty argv command are required")
+        if not isinstance(self.env, Mapping):
+            raise ValueError("process environment must be a mapping")
+        environment = dict(self.env)
+        if any(
+            not isinstance(key, str) or not key or "=" in key or "\x00" in key
+            or not isinstance(value, str) or "\x00" in value
+            for key, value in environment.items()
+        ):
+            raise ValueError("process environment keys and values must be valid strings")
+        object.__setattr__(self, "command", command)
+        object.__setattr__(self, "env", MappingProxyType(environment))
         if self.startup_timeout <= 0 or self.poll_interval <= 0 or self.stop_timeout <= 0:
             raise ValueError("process timeouts must be positive")
         parsed = urllib.parse.urlparse(self.health_url)
@@ -60,7 +83,7 @@ def default_health_check(url: str, timeout: float = 2.0) -> bool:
     request = urllib.request.Request(url, method="GET")
     response = None
     try:
-        response = urllib.request.urlopen(request, timeout=timeout)
+        response = _LOCAL_HEALTH_OPENER.open(request, timeout=timeout)
         return 200 <= response.getcode() < 300
     except Exception:
         return False
