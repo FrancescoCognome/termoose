@@ -122,7 +122,11 @@ def main(argv: list[str] | None = None, *, emit=print) -> int:
             raise TaskPrAuditCliError("this coordinator requires Goose execution to remain disabled")
 
         phase = "task-pipeline"
-        transport = GitTransport(args.repo, args.remote)
+        transport = GitTransport(
+            args.repo,
+            args.remote,
+            allowed_remote_url="https://github.com/FrancescoCognome/termoose.git",
+        )
         pipeline_result = run_task_once(
             transport,
             policy=policy,
@@ -173,7 +177,9 @@ def main(argv: list[str] | None = None, *, emit=print) -> int:
             policy_path=args.policy,
             task_id=args.task_id,
             task_ref=args.task_ref,
-            pr_provider=GitHubCliPullRequestProvider(args.repo),
+            pr_provider=GitHubCliPullRequestProvider(
+                args.repo, repository=f"{_OWNER}/{_REPO}"
+            ),
         )
         if publication.get("status") != "published":
             raise TaskPrAuditCliError("publisher did not return a completed draft-PR publication")
