@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import unittest
+import urllib.request
+from unittest.mock import patch
 
 from apps.router.application import RouterRuntimeConfig, build_application
 from apps.router.providers import DEFAULT_LOCAL_ENDPOINTS, GroqChatDispatcher
@@ -81,6 +83,57 @@ class ApplicationCompositionTests(unittest.TestCase):
         )
         try:
             self.assertIsInstance(app.dispatcher.cloud_dispatcher, GroqChatDispatcher)
+        finally:
+            app.shutdown()
+
+    def test_default_local_clients_bypass_proxies_but_cloud_keeps_default_opener(self) -> None:
+        def default_opener(*_args, **_kwargs):
+            raise AssertionError("network must not be used by this composition test")
+
+        def direct_opener(*_args, **_kwargs):
+            raise AssertionError("network must not be used by this composition test")
+
+        with (
+            patch("apps.router.application.urllib.request.urlopen", default_opener),
+            patch("apps.router.application.urllib.request.build_opener") as build_opener,
+        ):
+            build_opener.return_value.open = direct_opener
+            app = build_application(
+                RouterRuntimeConfig(port=0, cloud_enabled=True),
+                api_key_provider=lambda: "test-key",
+            )
+            try:
+                self.assertIs(app.backends.clients["coding"]._opener, direct_opener)
+                self.assertIs(app.dispatcher.cloud_dispatcher.client._opener, default_opener)
+                self.assertIs(app.dispatcher.classifier.opener, default_opener)
+                proxy_handler = build_opener.call_args.args[0]
+                self.assertIsInstance(proxy_handler, urllib.request.ProxyHandler)
+                self.assertEqual(proxy_handler.proxies, {})
+            finally:
+                app.shutdown()
+
+    def test_explicit_local_opener_is_separate_from_external_opener(self) -> None:
+        external_calls = []
+        local_calls = []
+
+        def external_opener(*args, **kwargs):
+            external_calls.append((args, kwargs))
+            return HealthResponse()
+
+        def local_opener(*args, **kwargs):
+            local_calls.append((args, kwargs))
+            return HealthResponse()
+
+        app = build_application(
+            RouterRuntimeConfig(port=0, cloud_enabled=True),
+            api_key_provider=lambda: "test-key",
+            opener=external_opener,
+            local_opener=local_opener,
+        )
+        try:
+            self.assertIs(app.backends.clients["coding"]._opener, local_opener)
+            self.assertIs(app.dispatcher.cloud_dispatcher.client._opener, external_opener)
+            self.assertIs(app.dispatcher.classifier.opener, external_opener)
         finally:
             app.shutdown()
 
