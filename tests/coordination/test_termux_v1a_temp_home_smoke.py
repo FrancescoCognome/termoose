@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import stat
 import tempfile
 import unittest
 from unittest import mock
@@ -356,13 +357,14 @@ class TermuxV1ATempHomeSmokeTests(unittest.TestCase):
         env = {"HOME": str(self.home), "PREFIX": smoke._TERMUX_PREFIX}
         output = _TTY()
         real_fsync = os.fsync
-        fsync_calls = 0
+        directory_fsyncs = 0
 
         def fail_final_directory_fsync(fd):
-            nonlocal fsync_calls
-            fsync_calls += 1
-            if fsync_calls == 4:
-                raise OSError("synthetic directory fsync failure")
+            nonlocal directory_fsyncs
+            if stat.S_ISDIR(os.fstat(fd).st_mode):
+                directory_fsyncs += 1
+                if directory_fsyncs == 2:
+                    raise OSError("synthetic directory fsync failure")
             return real_fsync(fd)
 
         with mock.patch.object(smoke, "_TERMUX_HOME", self.home), mock.patch.object(
