@@ -4,9 +4,10 @@ from __future__ import annotations
 import os
 import subprocess
 import unittest
+import urllib.request
 from unittest.mock import patch
 
-from apps.router.processes import ProcessSpec, ProcessSupervisor
+from apps.router.processes import _LOCAL_HEALTH_OPENER, ProcessSpec, ProcessSupervisor
 
 
 class FakeClock:
@@ -60,6 +61,14 @@ def spec(route: str, port: int, timeout: float = 3.0) -> ProcessSpec:
 
 
 class ProcessSupervisorTests(unittest.TestCase):
+    def test_default_health_check_opener_bypasses_environment_proxies(self) -> None:
+        proxy_handlers = [
+            handler for handler in _LOCAL_HEALTH_OPENER.handlers
+            if isinstance(handler, urllib.request.ProxyHandler)
+        ]
+        self.assertEqual(len(proxy_handlers), 1)
+        self.assertEqual(proxy_handlers[0].proxies, {})
+
     def test_process_spec_freezes_caller_owned_argv_and_environment(self) -> None:
         command = ["/usr/bin/llama-server", "--port", "8086"]
         environment = {"LD_LIBRARY_PATH": "/vendor/lib64"}
