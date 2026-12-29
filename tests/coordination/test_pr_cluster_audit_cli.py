@@ -487,16 +487,21 @@ class PrClusterAuditCliTests(unittest.TestCase):
         self.assertIn("HOME", stderr.getvalue())
 
     def test_auditor_version_is_fixed_choice(self):
-        code, _ = self._invoke(
-            argv=[*_ARGS, "--auditor-version", "2026.12.14-r3.5.4"]
-        )
-        self.assertEqual(code, 0)
-        _, kwargs = self._single_call()
-        self.assertEqual(Path(kwargs["trusted_auditor_root"]).name, "2026.12.14-r3.5.4")
+        for version in ("2026.12.14-r3.5.4", "2026.12.28-r3.5.5"):
+            with self.subTest(version=version):
+                self.calls.clear()
+                code, _ = self._invoke(
+                    argv=[*_ARGS, "--auditor-version", version]
+                )
+                self.assertEqual(code, 0)
+                _, kwargs = self._single_call()
+                self.assertEqual(Path(kwargs["trusted_auditor_root"]).name, version)
         self.calls.clear()
-        with self.assertRaises(SystemExit) as raised:
-            self._invoke(argv=[*_ARGS, "--auditor-version", "9.9.9-r0"])
-        self.assertEqual(raised.exception.code, 2)
+        for unsupported in ("2026.12.28-r3.5.6", "9.9.9-r0"):
+            with self.subTest(unsupported=unsupported):
+                with self.assertRaises(SystemExit) as raised:
+                    self._invoke(argv=[*_ARGS, "--auditor-version", unsupported])
+                self.assertEqual(raised.exception.code, 2)
 
     def test_no_legacy_publisher_dispatch_or_remote_command_flags_exist(self):
         parser = build_parser()

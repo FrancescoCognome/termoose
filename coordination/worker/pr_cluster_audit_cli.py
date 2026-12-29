@@ -49,7 +49,11 @@ _REPOSITORY_ID = 1473002773
 _REPOSITORY = "FrancescoCognome/termoose"
 _OWNER = "FrancescoCognome"
 _REPO = "termoose"
-_TRUSTED_AUDITOR_VERSIONS = ("2026.12.13-r3.5.3", "2026.12.14-r3.5.4")
+_TRUSTED_AUDITOR_VERSIONS = (
+    "2026.12.13-r3.5.3",
+    "2026.12.14-r3.5.4",
+    "2026.12.28-r3.5.5",
+)
 _DEFAULT_AUDITOR_VERSION = "2026.12.14-r3.5.4"
 _SHA_RE = re.compile(r"^[0-9a-f]{40}$")
 _GRANT_POLICY_VERSION = "tab-audit-cluster-policy-v1"
