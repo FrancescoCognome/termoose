@@ -4,7 +4,7 @@ from __future__ import annotations
 import unittest
 
 from apps.router.application import RouterRuntimeConfig, build_application
-from apps.router.providers import GroqChatDispatcher
+from apps.router.providers import DEFAULT_LOCAL_ENDPOINTS, GroqChatDispatcher
 
 
 class HealthResponse:
@@ -28,6 +28,46 @@ class ApplicationCompositionTests(unittest.TestCase):
     def test_rejects_non_loopback_bind(self) -> None:
         with self.assertRaises(ValueError):
             RouterRuntimeConfig(host="0.0.0.0")
+
+    def test_local_backend_endpoints_require_loopback_by_default(self) -> None:
+        endpoints = dict(DEFAULT_LOCAL_ENDPOINTS)
+        endpoints["coding"] = "https://provider.example/v1/chat/completions"
+        with self.assertRaisesRegex(ValueError, "local provider endpoints must use loopback"):
+            RouterRuntimeConfig(local_endpoints=endpoints)
+
+    def test_local_endpoints_are_copied_and_immutable_after_validation(self) -> None:
+        endpoints = dict(DEFAULT_LOCAL_ENDPOINTS)
+        config = RouterRuntimeConfig(local_endpoints=endpoints)
+
+        endpoints["coding"] = "https://provider.example/v1/chat/completions"
+        self.assertEqual(config.local_endpoints["coding"], DEFAULT_LOCAL_ENDPOINTS["coding"])
+        with self.assertRaises(TypeError):
+            config.local_endpoints["coding"] = "https://provider.example/v1/chat/completions"
+
+    def test_process_specs_are_copied_and_immutable_after_validation(self) -> None:
+        from apps.router.processes import ProcessSpec
+
+        specs = {}
+        config = RouterRuntimeConfig(process_specs=specs)
+        spec = ProcessSpec(
+            route="coding",
+            command=("/usr/bin/llama-server",),
+            health_url="http://127.0.0.1:8086/health",
+        )
+
+        specs["coding"] = spec
+        self.assertNotIn("coding", config.process_specs)
+        with self.assertRaises(TypeError):
+            config.process_specs["coding"] = spec
+
+    def test_legacy_remote_local_endpoint_requires_explicit_opt_in(self) -> None:
+        endpoints = dict(DEFAULT_LOCAL_ENDPOINTS)
+        endpoints["coding"] = "https://provider.example/v1/chat/completions"
+        config = RouterRuntimeConfig(
+            local_endpoints=endpoints,
+            allow_non_loopback_local_endpoints=True,
+        )
+        self.assertTrue(config.allow_non_loopback_local_endpoints)
 
     def test_cloud_requires_explicit_credential_provider(self) -> None:
         with self.assertRaises(ValueError):
