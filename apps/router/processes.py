@@ -14,6 +14,7 @@ import urllib.parse
 import urllib.request
 from dataclasses import dataclass, field
 from pathlib import Path
+from types import MappingProxyType
 from typing import Any, Callable, Mapping
 
 
@@ -38,8 +39,24 @@ class ProcessSpec:
     stop_timeout: float = 5.0
 
     def __post_init__(self) -> None:
-        if not self.route or not self.command or any(not isinstance(arg, str) or not arg for arg in self.command):
+        # Frozen dataclasses do not recursively freeze caller-owned containers.
+        # Snapshot argv and environment before the supervisor can launch them.
+        if not isinstance(self.command, (tuple, list)):
+            raise ValueError("process command must be a tuple or list of argv strings")
+        command = tuple(self.command)
+        if not self.route or not command or any(not isinstance(arg, str) or not arg for arg in command):
             raise ValueError("route and non-empty argv command are required")
+        if not isinstance(self.env, Mapping):
+            raise ValueError("process environment must be a mapping")
+        environment = dict(self.env)
+        if any(
+            not isinstance(key, str) or not key or "=" in key or "\\x00" in key
+            or not isinstance(value, str) or "\\x00" in value
+            for key, value in environment.items()
+        ):
+            raise ValueError("process environment keys and values must be valid strings")
+        object.__setattr__(self, "command", command)
+        object.__setattr__(self, "env", MappingProxyType(environment))
         if self.startup_timeout <= 0 or self.poll_interval <= 0 or self.stop_timeout <= 0:
             raise ValueError("process timeouts must be positive")
         parsed = urllib.parse.urlparse(self.health_url)
