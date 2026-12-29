@@ -257,6 +257,21 @@ def _copy_trusted_inputs(original_home: Path, temporary_home: Path, *, uid: int)
         source_bundle, destination_bundle, copy_function=shutil.copy2,
         ignore=shutil.ignore_patterns("__pycache__"),
     )
+    # copy2/copytree preserve source directory modes. The installed bundle may
+    # legitimately contain 0755 intermediate package parents, but the trusted
+    # auditor requires every package directory in its HOME to be private.
+    # Tighten only the disposable copy; never chmod the installed source tree.
+    for current, directories, _files in os.walk(
+        destination_bundle, topdown=True, followlinks=False,
+    ):
+        current_path = Path(current)
+        for name in directories:
+            child = current_path / name
+            info = _lstat(child, "copied trusted auditor directory")
+            if not stat.S_ISDIR(info.st_mode) or info.st_uid != uid:
+                raise SmokeError("copied trusted auditor directory failed type or owner checks")
+            os.chmod(child, 0o700)
+    os.chmod(destination_bundle, 0o700)
 
     destination_git = temporary_home / _TRUSTED_GIT_RELATIVE
     _make_private_directory_chain(temporary_home, _TRUSTED_GIT_RELATIVE.parent)
