@@ -2,7 +2,7 @@
 
 **Stato:** CANONICO
 
-**Stato della scheda:** aggiornata al 24 dicembre 2026. Le proposte non implementate sono indicate separatamente.
+**Stato della scheda:** aggiornata al 29 dicembre 2026. Le proposte non implementate sono indicate separatamente.
 
 ## Principi di fiducia
 
@@ -34,9 +34,11 @@ Il comando approved smoke è un'eccezione fissa, manuale e limitata ai byte con 
 
 ## Credenziali e pubblicazione
 
-Il percorso PR verifier separa il PAT read/fetch dal PAT publisher. Il read token serve soltanto a intake e fetch; i riferimenti in memoria vengono azzerati prima dei controlli/esecuzione. Il publisher PAT viene letto soltanto per la pubblicazione esplicita e non è passato ai processi figli.
+Il percorso PR verifier legacy separa il PAT read/fetch dal PAT publisher. Il read token serve soltanto a intake e fetch; i riferimenti in memoria vengono rilasciati prima dei controlli/esecuzione, senza garanzia di zeroizzazione fisica. Il publisher PAT è letto soltanto nei percorsi di pubblicazione esplicita, mai passato ai processi figli.
 
-Il comando approved smoke preflighta entrambi i token prima della worktree. Il publisher applica un'allowlist locale: lettura limitata a PR/commenti, POST di commenti redatti e aggiunta della sola label `tab:ready`, DELETE limitata alla rimozione della stessa label. Receipt e report vengono verificati con read-back esatto; il POST non viene ripetuto automaticamente. La label è rimossa soltanto dopo receipt verificata.
+Il comando approved smoke resta un'eccezione fixed-byte, manuale e separata: preflighta entrambi i token, esegue soltanto il blob approvato e pubblica la receipt con read-back; il suo publisher storico può rimuovere `tab:ready`. Questa capacità non è il publisher receipt-only del PR-cluster.
+
+Nel percorso PR-cluster V1-A, l'audit è foreground e one-shot, con PR/base/head fissati, workspace privata detached, auditor trusted e grant locale monouso con preview e conferma TTY. La modalità anonima non legge un PAT; la modalità autenticata confina il token READ al fetch trusted. V1-B è un publisher receipt-only separato, opt-in e default-disabled, protetto da un grant locale distinto: una sola POST del commento receipt seguita da read-back GET-only bounded, senza operazioni sulle label. I grant one-shot e le autorizzazioni publisher usati nelle prove precedenti sono consumati; al momento non è autorizzato alcun ulteriore uso del PAT.
 
 Il PAT publisher richiede GitHub `Issues: write`, che è un permesso repository-wide e non endpoint-scoped. L'allowlist è una mitigazione applicativa, non una riduzione del privilegio GitHub né un confine crittografico. Il preflight verifica file, formato e permessi locali, non i permessi API effettivi.
 
@@ -63,7 +65,7 @@ Il proprietario ha concordato in discussione un modello futuro con:
 - cluster vincolato a una sola PR, repository, base SHA e head SHA;
 - scadenza al completamento del cluster o al limite temporale, revoca locale e comportamento fail-closed.
 
-Questa è una proposta concordata come direzione, non una specifica finale né una capability implementata. I revisori hanno chiesto di definire prima le operazioni concrete del primo cluster. Non esistono ancora arming, grant persistente, nonce fuori banda, timer o consumo atomico implementati.
+Questa è una proposta di attivazione globale, non una capability implementata. Il grant locale persistente monouso del cluster audit-only è invece IMPLEMENTATO: usa ledger SQLite locale, identità di sessione HOME, TTL limitato da policy, preview canonica, conferma TTY esplicita, claim atomico e recovery fail-closed; non è un'autorizzazione remota né abilita dispatch. Il publisher receipt-only usa un grant distinto. Restano non implementati l'arming globale del telefono, un nonce fuori banda e un timer globale di attivazione. La presenza del ledger locale non equivale quindi all'attivazione del cluster o del dispatcher.
 
 Webhook, Worker/relay Cloudflare, Durable Object, polling persistente e trasporto persistente sono rinviati. Il primo passo deve restare manuale; il relay non può diventare una fonte di autorizzazione del dispositivo.
 
