@@ -211,7 +211,7 @@ class TaskPrAuditCliTests(unittest.TestCase):
             stdout_patch,
             patch("coordination.worker.task_pr_audit_cli.load_local_policy", return_value=self.policy),
             patch("coordination.worker.task_pr_audit_cli.GitTransport"),
-            patch("coordination.worker.task_pr_audit_cli.run_task_once", return_value={"status": "preflight-passed"}),
+            patch("coordination.worker.task_pr_audit_cli.run_task_once", return_value=_pipeline_result()),
             patch("coordination.worker.task_pr_audit_cli.publish_prepared_task", side_effect=RuntimeError("ambiguous push")),
             patch("coordination.worker.task_pr_audit_cli.audit_published_task_pr_once") as adapter,
         ):
@@ -229,7 +229,7 @@ class TaskPrAuditCliTests(unittest.TestCase):
             stdout_patch,
             patch("coordination.worker.task_pr_audit_cli.load_local_policy", return_value=self.policy),
             patch("coordination.worker.task_pr_audit_cli.GitTransport"),
-            patch("coordination.worker.task_pr_audit_cli.run_task_once", return_value={"status": "preflight-passed"}),
+            patch("coordination.worker.task_pr_audit_cli.run_task_once", return_value=_pipeline_result()),
             patch("coordination.worker.task_pr_audit_cli.publish_prepared_task", return_value=_publication()),
             patch("coordination.worker.task_pr_audit_cli.GitHubCliPullRequestProvider"),
             patch("coordination.worker.task_pr_audit_cli.GitHubPrQueueClient"),
