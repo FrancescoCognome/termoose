@@ -25,7 +25,6 @@ from coordination.worker.android_bridge_transport import (
 
 
 
-
 class FakeProcess:
     def __init__(self, command, returncode=0, *, stdout=b"Status: ok\n"):
         read_fd, write_fd = os.pipe()
@@ -45,6 +44,7 @@ class FakeProcess:
 
     def kill(self):
         self.returncode = -9
+
 
 def make_request(operation="isolated_probe"):
     return {
@@ -340,7 +340,6 @@ class TermuxActivityTransportTests(unittest.TestCase):
                 TermuxActivityTransport(home=link)
         finally:
             link.unlink()
-
 
     def test_bounded_launcher_accepts_output_at_the_exact_limit(self):
         command = [
