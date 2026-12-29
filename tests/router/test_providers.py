@@ -3,9 +3,11 @@ from __future__ import annotations
 
 import io
 import json
+import threading
 import unittest
 import urllib.error
 import urllib.request
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from unittest.mock import patch
 
 from apps.router.providers import (
@@ -15,6 +17,7 @@ from apps.router.providers import (
     LocalBackendManager,
     OpenAIChatClient,
     ProviderTransportError,
+    build_local_opener,
     validate_chat_endpoint,
     validate_local_chat_endpoint,
 )
@@ -85,6 +88,62 @@ class ProviderTests(unittest.TestCase):
             with self.subTest(endpoint=endpoint):
                 with self.assertRaisesRegex(ValueError, "local provider endpoints must use loopback"):
                     validate_local_chat_endpoint(endpoint)
+
+    def test_local_opener_rejects_redirects_without_forwarding_requests(self) -> None:
+        target_hits = []
+
+        class TargetHandler(BaseHTTPRequestHandler):
+            def do_GET(self):
+                target_hits.append(self.path)
+                self.send_response(200)
+                self.end_headers()
+                self.wfile.write(b"unexpected")
+
+            def log_message(self, *_args):
+                pass
+
+        class RedirectHandler(BaseHTTPRequestHandler):
+            received_body = b""
+
+            def do_POST(self):
+                self.server.received_body = self.rfile.read(
+                    int(self.headers.get("Content-Length", "0"))
+                )
+                self.send_response(302)
+                self.send_header(
+                    "Location",
+                    f"http://127.0.0.1:{target.server_port}/capture",
+                )
+                self.end_headers()
+
+            def log_message(self, *_args):
+                pass
+
+        target = HTTPServer(("127.0.0.1", 0), TargetHandler)
+        redirect = HTTPServer(("127.0.0.1", 0), RedirectHandler)
+        threads = [
+            threading.Thread(target=server.serve_forever, daemon=True)
+            for server in (target, redirect)
+        ]
+        for thread in threads:
+            thread.start()
+        try:
+            client = OpenAIChatClient(
+                f"http://127.0.0.1:{redirect.server_port}/v1/chat/completions",
+                opener=build_local_opener().open,
+            )
+            result = client.complete({
+                "messages": [{"role": "user", "content": "synthetic prompt"}]
+            })
+            self.assertEqual(result.status, 302)
+            self.assertIn(b"synthetic prompt", redirect.received_body)
+            self.assertEqual(target_hits, [])
+        finally:
+            for server in (redirect, target):
+                server.shutdown()
+                server.server_close()
+            for thread in threads:
+                thread.join(timeout=2)
 
     def test_posts_json_and_bearer_key_without_logging_it(self) -> None:
         response = FakeResponse(b'{"choices":[]}')
