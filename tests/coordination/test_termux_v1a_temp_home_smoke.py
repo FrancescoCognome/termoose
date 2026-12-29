@@ -352,6 +352,35 @@ class TermuxV1ATempHomeSmokeTests(unittest.TestCase):
         self.assertEqual("in_progress", json.loads(receipt_files[0].read_text())["status"])
         self.assertIn("IN_DOUBT", output.getvalue())
 
+    def test_receipt_directory_fsync_failure_is_reported_as_in_doubt(self):
+        env = {"HOME": str(self.home), "PREFIX": smoke._TERMUX_PREFIX}
+        output = _TTY()
+        real_fsync = os.fsync
+        fsync_calls = 0
+
+        def fail_final_directory_fsync(fd):
+            nonlocal fsync_calls
+            fsync_calls += 1
+            if fsync_calls == 4:
+                raise OSError("synthetic directory fsync failure")
+            return real_fsync(fd)
+
+        with mock.patch.object(smoke, "_TERMUX_HOME", self.home), mock.patch.object(
+            smoke.os, "fsync", side_effect=fail_final_directory_fsync
+        ):
+            result = smoke.main(
+                environment=env, stdin=_TTY(), stdout=output,
+                runner=lambda command, **kwargs: subprocess.CompletedProcess(command, 0),
+            )
+        self.assertEqual(1, result)
+        self.assertIn("treat the attempt as IN_DOUBT", output.getvalue())
+        receipt_files = list((self.home / smoke._RECEIPT_DIRECTORY).glob("*.json"))
+        self.assertEqual(1, len(receipt_files))
+        # The atomic rename may already be visible even though directory
+        # durability could not be confirmed; callers must trust the wrapper
+        # outcome (IN_DOUBT), not infer success from the visible JSON alone.
+        self.assertEqual("completed", json.loads(receipt_files[0].read_text())["status"])
+
     def test_main_nonzero_preserves_temporary_home_without_retry(self):
         env = {"HOME": str(self.home), "PREFIX": smoke._TERMUX_PREFIX}
         output = _TTY()
