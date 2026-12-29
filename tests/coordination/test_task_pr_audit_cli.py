@@ -2,12 +2,14 @@ from __future__ import annotations
 
 import json
 import os
+import subprocess
 from pathlib import Path
 import tempfile
 import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 
+from coordination.worker.git_adapter import GitHubCliPullRequestProvider
 from coordination.worker.pr_cluster_grant import GrantPolicy
 from coordination.worker.task_pr_audit_cli import main
 
@@ -103,7 +105,7 @@ class TaskPrAuditCliTests(unittest.TestCase):
             patch("coordination.worker.task_pr_audit_cli.GitTransport") as transport,
             patch("coordination.worker.task_pr_audit_cli.run_task_once", return_value=_pipeline_result()) as pipeline,
             patch("coordination.worker.task_pr_audit_cli.publish_prepared_task", return_value=_publication()) as publisher,
-            patch("coordination.worker.task_pr_audit_cli.GitHubCliPullRequestProvider"),
+            patch("coordination.worker.task_pr_audit_cli.GitHubCliPullRequestProvider") as provider,
             patch("coordination.worker.task_pr_audit_cli.GitHubPrQueueClient") as client,
             patch("coordination.worker.task_pr_audit_cli._load_contract_validator", return_value=object()),
             patch("coordination.worker.task_pr_audit_cli._fixed_grant_policy", return_value=GrantPolicy("test", "c" * 64)),
@@ -114,8 +116,15 @@ class TaskPrAuditCliTests(unittest.TestCase):
             code = main(self.argv, emit=output.append)
 
         self.assertEqual(code, 0)
+        transport.assert_called_once_with(
+            self.repo, "origin",
+            allowed_remote_url="https://github.com/FrancescoCognome/termoose.git",
+        )
         pipeline.assert_called_once()
         publisher.assert_called_once()
+        provider.assert_called_once_with(
+            self.repo, repository="FrancescoCognome/termoose"
+        )
         adapter.assert_called_once()
         self.assertEqual(digest.call_args.args, ("anonymous", "disabled"))
         self.assertIsNone(client.call_args.kwargs.get("token"))
@@ -269,6 +278,27 @@ class TaskPrAuditCliTests(unittest.TestCase):
         payload = json.loads(output[0])
         self.assertEqual(payload["status"], "blocked")
         self.assertEqual(payload["receipt_publication"], "not-performed")
+
+    def test_provider_pins_repository_for_list_create_and_readback(self):
+        url = "https://github.com/FrancescoCognome/termoose/pull/456"
+        branch = "agent/goose/TAB-20261229-001"
+        responses = [
+            subprocess.CompletedProcess(["gh"], 0, "[]", ""),
+            subprocess.CompletedProcess(["gh"], 0, url + "\\n", ""),
+            subprocess.CompletedProcess(["gh"], 0, json.dumps({
+                "url": url, "state": "OPEN", "isDraft": True,
+                "baseRefName": "main", "headRefName": branch,
+            }), ""),
+        ]
+        with patch("coordination.worker.git_adapter.subprocess.run", side_effect=responses) as run:
+            provider = GitHubCliPullRequestProvider(
+                self.repo, repository="FrancescoCognome/termoose"
+            )
+            result = provider.create_draft_verified(branch, "main", "title", "body")
+        self.assertEqual(result, url)
+        self.assertEqual(run.call_count, 3)
+        for call in run.call_args_list:
+            self.assertEqual(call.args[0][-2:], ["--repo", "FrancescoCognome/termoose"])
 
 
 if __name__ == "__main__":
