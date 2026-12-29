@@ -1,4 +1,4 @@
-"""Foreground one-shot task pipeline -> draft PR -> PR-cluster V1-A handoff.
+"""Foreground one-shot prepared-task publication -> draft PR -> PR-cluster V1-A handoff.
 
 This command is a local coordinator, not a remote dispatcher. It requires an
 explicit task ID, an explicit --publish-draft opt-in, a private local policy
@@ -155,8 +155,6 @@ def main(argv: list[str] | None = None, *, emit=print) -> int:
             raise TaskPrAuditCliError(
                 "publisher result does not match the fixed prepared-task publication contract"
             )
-
-        phase = "publication-reconciliation"
 
         phase = "audit-handoff"
         client = GitHubPrQueueClient(
