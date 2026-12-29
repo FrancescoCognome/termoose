@@ -322,6 +322,7 @@ def publish_prepared_task(
     task_id: str,
     task_ref: str = "main",
     pr_provider: Any | None = None,
+    required_base_ref: str | None = None,
 ) -> dict[str, Any]:
     """Publish one already-prepared task after explicit local-policy authorization."""
     if not isinstance(task_id, str) or not _TASK_ID.fullmatch(task_id):
@@ -396,6 +397,14 @@ def publish_prepared_task(
         )
     except (PublicationGateError, PlanningError) as exc:
         raise PublicationError("publication preflight failed closed") from exc
+
+    if required_base_ref is not None:
+        if (not isinstance(required_base_ref, str)
+                or not re.fullmatch(r"[A-Za-z0-9._/-]{1,120}", required_base_ref)
+                or required_base_ref.startswith("-") or ".." in required_base_ref):
+            raise PublicationError("required publication base ref is invalid")
+        if candidate.base_ref != required_base_ref:
+            raise PublicationError("prepared task base ref differs from the required publication base")
 
     provider = pr_provider or GitHubCliPullRequestProvider(transport.repo)
     if not hasattr(provider, "ensure_no_existing") or not hasattr(provider, "create_draft_verified"):
@@ -494,6 +503,7 @@ def publish_prepared_task(
         "status": "published",
         "task_id": task_id,
         "branch": candidate.candidate_branch,
+        "base_ref": candidate.base_ref,
         "base_commit": state["base_commit"],
         "commit_sha": commit_sha,
         "changed_paths": list(candidate.changed_paths),
