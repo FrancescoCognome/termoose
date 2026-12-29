@@ -146,8 +146,12 @@ class TermuxV1ATempHomeSmokeTests(unittest.TestCase):
 
         copied_coordination = temporary_home / smoke._AUDITOR_RELATIVE / "coordination"
         copied_worker = copied_coordination / "worker"
-        self.assertEqual(0o755, copied_coordination.stat().st_mode & 0o777)
+        self.assertEqual(0o700, copied_coordination.stat().st_mode & 0o777)
         self.assertEqual(0o700, copied_worker.stat().st_mode & 0o777)
+        self.assertEqual(
+            0o755, coordination.stat().st_mode & 0o777,
+            "the installed source bundle must remain unchanged",
+        )
 
     def test_only_auditor_bundle_and_trusted_git_config_are_copied(self):
         temporary_home = self.home / "temporary"
