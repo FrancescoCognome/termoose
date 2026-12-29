@@ -2,7 +2,7 @@
 
 **Stato:** CANONICO
 
-**Stato della scheda:** aggiornata al 28 dicembre 2026.
+**Stato della scheda:** aggiornata al 29 dicembre 2026.
 
 ## Ruolo
 
@@ -61,9 +61,11 @@ Nel profilo esteso, parser e scanner segreti lavorano in batch di massimo 10 MiB
 - Include inventario extended opt-in, batch bounded da 10 MiB e profili secret-scan `routine`/`deep`.
 - Le euristiche ad alta entropia restano attive nel consumer TAB e sono opt-in `deep` nell'auditor standalone.
 
-R3.5.5 resta uno snapshot storico PREPARED. R3.5.6 è PREPARED nel repository con il profilo risk-based e i limiti estesi; nessuna delle due versioni risulta installata o attiva su Termux. R3.5.4 resta la versione installata/verificata fino a una distinta installazione locale e al relativo doctor/self-test audit-only.
+R3.5.5 è installata su Termux e ha superato doctor e self-test nel profilo `audit-only`; è ammessa sia dal consumer cluster sia dal verifier legacy. R3.5.4 resta il default del verifier legacy. R3.5.6 è PREPARED nel repository, ma non risulta installata né verificata su Termux e resta esclusa dalle allowlist runtime.
 
 ## Installazione e preflight Termux
+
+La verifica locale R3.5.5 ha confermato doctor `passed` e self-test `passed`, entrambi `audit-only`. L'installazione è versionata e non sostituisce R3.5.4; nessuna attivazione di polling, persistenza R5, publisher, Goose o task execution ne consegue.
 
 Secondo l'evidenza registrata il 15 dicembre 2026, R3.5.4 è stato installato esplicitamente in una directory privata versionata. L'inventario indipendente ha verificato 9/9 file, 152.485 byte, nessun file extra e nessun symlink.
 
