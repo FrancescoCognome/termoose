@@ -263,6 +263,29 @@ class PrVerifierCliTests(unittest.TestCase):
         devtools_call.assert_not_called()
         publisher_type.assert_not_called()
 
+    def test_unverified_r356_remains_rejected(self):
+        output = io.StringIO()
+        error = io.StringIO()
+        env_home = os.environ.get("HOME")
+        os.environ["HOME"] = str(self.home)
+        try:
+            with redirect_stdout(output), patch("sys.stderr", error):
+                with self.assertRaises(SystemExit):
+                    pr_verifier_cli.main([
+                        "--repository", "FrancescoCognome/termoose",
+                        "--token-file", str(self.home / ".config/token"),
+                        "--pr-number", str(self.candidate.number),
+                        "--expected-base-sha", self.candidate.base_sha,
+                        "--expected-head-sha", self.candidate.head_sha,
+                        "--auditor-version", "2026.12.28-r3.5.6",
+                    ])
+        finally:
+            if env_home is None:
+                os.environ.pop("HOME", None)
+            else:
+                os.environ["HOME"] = env_home
+        self.assertIn("invalid choice", error.getvalue())
+
     def test_explicit_publish_flag_posts_report_and_removes_ready_label(self):
         status, result, _, _, _, publisher_type = self.invoke(publish=True)
         self.assertEqual(status, 0)
