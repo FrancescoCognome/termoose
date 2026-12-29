@@ -89,12 +89,18 @@ class ProviderTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "local provider endpoints must use loopback"):
                     validate_local_chat_endpoint(endpoint)
 
-    def test_local_opener_rejects_redirects_without_forwarding_requests(self) -> None:
+    def test_local_opener_rejects_all_redirect_statuses_without_forwarding_requests(self) -> None:
         target_hits = []
 
         class TargetHandler(BaseHTTPRequestHandler):
             def do_GET(self):
-                target_hits.append(self.path)
+                target_hits.append(("GET", self.path))
+                self.send_response(200)
+                self.end_headers()
+                self.wfile.write(b"unexpected")
+
+            def do_POST(self):
+                target_hits.append(("POST", self.path))
                 self.send_response(200)
                 self.end_headers()
                 self.wfile.write(b"unexpected")
@@ -103,13 +109,12 @@ class ProviderTests(unittest.TestCase):
                 pass
 
         class RedirectHandler(BaseHTTPRequestHandler):
-            received_body = b""
+            received_bodies = []
 
             def do_POST(self):
-                self.server.received_body = self.rfile.read(
-                    int(self.headers.get("Content-Length", "0"))
-                )
-                self.send_response(302)
+                body = self.rfile.read(int(self.headers.get("Content-Length", "0")))
+                self.server.received_bodies.append(body)
+                self.send_response(self.server.redirect_status)
                 self.send_header(
                     "Location",
                     f"http://127.0.0.1:{target.server_port}/capture",
@@ -121,6 +126,8 @@ class ProviderTests(unittest.TestCase):
 
         target = HTTPServer(("127.0.0.1", 0), TargetHandler)
         redirect = HTTPServer(("127.0.0.1", 0), RedirectHandler)
+        redirect.redirect_status = 302
+        redirect.received_bodies = []
         threads = [
             threading.Thread(target=server.serve_forever, daemon=True)
             for server in (target, redirect)
@@ -132,11 +139,17 @@ class ProviderTests(unittest.TestCase):
                 f"http://127.0.0.1:{redirect.server_port}/v1/chat/completions",
                 opener=build_local_opener().open,
             )
-            result = client.complete({
-                "messages": [{"role": "user", "content": "synthetic prompt"}]
-            })
-            self.assertEqual(result.status, 302)
-            self.assertIn(b"synthetic prompt", redirect.received_body)
+            for status in (301, 302, 303, 307, 308):
+                with self.subTest(redirect_status=status):
+                    redirect.redirect_status = status
+                    result = client.complete({
+                        "messages": [{"role": "user", "content": "synthetic prompt"}]
+                    })
+                    self.assertEqual(result.status, status)
+            self.assertEqual(
+                redirect.received_bodies,
+                [b'{"messages": [{"role": "user", "content": "synthetic prompt"}]}'] * 5,
+            )
             self.assertEqual(target_hits, [])
         finally:
             for server in (redirect, target):
