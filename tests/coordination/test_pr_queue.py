@@ -243,6 +243,15 @@ class PullRequestParsingTests(unittest.TestCase):
                 require_ready_label=False,
             )
 
+    def test_rejects_malformed_task_publisher_branch_for_pinned_selection(self):
+        item = make_pr(head_ref="agent/goose/not-a-task", labels=["triage"])
+        with self.assertRaisesRegex(PrQueueError, "fixed task ID format"):
+            parse_pinned_pull_request(
+                item, owner="FrancescoCognome", repo="termoose",
+                repository_id=1473002773, number=12,
+                expected_base_sha=BASE_SHA, expected_head_sha=HEAD_SHA,
+            )
+
     def test_rejects_wrong_numeric_repository_id_even_when_name_matches(self):
         for kwargs in (
             {"base_repo_id": 1473002774},

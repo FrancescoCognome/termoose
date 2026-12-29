@@ -181,6 +181,15 @@ class PrTaskAuditAdapterTests(unittest.TestCase):
             consumer.call_args.args[0]["pull_request"]["head"]["ref"],
             _BRANCH,
         )
+        invalid_request = dict(consumer.call_args.args[0])
+        invalid_request["pull_request"] = dict(invalid_request["pull_request"])
+        invalid_request["pull_request"]["head"] = {
+            "ref": "agent/goose/not-a-task",
+            "sha": _HEAD_SHA,
+        }
+        from jsonschema import ValidationError
+        with self.assertRaises(ValidationError):
+            validator.validate(invalid_request)
 
     def test_rejects_noncompleted_or_executing_publication_results(self):
         invalid = (

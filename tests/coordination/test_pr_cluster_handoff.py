@@ -96,6 +96,13 @@ class PrepareAuditHandoffTests(unittest.TestCase):
         )
         self.assertEqual(prepared.head_ref, task_head)
 
+    def test_rejects_malformed_task_publisher_branch(self):
+        with self.assertRaisesRegex(PrepareAuditHandoffError, "fixed task ID format"):
+            self._handoff(
+                _result(head_ref="agent/goose/not-a-task"),
+                head_ref="agent/goose/not-a-task",
+            )
+
     def test_rejects_non_result_type(self):
         with self.assertRaises(PrepareAuditHandoffError):
             self._handoff(result={"status": "prepared"})
