@@ -113,7 +113,7 @@ def _write_attempt_receipt(
         with os.fdopen(descriptor, "wb") as stream:
             encoded = (json.dumps(
                 payload, sort_keys=True, separators=(",", ":"), ensure_ascii=True,
-            ) + "\\n").encode("utf-8")
+            ).encode("utf-8")
             stream.write(encoded)
             stream.flush()
             os.fsync(stream.fileno())
