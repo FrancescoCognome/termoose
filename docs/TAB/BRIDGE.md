@@ -255,3 +255,16 @@ La modalità `--discover-ready --anonymous-fetch` della CLI V1-A consente di ric
 La label `tab:ready` è soltanto un filtro, non un'autorizzazione. Il grant session-bound e la conferma TTY locale restano obbligatori. Per default il flusso non legge credenziali e non pubblica; il publisher è invocabile soltanto con entrambi i flag `--publish-receipt --accept-repo-wide-issues-write`, dopo audit completato, e richiede credenziali locali separate, una seconda preview e un secondo grant TTY. Il contratto consente un solo POST di commento e read-back GET-only, senza modifiche alle label.
 
 La discovery è foreground e one-shot: non avvia polling persistente, scheduler, dispatch automatico o esecuzione di codice PR. Il percorso esplicito PR-pinned resta disponibile e invariato.
+
+
+## Verifica V1-A su Termux con HOME temporanea
+
+Per verificare la CLI senza riutilizzare il ledger, la workspace o le credenziali del HOME operativo è disponibile:
+
+`python -B -m coordination.worker.termux_v1a_temp_home_smoke`
+
+Il comando è fissato alla fixture Draft PR #311 e ai suoi SHA completi documentati nel modulo. Richiede Termux in foreground e conferma TTY locale. Crea una HOME privata temporanea, copiandovi esclusivamente il bundle auditor R3.5.5 già installato e il file locale Trusted Git; non copia token. Reindirizza TMPDIR e le directory XDG nella HOME temporanea, disabilita la scrittura di bytecode nel checkout e passa al processo figlio una allowlist minima di variabili Termux, senza token, chiavi, URI/DSN, proxy, percorsi Python personalizzati, override CA o configurazioni Git globali (la prova usa quindi rete diretta e trust store della piattaforma); poi invoca la CLI con `--anonymous-fetch --no-report-persistence`.
+
+Il percorso esegue soltanto GET anonimi GitHub e fetch Git anonimo, prepare pinned e audit trusted. Non legge READ/PUBLISHER, non pubblica receipt, non modifica label, non esegue codice della PR, non avvia task/Goose e non abilita dispatch o polling. Il grant resta subordinato alla preview e alla conferma TTY della CLI.
+
+La HOME temporanea viene eliminata soltanto se la CLI termina con esito `completed` (anche quando l'audit segnala `findings`). Se il comando è bloccato, interrotto o termina con esito incerto, la HOME viene conservata per ispezione e **non va ripetuto automaticamente**. Il test non modifica app, configurazioni o installazioni Termux permanenti. L'esito è una verifica manuale del dispositivo, distinta dalla CI Linux.
