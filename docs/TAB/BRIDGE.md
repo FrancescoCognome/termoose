@@ -288,7 +288,7 @@ Il prefisso `agent/goose/` è ammesso per il percorso PR-pinned esplicito, nel p
 
 ### CLI foreground one-shot
 
-La CLI `coordination.worker.task_pr_audit_cli` compone la pipeline esistente, il publisher di Draft PR e l'adapter in una sola invocazione locale. Richiede un task ID esatto già presente nell'inbox, stdin/stdout TTY prima di qualsiasi claim, flag obbligatorio `--publish-draft`, policy locale `allow_publication=true` e `allow_goose_execution=false`. Il publisher esistente mantiene i propri controlli e può creare il claim branch, il branch snapshot e la Draft PR; dopo la pubblicazione l'adapter verifica i pin e invoca V1-A con grant locale.
+La CLI `coordination.worker.task_pr_audit_cli` compone la pipeline esistente, il publisher di Draft PR e l'adapter in una sola invocazione locale. Richiede un task ID esatto già presente nell'inbox, stdin/stdout TTY prima di qualsiasi claim, flag obbligatorio `--publish-draft`, policy locale `allow_publication=true` e `allow_goose_execution=false`. Il publisher esistente mantiene i propri controlli e può creare il claim branch, il branch snapshot e la Draft PR; dopo la pubblicazione l'adapter verifica i pin e invoca V1-A con grant locale. La CLI vincola il remote Git selezionato all'URL HTTPS canonico del repository e passa `--repo FrancescoCognome/termoose` esplicito a ogni comando `gh` usato per elencare, creare e rileggere la PR: un remote o un repository predefinito differente viene rifiutato.
 
 ```bash
 python -m coordination.worker.task_pr_audit_cli \
