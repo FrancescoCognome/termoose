@@ -202,6 +202,31 @@ class TaskPrAuditCliTests(unittest.TestCase):
         adapter.assert_not_called()
         self.assertEqual(json.loads(output[0])["phase"], "publication-preflight")
 
+    def test_published_task_identity_must_match_preflight_plan(self):
+        for changed in (
+            {"task_id": "TAB-20261229-002"},
+            {"branch": "agent/goose/TAB-20261229-002"},
+            {"base_commit": "c" * 40},
+        ):
+            output = []
+            published = _publication()
+            published.update(changed)
+            stdin_patch, stdout_patch = self._tty()
+            with (
+                patch.dict(os.environ, {"HOME": str(self.home)}),
+                stdin_patch,
+                stdout_patch,
+                patch("coordination.worker.task_pr_audit_cli.load_local_policy", return_value=self.policy),
+                patch("coordination.worker.task_pr_audit_cli.GitTransport"),
+                patch("coordination.worker.task_pr_audit_cli.run_task_once", return_value=_pipeline_result()),
+                patch("coordination.worker.task_pr_audit_cli.publish_prepared_task", return_value=published),
+                patch("coordination.worker.task_pr_audit_cli.audit_published_task_pr_once") as adapter,
+            ):
+                code = main(self.argv, emit=output.append)
+            self.assertEqual(code, 2)
+            adapter.assert_not_called()
+            self.assertEqual(json.loads(output[0])["phase"], "publication-reconciliation")
+
     def test_publication_exception_is_not_retried_or_followed_by_audit(self):
         output = []
         stdin_patch, stdout_patch = self._tty()

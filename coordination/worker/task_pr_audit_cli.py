@@ -178,6 +178,16 @@ def main(argv: list[str] | None = None, *, emit=print) -> int:
         if publication.get("status") != "published":
             raise TaskPrAuditCliError("publisher did not return a completed draft-PR publication")
 
+        phase = "publication-reconciliation"
+        if (
+            publication.get("task_id") != args.task_id
+            or publication.get("branch") != publication_plan["candidate_branch"]
+            or publication.get("base_commit") != publication_plan["base_commit"]
+        ):
+            raise TaskPrAuditCliError(
+                "published task identity diverges from the preflight plan; do not audit or retry"
+            )
+
         phase = "audit-handoff"
         client = GitHubPrQueueClient(
             owner=_OWNER,
@@ -209,6 +219,7 @@ def main(argv: list[str] | None = None, *, emit=print) -> int:
             "task-pipeline": "task pipeline failed or is uncertain; inspect claim recovery before retry",
             "publication-preflight": "publication plan is incompatible with the fixed main-based V1-A handoff",
             "draft-publication": "draft publication failed or is uncertain; inspect local publication reports and remote branch/PR before retry",
+            "publication-reconciliation": "published PR identity differs from the preflight plan; preserve the PR and reconcile manually before retry",
             "audit-handoff": "V1-A handoff failed or is uncertain; preserve local state and inspect before retry",
         }
         _emit({
