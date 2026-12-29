@@ -2,6 +2,21 @@
 
 **Stato:** CANONICO
 
+## V1-A su Termux — PR #354, ciclo prepare → audit completato (29 dicembre 2026)
+
+La prova one-shot autorizzata su Termux è stata completata contro la PR [#354](https://github.com/FrancescoCognome/termoose/pull/354), Draft, relativa al trasporto locale del router. Identità fissata: base 7d17aa4d819a0d6993ca1ccdfa0d394ce1911c4d, head 3af0155d63200754a1439a4964ac06d98fd9fdf8; auditor 2026.12.28-r3.5.5, profilo audit-only.
+
+- Doctor: PASSED, 9/9 controlli; self-test: PASSED, 5/5 controlli.
+- Prepare: succeeded; repository ID verificato, fetch anonimo, nessuna credenziale letta; 386 tree entries / 324 file; workspace privata e detached sullo SHA head esatto.
+- Audit trusted: completed, 9 controlli, 3.114 ms, exit code 1, stato FINDINGS con 11 finding secret-scan in cinque percorsi: archive/recovered-2026-11-22/goose-hybrid.sh, docs/TAB/AUDITOR.md, docs/archive/KNOWLEDGE_BASE_AUDIT_2026-11-26.md, tests/coordination/test_readonly_auditor.py e tests/coordination/test_static_checks.py. Le regole segnalate sono high-entropy-token e credential-assignment. La classificazione contestuale completa dei candidati resta da terminare; non dichiarare i finding falsi positivi né audit clean senza evidenza.
+- Confini: report persistence disabilitata; nessuna mutazione workspace; durante l'audit nessun accesso GitHub; nessuna credenziale; nessun codice PR eseguito; publisher e pubblicazione non eseguiti; nessuna receipt POST, label operation, polling, dispatch o Goose.
+- La receipt locale restituita è self-reported, non attestazione crittografica indipendente dell'esecuzione.
+
+**Conclusione:** il tratto Termux prepare → workspace privata pinned → audit trusted → risultato strutturato è TESTATO su dispositivo e COMPLETATO per questa singola revisione. Non equivale al primo milestone end-to-end: intake/coordination automatica e receipt publication separata non sono state verificate in questo ciclo; V1-B non è autorizzata da questa prova. Il risultato FINDINGS resta tale.
+
+La PR #354 resta Draft, non mergiata, in attesa della review di sicurezza indipendente @glm sul suo head esatto. Exact-head CI #3840 / run 52561012968: PASSED. Non effettuare merge finché la review e tutti i criteri del work order non sono soddisfatti.
+
+
 
 ## Monitor Git bounded — IMPLEMENTATO, CI post-merge PASSED, runtime Termux NON VERIFICATO (29 dicembre 2026)
 
