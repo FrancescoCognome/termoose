@@ -25,6 +25,10 @@ PROCESS_ENV_ALLOWLIST = frozenset({
     "ANDROID_DATA", "ANDROID_ROOT", "LANG", "LC_ALL", "TERM",
 })
 
+# Health URLs are validated as loopback-only; do not let environment proxies
+# redirect these local readiness probes to an external service.
+_LOCAL_HEALTH_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+
 
 @dataclass(frozen=True)
 class ProcessSpec:
@@ -77,7 +81,7 @@ def default_health_check(url: str, timeout: float = 2.0) -> bool:
     request = urllib.request.Request(url, method="GET")
     response = None
     try:
-        response = urllib.request.urlopen(request, timeout=timeout)
+        response = _LOCAL_HEALTH_OPENER.open(request, timeout=timeout)
         return 200 <= response.getcode() < 300
     except Exception:
         return False
