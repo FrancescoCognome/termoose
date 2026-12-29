@@ -4,7 +4,7 @@ from __future__ import annotations
 import unittest
 
 from apps.router.application import RouterRuntimeConfig, build_application
-from apps.router.providers import GroqChatDispatcher
+from apps.router.providers import DEFAULT_LOCAL_ENDPOINTS, GroqChatDispatcher
 
 
 class HealthResponse:
@@ -28,6 +28,21 @@ class ApplicationCompositionTests(unittest.TestCase):
     def test_rejects_non_loopback_bind(self) -> None:
         with self.assertRaises(ValueError):
             RouterRuntimeConfig(host="0.0.0.0")
+
+    def test_local_backend_endpoints_require_loopback_by_default(self) -> None:
+        endpoints = dict(DEFAULT_LOCAL_ENDPOINTS)
+        endpoints["coding"] = "https://provider.example/v1/chat/completions"
+        with self.assertRaisesRegex(ValueError, "local provider endpoints must use loopback"):
+            RouterRuntimeConfig(local_endpoints=endpoints)
+
+    def test_legacy_remote_local_endpoint_requires_explicit_opt_in(self) -> None:
+        endpoints = dict(DEFAULT_LOCAL_ENDPOINTS)
+        endpoints["coding"] = "https://provider.example/v1/chat/completions"
+        config = RouterRuntimeConfig(
+            local_endpoints=endpoints,
+            allow_non_loopback_local_endpoints=True,
+        )
+        self.assertTrue(config.allow_non_loopback_local_endpoints)
 
     def test_cloud_requires_explicit_credential_provider(self) -> None:
         with self.assertRaises(ValueError):

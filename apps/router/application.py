@@ -22,6 +22,8 @@ from .providers import (
     GroqChatDispatcher,
     LocalBackendManager,
     OpenAIChatClient,
+    validate_chat_endpoint,
+    validate_local_chat_endpoint,
 )
 
 
@@ -42,6 +44,7 @@ class RouterRuntimeConfig:
     max_body_bytes: int = 1_048_576
     max_sse_bytes: int = 8 * 1024 * 1024
     max_response_bytes: int = 8 * 1024 * 1024
+    allow_non_loopback_local_endpoints: bool = False
 
     def __post_init__(self) -> None:
         hostname = self.host.lower()
@@ -60,6 +63,15 @@ class RouterRuntimeConfig:
             raise ValueError("HTTP byte limits must be positive")
         if set(self.local_endpoints) != {"agenda", "coding", "chat"}:
             raise ValueError("local endpoint map must define agenda, coding and chat")
+        if type(self.allow_non_loopback_local_endpoints) is not bool:
+            raise ValueError("allow_non_loopback_local_endpoints must be a boolean")
+        endpoint_validator = (
+            validate_chat_endpoint
+            if self.allow_non_loopback_local_endpoints
+            else validate_local_chat_endpoint
+        )
+        for endpoint in self.local_endpoints.values():
+            endpoint_validator(endpoint)
         if not isinstance(self.cloud_model, str) or not self.cloud_model.strip():
             raise ValueError("cloud model must be a non-empty string")
         if not set(self.process_specs).issubset(set(self.local_endpoints)):

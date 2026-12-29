@@ -14,6 +14,7 @@ from apps.router.providers import (
     OpenAIChatClient,
     ProviderTransportError,
     validate_chat_endpoint,
+    validate_local_chat_endpoint,
 )
 
 
@@ -65,6 +66,23 @@ class ProviderTests(unittest.TestCase):
             with self.subTest(endpoint=endpoint):
                 with self.assertRaises(ValueError):
                     validate_chat_endpoint(endpoint)
+
+    def test_local_endpoint_validator_accepts_only_literal_loopback(self) -> None:
+        for endpoint in (
+            DEFAULT_LOCAL_ENDPOINTS["coding"],
+            "https://localhost/v1/chat/completions",
+            "http://[::1]/v1/chat/completions",
+        ):
+            with self.subTest(endpoint=endpoint):
+                self.assertEqual(validate_local_chat_endpoint(endpoint), endpoint.rstrip("/"))
+
+        for endpoint in (
+            "https://provider.example/v1/chat/completions",
+            "https://127.0.0.1.provider.example/v1/chat/completions",
+        ):
+            with self.subTest(endpoint=endpoint):
+                with self.assertRaisesRegex(ValueError, "local provider endpoints must use loopback"):
+                    validate_local_chat_endpoint(endpoint)
 
     def test_posts_json_and_bearer_key_without_logging_it(self) -> None:
         response = FakeResponse(b'{"choices":[]}')
