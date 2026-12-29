@@ -5,6 +5,8 @@ import io
 import json
 import unittest
 import urllib.error
+import urllib.request
+from unittest.mock import patch
 
 from apps.router.providers import (
     DEFAULT_LOCAL_ENDPOINTS,
@@ -14,6 +16,7 @@ from apps.router.providers import (
     OpenAIChatClient,
     ProviderTransportError,
     validate_chat_endpoint,
+    validate_local_chat_endpoint,
 )
 
 
@@ -65,6 +68,23 @@ class ProviderTests(unittest.TestCase):
             with self.subTest(endpoint=endpoint):
                 with self.assertRaises(ValueError):
                     validate_chat_endpoint(endpoint)
+
+    def test_local_endpoint_validator_accepts_only_literal_loopback(self) -> None:
+        for endpoint in (
+            DEFAULT_LOCAL_ENDPOINTS["coding"],
+            "https://localhost/v1/chat/completions",
+            "http://[::1]/v1/chat/completions",
+        ):
+            with self.subTest(endpoint=endpoint):
+                self.assertEqual(validate_local_chat_endpoint(endpoint), endpoint.rstrip("/"))
+
+        for endpoint in (
+            "https://provider.example/v1/chat/completions",
+            "https://127.0.0.1.provider.example/v1/chat/completions",
+        ):
+            with self.subTest(endpoint=endpoint):
+                with self.assertRaisesRegex(ValueError, "local provider endpoints must use loopback"):
+                    validate_local_chat_endpoint(endpoint)
 
     def test_posts_json_and_bearer_key_without_logging_it(self) -> None:
         response = FakeResponse(b'{"choices":[]}')
@@ -131,6 +151,19 @@ class ProviderTests(unittest.TestCase):
         client = OpenAIChatClient(DEFAULT_LOCAL_ENDPOINTS["coding"], max_request_bytes=10)
         result = client.complete({"messages": [{"role": "user", "content": "too long"}]})
         self.assertEqual(result.status, 413)
+
+    def test_default_local_manager_uses_proxy_free_clients(self) -> None:
+        def direct_opener(*_args, **_kwargs):
+            raise AssertionError("network must not be used by this composition test")
+
+        with patch("apps.router.providers.urllib.request.build_opener") as build_opener:
+            build_opener.return_value.open = direct_opener
+            manager = LocalBackendManager()
+            self.assertTrue(manager.clients)
+            self.assertTrue(all(client._opener is direct_opener for client in manager.clients.values()))
+            proxy_handler = build_opener.call_args.args[0]
+            self.assertIsInstance(proxy_handler, urllib.request.ProxyHandler)
+            self.assertEqual(proxy_handler.proxies, {})
 
     def test_local_manager_calls_ensure_then_health_and_dispatch(self) -> None:
         events = []
