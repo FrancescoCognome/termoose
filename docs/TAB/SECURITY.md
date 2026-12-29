@@ -34,7 +34,7 @@ Il comando approved smoke è un'eccezione fissa, manuale e limitata ai byte con 
 
 ## Credenziali e pubblicazione
 
-Il percorso PR verifier legacy separa il PAT read/fetch dal PAT publisher. Il read token serve soltanto a intake e fetch; i riferimenti in memoria vengono rilasciati prima dei controlli/esecuzione, senza garanzia di zeroizzazione fisica. Il publisher PAT è letto soltanto per le pubblicazioni esplicite del percorso legacy e non è passato ai processi figli.
+Il percorso PR verifier legacy separa il PAT read/fetch dal PAT publisher. Il read token serve soltanto a intake e fetch; i riferimenti in memoria vengono rilasciati prima dei controlli/esecuzione, senza garanzia di zeroizzazione fisica. Il publisher PAT è letto soltanto nei percorsi di pubblicazione esplicita, mai passato ai processi figli.
 
 Il comando approved smoke resta un'eccezione fixed-byte, manuale e separata: preflighta entrambi i token, esegue soltanto il blob approvato e pubblica la receipt con read-back; il suo publisher storico può rimuovere `tab:ready`. Questa capacità non è il publisher receipt-only del PR-cluster.
 
