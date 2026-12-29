@@ -3,6 +3,10 @@
 **Stato:** CANONICO
 
 
+## Correzione del monitor Git bounded — IMPLEMENTATA, runtime Termux NON VERIFICATO (29 dicembre 2026)
+
+PR #350 è integrata in `main` (merge commit `a26982002e60cd7db7f7433dacc345e2ebabe430`). Durante il monitoraggio attivo di un fetch/materializzazione Git, il solo errore `ENOENT` restituito da `os.walk` può essere transitorio e viene tollerato. La scansione finale dopo l'uscita del processo resta strict; gli errori di permesso e tutti gli altri errori continuano a bloccare. I limiti byte/file non sono stati modificati. Exact-head CI #3831 PASSED; post-merge CI #3832 è in verifica. La race è una spiegazione plausibile del blocco V1-A su PR #347, non una causa dimostrata. Nessun nuovo test Termux è stato eseguito; la correzione resta NON VERIFICATA sul dispositivo.
+
 ## Adapter locale task → PR-cluster — IMPLEMENTATO, runtime Termux NON VERIFICATO (29 dicembre 2026)
 
 La composizione incrementale tra la pipeline task esistente e il consumer PR-cluster V1-A è integrata in `main` tramite PR #342 e #343; le CI exact-head e post-merge risultano **PASSED**. L'adapter riceve il risultato locale di `publish_prepared_task()`, verifica nuovamente via GET anonimo la Draft PR e i pin base/head, costruisce la request canonica e richiama il consumer con fetch anonimo e report persistence disabilitata. Riutilizza grant, lease, claim e stage esistenti; non duplica intake o publisher.
