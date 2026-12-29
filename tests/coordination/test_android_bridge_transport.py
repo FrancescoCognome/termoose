@@ -2,6 +2,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import time
 import unittest
@@ -19,7 +20,30 @@ from coordination.worker.android_bridge_transport import (
     _ACTIVITY_ACTION,
     _ACTIVITY_COMPONENT,
     _AM_PATH,
+    _run_bounded,
 )
+
+
+
+class FakeProcess:
+    def __init__(self, command, returncode=0, *, stdout=b"Status: ok\n"):
+        read_fd, write_fd = os.pipe()
+        try:
+            if stdout:
+                os.write(write_fd, stdout)
+        finally:
+            os.close(write_fd)
+        self.stdout = os.fdopen(read_fd, "rb", buffering=0)
+        self.returncode = returncode
+
+    def poll(self):
+        return self.returncode
+
+    def wait(self, timeout=None):
+        return self.returncode
+
+    def kill(self):
+        self.returncode = -9
 
 
 def make_request(operation="isolated_probe"):
@@ -73,6 +97,9 @@ class TermuxActivityTransportTests(unittest.TestCase):
         self.assertIn(_ACTIVITY_ACTION, command)
         self.assertFalse(kwargs["shell"])
         self.assertEqual(subprocess.DEVNULL, kwargs["stdin"])
+        self.assertEqual(subprocess.PIPE, kwargs["stdout"])
+        self.assertEqual(subprocess.STDOUT, kwargs["stderr"])
+        self.assertTrue(kwargs["close_fds"])
         self.assertEqual("/data/data/com.termux/files/usr/bin:/system/bin", kwargs["env"]["PATH"])
         # Preserve the Android boot classpaths required by ART/app_process.
         self.assertEqual(os.environ["BOOTCLASSPATH"], kwargs["env"]["BOOTCLASSPATH"])
@@ -105,93 +132,95 @@ class TermuxActivityTransportTests(unittest.TestCase):
         }
         directory = self.home / ".cache/termoose/android-bridge/responses"
         write_private(directory / f"{request_id}.json", json.dumps(response).encode())
-        return subprocess.CompletedProcess(command, 0, stdout=b"Status: ok\n")
+        return FakeProcess(command, 0, stdout=b"Status: ok\n")
 
     def test_exchange_launches_only_the_fixed_activity_and_reads_private_response(self):
         request = make_request()
         transport = TermuxActivityTransport(home=self.home)
-        with patch("coordination.worker.android_bridge_transport.subprocess.run", side_effect=self._fake_success) as run:
+        with patch("coordination.worker.android_bridge_transport.subprocess.Popen", side_effect=self._fake_success) as popen:
             response = transport.exchange(
                 json.dumps(request).encode(), timeout_seconds=3.0
             )
         decoded = json.loads(response)
         self.assertEqual(request["request_id"], decoded["request_id"])
         self.assertEqual(request["nonce"], decoded["nonce"])
-        self.assertEqual(1, run.call_count)
+        self.assertEqual(1, popen.call_count)
         response_path = self.home / ".cache/termoose/android-bridge/responses" / f"{request['request_id']}.json"
         self.assertFalse(response_path.exists())
 
     def test_client_and_termux_activity_transport_complete_read_only_probe(self):
         transport = TermuxActivityTransport(home=self.home)
-        with patch("coordination.worker.android_bridge_transport.subprocess.run", side_effect=self._fake_success) as run:
-            result = AndroidBridgeClient(transport, host_uid=10243).request("isolated_probe")
+        with patch("coordination.worker.android_bridge_transport.subprocess.Popen", side_effect=self._fake_success) as popen:
+            with patch("coordination.worker.android_bridge_transport._run_bounded", wraps=_run_bounded) as run:
+                result = AndroidBridgeClient(transport, host_uid=10243).request("isolated_probe")
         self.assertEqual(10243, result.host_uid)
         self.assertEqual(99120, result.isolated_uid)
         self.assertEqual(31153, result.isolated_pid)
-        self.assertGreater(run.call_args.kwargs["timeout"], 10.0)
-        self.assertLessEqual(run.call_args.kwargs["timeout"], 25.0)
+        self.assertEqual(1, popen.call_count)
+        self.assertGreater(run.call_args.kwargs["timeout_seconds"], 10.0)
+        self.assertLessEqual(run.call_args.kwargs["timeout_seconds"], 25.0)
 
     def test_missing_android_boot_classpath_is_rejected_before_launch(self):
         request = make_request()
         for variable in ("BOOTCLASSPATH", "DEX2OATBOOTCLASSPATH"):
             with self.subTest(variable=variable):
                 with patch.dict(os.environ, {variable: ""}):
-                    with patch("coordination.worker.android_bridge_transport.subprocess.run") as run:
+                    with patch("coordination.worker.android_bridge_transport.subprocess.Popen") as popen:
                         with self.assertRaisesRegex(AndroidBridgeTransportError, variable):
                             TermuxActivityTransport(home=self.home).exchange(
                                 json.dumps(request).encode(), timeout_seconds=3.0
                             )
-                    run.assert_not_called()
+                    popen.assert_not_called()
 
     def test_invalid_operation_is_rejected_before_android_launch(self):
         request = make_request()
         request["operation"] = "execute"
-        with patch("coordination.worker.android_bridge_transport.subprocess.run") as run:
+        with patch("coordination.worker.android_bridge_transport.subprocess.Popen") as popen:
             with self.assertRaises(AndroidBridgeProtocolError):
                 TermuxActivityTransport(home=self.home).exchange(
                     json.dumps(request).encode(), timeout_seconds=3.0
                 )
-        run.assert_not_called()
+        popen.assert_not_called()
 
     def test_invalid_request_fields_are_rejected(self):
         request = make_request()
         request["shell_command"] = "id"
-        with patch("coordination.worker.android_bridge_transport.subprocess.run") as run:
+        with patch("coordination.worker.android_bridge_transport.subprocess.Popen") as popen:
             with self.assertRaises(AndroidBridgeProtocolError):
                 TermuxActivityTransport(home=self.home).exchange(
                     json.dumps(request).encode(), timeout_seconds=3.0
                 )
-        run.assert_not_called()
+        popen.assert_not_called()
 
     def test_expired_request_is_rejected_before_android_launch(self):
         request = make_request()
         request["expires_at"] = int(time.time()) - 1
-        with patch("coordination.worker.android_bridge_transport.subprocess.run") as run:
+        with patch("coordination.worker.android_bridge_transport.subprocess.Popen") as popen:
             with self.assertRaises(AndroidBridgeTimeoutError):
                 TermuxActivityTransport(home=self.home).exchange(
                     json.dumps(request).encode(), timeout_seconds=3.0
                 )
-        run.assert_not_called()
+        popen.assert_not_called()
 
     def test_nonzero_activity_launch_reports_exit_code_and_diagnostic(self):
-        completed = subprocess.CompletedProcess([], 7, stdout=b"denied")
-        with patch("coordination.worker.android_bridge_transport.subprocess.run", return_value=completed):
+        completed = FakeProcess([], 7, stdout=b"denied")
+        with patch("coordination.worker.android_bridge_transport.subprocess.Popen", return_value=completed):
             with self.assertRaisesRegex(AndroidBridgeTransportError, r"exit code 7.*denied"):
                 TermuxActivityTransport(home=self.home).exchange(
                     json.dumps(make_request()).encode(), timeout_seconds=3.0
                 )
 
     def test_nonzero_activity_launch_reports_exit_code_without_output(self):
-        completed = subprocess.CompletedProcess([], 7, stdout=b"")
-        with patch("coordination.worker.android_bridge_transport.subprocess.run", return_value=completed):
+        completed = FakeProcess([], 7, stdout=b"")
+        with patch("coordination.worker.android_bridge_transport.subprocess.Popen", return_value=completed):
             with self.assertRaisesRegex(AndroidBridgeTransportError, r"exit code 7"):
                 TermuxActivityTransport(home=self.home).exchange(
                     json.dumps(make_request()).encode(), timeout_seconds=3.0
                 )
 
     def test_missing_activity_response_times_out_without_writer_marker(self):
-        completed = subprocess.CompletedProcess([], 0, stdout=b"Status: ok")
-        with patch("coordination.worker.android_bridge_transport.subprocess.run", return_value=completed):
+        completed = FakeProcess([], 0, stdout=b"Status: ok")
+        with patch("coordination.worker.android_bridge_transport.subprocess.Popen", return_value=completed):
             with self.assertRaisesRegex(AndroidBridgeTimeoutError, "no response-writer marker"):
                 TermuxActivityTransport(home=self.home).exchange(
                     json.dumps(make_request()).encode(), timeout_seconds=0.05
@@ -203,9 +232,9 @@ class TermuxActivityTransportTests(unittest.TestCase):
         def fake(command, **kwargs):
             directory = self.home / ".cache/termoose/android-bridge/responses"
             write_private(directory / f"{request['request_id']}.writer-started", b"payload_fsynced")
-            return subprocess.CompletedProcess(command, 0, stdout=b"Status: ok")
+            return FakeProcess(command, 0, stdout=b"Status: ok")
 
-        with patch("coordination.worker.android_bridge_transport.subprocess.run", side_effect=fake):
+        with patch("coordination.worker.android_bridge_transport.subprocess.Popen", side_effect=fake):
             with self.assertRaisesRegex(
                 AndroidBridgeTimeoutError,
                 "payload was written, but atomic publication did not complete",
@@ -225,9 +254,9 @@ class TermuxActivityTransportTests(unittest.TestCase):
                 directory / f"{request['request_id']}.writer-started",
                 b"error:publish_link:FileExistsError:17",
             )
-            return subprocess.CompletedProcess(command, 0, stdout=b"Status: ok")
+            return FakeProcess(command, 0, stdout=b"Status: ok")
 
-        with patch("coordination.worker.android_bridge_transport.subprocess.run", side_effect=fake):
+        with patch("coordination.worker.android_bridge_transport.subprocess.Popen", side_effect=fake):
             with self.assertRaisesRegex(
                 AndroidBridgeTimeoutError,
                 r"failed at publish_link \(FileExistsError, errno 17\)",
@@ -245,9 +274,9 @@ class TermuxActivityTransportTests(unittest.TestCase):
         def fake(command, **kwargs):
             directory = self.home / ".cache/termoose/android-bridge/responses"
             (directory / f"{request['request_id']}.json").symlink_to(outside)
-            return subprocess.CompletedProcess(command, 0, stdout=b"Status: ok")
+            return FakeProcess(command, 0, stdout=b"Status: ok")
 
-        with patch("coordination.worker.android_bridge_transport.subprocess.run", side_effect=fake):
+        with patch("coordination.worker.android_bridge_transport.subprocess.Popen", side_effect=fake):
             with self.assertRaises(AndroidBridgeTransportError):
                 TermuxActivityTransport(home=self.home).exchange(
                     json.dumps(request).encode(), timeout_seconds=3.0
@@ -262,9 +291,9 @@ class TermuxActivityTransportTests(unittest.TestCase):
                 directory / f"{request['request_id']}.json",
                 b"x" * 4097,
             )
-            return subprocess.CompletedProcess(command, 0, stdout=b"Status: ok")
+            return FakeProcess(command, 0, stdout=b"Status: ok")
 
-        with patch("coordination.worker.android_bridge_transport.subprocess.run", side_effect=fake):
+        with patch("coordination.worker.android_bridge_transport.subprocess.Popen", side_effect=fake):
             with self.assertRaises(AndroidBridgeTransportError):
                 TermuxActivityTransport(home=self.home).exchange(
                     json.dumps(request).encode(), timeout_seconds=3.0
@@ -278,9 +307,9 @@ class TermuxActivityTransportTests(unittest.TestCase):
             path = directory / f"{request['request_id']}.json"
             path.write_text("{}", encoding="utf-8")
             os.chmod(path, 0o644)
-            return subprocess.CompletedProcess(command, 0, stdout=b"Status: ok")
+            return FakeProcess(command, 0, stdout=b"Status: ok")
 
-        with patch("coordination.worker.android_bridge_transport.subprocess.run", side_effect=fake):
+        with patch("coordination.worker.android_bridge_transport.subprocess.Popen", side_effect=fake):
             with self.assertRaises(AndroidBridgeTransportError):
                 TermuxActivityTransport(home=self.home).exchange(
                     json.dumps(request).encode(), timeout_seconds=3.0
@@ -294,12 +323,12 @@ class TermuxActivityTransportTests(unittest.TestCase):
         try:
             import fcntl
             fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            with patch("coordination.worker.android_bridge_transport.subprocess.run") as run:
+            with patch("coordination.worker.android_bridge_transport.subprocess.Popen") as popen:
                 with self.assertRaises(AndroidBridgeTransportError):
                     TermuxActivityTransport(home=self.home).exchange(
                         json.dumps(make_request()).encode(), timeout_seconds=3.0
                     )
-            run.assert_not_called()
+            popen.assert_not_called()
         finally:
             os.close(fd)
 
@@ -311,6 +340,35 @@ class TermuxActivityTransportTests(unittest.TestCase):
                 TermuxActivityTransport(home=link)
         finally:
             link.unlink()
+
+    def test_bounded_launcher_accepts_output_at_the_exact_limit(self):
+        command = [
+            sys.executable,
+            "-c",
+            "import os; os.write(1, b'x' * 8192)",
+        ]
+        completed = _run_bounded(
+            command, timeout_seconds=3.0, env=os.environ.copy()
+        )
+        self.assertEqual(0, completed.returncode)
+        self.assertEqual(8192, len(completed.stdout))
+
+    def test_bounded_launcher_rejects_output_over_the_limit_during_capture(self):
+        command = [
+            sys.executable,
+            "-c",
+            "import os; os.write(1, b'x' * 10000000)",
+        ]
+        with self.assertRaisesRegex(
+            AndroidBridgeTransportError,
+            "launcher output exceeds the limit",
+        ):
+            _run_bounded(command, timeout_seconds=3.0, env=os.environ.copy())
+
+    def test_bounded_launcher_timeout_terminates_a_silent_process(self):
+        command = [sys.executable, "-c", "import time; time.sleep(30)"]
+        with self.assertRaises(subprocess.TimeoutExpired):
+            _run_bounded(command, timeout_seconds=0.05, env=os.environ.copy())
 
 
 if __name__ == "__main__":
