@@ -10,6 +10,7 @@ import ipaddress
 import threading
 import urllib.request
 from dataclasses import dataclass, field
+from types import MappingProxyType
 from typing import Any, Callable, Mapping
 
 from .classifier import DEFAULT_D1_ENDPOINT, D1Classifier
@@ -47,6 +48,13 @@ class RouterRuntimeConfig:
     allow_non_loopback_local_endpoints: bool = False
 
     def __post_init__(self) -> None:
+        # A frozen dataclass does not freeze caller-owned mappings. Copy and
+        # expose an immutable snapshot so later mutations cannot bypass the
+        # endpoint validation performed below.
+        object.__setattr__(
+            self, "local_endpoints",
+            MappingProxyType(dict(self.local_endpoints)),
+        )
         hostname = self.host.lower()
         loopback = hostname == "localhost"
         try:
