@@ -50,8 +50,8 @@ class ProcessSpec:
             raise ValueError("process environment must be a mapping")
         environment = dict(self.env)
         if any(
-            not isinstance(key, str) or not key or "=" in key or "\\x00" in key
-            or not isinstance(value, str) or "\\x00" in value
+            not isinstance(key, str) or not key or "=" in key or "\x00" in key
+            or not isinstance(value, str) or "\x00" in value
             for key, value in environment.items()
         ):
             raise ValueError("process environment keys and values must be valid strings")
