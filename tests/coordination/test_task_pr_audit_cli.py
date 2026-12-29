@@ -9,16 +9,16 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from coordination.worker.git_adapter import GitHubCliPullRequestProvider
 from coordination.worker.pr_cluster_grant import GrantPolicy
 from coordination.worker.task_pr_audit_cli import main
 
 
-def _publication():
-    return {
+def _publication(**changes):
+    value = {
         "status": "published",
         "task_id": "TAB-20261229-001",
         "branch": "agent/goose/TAB-20261229-001",
+        "base_ref": "main",
         "base_commit": "a" * 40,
         "commit_sha": "b" * 40,
         "pull_request_url": "https://github.com/FrancescoCognome/termoose/pull/456",
@@ -27,25 +27,8 @@ def _publication():
         "goose": "not-invoked",
         "polling": "not-started",
     }
-
-
-def _pipeline_result(*, base_ref="main"):
-    return {
-        "status": "preflight-passed",
-        "publication_plan": {
-            "task_id": "TAB-20261229-001",
-            "status": "preflight-passed",
-            "base_ref": base_ref,
-            "candidate_branch": "agent/goose/TAB-20261229-001",
-            "publication": "not-authorized",
-            "execution": "not-performed",
-            "goose": "not-invoked",
-            "commit_created": False,
-            "push_performed": False,
-            "pull_request_created": False,
-            "base_commit": "a" * 40,
-        },
-    }
+    value.update(changes)
+    return value
 
 
 def _handoff(status="completed"):
@@ -94,7 +77,7 @@ class TaskPrAuditCliTests(unittest.TestCase):
             patch("sys.stdout", SimpleNamespace(isatty=lambda: True)),
         )
 
-    def test_runs_pipeline_publish_then_anonymous_v1a_and_emits_sanitized_summary(self):
+    def test_publishes_existing_prepared_workspace_then_anonymous_v1a(self):
         output = []
         stdin_patch, stdout_patch = self._tty()
         with (
@@ -103,7 +86,6 @@ class TaskPrAuditCliTests(unittest.TestCase):
             stdout_patch,
             patch("coordination.worker.task_pr_audit_cli.load_local_policy", return_value=self.policy),
             patch("coordination.worker.task_pr_audit_cli.GitTransport") as transport,
-            patch("coordination.worker.task_pr_audit_cli.run_task_once", return_value=_pipeline_result()) as pipeline,
             patch("coordination.worker.task_pr_audit_cli.publish_prepared_task", return_value=_publication()) as publisher,
             patch("coordination.worker.task_pr_audit_cli.GitHubCliPullRequestProvider") as provider,
             patch("coordination.worker.task_pr_audit_cli.GitHubPrQueueClient") as client,
@@ -120,16 +102,22 @@ class TaskPrAuditCliTests(unittest.TestCase):
             self.repo, "origin",
             allowed_remote_url="https://github.com/FrancescoCognome/termoose.git",
         )
-        pipeline.assert_called_once()
-        publisher.assert_called_once()
-        provider.assert_called_once_with(
-            self.repo, repository="FrancescoCognome/termoose"
+        provider.assert_called_once_with(self.repo, repository="FrancescoCognome/termoose")
+        publisher.assert_called_once_with(
+            transport.return_value,
+            policy=self.policy,
+            policy_path=self.policy_path,
+            task_id="TAB-20261229-001",
+            task_ref="main",
+            pr_provider=provider.return_value,
+            required_base_ref="main",
         )
         adapter.assert_called_once()
         self.assertEqual(digest.call_args.args, ("anonymous", "disabled"))
         self.assertIsNone(client.call_args.kwargs.get("token"))
         payload = json.loads(output[0])
         self.assertEqual(payload["status"], "completed")
+        self.assertEqual(payload["prepared_task_status"], "revalidated")
         self.assertEqual(payload["audit_status"], "findings")
         self.assertEqual(payload["receipt_publication"], "not-performed")
         self.assertEqual(payload["goose"], "not-invoked")
@@ -137,19 +125,21 @@ class TaskPrAuditCliTests(unittest.TestCase):
         self.assertNotIn("publication_report_paths", payload)
         self.assertNotIn("workspace_path", payload)
 
-    def test_requires_tty_before_policy_or_task_claim(self):
+    def test_requires_tty_before_policy_or_publication(self):
         output = []
         with (
             patch.dict(os.environ, {"HOME": str(self.home)}),
             patch("sys.stdin", SimpleNamespace(isatty=lambda: False)),
             patch("sys.stdout", SimpleNamespace(isatty=lambda: True)),
             patch("coordination.worker.task_pr_audit_cli.load_local_policy") as loader,
-            patch("coordination.worker.task_pr_audit_cli.run_task_once") as pipeline,
+            patch("coordination.worker.task_pr_audit_cli.GitTransport") as transport,
+            patch("coordination.worker.task_pr_audit_cli.publish_prepared_task") as publisher,
         ):
             code = main(self.argv, emit=output.append)
         self.assertEqual(code, 2)
         loader.assert_not_called()
-        pipeline.assert_not_called()
+        transport.assert_not_called()
+        publisher.assert_not_called()
         self.assertEqual(json.loads(output[0])["phase"], "local-preflight")
 
     def test_local_policy_must_allow_publication_and_keep_goose_disabled(self):
@@ -164,77 +154,14 @@ class TaskPrAuditCliTests(unittest.TestCase):
                 stdin_patch,
                 stdout_patch,
                 patch("coordination.worker.task_pr_audit_cli.load_local_policy", return_value=policy),
-                patch("coordination.worker.task_pr_audit_cli.run_task_once") as pipeline,
+                patch("coordination.worker.task_pr_audit_cli.GitTransport") as transport,
+                patch("coordination.worker.task_pr_audit_cli.publish_prepared_task") as publisher,
             ):
                 code = main(self.argv, emit=output.append)
             self.assertEqual(code, 2)
-            pipeline.assert_not_called()
+            transport.assert_not_called()
+            publisher.assert_not_called()
             self.assertEqual(json.loads(output[0])["phase"], "policy")
-
-    def test_pipeline_block_prevents_publication_and_audit(self):
-        output = []
-        stdin_patch, stdout_patch = self._tty()
-        with (
-            patch.dict(os.environ, {"HOME": str(self.home)}),
-            stdin_patch,
-            stdout_patch,
-            patch("coordination.worker.task_pr_audit_cli.load_local_policy", return_value=self.policy),
-            patch("coordination.worker.task_pr_audit_cli.GitTransport"),
-            patch("coordination.worker.task_pr_audit_cli.run_task_once", return_value={"status": "checks-failed"}),
-            patch("coordination.worker.task_pr_audit_cli.publish_prepared_task") as publisher,
-            patch("coordination.worker.task_pr_audit_cli.audit_published_task_pr_once") as adapter,
-        ):
-            code = main(self.argv, emit=output.append)
-        self.assertEqual(code, 1)
-        publisher.assert_not_called()
-        adapter.assert_not_called()
-        payload = json.loads(output[0])
-        self.assertEqual(payload["publication"], "not-attempted")
-        self.assertEqual(payload["audit"], "not-attempted")
-
-    def test_non_main_publication_plan_blocks_before_draft_push(self):
-        output = []
-        stdin_patch, stdout_patch = self._tty()
-        with (
-            patch.dict(os.environ, {"HOME": str(self.home)}),
-            stdin_patch,
-            stdout_patch,
-            patch("coordination.worker.task_pr_audit_cli.load_local_policy", return_value=self.policy),
-            patch("coordination.worker.task_pr_audit_cli.GitTransport"),
-            patch("coordination.worker.task_pr_audit_cli.run_task_once", return_value=_pipeline_result(base_ref="release")),
-            patch("coordination.worker.task_pr_audit_cli.publish_prepared_task") as publisher,
-            patch("coordination.worker.task_pr_audit_cli.audit_published_task_pr_once") as adapter,
-        ):
-            code = main(self.argv, emit=output.append)
-        self.assertEqual(code, 2)
-        publisher.assert_not_called()
-        adapter.assert_not_called()
-        self.assertEqual(json.loads(output[0])["phase"], "publication-preflight")
-
-    def test_published_task_identity_must_match_preflight_plan(self):
-        for changed in (
-            {"task_id": "TAB-20261229-002"},
-            {"branch": "agent/goose/TAB-20261229-002"},
-            {"base_commit": "c" * 40},
-        ):
-            output = []
-            published = _publication()
-            published.update(changed)
-            stdin_patch, stdout_patch = self._tty()
-            with (
-                patch.dict(os.environ, {"HOME": str(self.home)}),
-                stdin_patch,
-                stdout_patch,
-                patch("coordination.worker.task_pr_audit_cli.load_local_policy", return_value=self.policy),
-                patch("coordination.worker.task_pr_audit_cli.GitTransport"),
-                patch("coordination.worker.task_pr_audit_cli.run_task_once", return_value=_pipeline_result()),
-                patch("coordination.worker.task_pr_audit_cli.publish_prepared_task", return_value=published),
-                patch("coordination.worker.task_pr_audit_cli.audit_published_task_pr_once") as adapter,
-            ):
-                code = main(self.argv, emit=output.append)
-            self.assertEqual(code, 2)
-            adapter.assert_not_called()
-            self.assertEqual(json.loads(output[0])["phase"], "publication-reconciliation")
 
     def test_publication_exception_is_not_retried_or_followed_by_audit(self):
         output = []
@@ -245,7 +172,6 @@ class TaskPrAuditCliTests(unittest.TestCase):
             stdout_patch,
             patch("coordination.worker.task_pr_audit_cli.load_local_policy", return_value=self.policy),
             patch("coordination.worker.task_pr_audit_cli.GitTransport"),
-            patch("coordination.worker.task_pr_audit_cli.run_task_once", return_value=_pipeline_result()),
             patch("coordination.worker.task_pr_audit_cli.publish_prepared_task", side_effect=RuntimeError("ambiguous push")),
             patch("coordination.worker.task_pr_audit_cli.audit_published_task_pr_once") as adapter,
         ):
@@ -253,6 +179,30 @@ class TaskPrAuditCliTests(unittest.TestCase):
         self.assertEqual(code, 2)
         adapter.assert_not_called()
         self.assertEqual(json.loads(output[0])["retry"], "not-automatic")
+
+    def test_publication_contract_mismatch_stops_before_audit(self):
+        for changes in (
+            {"task_id": "TAB-20261229-002"},
+            {"branch": "agent/goose/TAB-20261229-002"},
+            {"base_ref": "release"},
+            {"publication": "publication-intent"},
+            {"execution": "completed"},
+        ):
+            output = []
+            stdin_patch, stdout_patch = self._tty()
+            with (
+                patch.dict(os.environ, {"HOME": str(self.home)}),
+                stdin_patch,
+                stdout_patch,
+                patch("coordination.worker.task_pr_audit_cli.load_local_policy", return_value=self.policy),
+                patch("coordination.worker.task_pr_audit_cli.GitTransport"),
+                patch("coordination.worker.task_pr_audit_cli.publish_prepared_task", return_value=_publication(**changes)),
+                patch("coordination.worker.task_pr_audit_cli.audit_published_task_pr_once") as adapter,
+            ):
+                code = main(self.argv, emit=output.append)
+            self.assertEqual(code, 2)
+            adapter.assert_not_called()
+            self.assertEqual(json.loads(output[0])["phase"], "publication-reconciliation")
 
     def test_blocked_audit_result_is_returned_as_nonzero_without_receipt_publish(self):
         output = []
@@ -263,7 +213,6 @@ class TaskPrAuditCliTests(unittest.TestCase):
             stdout_patch,
             patch("coordination.worker.task_pr_audit_cli.load_local_policy", return_value=self.policy),
             patch("coordination.worker.task_pr_audit_cli.GitTransport"),
-            patch("coordination.worker.task_pr_audit_cli.run_task_once", return_value=_pipeline_result()),
             patch("coordination.worker.task_pr_audit_cli.publish_prepared_task", return_value=_publication()),
             patch("coordination.worker.task_pr_audit_cli.GitHubCliPullRequestProvider"),
             patch("coordination.worker.task_pr_audit_cli.GitHubPrQueueClient"),
@@ -284,13 +233,14 @@ class TaskPrAuditCliTests(unittest.TestCase):
         branch = "agent/goose/TAB-20261229-001"
         responses = [
             subprocess.CompletedProcess(["gh"], 0, "[]", ""),
-            subprocess.CompletedProcess(["gh"], 0, url + "\n", ""),
+            subprocess.CompletedProcess(["gh"], 0, url + "\\n", ""),
             subprocess.CompletedProcess(["gh"], 0, json.dumps({
                 "url": url, "state": "OPEN", "isDraft": True,
                 "baseRefName": "main", "headRefName": branch,
             }), ""),
         ]
         with patch("coordination.worker.git_adapter.subprocess.run", side_effect=responses) as run:
+            from coordination.worker.git_adapter import GitHubCliPullRequestProvider
             provider = GitHubCliPullRequestProvider(
                 self.repo, repository="FrancescoCognome/termoose"
             )
