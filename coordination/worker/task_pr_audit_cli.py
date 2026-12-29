@@ -144,6 +144,28 @@ def main(argv: list[str] | None = None, *, emit=print) -> int:
             }, emit)
             return 1
 
+        phase = "publication-preflight"
+        publication_plan = pipeline_result.get("publication_plan")
+        if (
+            not isinstance(publication_plan, dict)
+            or publication_plan.get("task_id") != args.task_id
+            or publication_plan.get("status") != "preflight-passed"
+            or publication_plan.get("base_ref") != "main"
+            or publication_plan.get("candidate_branch") != f"agent/goose/{args.task_id}"
+            or publication_plan.get("publication") != "not-authorized"
+            or publication_plan.get("execution") != "not-performed"
+            or publication_plan.get("goose") != "not-invoked"
+            or publication_plan.get("commit_created") is not False
+            or publication_plan.get("push_performed") is not False
+            or publication_plan.get("pull_request_created") is not False
+            or not isinstance(publication_plan.get("base_commit"), str)
+            or len(publication_plan["base_commit"]) != 40
+            or any(ch not in "0123456789abcdef" for ch in publication_plan["base_commit"])
+        ):
+            raise TaskPrAuditCliError(
+                "task publication plan is not a clean main-based non-mutating preflight"
+            )
+
         phase = "draft-publication"
         publication = publish_prepared_task(
             transport,
