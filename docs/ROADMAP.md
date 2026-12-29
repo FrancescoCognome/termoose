@@ -5,7 +5,7 @@
 
 ## Adapter locale task → PR-cluster — IMPLEMENTATO, runtime Termux NON VERIFICATO (29 dicembre 2026)
 
-La composizione incrementale tra la pipeline task esistente e il consumer PR-cluster V1-A è integrata in `main` tramite PR #342 e #343. Le CI exact-head e post-merge sono **PASSED** (PR #342: run #52516742856 e #52523226002; PR #343: run #52524702061 e #52524959429). L'adapter riceve il risultato locale di `publish_prepared_task()`, verifica nuovamente via GET anonimo la Draft PR e i pin base/head, costruisce la request canonica e richiama il consumer con fetch anonimo e report persistence disabilitata. Riutilizza grant, lease, claim e stage esistenti; non duplica intake o publisher.
+La composizione incrementale tra la pipeline task esistente e il consumer PR-cluster V1-A è integrata in `main` tramite PR #342 e #343; le CI exact-head e post-merge risultano **PASSED**. L'adapter riceve il risultato locale di `publish_prepared_task()`, verifica nuovamente via GET anonimo la Draft PR e i pin base/head, costruisce la request canonica e richiama il consumer con fetch anonimo e report persistence disabilitata. Riutilizza grant, lease, claim e stage esistenti; non duplica intake o publisher.
 
 Il publisher del task usa il branch fisso `agent/goose/<task-id>`; questo prefisso viene ammesso soltanto nel percorso PR-pinned esplicito, prepare, handoff e schema request. La discovery `tab:ready` resta invariata. Il nome non abilita né invoca Goose.
 
