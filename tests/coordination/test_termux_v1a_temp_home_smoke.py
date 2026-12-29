@@ -247,6 +247,67 @@ class TermuxV1ATempHomeSmokeTests(unittest.TestCase):
         self.assertFalse(created[0].exists())
         self.assertIn("TEMP-HOME SMOKE PASSED", output.getvalue())
 
+    def test_initial_receipt_creation_does_not_require_os_link(self):
+        payload = {"schema": smoke._RECEIPT_SCHEMA, "status": "in_progress"}
+        with mock.patch.dict(smoke.os.__dict__, {}, clear=False):
+            del smoke.os.link
+            receipt = smoke._write_attempt_receipt(
+                self.home, uid=os.getuid(), attempt_id="no-hardlink",
+                payload=payload, create=True,
+            )
+        self.assertEqual(payload, json.loads(receipt.read_text()))
+        self.assertEqual(0o600, receipt.stat().st_mode & 0o777)
+
+    def test_initial_receipt_creation_never_overwrites_existing_target(self):
+        payload = {"status": "in_progress"}
+        receipt = smoke._write_attempt_receipt(
+            self.home, uid=os.getuid(), attempt_id="collision",
+            payload=payload, create=True,
+        )
+        original = receipt.read_bytes()
+        with self.assertRaises(smoke.SmokeError):
+            smoke._write_attempt_receipt(
+                self.home, uid=os.getuid(), attempt_id="collision",
+                payload={"status": "completed"}, create=True,
+            )
+        self.assertEqual(original, receipt.read_bytes())
+
+    def test_initial_receipt_creation_rejects_symlink_target(self):
+        outside = self.home.parent / "outside-receipt-target"
+        outside.write_bytes(b"untouched")
+        receipt_dir = self.home / smoke._RECEIPT_DIRECTORY
+        receipt_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
+        target = receipt_dir / "symlink-target.json"
+        target.symlink_to(outside)
+        with self.assertRaises(smoke.SmokeError):
+            smoke._write_attempt_receipt(
+                self.home, uid=os.getuid(), attempt_id="symlink-target",
+                payload={"status": "in_progress"}, create=True,
+            )
+        self.assertTrue(target.is_symlink())
+        self.assertEqual(b"untouched", outside.read_bytes())
+
+    def test_initial_receipt_write_failure_removes_partial_target(self):
+        real_fsync = os.fsync
+        calls = 0
+
+        def fail_file_fsync_once(fd):
+            nonlocal calls
+            calls += 1
+            if calls == 1:
+                raise OSError("synthetic receipt file fsync failure")
+            return real_fsync(fd)
+
+        with mock.patch.object(smoke.os, "fsync", side_effect=fail_file_fsync_once):
+            with self.assertRaises(OSError):
+                smoke._write_attempt_receipt(
+                    self.home, uid=os.getuid(), attempt_id="fsync-failure",
+                    payload={"status": "in_progress"}, create=True,
+                )
+        receipt_dir = self.home / smoke._RECEIPT_DIRECTORY
+        self.assertFalse((receipt_dir / "fsync-failure.json").exists())
+        self.assertEqual([], list(receipt_dir.glob("*.tmp")))
+
     def test_receipt_is_private_sanitized_and_completed_only_after_cleanup(self):
         env = {"HOME": str(self.home), "PREFIX": smoke._TERMUX_PREFIX}
         output = _TTY()
