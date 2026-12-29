@@ -15,7 +15,6 @@ import sys
 from typing import Any
 
 from .git_adapter import GitHubCliPullRequestProvider, GitTransport
-from .pipeline import run_task_once
 from .policy_store import load_local_policy
 from .publisher import publish_prepared_task
 from .pr_cluster_audit_cli import (
@@ -40,7 +39,7 @@ class TaskPrAuditCliError(RuntimeError):
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description=(
-            "One-shot local task pipeline -> draft PR -> PR-pinned V1-A audit; "
+            "Publish an already-prepared local task workspace as a Draft PR, then run PR-pinned V1-A; "
             "no Goose, receipt POST, polling or remote dispatch"
         )
     )
@@ -56,7 +55,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--publish-draft", action="store_true", required=True,
         help="explicitly authorize this invocation to push the task snapshot and create its Draft PR",
     )
-    parser.add_argument("task_id", help="exact task ID already present in the local Git inbox")
+    parser.add_argument("task_id", help="exact task ID with an existing prepared, modified local workspace")
     return parser
 
 
@@ -76,7 +75,7 @@ def _audit_summary(handoff) -> dict[str, Any]:
         "pull_request_number": handoff.pull_request_number,
         "base_sha": handoff.base_sha,
         "head_sha": handoff.head_sha,
-        "pipeline_status": "preflight-passed",
+        "prepared_task_status": "revalidated",
         "publication": "draft-pr-created",
         "prepare_status": getattr(prepare, "status", None),
         "audit_status": getattr(audit, "status", None),
@@ -84,7 +83,7 @@ def _audit_summary(handoff) -> dict[str, Any]:
         "receipt_provenance": receipt.get("provenance") if receipt else None,
         "fetch_auth_mode": "anonymous",
         "report_persistence": "disabled",
-        "github_mutations": "task-claim-branch-and-draft-pr",
+        "github_mutations": "task-branch-and-draft-pr",
         "audit_github_access": "anonymous-get-only",
         "audit_workspace_mutations": "none",
         "receipt_publication": "not-performed",
@@ -121,56 +120,16 @@ def main(argv: list[str] | None = None, *, emit=print) -> int:
         if policy.allow_goose_execution is not False:
             raise TaskPrAuditCliError("this coordinator requires Goose execution to remain disabled")
 
-        phase = "task-pipeline"
+        phase = "prepared-task-publication"
         transport = GitTransport(
             args.repo,
             args.remote,
             allowed_remote_url="https://github.com/FrancescoCognome/termoose.git",
         )
-        pipeline_result = run_task_once(
-            transport,
-            policy=policy,
-            task_id=args.task_id,
-            task_ref=args.task_ref,
-        )
-        if pipeline_result.get("status") != "preflight-passed":
-            _emit({
-                "schema": _SCHEMA,
-                "status": pipeline_result.get("status", "blocked"),
-                "task_id": args.task_id,
-                "pipeline_status": pipeline_result.get("status", "unknown"),
-                "publication": "not-attempted",
-                "audit": "not-attempted",
-                "execution": "not-performed",
-                "goose": "not-invoked",
-                "polling": "not-started",
-                "dispatch": "none",
-            }, emit)
-            return 1
-
-        phase = "publication-preflight"
-        publication_plan = pipeline_result.get("publication_plan")
-        if (
-            not isinstance(publication_plan, dict)
-            or publication_plan.get("task_id") != args.task_id
-            or publication_plan.get("status") != "preflight-passed"
-            or publication_plan.get("base_ref") != "main"
-            or publication_plan.get("candidate_branch") != f"agent/goose/{args.task_id}"
-            or publication_plan.get("publication") != "not-authorized"
-            or publication_plan.get("execution") != "not-performed"
-            or publication_plan.get("goose") != "not-invoked"
-            or publication_plan.get("commit_created") is not False
-            or publication_plan.get("push_performed") is not False
-            or publication_plan.get("pull_request_created") is not False
-            or not isinstance(publication_plan.get("base_commit"), str)
-            or len(publication_plan["base_commit"]) != 40
-            or any(ch not in "0123456789abcdef" for ch in publication_plan["base_commit"])
-        ):
-            raise TaskPrAuditCliError(
-                "task publication plan is not a clean main-based non-mutating preflight"
-            )
-
-        phase = "draft-publication"
+        # The task must already have been prepared and its workspace edited by
+        # a trusted local workflow. The publisher revalidates the task, policy,
+        # workspace manifest, non-empty diff, static checks and base before any
+        # push. This CLI deliberately does not create a fresh empty workspace.
         publication = publish_prepared_task(
             transport,
             policy=policy,
@@ -180,19 +139,24 @@ def main(argv: list[str] | None = None, *, emit=print) -> int:
             pr_provider=GitHubCliPullRequestProvider(
                 args.repo, repository=f"{_OWNER}/{_REPO}"
             ),
+            required_base_ref="main",
         )
-        if publication.get("status") != "published":
-            raise TaskPrAuditCliError("publisher did not return a completed draft-PR publication")
-
-        phase = "publication-reconciliation"
         if (
-            publication.get("task_id") != args.task_id
-            or publication.get("branch") != publication_plan["candidate_branch"]
-            or publication.get("base_commit") != publication_plan["base_commit"]
+            not isinstance(publication, dict)
+            or publication.get("status") != "published"
+            or publication.get("task_id") != args.task_id
+            or publication.get("branch") != f"agent/goose/{args.task_id}"
+            or publication.get("base_ref") != "main"
+            or publication.get("publication") != "draft-pr-created"
+            or publication.get("execution") != "not-performed"
+            or publication.get("goose") != "not-invoked"
+            or publication.get("polling") != "not-started"
         ):
             raise TaskPrAuditCliError(
-                "published task identity diverges from the preflight plan; do not audit or retry"
+                "publisher result does not match the fixed prepared-task publication contract"
             )
+
+        phase = "publication-reconciliation"
 
         phase = "audit-handoff"
         client = GitHubPrQueueClient(
@@ -222,10 +186,8 @@ def main(argv: list[str] | None = None, *, emit=print) -> int:
         reasons = {
             "local-preflight": "local preflight failed before task processing",
             "policy": "local policy blocked the operation",
-            "task-pipeline": "task pipeline failed or is uncertain; inspect claim recovery before retry",
-            "publication-preflight": "publication plan is incompatible with the fixed main-based V1-A handoff",
-            "draft-publication": "draft publication failed or is uncertain; inspect local publication reports and remote branch/PR before retry",
-            "publication-reconciliation": "published PR identity differs from the preflight plan; preserve the PR and reconcile manually before retry",
+            "prepared-task-publication": "prepared task publication failed or is uncertain; inspect local publication reports and remote branch/PR before retry",
+            "publication-reconciliation": "published PR identity differs from the fixed publication contract; preserve the PR and reconcile manually before retry",
             "audit-handoff": "V1-A handoff failed or is uncertain; preserve local state and inspect before retry",
         }
         _emit({
