@@ -35,6 +35,15 @@ class ApplicationCompositionTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "local provider endpoints must use loopback"):
             RouterRuntimeConfig(local_endpoints=endpoints)
 
+    def test_local_endpoints_are_copied_and_immutable_after_validation(self) -> None:
+        endpoints = dict(DEFAULT_LOCAL_ENDPOINTS)
+        config = RouterRuntimeConfig(local_endpoints=endpoints)
+
+        endpoints["coding"] = "https://provider.example/v1/chat/completions"
+        self.assertEqual(config.local_endpoints["coding"], DEFAULT_LOCAL_ENDPOINTS["coding"])
+        with self.assertRaises(TypeError):
+            config.local_endpoints["coding"] = "https://provider.example/v1/chat/completions"
+
     def test_legacy_remote_local_endpoint_requires_explicit_opt_in(self) -> None:
         endpoints = dict(DEFAULT_LOCAL_ENDPOINTS)
         endpoints["coding"] = "https://provider.example/v1/chat/completions"
