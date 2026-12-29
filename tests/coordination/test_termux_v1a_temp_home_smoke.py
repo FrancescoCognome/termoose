@@ -128,6 +128,25 @@ class TermuxV1ATempHomeSmokeTests(unittest.TestCase):
         smoke._copy_trusted_inputs(self.home, temporary_home, uid=os.getuid())
         self.assertTrue((temporary_home / smoke._AUDITOR_RELATIVE).is_dir())
 
+    def test_installed_bundle_intermediate_directory_mode_0755_is_accepted(self):
+        bundle = self.home / smoke._AUDITOR_RELATIVE
+        coordination = bundle / "coordination"
+        worker = coordination / "worker"
+        worker.mkdir(mode=0o700, parents=True)
+        os.chmod(worker, 0o700)
+        os.chmod(coordination, 0o755)
+
+        smoke._verify_bundle_tree(bundle, uid=os.getuid())
+        temporary_home = self.home / "temporary"
+        temporary_home.mkdir(mode=0o700)
+        os.chmod(temporary_home, 0o700)
+        smoke._copy_trusted_inputs(self.home, temporary_home, uid=os.getuid())
+
+        copied_coordination = temporary_home / smoke._AUDITOR_RELATIVE / "coordination"
+        copied_worker = copied_coordination / "worker"
+        self.assertEqual(0o755, copied_coordination.stat().st_mode & 0o777)
+        self.assertEqual(0o700, copied_worker.stat().st_mode & 0o777)
+
     def test_only_auditor_bundle_and_trusted_git_config_are_copied(self):
         temporary_home = self.home / "temporary"
         temporary_home.mkdir(mode=0o700)
