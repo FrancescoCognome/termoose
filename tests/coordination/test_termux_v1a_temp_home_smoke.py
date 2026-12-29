@@ -245,6 +245,65 @@ class TermuxV1ATempHomeSmokeTests(unittest.TestCase):
         self.assertFalse(created[0].exists())
         self.assertIn("TEMP-HOME SMOKE PASSED", output.getvalue())
 
+    def test_receipt_is_private_sanitized_and_completed_only_after_cleanup(self):
+        env = {"HOME": str(self.home), "PREFIX": smoke._TERMUX_PREFIX}
+        output = _TTY()
+        receipts: list[Path] = []
+
+        def runner(command, **kwargs):
+            receipt_dir = self.home / smoke._RECEIPT_DIRECTORY
+            files = list(receipt_dir.glob("*.json"))
+            self.assertEqual(1, len(files))
+            payload = __import__("json").loads(files[0].read_text())
+            self.assertEqual("in_progress", payload["status"])
+            self.assertNotIn("token", files[0].read_text().lower())
+            receipts.append(files[0])
+            return subprocess.CompletedProcess(command, 0)
+
+        with mock.patch.object(smoke, "_TERMUX_HOME", self.home):
+            result = smoke.main(
+                environment=env, stdin=_TTY(), stdout=output, runner=runner,
+            )
+        self.assertEqual(0, result)
+        payload = __import__("json").loads(receipts[0].read_text())
+        self.assertEqual("completed", payload["status"])
+        self.assertTrue(payload["temporary_home_removed"])
+        self.assertEqual(0o600, receipts[0].stat().st_mode & 0o777)
+        self.assertEqual(0o700, receipts[0].parent.stat().st_mode & 0o777)
+
+    def test_interrupted_child_leaves_durable_in_doubt_receipt_and_temp_home(self):
+        env = {"HOME": str(self.home), "PREFIX": smoke._TERMUX_PREFIX}
+        output = _TTY()
+        temporary_homes: list[Path] = []
+
+        def runner(command, **kwargs):
+            temporary_homes.append(Path(kwargs["env"]["HOME"]))
+            raise KeyboardInterrupt()
+
+        with mock.patch.object(smoke, "_TERMUX_HOME", self.home):
+            result = smoke.main(
+                environment=env, stdin=_TTY(), stdout=output, runner=runner,
+            )
+        self.assertEqual(130, result)
+        self.assertTrue(temporary_homes[0].exists())
+        receipt_files = list((self.home / smoke._RECEIPT_DIRECTORY).glob("*.json"))
+        self.assertEqual(1, len(receipt_files))
+        payload = __import__("json").loads(receipt_files[0].read_text())
+        self.assertEqual("in_doubt", payload["status"])
+        smoke._cleanup_temporary_home(self.home, temporary_homes[0], uid=os.getuid())
+
+    def test_receipt_creation_failure_prevents_cli_invocation(self):
+        env = {"HOME": str(self.home), "PREFIX": smoke._TERMUX_PREFIX}
+        with mock.patch.object(smoke, "_TERMUX_HOME", self.home), mock.patch.object(
+            smoke, "_write_attempt_receipt", side_effect=OSError("synthetic receipt failure")
+        ):
+            result = smoke.main(
+                environment=env, stdin=_TTY(), stdout=_TTY(),
+                runner=lambda *args, **kwargs: self.fail("CLI must not run without durable receipt"),
+            )
+        self.assertEqual(2, result)
+        self.assertEqual([], list(self.home.glob(".tab-v1a-smoke-*")))
+
     def test_main_nonzero_preserves_temporary_home_without_retry(self):
         env = {"HOME": str(self.home), "PREFIX": smoke._TERMUX_PREFIX}
         output = _TTY()
