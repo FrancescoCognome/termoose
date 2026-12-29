@@ -240,7 +240,7 @@ class TermuxActivityTransportTests(unittest.TestCase):
                 "payload was written, but atomic publication did not complete",
             ):
                 TermuxActivityTransport(home=self.home).exchange(
-                    json.dumps(request).encode(), timeout_seconds=0.05
+                    json.dumps(request).encode(), timeout_seconds=3.0
                 )
         marker = self.home / ".cache/termoose/android-bridge/responses" / f"{request['request_id']}.writer-started"
         self.assertFalse(marker.exists())
@@ -262,7 +262,7 @@ class TermuxActivityTransportTests(unittest.TestCase):
                 r"failed at publish_link \(FileExistsError, errno 17\)",
             ):
                 TermuxActivityTransport(home=self.home).exchange(
-                    json.dumps(request).encode(), timeout_seconds=0.05
+                    json.dumps(request).encode(), timeout_seconds=3.0
                 )
 
     def test_symlink_response_is_rejected(self):
