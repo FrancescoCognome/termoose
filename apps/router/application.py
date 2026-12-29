@@ -132,7 +132,8 @@ def build_application(
     api_key_provider: Callable[[], str | None] | None = None,
     router_auth_token_provider: Callable[[], str | None] | None = None,
     ensure_classifier: Callable[[], bool] | None = None,
-    opener: Callable[..., Any] = urllib.request.urlopen,
+    opener: Callable[..., Any] | None = None,
+    local_opener: Callable[..., Any] | None = None,
     health_check: Callable[[str], bool] = default_health_check,
     popen_factory: Callable[..., Any] | None = None,
 ) -> RouterApplication:
@@ -141,8 +142,24 @@ def build_application(
     if config.cloud_enabled and api_key_provider is None:
         raise ValueError("cloud is enabled but no credential provider was supplied")
 
+    external_opener = opener if opener is not None else urllib.request.urlopen
+    if local_opener is not None:
+        local_transport_opener = local_opener
+    elif opener is not None:
+        # Preserve the existing injected transport seam for tests and trusted
+        # embedders; the production default below is explicitly proxy-free.
+        local_transport_opener = opener
+    else:
+        # Loopback URL validation is not sufficient if urllib sends the request
+        # through HTTP_PROXY/HTTPS_PROXY. Local backends must connect directly.
+        local_transport_opener = urllib.request.build_opener(
+            urllib.request.ProxyHandler({})
+        ).open
+
     local_clients = {
-        route: OpenAIChatClient(endpoint, timeout=config.local_timeout, opener=opener)
+        route: OpenAIChatClient(
+            endpoint, timeout=config.local_timeout, opener=local_transport_opener
+        )
         for route, endpoint in config.local_endpoints.items()
     }
 
@@ -166,7 +183,7 @@ def build_application(
     classifier = D1Classifier(
         config.d1_endpoint,
         timeout=config.d1_timeout,
-        opener=opener,
+        opener=external_opener,
     )
     cloud_dispatcher = None
     if config.cloud_enabled:
@@ -174,7 +191,7 @@ def build_application(
             api_key_provider,
             endpoint=config.cloud_endpoint,
             timeout=config.cloud_timeout,
-            opener=opener,
+            opener=external_opener,
             tpm_limit=config.cloud_tpm_limit,
         )
 
