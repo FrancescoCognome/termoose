@@ -11,6 +11,7 @@ import fcntl
 import os
 from pathlib import Path
 import re
+import selectors
 import stat
 import subprocess
 import time
@@ -39,6 +40,78 @@ _REQUEST_ID = re.compile(r"^[0-9a-f]{32}$")
 _NONCE = re.compile(r"^[0-9a-f]{64}$")
 _MAX_AM_OUTPUT_BYTES = 8192
 _WRITER_ERROR = re.compile(rb"^error:(temporary_create|payload_write|publish_link|temporary_cleanup):([A-Za-z][A-Za-z0-9_]{0,40}):([0-9]{1,6})$")
+
+
+
+def _run_bounded(
+    command: list[str], *, timeout_seconds: float, env: dict[str, str]
+) -> subprocess.CompletedProcess:
+    """Capture launcher output incrementally and stop at the configured cap."""
+    deadline = time.monotonic() + float(timeout_seconds)
+    try:
+        process = subprocess.Popen(
+            command,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            close_fds=True,
+            shell=False,
+            env=env,
+        )
+    except OSError as exc:
+        raise AndroidBridgeTransportError("Android Activity could not be launched") from exc
+
+    output = bytearray()
+    selector = selectors.DefaultSelector()
+    try:
+        stream = process.stdout
+        if stream is None:
+            raise AndroidBridgeTransportError("Android Activity launcher output is unavailable")
+        os.set_blocking(stream.fileno(), False)
+        selector.register(stream, selectors.EVENT_READ)
+
+        while selector.get_map():
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise subprocess.TimeoutExpired(command, timeout_seconds)
+            events = selector.select(remaining)
+            if not events:
+                raise subprocess.TimeoutExpired(command, timeout_seconds)
+            for key, _ in events:
+                capacity = _MAX_AM_OUTPUT_BYTES + 1 - len(output)
+                chunk = os.read(key.fd, min(4096, capacity))
+                if not chunk:
+                    selector.unregister(key.fileobj)
+                    continue
+                output.extend(chunk)
+                if len(output) > _MAX_AM_OUTPUT_BYTES:
+                    raise AndroidBridgeTransportError(
+                        "Android Activity launcher output exceeds the limit"
+                    )
+
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise subprocess.TimeoutExpired(command, timeout_seconds)
+        try:
+            returncode = process.wait(timeout=remaining)
+        except subprocess.TimeoutExpired as exc:
+            raise subprocess.TimeoutExpired(command, timeout_seconds) from exc
+        return subprocess.CompletedProcess(command, returncode, stdout=bytes(output))
+    except BaseException:
+        try:
+            if process.poll() is None:
+                process.kill()
+        except OSError:
+            pass
+        try:
+            process.wait(timeout=1.0)
+        except (OSError, subprocess.TimeoutExpired):
+            pass
+        raise
+    finally:
+        selector.close()
+        if process.stdout is not None:
+            process.stdout.close()
 
 
 def _private_directory(path: Path, *, uid: int, private: bool) -> None:
@@ -222,15 +295,9 @@ class TermuxActivityTransport:
             deadline = time.monotonic() + float(timeout_seconds)
             remaining = deadline - time.monotonic()
             try:
-                completed = subprocess.run(
+                completed = _run_bounded(
                     command,
-                    stdin=subprocess.DEVNULL,
-                    stdout=subprocess.PIPE,
-                    stderr=subprocess.STDOUT,
-                    timeout=remaining,
-                    check=False,
-                    close_fds=True,
-                    shell=False,
+                    timeout_seconds=remaining,
                     env=self._environment(),
                 )
             except subprocess.TimeoutExpired as exc:
