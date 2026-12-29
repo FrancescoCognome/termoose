@@ -141,6 +141,7 @@ def main(argv: list[str] | None = None, *, emit=print) -> int:
             ),
             required_base_ref="main",
         )
+        phase = "publication-reconciliation"
         if (
             not isinstance(publication, dict)
             or publication.get("status") != "published"
