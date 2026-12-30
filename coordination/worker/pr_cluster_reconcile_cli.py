@@ -71,7 +71,6 @@ def main(argv: list[str] | None = None) -> int:
     try:
         with pr_cluster_session_lock(home) as lease:
             ledger.initialize(lock_lease=lease)
-            ledger.recover_abandoned_runs(lock_lease=lease)
             target = ledger.get_reconciliation_target(args.run_id)
             identity = target["identity"]
             request = _request_from_ledger(identity)
@@ -96,6 +95,7 @@ def main(argv: list[str] | None = None) -> int:
                     "response_bytes": readback.response_bytes,
                     "reconciliation_record_written": False,
                     "ledger_schema_migration_may_have_occurred": True,
+                    "session_recovery_performed": False,
                     "github_mutations": "none",
                 }, ensure_ascii=False, sort_keys=True))
                 return 2
@@ -124,6 +124,7 @@ def main(argv: list[str] | None = None) -> int:
                 "reconciliation_record_present": True,
                 "new_record_appended": not evidence["already_recorded"],
                 "github_mutations": "none",
+                "session_recovery_performed": False,
             }, ensure_ascii=False, sort_keys=True))
             return 0
     except Exception as exc:
