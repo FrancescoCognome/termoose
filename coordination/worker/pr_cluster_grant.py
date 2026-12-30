@@ -853,8 +853,8 @@ class RunGrantLedger:
         if any(not isinstance(item, dict) or item.get("status") != "succeeded" for item in outcomes.values()):
             raise GrantLedgerError("reconciled receipt contains an unsuccessful V1-A stage")
         audit_status = outcomes["tab.pr.audit_trusted.v1"].get("audit_status")
-        if audit_status not in {"passed", "findings", "blocked"}:
-            raise GrantLedgerError("reconciled receipt audit status is invalid")
+        if audit_status not in {"passed", "findings"}:
+            raise GrantLedgerError("completed reconciliation receipt cannot contain a blocked audit outcome")
 
         now = self.clock_ns()
         boot = self.boot_id_reader()
