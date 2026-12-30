@@ -87,7 +87,8 @@ def main(argv: list[str] | None = None) -> int:
                     "pages_scanned": readback.pages_scanned,
                     "comments_scanned": readback.comments_scanned,
                     "response_bytes": readback.response_bytes,
-                    "ledger_modified": False,
+                    "reconciliation_record_written": False,
+                    "ledger_schema_migration_may_have_occurred": True,
                     "github_mutations": "none",
                 }, ensure_ascii=False, sort_keys=True))
                 return 2
@@ -111,11 +112,12 @@ def main(argv: list[str] | None = None) -> int:
                 "pages_scanned": readback.pages_scanned,
                 "comments_scanned": readback.comments_scanned,
                 "response_bytes": readback.response_bytes,
-                "ledger_modified": True,
+                "reconciliation_record_present": True,
+                "new_record_appended": not evidence["already_recorded"],
                 "github_mutations": "none",
             }, ensure_ascii=False, sort_keys=True))
             return 0
-    except (GrantLedgerError, OSError, ValueError) as exc:
+    except Exception as exc:
         print(f"receipt reconciliation blocked: {type(exc).__name__}", file=sys.stderr)
         return 1
 
