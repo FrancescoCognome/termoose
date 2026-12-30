@@ -544,6 +544,27 @@ class RunGrantLedger:
                 BEFORE DELETE ON receipt_reconciliations
                 BEGIN SELECT RAISE(ABORT,'receipt reconciliation journal is append-only'); END
             """)
+            expected_triggers = {
+                "receipt_reconciliations_no_update": """
+                    CREATE TRIGGER receipt_reconciliations_no_update
+                    BEFORE UPDATE ON receipt_reconciliations
+                    BEGIN SELECT RAISE(ABORT,'receipt reconciliation journal is append-only'); END
+                """,
+                "receipt_reconciliations_no_delete": """
+                    CREATE TRIGGER receipt_reconciliations_no_delete
+                    BEFORE DELETE ON receipt_reconciliations
+                    BEGIN SELECT RAISE(ABORT,'receipt reconciliation journal is append-only'); END
+                """,
+            }
+            for trigger_name, expected_sql in expected_triggers.items():
+                row = db.execute(
+                    "SELECT sql FROM sqlite_master WHERE type='trigger' AND name=?",
+                    (trigger_name,),
+                ).fetchone()
+                expected = " ".join(expected_sql.split()).casefold()
+                actual = " ".join(str(row["sql"]).split()).casefold() if row is not None else ""
+                if actual != expected:
+                    raise GrantLedgerError("receipt reconciliation append-only trigger is missing or altered")
             reconciliation_columns = {
                 x["name"] for x in db.execute("PRAGMA table_info(receipt_reconciliations)").fetchall()
             }
