@@ -12,6 +12,7 @@ import os
 from pathlib import Path
 import re
 import selectors
+import signal
 import stat
 import subprocess
 import time
@@ -55,6 +56,7 @@ def _run_bounded(
             stderr=subprocess.STDOUT,
             close_fds=True,
             shell=False,
+            start_new_session=True,
             env=env,
         )
     except OSError as exc:
@@ -97,11 +99,17 @@ def _run_bounded(
             raise subprocess.TimeoutExpired(command, timeout_seconds) from exc
         return subprocess.CompletedProcess(command, returncode, stdout=bytes(output))
     except BaseException:
+        # The launcher may leave descendants holding the pipe open. Give it a
+        # dedicated session so timeout/overflow cleanup can terminate the full
+        # process group rather than only the direct Popen child.
         try:
-            if process.poll() is None:
-                process.kill()
-        except OSError:
-            pass
+            os.killpg(process.pid, signal.SIGKILL)
+        except (AttributeError, OSError):
+            try:
+                if process.poll() is None:
+                    process.kill()
+            except OSError:
+                pass
         try:
             process.wait(timeout=1.0)
         except (OSError, subprocess.TimeoutExpired):
