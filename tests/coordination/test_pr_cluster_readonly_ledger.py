@@ -1,9 +1,11 @@
 from __future__ import annotations
 
 import contextlib
+import fcntl
 import hashlib
 import io
 import json
+import os
 from pathlib import Path
 import sqlite3
 import tempfile
@@ -47,6 +49,7 @@ def make_ledger(home: Path, *, schema_version: str = "2", run_status: str = "in_
         parent.chmod(0o700)
     path = directory / "run-grants.sqlite3"
     db = sqlite3.connect(path)
+    db.execute("PRAGMA journal_mode=WAL")
     db.executescript("""
         CREATE TABLE metadata(key TEXT PRIMARY KEY, value TEXT NOT NULL);
         CREATE TABLE grants(
@@ -133,6 +136,18 @@ class ReadOnlyLedgerTests(unittest.TestCase):
             read_reconciliation_target_readonly(self.home, RUN_ID)
         self.assertFalse(lock_path.exists())
         self.assertTrue(path.exists())
+
+    def test_active_writer_lock_blocks_read_without_waiting(self):
+        make_ledger(self.home)
+        lock_path = self.home / ".config" / "termoose" / "pr-verifier.lock"
+        fd = os.open(lock_path, os.O_RDONLY)
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            with self.assertRaises(GrantLedgerError):
+                read_reconciliation_target_readonly(self.home, RUN_ID)
+        finally:
+            fcntl.flock(fd, fcntl.LOCK_UN)
+            os.close(fd)
 
     def test_ineligible_run_is_rejected_without_writing(self):
         path = make_ledger(self.home, run_status="claimed")
