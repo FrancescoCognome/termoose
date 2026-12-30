@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 import unittest
+from unittest.mock import patch
 
 from jsonschema import Draft202012Validator, FormatChecker
 
@@ -45,6 +46,13 @@ class ReceiptReconcileCliTests(unittest.TestCase):
         with self.assertRaises(SystemExit) as caught:
             main(["--run-id", "11111111-1111-4111-8111-111111111111"])
         self.assertEqual(caught.exception.code, 2)
+
+    def test_malformed_run_id_is_rejected_before_session_recovery(self):
+        with patch("coordination.worker.pr_cluster_reconcile_cli.pr_cluster_session_lock") as lock:
+            with self.assertRaises(SystemExit) as caught:
+                main(["--run-id", "not-a-uuid", "--record"])
+        self.assertEqual(caught.exception.code, 2)
+        lock.assert_not_called()
 
     def test_cli_rejects_remote_repository_and_endpoint_arguments(self):
         with self.assertRaises(SystemExit) as caught:
