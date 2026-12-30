@@ -93,7 +93,7 @@ Ogni fase richiede test exact-head e regressione di polling, task pipeline, publ
 ## Criteri di accettazione
 
 - Nessuna richiesta remota può selezionare un handler non registrato o passare comandi/script/argv.
-- Nessun claim, workspace write o handler viene invocato prima della conferma locale richiesta.
+- Nessun claim, workspace write o handler mutante viene invocato prima della conferma locale richiesta; preflight GET-only e controlli trusted read-only possono precederla, come nel consumer V1-A esistente.
 - Repository, task/PR, base/head, commit e digest sono verificati e rimangono pin-nati.
 - Policy locale e grant sono indipendenti dai dati GitHub.
 - Preview e operazioni condividono la stessa lease/sessione; grant duplicati o scaduti sono rifiutati.
