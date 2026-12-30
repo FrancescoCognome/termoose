@@ -205,6 +205,7 @@ class ReadOnlyLedgerTests(unittest.TestCase):
             "run_status": "in_doubt",
             "stage_status": "in_doubt",
             "grant_status": "consumed",
+            "sqlite_open_mode": "ro+immutable=1",
             "identity": {key: value for key, value in IDENTITY.items() if key != "operation_ids"},
         }
         readback = SimpleNamespace(
