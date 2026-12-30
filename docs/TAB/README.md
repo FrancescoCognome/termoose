@@ -51,6 +51,7 @@ Questo è il modello architetturale, non una capacità generale già attiva. Le 
 - [Acquisizione controllata di sorgenti esterni](SOURCE_ACQUISITION.md) — capability manuale e pinned per Mercury Agent; non-dispatchable e non esegue codice.
 - [Auditor read-only](AUDITOR.md)
 - [Modello di sicurezza e autorizzazioni](SECURITY.md)
+- [Protocollo di revisione tecnica indipendente](INDEPENDENT_REVIEW_PROTOCOL.md)
 - [Android companion bridge](ANDROID_COMPANION.md)
 - [Roadmap generale](../ROADMAP.md)
 - [Decisioni approvate](../DECISIONS.md)
