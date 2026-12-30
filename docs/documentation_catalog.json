@@ -2,7 +2,7 @@
   "schema_version": 1,
   "updated_at": "2026-12-30",
   "baseline_repository": "FrancescoCognome/termoose",
-  "baseline_commit": "dcd5a4533bfd908490da267928322da2a1bf9f4a",
+  "baseline_commit": "9442b52aea41f25c8d08db6553b8da41241bbe87",
   "purpose": "Catalogo machine-readable della documentazione Segretar IA (precedentemente Termoose); il repository principale mantiene lo slug tecnico FrancescoCognome/termoose durante la transizione.",
   "nominal_classification_complete": true,
   "content_review_complete": true,
@@ -24,8 +24,8 @@
     "unclassified_entries": 0,
     "content_review_pending_entries": 0,
     "content_reviewed_entries": 51,
-    "authored_or_reconciled_entries": 13,
-    "distilled_entries": 6,
+    "authored_or_reconciled_entries": 14,
+    "distilled_entries": 5,
     "superseded_entries": 0,
     "catalog_self_excluded": true
   },
@@ -685,8 +685,8 @@
       "distillation_status": "distilled_2026-12-17",
       "canonical_source": "docs/TAB/ANDROID_COMPANION.md",
       "classified_at": "2026-12-17",
-      "content_review_status": "distilled",
-      "content_status_recorded_at": "2026-12-17"
+      "content_review_status": "authored_or_reconciled",
+      "content_status_recorded_at": "2026-12-30"
     },
     {
       "path": "docs/TAB/AUDITOR.md",
@@ -708,7 +708,7 @@
       "canonical_source": "docs/TAB/BRIDGE.md",
       "classified_at": "2026-12-17",
       "content_review_status": "authored_or_reconciled",
-      "content_status_recorded_at": "2026-12-25"
+      "content_status_recorded_at": "2026-12-30"
     },
     {
       "path": "docs/TAB/DISPATCHER.md",
@@ -878,5 +878,5 @@
       "note": "Audit sorgente read-only del router mantenuto alla baseline 28-12-2026; registra il gap PII pre-egress e i limiti di configurazione/log. Non prova runtime né implementazione Rizzo-PII."
     }
   ],
-  "notes": "Il catalogo contiene 70 record: tutte le voci hanno una classificazione nominale (nominal_classification_complete=true). Tutte le 70 voci hanno uno stato di review contenuto conclusivo: 51 content_reviewed, 13 authored_or_reconciled, 6 distilled e 0 superseded_by_canonical; non restano voci in attesa. Le categorie sono stabili e indipendenti dalla data; content_status_recorded_at registra la data YYYY-MM-DD per gli stati completati. La review di contenuto non equivale a privacy clearance: i documenti con dettagli personali/device restano soggetti al gate H4. Catalogo manuale: la CI verifica struttura, conteggi e copertura, non la correttezza semantica delle classificazioni."
+  "notes": "Il catalogo contiene 70 record: tutte le voci hanno una classificazione nominale (nominal_classification_complete=true). Tutte le 70 voci hanno uno stato di review contenuto conclusivo: 51 content_reviewed, 14 authored_or_reconciled, 5 distilled e 0 superseded_by_canonical; non restano voci in attesa. Le categorie sono stabili e indipendenti dalla data; content_status_recorded_at registra la data YYYY-MM-DD per gli stati completati. La review di contenuto non equivale a privacy clearance: i documenti con dettagli personali/device restano soggetti al gate H4. Catalogo manuale: la CI verifica struttura, conteggi e copertura, non la correttezza semantica delle classificazioni."
 }
