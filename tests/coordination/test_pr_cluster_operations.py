@@ -25,6 +25,7 @@ class PrClusterOperationCatalogTests(unittest.TestCase):
                 "tab.pr.publish_receipt.v1",
                 "tab.pr.reconcile_receipt.v1",
                 "tab.source.acquire.v1",
+                "tab.source.inspect.v1",
             ),
         )
 
@@ -178,6 +179,21 @@ class PrClusterOperationCatalogTests(unittest.TestCase):
         self.assertTrue(callable(source_acquire.acquire_pinned_source))
         with self.assertRaises(OperationRegistryError):
             validate_grantable_operations(["tab.source.acquire.v1"])
+
+    def test_source_inspection_is_read_only_local_and_never_grantable(self):
+        spec = get_operation_spec("tab.source.inspect.v1")
+        self.assertEqual(spec.implementation_status, "implemented_readonly_local")
+        self.assertEqual(spec.effect_class, "local_read_only")
+        self.assertFalse(spec.dispatch_enabled)
+        self.assertFalse(spec.grant_eligible)
+        effects = " ".join(spec.effects)
+        self.assertIn("every materialized Git blob SHA-1", effects)
+        self.assertIn("No network access", effects)
+        from coordination.worker import source_inspect
+        self.assertEqual(source_inspect.OPERATION_ID, spec.operation_id)
+        self.assertTrue(callable(source_inspect.inspect_acquired_source))
+        with self.assertRaises(OperationRegistryError):
+            validate_grantable_operations(["tab.source.inspect.v1"])
 
     def test_deferred_mutating_operations_are_not_registered(self):
         for operation_id in (
