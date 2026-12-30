@@ -106,7 +106,7 @@ class PrClusterAuditCliTests(unittest.TestCase):
             self.calls.append((request, kwargs))
             return factory_result
 
-        def publisher_runner(request, **kwargs):
+        def publisher_runner(*, request, **kwargs):
             self.publisher_calls.append((request, kwargs))
             if publisher_result is not None:
                 return replace(publisher_result, request_id=request["request_id"])
@@ -622,6 +622,51 @@ class PrClusterAuditCliTests(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertEqual(documents, [])
         self.assertIn("fixed receipt-only contract", stderr.getvalue())
+
+    def test_cli_routes_v1b_through_real_dispatcher_with_keyword_only_consumer(self):
+        captured: dict[str, object] = {}
+
+        def keyword_only_publisher(*, request, receipt, **kwargs):
+            captured["request"] = request
+            captured["receipt"] = receipt
+            captured["kwargs"] = kwargs
+            return ReceiptPublishConsumerResult(
+                schema="TAB-pr-receipt-publish-consumer-v1",
+                operation_id="tab.pr.publish_receipt.v1",
+                status="published",
+                repository="FrancescoCognome/termoose",
+                pull_request_number=request["pull_request"]["number"],
+                request_id=request["request_id"],
+                run_id="33333333-3333-4333-8333-333333333333",
+                post_status="accepted",
+                readback_status="found",
+                comment_url=(
+                    f"https://github.com/FrancescoCognome/termoose/pull/"
+                    f"{request['pull_request']['number']}#issuecomment-1"
+                ),
+                github_mutations="one-comment-post",
+                label_operations="none",
+                reason="receipt POST was read back and matched the exact local receipt",
+            )
+
+        with mock.patch.dict(os.environ, {"HOME": str(self.home)}):
+            with mock.patch(
+                "coordination.worker.pr_cluster_dispatcher.publish_receipt_only",
+                side_effect=keyword_only_publisher,
+            ) as publisher:
+                code = main(
+                    _publisher_args(),
+                    consumer_runner=lambda request, **kwargs: _completed_result(),
+                    emit=self.lines.append,
+                )
+
+        documents = [json.loads(line) for line in self.lines if line.startswith("{")]
+        self.assertEqual(code, 0)
+        publisher.assert_called_once()
+        self.assertEqual(captured["request"]["pull_request"]["number"], 216)
+        self.assertEqual(captured["receipt"], _completed_result().receipt)
+        self.assertEqual(captured["kwargs"]["home"], self.home)
+        self.assertEqual(documents[0]["publication"]["status"], "published")
 
     def test_component_digest_is_deterministic_across_runs(self):
         self._invoke()
