@@ -34,6 +34,21 @@ class ProviderTransportError(RuntimeError):
     """Raised when a provider transport cannot complete a request."""
 
 
+class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Reject redirects so local transports cannot escape their loopback target."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def build_local_opener() -> urllib.request.OpenerDirector:
+    """Build a direct local opener: no environment proxy and no redirects."""
+    return urllib.request.build_opener(
+        urllib.request.ProxyHandler({}),
+        _NoRedirectHandler(),
+    )
+
+
 def validate_chat_endpoint(endpoint: str) -> str:
     parsed = urllib.parse.urlparse(endpoint)
     if parsed.scheme not in {"http", "https"} or not parsed.hostname:
@@ -52,6 +67,23 @@ def validate_chat_endpoint(endpoint: str) -> str:
         if not loopback:
             raise ValueError("unencrypted provider endpoints must use loopback")
     return endpoint.rstrip("/")
+
+
+def validate_local_chat_endpoint(endpoint: str) -> str:
+    """Validate a local backend URL and require a literal loopback host."""
+    normalized = validate_chat_endpoint(endpoint)
+    hostname = urllib.parse.urlparse(normalized).hostname
+    if hostname is None:
+        raise ValueError("local provider endpoints must use loopback")
+    hostname = hostname.lower()
+    loopback = hostname == "localhost"
+    try:
+        loopback = loopback or ipaddress.ip_address(hostname).is_loopback
+    except ValueError:
+        pass
+    if not loopback:
+        raise ValueError("local provider endpoints must use loopback")
+    return normalized
 
 
 def _response_headers(response: Any) -> dict[str, str]:
@@ -186,10 +218,14 @@ class LocalBackendManager:
         clients: dict[str, OpenAIChatClient] | None = None,
         ensure_callback: Callable[[str], bool] | None = None,
     ) -> None:
-        self.clients = clients or {
-            route: OpenAIChatClient(endpoint)
-            for route, endpoint in DEFAULT_LOCAL_ENDPOINTS.items()
-        }
+        if clients:
+            self.clients = clients
+        else:
+            local_opener = build_local_opener().open
+            self.clients = {
+                route: OpenAIChatClient(endpoint, opener=local_opener)
+                for route, endpoint in DEFAULT_LOCAL_ENDPOINTS.items()
+            }
         self.ensure_callback = ensure_callback
 
     def ensure(self, route: str) -> bool:
