@@ -113,7 +113,7 @@ class PrTaskAuditAdapterTests(unittest.TestCase):
     def invoke(self, *, pub=None, client=None, consumer_result=None, validator=None):
         result = completed_consumer_result() if consumer_result is None else consumer_result
         with patch(
-            "coordination.worker.pr_task_audit_adapter.run_audit_only_cluster",
+            "coordination.worker.pr_task_audit_adapter.dispatch_local_pr_cluster_audit",
             return_value=result,
         ) as consumer:
             handoff = audit_published_task_pr_once(
@@ -209,7 +209,7 @@ class PrTaskAuditAdapterTests(unittest.TestCase):
         for value in invalid:
             with self.subTest(value=value):
                 client = AnonymousClient()
-                with patch("coordination.worker.pr_task_audit_adapter.run_audit_only_cluster") as consumer:
+                with patch("coordination.worker.pr_task_audit_adapter.dispatch_local_pr_cluster_audit") as consumer:
                     with self.assertRaises(PrTaskAuditAdapterError):
                         audit_published_task_pr_once(
                             value, home=self.home, trusted_auditor_root=self.auditor,
@@ -235,7 +235,7 @@ class PrTaskAuditAdapterTests(unittest.TestCase):
         for url in urls:
             with self.subTest(url=url):
                 client = AnonymousClient()
-                with patch("coordination.worker.pr_task_audit_adapter.run_audit_only_cluster") as consumer:
+                with patch("coordination.worker.pr_task_audit_adapter.dispatch_local_pr_cluster_audit") as consumer:
                     with self.assertRaises(PrTaskAuditAdapterError):
                         audit_published_task_pr_once(
                             publication(pull_request_url=url), home=self.home,
@@ -252,7 +252,7 @@ class PrTaskAuditAdapterTests(unittest.TestCase):
             client = AnonymousClient()
             for key, value in changes.items():
                 setattr(client, key, value)
-            with patch("coordination.worker.pr_task_audit_adapter.run_audit_only_cluster") as consumer:
+            with patch("coordination.worker.pr_task_audit_adapter.dispatch_local_pr_cluster_audit") as consumer:
                 with self.assertRaises(PrTaskAuditAdapterError):
                     audit_published_task_pr_once(
                         publication(), home=self.home, trusted_auditor_root=self.auditor,
@@ -273,7 +273,7 @@ class PrTaskAuditAdapterTests(unittest.TestCase):
         ):
             with self.subTest(changed=changed):
                 client = AnonymousClient(result=snapshot(**changed))
-                with patch("coordination.worker.pr_task_audit_adapter.run_audit_only_cluster") as consumer:
+                with patch("coordination.worker.pr_task_audit_adapter.dispatch_local_pr_cluster_audit") as consumer:
                     with self.assertRaises(PrTaskAuditAdapterError):
                         audit_published_task_pr_once(
                             publication(), home=self.home, trusted_auditor_root=self.auditor,
@@ -286,7 +286,7 @@ class PrTaskAuditAdapterTests(unittest.TestCase):
 
     def test_stale_snapshot_lookup_fails_closed_without_consumer(self):
         client = AnonymousClient(error=TimeoutError("private diagnostic"))
-        with patch("coordination.worker.pr_task_audit_adapter.run_audit_only_cluster") as consumer:
+        with patch("coordination.worker.pr_task_audit_adapter.dispatch_local_pr_cluster_audit") as consumer:
             with self.assertRaisesRegex(PrTaskAuditAdapterError, "could not be revalidated"):
                 audit_published_task_pr_once(
                     publication(), home=self.home, trusted_auditor_root=self.auditor,
@@ -298,7 +298,7 @@ class PrTaskAuditAdapterTests(unittest.TestCase):
 
     def test_request_schema_failure_stops_before_consumer(self):
         validator = Validator(reject=True)
-        with patch("coordination.worker.pr_task_audit_adapter.run_audit_only_cluster") as consumer:
+        with patch("coordination.worker.pr_task_audit_adapter.dispatch_local_pr_cluster_audit") as consumer:
             with self.assertRaisesRegex(PrTaskAuditAdapterError, "schema validation"):
                 audit_published_task_pr_once(
                     publication(), home=self.home, trusted_auditor_root=self.auditor,
@@ -316,7 +316,7 @@ class PrTaskAuditAdapterTests(unittest.TestCase):
         consumer.assert_called_once()
 
     def test_invalid_consumer_result_type_is_rejected(self):
-        with patch("coordination.worker.pr_task_audit_adapter.run_audit_only_cluster", return_value={"status": "completed"}):
+        with patch("coordination.worker.pr_task_audit_adapter.dispatch_local_pr_cluster_audit", return_value={"status": "completed"}):
             with self.assertRaisesRegex(PrTaskAuditAdapterError, "invalid result type"):
                 audit_published_task_pr_once(
                     publication(), home=self.home, trusted_auditor_root=self.auditor,
@@ -326,7 +326,7 @@ class PrTaskAuditAdapterTests(unittest.TestCase):
                 )
 
     def test_invalid_local_paths_and_component_digest_are_rejected(self):
-        with patch("coordination.worker.pr_task_audit_adapter.run_audit_only_cluster") as consumer:
+        with patch("coordination.worker.pr_task_audit_adapter.dispatch_local_pr_cluster_audit") as consumer:
             with self.assertRaises(PrTaskAuditAdapterError):
                 audit_published_task_pr_once(
                     publication(), home=Path("relative"), trusted_auditor_root=self.auditor,
