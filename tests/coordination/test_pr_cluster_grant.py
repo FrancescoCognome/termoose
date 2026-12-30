@@ -453,6 +453,10 @@ class GrantLedgerTests(unittest.TestCase):
         context_a.__exit__(None, None, None)
 
         receipt = {
+            "contract": "tab.pr-cluster-receipt",
+            "contract_version": "1.0",
+            "status": "completed",
+            "reported_at": "2026-12-30T00:00:00Z",
             "receipt_id": "33333333-3333-4333-8333-333333333333",
             "request_id": publish_request["request_id"],
             "repository": publish_request["repository"],
@@ -469,6 +473,7 @@ class GrantLedgerTests(unittest.TestCase):
             },
         }
         readback = SimpleNamespace(
+            schema="TAB-pr-receipt-readback-v1",
             status="found", operation_id="tab.pr.reconcile_receipt.v1",
             provenance="self-reported", receipt=receipt,
             request_id=publish_request["request_id"],
@@ -531,6 +536,10 @@ class GrantLedgerTests(unittest.TestCase):
         )
         context_a.__exit__(None, None, None)
         receipt = {
+            "contract": "tab.pr-cluster-receipt",
+            "contract_version": "1.0",
+            "status": "completed",
+            "reported_at": "2026-12-30T00:00:00Z",
             "receipt_id": "44444444-4444-4444-8444-444444444444",
             "request_id": publish_request["request_id"],
             "repository": publish_request["repository"],
@@ -547,6 +556,7 @@ class GrantLedgerTests(unittest.TestCase):
             },
         }
         readback = SimpleNamespace(
+            schema="TAB-pr-receipt-readback-v1",
             status="found", operation_id="tab.pr.reconcile_receipt.v1",
             provenance="self-reported", receipt=receipt,
             request_id=publish_request["request_id"],
