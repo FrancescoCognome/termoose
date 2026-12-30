@@ -12,16 +12,15 @@ La prova V1-A su Termux del 29 dicembre ha completato prepare e audit trusted su
 
 ### Polling e dispatcher: stato distinto
 
-- `poll-once --anonymous-fetch` è implementato, read-only lato GitHub e limitato al repository pubblico canonico e al ref `main`; il runtime Termux del 28 dicembre ha restituito `no-pending-tasks` senza claim, prepare, credenziali o pubblicazione.
-- `poll-bounded` è un loop foreground esplicito, limitato a massimo 10 cicli, intervallo e budget bounded, con stop file; resta read-only e non prepara né reclama task. Non è un servizio in background e non è una prova di polling persistente su Termux.
-- Non esiste ancora un dispatcher locale generale basato sul catalogo operation ID. Il consumer PR-cluster resta un coordinatore locale specifico e manuale. Tutti gli operation ID continuano ad avere `dispatch_enabled=False`.
+- **PR-first alpha:** la PR draft è il work envelope primario (D-028). `GitHubPrQueueClient` e `pr_cluster_audit_cli --discover-ready` consentono discovery one-shot, foreground e read-only di PR draft eleggibili; la CLI verifica repository, base/head e label, quindi richiede il grant locale prima di V1-A. È un consumer specifico, non un dispatcher generale.
+- **Task inbox legacy/compatibile:** `poll-once --anonymous-fetch` e `poll-bounded` interrogano la vecchia inbox task. Il test Termux del 28 dicembre ha restituito `no-pending-tasks`; `poll-bounded` resta un loop foreground limitato a massimo 10 cicli e non è un servizio persistente.
+- Non esiste ancora un dispatcher locale generale basato sul catalogo operation ID. I consumer V1-A e V1-B sono separati e specifici; tutti gli operation ID restano `dispatch_enabled=False`.
+- Al controllo del 30 dicembre non risultavano PR aperte con label `tab:ready`, né issue task aperte con label `task`. `tab:ready` è soltanto un segnale di discovery, non un'autorizzazione; non sono state modificate label.
 - Non sono attivi polling persistente/background, dispatch automatico o webhook. Nessuna di queste capability viene attivata da questa documentazione.
 
-### Handoff task → PR → V1-A
+### Percorso task inbox compatibile (non primario)
 
-La pipeline task esistente e l'adapter `task_pr_audit_cli` / `audit_published_task_pr_once()` sono integrati in `main` tramite PR #342/#343. L'adapter accetta soltanto il risultato trusted di una Draft PR già pubblicata, rilegge la PR con GET anonimo e verifica i pin, quindi riusa il consumer V1-A con grant locale. **Il percorso non è ancora stato verificato su Termux con una workspace task reale già modificata e in stato `checks-passed`.** La pipeline non applica da sola le modifiche: serve un'attività locale trusted; Goose resta hard-disabled.
-
-Al controllo del 30 dicembre non risultavano task aperti nell'inbox GitHub con label `task` o `tab:ready`. Non creare o selezionare un task per supposizione. Il primo ciclo end-to-end resta quindi NON VERIFICATO: mancano un task reale completato attraverso il flusso integrato, la verifica runtime dell'handoff e la receipt pubblicata/riconciliata nel contesto di quel ciclo. Ogni nuova prova Termux e ogni pubblicazione V1-B restano subordinate alle rispettive autorizzazioni one-shot e grant locali.
+La pipeline task esistente e l'adapter `task_pr_audit_cli` / `audit_published_task_pr_once()` sono integrati in `main` tramite PR #342/#343. L'adapter accetta soltanto il risultato trusted di una Draft PR già pubblicata, rilegge la PR con GET anonimo e verifica i pin, quindi riusa il consumer V1-A con grant locale. **Il percorso non è ancora stato verificato su Termux con una workspace task reale già modificata e in stato `checks-passed`.** La pipeline non applica da sola le modifiche: serve un'attività locale trusted; Goose resta hard-disabled. Questo percorso resta compatibile con la pipeline precedente e non sostituisce la PR draft come work envelope primario dell'alpha.
 
 
 ## Confini e prerequisiti
