@@ -4,8 +4,8 @@ V1-A pinned prepare + trusted read-only audit is the default. With explicit
 paired flags, the same local invocation may then call the separate receipt-only
 V1-B consumer, which retains its own session-bound grant and TTY preview.
 
-The CLI is not a dispatcher, poller, queue intake, label lifecycle or remote
-capability. It never routes through the legacy
+The CLI is a local foreground dispatcher entrypoint for fixed PR-cluster
+workflows. It is not a background poller, label lifecycle or remote capability. It never routes through the legacy
 ``pr_verifier_cli --publish-report`` combined publisher path. V1-B remains
 default-disabled; two separately authorized one-shot uses were exercised on
 Termux on 28 December 2026: fixture PR #311 and documentation PR #323. Each
@@ -29,10 +29,10 @@ import uuid
 from jsonschema import Draft202012Validator, FormatChecker
 
 from .pr_cluster_audit_stage import OPERATION_ID as AUDIT_OPERATION_ID
-from .pr_cluster_consumer import (
-    PrClusterConsumerError,
-    PrClusterConsumerResult,
-    run_audit_only_cluster,
+from .pr_cluster_consumer import PrClusterConsumerError, PrClusterConsumerResult
+from .pr_cluster_dispatcher import (
+    dispatch_local_pr_cluster_audit,
+    dispatch_local_receipt_publish,
 )
 from .pr_cluster_grant import GrantLedgerError, GrantPolicy, RunGrantLedger
 from .pr_cluster_prepare import OPERATION_ID as PREPARE_OPERATION_ID
@@ -40,7 +40,6 @@ from .pr_cluster_publish_consumer import (
     ReceiptPublishConsumerError,
     ReceiptPublishConsumerResult,
     ReceiptPublisherPolicy,
-    publish_receipt_only,
 )
 from .pr_cluster_receipt_readback import GitHubReceiptReadbackClient
 from .pr_queue import GitHubPrQueueClient, PrQueueError
@@ -306,9 +305,9 @@ def build_parser() -> argparse.ArgumentParser:
 def main(
     argv: list[str] | None = None,
     *,
-    consumer_runner=run_audit_only_cluster,
+    consumer_runner=dispatch_local_pr_cluster_audit,
     emit=print,
-    publisher_runner=publish_receipt_only,
+    publisher_runner=dispatch_local_receipt_publish,
 ) -> int:
     """Run one explicit audit and, only when requested, a separate receipt-only publish."""
     args = build_parser().parse_args(argv)
