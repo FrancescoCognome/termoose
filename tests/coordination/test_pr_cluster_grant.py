@@ -608,6 +608,69 @@ class GrantLedgerTests(unittest.TestCase):
             with self.assertRaises(GrantLedgerError):
                 self.ledger.initialize(lock_lease=next_lease)
 
+    def test_schema_v2_migrates_to_v3_without_rewriting_in_doubt(self):
+        self.ledger._prepare_directory()
+        db = sqlite3.connect(self.ledger.path)
+        db.executescript("""
+            CREATE TABLE metadata(key TEXT PRIMARY KEY,value TEXT NOT NULL);
+            CREATE TABLE grants(
+                grant_id TEXT PRIMARY KEY, identity_json TEXT NOT NULL,
+                policy_version TEXT NOT NULL, policy_digest TEXT NOT NULL,
+                ttl_seconds INTEGER NOT NULL, boot_id TEXT NOT NULL,
+                issued_ns INTEGER NOT NULL, confirmation_digest TEXT NOT NULL,
+                session_id TEXT, status TEXT NOT NULL
+            );
+            CREATE TABLE runs(
+                run_id TEXT PRIMARY KEY, grant_id TEXT NOT NULL UNIQUE,
+                status TEXT NOT NULL, boot_id TEXT NOT NULL,
+                created_ns INTEGER NOT NULL, updated_ns INTEGER NOT NULL
+            );
+            CREATE TABLE stages(
+                run_id TEXT NOT NULL, operation_id TEXT NOT NULL,
+                ordinal INTEGER NOT NULL, status TEXT NOT NULL,
+                result_digest TEXT, updated_ns INTEGER NOT NULL,
+                PRIMARY KEY(run_id,operation_id), UNIQUE(run_id,ordinal)
+            );
+            INSERT INTO metadata VALUES('schema_version','2');
+            INSERT INTO grants VALUES(
+                'v2-grant','{}','v1','digest',1200,
+                '11111111-1111-4111-8111-111111111111',1,'digest',
+                'old-session','consumed'
+            );
+            INSERT INTO runs VALUES(
+                '33333333-3333-4333-8333-333333333333','v2-grant','in_doubt',
+                '11111111-1111-4111-8111-111111111111',1,2
+            );
+            INSERT INTO stages VALUES(
+                '33333333-3333-4333-8333-333333333333',
+                'tab.pr.publish_receipt.v1',0,'in_doubt','dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd',2
+            );
+        """)
+        db.commit()
+        db.close()
+
+        context, lease = self.start_session()
+        try:
+            with self.ledger._db() as migrated:
+                version = migrated.execute(
+                    "SELECT value FROM metadata WHERE key='schema_version'"
+                ).fetchone()[0]
+                grant_status = migrated.execute(
+                    "SELECT status FROM grants WHERE grant_id='v2-grant'"
+                ).fetchone()[0]
+                run_status = migrated.execute(
+                    "SELECT status FROM runs WHERE run_id='33333333-3333-4333-8333-333333333333'"
+                ).fetchone()[0]
+                stage_status = migrated.execute(
+                    "SELECT status FROM stages WHERE run_id='33333333-3333-4333-8333-333333333333'"
+                ).fetchone()[0]
+            self.assertEqual(version, "3")
+            self.assertEqual(grant_status, "consumed")
+            self.assertEqual(run_status, "in_doubt")
+            self.assertEqual(stage_status, "in_doubt")
+        finally:
+            context.__exit__(None, None, None)
+
     def test_legacy_schema_migrates_fail_closed(self):
         self.ledger._prepare_directory()
         db = sqlite3.connect(self.ledger.path)
