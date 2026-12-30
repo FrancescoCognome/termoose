@@ -251,5 +251,129 @@ class TaskPrAuditCliTests(unittest.TestCase):
             self.assertEqual(call.args[0][-2:], ["--repo", "FrancescoCognome/termoose"])
 
 
+    def test_integrated_task_publication_handoff_uses_real_dispatcher_and_pinned_adapter(self):
+        from coordination.worker.pr_cluster_consumer import PrClusterConsumerResult
+        from coordination.worker.pr_queue import ReadyPullRequest
+
+        output = []
+        client_calls = []
+        client = SimpleNamespace(
+            token=None,
+            owner="FrancescoCognome",
+            repo="termoose",
+        )
+
+        def get_pinned_pr(**kwargs):
+            client_calls.append(kwargs)
+            return ReadyPullRequest(
+                number=456,
+                title="TAB task draft",
+                url="https://github.com/FrancescoCognome/termoose/pull/456",
+                head_ref="agent/goose/TAB-20261229-001",
+                head_sha="b" * 40,
+                base_ref="main",
+                base_sha="a" * 40,
+                labels=(),
+            )
+
+        client.get_pinned_pr = get_pinned_pr
+        consumer_result = PrClusterConsumerResult(
+            status="completed",
+            prepare_result=SimpleNamespace(status="prepared"),
+            audit_result=SimpleNamespace(status="findings"),
+            receipt={"status": "completed", "provenance": "self-reported"},
+            reason=None,
+        )
+        stdin_patch, stdout_patch = self._tty()
+        with (
+            patch.dict(os.environ, {"HOME": str(self.home)}),
+            stdin_patch,
+            stdout_patch,
+            patch("coordination.worker.task_pr_audit_cli.load_local_policy", return_value=self.policy),
+            patch("coordination.worker.task_pr_audit_cli.GitTransport"),
+            patch("coordination.worker.task_pr_audit_cli.publish_prepared_task", return_value=_publication()) as publisher,
+            patch("coordination.worker.task_pr_audit_cli.GitHubCliPullRequestProvider"),
+            patch("coordination.worker.task_pr_audit_cli.GitHubPrQueueClient", return_value=client),
+            patch(
+                "coordination.worker.pr_cluster_dispatcher.run_audit_only_cluster",
+                return_value=consumer_result,
+            ) as consumer,
+        ):
+            code = main(self.argv, emit=output.append)
+
+        self.assertEqual(code, 0)
+        publisher.assert_called_once()
+        self.assertEqual(client_calls, [{
+            "number": 456,
+            "repository_id": 1473002773,
+            "expected_base_sha": "a" * 40,
+            "expected_head_sha": "b" * 40,
+            "allowed_base_refs": ("main",),
+        }])
+        consumer.assert_called_once()
+        request = consumer.call_args.args[0]
+        self.assertEqual(request["repository"], "FrancescoCognome/termoose")
+        self.assertEqual(request["pull_request"]["number"], 456)
+        self.assertEqual(request["pull_request"]["base"], {"ref": "main", "sha": "a" * 40})
+        self.assertEqual(request["pull_request"]["head"], {
+            "ref": "agent/goose/TAB-20261229-001",
+            "sha": "b" * 40,
+        })
+        self.assertEqual(request["operation_ids"], [
+            "tab.pr.prepare_audit.v1",
+            "tab.pr.audit_trusted.v1",
+        ])
+        self.assertEqual(consumer.call_args.kwargs["fetch_auth_mode"], "anonymous")
+        self.assertEqual(consumer.call_args.kwargs["report_persistence"], "disabled")
+        self.assertIsNone(consumer.call_args.kwargs["token_file"])
+        payload = json.loads(output[0])
+        self.assertEqual(payload["status"], "completed")
+        self.assertEqual(payload["audit_status"], "findings")
+        self.assertEqual(payload["receipt_provenance"], "self-reported")
+        self.assertEqual(payload["receipt_publication"], "not-performed")
+        self.assertEqual(payload["dispatch"], "none")
+        self.assertEqual(payload["goose"], "not-invoked")
+
+    def test_integrated_task_handoff_rejects_stale_live_pr_before_dispatch(self):
+        from coordination.worker.pr_queue import ReadyPullRequest
+
+        output = []
+        client = SimpleNamespace(
+            token=None,
+            owner="FrancescoCognome",
+            repo="termoose",
+            get_pinned_pr=lambda **kwargs: ReadyPullRequest(
+                number=456,
+                title="TAB task draft",
+                url="https://github.com/FrancescoCognome/termoose/pull/456",
+                head_ref="agent/goose/TAB-20261229-001",
+                head_sha="c" * 40,
+                base_ref="main",
+                base_sha="a" * 40,
+                labels=(),
+            ),
+        )
+        stdin_patch, stdout_patch = self._tty()
+        with (
+            patch.dict(os.environ, {"HOME": str(self.home)}),
+            stdin_patch,
+            stdout_patch,
+            patch("coordination.worker.task_pr_audit_cli.load_local_policy", return_value=self.policy),
+            patch("coordination.worker.task_pr_audit_cli.GitTransport"),
+            patch("coordination.worker.task_pr_audit_cli.publish_prepared_task", return_value=_publication()),
+            patch("coordination.worker.task_pr_audit_cli.GitHubCliPullRequestProvider"),
+            patch("coordination.worker.task_pr_audit_cli.GitHubPrQueueClient", return_value=client),
+            patch("coordination.worker.pr_cluster_dispatcher.run_audit_only_cluster") as consumer,
+        ):
+            code = main(self.argv, emit=output.append)
+
+        self.assertEqual(code, 2)
+        consumer.assert_not_called()
+        payload = json.loads(output[0])
+        self.assertEqual(payload["status"], "blocked")
+        self.assertEqual(payload["phase"], "audit-handoff")
+        self.assertEqual(payload["retry"], "not-automatic")
+
+
 if __name__ == "__main__":
     unittest.main()
