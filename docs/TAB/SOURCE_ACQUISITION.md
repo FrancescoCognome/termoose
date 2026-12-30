@@ -97,6 +97,21 @@ L'operazione:
 
 La capability è registrata come `tab.source.inspect.v1`, `implemented_readonly_local`, ma resta `grant_eligible=false` e `dispatch_enabled=false`: è invocabile soltanto dalla CLI locale esplicita. Non installa, configura o avvia Mercury. I test CI sono offline e non sostituiscono una nuova esecuzione su Termux.
 
+## Valutazione installabilità Mercury su Termux — sorgente v1.5.7
+
+L'ispezione del sorgente upstream fissato a commit `1c583868048e1c200630c69be36fca48139d56cd` ha chiarito che Mercury documenta esplicitamente Termux come piattaforma supportata, ma con il percorso npm, non con il binario Linux standalone.
+
+Evidenze nel sorgente fissato:
+- `website/docs/getting-started/platforms/termux.mdx`: prescrive Node.js 22+ via `nodejs-lts` e i pacchetti Termux `git`, `python`, `make`, `clang`, `pkg-config`; poi installazione npm globale. Il motivo dichiarato è glibc dei binari Linux contro Bionic di Termux.
+- `package.json`: versione sorgente 1.5.7, `engines.node >=22`, controllo preinstall della versione Node e dipendenza nativa opzionale `better-sqlite3`.
+- `src/utils/platform.ts`: riconosce esplicitamente `process.platform === "android"` e gli indicatori ambientali Termux.
+- `apps/android/README.md`: l'app Android nativa è soltanto un client; si collega a un runtime Mercury su computer/server e non ospita il runtime.
+- La guida Termux descrive `mercury start` e Termux:Boot/Termux:API per il background; `mercury service install` con systemd non è supportato e Android/OEM possono comunque terminare il processo.
+
+**Conseguenza pratica:** non serve costruire un port Android da zero. Il candidato più semplice da valutare è l'installazione npm esatta, dopo aver verificato versione e integrità del pacchetto pubblicato, script lifecycle e dipendenze native. Il binario standalone Linux non va usato su Termux.
+
+**Non ancora verificato/autorizzato:** disponibilità e integrità del tarball npm corrispondente al commit fissato; compilazione di `better-sqlite3` sul runtime Node effettivo del dispositivo; configurazione sicura di provider/permessi; avvio e persistenza background. Nessun pacchetto è stato installato e nessuna configurazione locale è stata modificata. L'eventuale installer TAB dovrà fissare la versione, verificare la provenienza npm e usare un profilo locale esplicito; non deve eseguire script di installazione arbitrari ricevuti da remoto.
+
 ## Cosa non dimostra
 
 - Il superamento dei test offline/CI non prova il funzionamento su Android/Termux.
