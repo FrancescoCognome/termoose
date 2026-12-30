@@ -23,8 +23,11 @@ Ogni incremento deve lasciare una capacità utilizzabile, test documentati e sta
 - aggiungere diagnostica locale read-only riutilizzabile (inventario/versioni/stato componenti);
 - estendere gradualmente gli handler statici del dispatcher;
 - rendere programmabili prima i task read-only e bounded;
-- sviluppare installazione e gestione componenti con profili locali specifici, non installer arbitrari;
+- ampliare l'inventario e l'ispezione read-only dei componenti effettivamente presenti, senza introdurre installazioni come prerequisito del bridge;
+- valutare installazione/gestione solo quando richiesta da un obiettivo di prodotto concreto, con profilo locale dedicato e rollback verificabile;
 - valutare autorizzazioni ricorrenti e scheduler persistente soltanto dopo le prove dei passaggi precedenti.
+
+I sorgenti acquisiti a scopo di test (incluso Mercury Agent v1.5.7) sono fixture per verificare le capability TAB, non dipendenze o obiettivi di installazione/integrzione del progetto.
 
 ## Bridge GitHub–Termux — fotografia aggiornata al 30 dicembre 2026
 
@@ -190,7 +193,7 @@ Sequenza proposta:
 3. Stabilizzare i contratti agentici indipendenti da HarnessMM: Context Provider, Knowledge Reference, Execution Context, Tool Catalog e Execution Receipt.
 4. Validare tali contratti con fixture e dispatcher mock. Questo prototipo sintetico non entra nei loop agentici reali.
 5. Valutare HarnessMM upstream senza fork, fissando commit, licenza, packaging e test di compatibilità.
-6. Prototipare prima l'adapter Mercury, dopo aver verificato il punto pre-modello e il dispatcher; progettare separatamente l'adapter Goose, subordinato alla disponibilità di un hook pre-dispatch stabile.
+6. Prototipare adapter per componenti realmente adottati solo dopo contratti e dispatcher stabili; i sorgenti usati come fixture di test (Mercury incluso) non costituiscono un obiettivo d'integrazione. Goose resta subordinato a un hook pre-dispatch stabile e ai gate di isolamento dedicati.
 7. Eseguire benchmark separati per agente e famiglia di task. RSI resta disabilitato fino a un protocollo authoring/validation/test rigoroso e a un'autorizzazione specifica.
 
 **Gate:** nessuna integrazione reale prima dei contratti stabili; nessuna callback senza dispatcher host; nessun bypass di policy o approvazioni; nessuna condivisione implicita tra agenti; nessun collegamento a TAB; nessuna promozione automatica di EDG/receipt nella KB.
