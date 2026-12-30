@@ -20,7 +20,9 @@ from .pr_cluster_publish_consumer import (
     ReceiptPublishConsumerResult,
     publish_receipt_only,
 )
-from .pr_cluster_receipt_publisher import OPERATION_ID as PUBLISH_RECEIPT_OPERATION_ID
+from .pr_cluster_receipt_publisher import (
+    OPERATION_ID as PUBLISH_RECEIPT_OPERATION_ID,
+)
 
 
 class PrClusterDispatchError(ValueError):
@@ -49,7 +51,9 @@ def _validated_operation_ids(request: Any) -> tuple[str, ...]:
             "dispatch request contains an unknown, non-grantable or unsupported operation sequence"
         ) from None
     if any(spec.dispatch_enabled for spec in specs):
-        raise PrClusterDispatchError("remote-dispatch-enabled operations are not accepted by the local dispatcher")
+        raise PrClusterDispatchError(
+            "remote-dispatch-enabled operations are not accepted by the local dispatcher"
+        )
     return tuple(spec.operation_id for spec in specs)
 
 
