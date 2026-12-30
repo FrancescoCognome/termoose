@@ -381,13 +381,13 @@ class TermuxActivityTransportTests(unittest.TestCase):
             f"Path({str(survived)!r}).write_text('survived', encoding='utf-8')"
         )
         parent_script = (
-            "import subprocess, sys, time; from pathlib import Path\\n"
-            f"ready = Path({str(ready)!r})\\n"
-            f"subprocess.Popen([sys.executable, '-c', {child_script!r}])\\n"
-            "deadline = time.monotonic() + 0.75\\n"
-            "while not ready.exists() and time.monotonic() < deadline:\\n"
-            "    time.sleep(0.01)\\n"
-            "time.sleep(30)\\n"
+            "import subprocess, sys, time; from pathlib import Path\n"
+            f"ready = Path({str(ready)!r})\n"
+            f"subprocess.Popen([sys.executable, '-c', {child_script!r}])\n"
+            "deadline = time.monotonic() + 0.75\n"
+            "while not ready.exists() and time.monotonic() < deadline:\n"
+            "    time.sleep(0.01)\n"
+            "time.sleep(30)\n"
         )
         command = [sys.executable, "-c", parent_script]
         with self.assertRaises(subprocess.TimeoutExpired):
