@@ -56,14 +56,14 @@ Questo adapter non decide D-2 (uso live dello scope repo-wide PUBLISHER) né D-6
 Sono disponibili due modalità esplicitamente distinte:
 
 ```sh
-# Verifica GET-only: non acquisisce lock e non scrive sul dispositivo
+# Verifica GET-only: usa solo il lock condiviso esistente, senza scritture
 python -m coordination.worker.pr_cluster_reconcile_cli --run-id UUID --check-only
 
 # Registrazione append-only: percorso separato, con mutazione locale esplicita
 python -m coordination.worker.pr_cluster_reconcile_cli --run-id UUID --record
 ```
 
-Entrambe validano il formato UUID canonico lowercase prima di accedere al ledger. `--check-only` usa il modulo `pr_cluster_readonly_ledger.py`: controlla proprietario, tipo e permessi di HOME, directory, database e sidecar; apre SQLite con URI `mode=ro` e `PRAGMA query_only=ON`; accetta soltanto schemi v2/v3 e un run publisher `IN_DOUBT`, stage `IN_DOUBT`, grant `consumed`, con digest dello stage e identità repository/PR/pin validi. Non crea directory o lock, non inizializza `RunGrantLedger`, non migra lo schema, non invoca recovery e non registra evidenza. Se un database WAL richiederebbe la creazione di `-shm`, si arresta senza aprirlo. Dopo la lettura esegue soltanto il GET anonimo bounded e restituisce lo stato osservato. Il percorso restituisce un esito di verifica, non una receipt attestata e non modifica il run.
+Entrambe validano il formato UUID canonico lowercase prima di accedere al ledger. `--check-only` usa il modulo `pr_cluster_readonly_ledger.py`: controlla proprietario, tipo e permessi di HOME, directory, database e lock esistente; apre il lock TAB esistente in sola lettura e acquisisce un flock condiviso non bloccante, senza creare o modificare il file. Apre poi SQLite con URI `mode=ro&immutable=1` e `PRAGMA query_only=ON`; accetta soltanto schemi v2/v3 e un run publisher `IN_DOUBT`, stage `IN_DOUBT`, grant `consumed`, con digest dello stage e identità repository/PR/pin validi. Non crea directory o lock, non inizializza `RunGrantLedger`, non migra lo schema, non invoca recovery e non registra evidenza. Se esiste un WAL o un journal attivo, si arresta senza aprire il database: immutable evita che SQLite crei o aggiorni sidecar, e la lettura del solo file principale è ammessa soltanto dopo checkpoint e sotto lock condiviso. Il lock coordina i writer TAB conformi allo stesso protocollo; non protegge da processi esterni che lo ignorano. Dopo la lettura esegue soltanto il GET anonimo bounded e restituisce lo stato osservato. Il percorso restituisce un esito di verifica, non una receipt attestata e non modifica il run.
 
 `--record` resta separato: acquisisce il lock HOME e inizializza il ledger, quindi può migrare v2→v3 preservando grant, run e stage. Non invoca `recover_abandoned_runs()`; registra soltanto l'evidenza del run terminale sotto una lease attiva. Le migrazioni da schemi legacy più vecchi mantengono le proprie regole e non vanno confuse con questa migrazione. Ricostruisce un selettore di readback dai pin locali: non è il documento originale e non consente di verificare il digest originale della request. Esegue esclusivamente la scansione anonima GET già descritta.
 
