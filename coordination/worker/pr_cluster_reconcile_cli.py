@@ -9,6 +9,7 @@ from datetime import datetime, timezone
 import json
 from pathlib import Path
 import sys
+import uuid
 
 from jsonschema import Draft202012Validator, FormatChecker
 
@@ -57,6 +58,12 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if not args.record:
         parser.error("--record is required; without it no reconciliation record is written")
+    try:
+        canonical_run_id = str(uuid.UUID(args.run_id)) == args.run_id
+    except (ValueError, AttributeError):
+        canonical_run_id = False
+    if not canonical_run_id:
+        parser.error("--run-id must be a lowercase canonical UUID")
 
     home = Path.home()
     root = Path(__file__).resolve().parents[2]
