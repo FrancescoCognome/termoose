@@ -31,6 +31,7 @@ from jsonschema import Draft202012Validator, FormatChecker
 from .pr_cluster_audit_stage import OPERATION_ID as AUDIT_OPERATION_ID
 from .pr_cluster_consumer import PrClusterConsumerError, PrClusterConsumerResult
 from .pr_cluster_dispatcher import (
+    PrClusterDispatchError,
     dispatch_local_pr_cluster_audit,
     dispatch_local_receipt_publish,
 )
@@ -502,6 +503,7 @@ def main(
     except (
         PrClusterAuditCliError,
         PrClusterConsumerError,
+        PrClusterDispatchError,
         PrQueueError,
         ReceiptPublishConsumerError,
         GrantLedgerError,
