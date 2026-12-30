@@ -719,6 +719,49 @@ class RunGrantLedger:
                 aggregate = "claimed"
         return aggregate
 
+    def get_reconciliation_target(self, run_id: str) -> dict[str, Any]:
+        """Return the pinned identity and terminal state needed for local GET-only reconciliation."""
+        if not isinstance(run_id, str) or not _BOOT_RE.fullmatch(run_id):
+            raise GrantLedgerError("reconciliation run ID is invalid")
+        with self._db() as db:
+            rows = db.execute(
+                """SELECT runs.status AS run_status,grants.status AS grant_status,
+                          grants.identity_json,stages.operation_id,stages.status AS stage_status
+                   FROM runs JOIN grants USING(grant_id)
+                   JOIN stages USING(run_id) WHERE runs.run_id=?""",
+                (run_id,),
+            ).fetchall()
+            if len(rows) != 1:
+                raise GrantLedgerError("run is missing or does not have exactly one stage")
+            row = rows[0]
+            if (
+                row["run_status"] != "in_doubt"
+                or row["grant_status"] != "consumed"
+                or row["stage_status"] != "in_doubt"
+                or row["operation_id"] != "tab.pr.publish_receipt.v1"
+            ):
+                raise GrantLedgerError("run is not eligible for receipt reconciliation")
+            try:
+                identity = json.loads(row["identity_json"])
+            except (TypeError, ValueError):
+                raise GrantLedgerError("stored run identity is invalid") from None
+            if identity.get("operation_ids") != ["tab.pr.publish_receipt.v1"]:
+                raise GrantLedgerError("stored run operation identity is invalid")
+            return {
+                "run_id": run_id,
+                "run_status": row["run_status"],
+                "grant_status": row["grant_status"],
+                "stage_status": row["stage_status"],
+                "operation_id": row["operation_id"],
+                "identity": {
+                    key: identity[key] for key in (
+                        "request_id", "repository", "repository_id",
+                        "pull_request_number", "base_ref", "base_sha",
+                        "head_ref", "head_sha", "request_digest",
+                    )
+                },
+            }
+
     def record_receipt_reconciliation(
         self,
         run_id: str,
