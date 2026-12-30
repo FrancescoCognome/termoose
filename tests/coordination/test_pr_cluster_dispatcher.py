@@ -11,7 +11,9 @@ from coordination.worker.pr_cluster_dispatcher import (
     dispatch_local_receipt_publish,
 )
 from coordination.worker.pr_cluster_prepare import OPERATION_ID as PREPARE_OPERATION_ID
-from coordination.worker.pr_cluster_receipt_publisher import OPERATION_ID as PUBLISH_RECEIPT_OPERATION_ID
+from coordination.worker.pr_cluster_receipt_publisher import (
+    OPERATION_ID as PUBLISH_RECEIPT_OPERATION_ID,
+)
 
 
 class PrClusterDispatcherTests(unittest.TestCase):
@@ -75,7 +77,13 @@ class PrClusterDispatcherTests(unittest.TestCase):
             dispatch_local_pr_cluster_audit([], home="/private/tab-home")
 
     def test_rejects_malformed_or_duplicate_operation_ids(self):
-        for operation_ids in (None, "tab.pr.prepare_audit.v1", [], [PREPARE_OPERATION_ID, PREPARE_OPERATION_ID]):
+        invalid_values = (
+            None,
+            "tab.pr.prepare_audit.v1",
+            [],
+            [PREPARE_OPERATION_ID, PREPARE_OPERATION_ID],
+        )
+        for operation_ids in invalid_values:
             with self.subTest(operation_ids=operation_ids):
                 with self.assertRaises(PrClusterDispatchError):
                     dispatch_local_pr_cluster_audit(
