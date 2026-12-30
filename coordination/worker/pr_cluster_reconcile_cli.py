@@ -72,7 +72,7 @@ def main(argv: list[str] | None = None) -> int:
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument(
         "--check-only", action="store_true",
-        help="GET-only check; SQLite ledger is opened read-only, with no lock, migration or local write",
+        help="GET-only check; uses an existing shared read-only lock and opens SQLite read-only, with no migration or local write",
     )
     mode.add_argument(
         "--record", action="store_true",
