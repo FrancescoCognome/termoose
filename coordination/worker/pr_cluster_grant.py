@@ -24,6 +24,7 @@ from typing import Any, Callable, Iterator
 
 from .pr_cluster_operations import validate_grantable_operations
 from .pr_cluster_lock import PrClusterLockLease
+from .pr_cluster_receipt_readback import ReceiptReadbackResult
 
 _BOOT_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 _SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
@@ -777,11 +778,12 @@ class RunGrantLedger:
         if not isinstance(receipt, dict):
             raise GrantLedgerError("reconciled receipt is invalid")
         if (
-            getattr(readback, "schema", None) != "TAB-pr-receipt-readback-v1"
-            or getattr(readback, "status", None) != "found"
-            or getattr(readback, "operation_id", None) != "tab.pr.reconcile_receipt.v1"
-            or getattr(readback, "provenance", None) != "self-reported"
-            or getattr(readback, "receipt", None) != receipt
+            not isinstance(readback, ReceiptReadbackResult)
+            or readback.schema != "TAB-pr-receipt-readback-v1"
+            or readback.status != "found"
+            or readback.operation_id != "tab.pr.reconcile_receipt.v1"
+            or readback.provenance != "self-reported"
+            or readback.receipt != receipt
         ):
             raise GrantLedgerError("only the exact found self-reported readback result can be recorded")
         pages = getattr(readback, "pages_scanned", None)
