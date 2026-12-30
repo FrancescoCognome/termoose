@@ -2,7 +2,7 @@
 
 **Stato:** CANONICO
 
-**Stato della scheda:** aggiornata al 29 dicembre 2026. Le proposte non implementate sono indicate separatamente.
+**Stato della scheda:** aggiornata al 30 dicembre 2026. Le proposte non implementate sono indicate separatamente.
 
 ## Principi di fiducia
 
@@ -65,7 +65,7 @@ Il proprietario ha concordato in discussione un modello futuro con:
 - cluster vincolato a una sola PR, repository, base SHA e head SHA;
 - scadenza al completamento del cluster o al limite temporale, revoca locale e comportamento fail-closed.
 
-Questa è una proposta di attivazione globale, non una capability implementata. Il grant locale persistente monouso del cluster audit-only è invece IMPLEMENTATO: usa ledger SQLite locale, identità di sessione HOME, TTL limitato da policy, preview canonica, conferma TTY esplicita, claim atomico e recovery fail-closed; non è un'autorizzazione remota né abilita dispatch. Il publisher receipt-only usa un grant distinto. Restano non implementati l'arming globale del telefono, un nonce fuori banda e un timer globale di attivazione. La presenza del ledger locale non equivale quindi all'attivazione del cluster o del dispatcher.
+Questa è una proposta di attivazione globale, non una capability implementata. Il grant locale persistente monouso del cluster audit-only è invece IMPLEMENTATO: usa ledger SQLite locale, identità di sessione HOME, TTL limitato da policy, preview canonica, conferma TTY esplicita, claim atomico e recovery fail-closed; non è un'autorizzazione remota. Il publisher receipt-only usa un grant distinto. PR #359 aggiunge un facade dispatcher locale foreground con handler statici per V1-A e V1-B; non crea grant, non esegue codice PR e non rende dispatchable le operation ID. Restano non implementati l'arming globale del telefono, un nonce fuori banda, un timer globale e il dispatcher generale/polling persistente. La presenza del ledger locale non equivale quindi all'attivazione del dispatch remoto.
 
 Webhook, Worker/relay Cloudflare, Durable Object, polling persistente e trasporto persistente sono rinviati. Il primo passo deve restare manuale; il relay non può diventare una fonte di autorizzazione del dispositivo.
 

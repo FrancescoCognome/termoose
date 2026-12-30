@@ -24,7 +24,8 @@ import uuid
 
 from .git_adapter import BRANCH_RE, TASK_RE
 from .pr_cluster_audit_stage import OPERATION_ID as AUDIT_OPERATION_ID
-from .pr_cluster_consumer import PrClusterConsumerResult, run_audit_only_cluster
+from .pr_cluster_consumer import PrClusterConsumerResult
+from .pr_cluster_dispatcher import dispatch_local_pr_cluster_audit
 from .pr_cluster_grant import GrantPolicy, RunGrantLedger
 from .pr_cluster_prepare import OPERATION_ID as PREPARE_OPERATION_ID
 from .pr_queue import ReadyPullRequest
@@ -205,7 +206,7 @@ def audit_published_task_pr_once(
         raise PrTaskAuditAdapterError("locally built PR-cluster request failed schema validation") from None
 
     try:
-        result = run_audit_only_cluster(
+        result = dispatch_local_pr_cluster_audit(
             request,
             home=home_path,
             owner=_OWNER,
