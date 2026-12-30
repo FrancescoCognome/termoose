@@ -49,7 +49,7 @@ class PrClusterDispatcherTests(unittest.TestCase):
 
         consumer.assert_not_called()
 
-    def test_v1b_routes_only_the_single_receipt_publish_operation(self):
+    def test_v1b_routes_separately_selected_publish_for_pr_request(self):
         request = {"operation_ids": [PREPARE_OPERATION_ID, AUDIT_OPERATION_ID]}
         sentinel = object()
         context = {"home": "/private/tab-home", "receipt": {"schema": "receipt-v1"}}
