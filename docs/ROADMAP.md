@@ -2,11 +2,11 @@
 
 **Stato:** CANONICO
 
-Il contratto proposto per il dispatcher locale è in [docs/TAB/DISPATCHER.md](TAB/DISPATCHER.md); non è ancora implementato né attivato.
+Il contratto è documentato in [docs/TAB/DISPATCHER.md](TAB/DISPATCHER.md). Il routing locale foreground V1-A/V1-B è implementato nella branch della PR #359, ma non è ancora integrato in main né abilita dispatch remoto o polling persistente.
 
 ## Bridge GitHub–Termux — fotografia aggiornata al 30 dicembre 2026
 
-**Main:** `46554730b76f3a76b208d1075fe73ec734d4dba8` (merge PR #357). PR #354, #356 e #357 sono merged; CI exact-head e post-merge **PASSED**. #354 ha review indipendente GLM **GO**, senza finding bloccanti/P1/P2. #356 aggiunge copertura di regressione e chiarimenti documentali sul rifiuto dei redirect nel health-check; #357 aggiorna soltanto la fotografia documentale del bridge. Nessuna capability TAB è stata attivata.
+**Main di base verificata:** `e369b9f30b0fc18efcca980c1da742d398d7a998` (merge PR #358). PR #354, #356, #357 e #358 sono merged; CI exact-head e post-merge **PASSED**. #354 ha review indipendente GLM **GO**, senza finding bloccanti/P1/P2. #356 aggiunge copertura di regressione e chiarimenti documentali sul rifiuto dei redirect nel health-check; #357 e #358 aggiornano la documentazione del bridge e il contratto del dispatcher. PR #359 implementa il routing locale foreground ma resta Draft e non merged; nessuna capability remota è stata attivata.
 
 - **Work envelope primario:** la PR draft GitHub, secondo D-028. ChatGPT prepara il codice su branch dedicato; TAB deve verificare repository, base/head SHA, profilo operation ID e policy locale. Il task JSON inbox resta un percorso legacy/compatibile, non il work envelope primario dell'alpha.
 - **Discovery PR:** `GitHubPrQueueClient` e `pr_cluster_audit_cli --discover-ready` forniscono discovery one-shot, foreground e read-only di PR draft eleggibili. Il CLI supporta anche una PR esplicitamente selezionata con pin esatti. Al controllo del 30 dicembre non risultavano PR aperte con label `tab:ready`; nessuna label è stata aggiunta o rimossa.
