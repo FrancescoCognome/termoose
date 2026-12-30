@@ -28,6 +28,13 @@ class RequestParsingTests(unittest.TestCase):
             read_json_body(io.BytesIO(b"{}"), 3, max_bytes=2)
         self.assertEqual(caught.exception.status, 413)
 
+    def test_rejects_non_decimal_content_length_values(self) -> None:
+        for value in ("+2", "2_0", " 2", "２", "2, 2"):
+            with self.subTest(value=value):
+                with self.assertRaises(RequestValidationError) as caught:
+                    read_json_body(io.BytesIO(b"{}"), value)
+                self.assertEqual(caught.exception.code, "INVALID_CONTENT_LENGTH")
+
     def test_rejects_incomplete_body(self) -> None:
         with self.assertRaises(RequestValidationError) as caught:
             read_json_body(io.BytesIO(b"{"), 2)
