@@ -157,6 +157,18 @@ class HTTPRequestFramingTests(unittest.TestCase):
             server.server_close()
             worker.join(timeout=2)
 
+    def test_unsupported_post_path_closes_unread_body_connection(self) -> None:
+        body = json.dumps({"messages": [{"role": "user", "content": "hello"}]}).encode()
+        response, dispatched = self._exchange(
+            self._request(body, [f"Content-Length: {len(body)}"]).replace(
+                b"POST /v1/chat/completions", b"POST /unsupported"
+            )
+        )
+        self.assertIn(b"404 Not Found", response)
+        self.assertIn(b"Connection: close", response)
+        self.assertEqual(response.count(b"HTTP/1.1 "), 1)
+        self.assertEqual(dispatched, [])
+
     def test_duplicate_content_length_is_rejected_and_connection_closed(self) -> None:
         body = json.dumps({"messages": [{"role": "user", "content": "hello"}]}).encode()
         request = self._request(
