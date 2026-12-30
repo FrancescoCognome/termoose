@@ -523,8 +523,7 @@ class GrantLedgerTests(unittest.TestCase):
         )
         run = self.ledger.claim_run(
             grant, publish_request, policy=self.policy,
-            component_digest=DIGEST, artifact_digest=DIGEST,
-            lock_lease=lease_a,
+            component_digest=DIGEST, lock_lease=lease_a,
         )
         self.ledger.record_stage_outcome(
             run, "tab.pr.publish_receipt.v1", "in_doubt",
