@@ -2,7 +2,7 @@
 
 **Stato:** CANONICO
 
-**Stato della scheda:** aggiornata al 22 dicembre 2026; evidenza positiva storica, integrazione corrente non attiva né verificata.
+**Stato della scheda:** aggiornata al 30 dicembre 2026; evidenza positiva storica del companion, integrazione corrente non attiva né verificata. Il transport Python mantenuto è stato hardenizzato in main, ma non è stato ancora provato sul dispositivo.
 
 ## Ruolo e separazione
 
@@ -20,6 +20,16 @@ Il 10 dicembre 2026, dopo l'installazione dell'APK build #167 prodotto dalla wor
 - La prova ha dichiarato `execution=not-performed`, `goose=not-invoked`, `network=not-used`. Nessun task è stato inviato o eseguito.
 
 Questa evidenza supera i precedenti timeout del percorso di risposta: non è corretto descrivere l'ultimo esito come un timeout o dichiarare il probe non riconciliato. Il protocollo e il client/transport Python sono descritti in [coordination/worker/README.md](../../coordination/worker/README.md); l'esito device-specifico del probe è ricostruito in questa scheda dai riferimenti PR e issue elencati nella sezione Fonti.
+
+## Hardening del transport Python — PR #367
+
+Il transport Python mantenuto (`coordination/worker/android_bridge_transport.py`) avvia ora il launcher `am` in una sessione POSIX dedicata. In caso di timeout, output oltre il limite o altra interruzione, termina il process group dedicato con `SIGKILL`, evitando che un discendente che eredita stdout mantenga aperta la pipe o sopravviva al launcher. Il fallback resta limitato al kill del processo diretto se il group kill non è disponibile.
+
+- PR #367, squash merge `9442b52aea41f25c8d08db6553b8da41241bbe87`.
+- Exact-head CI #3894 / run `52732685695`: PASSED, 1052 test TAB; il test specifico del discendente è stato eseguito.
+- Post-merge CI #3895 / run `52732986227`: PASSED.
+
+Questa è una verifica Linux/offline del codice Python, non una prova Android/Termux. Non dimostra che il companion sperimentale della PR #142 sia disponibile o installato, e non modifica il suo stato dormiente. Nessun comando arbitrario, task payload, polling o Goose è stato introdotto.
 
 ## Limiti di applicabilità attuale
 
