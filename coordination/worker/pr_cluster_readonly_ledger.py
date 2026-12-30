@@ -224,6 +224,7 @@ def read_reconciliation_target_readonly(
                 "stage_status": row["stage_status"],
                 "operation_id": row["operation_id"],
                 "schema_version": schema_version,
+                "sqlite_open_mode": "ro" if wal_exists else "ro+immutable=1",
                 "identity": {
                     key: identity[key]
                     for key in (
