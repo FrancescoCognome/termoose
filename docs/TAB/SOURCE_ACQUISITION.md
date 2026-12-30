@@ -78,6 +78,25 @@ La CLI ha restituito schema TAB-source-acquire-v1 e status completed per il targ
 
 Il bare repository e la sorgente sono stati acquisiti, ma Mercury non è stato installato, avviato o eseguito. Il tag v1.5.7 resta unsigned: i pin proteggono dall'uso di oggetti diversi, non autenticano l'identità dell'autore. La capability resta foreground TTY, non grantable nel ledger PR e dispatch_enabled=false.
 
+## Ispezione locale read-only — `tab.source.inspect.v1`
+
+La capability `tab.source.inspect.v1` aggiunge una verifica ripetibile del sorgente già acquisito, senza ripetere il download e senza richiedere conferma TTY perché non effettua mutazioni.
+
+Comando:
+
+    python -m coordination.worker.source_inspect_cli --target mercury-agent-v1.5.7
+
+L'operazione:
+- usa esclusivamente il target e la destinazione deterministici del catalogo locale;
+- legge il manifest e verifica tutti i pin;
+- interroga soltanto il bare repository Git già acquisito, senza rete;
+- ricostruisce l'inventario bounded dal tree Git e confronta percorsi, directory e conteggi;
+- verifica owner/mode privati, file regolari, assenza di symlink/hardlink e SHA-1 Git di ogni blob materializzato;
+- rifiuta staging claim incompleta, file mancanti/extra, manifest alterato e contenuti modificati;
+- restituisce un report sanitizzato senza path assoluti.
+
+La capability è registrata come `tab.source.inspect.v1`, `implemented_readonly_local`, ma resta `grant_eligible=false` e `dispatch_enabled=false`: è invocabile soltanto dalla CLI locale esplicita. Non installa, configura o avvia Mercury. I test CI sono offline e non sostituiscono una nuova esecuzione su Termux.
+
 ## Cosa non dimostra
 
 - Il superamento dei test offline/CI non prova il funzionamento su Android/Termux.
