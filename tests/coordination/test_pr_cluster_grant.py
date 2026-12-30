@@ -1,9 +1,12 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import sqlite3
 import tempfile
 import unittest
+
+from jsonschema import Draft202012Validator, FormatChecker
 from pathlib import Path
 
 from coordination.worker.pr_cluster_grant import (
@@ -13,6 +16,12 @@ from coordination.worker.pr_cluster_prepare import OPERATION_ID as PREPARE_ID
 from coordination.worker.pr_cluster_audit_stage import OPERATION_ID as AUDIT_ID
 from coordination.worker.pr_cluster_lock import pr_cluster_session_lock
 from coordination.worker.pr_cluster_receipt_readback import ReceiptReadbackResult
+
+ROOT = Path(__file__).resolve().parents[2]
+RECEIPT_SCHEMA = json.loads(
+    (ROOT / "packages/contracts/v1/tab-pr-cluster-receipt-v1.schema.json").read_text(encoding="utf-8")
+)
+RECEIPT_VALIDATOR = Draft202012Validator(RECEIPT_SCHEMA, format_checker=FormatChecker())
 
 BOOT_A = "11111111-1111-4111-8111-111111111111"
 BOOT_B = "22222222-2222-4222-8222-222222222222"
@@ -489,11 +498,13 @@ class GrantLedgerTests(unittest.TestCase):
         context_b, lease_b = self.start_session()
         try:
             recorded = self.ledger.record_receipt_reconciliation(
-                run, receipt=receipt, readback=readback, lock_lease=lease_b,
+                run, receipt=receipt, readback=readback,
+                receipt_validator=RECEIPT_VALIDATOR, lock_lease=lease_b,
             )
             self.assertFalse(recorded["already_recorded"])
             repeated = self.ledger.record_receipt_reconciliation(
-                run, receipt=receipt, readback=readback, lock_lease=lease_b,
+                run, receipt=receipt, readback=readback,
+                receipt_validator=RECEIPT_VALIDATOR, lock_lease=lease_b,
             )
             self.assertTrue(repeated["already_recorded"])
             state = self.ledger.get_run(run)
@@ -578,7 +589,8 @@ class GrantLedgerTests(unittest.TestCase):
         try:
             with self.assertRaises(GrantLedgerError):
                 self.ledger.record_receipt_reconciliation(
-                    run, receipt=receipt, readback=readback, lock_lease=lease_b,
+                    run, receipt=receipt, readback=readback,
+                    receipt_validator=RECEIPT_VALIDATOR, lock_lease=lease_b,
                 )
             self.assertEqual(self.ledger.get_run(run)["receipt_reconciliations"], [])
         finally:
