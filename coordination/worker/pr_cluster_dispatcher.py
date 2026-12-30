@@ -68,7 +68,9 @@ def dispatch_local_pr_cluster_audit(
     """
     operation_ids = _validated_operation_ids(request)
     if operation_ids != _V1A_AUDIT_SEQUENCE:
-        raise PrClusterDispatchError("local V1-A dispatcher requires the exact prepare→audit operation sequence")
+        raise PrClusterDispatchError(
+            "local V1-A dispatcher requires the exact prepare→audit operation sequence"
+        )
     return run_audit_only_cluster(request, **trusted_local_context)
 
 
