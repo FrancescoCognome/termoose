@@ -2,6 +2,8 @@
 
 **Stato:** runbook per lo smoke fixed-byte storico e per il flusso manuale PR-pinned V1-A/V1-B; non è una procedura di dispatch generale.
 
+Il contratto proposto per un dispatcher locale foreground è documentato in [DISPATCHER.md](DISPATCHER.md); resta PROPOSTO, non implementato né attivato.
+
 ## Stato aggiornato — 30 dicembre 2026
 
 La baseline live è `main` al merge commit `c48c3a8f6c8ecbd12f9911a79ce7b94359348c0a` (PR #356). Le PR #354 e #356 sono merged; le CI exact-head e post-merge sono **PASSED**. #354 ha ricevuto review indipendente GLM **GO** senza finding bloccanti/P1/P2; #356 ha aggiunto soltanto chiarimenti documentali e regressione comportamentale del rifiuto redirect nel health-check. Queste modifiche router non attivano TAB dispatcher, polling, publisher o Goose.
