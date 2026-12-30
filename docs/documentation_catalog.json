@@ -2,7 +2,7 @@
   "schema_version": 1,
   "updated_at": "2026-12-30",
   "baseline_repository": "FrancescoCognome/termoose",
-  "baseline_commit": "e369b9f30b0fc18efcca980c1da742d398d7a998",
+  "baseline_commit": "dcd5a4533bfd908490da267928322da2a1bf9f4a",
   "purpose": "Catalogo machine-readable della documentazione Segretar IA (precedentemente Termoose); il repository principale mantiene lo slug tecnico FrancescoCognome/termoose durante la transizione.",
   "nominal_classification_complete": true,
   "content_review_complete": false,
@@ -16,15 +16,15 @@
   "coverage": {
     "manifest_document_count": 70,
     "tracked_entries": 70,
-    "canonical_entries": 32,
+    "canonical_entries": 34,
     "pending_entries": 0,
     "historical_entries": 21,
     "registry_entries": 2,
-    "proposal_entries": 15,
+    "proposal_entries": 13,
     "unclassified_entries": 0,
-    "content_review_pending_entries": 1,
+    "content_review_pending_entries": 0,
     "content_reviewed_entries": 51,
-    "authored_or_reconciled_entries": 12,
+    "authored_or_reconciled_entries": 13,
     "distilled_entries": 6,
     "superseded_entries": 0,
     "catalog_self_excluded": true
@@ -713,11 +713,11 @@
     {
       "path": "docs/TAB/DISPATCHER.md",
       "domain": "TAB",
-      "role": "design_proposal",
-      "status": "PROPOSTA",
-      "distillation_status": "authored_2026-12-30",
-      "canonical_source": null,
-      "note": "Contratto proposto per un dispatcher TAB locale foreground e grant-gated. Non è implementato né attivato; riusa consumer, grant ledger e recovery esistenti. Non autorizza polling persistente, dispatch remoto, webhook o Goose.",
+      "role": "canonical_specification",
+      "status": "CANONICO",
+      "distillation_status": "authored_or_reconciled",
+      "canonical_source": "docs/TAB/DISPATCHER.md",
+      "note": "Contratto del dispatcher locale PR-cluster V1-A/V1-B; routing foreground implementato in main tramite PR #359. Non abilita polling persistente, dispatch remoto, webhook o Goose.",
       "classified_at": "2026-12-30",
       "content_review_status": "authored_or_reconciled",
       "content_status_recorded_at": "2026-12-30"
@@ -737,13 +737,14 @@
     {
       "path": "docs/TAB/GRANT_PROTOCOL.md",
       "domain": "TAB",
-      "role": "proposal",
-      "status": "PROPOSTA",
-      "distillation_status": "decision_pending",
-      "canonical_source": null,
+      "role": "canonical_specification",
+      "status": "CANONICO",
+      "distillation_status": "authored_or_reconciled",
+      "canonical_source": "docs/TAB/GRANT_PROTOCOL.md",
       "classified_at": "2026-12-24",
-      "content_review_status": "classification_only_content_review_pending",
-      "note": "Specifica candidata per correlazione request/receipt e grant monouso. Il modello grant resta in-memory e test-only; non esistono grant persistente, consumer o dispatcher. TTL, storage, clock, recovery e gate runtime restano da decidere."
+      "content_review_status": "authored_or_reconciled",
+      "note": "Protocollo operativo request/receipt e grant locali monouso: SQLite WAL, HOME session lease, preview TTY, claim atomico e recovery fail-closed; V1-B receipt publisher mantiene grant distinto.",
+      "content_status_recorded_at": "2026-12-30"
     },
     {
       "path": "docs/TAB/README.md",
@@ -877,5 +878,5 @@
       "note": "Audit sorgente read-only del router mantenuto alla baseline 28-12-2026; registra il gap PII pre-egress e i limiti di configurazione/log. Non prova runtime né implementazione Rizzo-PII."
     }
   ],
-  "notes": "Il catalogo contiene 69 record: tutte le voci hanno una classificazione nominale (nominal_classification_complete=true). 1 voce richiede ancora una review sostanziale di contenuto; le altre 68 sono suddivise in 51 content_reviewed, 11 authored_or_reconciled, 6 distilled e 0 superseded_by_canonical. Le categorie sono stabili e indipendenti dalla data; content_status_recorded_at registra la data YYYY-MM-DD per gli stati completati ed è null per le voci ancora in attesa. content_review_complete=false. coverage.unclassified_entries=0 indica che non restano record DA_CLASSIFICARE; i conteggi della review sostanziale sono distinti e validati separatamente. La review di contenuto non equivale a privacy clearance: i documenti con dettagli personali/device restano soggetti al gate H4. Catalogo manuale: la CI verifica struttura, conteggi e copertura, non la correttezza semantica delle classificazioni."
+  "notes": "Il catalogo contiene 69 record: tutte le voci hanno una classificazione nominale (nominal_classification_complete=true). 0 voci richiedono ancora una review sostanziale di contenuto; le altre 69 sono suddivise in 51 content_reviewed, 12 authored_or_reconciled, 6 distilled e 0 superseded_by_canonical. Le categorie sono stabili e indipendenti dalla data; content_status_recorded_at registra la data YYYY-MM-DD per gli stati completati. La review di contenuto non equivale a privacy clearance: i documenti con dettagli personali/device restano soggetti al gate H4. Catalogo manuale: la CI verifica struttura, conteggi e copertura, non la correttezza semantica delle classificazioni."
 }
