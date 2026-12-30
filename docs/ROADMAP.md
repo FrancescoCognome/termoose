@@ -2,24 +2,46 @@
 
 **Stato:** CANONICO
 
-Il contratto è documentato in [docs/TAB/DISPATCHER.md](TAB/DISPATCHER.md). Il routing locale foreground V1-A/V1-B è integrato in main tramite PR #359; non abilita dispatch remoto o polling persistente.
+Il contratto del dispatcher è in [docs/TAB/DISPATCHER.md](TAB/DISPATCHER.md). Il routing locale foreground V1-A/V1-B è integrato in main; dispatch remoto e polling persistente non sono attivi.
+
+## Metodo operativo — incremento prima, complessità dopo
+
+La priorità di sviluppo è ottenere il massimo incremento operativo riutilizzando l'infrastruttura esistente, con sforzo e rischio controllati.
+
+Per ogni attività valutare, in quest'ordine:
+1. **Riutilizzo:** codice, consumer, grant, ledger, adapter e test già disponibili.
+2. **Incremento operativo:** nuova capacità concreta che diventa utilizzabile.
+3. **Sforzo:** modifiche, test e manutenzione necessari.
+4. **Rischio:** regressioni, effetti sul dispositivo, privilegi e recuperabilità.
+
+Preferire piccoli incrementi verificabili con buon rapporto capacità/sforzo. Riutilizzare il sistema di grant esistente, non duplicarlo. Evitare framework generici, hardening teorico e review ripetitive che non sbloccano una capacità. I test e le review devono essere proporzionati al rischio: regressioni sempre obbligatorie; review indipendente mirata quando cambiano confini di fiducia, autorizzazioni, mutazioni o recovery.
+
+Se un'attività è bloccata da un prerequisito o da un dubbio non risolvibile in autonomia, sospenderla e proseguire con attività indipendenti. Non bloccare l'intera roadmap per una singola verifica. Nessun risparmio di tempo giustifica shell remota, parametri arbitrari, grant remoti o indebolimento delle protezioni.
+
+Ogni incremento deve lasciare una capacità utilizzabile, test documentati e stato esplicito. Priorità operative successive:
+- consolidare la riconciliazione GET-only senza ripetere mutazioni;
+- aggiungere diagnostica locale read-only riutilizzabile (inventario/versioni/stato componenti);
+- estendere gradualmente gli handler statici del dispatcher;
+- rendere programmabili prima i task read-only e bounded;
+- sviluppare installazione e gestione componenti con profili locali specifici, non installer arbitrari;
+- valutare autorizzazioni ricorrenti e scheduler persistente soltanto dopo le prove dei passaggi precedenti.
 
 ## Bridge GitHub–Termux — fotografia aggiornata al 30 dicembre 2026
 
-**Baseline del codice bridge verificata:** `9442b52aea41f25c8d08db6553b8da41241bbe87` (squash merge PR #367); il main corrente include anche PR #368, che aggiorna soltanto documentazione e catalogo. PR #354, #356, #357, #358, #359, #364, #365, #366, #367 e #368 sono merged. PR #359 ha integrato il dispatcher locale foreground V1-A/V1-B; PR #366 aggiunge due test d'integrazione offline task→Draft PR→adapter→dispatcher (CI #3892, 1051 test TAB; post-merge #3893 PASSED). PR #367 corregge il cleanup del process group del launcher Android su timeout/overflow (CI #3894, 1052 test TAB; post-merge #3895 PASSED). Le CI sono Linux/offline: non certificano runtime Android/Termux. Nessuna capability remota è stata attivata.
+**Main verificata:** `b678a7cd22e458685f9b3fe9ddb1cfdd89d827b7`. Il codice bridge locale foreground V1-A/V1-B, la discovery PR one-shot e gli adapter task→PR sono integrati. Il dispatcher generale multi-workflow resta da implementare. Tutte le operation ID restano `dispatch_enabled=False`; non sono attivi polling persistente/background, dispatch remoto, webhook esecutivi o Goose.
 
-- **Work envelope primario:** la PR draft GitHub, secondo D-028. ChatGPT prepara il codice su branch dedicato; TAB deve verificare repository, base/head SHA, profilo operation ID e policy locale. Il task JSON inbox resta un percorso legacy/compatibile, non il work envelope primario dell'alpha.
-- **Discovery PR:** `GitHubPrQueueClient` e `pr_cluster_audit_cli --discover-ready` forniscono discovery one-shot, foreground e read-only di PR draft eleggibili. Il CLI supporta anche una PR esplicitamente selezionata con pin esatti. Al controllo del 30 dicembre non risultavano PR aperte con label `tab:ready`; nessuna label è stata aggiunta o rimossa.
-- **Polling task legacy:** `poll-once --anonymous-fetch` è implementato e verificato su Termux il 28 dicembre con inbox vuota (`no-pending-tasks`), zero claim/prepare e nessuna credenziale. `poll-bounded` è un loop foreground manuale, bounded e read-only; non è un servizio persistente/background e non risulta verificato su Termux.
-- **V1-A Termux:** prepare e audit trusted completati il 29 dicembre sulla revisione allora pin-nata della PR #354. Il 30 dicembre il nuovo routing locale è stato inoltre verificato su Termux per PR #359, base `e369b9f30b0fc18efcca980c1da742d398d7a998`, head testata `c7f46d4479b51a0980e44e86948bacc8dec8ff96`: workflow `completed`, fetch anonimo, workspace privata detached, report persistence disabilitata, nessuna credenziale letta, nessuna mutazione GitHub e nessuna esecuzione del codice PR. L'audit trusted ha restituito `findings` (11 finding su 9 controlli, tutti `secret-scan`, exit code 1), quindi non è clean; il triage contestuale non ha identificato credenziali operative nei frammenti esaminati, ma non cambia l'esito dello scanner. Receipt soltanto locale/self-reported, non pubblicata. La prova copre il routing V1-A locale, non V1-B né il ciclo end-to-end.
-- **V1-A Termux su PR #369 — 30 dicembre:** il dispatcher locale ha completato prepare e audit trusted sulla base `b3d47b39e5f76d9ee0250f78d2dc51a362788c98` e head `6dda62bdda648f47b2306f3fdec9e3c779957c8d`. Fetch anonimo; identità e pin corrispondenti; auditor preflight `passed`; workspace privata e detached; nessuna credenziale letta, nessun accesso GitHub durante l'audit, report persistence disabilitata e nessuna esecuzione del codice PR. Workflow `completed`, ma audit `findings`: 11 finding su 9 controlli, tutti `secret-scan`, exit code 1. Il triage contestuale dei frammenti esatti non ha identificato credenziali operative nei contesti esaminati; l'esito scanner resta `findings`, non `clean`. Receipt solo locale/self-reported, non pubblicata; V1-B non invocata. Questa prova estende la verifica locale V1-A a una head PR corrente, ma non completa il ciclo end-to-end.
-- **Receipt V1-B:** consumer e publisher receipt-only sono implementati; la pubblicazione è separata da V1-A e richiede policy e grant locale distinti. Le prove storiche su PR #311/#323 non dimostrano un nuovo ciclo end-to-end con una PR di prodotto corrente.
-- **Dispatcher:** `pr_cluster_dispatcher.py` implementa il routing locale foreground per le sequenze V1-A prepare→audit e V1-B receipt-publish con handler statici; CLI PR-cluster e adapter task→PR-cluster usano il routing V1-A. Il dispatcher generale che coordina PR discovery e più famiglie di workflow resta da implementare. Tutti gli operation ID restano `dispatch_enabled=False`.
-- **Task inbox compatibile:** pipeline intake/policy/claim/prepare/check e adapter task-publisher → PR-cluster V1-A (#342/#343) sono integrati, ma non verificati su Termux con una workspace task reale modificata e `checks-passed`. `run_task_once()` non applica modifiche né esegue task code; Goose resta hard-disabled.
-- **Task reali:** al controllo del 30 dicembre non risultavano issue aperte con label `task` né PR aperte con label `tab:ready`. Non è stato selezionato o inventato alcun task.
+- **Work envelope primario:** Draft PR su branch dedicato; ChatGPT prepara le modifiche, TAB verifica repository, base/head SHA, operation ID e policy locale. La task inbox JSON resta un percorso legacy/compatibile.
+- **Discovery:** `GitHubPrQueueClient` e `pr_cluster_audit_cli --discover-ready` forniscono discovery one-shot, foreground e read-only. `tab:ready` è un filtro, non un'autorizzazione.
+- **Polling legacy:** `poll-once --anonymous-fetch` è stato verificato su Termux il 28 dicembre con inbox vuota; `poll-bounded` è un loop foreground read-only limitato, non un servizio persistente.
+- **V1-A su Termux:** prove PR-pinned su #359 e #369 hanno completato prepare/audit trusted; gli audit hanno restituito `findings` (11 secret-scan finding), non `clean`. Le receipt di quelle prove sono rimaste locali.
+- **Primo ciclo E2E GitHub–Termux–GitHub — DIMOSTRATO il 30 dicembre sulla PR #370:** TAB ha verificato i pin esatti (base `b678a7cd22e458685f9b3fe9ddb1cfdd89d827b7`, head `2d598a0507ce3b4c980da593fc458293e70aa4cf`), completato prepare e audit locale, generato una receipt e invocato un solo POST V1-B. Il readback immediato ha restituito `missing`, quindi run/stage sono rimasti `IN_DOUBT` e il grant `consumed`; nessun retry è stato effettuato. Un GET indipendente successivo ha trovato e correlato il commento GitHub [#8220228878](https://github.com/FrancescoCognome/termoose/pull/370#issuecomment-8220228878), senza secondo POST. La receipt è self-reported, non attestazione crittografica indipendente. Il ledger locale non è stato riconciliato.
+- **Riconciliazione proposta:** PR #372 aggiunge journal append-only schema v3 e CLI foreground GET-only per registrare evidenza senza riscrivere run/stage/grant. Head `a3da5ff55f1aa0fb45840b79d955937010b1ca10`; CI exact-head #3924 PASSED (1.060 test TAB). PR ancora Draft/non merged; la review GLM pubblicata riguarda una head precedente, non questa head finale; nessun test Termux della nuova CLI.
+- **Protocollo review:** PR #373 aggiunge il protocollo versionato; head `472485a84199f033beec98c35d1d5e2f5c54fa1f`, CI exact-head #3925 PASSED. PR Draft/non merged; il protocollo non è ancora su main.
+- **Task inbox:** pipeline intake/policy/claim/prepare/check e adapter task→PR sono integrati, ma non è stata dimostrata su Termux una workspace task reale già modificata e in stato `checks-passed`. `run_task_once()` non applica modifiche né esegue task code; Goose resta hard-disabled.
+- **Mercury:** la sorgente v1.5.7 è stata acquisita e verificata su Termux il 28 dicembre (2.694 file, 63.278.030 byte, zero symlink e file eseguibili). Il tag upstream è unsigned; il pin verifica l'identità degli oggetti ma non l'autore. Mercury non è installato, configurato o avviato.
+- **Task disponibili:** all'ultimo controllo non risultavano issue aperte con label `task` né PR aperte con `tab:ready`; non inventare task o mutare label per creare lavoro artificiale.
 
-**Primo ciclo end-to-end NON RAGGIUNTO.** Il percorso minimo PR-first richiede: (1) una modifica utile preparata da ChatGPT su branch dedicato; (2) Draft PR e CI PASSED sulla head esatta; (3) discovery/validazione dei pin e audit V1-A su Termux con grant locale; (4) receipt V1-B pubblicata una sola volta con autorizzazione/grant separati; (5) readback GET-only della receipt e verifica della correlazione. Il dispatcher generale resta da implementare. Polling persistente/background e dispatch remoto restano disabilitati. La task inbox è un percorso compatibile separato e non è necessaria per il primo ciclo PR-first.
-
+**Stato complessivo:** il primo ciclo E2E limitato è stato dimostrato. Non equivale a dispatcher generale, autonomia notturna, installazione software o esecuzione di codice arbitrario. La riconciliazione locale #372 è implementata in una PR ma non ancora merged né verificata su Termux. La CI Linux/offline non certifica Android/Termux. Nessuna capability automatica è stata attivata.
 
 ## Monitor Git bounded — IMPLEMENTATO, CI post-merge PASSED, runtime Termux NON VERIFICATO (29 dicembre 2026)
 
