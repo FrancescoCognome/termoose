@@ -117,9 +117,9 @@ class HTTPRequestFramingTests(unittest.TestCase):
             "",
             "",
         ]
-        request = "\\r\\n".join(header_lines).encode("ascii") + body
+        request = "\r\n".join(header_lines).encode("ascii") + body
         if followup_status:
-            request += b"GET /status HTTP/1.1\\r\\nHost: 127.0.0.1\\r\\n\\r\\n"
+            request += b"GET /status HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n"
         return request
 
     def _exchange(self, request: bytes, *, max_body_bytes: int = 1_048_576):
@@ -174,12 +174,31 @@ class HTTPRequestFramingTests(unittest.TestCase):
 
     def test_transfer_encoding_is_rejected_and_connection_closed(self) -> None:
         body = json.dumps({"messages": [{"role": "user", "content": "hello"}]}).encode()
-        chunked = f"{len(body):X}\\r\\n".encode() + body + b"\\r\\n0\\r\\n\\r\\n"
+        chunked = f"{len(body):X}\r\n".encode() + body + b"\r\n0\r\n\r\n"
         response, dispatched = self._exchange(
             self._request(chunked, ["Transfer-Encoding: chunked"])
         )
         self.assertIn(b"400 Bad Request", response)
         self.assertIn(b"INVALID_REQUEST_FRAMING", response)
+        self.assertIn(b"Connection: close", response)
+        self.assertEqual(response.count(b"HTTP/1.1 "), 1)
+        self.assertEqual(dispatched, [])
+
+    def test_missing_content_length_is_rejected_and_connection_closed(self) -> None:
+        body = json.dumps({"messages": [{"role": "user", "content": "hello"}]}).encode()
+        response, dispatched = self._exchange(self._request(body, []))
+        self.assertIn(b"411 Length Required", response)
+        self.assertIn(b"Connection: close", response)
+        self.assertEqual(response.count(b"HTTP/1.1 "), 1)
+        self.assertEqual(dispatched, [])
+
+    def test_non_decimal_content_length_is_rejected_and_connection_closed(self) -> None:
+        body = json.dumps({"messages": [{"role": "user", "content": "hello"}]}).encode()
+        response, dispatched = self._exchange(
+            self._request(body, [f"Content-Length: +{len(body)}"])
+        )
+        self.assertIn(b"400 Bad Request", response)
+        self.assertIn(b"INVALID_CONTENT_LENGTH", response)
         self.assertIn(b"Connection: close", response)
         self.assertEqual(response.count(b"HTTP/1.1 "), 1)
         self.assertEqual(dispatched, [])
