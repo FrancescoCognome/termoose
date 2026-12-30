@@ -14,7 +14,7 @@ La prova V1-A su Termux del 29 dicembre ha completato prepare e audit trusted su
 
 - **PR-first alpha:** la PR draft è il work envelope primario (D-028). `GitHubPrQueueClient` e `pr_cluster_audit_cli --discover-ready` consentono discovery one-shot, foreground e read-only di PR draft eleggibili; la CLI verifica repository, base/head e label, quindi richiede il grant locale prima di V1-A. È un consumer specifico, non un dispatcher generale.
 - **Task inbox legacy/compatibile:** `poll-once --anonymous-fetch` e `poll-bounded` interrogano la vecchia inbox task. Il test Termux del 28 dicembre ha restituito `no-pending-tasks`; `poll-bounded` resta un loop foreground limitato a massimo 10 cicli e non è un servizio persistente.
-- Non esiste ancora un dispatcher locale generale basato sul catalogo operation ID. I consumer V1-A e V1-B sono separati e specifici; tutti gli operation ID restano `dispatch_enabled=False`.
+- `pr_cluster_dispatcher.py` implementa il routing locale foreground per le sequenze V1-A prepare→audit e V1-B receipt-publish, verso consumer statici che mantengono grant e policy distinti. Non effettua polling/discovery e non crea grant. Il dispatcher generale che coordina PR discovery e più famiglie di workflow resta da implementare. Tutti gli operation ID restano `dispatch_enabled=False`.
 - Al controllo del 30 dicembre non risultavano PR aperte con label `tab:ready`, né issue task aperte con label `task`. `tab:ready` è soltanto un segnale di discovery, non un'autorizzazione; non sono state modificate label.
 - Non sono attivi polling persistente/background, dispatch automatico o webhook. Nessuna di queste capability viene attivata da questa documentazione.
 
