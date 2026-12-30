@@ -21,7 +21,7 @@ class ReceiptReconcileCliTests(unittest.TestCase):
             "pull_request_number": 216,
             "base_ref": "main",
             "base_sha": "a" * 40,
-            "head_ref": "feature",
+            "head_ref": "feature/branch",
             "head_sha": "b" * 40,
             "request_digest": "c" * 64,
         }
