@@ -451,6 +451,7 @@ class GrantLedgerTests(unittest.TestCase):
             artifact_digest=DIGEST, confirmed=True,
             confirmation_digest=preview["summary_digest"], lock_lease=lease_a,
         )
+        unrelated_available_grant = self.issue(lease_a)
         run = self.ledger.claim_run(
             grant, publish_request, policy=self.policy,
             component_digest=DIGEST, lock_lease=lease_a,
@@ -509,6 +510,12 @@ class GrantLedgerTests(unittest.TestCase):
                 receipt_validator=RECEIPT_VALIDATOR, lock_lease=lease_b,
             )
             self.assertTrue(repeated["already_recorded"])
+            with self.ledger._db() as db:
+                unrelated = db.execute(
+                    "SELECT status FROM grants WHERE grant_id=?",
+                    (unrelated_available_grant,),
+                ).fetchone()
+            self.assertEqual(unrelated["status"], "available")
             receipt["unexpected_field"] = "must be rejected"
             with self.assertRaises(GrantLedgerError):
                 self.ledger.record_receipt_reconciliation(
