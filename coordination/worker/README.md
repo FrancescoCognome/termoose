@@ -270,7 +270,7 @@ La receipt resta in memoria e `provenance=self-reported`; non è attestazione de
 
 Il consumer audit-only è un seam locale manualmente invocabile, non una capability remota: il grant è locale e monouso; non include publisher o mutazioni GitHub. Il publisher receipt-only è implementato come consumer separato con grant autonomo, policy default-disabled e `dispatch_enabled=False`.
 
-`pr_cluster_dispatcher.py` aggiunge il routing locale foreground verso due consumer statici: la sequenza V1-A prepare→audit e l'operazione V1-B receipt-publish separata. Il dispatcher valida gli operation ID contro il catalogo locale e rifiuta sequenze sconosciute o remote-dispatch-enabled; non legge una coda, non fa polling, non crea grant e non accetta handler/command/argv da richieste remote. Policy, preview, TTY confirmation, grant, lease, claim e recovery restano nei consumer esistenti.
+`pr_cluster_dispatcher.py` aggiunge il routing locale foreground verso due consumer statici: la sequenza V1-A prepare→audit e l'operazione V1-B receipt-publish separata. Per V1-A il dispatcher valida la sequenza operation ID della request contro il catalogo locale; per V1-B risolve l'operation ID locale di pubblicazione, mentre il consumer receipt valida request, schema, pin e parametri; non legge una coda, non fa polling, non crea grant e non accetta handler/command/argv da richieste remote. Policy, preview, TTY confirmation, grant, lease, claim e recovery restano nei consumer esistenti.
 
 ### CLI locale V1-A — comando unico foreground
 
