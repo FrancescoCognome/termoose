@@ -200,6 +200,25 @@ class ReadOnlyLedgerTests(unittest.TestCase):
         self.assertEqual(result["coordination_lock_mode"], "shared-read-only")
         self.assertEqual(result["github_mutations"], "none")
 
+    def test_check_only_reports_sanitized_precondition_without_ledger_init(self):
+        from coordination.worker import pr_cluster_reconcile_cli as cli
+
+        error = GrantLedgerError("existing TAB coordination lock is unavailable")
+        stderr = io.StringIO()
+        with (
+            patch.object(cli, "read_reconciliation_target_readonly", side_effect=error),
+            patch.object(cli, "RunGrantLedger") as ledger,
+            patch.object(cli, "pr_cluster_session_lock") as lock,
+            contextlib.redirect_stderr(stderr),
+        ):
+            self.assertEqual(cli.main(["--run-id", RUN_ID, "--check-only"]), 1)
+        ledger.assert_not_called()
+        lock.assert_not_called()
+        self.assertEqual(
+            stderr.getvalue().strip(),
+            "receipt reconciliation blocked: existing TAB coordination lock is unavailable",
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
