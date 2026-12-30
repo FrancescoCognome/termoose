@@ -20,6 +20,7 @@ Il dispatcher non è una shell remota e non interpreta istruzioni testuali come 
 - `run_task_once()`: intake, policy, claim, workspace, controlli trusted e publication preflight; non esegue task code.
 - `task_pr_audit_cli`: coordinatore locale one-shot per una workspace già preparata, Draft PR e handoff V1-A; richiede policy locale e TTY.
 - `run_audit_only_cluster()`: consumer locale specifico per prepare + audit PR-pinned; gestisce preview, grant, claim, lease e recovery.
+- `preview_grant()`: preview deterministica già esistente per il grant PR-cluster V1-A; non è un dispatcher generale e va riutilizzata, non duplicata.
 - Il catalogo operation ID esiste; le operazioni V1-A e V1-B restano non-dispatchable. Nessun handler deve essere scelto tramite dati remoti.
 
 ## Contratto del dispatcher
@@ -72,9 +73,9 @@ Il dispatcher deve rifiutare campi aggiuntivi, inclusi `command`, `argv`, `scrip
 
 ## Fasi di implementazione
 
-### Fase A — planner puro
+### Fase A — resolver puro
 
-Implementare validazione envelope, lookup operation ID, schema parametri, preview deterministica e rifiuto fail-closed. Nessun handler invocabile. Testare repository errato, SHA stale, campi extra, operation ID sconosciuto, parametri malformati e task duplicato.
+Implementare validazione dell'envelope e dei parametri, lookup operation ID e risoluzione verso una workflow spec statica. Nessun handler invocabile. Riutilizzare `preview_grant()` per la preview V1-A esistente, senza duplicare il grant preview. Testare repository errato, SHA stale, campi extra, operation ID sconosciuto, parametri malformati e task duplicato.
 
 ### Fase B — dispatcher locale foreground
 
