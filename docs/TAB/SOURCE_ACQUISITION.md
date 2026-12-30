@@ -1,10 +1,10 @@
 # TAB — acquisizione controllata di sorgenti esterni
 
-**Stato:** IMPLEMENTED in PR #327 (squash merge `200536377dffe04da7ac90b4509a3c0917312515`); TESTED con exact-head CI #3651 e post-merge CI #3655 PASSED; VERIFIED su Termux il 28 dicembre 2026.
+**Stato:** IMPLEMENTED in PR #327 (squash merge `200536377dffe04da7ac90b4509a3c0917312515`); TESTED con exact-head CI #3651 e post-merge CI #3655 PASSED; VERIFIED su Termux il 28 dicembre 2026. Mercury Agent v1.5.7 è esclusivamente il target dimostrativo usato per testare acquisizione e ispezione del bridge: non è una dipendenza di Segretar IA né un obiettivo di installazione o integrazione runtime.
 
 ## Scopo e perimetro
 
-tab.source.acquire.v1 è una capability locale, manuale e foreground per acquisire un sorgente pubblico esplicitamente registrato nel catalogo locale. La prima e unica destinazione ammessa è Mercury Agent v1.5.7.
+tab.source.acquire.v1 è una capability locale, manuale e foreground per acquisire un sorgente pubblico esplicitamente registrato nel catalogo locale. La prima e unica destinazione ammessa è Mercury Agent v1.5.7, scelto come fixture reale di prova. Il catalogo serve a verificare il flusso TAB su un sorgente esterno fissato, non a promuovere o installare quel componente.
 
 Non è un downloader generico, non è un dispatcher e non accetta URL, owner/repository, tag, SHA, percorsi o parametri Git forniti da GitHub o dall'operatore. Per aggiungere un'altra destinazione occorre una modifica revisionata del catalogo locale.
 
@@ -96,21 +96,6 @@ L'operazione:
 - restituisce un report sanitizzato senza path assoluti.
 
 La capability è registrata come `tab.source.inspect.v1`, `implemented_readonly_local`, ma resta `grant_eligible=false` e `dispatch_enabled=false`: è invocabile soltanto dalla CLI locale esplicita. Non installa, configura o avvia Mercury. I test CI sono offline e non sostituiscono una nuova esecuzione su Termux.
-
-## Valutazione installabilità Mercury su Termux — sorgente v1.5.7
-
-L'ispezione del sorgente upstream fissato a commit `1c583868048e1c200630c69be36fca48139d56cd` ha chiarito che Mercury documenta esplicitamente Termux come piattaforma supportata, ma con il percorso npm, non con il binario Linux standalone.
-
-Evidenze nel sorgente fissato:
-- `website/docs/getting-started/platforms/termux.mdx`: prescrive Node.js 22+ via `nodejs-lts` e i pacchetti Termux `git`, `python`, `make`, `clang`, `pkg-config`; poi installazione npm globale. Il motivo dichiarato è glibc dei binari Linux contro Bionic di Termux.
-- `package.json`: versione sorgente 1.5.7, `engines.node >=22`, controllo preinstall della versione Node e dipendenza nativa opzionale `better-sqlite3`.
-- `src/utils/platform.ts`: riconosce esplicitamente `process.platform === "android"` e gli indicatori ambientali Termux.
-- `apps/android/README.md`: l'app Android nativa è soltanto un client; si collega a un runtime Mercury su computer/server e non ospita il runtime.
-- La guida Termux descrive `mercury start` e Termux:Boot/Termux:API per il background; `mercury service install` con systemd non è supportato e Android/OEM possono comunque terminare il processo.
-
-**Conseguenza pratica:** non serve costruire un port Android da zero. Il candidato più semplice da valutare è l'installazione npm esatta, dopo aver verificato versione e integrità del pacchetto pubblicato, script lifecycle e dipendenze native. Il binario standalone Linux non va usato su Termux.
-
-**Vincolo di sicurezza per l'automazione:** la documentazione upstream delle permission (website/docs/reference/permissions.mdx) dichiara che gli scheduled task Mercury girano sempre in Allow All, con filesystem e shell auto-approvati. Quindi Mercury Scheduler/Bots non devono diventare il dispatcher notturno di Segretar IA finché questa modalità non è stata valutata e confinata con prove specifiche. Il task scheduler primario deve restare TAB, con policy e grant locali.\n\n**Non ancora verificato/autorizzato:** disponibilità e integrità del tarball npm corrispondente al commit fissato; compilazione di `better-sqlite3` sul runtime Node effettivo del dispositivo; configurazione sicura di provider/permessi; avvio e persistenza background. Nessun pacchetto è stato installato e nessuna configurazione locale è stata modificata. L'eventuale installer TAB dovrà fissare la versione, verificare la provenienza npm e usare un profilo locale esplicito; non deve eseguire script di installazione arbitrari ricevuti da remoto.
 
 ## Cosa non dimostra
 
