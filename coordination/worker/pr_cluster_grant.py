@@ -777,7 +777,8 @@ class RunGrantLedger:
         if not isinstance(receipt, dict):
             raise GrantLedgerError("reconciled receipt is invalid")
         if (
-            getattr(readback, "status", None) != "found"
+            getattr(readback, "schema", None) != "TAB-pr-receipt-readback-v1"
+            or getattr(readback, "status", None) != "found"
             or getattr(readback, "operation_id", None) != "tab.pr.reconcile_receipt.v1"
             or getattr(readback, "provenance", None) != "self-reported"
             or getattr(readback, "receipt", None) != receipt
@@ -803,7 +804,11 @@ class RunGrantLedger:
         receipt_id = receipt.get("receipt_id")
         request_id = receipt.get("request_id")
         if (
-            not isinstance(receipt_id, str) or not _BOOT_RE.fullmatch(receipt_id)
+            receipt.get("contract") != "tab.pr-cluster-receipt"
+            or receipt.get("contract_version") != "1.0"
+            or receipt.get("status") not in {"completed", "blocked", "failed", "in_doubt"}
+            or not isinstance(receipt.get("reported_at"), str)
+            or not isinstance(receipt_id, str) or not _BOOT_RE.fullmatch(receipt_id)
             or not isinstance(request_id, str) or not _BOOT_RE.fullmatch(request_id)
             or receipt.get("provenance") != "self-reported"
         ):
