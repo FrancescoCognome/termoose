@@ -14,7 +14,7 @@ import uuid
 
 from jsonschema import Draft202012Validator, FormatChecker
 
-from .pr_cluster_grant import GrantLedgerError, RunGrantLedger
+from .pr_cluster_grant import RunGrantLedger
 from .pr_cluster_lock import pr_cluster_session_lock
 from .pr_cluster_readonly_ledger import read_reconciliation_target_readonly
 from .pr_cluster_receipt_readback import (
@@ -108,8 +108,9 @@ def main(argv: list[str] | None = None) -> int:
                 "comments_scanned": readback.comments_scanned,
                 "response_bytes": readback.response_bytes,
                 "local_ledger_mutations": "none",
-                "sqlite_open_mode": "ro",
-                "session_lock_acquired": False,
+                "sqlite_open_mode": "ro+immutable=1",
+                "coordination_lock_mode": "shared-read-only",
+                "session_lease_acquired": False,
                 "session_recovery_performed": False,
                 "github_mutations": "none",
             }, ensure_ascii=False, sort_keys=True))
