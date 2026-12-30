@@ -514,6 +514,13 @@ class GrantLedgerTests(unittest.TestCase):
                     receipt_validator=RECEIPT_VALIDATOR, lock_lease=lease_b,
                 )
             receipt.pop("unexpected_field")
+            receipt["outcomes"]["tab.pr.audit_trusted.v1"]["audit_status"] = "blocked"
+            with self.assertRaises(GrantLedgerError):
+                self.ledger.record_receipt_reconciliation(
+                    run, receipt=receipt, readback=readback,
+                    receipt_validator=RECEIPT_VALIDATOR, lock_lease=lease_b,
+                )
+            receipt["outcomes"]["tab.pr.audit_trusted.v1"]["audit_status"] = "findings"
             state = self.ledger.get_run(run)
             self.assertEqual(state["status"], "in_doubt")
             self.assertEqual(state["stages"][0]["status"], "in_doubt")
