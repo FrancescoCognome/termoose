@@ -6,7 +6,7 @@
 
 Separare quattro responsabilità:
 
-1. **Poller:** legge task/PR da GitHub con richieste GET bounded e produce candidati non fidati.
+1. **Poller:** legge principalmente la PR queue (PR draft e pin); la vecchia task inbox è un percorso compatibile separato. Entrambi producono candidati non fidati con GET bounded.
 2. **Dispatcher locale fidato:** valida un candidato, seleziona un operation ID registrato e prepara un piano locale.
 3. **Consumer TAB:** esegue soltanto l'operazione locale già implementata, riusando policy, lease, grant e recovery esistenti.
 4. **Readback:** riconcilia gli esiti GitHub con richieste GET-only; una receipt resta una dichiarazione self-reported, non prova autonoma di esecuzione.
@@ -15,26 +15,27 @@ Il dispatcher non è una shell remota e non interpreta istruzioni testuali come 
 
 ## Baseline già disponibile
 
-- `poll_tasks_once()`: scansione singola, ordinata e read-only; può preparare un task soltanto quando il chiamante passa esplicitamente `prepare_task_id`.
-- `poll_tasks_bounded()`: loop foreground esplicito, con massimo 10 cicli, intervallo e budget limitati, stop file; non reclama, prepara o pubblica.
-- `run_task_once()`: intake, policy, claim, workspace, controlli trusted e publication preflight; non esegue task code.
-- `task_pr_audit_cli`: coordinatore locale one-shot per una workspace già preparata, Draft PR e handoff V1-A; richiede policy locale e TTY.
-- `run_audit_only_cluster()`: consumer locale specifico per prepare + audit PR-pinned; gestisce preview, grant, claim, lease e recovery.
+- `GitHubPrQueueClient` e `pr_cluster_audit_cli --discover-ready`: discovery one-shot, foreground e read-only della PR queue; validano PR draft/label/pin e non creano grant. Il CLI supporta anche una PR selezionata esplicitamente con pin esatti.
+- `run_audit_only_cluster()`: consumer locale specifico per prepare + audit PR-pinned; gestisce preview, grant, claim, lease e recovery. È un consumer manuale, non un dispatcher generale.
+- `publish_receipt_only()`: consumer V1-B separato, con policy e grant distinti, un solo POST e readback GET-only.
 - `preview_grant()`: preview deterministica già esistente per il grant PR-cluster V1-A; non è un dispatcher generale e va riutilizzata, non duplicata.
+- `poll_tasks_once()` e `poll_tasks_bounded()`: polling della vecchia task inbox, non della PR queue. La modalità semplice è read-only; `prepare_task_id` opt-in avvia invece il percorso locale di preparazione.
+- `run_task_once()` e `task_pr_audit_cli`: pipeline task inbox e handoff compatibile verso PR/V1-A; non sono il work envelope primario dell'alpha PR-first e non eseguono task code.
 - Il catalogo operation ID esiste; le operazioni V1-A e V1-B restano non-dispatchable. Nessun handler deve essere scelto tramite dati remoti.
 
 ## Contratto del dispatcher
 
 ### Input non fidato
 
-L'input proveniente da GitHub può contenere soltanto dati dichiarativi:
+L'input primario è una PR draft GitHub e può contenere soltanto dati dichiarativi:
 
 - versione dello schema;
 - repository canonico e repository ID;
-- task ID oppure numero PR;
-- commit/base/head SHA completi;
+- numero PR, base/head ref e SHA completi;
 - operation ID registrati;
 - parametri tipizzati e limitati per quella specifica operazione.
+
+Il task ID è ammesso soltanto nel percorso di compatibilità con la task inbox. `tab:ready` è un segnale di discovery, non un'autorizzazione; il dispatcher non aggiunge né rimuove label.
 
 Il dispatcher deve rifiutare campi aggiuntivi, inclusi `command`, `argv`, `script`, `shell`, `executable`, `env`, URL arbitrarie e percorsi assoluti. I percorsi, quando necessari a un handler, derivano dal contesto locale fidato e non dalla richiesta remota.
 
@@ -49,8 +50,8 @@ Il dispatcher deve rifiutare campi aggiuntivi, inclusi `command`, `argv`, `scrip
 
 ### Autorizzazione e ciclo di vita
 
-1. Il poller produce il candidato senza claim.
-2. Il dispatcher verifica repository ID, task/PR identity, base/head SHA, digest, stato corrente e policy locale.
+1. Il poller PR queue produce il candidato senza claim; la task inbox legacy resta separata.
+2. Il dispatcher verifica repository ID, PR identity, base/head SHA, stato corrente e policy locale; se usa il percorso task legacy verifica anche task digest e inbox commit.
 3. Mostra una preview locale con operazioni, effetti, rischi, precondizioni, credenziali e TTL.
 4. Il grant è creato esclusivamente dal chiamante locale fidato dopo conferma interattiva esatta. Un task, commento, label o metadata GitHub non crea né estende grant.
 5. Il claim usa il ledger esistente e la stessa HOME lease per preview, conferma e operazioni.
@@ -62,8 +63,9 @@ Il dispatcher deve rifiutare campi aggiuntivi, inclusi `command`, `argv`, `scrip
 
 | Modalità | Stato / confine |
 |---|---|
-| `poll-once` manuale, read-only | IMPLEMENTATO |
-| `poll-bounded` foreground, read-only e limitato | IMPLEMENTATO; runtime Termux non verificato |
+| Discovery PR `--discover-ready` manuale, one-shot e read-only | IMPLEMENTATO |
+| `poll-once` task inbox manuale, read-only | IMPLEMENTATO; percorso legacy |
+| `poll-bounded` task inbox foreground, read-only e limitato | IMPLEMENTATO; runtime Termux non verificato |
 | Dispatcher locale in preview/dry-run | DA IMPLEMENTARE |
 | Dispatcher locale foreground con grant e handler statici | DA IMPLEMENTARE; nessun gate remoto |
 | Polling persistente/background | NON ATTIVO; richiede autorizzazione e gate separati |
@@ -81,9 +83,9 @@ Implementare validazione dell'envelope e dei parametri, lookup operation ID e ri
 
 Collegare soltanto gli handler già implementati, iniziando dal consumer V1-A. Riutilizzare `RunGrantLedger`, `GrantPolicy`, HOME lease, TTY confirmation e recovery esistenti. Nessuna nuova fonte di autorizzazione e nessuna modifica a `dispatch_enabled`.
 
-### Fase C — polling → preview locale
+### Fase C — PR discovery → preview locale
 
-Consentire al dispatcher di ricevere un singolo candidato da `poll_tasks_once()`, ma fermarsi alla preview. La conferma locale è obbligatoria prima di claim/preparation. Nessun ciclo continuo o dispatch in background.
+Collegare la discovery PR one-shot al resolver e fermarsi alla preview. Il candidato deve essere una PR draft sul repository canonico con base/head pin-nati. La conferma locale è obbligatoria prima di claim/prepare. La task inbox legacy può essere collegata separatamente, senza sostituire la PR come work envelope primario. Nessun ciclo continuo o dispatch in background.
 
 ### Fase D — receipt
 
@@ -105,10 +107,10 @@ Ogni fase richiede test exact-head e regressione di polling, task pipeline, publ
 
 ## Confine mancante: modifica del workspace
 
-Il dispatcher non deve essere confuso con un esecutore di task. Oggi `run_task_once()` prepara una workspace e lancia soltanto controlli trusted; non applica modifiche e non esegue le istruzioni del task. Il contratto task assegna i task a Goose, ma Goose resta hard-disabled. `publish_prepared_task()` pubblica soltanto una workspace già modificata e verificata.
+Nel percorso alpha PR-first, ChatGPT prepara il codice direttamente su un branch GitHub e la PR draft è il work envelope; TAB recupera il commit esatto ed esegue soltanto operation ID locali approvati, senza eseguire codice della PR salvo una futura capability specifica. La task inbox legacy è distinta: `run_task_once()` prepara una workspace e lancia soltanto controlli trusted; non applica modifiche e non esegue le istruzioni del task. Il contratto task assegna i task a Goose, ma Goose resta hard-disabled. `publish_prepared_task()` pubblica soltanto una workspace già modificata e verificata.
 
-Per produrre una modifica utile senza attivare Goose esiste una possibile alternativa, NON IMPLEMENTATA: un operation ID locale dedicato che applichi un patch artifact pin-nato, dopo verifica di digest, base SHA, schema, path scope, dimensioni e assenza di symlink/submodule/binary o cambi di mode. L'operazione non eseguirebbe codice e userebbe soltanto una workspace privata. Questa capability modifica file locali a partire da input remoto e richiede una decisione/approvazione esplicita, design di sicurezza e regressioni dedicate; questo documento non la autorizza. L'alternativa resta l'eventuale attivazione di Goose dopo il superamento dei gate esistenti e approvazione separata.
+Se in futuro si vuole permettere a TAB di applicare modifiche provenienti da un task, esiste una possibile alternativa, NON IMPLEMENTATA: un operation ID locale dedicato che applichi un patch artifact pin-nato, dopo verifica di digest, base SHA, schema, path scope, dimensioni e assenza di symlink/submodule/binary o cambi di mode. L'operazione non eseguirebbe codice e userebbe soltanto una workspace privata. Questa capability modifica file locali a partire da input remoto e richiede una decisione/approvazione esplicita, design di sicurezza e regressioni dedicate; questo documento non la autorizza. L'alternativa resta l'eventuale attivazione di Goose dopo il superamento dei gate esistenti e approvazione separata.
 
 ## Condizioni per il primo ciclo end-to-end
 
-Il primo ciclo richiede un task reale con criteri approvati, una modifica utile già preparata in modo fidato, Draft PR e CI sulla head esatta, audit V1-A su Termux, receipt V1-B pubblicata una sola volta con autorizzazione/grant separati e readback GET-only. L'inbox non deve essere popolata con task inventati. Il dispatcher e questo documento non rendono il ciclo operativo finché le fasi necessarie non sono implementate e verificate.
+Il primo ciclo PR-first richiede una modifica utile preparata da ChatGPT su branch dedicato, Draft PR con pin esatti e CI sulla head, audit V1-A su Termux, receipt V1-B pubblicata una sola volta con autorizzazione/grant separati e readback GET-only. Non è necessario creare un task JSON inbox per questo percorso. La pipeline task inbox resta un percorso compatibile separato e non deve essere popolata con task inventati. Il dispatcher e questo documento non rendono il ciclo operativo finché le fasi necessarie non sono implementate e verificate.
