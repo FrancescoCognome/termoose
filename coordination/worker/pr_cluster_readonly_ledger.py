@@ -56,6 +56,24 @@ def _private_regular_file(path: Path, *, uid: int) -> bool:
         raise GrantLedgerError("read-only ledger file failed private owner/type/mode/link checks")
     return True
 
+def _private_regular_file_snapshot(path: Path, *, uid: int) -> tuple[int, int, int, int, int] | None:
+    """Return a stable identity/size snapshot for a private regular sidecar."""
+    try:
+        info = path.lstat()
+    except FileNotFoundError:
+        return None
+    except OSError:
+        raise GrantLedgerError("read-only ledger sidecar could not be inspected") from None
+    if (
+        not stat.S_ISREG(info.st_mode)
+        or stat.S_ISLNK(info.st_mode)
+        or info.st_uid != uid
+        or info.st_nlink != 1
+        or info.st_mode & 0o077
+    ):
+        raise GrantLedgerError("read-only ledger sidecar failed private owner/type/mode/link checks")
+    return (info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns)
+
 
 @contextmanager
 def _existing_shared_lock(home: Path, *, uid: int) -> Iterator[None]:
@@ -124,8 +142,10 @@ def read_reconciliation_target_readonly(
 
     with _existing_shared_lock(home_path, uid=uid):
         # immutable=1 prevents SQLite from creating -shm or touching lock bytes.
-        # It ignores WAL, so only a checkpointed main database is acceptable.
-        if _private_regular_file(wal, uid=uid):
+        # It ignores WAL, so non-empty WAL files are never accepted. An existing
+        # zero-byte WAL has no frames; snapshot it and require it to stay unchanged.
+        wal_before = _private_regular_file_snapshot(wal, uid=uid)
+        if wal_before is not None and wal_before[2] != 0:
             raise GrantLedgerError("ledger has a live WAL; read-only check requires a checkpointed database")
         if _private_regular_file(journal, uid=uid):
             raise GrantLedgerError("ledger has a live rollback journal; read-only check is blocked")
@@ -243,7 +263,7 @@ def read_reconciliation_target_readonly(
         if (
             (before.st_dev, before.st_ino, before.st_size, before.st_mtime_ns)
             != (after.st_dev, after.st_ino, after.st_size, after.st_mtime_ns)
-            or wal.exists()
+            or _private_regular_file_snapshot(wal, uid=uid) != wal_before
             or journal.exists()
         ):
             raise GrantLedgerError("ledger changed during read-only inspection")
