@@ -2,11 +2,11 @@
 
 **Stato:** runbook per lo smoke fixed-byte storico e per il flusso manuale PR-pinned V1-A/V1-B; non è una procedura di dispatch generale.
 
-Il contratto è documentato in [DISPATCHER.md](DISPATCHER.md). Il routing locale foreground V1-A/V1-B è IMPLEMENTATO nella branch della PR #359, ancora Draft e non integrata in main; dispatch remoto, polling persistente e webhook restano NON ATTIVI.
+Il contratto è documentato in [DISPATCHER.md](DISPATCHER.md). Il routing locale foreground V1-A/V1-B è IMPLEMENTATO e integrato in main tramite PR #359; dispatch remoto, polling persistente e webhook restano NON ATTIVI.
 
 ## Stato aggiornato — 30 dicembre 2026
 
-La baseline live di main è `e369b9f30b0fc18efcca980c1da742d398d7a998` (merge PR #358). Le PR #354, #356, #357 e #358 sono merged; le CI exact-head e post-merge sono **PASSED**. #354 ha ricevuto review indipendente GLM **GO** senza finding bloccanti/P1/P2; #356 ha aggiunto copertura del rifiuto redirect nel health-check; #357 e #358 hanno aggiornato la documentazione e il contratto del dispatcher. PR #359 implementa il routing locale foreground ma resta Draft e non merged; nessuna capability remota è stata attivata.
+La baseline live di main è `dcd5a4533bfd908490da267928322da2a1bf9f4a` (squash merge PR #359). Le PR #354, #356, #357, #358 e #359 sono merged. PR #359 aggiunge il routing locale foreground V1-A/V1-B; exact-head CI #3885 / run `52724579368` **PASSED** (1049 test TAB OK) e audit Codex finale **GO**. Non è stato eseguito un workflow post-merge per il commit squash; il modulo è stato riletto da main. Nessuna capability remota è stata attivata.
 
 La prova V1-A su Termux del 29 dicembre ha completato prepare e audit trusted sulla revisione allora fissata della PR #354: fetch anonimo, workspace privata detached, 9 controlli auditor e 11 finding secret-scan. L'esito resta `findings`, non `clean`; il triage contestuale è limitato e non equivale a una nuova scansione. La prova precede l'ultimo aggiornamento della head PR #354 e non va estesa alla revisione finale merged. Nessuna receipt è stata pubblicata in quella prova. Il 30 dicembre il routing locale V1-A della PR #359 è stato verificato su Termux alla head `c7f46d4479b51a0980e44e86948bacc8dec8ff96` (base `e369b9f30b0fc18efcca980c1da742d398d7a998`): workflow `completed`, fetch anonimo, report persistence disabilitata, nessuna credenziale letta e nessuna mutazione GitHub. L'audit ha restituito `findings` (11/9, tutti `secret-scan`, exit 1), non clean; il triage contestuale non cambia l'esito scanner. Receipt locale self-reported, non pubblicata. V1-B non è stata invocata.
 
