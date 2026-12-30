@@ -2,10 +2,8 @@
 from __future__ import annotations
 
 import argparse
-import json
 import os
 from pathlib import Path
-import sys
 from typing import Callable, Sequence
 
 from .source_acquire import SOURCE_TARGETS
