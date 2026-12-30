@@ -4,7 +4,6 @@ import hashlib
 import sqlite3
 import tempfile
 import unittest
-from types import SimpleNamespace
 from pathlib import Path
 
 from coordination.worker.pr_cluster_grant import (
@@ -13,6 +12,7 @@ from coordination.worker.pr_cluster_grant import (
 from coordination.worker.pr_cluster_prepare import OPERATION_ID as PREPARE_ID
 from coordination.worker.pr_cluster_audit_stage import OPERATION_ID as AUDIT_ID
 from coordination.worker.pr_cluster_lock import pr_cluster_session_lock
+from coordination.worker.pr_cluster_receipt_readback import ReceiptReadbackResult
 
 BOOT_A = "11111111-1111-4111-8111-111111111111"
 BOOT_B = "22222222-2222-4222-8222-222222222222"
@@ -472,14 +472,19 @@ class GrantLedgerTests(unittest.TestCase):
                 "tab.pr.audit_trusted.v1": {"status": "succeeded", "audit_status": "findings"},
             },
         }
-        readback = SimpleNamespace(
+        readback = ReceiptReadbackResult(
             schema="TAB-pr-receipt-readback-v1",
-            status="found", operation_id="tab.pr.reconcile_receipt.v1",
-            provenance="self-reported", receipt=receipt,
-            request_id=publish_request["request_id"],
+            operation_id="tab.pr.reconcile_receipt.v1",
+            status="found",
             repository=publish_request["repository"],
             pull_request_number=publish_request["pull_request"]["number"],
-            pages_scanned=1, comments_scanned=3, response_bytes=2048,
+            request_id=publish_request["request_id"],
+            pages_scanned=1,
+            comments_scanned=3,
+            response_bytes=2048,
+            provenance="self-reported",
+            receipt=receipt,
+            reason=None,
         )
         context_b, lease_b = self.start_session()
         try:
@@ -555,14 +560,19 @@ class GrantLedgerTests(unittest.TestCase):
                 "tab.pr.audit_trusted.v1": {"status": "succeeded", "audit_status": "findings"},
             },
         }
-        readback = SimpleNamespace(
+        readback = ReceiptReadbackResult(
             schema="TAB-pr-receipt-readback-v1",
-            status="found", operation_id="tab.pr.reconcile_receipt.v1",
-            provenance="self-reported", receipt=receipt,
-            request_id=publish_request["request_id"],
+            operation_id="tab.pr.reconcile_receipt.v1",
+            status="found",
             repository=publish_request["repository"],
             pull_request_number=publish_request["pull_request"]["number"],
-            pages_scanned=1, comments_scanned=3, response_bytes=2048,
+            request_id=publish_request["request_id"],
+            pages_scanned=1,
+            comments_scanned=3,
+            response_bytes=2048,
+            provenance="self-reported",
+            receipt=receipt,
+            reason=None,
         )
         context_b, lease_b = self.start_session()
         try:
