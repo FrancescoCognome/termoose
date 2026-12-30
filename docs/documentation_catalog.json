@@ -14,9 +14,9 @@
     "superseded_by_canonical"
   ],
   "coverage": {
-    "manifest_document_count": 70,
-    "tracked_entries": 70,
-    "canonical_entries": 34,
+    "manifest_document_count": 71,
+    "tracked_entries": 71,
+    "canonical_entries": 35,
     "pending_entries": 0,
     "historical_entries": 21,
     "registry_entries": 2,
@@ -24,7 +24,7 @@
     "unclassified_entries": 0,
     "content_review_pending_entries": 0,
     "content_reviewed_entries": 51,
-    "authored_or_reconciled_entries": 14,
+    "authored_or_reconciled_entries": 15,
     "distilled_entries": 5,
     "superseded_entries": 0,
     "catalog_self_excluded": true
@@ -745,6 +745,18 @@
       "content_review_status": "authored_or_reconciled",
       "note": "Protocollo operativo request/receipt e grant locali monouso: SQLite WAL, HOME session lease, preview TTY, claim atomico e recovery fail-closed; V1-B receipt publisher mantiene grant distinto.",
       "content_status_recorded_at": "2026-12-30"
+    },
+    {
+      "path": "docs/TAB/INDEPENDENT_REVIEW_PROTOCOL.md",
+      "domain": "TAB_governance",
+      "role": "canonical_instruction_or_plan",
+      "status": "CANONICO",
+      "distillation_status": "maintain",
+      "canonical_source": "docs/TAB/INDEPENDENT_REVIEW_PROTOCOL.md",
+      "classified_at": "2026-12-30",
+      "content_review_status": "authored_or_reconciled",
+      "content_status_recorded_at": "2026-12-30",
+      "note": "Protocollo versionato per le review tecniche indipendenti; definisce metodo e formato, ma non concede autorizzazioni operative."
     },
     {
       "path": "docs/TAB/README.md",
