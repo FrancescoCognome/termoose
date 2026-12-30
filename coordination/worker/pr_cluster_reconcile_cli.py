@@ -1,8 +1,7 @@
 """Foreground, local-only GET receipt check and append-only evidence recording.
 
 --check-only uses an existing shared read-only coordination lock and SQLite
-mode=ro (existing WAL+SHM) or mode=ro+immutable=1 (checkpointed DB); it performs
-no migration or local write. --record remains a separate explicit path.
+mode=ro+immutable=1; it performs no migration or local write. --record remains a separate explicit path.
 """
 from __future__ import annotations
 
@@ -109,7 +108,7 @@ def main(argv: list[str] | None = None) -> int:
                 "comments_scanned": readback.comments_scanned,
                 "response_bytes": readback.response_bytes,
                 "local_ledger_mutations": "none",
-                "sqlite_open_mode": target["sqlite_open_mode"],
+                "sqlite_open_mode": "ro+immutable=1",
                 "coordination_lock_mode": "shared-read-only",
                 "session_lease_acquired": False,
                 "session_recovery_performed": False,
