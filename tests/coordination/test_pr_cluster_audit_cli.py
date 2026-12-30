@@ -20,6 +20,10 @@ from coordination.worker.pr_cluster_audit_cli import (
 )
 from coordination.worker.pr_cluster_audit_stage import AuditTrustedResult
 from coordination.worker.pr_cluster_consumer import PrClusterConsumerResult
+from coordination.worker.pr_cluster_dispatcher import (
+    dispatch_local_pr_cluster_audit,
+    dispatch_local_receipt_publish,
+)
 from coordination.worker.pr_cluster_grant import GrantPolicy
 from coordination.worker.pr_cluster_publish_consumer import (
     ReceiptPublishConsumerResult,
@@ -256,6 +260,11 @@ class PrClusterAuditCliTests(unittest.TestCase):
         self.assertEqual(documents[0]["selection"], "anonymous-ready-pr-discovery")
         self.assertEqual(documents[0]["publication"]["status"], "published")
         self.assertEqual(documents[0]["publisher"], "published")
+
+    def test_default_runners_are_the_fixed_local_dispatcher_routes(self):
+        defaults = main.__kwdefaults__
+        self.assertIs(defaults["consumer_runner"], dispatch_local_pr_cluster_audit)
+        self.assertIs(defaults["publisher_runner"], dispatch_local_receipt_publish)
 
     def test_invokes_consumer_with_fixed_trusted_configuration(self):
         code, _ = self._invoke()
