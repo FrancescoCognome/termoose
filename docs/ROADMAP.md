@@ -27,7 +27,7 @@ Ogni incremento deve lasciare una capacità utilizzabile, test documentati e sta
 - valutare installazione/gestione solo quando richiesta da un obiettivo di prodotto concreto, con profilo locale dedicato e rollback verificabile;
 - valutare autorizzazioni ricorrenti e scheduler persistente soltanto dopo le prove dei passaggi precedenti.
 
-I sorgenti acquisiti a scopo di test (incluso Mercury Agent v1.5.7) sono fixture per verificare le capability TAB, non dipendenze o obiettivi di installazione/integrzione del progetto.
+I sorgenti acquisiti a scopo di test (incluso Mercury Agent v1.5.7) sono fixture per verificare le capability TAB, non dipendenze o obiettivi di installazione/integrazione del progetto.
 
 ## Bridge GitHub–Termux — fotografia aggiornata al 30 dicembre 2026
 
