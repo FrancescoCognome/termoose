@@ -1,7 +1,7 @@
 """Foreground, local-only GET receipt check and append-only evidence recording.
 
---check-only reads the existing ledger through SQLite mode=ro, takes no lock and
-performs no migration or local write. --record remains a separate explicit path.
+--check-only uses an existing shared read-only coordination lock and SQLite
+mode=ro+immutable=1; it performs no migration or local write. --record remains a separate explicit path.
 """
 from __future__ import annotations
 
