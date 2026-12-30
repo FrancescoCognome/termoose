@@ -59,7 +59,7 @@ Invocazione esplicita:
 python -m coordination.worker.pr_cluster_reconcile_cli --run-id UUID --record
 ```
 
-Il comando acquisisce il lock HOME, inizializza e recupera il ledger, quindi ammette soltanto un run publisher già terminale `IN_DOUBT` con grant `consumed`. Ricostruisce un selettore di readback dai pin locali: non è il documento originale e non consente di verificare il digest originale della request. Esegue esclusivamente la scansione anonima GET già descritta.
+Il comando acquisisce il lock HOME, inizializza e recupera il ledger, quindi ammette soltanto un run publisher già terminale `IN_DOUBT` con grant `consumed`. L'inizializzazione migra il ledger v2 a v3; il normale recupero di sessione invalida inoltre gli eventuali grant `available` appartenenti a sessioni precedenti. Prima dell'uso va quindi controllato che non esistano altri grant disponibili da preservare. Ricostruisce un selettore di readback dai pin locali: non è il documento originale e non consente di verificare il digest originale della request. Esegue esclusivamente la scansione anonima GET già descritta.
 
 Solo con stato `found`, schema valido, receipt unica e identità completa corrispondente, il ledger registra una riga append-only nella tabella `receipt_reconciliations` (schema v3). La tabella ha trigger che rifiutano UPDATE e DELETE. La registrazione conserva digest della receipt, digest dello stage originale, pin, conteggi GET, sessione/boot e `request_digest_verified=0`. La riga è idempotente per run e receipt ID.
 
