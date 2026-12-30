@@ -97,6 +97,35 @@ class RouterDispatcherTests(unittest.TestCase):
         body = self.backends.dispatch_calls[0][1]
         self.assertEqual([x["function"]["name"] for x in body["tools"]], ["developer__shell"])
 
+    def test_task_intent_cache_does_not_collide_on_shared_prefix(self) -> None:
+        prefix = "x" * 300
+        coding_text = prefix + " coding request"
+        agenda_text = prefix + " agenda request"
+        classifier = FakeClassifier([
+            ClassifierResult("coding", 0.95),
+            ClassifierResult("agenda", 0.95),
+        ])
+        dispatcher = RouterDispatcher(classifier, self.backends, clock=self.clock)
+        tools = [tool("developer__shell"), tool("developer__text_editor")]
+
+        dispatcher(payload(coding_text, tools))
+        dispatcher(payload(agenda_text, tools))
+
+        first_body = self.backends.dispatch_calls[0][1]
+        second_body = self.backends.dispatch_calls[1][1]
+        self.assertEqual(
+            [item["function"]["name"] for item in first_body["tools"]],
+            ["developer__shell", "developer__text_editor"],
+        )
+        self.assertEqual(
+            [item["function"]["name"] for item in second_body["tools"]],
+            ["developer__shell"],
+        )
+        self.assertEqual(classifier.calls, [coding_text, agenda_text])
+
+        dispatcher(payload(agenda_text, tools))
+        self.assertEqual(len(classifier.calls), 2)
+
     def test_failed_task_intent_keeps_normal_coding_allowlist(self) -> None:
         classifier = FakeClassifier(fail=True)
         dispatcher = RouterDispatcher(classifier, self.backends, clock=self.clock)
