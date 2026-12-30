@@ -1,10 +1,8 @@
 """Strictly read-only access to the TAB receipt-reconciliation ledger.
 
-The reader takes a shared lock on the existing TAB lock file (never creates it).
-Checkpointed databases use mode=ro,immutable=1. WAL databases are read with
-mode=ro only when the existing WAL and SHM sidecars pass private-file checks;
-SQLite's read-only WAL support then supplies a consistent snapshot without
-creating sidecars. A rollback journal always blocks the check.
+The reader takes a shared lock on the existing TAB lock file (never creates it)
+and opens a checkpointed SQLite image with mode=ro,immutable=1. A live WAL or
+journal blocks the check rather than risking sidecar creation or stale data.
 """
 from __future__ import annotations
 
@@ -122,21 +120,17 @@ def read_reconciliation_target_readonly(
     if not _private_regular_file(path, uid=uid):
         raise GrantLedgerError("grant ledger does not exist")
     wal = Path(str(path) + "-wal")
-    shm = Path(str(path) + "-shm")
     journal = Path(str(path) + "-journal")
 
     with _existing_shared_lock(home_path, uid=uid):
-        wal_exists = _private_regular_file(wal, uid=uid)
-        shm_exists = _private_regular_file(shm, uid=uid)
+        # immutable=1 prevents SQLite from creating -shm or touching lock bytes.
+        # It ignores WAL, so only a checkpointed main database is acceptable.
+        if _private_regular_file(wal, uid=uid):
+            raise GrantLedgerError("ledger has a live WAL; read-only check requires a checkpointed database")
         if _private_regular_file(journal, uid=uid):
             raise GrantLedgerError("ledger has a live rollback journal; read-only check is blocked")
-        if wal_exists and not shm_exists:
-            raise GrantLedgerError("ledger WAL has no existing shared-memory index; read-only check is blocked")
-        # Never use immutable=1 with a WAL: immutable mode ignores committed WAL
-        # frames. SQLite >=3.22 supports mode=ro when both existing sidecars are
-        # readable; this path must not create either sidecar.
-        before = {item: item.stat() for item in (path, wal, shm) if item.exists()}
-        uri = path.as_uri() + ("?mode=ro" if wal_exists else "?mode=ro&immutable=1")
+        before = path.stat()
+        uri = path.as_uri() + "?mode=ro&immutable=1"
         db: sqlite3.Connection | None = None
         try:
             db = sqlite3.connect(uri, uri=True, timeout=3.0, isolation_level=None)
@@ -224,7 +218,6 @@ def read_reconciliation_target_readonly(
                 "stage_status": row["stage_status"],
                 "operation_id": row["operation_id"],
                 "schema_version": schema_version,
-                "sqlite_open_mode": "ro" if wal_exists else "ro+immutable=1",
                 "identity": {
                     key: identity[key]
                     for key in (
@@ -246,11 +239,12 @@ def read_reconciliation_target_readonly(
                 finally:
                     db.close()
 
-        after = {item: item.stat() for item in (path, wal, shm) if item.exists()}
-        if set(before) != set(after) or any(
-            (before[item].st_dev, before[item].st_ino, before[item].st_size, before[item].st_mtime_ns)
-            != (after[item].st_dev, after[item].st_ino, after[item].st_size, after[item].st_mtime_ns)
-            for item in before
-        ) or journal.exists():
+        after = path.stat()
+        if (
+            (before.st_dev, before.st_ino, before.st_size, before.st_mtime_ns)
+            != (after.st_dev, after.st_ino, after.st_size, after.st_mtime_ns)
+            or wal.exists()
+            or journal.exists()
+        ):
             raise GrantLedgerError("ledger changed during read-only inspection")
         return result
