@@ -794,7 +794,9 @@ class RunGrantLedger:
         lock_lease: PrClusterLockLease,
     ) -> dict[str, Any]:
         """Append validated GET-only evidence without changing the original IN_DOUBT run."""
-        self._assert_session(lock_lease)
+        # Reconciliation only appends evidence for an already terminal run.
+        # It must not require global session recovery, which could expire unrelated grants.
+        self._assert_initialized_session(lock_lease)
         if not isinstance(run_id, str) or not _BOOT_RE.fullmatch(run_id):
             raise GrantLedgerError("reconciliation run ID is invalid")
         if not isinstance(receipt, dict):
