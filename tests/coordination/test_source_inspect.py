@@ -127,7 +127,7 @@ class SourceInspectTests(unittest.TestCase):
         self.assertEqual(after, before)
 
     def test_tampered_blob_is_rejected(self):
-        self.file_path.write_bytes(b"tampered\n")
+        self.file_path.write_bytes(b"X" + self.content[1:])
         self.file_path.chmod(0o600)
         with patch("coordination.worker.source_inspect._run_git", side_effect=self.runner()):
             with self.assertRaisesRegex(SourceInspectError, "blob differs"):
