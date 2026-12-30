@@ -13,6 +13,7 @@ from .source_acquire import (
     SOURCE_TARGETS,
     SourceAcquireError,
     SourceTarget,
+    _MAX_PATH_DEPTH,
     _blob_sizes,
     _run_git,
     _validate_tree,
@@ -129,40 +130,54 @@ def _tree_directories(files: list[tuple[str, str, int]]) -> set[str]:
     return directories
 
 
-def _scan_source_tree(root: Path, *, uid: int) -> tuple[set[str], set[str]]:
+def _scan_source_tree(
+    root: Path,
+    *,
+    uid: int,
+    target: SourceTarget,
+) -> tuple[set[str], set[str]]:
     found_files: set[str] = set()
     found_directories: set[str] = set()
+    total_bytes = 0
+    entry_count = 0
 
     def walk(directory: Path, prefix: str) -> None:
+        nonlocal total_bytes, entry_count
         try:
-            entries = list(os.scandir(directory))
-        except OSError:
-            raise SourceInspectError("source tree directory could not be read") from None
-        for entry in entries:
-            relative = f"{prefix}/{entry.name}" if prefix else entry.name
-            try:
-                info = entry.stat(follow_symlinks=False)
-            except OSError:
-                raise SourceInspectError("source tree changed during inspection") from None
-            if stat.S_ISDIR(info.st_mode):
-                if (
-                    info.st_uid != uid
-                    or info.st_mode & 0o077
-                    or entry.is_symlink()
-                ):
-                    raise SourceInspectError("source tree directory failed owner/type/mode checks")
-                found_directories.add(relative)
-                walk(Path(entry.path), relative)
-            elif stat.S_ISREG(info.st_mode):
-                if (
-                    info.st_uid != uid
-                    or info.st_mode & 0o077
-                    or info.st_nlink != 1
-                ):
-                    raise SourceInspectError("source tree file failed owner/type/mode checks")
-                found_files.add(relative)
-            else:
-                raise SourceInspectError("source tree contains a symlink or unsupported filesystem entry")
+            with os.scandir(directory) as entries:
+                for entry in entries:
+                    entry_count += 1
+                    if entry_count > target.max_tree_entries:
+                        raise SourceInspectError("materialized source exceeds its tree-entry budget")
+                    relative = f"{prefix}/{entry.name}" if prefix else entry.name
+                    if len(relative.split("/")) > _MAX_PATH_DEPTH:
+                        raise SourceInspectError("materialized source exceeds its path-depth budget")
+                    try:
+                        info = entry.stat(follow_symlinks=False)
+                    except OSError:
+                        raise SourceInspectError("source tree changed during inspection") from None
+                    if stat.S_ISDIR(info.st_mode):
+                        if info.st_uid != uid or info.st_mode & 0o077 or entry.is_symlink():
+                            raise SourceInspectError("source tree directory failed owner/type/mode checks")
+                        found_directories.add(relative)
+                        walk(Path(entry.path), relative)
+                    elif stat.S_ISREG(info.st_mode):
+                        if (
+                            info.st_uid != uid
+                            or info.st_mode & 0o077
+                            or info.st_nlink != 1
+                            or info.st_size < 0
+                            or info.st_size > target.max_file_bytes
+                        ):
+                            raise SourceInspectError("source tree file failed owner/type/mode/size checks")
+                        total_bytes += info.st_size
+                        if total_bytes > target.max_total_bytes:
+                            raise SourceInspectError("materialized source exceeds its total-size budget")
+                        found_files.add(relative)
+                        if len(found_files) > target.max_files:
+                            raise SourceInspectError("materialized source exceeds its file-count budget")
+                    else:
+                        raise SourceInspectError("source tree contains a symlink or unsupported filesystem entry")
 
     walk(root, "")
     return found_files, found_directories
@@ -196,7 +211,12 @@ def inspect_acquired_source(
     _private_directory(workspace / "source", uid=uid)
 
     try:
-        top_level = {entry.name for entry in os.scandir(workspace)}
+        with os.scandir(workspace) as entries:
+            top_level = set()
+            for entry in entries:
+                top_level.add(entry.name)
+                if len(top_level) > 3:
+                    raise SourceInspectError("acquired source workspace contains unexpected entries")
     except OSError:
         raise SourceInspectError("acquired source workspace could not be enumerated") from None
     if top_level != {"repository.git", "source", "manifest.json"}:
@@ -290,7 +310,9 @@ def inspect_acquired_source(
 
     directories = _tree_directories(files)
     expected_files = {path for path, _sha, _mode in files}
-    found_files, found_directories = _scan_source_tree(workspace / "source", uid=uid)
+    found_files, found_directories = _scan_source_tree(
+        workspace / "source", uid=uid, target=target,
+    )
     if found_files != expected_files or found_directories != directories:
         raise SourceInspectError("materialized source paths differ from the pinned Git tree")
     if (
