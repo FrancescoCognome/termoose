@@ -13,6 +13,8 @@ Separare quattro responsabilità:
 
 Il dispatcher non è una shell remota e non interpreta istruzioni testuali come comandi.
 
+Nel catalogo, `dispatch_enabled=False` continua a significare che il dispatch remoto/background è disabilitato. Non impedisce il routing locale foreground: questo è consentito soltanto attraverso i consumer statici e i rispettivi grant locali. Analogamente, l'output CLI `dispatch=none` continua a indicare assenza di dispatch remoto, non assenza del routing locale.
+
 ## Baseline già disponibile
 
 - `GitHubPrQueueClient` e `pr_cluster_audit_cli --discover-ready`: discovery one-shot, foreground e read-only della PR queue; validano PR draft/label/pin e non creano grant. Il CLI supporta anche una PR selezionata esplicitamente con pin esatti.
