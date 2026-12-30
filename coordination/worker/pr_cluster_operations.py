@@ -127,6 +127,7 @@ OPERATION_SPECS: Final[Mapping[str, OperationSpec]] = MappingProxyType({
             "Validate a unique receipt envelope against the locally supplied request and JSON Schemas.",
             "When the separate foreground reconciliation CLI is explicitly invoked with --record, append validated evidence to the private local ledger journal.",
             "The original IN_DOUBT run, stage and consumed grant remain unchanged; the journal records request_digest_verified=false and self-reported provenance.",
+            "No global session recovery is performed, so unrelated available grants and abandoned runs are not invalidated or rewritten.",
             "No GitHub mutation, credential, retry, label operation, polling or dispatcher registration.",
         ),
         preconditions=(
