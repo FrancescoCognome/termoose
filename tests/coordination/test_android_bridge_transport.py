@@ -100,6 +100,7 @@ class TermuxActivityTransportTests(unittest.TestCase):
         self.assertEqual(subprocess.PIPE, kwargs["stdout"])
         self.assertEqual(subprocess.STDOUT, kwargs["stderr"])
         self.assertTrue(kwargs["close_fds"])
+        self.assertTrue(kwargs["start_new_session"])
         self.assertEqual("/data/data/com.termux/files/usr/bin:/system/bin", kwargs["env"]["PATH"])
         # Preserve the Android boot classpaths required by ART/app_process.
         self.assertEqual(os.environ["BOOTCLASSPATH"], kwargs["env"]["BOOTCLASSPATH"])
@@ -369,6 +370,31 @@ class TermuxActivityTransportTests(unittest.TestCase):
         command = [sys.executable, "-c", "import time; time.sleep(30)"]
         with self.assertRaises(subprocess.TimeoutExpired):
             _run_bounded(command, timeout_seconds=0.05, env=os.environ.copy())
+
+    def test_bounded_launcher_timeout_terminates_descendants_holding_stdout(self):
+        ready = self.home / "launcher-child-ready"
+        survived = self.home / "launcher-child-survived"
+        child_script = (
+            "import time; from pathlib import Path; "
+            f"Path({str(ready)!r}).write_text('ready', encoding='utf-8'); "
+            "time.sleep(1.5); "
+            f"Path({str(survived)!r}).write_text('survived', encoding='utf-8')"
+        )
+        parent_script = (
+            "import subprocess, sys, time; from pathlib import Path\\n"
+            f"ready = Path({str(ready)!r})\\n"
+            f"subprocess.Popen([sys.executable, '-c', {child_script!r}])\\n"
+            "deadline = time.monotonic() + 0.75\\n"
+            "while not ready.exists() and time.monotonic() < deadline:\\n"
+            "    time.sleep(0.01)\\n"
+            "time.sleep(30)\\n"
+        )
+        command = [sys.executable, "-c", parent_script]
+        with self.assertRaises(subprocess.TimeoutExpired):
+            _run_bounded(command, timeout_seconds=1.0, env=os.environ.copy())
+        self.assertTrue(ready.exists(), "descendant did not start before timeout")
+        time.sleep(1.0)
+        self.assertFalse(survived.exists(), "descendant outlived launcher timeout")
 
 
 if __name__ == "__main__":
