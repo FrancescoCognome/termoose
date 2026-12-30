@@ -3,11 +3,18 @@ from __future__ import annotations
 
 import os
 import subprocess
+import threading
 import unittest
 import urllib.request
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from unittest.mock import patch
 
-from apps.router.processes import _LOCAL_HEALTH_OPENER, ProcessSpec, ProcessSupervisor
+from apps.router.processes import (
+    _LOCAL_HEALTH_OPENER,
+    ProcessSpec,
+    ProcessSupervisor,
+    default_health_check,
+)
 
 
 class FakeClock:
@@ -75,6 +82,55 @@ class ProcessSupervisorTests(unittest.TestCase):
         ]
         self.assertEqual(len(redirect_handlers), 1)
         self.assertIsNot(type(redirect_handlers[0]), urllib.request.HTTPRedirectHandler)
+
+    def test_default_health_check_rejects_redirect_without_forwarding_request(self) -> None:
+        target_hits = []
+        redirect_hits = []
+
+        class TargetHandler(BaseHTTPRequestHandler):
+            def do_GET(self):
+                target_hits.append(self.path)
+                self.send_response(200)
+                self.end_headers()
+
+            def log_message(self, *_args):
+                pass
+
+        class RedirectHandler(BaseHTTPRequestHandler):
+            def do_GET(self):
+                redirect_hits.append(self.path)
+                self.send_response(302)
+                self.send_header(
+                    "Location",
+                    f"http://127.0.0.1:{target.server_port}/health",
+                )
+                self.end_headers()
+
+            def log_message(self, *_args):
+                pass
+
+        target = HTTPServer(("127.0.0.1", 0), TargetHandler)
+        redirect = HTTPServer(("127.0.0.1", 0), RedirectHandler)
+        threads = [
+            threading.Thread(target=server.serve_forever, daemon=True)
+            for server in (target, redirect)
+        ]
+        for thread in threads:
+            thread.start()
+        try:
+            self.assertFalse(
+                default_health_check(
+                    f"http://127.0.0.1:{redirect.server_port}/health"
+                )
+            )
+            self.assertEqual(redirect_hits, ["/health"])
+            self.assertEqual(target_hits, [])
+        finally:
+            for server in (redirect, target):
+                server.shutdown()
+                server.server_close()
+            for thread in threads:
+                thread.join(timeout=2)
 
     def test_process_spec_freezes_caller_owned_argv_and_environment(self) -> None:
         command = ["/usr/bin/llama-server", "--port", "8086"]
