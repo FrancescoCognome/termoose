@@ -180,6 +180,7 @@
     "../coordination/worker/source_acquire_cli.py",
     "../coordination/worker/termux_v1a_temp_home_smoke.py",
     "../coordination/worker/task_pr_audit_cli.py",
+    "../coordination/worker/pr_cluster_reconcile_cli.py",
     "../coordination/worker/pr_cluster_dispatcher.py"
   ],
   "test_code": [
@@ -250,6 +251,7 @@
     "../tests/coordination/test_source_acquire.py",
     "../tests/coordination/test_termux_v1a_temp_home_smoke.py",
     "../tests/coordination/test_task_pr_audit_cli.py",
+    "../tests/coordination/test_pr_cluster_reconcile_cli.py",
     "../tests/coordination/test_pr_cluster_dispatcher.py"
   ],
   "source_references": [
