@@ -2,11 +2,11 @@
 
 **Stato:** CANONICO
 
-Il contratto è documentato in [docs/TAB/DISPATCHER.md](TAB/DISPATCHER.md). Il routing locale foreground V1-A/V1-B è implementato nella branch della PR #359, ma non è ancora integrato in main né abilita dispatch remoto o polling persistente.
+Il contratto è documentato in [docs/TAB/DISPATCHER.md](TAB/DISPATCHER.md). Il routing locale foreground V1-A/V1-B è integrato in main tramite PR #359; non abilita dispatch remoto o polling persistente.
 
 ## Bridge GitHub–Termux — fotografia aggiornata al 30 dicembre 2026
 
-**Main di base verificata:** `e369b9f30b0fc18efcca980c1da742d398d7a998` (merge PR #358). PR #354, #356, #357 e #358 sono merged; CI exact-head e post-merge **PASSED**. #354 ha review indipendente GLM **GO**, senza finding bloccanti/P1/P2. #356 aggiunge copertura di regressione e chiarimenti documentali sul rifiuto dei redirect nel health-check; #357 e #358 aggiornano la documentazione del bridge e il contratto del dispatcher. PR #359 implementa il routing locale foreground ma resta Draft e non merged; nessuna capability remota è stata attivata.
+**Main verificata:** `dcd5a4533bfd908490da267928322da2a1bf9f4a` (squash merge PR #359). PR #354, #356, #357, #358 e #359 sono merged. PR #359 aggiunge il routing locale foreground V1-A/V1-B; exact-head CI #3885 / run `52724579368` **PASSED** (1049 test TAB OK). Audit Codex del diff finale: **GO**; il finding F1 della review GLM sulla head precedente è stato corretto e coperto da test. Non è stato eseguito un workflow post-merge per il commit squash; il modulo è stato riletto da main. Nessuna capability remota è stata attivata.
 
 - **Work envelope primario:** la PR draft GitHub, secondo D-028. ChatGPT prepara il codice su branch dedicato; TAB deve verificare repository, base/head SHA, profilo operation ID e policy locale. Il task JSON inbox resta un percorso legacy/compatibile, non il work envelope primario dell'alpha.
 - **Discovery PR:** `GitHubPrQueueClient` e `pr_cluster_audit_cli --discover-ready` forniscono discovery one-shot, foreground e read-only di PR draft eleggibili. Il CLI supporta anche una PR esplicitamente selezionata con pin esatti. Al controllo del 30 dicembre non risultavano PR aperte con label `tab:ready`; nessuna label è stata aggiunta o rimossa.
