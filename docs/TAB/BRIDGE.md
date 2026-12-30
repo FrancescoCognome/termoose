@@ -2,11 +2,11 @@
 
 **Stato:** runbook per lo smoke fixed-byte storico e per il flusso manuale PR-pinned V1-A/V1-B; non è una procedura di dispatch generale.
 
-Il contratto proposto per un dispatcher locale foreground è documentato in [DISPATCHER.md](DISPATCHER.md); resta PROPOSTO, non implementato né attivato.
+Il contratto è documentato in [DISPATCHER.md](DISPATCHER.md). Il routing locale foreground V1-A/V1-B è IMPLEMENTATO nella branch della PR #359, ancora Draft e non integrata in main; dispatch remoto, polling persistente e webhook restano NON ATTIVI.
 
 ## Stato aggiornato — 30 dicembre 2026
 
-La baseline live è `main` al merge commit `46554730b76f3a76b208d1075fe73ec734d4dba8` (PR #357). Le PR #354, #356 e #357 sono merged; le CI exact-head e post-merge sono **PASSED**. #354 ha ricevuto review indipendente GLM **GO** senza finding bloccanti/P1/P2; #356 ha aggiunto soltanto chiarimenti documentali e regressione comportamentale del rifiuto redirect nel health-check; #357 ha aggiornato soltanto la fotografia documentale del bridge. Queste modifiche router/documentali non attivano TAB dispatcher, polling, publisher o Goose.
+La baseline live di main è `e369b9f30b0fc18efcca980c1da742d398d7a998` (merge PR #358). Le PR #354, #356, #357 e #358 sono merged; le CI exact-head e post-merge sono **PASSED**. #354 ha ricevuto review indipendente GLM **GO** senza finding bloccanti/P1/P2; #356 ha aggiunto copertura del rifiuto redirect nel health-check; #357 e #358 hanno aggiornato la documentazione e il contratto del dispatcher. PR #359 implementa il routing locale foreground ma resta Draft e non merged; nessuna capability remota è stata attivata.
 
 La prova V1-A su Termux del 29 dicembre ha completato prepare e audit trusted sulla revisione allora fissata della PR #354: fetch anonimo, workspace privata detached, 9 controlli auditor e 11 finding secret-scan. L'esito resta `findings`, non `clean`; il triage contestuale è limitato e non equivale a una nuova scansione. La prova precede l'ultimo aggiornamento della head PR #354 e non va estesa alla revisione finale merged. Nessuna receipt è stata pubblicata in quella prova.
 
