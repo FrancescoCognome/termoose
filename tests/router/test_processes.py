@@ -85,6 +85,7 @@ class ProcessSupervisorTests(unittest.TestCase):
 
     def test_default_health_check_rejects_redirect_without_forwarding_request(self) -> None:
         target_hits = []
+        redirect_hits = []
 
         class TargetHandler(BaseHTTPRequestHandler):
             def do_GET(self):
@@ -97,6 +98,7 @@ class ProcessSupervisorTests(unittest.TestCase):
 
         class RedirectHandler(BaseHTTPRequestHandler):
             def do_GET(self):
+                redirect_hits.append(self.path)
                 self.send_response(302)
                 self.send_header(
                     "Location",
@@ -121,6 +123,7 @@ class ProcessSupervisorTests(unittest.TestCase):
                     f"http://127.0.0.1:{redirect.server_port}/health"
                 )
             )
+            self.assertEqual(redirect_hits, ["/health"])
             self.assertEqual(target_hits, [])
         finally:
             for server in (redirect, target):
