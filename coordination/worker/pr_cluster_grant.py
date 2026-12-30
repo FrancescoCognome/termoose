@@ -769,6 +769,7 @@ class RunGrantLedger:
         *,
         receipt: dict[str, Any],
         readback: Any,
+        receipt_validator: Any,
         lock_lease: PrClusterLockLease,
     ) -> dict[str, Any]:
         """Append validated GET-only evidence without changing the original IN_DOUBT run."""
@@ -777,6 +778,13 @@ class RunGrantLedger:
             raise GrantLedgerError("reconciliation run ID is invalid")
         if not isinstance(receipt, dict):
             raise GrantLedgerError("reconciled receipt is invalid")
+        validate_receipt = getattr(receipt_validator, "validate", None)
+        if not callable(validate_receipt):
+            raise GrantLedgerError("receipt JSON Schema validator is required")
+        try:
+            validate_receipt(receipt)
+        except Exception:
+            raise GrantLedgerError("reconciled receipt does not match its JSON Schema") from None
         if (
             not isinstance(readback, ReceiptReadbackResult)
             or readback.schema != "TAB-pr-receipt-readback-v1"
