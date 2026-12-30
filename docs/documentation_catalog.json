@@ -2,7 +2,7 @@
   "schema_version": 1,
   "updated_at": "2026-12-30",
   "baseline_repository": "FrancescoCognome/termoose",
-  "baseline_commit": "46554730b76f3a76b208d1075fe73ec734d4dba8",
+  "baseline_commit": "e369b9f30b0fc18efcca980c1da742d398d7a998",
   "purpose": "Catalogo machine-readable della documentazione Segretar IA (precedentemente Termoose); il repository principale mantiene lo slug tecnico FrancescoCognome/termoose durante la transizione.",
   "nominal_classification_complete": true,
   "content_review_complete": false,
