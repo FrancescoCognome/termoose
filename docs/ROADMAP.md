@@ -2,6 +2,8 @@
 
 **Stato:** CANONICO
 
+Il contratto proposto per il dispatcher locale è in [docs/TAB/DISPATCHER.md](TAB/DISPATCHER.md); non è ancora implementato né attivato.
+
 ## Bridge GitHub–Termux — fotografia aggiornata al 30 dicembre 2026
 
 **Main:** `c48c3a8f6c8ecbd12f9911a79ce7b94359348c0a` (PR #356). PR #354 e #356 sono merged; CI exact-head e post-merge **PASSED**. #354 ha review indipendente GLM **GO**, senza finding bloccanti/P1/P2. #356 aggiunge copertura di regressione e chiarimenti documentali sul rifiuto dei redirect nel health-check. Nessuna capability TAB è stata attivata.
