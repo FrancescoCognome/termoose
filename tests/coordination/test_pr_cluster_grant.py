@@ -452,6 +452,8 @@ class GrantLedgerTests(unittest.TestCase):
             confirmation_digest=preview["summary_digest"], lock_lease=lease_a,
         )
         unrelated_available_grant = self.issue(lease_a)
+        unrelated_claimed_grant = self.issue(lease_a)
+        unrelated_claimed_run = self.claim(lease_a, unrelated_claimed_grant)
         run = self.ledger.claim_run(
             grant, publish_request, policy=self.policy,
             component_digest=DIGEST, lock_lease=lease_a,
@@ -516,6 +518,12 @@ class GrantLedgerTests(unittest.TestCase):
                     (unrelated_available_grant,),
                 ).fetchone()
             self.assertEqual(unrelated["status"], "available")
+            unrelated_run_state = self.ledger.get_run(unrelated_claimed_run)
+            self.assertEqual(unrelated_run_state["status"], "claimed")
+            self.assertEqual(
+                [stage["status"] for stage in unrelated_run_state["stages"]],
+                ["pending", "pending"],
+            )
             receipt["unexpected_field"] = "must be rejected"
             with self.assertRaises(GrantLedgerError):
                 self.ledger.record_receipt_reconciliation(
