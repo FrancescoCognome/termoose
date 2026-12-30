@@ -101,7 +101,9 @@ def main(argv: list[str] | None = None) -> int:
                 return 2
             evidence = ledger.record_receipt_reconciliation(
                 args.run_id, receipt=readback.receipt,
-                readback=readback, lock_lease=lease,
+                readback=readback,
+                receipt_validator=_validator(root, "tab-pr-cluster-receipt"),
+                lock_lease=lease,
             )
             state = ledger.get_run(args.run_id)
             print(json.dumps({
