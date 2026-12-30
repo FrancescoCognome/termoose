@@ -102,6 +102,12 @@ Ogni fase richiede test exact-head e regressione di polling, task pipeline, publ
 - V1-B non viene invocata dal percorso V1-A e non può ereditare il relativo grant.
 - Tutte le capability TAB già verificate restano funzionanti; i test di regressione esistenti devono rimanere verdi.
 
+## Confine mancante: modifica del workspace
+
+Il dispatcher non deve essere confuso con un esecutore di task. Oggi `run_task_once()` prepara una workspace e lancia soltanto controlli trusted; non applica modifiche e non esegue le istruzioni del task. Il contratto task assegna i task a Goose, ma Goose resta hard-disabled. `publish_prepared_task()` pubblica soltanto una workspace già modificata e verificata.
+
+Per produrre una modifica utile senza attivare Goose esiste una possibile alternativa, NON IMPLEMENTATA: un operation ID locale dedicato che applichi un patch artifact pin-nato, dopo verifica di digest, base SHA, schema, path scope, dimensioni e assenza di symlink/submodule/binary o cambi di mode. L'operazione non eseguirebbe codice e userebbe soltanto una workspace privata. Questa capability modifica file locali a partire da input remoto e richiede una decisione/approvazione esplicita, design di sicurezza e regressioni dedicate; questo documento non la autorizza. L'alternativa resta l'eventuale attivazione di Goose dopo il superamento dei gate esistenti e approvazione separata.
+
 ## Condizioni per il primo ciclo end-to-end
 
 Il primo ciclo richiede un task reale con criteri approvati, una modifica utile già preparata in modo fidato, Draft PR e CI sulla head esatta, audit V1-A su Termux, receipt V1-B pubblicata una sola volta con autorizzazione/grant separati e readback GET-only. L'inbox non deve essere popolata con task inventati. Il dispatcher e questo documento non rendono il ciclo operativo finché le fasi necessarie non sono implementate e verificate.
