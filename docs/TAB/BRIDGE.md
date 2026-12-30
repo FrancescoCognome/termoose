@@ -6,7 +6,7 @@ Il contratto proposto per un dispatcher locale foreground è documentato in [DIS
 
 ## Stato aggiornato — 30 dicembre 2026
 
-La baseline live è `main` al merge commit `c48c3a8f6c8ecbd12f9911a79ce7b94359348c0a` (PR #356). Le PR #354 e #356 sono merged; le CI exact-head e post-merge sono **PASSED**. #354 ha ricevuto review indipendente GLM **GO** senza finding bloccanti/P1/P2; #356 ha aggiunto soltanto chiarimenti documentali e regressione comportamentale del rifiuto redirect nel health-check. Queste modifiche router non attivano TAB dispatcher, polling, publisher o Goose.
+La baseline live è `main` al merge commit `46554730b76f3a76b208d1075fe73ec734d4dba8` (PR #357). Le PR #354, #356 e #357 sono merged; le CI exact-head e post-merge sono **PASSED**. #354 ha ricevuto review indipendente GLM **GO** senza finding bloccanti/P1/P2; #356 ha aggiunto soltanto chiarimenti documentali e regressione comportamentale del rifiuto redirect nel health-check; #357 ha aggiornato soltanto la fotografia documentale del bridge. Queste modifiche router/documentali non attivano TAB dispatcher, polling, publisher o Goose.
 
 La prova V1-A su Termux del 29 dicembre ha completato prepare e audit trusted sulla revisione allora fissata della PR #354: fetch anonimo, workspace privata detached, 9 controlli auditor e 11 finding secret-scan. L'esito resta `findings`, non `clean`; il triage contestuale è limitato e non equivale a una nuova scansione. La prova precede l'ultimo aggiornamento della head PR #354 e non va estesa alla revisione finale merged. Nessuna receipt è stata pubblicata in quella prova.
 
