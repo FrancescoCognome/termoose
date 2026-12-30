@@ -95,4 +95,4 @@ def dispatch_local_receipt_publish(
         or specs[0].dispatch_enabled
     ):
         raise PrClusterDispatchError("receipt-publish operation is not available to the local dispatcher")
-    return publish_receipt_only(request, **trusted_local_context)
+    return publish_receipt_only(request=request, **trusted_local_context)
