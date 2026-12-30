@@ -138,7 +138,13 @@ def build_application(
     health_check: Callable[[str], bool] = default_health_check,
     popen_factory: Callable[..., Any] | None = None,
 ) -> RouterApplication:
-    """Build the complete HTTP/router composition without starting it."""
+    """Build the HTTP/router composition without starting it.
+
+    ``local_opener`` overrides the local default explicitly. For backwards
+    compatibility, injecting ``opener`` without ``local_opener`` also reuses
+    that trusted opener for local backends and D1, opting those transports out
+    of the default proxy-free, no-redirect hardening.
+    """
     config = config or RouterRuntimeConfig()
     if config.cloud_enabled and api_key_provider is None:
         raise ValueError("cloud is enabled but no credential provider was supplied")
