@@ -4,7 +4,6 @@ import contextlib
 import hashlib
 import io
 import json
-import os
 from pathlib import Path
 import sqlite3
 import tempfile
@@ -97,11 +96,14 @@ class ReadOnlyLedgerTests(unittest.TestCase):
     def test_schema_v2_and_v3_are_read_without_changing_database_or_directory(self):
         for version in ("2", "3"):
             with self.subTest(version=version):
-                path = make_ledger(self.home, schema_version=version)
+                home = Path(self.temp.name) / f"home-{version}"
+                home.mkdir(mode=0o700)
+                home.chmod(0o700)
+                path = make_ledger(home, schema_version=version)
                 before_hash = hashlib.sha256(path.read_bytes()).hexdigest()
                 before_mtime = path.stat().st_mtime_ns
                 before_entries = sorted(p.name for p in path.parent.iterdir())
-                target = read_reconciliation_target_readonly(self.home, RUN_ID)
+                target = read_reconciliation_target_readonly(home, RUN_ID)
                 self.assertEqual(target["schema_version"], version)
                 self.assertEqual(target["run_status"], "in_doubt")
                 self.assertEqual(target["grant_status"], "consumed")
@@ -110,11 +112,6 @@ class ReadOnlyLedgerTests(unittest.TestCase):
                 self.assertEqual(path.stat().st_mtime_ns, before_mtime)
                 self.assertEqual(sorted(p.name for p in path.parent.iterdir()), before_entries)
                 self.assertFalse((path.parent / "pr-verifier.lock").exists())
-                path.unlink()
-                for suffix in ("-wal", "-shm"):
-                    sidecar = Path(str(path) + suffix)
-                    if sidecar.exists():
-                        sidecar.unlink()
 
     def test_ineligible_run_is_rejected_without_writing(self):
         path = make_ledger(self.home, run_status="claimed")
