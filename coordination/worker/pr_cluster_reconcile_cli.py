@@ -1,6 +1,7 @@
-"""Foreground, local-only GET readback and append-only receipt evidence recording.
+"""Foreground, local-only GET receipt check and append-only evidence recording.
 
-This CLI is not registered with a dispatcher and accepts no remote parameters.
+--check-only reads the existing ledger through SQLite mode=ro, takes no lock and
+performs no migration or local write. --record remains a separate explicit path.
 """
 from __future__ import annotations
 
@@ -15,6 +16,7 @@ from jsonschema import Draft202012Validator, FormatChecker
 
 from .pr_cluster_grant import GrantLedgerError, RunGrantLedger
 from .pr_cluster_lock import pr_cluster_session_lock
+from .pr_cluster_readonly_ledger import read_reconciliation_target_readonly
 from .pr_cluster_receipt_readback import (
     GitHubReceiptReadbackClient,
     readback_receipt,
@@ -46,18 +48,37 @@ def _request_from_ledger(identity: dict[str, object]) -> dict[str, object]:
     }
 
 
+def _readback(*, root: Path, identity: dict[str, object]):
+    request = _request_from_ledger(identity)
+    readback = readback_receipt(
+        client=GitHubReceiptReadbackClient(
+            owner="FrancescoCognome", repo="termoose", timeout_seconds=10,
+        ),
+        owner="FrancescoCognome",
+        repo="termoose",
+        number=identity["pull_request_number"],
+        request=request,
+        request_validator=_validator(root, "tab-pr-cluster-request"),
+        receipt_validator=_validator(root, "tab-pr-cluster-receipt"),
+    )
+    return request, readback
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="GET-only receipt reconciliation for one local IN_DOUBT TAB publisher run."
+        description="GET-only receipt check or explicitly recorded reconciliation for one local TAB publisher run."
     )
     parser.add_argument("--run-id", required=True, help="exact local TAB run UUID")
-    parser.add_argument(
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument(
+        "--check-only", action="store_true",
+        help="GET-only check; SQLite ledger is opened read-only, with no lock, migration or local write",
+    )
+    mode.add_argument(
         "--record", action="store_true",
-        help="explicitly append validated self-reported GET evidence to the local ledger",
+        help="explicitly append validated self-reported GET evidence; may initialize/migrate the local ledger",
     )
     args = parser.parse_args(argv)
-    if not args.record:
-        parser.error("--record is required; without it no reconciliation record is written")
     try:
         canonical_run_id = str(uuid.UUID(args.run_id)) == args.run_id
     except (ValueError, AttributeError):
@@ -67,24 +88,39 @@ def main(argv: list[str] | None = None) -> int:
 
     home = Path.home()
     root = Path(__file__).resolve().parents[2]
-    ledger = RunGrantLedger(home)
     try:
+        if args.check_only:
+            target = read_reconciliation_target_readonly(home, args.run_id)
+            identity = target["identity"]
+            _, readback = _readback(root=root, identity=identity)
+            found = readback.status == "found" and readback.receipt is not None
+            receipt = readback.receipt if found else None
+            print(json.dumps({
+                "run_id": args.run_id,
+                "ledger_schema_version": target["schema_version"],
+                "run_status": target["run_status"],
+                "stage_status": target["stage_status"],
+                "grant_status": target["grant_status"],
+                "readback_status": readback.status,
+                "provenance": readback.provenance,
+                "receipt_id": receipt.get("receipt_id") if isinstance(receipt, dict) else None,
+                "pages_scanned": readback.pages_scanned,
+                "comments_scanned": readback.comments_scanned,
+                "response_bytes": readback.response_bytes,
+                "local_ledger_mutations": "none",
+                "sqlite_open_mode": "ro",
+                "session_lock_acquired": False,
+                "session_recovery_performed": False,
+                "github_mutations": "none",
+            }, ensure_ascii=False, sort_keys=True))
+            return 0 if found else 2
+
+        ledger = RunGrantLedger(home)
         with pr_cluster_session_lock(home) as lease:
             ledger.initialize(lock_lease=lease)
             target = ledger.get_reconciliation_target(args.run_id)
             identity = target["identity"]
-            request = _request_from_ledger(identity)
-            readback = readback_receipt(
-                client=GitHubReceiptReadbackClient(
-                    owner="FrancescoCognome", repo="termoose", timeout_seconds=10,
-                ),
-                owner="FrancescoCognome",
-                repo="termoose",
-                number=identity["pull_request_number"],
-                request=request,
-                request_validator=_validator(root, "tab-pr-cluster-request"),
-                receipt_validator=_validator(root, "tab-pr-cluster-receipt"),
-            )
+            _, readback = _readback(root=root, identity=identity)
             if readback.status != "found" or readback.receipt is None:
                 print(json.dumps({
                     "run_id": args.run_id,
