@@ -87,6 +87,10 @@ def dispatch_local_receipt_publish(
         specs = validate_grantable_operations([PUBLISH_RECEIPT_OPERATION_ID])
     except OperationRegistryError:
         raise PrClusterDispatchError("local receipt-publish operation is not grantable") from None
-    if len(specs) != 1 or specs[0].dispatch_enabled:
+    if (
+        len(specs) != 1
+        or specs[0].operation_id != PUBLISH_RECEIPT_OPERATION_ID
+        or specs[0].dispatch_enabled
+    ):
         raise PrClusterDispatchError("receipt-publish operation is not available to the local dispatcher")
     return publish_receipt_only(request, **trusted_local_context)
