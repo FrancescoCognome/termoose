@@ -30,7 +30,6 @@ class PrClusterDispatchError(ValueError):
 
 
 _V1A_AUDIT_SEQUENCE = (PREPARE_OPERATION_ID, AUDIT_OPERATION_ID)
-_V1B_RECEIPT_SEQUENCE = (PUBLISH_RECEIPT_OPERATION_ID,)
 
 
 def _validated_operation_ids(request: Any) -> tuple[str, ...]:
@@ -77,13 +76,17 @@ def dispatch_local_receipt_publish(
     request: dict[str, Any],
     **trusted_local_context: Any,
 ) -> ReceiptPublishConsumerResult:
-    """Route the separate V1-B receipt operation to its existing consumer.
+    """Route an explicitly selected V1-B receipt operation to its consumer.
 
-    This route never inherits V1-A authorization. The receipt consumer remains
-    responsible for its own publisher policy, TTY preview, grant, one POST and
-    GET-only readback.
+    The local CLI selects this route only after its explicit paired flags; the
+    remote PR request does not select V1-B. The receipt consumer builds its own
+    operation/grant preview and enforces a separate publisher policy, TTY
+    confirmation, one POST and GET-only readback.
     """
-    operation_ids = _validated_operation_ids(request)
-    if operation_ids != _V1B_RECEIPT_SEQUENCE:
-        raise PrClusterDispatchError("local receipt dispatcher requires the single receipt-publish operation")
+    try:
+        specs = validate_grantable_operations([PUBLISH_RECEIPT_OPERATION_ID])
+    except OperationRegistryError:
+        raise PrClusterDispatchError("local receipt-publish operation is not grantable") from None
+    if len(specs) != 1 or specs[0].dispatch_enabled:
+        raise PrClusterDispatchError("receipt-publish operation is not available to the local dispatcher")
     return publish_receipt_only(request, **trusted_local_context)
