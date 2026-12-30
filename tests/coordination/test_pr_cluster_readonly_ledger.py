@@ -156,16 +156,37 @@ class ReadOnlyLedgerTests(unittest.TestCase):
             read_reconciliation_target_readonly(self.home, RUN_ID)
         self.assertEqual(hashlib.sha256(path.read_bytes()).hexdigest(), before)
 
-    def test_any_live_wal_is_blocked_before_sqlite_open(self):
+    def test_live_wal_with_existing_shm_is_blocked_without_sidecar_mutation(self):
         path = make_ledger(self.home)
+        writer = sqlite3.connect(path)
+        self.addCleanup(writer.close)
+        self.assertEqual(writer.execute("PRAGMA journal_mode=WAL").fetchone()[0], "wal")
+        identity = dict(IDENTITY)
+        identity["base_ref"] = "main-checkpoint-test"
+        writer.execute(
+            "UPDATE grants SET identity_json=? WHERE grant_id=?",
+            (json.dumps(identity, sort_keys=True), "33333333-3333-4333-8333-333333333333"),
+        )
+        writer.commit()
         wal = Path(str(path) + "-wal")
-        wal.write_bytes(b"fixture")
-        wal.chmod(0o600)
-        before = {p.name for p in path.parent.iterdir()}
-        with self.assertRaises(GrantLedgerError):
+        shm = Path(str(path) + "-shm")
+        self.assertGreater(wal.stat().st_size, 0)
+        self.assertTrue(shm.is_file())
+        before = {
+            item: (hashlib.sha256(item.read_bytes()).hexdigest(), item.stat().st_mtime_ns)
+            for item in (path, wal, shm)
+        }
+        entries = sorted(item.name for item in path.parent.iterdir())
+
+        with self.assertRaisesRegex(GrantLedgerError, "live WAL"):
             read_reconciliation_target_readonly(self.home, RUN_ID)
-        self.assertEqual({p.name for p in path.parent.iterdir()}, before)
-        self.assertEqual(wal.read_bytes(), b"fixture")
+
+        self.assertEqual(sorted(item.name for item in path.parent.iterdir()), entries)
+        for item, expected in before.items():
+            self.assertEqual(
+                (hashlib.sha256(item.read_bytes()).hexdigest(), item.stat().st_mtime_ns),
+                expected,
+            )
 
     def test_check_only_cli_does_not_initialize_ledger_or_acquire_session_lock(self):
         from coordination.worker import pr_cluster_reconcile_cli as cli
