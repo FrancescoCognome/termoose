@@ -172,6 +172,8 @@ class PrClusterOperationCatalogTests(unittest.TestCase):
         self.assertFalse(spec.dispatch_enabled)
         self.assertFalse(spec.grant_eligible)
         self.assertIn("foreground TTY", " ".join(spec.effects))
+        self.assertIn("test-fixture", " ".join(spec.effects))
+        self.assertIn("does not install or integrate Mercury", " ".join(spec.effects))
         self.assertIn("No credentials", " ".join(spec.effects))
         self.assertIn("not eligible for remote dispatch", " ".join(spec.preconditions))
         from coordination.worker import source_acquire
