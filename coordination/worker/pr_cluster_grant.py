@@ -806,7 +806,7 @@ class RunGrantLedger:
         if (
             receipt.get("contract") != "tab.pr-cluster-receipt"
             or receipt.get("contract_version") != "1.0"
-            or receipt.get("status") not in {"completed", "blocked", "failed", "in_doubt"}
+            or receipt.get("status") != "completed"
             or not isinstance(receipt.get("reported_at"), str)
             or not isinstance(receipt_id, str) or not _BOOT_RE.fullmatch(receipt_id)
             or not isinstance(request_id, str) or not _BOOT_RE.fullmatch(request_id)
