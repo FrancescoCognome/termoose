@@ -54,14 +54,20 @@ class PrClusterDispatcherTests(unittest.TestCase):
         sentinel = object()
         context = {"home": "/private/tab-home", "receipt": {"schema": "receipt-v1"}}
 
+        def keyword_only_publisher(*, request, **kwargs):
+            self.assertIs(request, expected_request)
+            self.assertEqual(kwargs, context)
+            return sentinel
+
+        expected_request = request
         with patch(
             "coordination.worker.pr_cluster_dispatcher.publish_receipt_only",
-            return_value=sentinel,
+            side_effect=keyword_only_publisher,
         ) as publisher:
             result = dispatch_local_receipt_publish(request, **context)
 
         self.assertIs(result, sentinel)
-        publisher.assert_called_once_with(request, **context)
+        publisher.assert_called_once_with(request=request, **context)
 
     def test_v1b_rejects_when_local_publish_operation_is_remote_enabled(self):
         request = {"operation_ids": [PREPARE_OPERATION_ID, AUDIT_OPERATION_ID]}
