@@ -48,7 +48,7 @@ Il dispatcher deve rifiutare campi aggiuntivi, inclusi `command`, `argv`, `scrip
 - Il dispatcher usa una mappa statica operation ID → handler fidato; niente import dinamici, nomi di funzioni o moduli forniti dal task.
 - Parametri e precondizioni sono validati da uno schema specifico dell'operazione.
 - Le operazioni V1-A sono invocate come sequenza atomica dal consumer esistente; non si duplicano grant, ledger, lock o recovery.
-- V1-B receipt publication è un'operazione distinta: grant, preview, digest, PAT e POST non possono essere ereditati dal grant V1-A.
+- V1-B receipt publication è un'operazione distinta: il CLI la seleziona soltanto con i flag locali espliciti; il consumer costruisce il proprio operation ID/grant preview. Grant, preview, digest, PAT e POST non possono essere ereditati dal grant V1-A né selezionati dal payload remoto.
 - Reconcile resta GET-only e non può modificare label o ripetere una POST incerta.
 
 ### Autorizzazione e ciclo di vita
