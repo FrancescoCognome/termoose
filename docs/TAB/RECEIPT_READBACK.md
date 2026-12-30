@@ -49,6 +49,22 @@ La receipt viene restituita solo in stato found. Il risultato dichiara sempre pr
 
 Questo adapter non decide D-2 (uso live dello scope repo-wide PUBLISHER) né D-6 (uso della label `tab:ready`). Il consumer publisher separato è implementato con grant autonomo e policy default-disabled; il read-back resta GET-only e non abilita da solo la pubblicazione o l'esecuzione del cluster.
 
+## Riconciliazione locale append-only
+
+`coordination.worker.pr_cluster_reconcile_cli` è un wrapper foreground locale separato. Accetta soltanto il run UUID già presente nel ledger; repository, PR e pin sono letti dall'identità locale del run. Non accetta URL, token, endpoint o parametri GitHub remoti.
+
+Invocazione esplicita:
+
+```sh
+python -m coordination.worker.pr_cluster_reconcile_cli --run-id UUID --record
+```
+
+Il comando acquisisce il lock HOME, inizializza e recupera il ledger, quindi ammette soltanto un run publisher già terminale `IN_DOUBT` con grant `consumed`. Ricostruisce un selettore di readback dai pin locali: non è il documento originale e non consente di verificare il digest originale della request. Esegue esclusivamente la scansione anonima GET già descritta.
+
+Solo con stato `found`, schema valido, receipt unica e identità completa corrispondente, il ledger registra una riga append-only nella tabella `receipt_reconciliations` (schema v3). La tabella ha trigger che rifiutano UPDATE e DELETE. La registrazione conserva digest della receipt, digest dello stage originale, pin, conteggi GET, sessione/boot e `request_digest_verified=0`. La riga è idempotente per run e receipt ID.
+
+La riconciliazione **non** cambia stato di run, stage o grant: restano rispettivamente `in_doubt`, `in_doubt`, `consumed`. Non trasforma un POST ambiguo in un successo del publisher e non fornisce attestazione crittografica. `--record` è una scelta locale esplicita; senza di essa il parser rifiuta l'invocazione. Nessuna mutazione GitHub, retry, polling o dispatch.
+
 ## Verifica
 
 I test in tests/coordination/test_pr_cluster_receipt_readback.py usano client e opener fittizi: non effettuano rete reale e non richiedono credenziali. Coprono found/missing/conflict/incomplete/blocked, marker duplicati e non validi, paginazione, limiti, URL ostili, redirect, errori HTTP, timeout, response size e assenza di Authorization. La CI Linux verifica la suite offline; non è una prova Termux o un test contro l'API GitHub live.
