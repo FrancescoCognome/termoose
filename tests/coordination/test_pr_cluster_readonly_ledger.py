@@ -33,6 +33,13 @@ IDENTITY = {
 
 
 def make_ledger(home: Path, *, schema_version: str = "2", run_status: str = "in_doubt") -> Path:
+    lock_dir = home / ".config" / "termoose"
+    lock_dir.mkdir(parents=True, mode=0o700)
+    (home / ".config").chmod(0o700)
+    lock_dir.chmod(0o700)
+    lock_path = lock_dir / "pr-verifier.lock"
+    lock_path.write_bytes(b"")
+    lock_path.chmod(0o600)
     directory = home / ".local" / "state" / "termoose" / "tab"
     directory.mkdir(parents=True, mode=0o700)
     for parent in (home, home / ".local", home / ".local" / "state",
@@ -103,6 +110,8 @@ class ReadOnlyLedgerTests(unittest.TestCase):
                 before_hash = hashlib.sha256(path.read_bytes()).hexdigest()
                 before_mtime = path.stat().st_mtime_ns
                 before_entries = sorted(p.name for p in path.parent.iterdir())
+                lock_path = home / ".config" / "termoose" / "pr-verifier.lock"
+                lock_before = (hashlib.sha256(lock_path.read_bytes()).hexdigest(), lock_path.stat().st_mtime_ns)
                 target = read_reconciliation_target_readonly(home, RUN_ID)
                 self.assertEqual(target["schema_version"], version)
                 self.assertEqual(target["run_status"], "in_doubt")
@@ -111,7 +120,19 @@ class ReadOnlyLedgerTests(unittest.TestCase):
                 self.assertEqual(hashlib.sha256(path.read_bytes()).hexdigest(), before_hash)
                 self.assertEqual(path.stat().st_mtime_ns, before_mtime)
                 self.assertEqual(sorted(p.name for p in path.parent.iterdir()), before_entries)
-                self.assertFalse((path.parent / "pr-verifier.lock").exists())
+                self.assertEqual(
+                    (hashlib.sha256(lock_path.read_bytes()).hexdigest(), lock_path.stat().st_mtime_ns),
+                    lock_before,
+                )
+
+    def test_missing_coordination_lock_is_not_created(self):
+        path = make_ledger(self.home)
+        lock_path = self.home / ".config" / "termoose" / "pr-verifier.lock"
+        lock_path.unlink()
+        with self.assertRaises(GrantLedgerError):
+            read_reconciliation_target_readonly(self.home, RUN_ID)
+        self.assertFalse(lock_path.exists())
+        self.assertTrue(path.exists())
 
     def test_ineligible_run_is_rejected_without_writing(self):
         path = make_ledger(self.home, run_status="claimed")
@@ -120,7 +141,7 @@ class ReadOnlyLedgerTests(unittest.TestCase):
             read_reconciliation_target_readonly(self.home, RUN_ID)
         self.assertEqual(hashlib.sha256(path.read_bytes()).hexdigest(), before)
 
-    def test_wal_without_existing_shared_memory_is_blocked_before_sqlite_open(self):
+    def test_any_live_wal_is_blocked_before_sqlite_open(self):
         path = make_ledger(self.home)
         wal = Path(str(path) + "-wal")
         wal.write_bytes(b"fixture")
@@ -160,8 +181,8 @@ class ReadOnlyLedgerTests(unittest.TestCase):
         result = json.loads(output.getvalue())
         self.assertEqual(result["readback_status"], "found")
         self.assertEqual(result["local_ledger_mutations"], "none")
-        self.assertEqual(result["sqlite_open_mode"], "ro")
-        self.assertFalse(result["session_lock_acquired"])
+        self.assertEqual(result["sqlite_open_mode"], "ro+immutable=1")
+        self.assertEqual(result["coordination_lock_mode"], "shared-read-only")
         self.assertEqual(result["github_mutations"], "none")
 
 
