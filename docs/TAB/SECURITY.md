@@ -2,7 +2,7 @@
 
 **Stato:** CANONICO
 
-**Stato della scheda:** aggiornata al 29 dicembre 2026. Le proposte non implementate sono indicate separatamente.
+**Stato della scheda:** aggiornata al 30 dicembre 2026. Le proposte non implementate sono indicate separatamente.
 
 ## Principi di fiducia
 
