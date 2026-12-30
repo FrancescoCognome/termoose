@@ -106,7 +106,6 @@ class HTTPAdapterTests(unittest.TestCase):
         self.assertIn(b"INVALID_UPSTREAM_RESPONSE", result.body)
 
 
-
 class HTTPRequestFramingTests(unittest.TestCase):
     def _request(self, body: bytes, headers: list[str], *, followup_status: bool = True) -> bytes:
         header_lines = [
@@ -209,7 +208,7 @@ class HTTPRequestFramingTests(unittest.TestCase):
             self._request(body, [f"Content-Length: {len(body)}"]),
             max_body_bytes=16,
         )
-        self.assertIn(b"413 Request Entity Too Large", response)
+        self.assertIn(b"HTTP/1.1 413 ", response)
         self.assertIn(b"Connection: close", response)
         self.assertEqual(response.count(b"HTTP/1.1 "), 1)
         self.assertEqual(dispatched, [])
