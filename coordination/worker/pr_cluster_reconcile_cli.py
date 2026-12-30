@@ -14,7 +14,7 @@ import uuid
 
 from jsonschema import Draft202012Validator, FormatChecker
 
-from .pr_cluster_grant import RunGrantLedger
+from .pr_cluster_grant import GrantLedgerError, RunGrantLedger
 from .pr_cluster_lock import pr_cluster_session_lock
 from .pr_cluster_readonly_ledger import read_reconciliation_target_readonly
 from .pr_cluster_receipt_readback import (
@@ -164,6 +164,11 @@ def main(argv: list[str] | None = None) -> int:
                 "session_recovery_performed": False,
             }, ensure_ascii=False, sort_keys=True))
             return 0
+    except GrantLedgerError as exc:
+        # These messages are fixed, sanitized policy/precondition diagnostics;
+        # never include SQLite paths, stored identity fields or remote content.
+        print(f"receipt reconciliation blocked: {exc}", file=sys.stderr)
+        return 1
     except Exception as exc:
         print(f"receipt reconciliation blocked: {type(exc).__name__}", file=sys.stderr)
         return 1
