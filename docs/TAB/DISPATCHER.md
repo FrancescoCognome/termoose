@@ -1,6 +1,6 @@
 # TAB local dispatcher — contratto e fasi
 
-**Stato:** PROPOSTO; dispatcher generale NON IMPLEMENTATO. Questo documento specifica un confine locale foreground per integrare le capability esistenti. Non abilita polling automatico, dispatch remoto, webhook, Goose o operazioni di pubblicazione.
+**Stato:** dispatcher locale PR-cluster V1-A/V1-B IMPLEMENTATO nel codice; dispatcher generale della PR queue NON IMPLEMENTATO. Il dispatcher locale è foreground, usa handler statici e delega policy/grant ai consumer esistenti. Non abilita polling automatico, dispatch remoto, webhook, Goose o nuove operazioni di pubblicazione.
 
 ## Obiettivo
 
@@ -16,8 +16,9 @@ Il dispatcher non è una shell remota e non interpreta istruzioni testuali come 
 ## Baseline già disponibile
 
 - `GitHubPrQueueClient` e `pr_cluster_audit_cli --discover-ready`: discovery one-shot, foreground e read-only della PR queue; validano PR draft/label/pin e non creano grant. Il CLI supporta anche una PR selezionata esplicitamente con pin esatti.
-- `run_audit_only_cluster()`: consumer locale specifico per prepare + audit PR-pinned; gestisce preview, grant, claim, lease e recovery. È un consumer manuale, non un dispatcher generale.
+- `run_audit_only_cluster()`: consumer locale specifico per prepare + audit PR-pinned; gestisce preview, grant, claim, lease e recovery.
 - `publish_receipt_only()`: consumer V1-B separato, con policy e grant distinti, un solo POST e readback GET-only.
+- `pr_cluster_dispatcher.py`: router locale foreground con due handler statici; la CLI V1-A e l'adapter task→PR-cluster usano il routing V1-A, mentre la CLI V1-B usa il routing receipt separato. Non effettua discovery/polling e non crea grant.
 - `preview_grant()`: preview deterministica già esistente per il grant PR-cluster V1-A; non è un dispatcher generale e va riutilizzata, non duplicata.
 - `poll_tasks_once()` e `poll_tasks_bounded()`: polling della vecchia task inbox, non della PR queue. La modalità semplice è read-only; `prepare_task_id` opt-in avvia invece il percorso locale di preparazione.
 - `run_task_once()` e `task_pr_audit_cli`: pipeline task inbox e handoff compatibile verso PR/V1-A; non sono il work envelope primario dell'alpha PR-first e non eseguono task code.
@@ -66,8 +67,9 @@ Il dispatcher deve rifiutare campi aggiuntivi, inclusi `command`, `argv`, `scrip
 | Discovery PR `--discover-ready` manuale, one-shot e read-only | IMPLEMENTATO |
 | `poll-once` task inbox manuale, read-only | IMPLEMENTATO; percorso legacy |
 | `poll-bounded` task inbox foreground, read-only e limitato | IMPLEMENTATO; runtime Termux non verificato |
-| Dispatcher locale in preview/dry-run | DA IMPLEMENTARE |
-| Dispatcher locale foreground con grant e handler statici | DA IMPLEMENTARE; nessun gate remoto |
+| Resolver locale per le due sequenze PR-cluster | IMPLEMENTATO; usa il catalogo operation ID |
+| Dispatcher locale foreground V1-A/V1-B | IMPLEMENTATO; handler statici e grant distinti |
+| Dispatcher generale che coordina PR discovery e più famiglie di workflow | DA IMPLEMENTARE; nessun gate remoto |
 | Polling persistente/background | NON ATTIVO; richiede autorizzazione e gate separati |
 | Dispatch remoto o webhook-triggered | NON ATTIVO |
 | Shell, argv o codice arbitrario proveniente da GitHub | VIETATO |
@@ -77,19 +79,19 @@ Il dispatcher deve rifiutare campi aggiuntivi, inclusi `command`, `argv`, `scrip
 
 ### Fase A — resolver puro
 
-Implementare validazione dell'envelope e dei parametri, lookup operation ID e risoluzione verso una workflow spec statica. Nessun handler invocabile. Riutilizzare `preview_grant()` per la preview V1-A esistente, senza duplicare il grant preview. Testare repository errato, SHA stale, campi extra, operation ID sconosciuto, parametri malformati e task duplicato.
+**IMPLEMENTATO:** `pr_cluster_dispatcher.py` valida l'oggetto request, risolve operation ID attraverso `validate_grantable_operations()` e accetta soltanto le sequenze locali V1-A prepare→audit e V1-B receipt-publish. Handler statici; nessun nome funzione/modulo fornito da GitHub. `preview_grant()` resta il builder della preview V1-A e non viene duplicato.
 
 ### Fase B — dispatcher locale foreground
 
-Collegare soltanto gli handler già implementati, iniziando dal consumer V1-A. Riutilizzare `RunGrantLedger`, `GrantPolicy`, HOME lease, TTY confirmation e recovery esistenti. Nessuna nuova fonte di autorizzazione e nessuna modifica a `dispatch_enabled`.
+**IMPLEMENTATO:** la CLI PR-cluster e l'adapter task→PR-cluster instradano V1-A attraverso `dispatch_local_pr_cluster_audit()`; la CLI instrada V1-B separatamente attraverso `dispatch_local_receipt_publish()`. I consumer esistenti mantengono `RunGrantLedger`, `GrantPolicy`, HOME lease, TTY confirmation e recovery. Nessuna nuova fonte di autorizzazione e nessuna modifica a `dispatch_enabled`.
 
 ### Fase C — PR discovery → preview locale
 
-Collegare la discovery PR one-shot al resolver e fermarsi alla preview. Il candidato deve essere una PR draft sul repository canonico con base/head pin-nati. La conferma locale è obbligatoria prima di claim/prepare. La task inbox legacy può essere collegata separatamente, senza sostituire la PR come work envelope primario. Nessun ciclo continuo o dispatch in background.
+**PARZIALMENTE IMPLEMENTATO:** `pr_cluster_audit_cli --discover-ready` esegue discovery PR one-shot, foreground e read-only, poi invoca il consumer V1-A che costruisce la preview e richiede conferma locale. La discovery e il dispatcher restano coordinati dal CLI, non da un servizio persistente. Il dispatcher generale che unifica più queue e workflow non è implementato. Nessun ciclo continuo o dispatch in background.
 
 ### Fase D — receipt
 
-Collegare V1-B soltanto come chiamata separata, con policy locale publisher esplicita, grant distinto, un solo POST e readback GET-only. Nessun fallback o retry su esito incerto.
+**IMPLEMENTATO:** V1-B è instradata come chiamata separata con policy locale publisher esplicita, grant distinto, un solo POST e readback GET-only. Nessun fallback o retry su esito incerto.
 
 Ogni fase richiede test exact-head e regressione di polling, task pipeline, publisher Draft PR, consumer V1-A, receipt V1-B e readback. Le fasi non autorizzano installazione o attivazione su Termux.
 
