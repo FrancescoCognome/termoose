@@ -178,6 +178,8 @@ def _scan_source_tree(
                             raise SourceInspectError("materialized source exceeds its file-count budget")
                     else:
                         raise SourceInspectError("source tree contains a symlink or unsupported filesystem entry")
+        except OSError:
+            raise SourceInspectError("source tree directory could not be read") from None
 
     walk(root, "")
     return found_files, found_directories
