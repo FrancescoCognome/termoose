@@ -142,7 +142,7 @@ OPERATION_SPECS: Final[Mapping[str, OperationSpec]] = MappingProxyType({
         effects=(
             "Require a foreground TTY and an exact target-specific confirmation before acquisition.",
             "Perform one anonymous GitHub API GET without environment proxies or redirects to verify the fixed repository ID and public state.",
-            "Fetch only the locally pinned Mercury Agent v1.5.7 tag from its fixed HTTPS GitHub repository with redirects disabled.",
+            "Fetch only the locally pinned Mercury Agent v1.5.7 test-fixture tag from its fixed HTTPS GitHub repository with redirects disabled; this does not install or integrate Mercury.",
             "Verify the annotated tag object, commit and tree SHA, then independently verify every materialized Git blob SHA-1.",
             "Enforce file-count, path, per-file, total-size, Git pack, CPU and wall-clock budgets.",
             "Materialize regular files as private non-executable files; reject symlinks, submodules and unsafe paths.",
