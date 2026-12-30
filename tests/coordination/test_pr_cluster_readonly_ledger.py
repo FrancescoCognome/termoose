@@ -188,6 +188,29 @@ class ReadOnlyLedgerTests(unittest.TestCase):
                 expected,
             )
 
+    def test_empty_wal_with_existing_shm_is_read_without_mutating_sidecars(self):
+        path = make_ledger(self.home)
+        wal = Path(str(path) + "-wal")
+        shm = Path(str(path) + "-shm")
+        wal.write_bytes(b"")
+        shm.write_bytes(b"stale-shm-content")
+        wal.chmod(0o600)
+        shm.chmod(0o600)
+        before = {
+            item: (hashlib.sha256(item.read_bytes()).hexdigest(), item.stat().st_size,
+                   item.stat().st_mtime_ns, item.stat().st_ctime_ns)
+            for item in (path, wal, shm)
+        }
+        target = read_reconciliation_target_readonly(self.home, RUN_ID)
+        self.assertEqual(target["run_status"], "in_doubt")
+        self.assertEqual(target["grant_status"], "consumed")
+        for item, expected in before.items():
+            self.assertEqual(
+                (hashlib.sha256(item.read_bytes()).hexdigest(), item.stat().st_size,
+                 item.stat().st_mtime_ns, item.stat().st_ctime_ns),
+                expected,
+            )
+
     def test_check_only_cli_does_not_initialize_ledger_or_acquire_session_lock(self):
         from coordination.worker import pr_cluster_reconcile_cli as cli
 
