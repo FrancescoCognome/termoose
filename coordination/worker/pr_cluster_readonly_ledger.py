@@ -11,7 +11,6 @@ from pathlib import Path
 import re
 import sqlite3
 import stat
-from urllib.parse import quote
 
 from .pr_cluster_grant import GrantLedgerError
 
