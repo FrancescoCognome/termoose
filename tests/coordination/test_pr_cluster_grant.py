@@ -495,7 +495,9 @@ class GrantLedgerTests(unittest.TestCase):
             receipt=receipt,
             reason=None,
         )
-        context_b, lease_b = self.start_session()
+        context_b = pr_cluster_session_lock(self.home)
+        lease_b = context_b.__enter__()
+        self.ledger.initialize(lock_lease=lease_b)
         try:
             recorded = self.ledger.record_receipt_reconciliation(
                 run, receipt=receipt, readback=readback,
@@ -599,7 +601,9 @@ class GrantLedgerTests(unittest.TestCase):
             receipt=receipt,
             reason=None,
         )
-        context_b, lease_b = self.start_session()
+        context_b = pr_cluster_session_lock(self.home)
+        lease_b = context_b.__enter__()
+        self.ledger.initialize(lock_lease=lease_b)
         try:
             with self.assertRaises(GrantLedgerError):
                 self.ledger.record_receipt_reconciliation(
