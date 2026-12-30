@@ -20,7 +20,7 @@ Nel catalogo, `dispatch_enabled=False` continua a significare che il dispatch re
 - `GitHubPrQueueClient` e `pr_cluster_audit_cli --discover-ready`: discovery one-shot, foreground e read-only della PR queue; validano PR draft/label/pin e non creano grant. Il CLI supporta anche una PR selezionata esplicitamente con pin esatti.
 - `run_audit_only_cluster()`: consumer locale specifico per prepare + audit PR-pinned; gestisce preview, grant, claim, lease e recovery.
 - `publish_receipt_only()`: consumer V1-B separato, con policy e grant distinti, un solo POST e readback GET-only.
-- `pr_cluster_dispatcher.py`: router locale foreground con due handler statici; la CLI V1-A e l'adapter task→PR-cluster usano il routing V1-A, mentre la CLI V1-B usa il routing receipt separato. Valida operation ID; i consumer validano schema, pin, parametri e grant. Non effettua discovery/polling e non crea grant.
+- `pr_cluster_dispatcher.py`: router locale foreground con due handler statici; la CLI V1-A e l'adapter task→PR-cluster usano il routing V1-A, mentre la CLI V1-B usa il routing receipt separato. Per V1-A valida la sequenza operation ID della request; per V1-B risolve l'operation ID locale di pubblicazione, mentre il consumer valida la request ricevuta, schema, pin, parametri e grant. Non effettua discovery/polling e non crea grant.
 - `preview_grant()`: preview deterministica già esistente per il grant PR-cluster V1-A; non è un dispatcher generale e va riutilizzata, non duplicata.
 - `poll_tasks_once()` e `poll_tasks_bounded()`: polling della vecchia task inbox, non della PR queue. La modalità semplice è read-only; `prepare_task_id` opt-in avvia invece il percorso locale di preparazione.
 - `run_task_once()` e `task_pr_audit_cli`: pipeline task inbox e handoff compatibile verso PR/V1-A; non sono il work envelope primario dell'alpha PR-first e non eseguono task code.
@@ -81,7 +81,7 @@ Il dispatcher deve rifiutare campi aggiuntivi, inclusi `command`, `argv`, `scrip
 
 ### Fase A — resolver puro
 
-**IMPLEMENTATO:** `pr_cluster_dispatcher.py` valida la forma minima dell'oggetto e la sequenza operation ID attraverso `validate_grantable_operations()`; accetta soltanto il workflow locale V1-A prepare→audit e il route V1-B receipt-publish selezionato dal CLI. Lo schema completo, i pin e i parametri restano validati dai consumer esistenti. Handler statici; nessun nome funzione/modulo fornito da GitHub. `preview_grant()` resta il builder della preview V1-A e non viene duplicato.
+**IMPLEMENTATO:** `pr_cluster_dispatcher.py` valida la forma minima dell'oggetto e la sequenza operation ID V1-A attraverso `validate_grantable_operations()`; accetta soltanto il workflow locale V1-A prepare→audit e il route V1-B receipt-publish selezionato dal CLI. Per V1-B il dispatcher verifica la capability locale di pubblicazione, mentre la request audit e il relativo schema completo, i pin e i parametri restano validati dal consumer receipt esistente. Handler statici; nessun nome funzione/modulo fornito da GitHub. `preview_grant()` resta il builder della preview V1-A e non viene duplicato.
 
 ### Fase B — dispatcher locale foreground
 
