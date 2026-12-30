@@ -16,7 +16,6 @@ from coordination.worker.source_inspect import (
     inspect_acquired_source,
 )
 from coordination.worker.source_inspect_cli import main as inspect_cli_main
-from coordination.worker.source_acquire import SourceAcquireResult
 from coordination.worker.trusted_git import TrustedGit
 
 
