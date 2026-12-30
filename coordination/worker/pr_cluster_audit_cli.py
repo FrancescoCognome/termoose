@@ -5,7 +5,8 @@ paired flags, the same local invocation may then call the separate receipt-only
 V1-B consumer, which retains its own session-bound grant and TTY preview.
 
 The CLI is a local foreground dispatcher entrypoint for fixed PR-cluster
-workflows. It is not a background poller, label lifecycle or remote capability. It never routes through the legacy
+workflows. It is not a background poller, label lifecycle or remote capability.
+It never routes through the legacy
 ``pr_verifier_cli --publish-report`` combined publisher path. V1-B remains
 default-disabled; two separately authorized one-shot uses were exercised on
 Termux on 28 December 2026: fixture PR #311 and documentation PR #323. Each
