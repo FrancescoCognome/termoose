@@ -154,6 +154,7 @@ class PrClusterOperationCatalogTests(unittest.TestCase):
         self.assertIn("append validated evidence", effects)
         self.assertIn("original IN_DOUBT run", effects)
         self.assertIn("self-reported provenance", effects)
+        self.assertIn("No global session recovery", effects)
         from coordination.worker import pr_cluster_receipt_readback
         self.assertEqual(pr_cluster_receipt_readback.OPERATION_ID, spec.operation_id)
         self.assertTrue(callable(pr_cluster_receipt_readback.readback_receipt))
