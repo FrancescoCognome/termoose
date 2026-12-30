@@ -50,7 +50,7 @@ class PrClusterDispatcherTests(unittest.TestCase):
         consumer.assert_not_called()
 
     def test_v1b_routes_only_the_single_receipt_publish_operation(self):
-        request = {"operation_ids": [PUBLISH_RECEIPT_OPERATION_ID]}
+        request = {"operation_ids": [PREPARE_OPERATION_ID, AUDIT_OPERATION_ID]}
         sentinel = object()
         context = {"home": "/private/tab-home", "receipt": {"schema": "receipt-v1"}}
 
@@ -63,12 +63,20 @@ class PrClusterDispatcherTests(unittest.TestCase):
         self.assertIs(result, sentinel)
         publisher.assert_called_once_with(request, **context)
 
-    def test_v1b_rejects_audit_sequence_without_calling_publisher(self):
+    def test_v1b_rejects_when_local_publish_operation_is_remote_enabled(self):
         request = {"operation_ids": [PREPARE_OPERATION_ID, AUDIT_OPERATION_ID]}
+        remote_spec = SimpleNamespace(
+            operation_id=PUBLISH_RECEIPT_OPERATION_ID,
+            dispatch_enabled=True,
+        )
 
-        with patch("coordination.worker.pr_cluster_dispatcher.publish_receipt_only") as publisher:
-            with self.assertRaises(PrClusterDispatchError):
-                dispatch_local_receipt_publish(request, home="/private/tab-home")
+        with patch(
+            "coordination.worker.pr_cluster_dispatcher.validate_grantable_operations",
+            return_value=(remote_spec,),
+        ):
+            with patch("coordination.worker.pr_cluster_dispatcher.publish_receipt_only") as publisher:
+                with self.assertRaises(PrClusterDispatchError):
+                    dispatch_local_receipt_publish(request, home="/private/tab-home")
 
         publisher.assert_not_called()
 
