@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-28",
+  "updated_at": "2026-12-30",
   "baseline_repository": "FrancescoCognome/termoose",
-  "baseline_commit": "2c200f59e4a2f94d0f0d4b36b7954523a676f9ff",
+  "baseline_commit": "46554730b76f3a76b208d1075fe73ec734d4dba8",
   "purpose": "Catalogo machine-readable della documentazione Segretar IA (precedentemente Termoose); il repository principale mantiene lo slug tecnico FrancescoCognome/termoose durante la transizione.",
   "nominal_classification_complete": true,
   "content_review_complete": false,
@@ -14,17 +14,17 @@
     "superseded_by_canonical"
   ],
   "coverage": {
-    "manifest_document_count": 69,
-    "tracked_entries": 69,
+    "manifest_document_count": 70,
+    "tracked_entries": 70,
     "canonical_entries": 32,
     "pending_entries": 0,
     "historical_entries": 21,
     "registry_entries": 2,
-    "proposal_entries": 14,
+    "proposal_entries": 15,
     "unclassified_entries": 0,
     "content_review_pending_entries": 1,
     "content_reviewed_entries": 51,
-    "authored_or_reconciled_entries": 11,
+    "authored_or_reconciled_entries": 12,
     "distilled_entries": 6,
     "superseded_entries": 0,
     "catalog_self_excluded": true
@@ -709,6 +709,18 @@
       "classified_at": "2026-12-17",
       "content_review_status": "authored_or_reconciled",
       "content_status_recorded_at": "2026-12-25"
+    },
+    {
+      "path": "docs/TAB/DISPATCHER.md",
+      "domain": "TAB",
+      "role": "design_proposal",
+      "status": "PROPOSTA",
+      "distillation_status": "authored_2026-12-30",
+      "canonical_source": null,
+      "note": "Contratto proposto per un dispatcher TAB locale foreground e grant-gated. Non è implementato né attivato; riusa consumer, grant ledger e recovery esistenti. Non autorizza polling persistente, dispatch remoto, webhook o Goose.",
+      "classified_at": "2026-12-30",
+      "content_review_status": "authored_or_reconciled",
+      "content_status_recorded_at": "2026-12-30"
     },
     {
       "path": "docs/TAB/FIRST_CLUSTER_DESIGN.md",

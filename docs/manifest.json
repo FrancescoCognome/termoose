@@ -1,6 +1,6 @@
 {
   "title": "Segretar IA documentation and source baseline",
-  "baseline_date": "2026-12-29",
+  "baseline_date": "2026-12-30",
   "language": "it",
   "project_name": "Segretar IA",
   "documentation": [
@@ -61,6 +61,7 @@
     "TAB/ANDROID_COMPANION.md",
     "TAB/AUDITOR.md",
     "TAB/BRIDGE.md",
+    "TAB/DISPATCHER.md",
     "TAB/FIRST_CLUSTER_DESIGN.md",
     "TAB/GRANT_PROTOCOL.md",
     "TAB/README.md",
