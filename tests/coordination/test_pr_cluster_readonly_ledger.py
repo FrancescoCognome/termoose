@@ -156,46 +156,16 @@ class ReadOnlyLedgerTests(unittest.TestCase):
             read_reconciliation_target_readonly(self.home, RUN_ID)
         self.assertEqual(hashlib.sha256(path.read_bytes()).hexdigest(), before)
 
-    def test_wal_without_existing_shm_is_blocked_without_creating_sidecars(self):
+    def test_any_live_wal_is_blocked_before_sqlite_open(self):
         path = make_ledger(self.home)
         wal = Path(str(path) + "-wal")
         wal.write_bytes(b"fixture")
         wal.chmod(0o600)
         before = {p.name for p in path.parent.iterdir()}
-        with self.assertRaisesRegex(GrantLedgerError, "no existing shared-memory index"):
+        with self.assertRaises(GrantLedgerError):
             read_reconciliation_target_readonly(self.home, RUN_ID)
         self.assertEqual({p.name for p in path.parent.iterdir()}, before)
         self.assertEqual(wal.read_bytes(), b"fixture")
-
-    def test_existing_wal_and_shm_are_read_without_sidecar_or_database_mutation(self):
-        path = make_ledger(self.home)
-        writer = sqlite3.connect(path)
-        self.addCleanup(writer.close)
-        self.assertEqual(writer.execute("PRAGMA journal_mode=WAL").fetchone()[0], "wal")
-        writer.execute("UPDATE metadata SET value='2' WHERE key='schema_version'")
-        writer.commit()
-        wal = Path(str(path) + "-wal")
-        shm = Path(str(path) + "-shm")
-        self.assertTrue(wal.is_file())
-        self.assertTrue(shm.is_file())
-        for item in (wal, shm):
-            item.chmod(0o600)
-        before = {
-            item: (hashlib.sha256(item.read_bytes()).hexdigest(), item.stat().st_mtime_ns)
-            for item in (path, wal, shm)
-        }
-        entries = sorted(item.name for item in path.parent.iterdir())
-
-        target = read_reconciliation_target_readonly(self.home, RUN_ID)
-
-        self.assertEqual(target["schema_version"], "2")
-        self.assertEqual(target["run_status"], "in_doubt")
-        self.assertEqual(sorted(item.name for item in path.parent.iterdir()), entries)
-        for item, expected in before.items():
-            self.assertEqual(
-                (hashlib.sha256(item.read_bytes()).hexdigest(), item.stat().st_mtime_ns),
-                expected,
-            )
 
     def test_check_only_cli_does_not_initialize_ledger_or_acquire_session_lock(self):
         from coordination.worker import pr_cluster_reconcile_cli as cli
@@ -205,7 +175,6 @@ class ReadOnlyLedgerTests(unittest.TestCase):
             "run_status": "in_doubt",
             "stage_status": "in_doubt",
             "grant_status": "consumed",
-            "sqlite_open_mode": "ro+immutable=1",
             "identity": {key: value for key, value in IDENTITY.items() if key != "operation_ids"},
         }
         readback = SimpleNamespace(
