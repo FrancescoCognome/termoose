@@ -2,6 +2,19 @@
 
 **Stato:** CANONICO
 
+## Bridge GitHub–Termux — fotografia aggiornata al 30 dicembre 2026
+
+**Main:** `c48c3a8f6c8ecbd12f9911a79ce7b94359348c0a` (PR #356). PR #354 e #356 sono merged; CI exact-head e post-merge **PASSED**. #354 ha review indipendente GLM **GO**, senza finding bloccanti/P1/P2. #356 aggiunge copertura di regressione e chiarimenti documentali sul rifiuto dei redirect nel health-check. Nessuna capability TAB è stata attivata.
+
+- **V1-A Termux:** prepare e audit trusted completati il 29 dicembre sulla revisione allora pin-nata della PR #354. Fetch anonimo, workspace privata detached, auditor 9 controlli, risultato `findings` con 11 finding secret-scan. Il triage manuale è contestuale e limitato; l'esito originale resta `findings`. Il test non copre la successiva head finale merged della PR #354 e non ha pubblicato receipt.
+- **Polling:** `poll-once --anonymous-fetch` è implementato e verificato su Termux il 28 dicembre, con inbox vuota (`no-pending-tasks`), zero claim/prepare e nessuna credenziale. `poll-bounded` esiste come loop foreground manuale, bounded e read-only; non è un servizio persistente/background e non risulta verificato su Termux.
+- **Task pipeline:** intake, policy, claim, prepare, controlli statici e publisher Draft PR sono già implementati. L'adapter task-publisher → PR-cluster V1-A (#342/#343) è integrato, ma non è stato eseguito su Termux con una workspace reale modificata e `checks-passed`.
+- **Dispatcher:** un dispatcher locale generale basato su operation ID e parametri validati non è ancora implementato. Il consumer PR-cluster è un coordinatore specifico, locale e manuale; non equivale al dispatcher. Tutti gli operation ID restano `dispatch_enabled=False`.
+- **Task reale:** al controllo del 30 dicembre non risultavano task inbox aperti con label `task` o `tab:ready`. Non è stato selezionato né eseguito alcun task inventato.
+
+**Primo ciclo end-to-end NON RAGGIUNTO.** Per completarlo occorrono: (1) un task reale con scope e criteri accettati; (2) una workspace modificata da un'attività locale trusted, senza Goose o codice remoto arbitrario; (3) controlli e pubblicazione Draft PR; (4) handoff e audit V1-A verificati su Termux sulla head esatta; (5) receipt V1-B pubblicata una sola volta e riconciliata con GET-only, previa autorizzazione one-shot separata. Il dispatcher e qualsiasi polling persistente/background richiedono un'attivazione separata; questa fotografia non apre alcun gate. Le capacità già verificate restano invariate.
+
+
 
 ## Monitor Git bounded — IMPLEMENTATO, CI post-merge PASSED, runtime Termux NON VERIFICATO (29 dicembre 2026)
 
