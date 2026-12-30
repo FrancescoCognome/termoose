@@ -4,6 +4,7 @@ import hashlib
 import sqlite3
 import tempfile
 import unittest
+from types import SimpleNamespace
 from pathlib import Path
 
 from coordination.worker.pr_cluster_grant import (
@@ -429,6 +430,142 @@ class GrantLedgerTests(unittest.TestCase):
         finally:
             context.__exit__(None, None, None)
 
+    def test_receipt_reconciliation_is_append_only_and_preserves_in_doubt(self):
+        publish_request = {**REQUEST, "operation_ids": ["tab.pr.publish_receipt.v1"]}
+        context_a, lease_a = self.start_session()
+        preview = preview_grant(
+            publish_request, policy=self.policy, component_digest=DIGEST,
+            artifact_digest=DIGEST,
+        )
+        grant = self.ledger.issue_grant(
+            publish_request, policy=self.policy, component_digest=DIGEST,
+            artifact_digest=DIGEST, confirmed=True,
+            confirmation_digest=preview["summary_digest"], lock_lease=lease_a,
+        )
+        run = self.ledger.claim_run(
+            grant, publish_request, policy=self.policy,
+            component_digest=DIGEST, artifact_digest=DIGEST,
+            lock_lease=lease_a,
+        )
+        self.ledger.record_stage_outcome(
+            run, "tab.pr.publish_receipt.v1", "in_doubt",
+            result_digest=DIGEST, lock_lease=lease_a,
+        )
+        context_a.__exit__(None, None, None)
+
+        receipt = {
+            "receipt_id": "33333333-3333-4333-8333-333333333333",
+            "request_id": publish_request["request_id"],
+            "repository": publish_request["repository"],
+            "repository_id": publish_request["repository_id"],
+            "pull_request": {
+                "number": publish_request["pull_request"]["number"],
+                "base_sha": publish_request["pull_request"]["base"]["sha"],
+                "head_sha": publish_request["pull_request"]["head"]["sha"],
+            },
+            "provenance": "self-reported",
+            "outcomes": {
+                "tab.pr.prepare_audit.v1": {"status": "succeeded"},
+                "tab.pr.audit_trusted.v1": {"status": "succeeded", "audit_status": "findings"},
+            },
+        }
+        readback = SimpleNamespace(
+            status="found", operation_id="tab.pr.reconcile_receipt.v1",
+            provenance="self-reported", receipt=receipt,
+            request_id=publish_request["request_id"],
+            repository=publish_request["repository"],
+            pull_request_number=publish_request["pull_request"]["number"],
+            pages_scanned=1, comments_scanned=3, response_bytes=2048,
+        )
+        context_b, lease_b = self.start_session()
+        try:
+            recorded = self.ledger.record_receipt_reconciliation(
+                run, receipt=receipt, readback=readback, lock_lease=lease_b,
+            )
+            self.assertFalse(recorded["already_recorded"])
+            repeated = self.ledger.record_receipt_reconciliation(
+                run, receipt=receipt, readback=readback, lock_lease=lease_b,
+            )
+            self.assertTrue(repeated["already_recorded"])
+            state = self.ledger.get_run(run)
+            self.assertEqual(state["status"], "in_doubt")
+            self.assertEqual(state["stages"][0]["status"], "in_doubt")
+            self.assertEqual(len(state["receipt_reconciliations"]), 1)
+            evidence = state["receipt_reconciliations"][0]
+            self.assertEqual(evidence["receipt_id"], receipt["receipt_id"])
+            self.assertEqual(evidence["readback_status"], "found")
+            self.assertEqual(evidence["provenance"], "self-reported")
+            self.assertEqual(evidence["request_digest_verified"], 0)
+            with self.ledger._db() as db:
+                with self.assertRaises(sqlite3.IntegrityError):
+                    db.execute(
+                        "UPDATE receipt_reconciliations SET comments_scanned=99 WHERE run_id=?",
+                        (run,),
+                    )
+                with self.assertRaises(sqlite3.IntegrityError):
+                    db.execute(
+                        "DELETE FROM receipt_reconciliations WHERE run_id=?",
+                        (run,),
+                    )
+        finally:
+            context_b.__exit__(None, None, None)
+
+    def test_receipt_reconciliation_rejects_mismatched_pin(self):
+        publish_request = {**REQUEST, "operation_ids": ["tab.pr.publish_receipt.v1"]}
+        context_a, lease_a = self.start_session()
+        preview = preview_grant(
+            publish_request, policy=self.policy, component_digest=DIGEST,
+            artifact_digest=DIGEST,
+        )
+        grant = self.ledger.issue_grant(
+            publish_request, policy=self.policy, component_digest=DIGEST,
+            artifact_digest=DIGEST, confirmed=True,
+            confirmation_digest=preview["summary_digest"], lock_lease=lease_a,
+        )
+        run = self.ledger.claim_run(
+            grant, publish_request, policy=self.policy,
+            component_digest=DIGEST, artifact_digest=DIGEST,
+            lock_lease=lease_a,
+        )
+        self.ledger.record_stage_outcome(
+            run, "tab.pr.publish_receipt.v1", "in_doubt",
+            result_digest=DIGEST, lock_lease=lease_a,
+        )
+        context_a.__exit__(None, None, None)
+        receipt = {
+            "receipt_id": "44444444-4444-4444-8444-444444444444",
+            "request_id": publish_request["request_id"],
+            "repository": publish_request["repository"],
+            "repository_id": publish_request["repository_id"],
+            "pull_request": {
+                "number": publish_request["pull_request"]["number"],
+                "base_sha": "c" * 40,
+                "head_sha": publish_request["pull_request"]["head"]["sha"],
+            },
+            "provenance": "self-reported",
+            "outcomes": {
+                "tab.pr.prepare_audit.v1": {"status": "succeeded"},
+                "tab.pr.audit_trusted.v1": {"status": "succeeded", "audit_status": "findings"},
+            },
+        }
+        readback = SimpleNamespace(
+            status="found", operation_id="tab.pr.reconcile_receipt.v1",
+            provenance="self-reported", receipt=receipt,
+            request_id=publish_request["request_id"],
+            repository=publish_request["repository"],
+            pull_request_number=publish_request["pull_request"]["number"],
+            pages_scanned=1, comments_scanned=3, response_bytes=2048,
+        )
+        context_b, lease_b = self.start_session()
+        try:
+            with self.assertRaises(GrantLedgerError):
+                self.ledger.record_receipt_reconciliation(
+                    run, receipt=receipt, readback=readback, lock_lease=lease_b,
+                )
+            self.assertEqual(self.ledger.get_run(run)["receipt_reconciliations"], [])
+        finally:
+            context_b.__exit__(None, None, None)
+
     def test_private_database_wal_and_full_synchronous_mode(self):
         context, lease = self.start_session()
         try:
@@ -495,7 +632,7 @@ class GrantLedgerTests(unittest.TestCase):
                 claimed = migrated.execute("SELECT status FROM grants WHERE grant_id='legacy-claimed'").fetchone()[0]
                 run = migrated.execute("SELECT status FROM runs WHERE run_id='legacy-run'").fetchone()[0]
                 stage = migrated.execute("SELECT status FROM stages WHERE run_id='legacy-run'").fetchone()[0]
-            self.assertEqual(version, "2")
+            self.assertEqual(version, "3")
             self.assertEqual(available, "expired")
             self.assertEqual(claimed, "consumed")
             self.assertEqual(run, "in_doubt")
