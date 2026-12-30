@@ -184,7 +184,11 @@ def make_handler(
         def do_POST(self) -> None:
             path = self.path.split("?", 1)[0]
             if path != "/v1/chat/completions":
-                self._write(_json_response(404, "NOT_FOUND", "Not found"))
+                # Unsupported POST bodies are not consumed; never reuse this socket.
+                self.close_connection = True
+                response = _json_response(404, "NOT_FOUND", "Not found")
+                response.headers["Connection"] = "close"
+                self._write(response)
                 return
             denied = self._authorize_api_request()
             if denied is not None:
