@@ -627,6 +627,24 @@ class GrantLedgerTests(unittest.TestCase):
             with self.assertRaises(GrantLedgerError):
                 self.ledger.initialize(lock_lease=next_lease)
 
+    def test_reconciliation_rejects_preexisting_permissive_append_only_trigger(self):
+        context, lease = self.start_session()
+        context.__exit__(None, None, None)
+        with self.ledger._db() as db:
+            db.execute("DROP TRIGGER receipt_reconciliations_no_update")
+            db.execute("""
+                CREATE TRIGGER receipt_reconciliations_no_update
+                BEFORE UPDATE ON receipt_reconciliations
+                BEGIN SELECT 1; END
+            """)
+        context = pr_cluster_session_lock(self.home)
+        lease = context.__enter__()
+        try:
+            with self.assertRaises(GrantLedgerError):
+                self.ledger.initialize(lock_lease=lease)
+        finally:
+            context.__exit__(None, None, None)
+
     def test_schema_v2_migrates_to_v3_without_rewriting_in_doubt(self):
         self.ledger._prepare_directory()
         db = sqlite3.connect(self.ledger.path)
