@@ -15,7 +15,7 @@
 | `providers.py` | Trasporti OpenAI-compatible locali/Groq, TPM budget e retry 429 |
 | `processes.py` | Supervisor argv/shell=False, readiness e lifecycle dei soli processi posseduti |
 | `termux_specs.py` | ProcessSpec configurativi per Agenda e Coding derivati dai launcher catturati |
-| `policy.py` | Allowlist fail-closed e rilevamento euristico dei comandi distruttivi |
+| `policy.py` | Allowlist fail-closed e rilevamento euristico dei comandi distruttivi, inclusi valori JSON decodificati |
 | `approvals.py` | Challenge monouso legate al comando esatto e alla conversazione |
 | `request.py` | Parsing JSON bounded e validazione minima Chat Completions |
 | `responses.py` | Validazione e guardia delle risposte JSON non-streaming |
