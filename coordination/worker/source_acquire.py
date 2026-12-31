@@ -217,6 +217,7 @@ def _git_env(home: Path) -> dict[str, str]:
         "GIT_CONFIG_GLOBAL": os.devnull,
         "GIT_ATTR_NOSYSTEM": "1",
         "GIT_ALLOW_PROTOCOL": "https",
+        "GIT_NO_LAZY_FETCH": "1",
     }
     # Match the existing trusted PR-worktree environment contract.
     for key in ("PATH", "TMPDIR", "LANG", "LC_ALL"):
