@@ -129,7 +129,7 @@ class RouterDispatcher:
 
     def _classify_task_intent(self, text: str) -> ClassifierResult | None:
         # Hash the complete classifier input; a shared prefix must not reuse another intent.
-        key = hashlib.sha256(text.encode("utf-8")).hexdigest()
+        key = hashlib.sha256(text.encode("utf-8", "surrogatepass")).hexdigest()
         with self._intent_lock:
             cached = self._intent_cache.get(key)
         if cached is not None:
