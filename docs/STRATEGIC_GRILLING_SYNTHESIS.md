@@ -99,7 +99,7 @@ Configurazione di riferimento dichiarata durante il grilling: **d1-omni-600M** c
 
 La confidenza dichiarata da un modello non prova che il compito rientri nelle sue competenze. Il router deve considerare prove esterne e affidabilità storica sul tipo di decisione. La memoria statistica per calibrare decisioni e soglie è distinta dalla KB generale.
 
-Il router valuta inoltre decomposizione, delega, difficoltà, priorità, capacità, costi, contesto e risorse. Se non esiste una soluzione sufficientemente affidabile, può chiedere l'intervento umano.
+Il router valuta inoltre decomposizione, delega, difficoltà, priorità, capacità, costi, contesto e risorse. Se non esiste una soluzione sufficientemente affidabile, può chiedere l'intervento umano.\n\nL'affidabilità deve essere distinta per modello/agente e per ruolo o tipo di attività: la competenza nella sintesi non implica competenza nel debugging. La valutazione parte da benchmark ufficiali, indici di qualità e analisi esterne; progressivamente incorpora l'esperienza d'uso reale, con campioni e risultati tracciabili. La confidenza dichiarata resta un dato da calibrare, non una prova.
 
 ## 5. Agenti, delega, preset e Council
 
@@ -127,7 +127,7 @@ Gli agenti possono tentare di risolvere autonomamente i dissensi confrontando pr
 
 Il Council può contestare decisioni precedenti se emergono prove nuove, contraddizioni dimostrabili, errori logici/fattuali o conseguenze che smentiscono previsioni. Deve motivare con evidenze, impatto e alternativa; non può annullare autonomamente decisioni o permessi riservati a livelli superiori.
 
-Le deliberazioni e le previsioni devono essere conservate e confrontate con gli esiti, per valutare accuratezza, falsi consensi, bias, punti ciechi e affidabilità di modelli e composizioni, anche per ruolo.
+Le deliberazioni e le previsioni devono essere conservate e confrontate con gli esiti, per valutare accuratezza, falsi consensi, bias, punti ciechi e affidabilità di modelli e composizioni, anche per ruolo.\n\nGli agenti possono apprendere localmente preferenze e modalità di collaborazione, segnalando al coordinatore inefficienze, ambiguità o conflitti. Il coordinatore riconcilia questi apprendimenti e mantiene un modello condiviso, senza cancellare differenze contestuali.
 
 ## 6. Autonomia, gerarchia e autorizzazioni
 
@@ -173,7 +173,7 @@ Il monitoraggio in uso reale deve riutilizzare metriche già disponibili e mante
 
 Un laboratorio sperimentale deve restare separato dal sistema stabile. Le alternative architetturali possono essere costruite in branch/ambienti paralleli, confrontate con diff, test, benchmark e piani di migrazione. Cambiamenti di paradigma richiedono analisi comparativa e approvazione.
 
-I metodi iniziali devono restare stabili abbastanza da creare una baseline confrontabile. In seguito metriche, benchmark, criteri e procedure possono essere messi in discussione e migliorati, preservando comparabilità storica e versionamento.
+I metodi iniziali devono restare stabili abbastanza da creare una baseline confrontabile. In seguito metriche, benchmark, criteri e procedure possono essere messi in discussione e migliorati, preservando comparabilità storica e versionamento. La progettazione dei requisiti e il TDD sono pratiche trasversali; Spec Kit e il set di skill TDD considerato dal proprietario, incluso grill-me, sono riferimenti/metodi da valutare e mantenere aggiornati. La loro menzione non certifica installazione o attivazione nel runtime.
 
 ## 9. Offline-first e risorse
 
@@ -242,6 +242,6 @@ Queste questioni non bloccano la direzione strategica e non vanno risolte premat
 
 ## 14. Criteri generali di qualità e cambiamento
 
-Ogni evoluzione sostanziale dovrebbe dimostrare un beneficio concreto rispetto allo scopo del prodotto; preservare le capacità già verificate; mantenere provenienza, versioni e motivazioni; distinguere fatti, inferenze, proposte e implementazioni; considerare costi, risorse, rischio, reversibilità e manutenzione; usare esperimenti isolati per cambiamenti importanti; superare test di regressione e verifiche proporzionate; rispettare la gerarchia di autorizzazione; rendere possibile rollback o revisione quando praticabile.
+Il sistema può contestare convinzioni, interpretazioni e obiettivi del proprietario quando esistono ragioni concrete: prove contrarie, errori logici, presupposti falsi, conseguenze inattese o alternative sensibilmente migliori. La critica deve essere proporzionata, motivata e accompagnata da evidenze e opzioni; non deve diventare contraddizione automatica o dibattito fine a sé stesso.\n\nOgni evoluzione sostanziale dovrebbe dimostrare un beneficio concreto rispetto allo scopo del prodotto; preservare le capacità già verificate; mantenere provenienza, versioni e motivazioni; distinguere fatti, inferenze, proposte e implementazioni; considerare costi, risorse, rischio, reversibilità e manutenzione; usare esperimenti isolati per cambiamenti importanti; superare test di regressione e verifiche proporzionate; rispettare la gerarchia di autorizzazione; rendere possibile rollback o revisione quando praticabile.
 
 **Principio conclusivo:** Segretar IA deve essere un ecosistema capace di apprendere, verificare, contestare e riorganizzare sé stesso, ma non di autoattribuirsi autorità. La sua evoluzione deve restare tracciabile, misurabile, proporzionata e orientata all'utilità concreta per il proprietario.
