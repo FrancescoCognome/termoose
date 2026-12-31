@@ -1,10 +1,10 @@
 # TAB — acquisizione controllata di sorgenti esterni
 
-**Stato:** IMPLEMENTED in PR #327 (squash merge `200536377dffe04da7ac90b4509a3c0917312515`); TESTED con exact-head CI #3651 e post-merge CI #3655 PASSED; VERIFIED su Termux il 28 dicembre 2026.
+**Stato:** IMPLEMENTED in PR #327 (squash merge `200536377dffe04da7ac90b4509a3c0917312515`); TESTED con exact-head CI #3651 e post-merge CI #3655 PASSED; VERIFIED su Termux il 28 dicembre 2026. Mercury Agent v1.5.7 è esclusivamente il target dimostrativo usato per testare acquisizione e ispezione del bridge: non è una dipendenza di Segretar IA né un obiettivo di installazione o integrazione runtime.
 
 ## Scopo e perimetro
 
-tab.source.acquire.v1 è una capability locale, manuale e foreground per acquisire un sorgente pubblico esplicitamente registrato nel catalogo locale. La prima e unica destinazione ammessa è Mercury Agent v1.5.7.
+tab.source.acquire.v1 è una capability locale, manuale e foreground per acquisire un sorgente pubblico esplicitamente registrato nel catalogo locale. La prima e unica destinazione ammessa è Mercury Agent v1.5.7, scelto come fixture reale di prova. Il catalogo serve a verificare il flusso TAB su un sorgente esterno fissato, non a promuovere o installare quel componente.
 
 Non è un downloader generico, non è un dispatcher e non accetta URL, owner/repository, tag, SHA, percorsi o parametri Git forniti da GitHub o dall'operatore. Per aggiungere un'altra destinazione occorre una modifica revisionata del catalogo locale.
 
@@ -77,6 +77,25 @@ La CLI ha restituito schema TAB-source-acquire-v1 e status completed per il targ
 - credentials=none, execution=none, github_mutations=none.
 
 Il bare repository e la sorgente sono stati acquisiti, ma Mercury non è stato installato, avviato o eseguito. Il tag v1.5.7 resta unsigned: i pin proteggono dall'uso di oggetti diversi, non autenticano l'identità dell'autore. La capability resta foreground TTY, non grantable nel ledger PR e dispatch_enabled=false.
+
+## Ispezione locale read-only — `tab.source.inspect.v1`
+
+La capability `tab.source.inspect.v1` aggiunge una verifica ripetibile del sorgente già acquisito, senza ripetere il download e senza richiedere conferma TTY perché non effettua mutazioni.
+
+Comando:
+
+    python -m coordination.worker.source_inspect_cli --target mercury-agent-v1.5.7
+
+L'operazione:
+- usa esclusivamente il target e la destinazione deterministici del catalogo locale;
+- legge il manifest e verifica tutti i pin;
+- interroga soltanto il bare repository Git già acquisito, senza rete (l'ambiente Git imposta `GIT_NO_LAZY_FETCH=1` per impedire fetch impliciti di oggetti promisor);
+- ricostruisce l'inventario bounded dal tree Git e confronta percorsi, directory e conteggi;
+- verifica owner/mode privati, file regolari, assenza di symlink/hardlink e SHA-1 Git di ogni blob materializzato;
+- rifiuta staging claim incompleta, file mancanti/extra, manifest alterato e contenuti modificati;
+- restituisce un report sanitizzato senza path assoluti.
+
+La capability è registrata come `tab.source.inspect.v1`, `implemented_readonly_local`, ma resta `grant_eligible=false` e `dispatch_enabled=false`: è invocabile soltanto dalla CLI locale esplicita. Non installa, configura o avvia Mercury. I test CI sono offline e non sostituiscono una nuova esecuzione su Termux.
 
 ## Cosa non dimostra
 

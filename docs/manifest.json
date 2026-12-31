@@ -183,7 +183,9 @@
     "../coordination/worker/task_pr_audit_cli.py",
     "../coordination/worker/pr_cluster_readonly_ledger.py",
     "../coordination/worker/pr_cluster_reconcile_cli.py",
-    "../coordination/worker/pr_cluster_dispatcher.py"
+    "../coordination/worker/pr_cluster_dispatcher.py",
+    "../coordination/worker/source_inspect.py",
+    "../coordination/worker/source_inspect_cli.py"
   ],
   "test_code": [
     "../tests/coordination/test_tab_pr_cluster_protocol.py",
@@ -255,7 +257,8 @@
     "../tests/coordination/test_task_pr_audit_cli.py",
     "../tests/coordination/test_pr_cluster_readonly_ledger.py",
     "../tests/coordination/test_pr_cluster_reconcile_cli.py",
-    "../tests/coordination/test_pr_cluster_dispatcher.py"
+    "../tests/coordination/test_pr_cluster_dispatcher.py",
+    "../tests/coordination/test_source_inspect.py"
   ],
   "source_references": [
     "Kai + Goose - Parte 1.md",

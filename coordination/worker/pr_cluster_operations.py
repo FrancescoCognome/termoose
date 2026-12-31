@@ -147,7 +147,7 @@ OPERATION_SPECS: Final[Mapping[str, OperationSpec]] = MappingProxyType({
         effects=(
             "Require a foreground TTY and an exact target-specific confirmation before acquisition.",
             "Perform one anonymous GitHub API GET without environment proxies or redirects to verify the fixed repository ID and public state.",
-            "Fetch only the locally pinned Mercury Agent v1.5.7 tag from its fixed HTTPS GitHub repository with redirects disabled.",
+            "Fetch only the locally pinned Mercury Agent v1.5.7 test-fixture tag from its fixed HTTPS GitHub repository with redirects disabled; this does not install or integrate Mercury.",
             "Verify the annotated tag object, commit and tree SHA, then independently verify every materialized Git blob SHA-1.",
             "Enforce file-count, path, per-file, total-size, Git pack, CPU and wall-clock budgets.",
             "Materialize regular files as private non-executable files; reject symlinks, submodules and unsafe paths.",
@@ -164,6 +164,28 @@ OPERATION_SPECS: Final[Mapping[str, OperationSpec]] = MappingProxyType({
         dispatch_enabled=False,
         grant_eligible=False,
         risk_class="network_read_private_workspace_write",
+        credentials_involved=(),
+    ),
+    "tab.source.inspect.v1": OperationSpec(
+        operation_id="tab.source.inspect.v1",
+        description="Inspect the existing locally allowlisted source workspace against its pinned Git tree.",
+        effect_class="local_read_only",
+        effects=(
+            "Read the fixed local source manifest and the locally acquired bare Git repository.",
+            "Verify tag object, commit, tree, bounded file/path inventory, private filesystem modes and every materialized Git blob SHA-1.",
+            "Reject incomplete staging claims, missing or unexpected paths, symlinks, hardlinks and altered file contents.",
+            "No network access, filesystem writes, credentials, GitHub mutations, source execution, installation or service activation.",
+        ),
+        preconditions=(
+            "The target is present in the immutable local source catalog.",
+            "The completed source workspace exists at its deterministic HOME-relative location.",
+            "The existing trusted local Git configuration is valid.",
+            "The operation is read-only and is not eligible for grants or remote dispatch.",
+        ),
+        implementation_status="implemented_readonly_local",
+        dispatch_enabled=False,
+        grant_eligible=False,
+        risk_class="local_read_only",
         credentials_involved=(),
     ),
 })

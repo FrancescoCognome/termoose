@@ -76,6 +76,7 @@ class SourceAcquireValidationTests(unittest.TestCase):
         self.assertEqual(env["LANG"], "C.UTF-8")
         self.assertEqual(env["LC_ALL"], "C")
         self.assertEqual(env["GIT_ALLOW_PROTOCOL"], "https")
+        self.assertEqual(env["GIT_NO_LAZY_FETCH"], "1")
         self.assertNotIn("HTTPS_PROXY", env)
         self.assertNotIn("GIT_CONFIG_COUNT", env)
 

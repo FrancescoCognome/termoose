@@ -373,3 +373,6 @@ python -m coordination.worker.task_pr_audit_cli \
 ```
 
 La CLI non espone publisher receipt-only né token READ/PUBLISHER. Dopo la creazione della Draft PR, il consumer richiede la normale preview/grant TTY. Se pipeline, push, creazione PR o consumer restituiscono errore/ambiguità, il comando non ripete automaticamente e stampa soltanto un riepilogo sanitizzato. Nessun receipt POST, label operation, polling, dispatch, webhook o Goose. La CLI è implementata in revisione; nessuna prova runtime Termux è ancora stata eseguita.
+
+**Acquisizione e ispezione sorgenti:** `source_acquire.py` / `source_acquire_cli.py` acquisiscono soltanto il target Mercury fissato, con TTY e conferma esplicita, senza eseguire il codice. `source_inspect.py` / `source_inspect_cli.py` verificano in sola lettura il manifest, i pin Git, l'inventario del tree, i permessi e lo SHA-1 di ogni blob già materializzato. L'ispezione non usa rete, non scrive file e non richiede TTY; resta locale, non grantable e non dispatchable. Nessuna delle due capability installa o avvia Mercury.
+
