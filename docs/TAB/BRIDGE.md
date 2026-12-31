@@ -58,7 +58,7 @@ Il permesso GitHub `Issues: write` è repository-wide, non limitato a commenti/l
 
 I due token sono conservati in file distinti dentro una directory privata di configurazione locale (directory `0700`, file `0600`); symlink e permessi insicuri sono rifiutati. I percorsi effettivi restano esclusivamente sul dispositivo e non vanno riportati nel repository, in chat o nei report. Non incollare token in chat, repository, comandi o variabili d'ambiente.
 
-Per il bootstrap iniziale usare **solo** il clone cache dedicato, dopo checkout al commit esatto CI-validato indicato nelle deployment notes e verifica di albero pulito. Non eseguire il setup dal checkout di lavoro principale o da un worktree PR non verificato. Il prompt del token è nascosto; il setup non usa rete, non mostra il token e non sovrascrive file esistenti.
+Le procedure di bootstrap qui riportate sono storiche. Non creare o ruotare credenziali publisher e non leggere il file publisher; un eventuale uso futuro richiede una nuova decisione esplicita e un grant separato. Le prove read-only possono usare soltanto il token READ già presente e secondo un'autorizzazione operativa distinta.
 
 ```bash
 # Esempi storici di setup; non eseguire il setup publisher senza nuova autorizzazione.
@@ -66,7 +66,7 @@ python -m coordination.worker.pr_token_setup --purpose read
 python -m coordination.worker.pr_token_setup --purpose read --check
 ```
 
-Definire `READ_TOKEN_FILE` soltanto nella sessione shell locale, puntando al file read/fetch privato; non salvare il valore nel repository né condividerlo.
+Nei comandi storici, `READ_TOKEN_FILE` era definito soltanto nella sessione shell locale e puntava al file read/fetch privato; non salvare mai il valore nel repository né condividerlo.
 
 ## B2 — smoke manuale storico (NON RIPETERE)
 
