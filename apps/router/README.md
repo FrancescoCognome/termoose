@@ -15,7 +15,7 @@
 | `providers.py` | Trasporti OpenAI-compatible locali/Groq, TPM budget e retry 429 |
 | `processes.py` | Supervisor argv/shell=False, readiness e lifecycle dei soli processi posseduti |
 | `termux_specs.py` | ProcessSpec configurativi per Agenda e Coding derivati dai launcher catturati |
-| `policy.py` | Allowlist fail-closed e rilevamento euristico dei comandi distruttivi |
+| `policy.py` | Allowlist fail-closed e rilevamento euristico dei comandi distruttivi, inclusi valori JSON decodificati |
 | `approvals.py` | Challenge monouso legate al comando esatto e alla conversazione |
 | `request.py` | Parsing JSON bounded e validazione minima Chat Completions |
 | `responses.py` | Validazione e guardia delle risposte JSON non-streaming |
@@ -66,7 +66,7 @@ Non avviare né sostituire il servizio live sulla porta storica 8080 finché non
 - **Snapshot di configurazione:** `RouterRuntimeConfig` copia e rende immutabili le mappe di endpoint e `ProcessSpec`; quest'ultimo congela anche `argv` e l'ambiente in ingresso. Modificare i dizionari/liste originali dopo la costruzione non cambia i backend o l'ambiente dei processi che verranno avviati.
 - **Processi:** il supervisor termina solo i processi creati da lui e conosciuti tramite ProcessSpec. Se un altro backend noto è attivo ma non posseduto, rifiuta l'avvio; non uccide processi preesistenti.
 - **Approvazioni:** il registro è in memoria e monouso, ma il token non è ancora trasportato attraverso un flusso di conferma Goose fidato.
-- **Sicurezza shell:** il rilevamento distruttivo è euristico, non è un parser completo né una sandbox.
+- **Sicurezza shell:** il rilevamento distruttivo ispeziona sia gli argomenti grezzi sia i valori stringa decodificati dal JSON, ma resta euristico: non è un parser completo né una sandbox.
 - **Streaming:** lo stream SSE è bufferizzato fino a 8 MiB prima di essere rilasciato; questo protegge l'ispezione dei tool call ma aumenta il time-to-first-token.
 - **Groq:** TPM budget 8.000 e retry 429 sono approssimazioni configurabili; non sono stati verificati con un account live.
 - **Concorrenza cloud:** il dispatcher serializza le richieste cloud una alla volta nel singolo processo, coerentemente con il prompt dell'agente principale. Non coordina istanze router distinte e non limita la coda HTTP in attesa.
