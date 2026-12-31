@@ -126,6 +126,14 @@ class RouterDispatcherTests(unittest.TestCase):
         dispatcher(payload(agenda_text, tools))
         self.assertEqual(len(classifier.calls), 2)
 
+    def test_task_intent_cache_key_handles_lone_surrogate_text(self) -> None:
+        text = "malformed unicode \ud800"
+        classifier = FakeClassifier(fail=True)
+        dispatcher = RouterDispatcher(classifier, self.backends, clock=self.clock)
+
+        self.assertIsNone(dispatcher._classify_task_intent(text))
+        self.assertEqual(classifier.calls, [text])
+
     def test_failed_task_intent_keeps_normal_coding_allowlist(self) -> None:
         classifier = FakeClassifier(fail=True)
         dispatcher = RouterDispatcher(classifier, self.backends, clock=self.clock)
