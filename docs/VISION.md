@@ -50,3 +50,7 @@ Un problema risolto più volte diventa, quando opportuno, script, test, regola, 
 ## Confine di progetto
 
 Segretar IA (precedentemente Termoose) è l'ecosistema agentico personale per Android/Termux. Kai è stato discusso come assistente/interfaccia separata e possibile integrazione futura, ma **non è implementato né va considerato parte del runtime corrente**.
+
+## Direzione strategica evolutiva — 31 dicembre 2026
+
+La visione comprende ora requisiti più ampi per Second Brain e qualità epistemica, coordinamento globale, delega tramite summon, Council dinamico, autonomia graduata, verifica anti-allucinazioni trasversale, evoluzione continua con regressioni persistenti, funzionamento offline-first, forecasting e portafoglio di opportunità. La sintesi concordata, con distinzioni fra decisioni, requisiti e questioni aperte, è in [STRATEGIC_GRILLING_SYNTHESIS.md](STRATEGIC_GRILLING_SYNTHESIS.md). I requisiti non implicano implementazione o attivazione.
