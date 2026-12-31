@@ -37,15 +37,17 @@ La prova PR-pinned ha completato `prepare` e `audit_trusted` sul repository `Fra
 La pipeline task esistente e l'adapter `task_pr_audit_cli` / `audit_published_task_pr_once()` sono integrati in `main` tramite PR #342/#343. L'adapter accetta soltanto il risultato trusted di una Draft PR già pubblicata, rilegge la PR con GET anonimo e verifica i pin, quindi riusa il consumer V1-A con grant locale. **Il percorso non è ancora stato verificato su Termux con una workspace task reale già modificata e in stato `checks-passed`.** La pipeline non applica da sola le modifiche: serve un'attività locale trusted; Goose resta hard-disabled. Questo percorso resta compatibile con la pipeline precedente e non sostituisce la PR draft come work envelope primario dell'alpha.
 
 
-## Confini e prerequisiti
+## Confini e prerequisiti — smoke fixed-byte storico (NON RIPETERE)
 
-Il comando accetta una sola PR draft del repository previsto, con base `main`, label `tab:ready` e head SHA fornito esplicitamente. Recupera il commit esatto e legge soltanto `tests/bridge_smoke/smoke.py`; il Git blob SHA ammesso è `f42fc4630badf6df64906644c733737524ac0e88`. Nessun altro file della PR viene eseguito.
+Questi dettagli descrivono esclusivamente la prova B2 storica, non una procedura operativa corrente. Il comando accettava una sola PR draft del repository previsto, con base `main`, label `tab:ready` e head SHA fornito esplicitamente. Recuperava il commit esatto e leggeva soltanto `tests/bridge_smoke/smoke.py`; il Git blob SHA ammesso era `f42fc4630badf6df64906644c733737524ac0e88`. Nessun altro file della PR veniva eseguito.
 
-Il payload usa Python `-I -S`, nonce casuale, ambiente figlio senza credenziali, timeout di 5 secondi e output limitato. La receipt è redatta, verificata con read-back esatto e legata a PR/base/head. Solo dopo il read-back positivo viene rimossa `tab:ready`.
+Il payload usava Python `-I -S`, nonce casuale, ambiente figlio senza credenziali, timeout di 5 secondi e output limitato. La receipt era redatta, verificata con read-back esatto e legata a PR/base/head; il publisher legacy tentava poi la rimozione di `tab:ready`. Questa capacità non è autorizzata per nuove prove.
 
-## PAT distinti
+## PAT distinti — requisiti storici, non istruzioni di bootstrap
 
-Creare due fine-grained PAT, entrambi limitati a **Only select repositories → FrancescoCognome/termoose**, con scadenza breve (30 giorni per la prova iniziale).
+I permessi riportati sotto descrivono le credenziali usate nelle prove storiche; non autorizzano a creare, leggere, ruotare o riutilizzare un PAT publisher. Le autorizzazioni one-shot publisher sono consumate e nessun ulteriore uso è autorizzato. Non eseguire i comandi di setup publisher riportati più avanti senza una nuova decisione esplicita del proprietario.
+
+Per le prove storiche erano previsti due fine-grained PAT, entrambi limitati a **Only select repositories → FrancescoCognome/termoose**, con scadenza breve (30 giorni per la prova iniziale).
 
 Per la rotazione del 23 dicembre 2026, il proprietario ha scelto una scadenza di **90 giorni per il nuovo PAT READ**. È una scelta esplicita del proprietario rispetto alla raccomandazione iniziale di 30 giorni; non implica che la stessa scadenza sia stata scelta per il PUBLISHER.
 
@@ -59,10 +61,9 @@ I due token sono conservati in file distinti dentro una directory privata di con
 Per il bootstrap iniziale usare **solo** il clone cache dedicato, dopo checkout al commit esatto CI-validato indicato nelle deployment notes e verifica di albero pulito. Non eseguire il setup dal checkout di lavoro principale o da un worktree PR non verificato. Il prompt del token è nascosto; il setup non usa rete, non mostra il token e non sovrascrive file esistenti.
 
 ```bash
+# Esempi storici di setup; non eseguire il setup publisher senza nuova autorizzazione.
 python -m coordination.worker.pr_token_setup --purpose read
-python -m coordination.worker.pr_token_setup --purpose publisher
 python -m coordination.worker.pr_token_setup --purpose read --check
-python -m coordination.worker.pr_token_setup --purpose publisher --check
 ```
 
 Definire `READ_TOKEN_FILE` soltanto nella sessione shell locale, puntando al file read/fetch privato; non salvare il valore nel repository né condividerlo.
