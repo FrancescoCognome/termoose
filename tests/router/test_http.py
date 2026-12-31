@@ -234,5 +234,20 @@ class HTTPRequestFramingTests(unittest.TestCase):
         self.assertEqual(len(dispatched), 1)
 
 
+    def test_get_with_content_length_body_closes_unread_connection(self) -> None:
+        body = b"unread-body"
+        request = (
+            f"GET /status HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Length: {len(body)}\r\n\r\n".encode()
+            + body
+            + b"GET /status HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n"
+        )
+        response, dispatched = self._exchange(request)
+        self.assertIn(b"400 Bad Request", response)
+        self.assertIn(b"INVALID_REQUEST_FRAMING", response)
+        self.assertIn(b"Connection: close", response)
+        self.assertEqual(response.count(b"HTTP/1.1 "), 1)
+        self.assertEqual(dispatched, [])
+
+
 if __name__ == "__main__":
     unittest.main()
