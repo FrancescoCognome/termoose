@@ -37,9 +37,20 @@ def read_json_body(
     if content_length is None:
         raise RequestValidationError(411, "CONTENT_LENGTH_REQUIRED", "Content-Length is required")
     try:
-        length = int(content_length)
+        if isinstance(content_length, str):
+            if not content_length or not content_length.isascii() or not content_length.isdecimal():
+                raise ValueError
+            length = int(content_length)
+        elif type(content_length) is int:
+            length = content_length
+        else:
+            raise TypeError
     except (TypeError, ValueError):
-        raise RequestValidationError(400, "INVALID_CONTENT_LENGTH", "Content-Length must be an integer")
+        raise RequestValidationError(
+            400,
+            "INVALID_CONTENT_LENGTH",
+            "Content-Length must be a decimal integer",
+        )
     if length < 0:
         raise RequestValidationError(400, "INVALID_CONTENT_LENGTH", "Content-Length cannot be negative")
     if length > max_bytes:

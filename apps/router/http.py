@@ -164,6 +164,18 @@ def make_handler(
             return None
 
         def do_GET(self) -> None:
+            content_lengths = self.headers.get_all("Content-Length", [])
+            transfer_encodings = self.headers.get_all("Transfer-Encoding", [])
+            if content_lengths or transfer_encodings:
+                self.close_connection = True
+                response = _json_response(
+                    400,
+                    "INVALID_REQUEST_FRAMING",
+                    "GET request bodies are not supported",
+                )
+                response.headers["Connection"] = "close"
+                self._write(response)
+                return
             path = self.path.split("?", 1)[0]
             if path == "/status":
                 body = json.dumps({"status": "ok"}).encode("utf-8")
@@ -184,7 +196,11 @@ def make_handler(
         def do_POST(self) -> None:
             path = self.path.split("?", 1)[0]
             if path != "/v1/chat/completions":
-                self._write(_json_response(404, "NOT_FOUND", "Not found"))
+                # Unsupported POST bodies are not consumed; never reuse this socket.
+                self.close_connection = True
+                response = _json_response(404, "NOT_FOUND", "Not found")
+                response.headers["Connection"] = "close"
+                self._write(response)
                 return
             denied = self._authorize_api_request()
             if denied is not None:
@@ -193,15 +209,39 @@ def make_handler(
                 denied.headers["Connection"] = "close"
                 self._write(denied)
                 return
+            content_lengths = self.headers.get_all("Content-Length", [])
+            transfer_encodings = self.headers.get_all("Transfer-Encoding", [])
+            if transfer_encodings or len(content_lengths) > 1:
+                self.close_connection = True
+                response = _json_response(
+                    400,
+                    "INVALID_REQUEST_FRAMING",
+                    "Transfer-Encoding and duplicate Content-Length are not supported",
+                )
+                response.headers["Connection"] = "close"
+                self._write(response)
+                return
+            content_length = content_lengths[0] if content_lengths else None
             try:
                 payload = read_json_body(
                     self.rfile,
-                    self.headers.get("Content-Length"),
+                    content_length,
                     max_bytes=max_body_bytes,
                 )
                 validate_chat_completion_request(payload)
             except RequestValidationError as exc:
-                self._write(_json_response(exc.status, exc.code, exc.message))
+                response = _json_response(exc.status, exc.code, exc.message)
+                if exc.code in {
+                    "CONTENT_LENGTH_REQUIRED",
+                    "INVALID_CONTENT_LENGTH",
+                    "REQUEST_TOO_LARGE",
+                    "INCOMPLETE_REQUEST_BODY",
+                }:
+                    # These failures can leave request bytes unread. Do not let
+                    # them become a subsequent HTTP/1.1 request on this socket.
+                    self.close_connection = True
+                    response.headers["Connection"] = "close"
+                self._write(response)
                 return
             self._write(process_chat_request(
                 payload,
