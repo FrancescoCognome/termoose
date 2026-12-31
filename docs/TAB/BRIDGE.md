@@ -8,7 +8,7 @@ Il contratto è documentato in [DISPATCHER.md](DISPATCHER.md). Il routing locale
 
 Il primo ciclo V1-A/V1-B sulla PR [#370](https://github.com/FrancescoCognome/termoose/pull/370) ha ora un readback GET-only live ritrovato e una registrazione di riconciliazione locale confermata come già presente. La verifica `--check-only` ha trovato la receipt; la successiva invocazione `--record` ha ritrovato la stessa receipt e restituito `already_recorded=true`, `new_record_appended=false`: non ha aggiunto una seconda riga. Run e stage restano `in_doubt`, il grant resta `consumed`, la provenienza è `self-reported` e `request_digest_verified=false`. La receipt non è un'attestazione del dispositivo. L'audit originario resta `findings`, non `clean`.
 
-Dettagli e limiti della prova: [Evidenza operativa del ciclo receipt #370](E2E_RECEIPT_RECONCILIATION_2026-12-31.md). Nessun polling, dispatch automatico, webhook di esecuzione, Goose o shell remota è stato attivato.
+Dettagli e limiti della prova: [Evidenza operativa del ciclo receipt #370](../archive/E2E_RECEIPT_RECONCILIATION_2026-12-31.md). Nessun polling, dispatch automatico, webhook di esecuzione, Goose o shell remota è stato attivato.
 
 ## Stato aggiornato — 30 dicembre 2026
 
