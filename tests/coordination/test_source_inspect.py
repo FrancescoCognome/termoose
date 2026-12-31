@@ -182,6 +182,13 @@ class SourceInspectTests(unittest.TestCase):
                 self.inspect()
             run.assert_not_called()
 
+    def test_executable_manifest_is_rejected_before_git(self):
+        (self.workspace / "manifest.json").chmod(0o700)
+        with patch("coordination.worker.source_inspect._run_git") as run:
+            with self.assertRaisesRegex(SourceInspectError, "owner/type/mode/size"):
+                self.inspect()
+            run.assert_not_called()
+
     def test_executable_source_file_is_rejected(self):
         self.file_path.chmod(0o700)
         with patch("coordination.worker.source_inspect._run_git", side_effect=self.runner()):
