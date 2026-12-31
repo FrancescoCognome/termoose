@@ -174,7 +174,7 @@ class HTTPAdapterTests(unittest.TestCase):
                     "name": "developer__shell", "arguments": arguments,
                 }}
             ]}, "finish_reason": "tool_calls"}],
-        }).encode("utf-8") + b"\\n\\ndata: [DONE]\\n\\n"
+        }).encode("utf-8") + b"\n\ndata: [DONE]\n\n"
         result = process_chat_request(
             {"stream": True, "messages": [{"role": "user", "content": "clean"}]},
             lambda _: UpstreamResponse(200, {"Content-Type": "text/event-stream"}, raw),
