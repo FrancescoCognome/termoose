@@ -6,6 +6,7 @@ before forwarding tool calls to a model or executor.
 """
 from __future__ import annotations
 
+import json
 import re
 from dataclasses import dataclass
 from typing import Any, Iterable
@@ -119,6 +120,19 @@ def _string_values(value: Any) -> Iterable[str]:
             yield from _string_values(nested)
 
 
+def _argument_strings(arguments: Any) -> Iterable[str]:
+    """Yield raw and JSON-decoded string values from tool arguments."""
+    if isinstance(arguments, str):
+        yield arguments
+        try:
+            decoded = json.loads(arguments)
+        except (json.JSONDecodeError, RecursionError):
+            return
+        yield from _string_values(decoded)
+        return
+    yield from _string_values(arguments)
+
+
 def dangerous_reasons(command_text: str) -> tuple[str, ...]:
     """Return matching destructive-operation categories for tool arguments."""
     if not isinstance(command_text, str) or not command_text:
@@ -149,7 +163,7 @@ def inspect_tool_calls(tool_calls: Any) -> list[DangerousToolCall]:
         arguments = function.get("arguments")
         if not isinstance(name, str) or not isinstance(arguments, (str, dict, list)):
             continue
-        texts = list(_string_values(arguments))
+        texts = list(_argument_strings(arguments))
         reasons = tuple(sorted({r for text in texts for r in dangerous_reasons(text)}))
         if reasons:
             findings.append(DangerousToolCall(index, name, reasons))
