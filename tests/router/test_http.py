@@ -143,5 +143,46 @@ class HTTPAdapterTests(unittest.TestCase):
         self.assertIn(b"INVALID_UPSTREAM_RESPONSE", result.body)
 
 
+    def test_json_argument_parser_depth_limit_fails_closed_for_non_stream_response(self) -> None:
+        arguments = (
+            "[" * 10000
+            + r'"r\u006d\u0020-rf\u0020/tmp/deep"'
+            + "]" * 10000
+        )
+        raw = completion([{
+            "id": "call-parser-depth",
+            "type": "function",
+            "function": {"name": "developer__shell", "arguments": arguments},
+        }])
+        result = process_chat_request(
+            {"messages": [{"role": "user", "content": "clean"}]},
+            lambda _: UpstreamResponse(200, {"Content-Type": "application/json"}, raw),
+        )
+        self.assertEqual(result.status, 502)
+        self.assertIn(b"UPSTREAM_FAILURE", result.body)
+        self.assertNotIn(b"rm -rf /tmp/deep", result.body)
+
+    def test_json_argument_parser_depth_limit_fails_closed_for_sse_response(self) -> None:
+        arguments = (
+            "[" * 10000
+            + r'"r\u006d\u0020-rf\u0020/tmp/deep"'
+            + "]" * 10000
+        )
+        raw = b"data: " + json.dumps({
+            "choices": [{"index": 0, "delta": {"tool_calls": [
+                {"index": 0, "function": {
+                    "name": "developer__shell", "arguments": arguments,
+                }}
+            ]}, "finish_reason": "tool_calls"}],
+        }).encode("utf-8") + b"\\n\\ndata: [DONE]\\n\\n"
+        result = process_chat_request(
+            {"stream": True, "messages": [{"role": "user", "content": "clean"}]},
+            lambda _: UpstreamResponse(200, {"Content-Type": "text/event-stream"}, raw),
+        )
+        self.assertEqual(result.status, 502)
+        self.assertIn(b"UPSTREAM_FAILURE", result.body)
+        self.assertNotIn(b"rm -rf /tmp/deep", result.body)
+
+
 if __name__ == "__main__":
     unittest.main()
