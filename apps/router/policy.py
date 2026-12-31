@@ -6,6 +6,7 @@ before forwarding tool calls to a model or executor.
 """
 from __future__ import annotations
 
+import json
 import re
 from dataclasses import dataclass
 from typing import Any, Iterable
@@ -108,15 +109,39 @@ def apply_tool_policy(
     return result
 
 
+class ToolArgumentInspectionError(ValueError):
+    """Raised when tool arguments cannot be inspected within parser limits."""
+
+
 def _string_values(value: Any) -> Iterable[str]:
-    if isinstance(value, str):
-        yield value
-    elif isinstance(value, dict):
-        for nested in value.values():
-            yield from _string_values(nested)
-    elif isinstance(value, list):
-        for nested in value:
-            yield from _string_values(nested)
+    """Yield nested strings iteratively so JSON depth cannot exhaust Python recursion."""
+    pending = [value]
+    while pending:
+        current = pending.pop()
+        if isinstance(current, str):
+            yield current
+        elif isinstance(current, dict):
+            pending.extend(reversed(tuple(current.values())))
+        elif isinstance(current, list):
+            pending.extend(reversed(current))
+
+
+def _argument_strings(arguments: Any) -> Iterable[str]:
+    """Yield raw and JSON-decoded string values from tool arguments."""
+    if isinstance(arguments, str):
+        yield arguments
+        try:
+            decoded = json.loads(arguments)
+        except json.JSONDecodeError:
+            return
+        except RecursionError as exc:
+            # A valid but excessively nested argument must not bypass inspection.
+            raise ToolArgumentInspectionError(
+                "tool arguments JSON exceeds the inspection parser depth"
+            ) from exc
+        yield from _string_values(decoded)
+        return
+    yield from _string_values(arguments)
 
 
 def dangerous_reasons(command_text: str) -> tuple[str, ...]:
@@ -149,7 +174,7 @@ def inspect_tool_calls(tool_calls: Any) -> list[DangerousToolCall]:
         arguments = function.get("arguments")
         if not isinstance(name, str) or not isinstance(arguments, (str, dict, list)):
             continue
-        texts = list(_string_values(arguments))
+        texts = list(_argument_strings(arguments))
         reasons = tuple(sorted({r for text in texts for r in dangerous_reasons(text)}))
         if reasons:
             findings.append(DangerousToolCall(index, name, reasons))
