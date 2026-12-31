@@ -4,6 +4,12 @@
 
 Il contratto è documentato in [DISPATCHER.md](DISPATCHER.md). Il routing locale foreground V1-A/V1-B è IMPLEMENTATO e integrato in main tramite PR #359; dispatch remoto, polling persistente e webhook restano NON ATTIVI.
 
+## Evidenza live aggiornata — 31 dicembre 2026
+
+Il primo ciclo V1-A/V1-B sulla PR [#370](https://github.com/FrancescoCognome/termoose/pull/370) ha ora un readback GET-only live ritrovato e una registrazione di riconciliazione locale confermata come già presente. La verifica `--check-only` ha trovato la receipt; la successiva invocazione `--record` ha ritrovato la stessa receipt e restituito `already_recorded=true`, `new_record_appended=false`: non ha aggiunto una seconda riga. Run e stage restano `in_doubt`, il grant resta `consumed`, la provenienza è `self-reported` e `request_digest_verified=false`. La receipt non è un'attestazione del dispositivo. L'audit originario resta `findings`, non `clean`.
+
+Dettagli e limiti della prova: [Evidenza operativa del ciclo receipt #370](../archive/E2E_RECEIPT_RECONCILIATION_2026-12-31.md). Nessun polling, dispatch automatico, webhook di esecuzione, Goose o shell remota è stato attivato.
+
 ## Stato aggiornato — 30 dicembre 2026
 
 La baseline del codice bridge è `9442b52aea41f25c8d08db6553b8da41241bbe87` (squash merge PR #367); il main corrente include anche PR #368, che aggiorna soltanto documentazione e catalogo. Le PR #354, #356, #357, #358, #359, #364, #365, #366, #367 e #368 sono merged. PR #359 integra il dispatcher locale foreground V1-A/V1-B; PR #366 aggiunge test d'integrazione offline della catena task→Draft PR→adapter→dispatcher (CI #3892: 1051 test TAB; post-merge #3893 **PASSED**). PR #367 termina l'intero process group del launcher Android su timeout/overflow (CI #3894: 1052 test TAB; post-merge #3895 **PASSED**). CI Linux/offline non certifica Android/Termux. Nessuna capability remota è stata attivata.
@@ -13,16 +19,6 @@ La prova V1-A su Termux del 29 dicembre ha completato prepare e audit trusted su
 ### Quarta prova manuale V1-A su Termux — PR #369, 30 dicembre 2026
 
 La prova PR-pinned ha completato `prepare` e `audit_trusted` sul repository `FrancescoCognome/termoose`, PR #369, base `b3d47b39e5f76d9ee0250f78d2dc51a362788c98` e head `6dda62bdda648f47b2306f3fdec9e3c779957c8d`. Il fetch è stato anonimo; `identity_matches=true`, `auditor_preflight=passed`, workspace privata e detached. Nessuna credenziale è stata letta; durante l'audit non è stato effettuato accesso GitHub; la persistenza del report era disabilitata e il codice PR non è stato eseguito. Il workflow è `completed`, ma l'audit resta `findings`: 11 finding su 9 controlli, tutti `secret-scan`, `exit_code=1`. Il triage contestuale dei frammenti esatti non ha identificato credenziali operative nei contesti esaminati; non modifica né riclassifica il risultato originale dello scanner. La receipt è rimasta locale e self-reported, non pubblicata. V1-B, POST, polling e mutazioni di label non sono stati invocati. Questa prova verifica V1-A locale su una head PR corrente, non il ciclo end-to-end né la pubblicazione/readback della receipt.
-
-### Primo ciclo E2E GitHub–Termux–GitHub — PR #370, 30 dicembre 2026
-
-Il primo ciclo operativo reale limitato è stato dimostrato sulla PR #370. I pin verificati erano repository ID `1473002773`, base `main @ b678a7cd22e458685f9b3fe9ddb1cfdd89d827b7` e head `2d598a0507ce3b4c980da593fc458293e70aa4cf`. V1-A ha completato prepare e audit trusted con fetch anonimo, nessuna credenziale, nessuna esecuzione del codice PR e nessuna persistenza report; l'audit ha restituito 11 finding `secret-scan` su 9 controlli, `findings`/exit 1, non `clean`.
-
-V1-B ha eseguito un solo POST del commento receipt. Il readback immediato ha restituito `missing`; il run e la stage sono quindi rimasti `IN_DOUBT`, con grant `consumed`, senza retry. Un successivo GET indipendente ha trovato il commento [receipt #8220228878](https://github.com/FrancescoCognome/termoose/pull/370#issuecomment-8220228878) e verificato request ID, repository ID, base/head SHA, receipt ID e outcomes. Non è stato eseguito un secondo POST. La receipt resta self-reported, non attestazione crittografica indipendente dell'esecuzione.
-
-La lettura locale read-only successiva ha confermato il run `IN_DOUBT`, grant `consumed` e digest coerente con l'esito originale. L'adapter GET-only locale ha poi trovato la receipt con tutti i controlli di correlazione superati, ma non ha modificato il ledger. La CLI di registrazione append-only è proposta nella PR Draft #372 (head `5b23137b3ad745127ea14d2f7f0566fa90f7f58b`, CI exact-head #3946 / run `52795091772` PASSED); non è ancora merged né verificata su Termux. La review GLM pubblicata riguarda una head precedente e non sostituisce la review della head corrente.
-
-**Conclusione:** il ciclo GitHub→TAB locale→GitHub è stato dimostrato per questo workflow PR-pinned e receipt-only. Non dimostra polling persistente, dispatch remoto, scheduler notturno, esecuzione di task code, installazione software o autonomia generale. Nessuna di queste capability è attiva.
 
 ### Polling e dispatcher: stato distinto
 

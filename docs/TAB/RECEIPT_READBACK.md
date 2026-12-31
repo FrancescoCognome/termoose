@@ -49,6 +49,28 @@ La receipt viene restituita solo in stato found. Il risultato dichiara sempre pr
 
 Questo adapter non decide D-2 (uso live dello scope repo-wide PUBLISHER) né D-6 (uso della label `tab:ready`). Il consumer publisher separato è implementato con grant autonomo e policy default-disabled; il read-back resta GET-only e non abilita da solo la pubblicazione o l'esecuzione del cluster.
 
+## Riconciliazione locale append-only
+
+`coordination.worker.pr_cluster_reconcile_cli` è un wrapper foreground locale separato. Accetta soltanto il run UUID già presente nel ledger; repository, PR e pin sono letti dall'identità locale del run. Non accetta URL, token, endpoint o parametri GitHub remoti.
+
+Sono disponibili due modalità esplicitamente distinte:
+
+```sh
+# Verifica GET-only: usa solo il lock condiviso esistente, senza scritture
+python -m coordination.worker.pr_cluster_reconcile_cli --run-id UUID --check-only
+
+# Registrazione append-only: percorso separato, con mutazione locale esplicita
+python -m coordination.worker.pr_cluster_reconcile_cli --run-id UUID --record
+```
+
+Entrambe validano il formato UUID canonico lowercase prima di accedere al ledger. `--check-only` usa il modulo `pr_cluster_readonly_ledger.py`: controlla proprietario, tipo e permessi di HOME, directory, database e lock esistente; apre il lock TAB esistente in sola lettura e acquisisce un flock condiviso non bloccante, senza creare o modificare il file. Apre poi SQLite con URI `mode=ro&immutable=1` e `PRAGMA query_only=ON`; accetta soltanto schemi v2/v3 e un run publisher `IN_DOUBT`, stage `IN_DOUBT`, grant `consumed`, con digest dello stage e identità repository/PR/pin validi. Non crea directory o lock, non inizializza `RunGrantLedger`, non migra lo schema, non invoca recovery e non registra evidenza. Se esiste un WAL non vuoto o un rollback journal, si arresta senza aprire il database: `immutable=1` ignora i frame WAL e la lettura del solo file principale non sarebbe coerente. Un WAL esistente di zero byte è ammesso perché non contiene frame; il reader ne verifica identità, dimensione e timestamp prima e dopo la lettura, sotto lock condiviso. Un eventuale SHM preesistente non viene aperto né modificato da SQLite in modalità immutable e resta invariato. Ogni variazione del WAL durante il controllo blocca l'esito. Il lock coordina i writer TAB conformi allo stesso protocollo; non protegge da processi esterni che lo ignorano. Dopo la lettura esegue soltanto il GET anonimo bounded e restituisce lo stato osservato. Il percorso restituisce un esito di verifica, non una receipt attestata e non modifica il run.
+
+`--record` resta separato: acquisisce il lock HOME e inizializza il ledger, quindi può migrare v2→v3 preservando grant, run e stage. Non invoca `recover_abandoned_runs()`; registra soltanto l'evidenza del run terminale sotto una lease attiva. Le migrazioni da schemi legacy più vecchi mantengono le proprie regole e non vanno confuse con questa migrazione. Ricostruisce un selettore di readback dai pin locali: non è il documento originale e non consente di verificare il digest originale della request. Esegue esclusivamente la scansione anonima GET già descritta.
+
+Solo con stato `found`, schema valido, marker unico nella scansione completa e identità completa corrispondente, il ledger registra una riga append-only nella tabella `receipt_reconciliations` (schema v3). La tabella ha trigger che rifiutano UPDATE e DELETE. La registrazione conserva digest della receipt, digest dello stage originale, pin, conteggi GET, sessione/boot e `request_digest_verified=0`. La riga è idempotente per coppia run/receipt ID: lo stesso receipt ID non viene duplicato, mentre receipt ID distinti possono produrre evidenze append-only separate per lo stesso run. Ogni riga conserva la propria osservazione; non viene scelta o promossa automaticamente una receipt come esito del publisher.
+
+La riconciliazione **non** cambia stato di run, stage o grant: restano rispettivamente `in_doubt`, `in_doubt`, `consumed`. Non trasforma un POST ambiguo in un successo del publisher e non fornisce attestazione crittografica. `--record` è una scelta locale esplicita; le due modalità sono mutuamente esclusive e una delle due è obbligatoria. La modalità `--check-only` non scrive nel ledger; `--record` può inizializzarlo/migrarlo e aggiunge evidenza append-only. Nessuna delle due esegue mutazioni GitHub, retry, polling o dispatch.
+
 ## Verifica
 
 I test in tests/coordination/test_pr_cluster_receipt_readback.py usano client e opener fittizi: non effettuano rete reale e non richiedono credenziali. Coprono found/missing/conflict/incomplete/blocked, marker duplicati e non validi, paginazione, limiti, URL ostili, redirect, errori HTTP, timeout, response size e assenza di Authorization. La CI Linux verifica la suite offline; non è una prova Termux o un test contro l'API GitHub live.
