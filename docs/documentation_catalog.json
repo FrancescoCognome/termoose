@@ -14,9 +14,9 @@
     "superseded_by_canonical"
   ],
   "coverage": {
-    "manifest_document_count": 71,
-    "tracked_entries": 71,
-    "canonical_entries": 34,
+    "manifest_document_count": 72,
+    "tracked_entries": 72,
+    "canonical_entries": 35,
     "pending_entries": 0,
     "historical_entries": 22,
     "registry_entries": 2,
@@ -24,7 +24,7 @@
     "unclassified_entries": 0,
     "content_review_pending_entries": 0,
     "content_reviewed_entries": 51,
-    "authored_or_reconciled_entries": 15,
+    "authored_or_reconciled_entries": 16,
     "distilled_entries": 5,
     "superseded_entries": 0,
     "catalog_self_excluded": true
@@ -888,6 +888,18 @@
       "content_review_status": "authored_or_reconciled",
       "content_status_recorded_at": "2026-12-31",
       "note": "Evidenza operativa datata del ciclo GitHub–Termux–GitHub sulla PR #370 e della riconciliazione GET-only; registra limiti self-reported e stati IN_DOUBT senza attestare il dispositivo o abilitare dispatch."
+    },
+    {
+      "path": "docs/TAB/INDEPENDENT_REVIEW_PROTOCOL.md",
+      "domain": "TAB_governance",
+      "role": "canonical_instruction_or_plan",
+      "status": "CANONICO",
+      "distillation_status": "maintain",
+      "canonical_source": "docs/TAB/INDEPENDENT_REVIEW_PROTOCOL.md",
+      "classified_at": "2026-12-30",
+      "content_review_status": "authored_or_reconciled",
+      "content_status_recorded_at": "2026-12-30",
+      "note": "Protocollo versionato per le review tecniche indipendenti; definisce metodo e formato, ma non concede autorizzazioni operative."
     }
   ],
   "notes": "Il catalogo contiene 70 record: tutte le voci hanno una classificazione nominale (nominal_classification_complete=true). Tutte le 70 voci hanno uno stato di review contenuto conclusivo: 51 content_reviewed, 14 authored_or_reconciled, 5 distilled e 0 superseded_by_canonical; non restano voci in attesa. Le categorie sono stabili e indipendenti dalla data; content_status_recorded_at registra la data YYYY-MM-DD per gli stati completati. La review di contenuto non equivale a privacy clearance: i documenti con dettagli personali/device restano soggetti al gate H4. Catalogo manuale: la CI verifica struttura, conteggi e copertura, non la correttezza semantica delle classificazioni."
