@@ -48,6 +48,7 @@ Questo è il modello architetturale, non una capacità generale già attiva. Le 
 ## Documenti canonici
 
 - [Bridge e runbook](BRIDGE.md)
+- [Evidenza operativa del ciclo receipt #370 — 31 dicembre 2026](../archive/E2E_RECEIPT_RECONCILIATION_2026-12-31.md) — readback GET live e stato della registrazione locale, con limiti espliciti.
 - [Acquisizione controllata di sorgenti esterni](SOURCE_ACQUISITION.md) — capability manuale e pinned per Mercury Agent; non-dispatchable e non esegue codice.
 - [Auditor read-only](AUDITOR.md)
 - [Modello di sicurezza e autorizzazioni](SECURITY.md)
@@ -90,7 +91,7 @@ Le prove Termux del 28 dicembre su #311 e #323 hanno usato la modalità `--no-re
 
 La capability `tab.source.acquire.v1` è integrata in main (PR #327) ed è stata VERIFIED su Termux il 28 dicembre 2026 per Mercury Agent v1.5.7: 2.694 file regolari, 63.278.030 byte, zero symlink e zero file eseguibili; manifest, pin e permessi privati verificati. Richiede TTY e conferma esatta, usa il Git trusted e i pin locali, applica limiti a tree/file/path/pack/tempo/spazio e non esegue il codice. Il tag upstream è unsigned; il pin non autentica l'autore. La sorgente è acquisita, ma Mercury non è installato, configurato o avviato.
 
-La nuova capability `tab.source.inspect.v1` aggiunge una verifica locale read-only ripetibile del manifest, dei ref tag/commit/tree, dei path effettivi, dei permessi e dello SHA-1 Git di ogni blob già acquisito. Usa il bare repository locale, non fa rete e non scrive; non richiede TTY perché non muta lo stato. È registrata come `implemented_readonly_local`, ma resta non grantable e non-dispatchable. Nessuna delle due capability installa o avvia Mercury. Dettagli in [SOURCE_ACQUISITION.md](SOURCE_ACQUISITION.md)..
+La nuova capability `tab.source.inspect.v1` aggiunge una verifica locale read-only ripetibile del manifest, dei ref tag/commit/tree, dei path effettivi, dei permessi e dello SHA-1 Git di ogni blob già acquisito. Usa il bare repository locale, non fa rete e non scrive; non richiede TTY perché non muta lo stato. È registrata come `implemented_readonly_local`, ma resta non grantable e non-dispatchable. Nessuna delle due capability installa o avvia Mercury. Dettagli in [SOURCE_ACQUISITION.md](SOURCE_ACQUISITION.md).
 
 ## Task orchestrator Git-only
 

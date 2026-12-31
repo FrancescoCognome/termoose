@@ -234,7 +234,7 @@ def inspect_acquired_source(
         )
     except SourceInspectError:
         raise
-    except (UnicodeDecodeError, json.JSONDecodeError):
+    except (UnicodeDecodeError, json.JSONDecodeError, RecursionError):
         raise SourceInspectError("acquired source manifest is invalid JSON") from None
     expected_manifest = {
         "schema", "status", "target_id", "repository", "repository_id", "tag",

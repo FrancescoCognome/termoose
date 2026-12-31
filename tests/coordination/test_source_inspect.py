@@ -165,6 +165,15 @@ class SourceInspectTests(unittest.TestCase):
                 self.inspect()
             run.assert_not_called()
 
+    def test_deeply_nested_manifest_is_rejected_before_git(self):
+        path = self.workspace / "manifest.json"
+        path.write_text("[" * 10000 + "0" + "]" * 10000, encoding="utf-8")
+        path.chmod(0o600)
+        with patch("coordination.worker.source_inspect._run_git") as run:
+            with self.assertRaisesRegex(SourceInspectError, "manifest is invalid JSON"):
+                self.inspect()
+            run.assert_not_called()
+
     def test_incomplete_staging_claim_blocks_inspection_without_git(self):
         staging = self.root / f".staging-{MERCURY_157.target_id}"
         staging.mkdir(mode=0o700)

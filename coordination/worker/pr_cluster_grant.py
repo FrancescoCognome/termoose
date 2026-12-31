@@ -24,6 +24,7 @@ from typing import Any, Callable, Iterator
 
 from .pr_cluster_operations import validate_grantable_operations
 from .pr_cluster_lock import PrClusterLockLease
+from .pr_cluster_receipt_readback import ReceiptReadbackResult
 
 _BOOT_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 _SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
@@ -503,8 +504,81 @@ class RunGrantLedger:
                 db.execute("UPDATE runs SET status='in_doubt',updated_ns=? WHERE status='claimed'", (now,))
                 db.execute("UPDATE grants SET status='consumed' WHERE status='claimed'")
                 db.execute("UPDATE metadata SET value='2' WHERE key='schema_version'")
-            elif row["value"] != "2" or "session_id" not in columns:
+            elif row["value"] not in {"2", "3"} or "session_id" not in columns:
                 raise GrantLedgerError("grant ledger schema version is unsupported or incomplete")
+
+            # Schema v3 adds an append-only journal; terminal run/stage states stay untouched.
+            db.execute("""
+                CREATE TABLE IF NOT EXISTS receipt_reconciliations(
+                    reconciliation_id TEXT PRIMARY KEY,
+                    run_id TEXT NOT NULL REFERENCES runs(run_id),
+                    receipt_id TEXT NOT NULL,
+                    receipt_digest TEXT NOT NULL,
+                    request_id TEXT NOT NULL,
+                    repository TEXT NOT NULL,
+                    repository_id INTEGER NOT NULL CHECK(repository_id>0),
+                    pull_request_number INTEGER NOT NULL CHECK(pull_request_number>0),
+                    base_sha TEXT NOT NULL,
+                    head_sha TEXT NOT NULL,
+                    original_stage_result_digest TEXT NOT NULL,
+                    ledger_request_digest TEXT NOT NULL,
+                    request_digest_verified INTEGER NOT NULL CHECK(request_digest_verified IN (0,1)),
+                    provenance TEXT NOT NULL CHECK(provenance='self-reported'),
+                    readback_status TEXT NOT NULL CHECK(readback_status='found'),
+                    pages_scanned INTEGER NOT NULL CHECK(pages_scanned BETWEEN 1 AND 5),
+                    comments_scanned INTEGER NOT NULL CHECK(comments_scanned BETWEEN 0 AND 500),
+                    response_bytes INTEGER NOT NULL CHECK(response_bytes BETWEEN 0 AND 5242880),
+                    boot_id TEXT NOT NULL,
+                    session_id TEXT NOT NULL,
+                    observed_ns INTEGER NOT NULL CHECK(observed_ns>=0),
+                    UNIQUE(run_id,receipt_id)
+                )
+            """)
+            db.execute("""
+                CREATE TRIGGER IF NOT EXISTS receipt_reconciliations_no_update
+                BEFORE UPDATE ON receipt_reconciliations
+                BEGIN SELECT RAISE(ABORT,'receipt reconciliation journal is append-only'); END
+            """)
+            db.execute("""
+                CREATE TRIGGER IF NOT EXISTS receipt_reconciliations_no_delete
+                BEFORE DELETE ON receipt_reconciliations
+                BEGIN SELECT RAISE(ABORT,'receipt reconciliation journal is append-only'); END
+            """)
+            expected_triggers = {
+                "receipt_reconciliations_no_update": """
+                    CREATE TRIGGER receipt_reconciliations_no_update
+                    BEFORE UPDATE ON receipt_reconciliations
+                    BEGIN SELECT RAISE(ABORT,'receipt reconciliation journal is append-only'); END
+                """,
+                "receipt_reconciliations_no_delete": """
+                    CREATE TRIGGER receipt_reconciliations_no_delete
+                    BEFORE DELETE ON receipt_reconciliations
+                    BEGIN SELECT RAISE(ABORT,'receipt reconciliation journal is append-only'); END
+                """,
+            }
+            for trigger_name, expected_sql in expected_triggers.items():
+                row = db.execute(
+                    "SELECT sql FROM sqlite_master WHERE type='trigger' AND name=?",
+                    (trigger_name,),
+                ).fetchone()
+                expected = " ".join(expected_sql.split()).casefold()
+                actual = " ".join(str(row["sql"]).split()).casefold() if row is not None else ""
+                if actual != expected:
+                    raise GrantLedgerError("receipt reconciliation append-only trigger is missing or altered")
+            reconciliation_columns = {
+                x["name"] for x in db.execute("PRAGMA table_info(receipt_reconciliations)").fetchall()
+            }
+            required_reconciliation_columns = {
+                "reconciliation_id", "run_id", "receipt_id", "receipt_digest",
+                "request_id", "repository", "repository_id", "pull_request_number",
+                "base_sha", "head_sha", "original_stage_result_digest",
+                "ledger_request_digest", "request_digest_verified", "provenance",
+                "readback_status", "pages_scanned", "comments_scanned",
+                "response_bytes", "boot_id", "session_id", "observed_ns",
+            }
+            if reconciliation_columns != required_reconciliation_columns:
+                raise GrantLedgerError("receipt reconciliation journal schema is unsupported or incomplete")
+            db.execute("UPDATE metadata SET value='3' WHERE key='schema_version'")
 
     def recover_abandoned_runs(self, *, lock_lease: PrClusterLockLease) -> None:
         """Recover only while holding the exclusive HOME lease for a new session.
@@ -667,8 +741,212 @@ class RunGrantLedger:
                 aggregate = "claimed"
         return aggregate
 
+    def get_reconciliation_target(self, run_id: str) -> dict[str, Any]:
+        """Return the pinned identity and terminal state needed for local GET-only reconciliation."""
+        if not isinstance(run_id, str) or not _BOOT_RE.fullmatch(run_id):
+            raise GrantLedgerError("reconciliation run ID is invalid")
+        with self._db() as db:
+            rows = db.execute(
+                """SELECT runs.status AS run_status,grants.status AS grant_status,
+                          grants.identity_json,stages.operation_id,stages.status AS stage_status
+                   FROM runs JOIN grants USING(grant_id)
+                   JOIN stages USING(run_id) WHERE runs.run_id=?""",
+                (run_id,),
+            ).fetchall()
+            if len(rows) != 1:
+                raise GrantLedgerError("run is missing or does not have exactly one stage")
+            row = rows[0]
+            if (
+                row["run_status"] != "in_doubt"
+                or row["grant_status"] != "consumed"
+                or row["stage_status"] != "in_doubt"
+                or row["operation_id"] != "tab.pr.publish_receipt.v1"
+            ):
+                raise GrantLedgerError("run is not eligible for receipt reconciliation")
+            try:
+                identity = json.loads(row["identity_json"])
+            except (TypeError, ValueError):
+                raise GrantLedgerError("stored run identity is invalid") from None
+            if identity.get("operation_ids") != ["tab.pr.publish_receipt.v1"]:
+                raise GrantLedgerError("stored run operation identity is invalid")
+            return {
+                "run_id": run_id,
+                "run_status": row["run_status"],
+                "grant_status": row["grant_status"],
+                "stage_status": row["stage_status"],
+                "operation_id": row["operation_id"],
+                "identity": {
+                    key: identity[key] for key in (
+                        "request_id", "repository", "repository_id",
+                        "pull_request_number", "base_ref", "base_sha",
+                        "head_ref", "head_sha", "request_digest",
+                    )
+                },
+            }
+
+    def record_receipt_reconciliation(
+        self,
+        run_id: str,
+        *,
+        receipt: dict[str, Any],
+        readback: Any,
+        receipt_validator: Any,
+        lock_lease: PrClusterLockLease,
+    ) -> dict[str, Any]:
+        """Append validated GET-only evidence without changing the original IN_DOUBT run."""
+        # Reconciliation only appends evidence for an already terminal run.
+        # It must not require global session recovery, which could expire unrelated grants.
+        self._assert_initialized_session(lock_lease)
+        if not isinstance(run_id, str) or not _BOOT_RE.fullmatch(run_id):
+            raise GrantLedgerError("reconciliation run ID is invalid")
+        if not isinstance(receipt, dict):
+            raise GrantLedgerError("reconciled receipt is invalid")
+        validate_receipt = getattr(receipt_validator, "validate", None)
+        if not callable(validate_receipt):
+            raise GrantLedgerError("receipt JSON Schema validator is required")
+        try:
+            validate_receipt(receipt)
+        except Exception:
+            raise GrantLedgerError("reconciled receipt does not match its JSON Schema") from None
+        if (
+            not isinstance(readback, ReceiptReadbackResult)
+            or readback.schema != "TAB-pr-receipt-readback-v1"
+            or readback.status != "found"
+            or readback.operation_id != "tab.pr.reconcile_receipt.v1"
+            or readback.provenance != "self-reported"
+            or readback.receipt != receipt
+        ):
+            raise GrantLedgerError("only the exact found self-reported readback result can be recorded")
+        pages = getattr(readback, "pages_scanned", None)
+        comments = getattr(readback, "comments_scanned", None)
+        response_bytes = getattr(readback, "response_bytes", None)
+        if (
+            type(pages) is not int or not 1 <= pages <= 5
+            or type(comments) is not int or not 0 <= comments <= 500
+            or type(response_bytes) is not int or not 0 <= response_bytes <= 5 * 1024 * 1024
+        ):
+            raise GrantLedgerError("readback observation bounds are invalid")
+        try:
+            canonical = json.dumps(
+                receipt, sort_keys=True, separators=(",", ":"),
+                ensure_ascii=False, allow_nan=False,
+            ).encode("utf-8")
+        except (TypeError, ValueError, UnicodeError):
+            raise GrantLedgerError("reconciled receipt cannot be canonicalized") from None
+        receipt_digest = hashlib.sha256(canonical).hexdigest()
+        receipt_id = receipt.get("receipt_id")
+        request_id = receipt.get("request_id")
+        if (
+            receipt.get("contract") != "tab.pr-cluster-receipt"
+            or receipt.get("contract_version") != "1.0"
+            or receipt.get("status") != "completed"
+            or not isinstance(receipt.get("reported_at"), str)
+            or not isinstance(receipt_id, str) or not _BOOT_RE.fullmatch(receipt_id)
+            or not isinstance(request_id, str) or not _BOOT_RE.fullmatch(request_id)
+            or receipt.get("provenance") != "self-reported"
+        ):
+            raise GrantLedgerError("reconciled receipt identifiers or provenance are invalid")
+        pull = receipt.get("pull_request")
+        outcomes = receipt.get("outcomes")
+        if not isinstance(pull, dict) or not isinstance(outcomes, dict):
+            raise GrantLedgerError("reconciled receipt identity or outcomes are invalid")
+        if set(outcomes) != {"tab.pr.prepare_audit.v1", "tab.pr.audit_trusted.v1"}:
+            raise GrantLedgerError("reconciled receipt outcomes do not match the V1-A audit")
+        if any(not isinstance(item, dict) or item.get("status") != "succeeded" for item in outcomes.values()):
+            raise GrantLedgerError("reconciled receipt contains an unsuccessful V1-A stage")
+        audit_status = outcomes["tab.pr.audit_trusted.v1"].get("audit_status")
+        if audit_status not in {"passed", "findings"}:
+            raise GrantLedgerError("completed reconciliation receipt cannot contain a blocked audit outcome")
+
+        now = self.clock_ns()
+        boot = self.boot_id_reader()
+        if type(now) is not int or now < 0 or not isinstance(boot, str) or not _BOOT_RE.fullmatch(boot):
+            raise GrantLedgerError("boot identity or CLOCK_BOOTTIME is invalid")
+        with self._tx() as db:
+            run = db.execute(
+                """SELECT runs.status AS run_status,grants.status AS grant_status,
+                          grants.identity_json,stages.status AS stage_status,
+                          stages.operation_id,stages.result_digest
+                   FROM runs JOIN grants USING(grant_id)
+                   JOIN stages USING(run_id) WHERE runs.run_id=?""",
+                (run_id,),
+            ).fetchall()
+            if len(run) != 1:
+                raise GrantLedgerError("run is missing or does not have exactly one stage")
+            selected = run[0]
+            if (
+                selected["run_status"] != "in_doubt"
+                or selected["grant_status"] != "consumed"
+                or selected["stage_status"] != "in_doubt"
+                or selected["operation_id"] != "tab.pr.publish_receipt.v1"
+                or not isinstance(selected["result_digest"], str)
+                or not _SHA256_RE.fullmatch(selected["result_digest"])
+            ):
+                raise GrantLedgerError("only a consumed IN_DOUBT receipt-publish run can be reconciled")
+            try:
+                identity = json.loads(selected["identity_json"])
+            except (TypeError, ValueError):
+                raise GrantLedgerError("stored run identity is invalid") from None
+            if identity.get("operation_ids") != ["tab.pr.publish_receipt.v1"]:
+                raise GrantLedgerError("stored run operation identity is invalid")
+            expected = {
+                "request_id": identity.get("request_id"),
+                "repository": identity.get("repository"),
+                "repository_id": identity.get("repository_id"),
+                "pull_request_number": identity.get("pull_request_number"),
+                "base_sha": identity.get("base_sha"),
+                "head_sha": identity.get("head_sha"),
+            }
+            observed = {
+                "request_id": request_id,
+                "repository": receipt.get("repository"),
+                "repository_id": receipt.get("repository_id"),
+                "pull_request_number": pull.get("number"),
+                "base_sha": pull.get("base_sha"),
+                "head_sha": pull.get("head_sha"),
+            }
+            if expected != observed:
+                raise GrantLedgerError("receipt identity does not match the original pinned run")
+            if (
+                getattr(readback, "request_id", None) != request_id
+                or getattr(readback, "repository", None) != identity.get("repository")
+                or getattr(readback, "pull_request_number", None) != identity.get("pull_request_number")
+            ):
+                raise GrantLedgerError("readback selection does not match the original pinned run")
+            existing = db.execute(
+                "SELECT * FROM receipt_reconciliations WHERE run_id=? AND receipt_id=?",
+                (run_id, receipt_id),
+            ).fetchone()
+            if existing is not None:
+                if existing["receipt_digest"] != receipt_digest:
+                    raise GrantLedgerError("a different receipt is already recorded for this run")
+                return {**dict(existing), "already_recorded": True}
+            reconciliation_id = str(uuid.uuid4())
+            db.execute(
+                """INSERT INTO receipt_reconciliations(
+                    reconciliation_id,run_id,receipt_id,receipt_digest,request_id,
+                    repository,repository_id,pull_request_number,base_sha,head_sha,
+                    original_stage_result_digest,ledger_request_digest,
+                    request_digest_verified,provenance,readback_status,pages_scanned,
+                    comments_scanned,response_bytes,boot_id,session_id,observed_ns
+                ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                (
+                    reconciliation_id, run_id, receipt_id, receipt_digest, request_id,
+                    identity["repository"], identity["repository_id"],
+                    identity["pull_request_number"], identity["base_sha"], identity["head_sha"],
+                    selected["result_digest"], identity["request_digest"], 0,
+                    "self-reported", "found", pages, comments, response_bytes,
+                    boot, lock_lease.session_id, now,
+                ),
+            )
+            row = db.execute(
+                "SELECT * FROM receipt_reconciliations WHERE reconciliation_id=?",
+                (reconciliation_id,),
+            ).fetchone()
+            return {**dict(row), "already_recorded": False}
+
     def get_run(self, run_id: str) -> dict[str, Any]:
-        """Return a sanitized run and ordered stage outcomes."""
+        """Return a sanitized run, ordered stage outcomes and append-only reconciliation evidence."""
         with self._db() as db:
             run = db.execute(
                 "SELECT run_id,grant_id,status,boot_id,created_ns,updated_ns FROM runs WHERE run_id=?",
@@ -680,6 +958,17 @@ class RunGrantLedger:
                 "SELECT operation_id,ordinal,status,result_digest,updated_ns FROM stages WHERE run_id=? ORDER BY ordinal",
                 (run_id,),
             ).fetchall()
+            reconciliations = db.execute(
+                """SELECT reconciliation_id,receipt_id,receipt_digest,request_id,
+                          repository,repository_id,pull_request_number,base_sha,head_sha,
+                          original_stage_result_digest,ledger_request_digest,
+                          request_digest_verified,provenance,readback_status,
+                          pages_scanned,comments_scanned,response_bytes,boot_id,
+                          session_id,observed_ns
+                   FROM receipt_reconciliations WHERE run_id=? ORDER BY observed_ns,reconciliation_id""",
+                (run_id,),
+            ).fetchall()
             return {"run_id": run["run_id"], "grant_id": run["grant_id"], "status": run["status"],
                     "boot_id": run["boot_id"], "created_ns": run["created_ns"], "updated_ns": run["updated_ns"],
-                    "stages": [dict(x) for x in stages]}
+                    "stages": [dict(x) for x in stages],
+                    "receipt_reconciliations": [dict(x) for x in reconciliations]}

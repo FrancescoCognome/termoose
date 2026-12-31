@@ -1,9 +1,12 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import sqlite3
 import tempfile
 import unittest
+
+from jsonschema import Draft202012Validator, FormatChecker
 from pathlib import Path
 
 from coordination.worker.pr_cluster_grant import (
@@ -12,6 +15,13 @@ from coordination.worker.pr_cluster_grant import (
 from coordination.worker.pr_cluster_prepare import OPERATION_ID as PREPARE_ID
 from coordination.worker.pr_cluster_audit_stage import OPERATION_ID as AUDIT_ID
 from coordination.worker.pr_cluster_lock import pr_cluster_session_lock
+from coordination.worker.pr_cluster_receipt_readback import ReceiptReadbackResult
+
+ROOT = Path(__file__).resolve().parents[2]
+RECEIPT_SCHEMA = json.loads(
+    (ROOT / "packages/contracts/v1/tab-pr-cluster-receipt-v1.schema.json").read_text(encoding="utf-8")
+)
+RECEIPT_VALIDATOR = Draft202012Validator(RECEIPT_SCHEMA, format_checker=FormatChecker())
 
 BOOT_A = "11111111-1111-4111-8111-111111111111"
 BOOT_B = "22222222-2222-4222-8222-222222222222"
@@ -429,6 +439,196 @@ class GrantLedgerTests(unittest.TestCase):
         finally:
             context.__exit__(None, None, None)
 
+    def test_receipt_reconciliation_is_append_only_and_preserves_in_doubt(self):
+        publish_request = {**REQUEST, "operation_ids": ["tab.pr.publish_receipt.v1"]}
+        context_a, lease_a = self.start_session()
+        preview = preview_grant(
+            publish_request, policy=self.policy, component_digest=DIGEST,
+            artifact_digest=DIGEST,
+        )
+        grant = self.ledger.issue_grant(
+            publish_request, policy=self.policy, component_digest=DIGEST,
+            artifact_digest=DIGEST, confirmed=True,
+            confirmation_digest=preview["summary_digest"], lock_lease=lease_a,
+        )
+        unrelated_available_grant = self.issue(lease_a)
+        unrelated_claimed_grant = self.issue(lease_a)
+        unrelated_claimed_run = self.claim(lease_a, unrelated_claimed_grant)
+        run = self.ledger.claim_run(
+            grant, publish_request, policy=self.policy,
+            component_digest=DIGEST, lock_lease=lease_a,
+        )
+        self.ledger.record_stage_outcome(
+            run, "tab.pr.publish_receipt.v1", "in_doubt",
+            result_digest=DIGEST, lock_lease=lease_a,
+        )
+        context_a.__exit__(None, None, None)
+
+        receipt = {
+            "contract": "tab.pr-cluster-receipt",
+            "contract_version": "1.0",
+            "status": "completed",
+            "reported_at": "2026-12-30T00:00:00Z",
+            "receipt_id": "33333333-3333-4333-8333-333333333333",
+            "request_id": publish_request["request_id"],
+            "repository": publish_request["repository"],
+            "repository_id": publish_request["repository_id"],
+            "pull_request": {
+                "number": publish_request["pull_request"]["number"],
+                "base_sha": publish_request["pull_request"]["base"]["sha"],
+                "head_sha": publish_request["pull_request"]["head"]["sha"],
+            },
+            "provenance": "self-reported",
+            "outcomes": {
+                "tab.pr.prepare_audit.v1": {"status": "succeeded"},
+                "tab.pr.audit_trusted.v1": {"status": "succeeded", "audit_status": "findings"},
+            },
+        }
+        readback = ReceiptReadbackResult(
+            schema="TAB-pr-receipt-readback-v1",
+            operation_id="tab.pr.reconcile_receipt.v1",
+            status="found",
+            repository=publish_request["repository"],
+            pull_request_number=publish_request["pull_request"]["number"],
+            request_id=publish_request["request_id"],
+            pages_scanned=1,
+            comments_scanned=3,
+            response_bytes=2048,
+            provenance="self-reported",
+            receipt=receipt,
+            reason=None,
+        )
+        context_b = pr_cluster_session_lock(self.home)
+        lease_b = context_b.__enter__()
+        self.ledger.initialize(lock_lease=lease_b)
+        try:
+            recorded = self.ledger.record_receipt_reconciliation(
+                run, receipt=receipt, readback=readback,
+                receipt_validator=RECEIPT_VALIDATOR, lock_lease=lease_b,
+            )
+            self.assertFalse(recorded["already_recorded"])
+            repeated = self.ledger.record_receipt_reconciliation(
+                run, receipt=receipt, readback=readback,
+                receipt_validator=RECEIPT_VALIDATOR, lock_lease=lease_b,
+            )
+            self.assertTrue(repeated["already_recorded"])
+            with self.ledger._db() as db:
+                unrelated = db.execute(
+                    "SELECT status FROM grants WHERE grant_id=?",
+                    (unrelated_available_grant,),
+                ).fetchone()
+            self.assertEqual(unrelated["status"], "available")
+            unrelated_run_state = self.ledger.get_run(unrelated_claimed_run)
+            self.assertEqual(unrelated_run_state["status"], "claimed")
+            self.assertEqual(
+                [stage["status"] for stage in unrelated_run_state["stages"]],
+                ["pending", "pending"],
+            )
+            receipt["unexpected_field"] = "must be rejected"
+            with self.assertRaises(GrantLedgerError):
+                self.ledger.record_receipt_reconciliation(
+                    run, receipt=receipt, readback=readback,
+                    receipt_validator=RECEIPT_VALIDATOR, lock_lease=lease_b,
+                )
+            receipt.pop("unexpected_field")
+            receipt["outcomes"]["tab.pr.audit_trusted.v1"]["audit_status"] = "blocked"
+            with self.assertRaises(GrantLedgerError):
+                self.ledger.record_receipt_reconciliation(
+                    run, receipt=receipt, readback=readback,
+                    receipt_validator=RECEIPT_VALIDATOR, lock_lease=lease_b,
+                )
+            receipt["outcomes"]["tab.pr.audit_trusted.v1"]["audit_status"] = "findings"
+            state = self.ledger.get_run(run)
+            self.assertEqual(state["status"], "in_doubt")
+            self.assertEqual(state["stages"][0]["status"], "in_doubt")
+            self.assertEqual(len(state["receipt_reconciliations"]), 1)
+            evidence = state["receipt_reconciliations"][0]
+            self.assertEqual(evidence["receipt_id"], receipt["receipt_id"])
+            self.assertEqual(evidence["readback_status"], "found")
+            self.assertEqual(evidence["provenance"], "self-reported")
+            self.assertEqual(evidence["request_digest_verified"], 0)
+            with self.ledger._db() as db:
+                with self.assertRaises(sqlite3.IntegrityError):
+                    db.execute(
+                        "UPDATE receipt_reconciliations SET comments_scanned=99 WHERE run_id=?",
+                        (run,),
+                    )
+                with self.assertRaises(sqlite3.IntegrityError):
+                    db.execute(
+                        "DELETE FROM receipt_reconciliations WHERE run_id=?",
+                        (run,),
+                    )
+        finally:
+            context_b.__exit__(None, None, None)
+
+    def test_receipt_reconciliation_rejects_mismatched_pin(self):
+        publish_request = {**REQUEST, "operation_ids": ["tab.pr.publish_receipt.v1"]}
+        context_a, lease_a = self.start_session()
+        preview = preview_grant(
+            publish_request, policy=self.policy, component_digest=DIGEST,
+            artifact_digest=DIGEST,
+        )
+        grant = self.ledger.issue_grant(
+            publish_request, policy=self.policy, component_digest=DIGEST,
+            artifact_digest=DIGEST, confirmed=True,
+            confirmation_digest=preview["summary_digest"], lock_lease=lease_a,
+        )
+        run = self.ledger.claim_run(
+            grant, publish_request, policy=self.policy,
+            component_digest=DIGEST, lock_lease=lease_a,
+        )
+        self.ledger.record_stage_outcome(
+            run, "tab.pr.publish_receipt.v1", "in_doubt",
+            result_digest=DIGEST, lock_lease=lease_a,
+        )
+        context_a.__exit__(None, None, None)
+        receipt = {
+            "contract": "tab.pr-cluster-receipt",
+            "contract_version": "1.0",
+            "status": "completed",
+            "reported_at": "2026-12-30T00:00:00Z",
+            "receipt_id": "44444444-4444-4444-8444-444444444444",
+            "request_id": publish_request["request_id"],
+            "repository": publish_request["repository"],
+            "repository_id": publish_request["repository_id"],
+            "pull_request": {
+                "number": publish_request["pull_request"]["number"],
+                "base_sha": "c" * 40,
+                "head_sha": publish_request["pull_request"]["head"]["sha"],
+            },
+            "provenance": "self-reported",
+            "outcomes": {
+                "tab.pr.prepare_audit.v1": {"status": "succeeded"},
+                "tab.pr.audit_trusted.v1": {"status": "succeeded", "audit_status": "findings"},
+            },
+        }
+        readback = ReceiptReadbackResult(
+            schema="TAB-pr-receipt-readback-v1",
+            operation_id="tab.pr.reconcile_receipt.v1",
+            status="found",
+            repository=publish_request["repository"],
+            pull_request_number=publish_request["pull_request"]["number"],
+            request_id=publish_request["request_id"],
+            pages_scanned=1,
+            comments_scanned=3,
+            response_bytes=2048,
+            provenance="self-reported",
+            receipt=receipt,
+            reason=None,
+        )
+        context_b = pr_cluster_session_lock(self.home)
+        lease_b = context_b.__enter__()
+        self.ledger.initialize(lock_lease=lease_b)
+        try:
+            with self.assertRaises(GrantLedgerError):
+                self.ledger.record_receipt_reconciliation(
+                    run, receipt=receipt, readback=readback,
+                    receipt_validator=RECEIPT_VALIDATOR, lock_lease=lease_b,
+                )
+            self.assertEqual(self.ledger.get_run(run)["receipt_reconciliations"], [])
+        finally:
+            context_b.__exit__(None, None, None)
+
     def test_private_database_wal_and_full_synchronous_mode(self):
         context, lease = self.start_session()
         try:
@@ -452,6 +652,87 @@ class GrantLedgerTests(unittest.TestCase):
         with pr_cluster_session_lock(self.home) as next_lease:
             with self.assertRaises(GrantLedgerError):
                 self.ledger.initialize(lock_lease=next_lease)
+
+    def test_reconciliation_rejects_preexisting_permissive_append_only_trigger(self):
+        context, lease = self.start_session()
+        context.__exit__(None, None, None)
+        with self.ledger._db() as db:
+            db.execute("DROP TRIGGER receipt_reconciliations_no_update")
+            db.execute("""
+                CREATE TRIGGER receipt_reconciliations_no_update
+                BEFORE UPDATE ON receipt_reconciliations
+                BEGIN SELECT 1; END
+            """)
+        context = pr_cluster_session_lock(self.home)
+        lease = context.__enter__()
+        try:
+            with self.assertRaises(GrantLedgerError):
+                self.ledger.initialize(lock_lease=lease)
+        finally:
+            context.__exit__(None, None, None)
+
+    def test_schema_v2_migrates_to_v3_without_rewriting_in_doubt(self):
+        self.ledger._prepare_directory()
+        db = sqlite3.connect(self.ledger.path)
+        db.executescript("""
+            CREATE TABLE metadata(key TEXT PRIMARY KEY,value TEXT NOT NULL);
+            CREATE TABLE grants(
+                grant_id TEXT PRIMARY KEY, identity_json TEXT NOT NULL,
+                policy_version TEXT NOT NULL, policy_digest TEXT NOT NULL,
+                ttl_seconds INTEGER NOT NULL, boot_id TEXT NOT NULL,
+                issued_ns INTEGER NOT NULL, confirmation_digest TEXT NOT NULL,
+                session_id TEXT, status TEXT NOT NULL
+            );
+            CREATE TABLE runs(
+                run_id TEXT PRIMARY KEY, grant_id TEXT NOT NULL UNIQUE,
+                status TEXT NOT NULL, boot_id TEXT NOT NULL,
+                created_ns INTEGER NOT NULL, updated_ns INTEGER NOT NULL
+            );
+            CREATE TABLE stages(
+                run_id TEXT NOT NULL, operation_id TEXT NOT NULL,
+                ordinal INTEGER NOT NULL, status TEXT NOT NULL,
+                result_digest TEXT, updated_ns INTEGER NOT NULL,
+                PRIMARY KEY(run_id,operation_id), UNIQUE(run_id,ordinal)
+            );
+            INSERT INTO metadata VALUES('schema_version','2');
+            INSERT INTO grants VALUES(
+                'v2-grant','{}','v1','digest',1200,
+                '11111111-1111-4111-8111-111111111111',1,'digest',
+                'old-session','consumed'
+            );
+            INSERT INTO runs VALUES(
+                '33333333-3333-4333-8333-333333333333','v2-grant','in_doubt',
+                '11111111-1111-4111-8111-111111111111',1,2
+            );
+            INSERT INTO stages VALUES(
+                '33333333-3333-4333-8333-333333333333',
+                'tab.pr.publish_receipt.v1',0,'in_doubt','dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd',2
+            );
+        """)
+        db.commit()
+        db.close()
+
+        context, lease = self.start_session()
+        try:
+            with self.ledger._db() as migrated:
+                version = migrated.execute(
+                    "SELECT value FROM metadata WHERE key='schema_version'"
+                ).fetchone()[0]
+                grant_status = migrated.execute(
+                    "SELECT status FROM grants WHERE grant_id='v2-grant'"
+                ).fetchone()[0]
+                run_status = migrated.execute(
+                    "SELECT status FROM runs WHERE run_id='33333333-3333-4333-8333-333333333333'"
+                ).fetchone()[0]
+                stage_status = migrated.execute(
+                    "SELECT status FROM stages WHERE run_id='33333333-3333-4333-8333-333333333333'"
+                ).fetchone()[0]
+            self.assertEqual(version, "3")
+            self.assertEqual(grant_status, "consumed")
+            self.assertEqual(run_status, "in_doubt")
+            self.assertEqual(stage_status, "in_doubt")
+        finally:
+            context.__exit__(None, None, None)
 
     def test_legacy_schema_migrates_fail_closed(self):
         self.ledger._prepare_directory()
@@ -495,7 +776,7 @@ class GrantLedgerTests(unittest.TestCase):
                 claimed = migrated.execute("SELECT status FROM grants WHERE grant_id='legacy-claimed'").fetchone()[0]
                 run = migrated.execute("SELECT status FROM runs WHERE run_id='legacy-run'").fetchone()[0]
                 stage = migrated.execute("SELECT status FROM stages WHERE run_id='legacy-run'").fetchone()[0]
-            self.assertEqual(version, "2")
+            self.assertEqual(version, "3")
             self.assertEqual(available, "expired")
             self.assertEqual(claimed, "consumed")
             self.assertEqual(run, "in_doubt")
