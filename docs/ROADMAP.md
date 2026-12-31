@@ -4,6 +4,31 @@
 
 Il contratto è documentato in [docs/TAB/DISPATCHER.md](TAB/DISPATCHER.md). Il routing locale foreground V1-A/V1-B è integrato in main tramite PR #359; non abilita dispatch remoto o polling persistente.
 
+## Metodo operativo — incremento prima, complessità dopo
+
+La priorità di sviluppo è ottenere il massimo incremento operativo riutilizzando l'infrastruttura esistente, con sforzo e rischio controllati.
+
+Per ogni attività valutare, in quest'ordine:
+1. **Riutilizzo:** codice, consumer, grant, ledger, adapter e test già disponibili.
+2. **Incremento operativo:** nuova capacità concreta che diventa utilizzabile.
+3. **Sforzo:** modifiche, test e manutenzione necessari.
+4. **Rischio:** regressioni, effetti sul dispositivo, privilegi e recuperabilità.
+
+Preferire piccoli incrementi verificabili con buon rapporto capacità/sforzo. Riutilizzare il sistema di grant esistente, non duplicarlo. Evitare framework generici, hardening teorico e review ripetitive che non sbloccano una capacità. I test e le review devono essere proporzionati al rischio: regressioni sempre obbligatorie; review indipendente mirata quando cambiano confini di fiducia, autorizzazioni, mutazioni o recovery.
+
+Se un'attività è bloccata da un prerequisito o da un dubbio non risolvibile in autonomia, sospenderla e proseguire con attività indipendenti. Non bloccare l'intera roadmap per una singola verifica. Nessun risparmio di tempo giustifica shell remota, parametri arbitrari, grant remoti o indebolimento delle protezioni.
+
+Ogni incremento deve lasciare una capacità utilizzabile, test documentati e stato esplicito. Priorità operative successive:
+- preservare la riconciliazione GET-only e il journal append-only già integrati, senza ripetere mutazioni incerte;
+- completare e verificare la diagnostica locale read-only riutilizzabile (inventario/versioni/stato componenti);
+- estendere gradualmente gli handler statici del dispatcher;
+- rendere programmabili prima i task read-only e bounded;
+- ampliare l'inventario e l'ispezione read-only dei componenti effettivamente presenti, senza introdurre installazioni come prerequisito del bridge;
+- valutare installazione/gestione solo quando richiesta da un obiettivo di prodotto concreto, con profilo locale dedicato e rollback verificabile;
+- valutare autorizzazioni ricorrenti e scheduler persistente soltanto dopo le prove dei passaggi precedenti.
+
+I sorgenti acquisiti a scopo di test (incluso Mercury Agent v1.5.7) sono fixture per verificare le capability TAB, non dipendenze o obiettivi di installazione/integrazione del progetto.
+
 ## Bridge GitHub–Termux — fotografia aggiornata al 31 dicembre 2026
 
 **Baseline del codice bridge verificata al 31 dicembre:** `e983045389011c291047ad9350a889b22459db00` (merge PR #372, CLI locale di riconciliazione GET-only e journal append-only schema v3). PR #372 exact-head CI run `52856102818` / job `163625642942` e post-merge push CI run `52979788246`: **PASSED**. Il checkout Termux è stato aggiornato a questo commit; `--check-only` e `--record` sono stati eseguiti sul dispositivo. Il secondo comando ha confermato una registrazione già presente (`already_recorded=true`, `new_record_appended=false`), senza nuova scrittura. Le CI Linux/offline non certificano runtime Android/Termux né isolamento OS. Nessuna capability remota è stata attivata.
@@ -168,7 +193,7 @@ Sequenza proposta:
 3. Stabilizzare i contratti agentici indipendenti da HarnessMM: Context Provider, Knowledge Reference, Execution Context, Tool Catalog e Execution Receipt.
 4. Validare tali contratti con fixture e dispatcher mock. Questo prototipo sintetico non entra nei loop agentici reali.
 5. Valutare HarnessMM upstream senza fork, fissando commit, licenza, packaging e test di compatibilità.
-6. Prototipare prima l'adapter Mercury, dopo aver verificato il punto pre-modello e il dispatcher; progettare separatamente l'adapter Goose, subordinato alla disponibilità di un hook pre-dispatch stabile.
+6. Prototipare adapter per componenti realmente adottati solo dopo contratti e dispatcher stabili; i sorgenti usati come fixture di test (Mercury incluso) non costituiscono un obiettivo d'integrazione. Goose resta subordinato a un hook pre-dispatch stabile e ai gate di isolamento dedicati.
 7. Eseguire benchmark separati per agente e famiglia di task. RSI resta disabilitato fino a un protocollo authoring/validation/test rigoroso e a un'autorizzazione specifica.
 
 **Gate:** nessuna integrazione reale prima dei contratti stabili; nessuna callback senza dispatcher host; nessun bypass di policy o approvazioni; nessuna condivisione implicita tra agenti; nessun collegamento a TAB; nessuna promozione automatica di EDG/receipt nella KB.
