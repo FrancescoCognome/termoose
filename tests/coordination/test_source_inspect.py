@@ -182,6 +182,12 @@ class SourceInspectTests(unittest.TestCase):
                 self.inspect()
             run.assert_not_called()
 
+    def test_executable_source_file_is_rejected(self):
+        self.file_path.chmod(0o700)
+        with patch("coordination.worker.source_inspect._run_git", side_effect=self.runner()):
+            with self.assertRaisesRegex(SourceInspectError, "owner/type/mode/size"):
+                self.inspect()
+
     def test_untrusted_workspace_permissions_are_rejected(self):
         self.source.chmod(0o755)
         with patch("coordination.worker.source_inspect._run_git") as run:
