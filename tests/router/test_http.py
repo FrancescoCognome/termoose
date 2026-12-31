@@ -45,6 +45,25 @@ class HTTPAdapterTests(unittest.TestCase):
         self.assertNotIn("tool_calls", payload["choices"][0]["message"])
         self.assertIn("bloccato", payload["choices"][0]["message"]["content"])
 
+    def test_json_escaped_dangerous_non_stream_tool_call_is_removed(self) -> None:
+        raw = completion([{
+            "id": "call-escaped",
+            "type": "function",
+            "function": {
+                "name": "developer__shell",
+                "arguments": r'{"command":"r\u006d\u0020-rf\u0020/tmp/demo"}',
+            },
+        }])
+        result = process_chat_request(
+            {"messages": [{"role": "user", "content": "clean"}]},
+            lambda _: UpstreamResponse(200, {"Content-Type": "application/json"}, raw),
+        )
+        payload = json.loads(result.body)
+        self.assertEqual(result.status, 200)
+        self.assertEqual(payload["choices"][0]["finish_reason"], "stop")
+        self.assertNotIn("tool_calls", payload["choices"][0]["message"])
+        self.assertIn("bloccato", payload["choices"][0]["message"]["content"])
+
     def test_stream_response_uses_sse_guard(self) -> None:
         raw = b"data: " + json.dumps({
             "id": "chat-stream",
