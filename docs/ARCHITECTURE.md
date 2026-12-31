@@ -110,3 +110,8 @@ La struttura fisica del repository segue un **monorepo modulare**, non una decom
 TermSearch e Goose restano progetti esterni: Segretar IA conserva solo codice proprietario, adapter, configurazioni non segrete e contratti necessari. I runtime Python e Node.js mantengono toolchain separate. Le interfacce tra linguaggi sono espresse tramite JSON Schema e protocolli documentati.
 
 Questa è una struttura target adottata, non la dichiarazione che i componenti siano già migrati. Il router e l'agenda ricostruiti restano archiviati finché non saranno confrontati con le sorgenti live e coperti da test. La migrazione procede un componente alla volta. Dettagli e convenzioni: [REPOSITORY_STRUCTURE.md](REPOSITORY_STRUCTURE.md).
+
+
+## Requisiti evolutivi trasversali
+
+La vista architetturale deve essere letta insieme alla [sintesi strategica del grilling](STRATEGIC_GRILLING_SYNTHESIS_2026-12-31.md), che dettaglia il coordinatore globale, il decision model del router, summon e Council, la pipeline di verifica epistemica, l'autonomia gerarchica, la Knowledge Base versionata e l'architettura offline-first. Tali requisiti descrivono la direzione target: non attestano componenti implementati né autorizzano l'apertura di capability o gate.
