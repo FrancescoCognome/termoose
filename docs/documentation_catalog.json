@@ -195,6 +195,30 @@
       "note": "Audit storico di copertura, superato dagli indici e dal catalogo correnti. La review di contenuto non equivale a privacy clearance; i dettagli personali/device eventualmente presenti restano soggetti al gate H4."
     },
     {
+      "path": "docs/archive/ROUTER_EGRESS_PRIVACY_AUDIT_2026-12-28.md",
+      "domain": "historical_evidence",
+      "role": "dated_audit_or_snapshot",
+      "status": "EVIDENZA_STORICA",
+      "distillation_status": "reviewed_historical",
+      "canonical_source": null,
+      "classified_at": "2026-12-28",
+      "content_review_status": "authored_or_reconciled",
+      "content_status_recorded_at": "2026-12-28",
+      "note": "Audit sorgente read-only del router mantenuto alla baseline 28-12-2026; registra il gap PII pre-egress e i limiti di configurazione/log. Non prova runtime né implementazione Rizzo-PII."
+    },
+    {
+      "path": "docs/archive/SEGRETAR_IA_REPOSITORY_INVENTORY_2026-12-19.md",
+      "domain": "project_identity",
+      "role": "dated_audit_or_snapshot",
+      "status": "REGISTRO",
+      "distillation_status": "maintain",
+      "canonical_source": "docs/archive/SEGRETAR_IA_REPOSITORY_INVENTORY_2026-12-19.md",
+      "note": "Inventario M1 del perimetro GitHub per la transizione a Segretar IA; fotografia datata, non inventario del dispositivo e non autorizzazione a rinomine. Review contenuto: fotografia GitHub del 19 dicembre, non inventario live dopo le tranche successive; mantenuta come registro storico.",
+      "classified_at": "2026-12-19",
+      "content_review_status": "content_reviewed",
+      "content_status_recorded_at": "2026-12-22"
+    },
+    {
       "path": "docs/archive/TAB_AUTOMATION_GAPS_AND_NEXT_STEPS_2026-12-07.md",
       "domain": "TAB",
       "role": "historical_source",
@@ -464,6 +488,18 @@
       "note": "Review contenuto: proposta self-hosted, nessuna installazione o integrazione runtime; porta e risorse richiedono inventario live."
     },
     {
+      "path": "docs/LIARA.md",
+      "domain": "Liara",
+      "role": "integration_or_architecture",
+      "status": "PROPOSTA",
+      "distillation_status": "distilled_2026-12-22",
+      "canonical_source": null,
+      "note": "Consolida diagnosi storica, design di compatibilità nativa, proposta d'integrazione e piano T0-T8. Nessun runtime implementato, test recente, installazione o attivazione.",
+      "classified_at": "2026-12-22",
+      "content_review_status": "distilled",
+      "content_status_recorded_at": "2026-12-22"
+    },
+    {
       "path": "docs/MERCURY_AGENT.md",
       "domain": "agentic_system",
       "role": "dependency_profile",
@@ -631,18 +667,6 @@
       "content_status_recorded_at": "2026-12-22"
     },
     {
-      "path": "docs/archive/SEGRETAR_IA_REPOSITORY_INVENTORY_2026-12-19.md",
-      "domain": "project_identity",
-      "role": "dated_audit_or_snapshot",
-      "status": "REGISTRO",
-      "distillation_status": "maintain",
-      "canonical_source": "docs/archive/SEGRETAR_IA_REPOSITORY_INVENTORY_2026-12-19.md",
-      "note": "Inventario M1 del perimetro GitHub per la transizione a Segretar IA; fotografia datata, non inventario del dispositivo e non autorizzazione a rinomine. Review contenuto: fotografia GitHub del 19 dicembre, non inventario live dopo le tranche successive; mantenuta come registro storico.",
-      "classified_at": "2026-12-19",
-      "content_review_status": "content_reviewed",
-      "content_status_recorded_at": "2026-12-22"
-    },
-    {
       "path": "docs/SOURCE_INVENTORY.md",
       "domain": "project_core",
       "role": "canonical_or_register",
@@ -664,6 +688,18 @@
       "classified_at": "2026-12-17",
       "content_review_status": "authored_or_reconciled",
       "content_status_recorded_at": "2026-12-17"
+    },
+    {
+      "path": "docs/STRATEGIC_GRILLING_SYNTHESIS.md",
+      "domain": "project_core",
+      "role": "canonical_or_register",
+      "status": "CANONICO",
+      "distillation_status": "authored_or_reconciled",
+      "canonical_source": "docs/STRATEGIC_GRILLING_SYNTHESIS.md",
+      "classified_at": "2026-12-31",
+      "content_review_status": "authored_or_reconciled",
+      "content_status_recorded_at": "2026-12-31",
+      "note": "Sintesi delle decisioni e dei requisiti strategici emersi dal grilling; distingue direzioni concordate e questioni aperte. Non attesta implementazione."
     },
     {
       "path": "docs/TAB_EXECUTION_BRIDGE_SPEC.md",
@@ -758,6 +794,30 @@
       "content_status_recorded_at": "2026-12-17"
     },
     {
+      "path": "docs/TAB/RECEIPT_READBACK.md",
+      "domain": "TAB",
+      "role": "protocol_specification",
+      "status": "PROPOSTA",
+      "distillation_status": "authored_2026-12-25",
+      "canonical_source": null,
+      "classified_at": "2026-12-25",
+      "content_review_status": "authored_or_reconciled",
+      "content_status_recorded_at": "2026-12-25",
+      "note": "Adapter GET-only anonimo bounded integrato nella PR #232; metadata-only/non-dispatchable, self-reported, senza token, mutazioni, grant o consumer."
+    },
+    {
+      "path": "docs/TAB/RECEIPT_TRANSPORT.md",
+      "domain": "TAB",
+      "role": "protocol_specification",
+      "status": "PROPOSTA",
+      "distillation_status": "authored_2026-12-25",
+      "canonical_source": null,
+      "classified_at": "2026-12-25",
+      "content_review_status": "authored_or_reconciled",
+      "content_status_recorded_at": "2026-12-25",
+      "note": "Contratto e helper puri per receipt v1 integrati nella PR #230; nessun publisher o capability runtime."
+    },
+    {
       "path": "docs/TAB/SECURITY.md",
       "domain": "TAB",
       "role": "canonical_specification",
@@ -767,6 +827,18 @@
       "classified_at": "2026-12-17",
       "content_review_status": "distilled",
       "content_status_recorded_at": "2026-12-17"
+    },
+    {
+      "path": "docs/TAB/SOURCE_ACQUISITION.md",
+      "domain": "TAB",
+      "role": "canonical_specification",
+      "status": "CANONICO",
+      "distillation_status": "authored_2026-12-28",
+      "canonical_source": "docs/TAB/SOURCE_ACQUISITION.md",
+      "classified_at": "2026-12-28",
+      "content_review_status": "authored_or_reconciled",
+      "content_status_recorded_at": "2026-12-28",
+      "note": "Runbook per tab.source.acquire.v1: target Mercury Agent v1.5.7 pinned localmente, acquisizione foreground con conferma TTY, limiti bounded, nessuna esecuzione/credenziale/dispatch; implementazione in PR #327 ancora da verificare su Termux."
     },
     {
       "path": "docs/TEAM_AGRICOLO.md",
@@ -816,78 +888,6 @@
       "content_review_status": "content_reviewed",
       "content_status_recorded_at": "2026-12-22",
       "note": "Review contenuto: visione coerente; Kai è soltanto possibile estensione futura e non parte del runtime corrente."
-    },
-    {
-      "path": "docs/LIARA.md",
-      "domain": "Liara",
-      "role": "integration_or_architecture",
-      "status": "PROPOSTA",
-      "distillation_status": "distilled_2026-12-22",
-      "canonical_source": null,
-      "note": "Consolida diagnosi storica, design di compatibilità nativa, proposta d'integrazione e piano T0-T8. Nessun runtime implementato, test recente, installazione o attivazione.",
-      "classified_at": "2026-12-22",
-      "content_review_status": "distilled",
-      "content_status_recorded_at": "2026-12-22"
-    },
-    {
-      "path": "docs/TAB/RECEIPT_TRANSPORT.md",
-      "domain": "TAB",
-      "role": "protocol_specification",
-      "status": "PROPOSTA",
-      "distillation_status": "authored_2026-12-25",
-      "canonical_source": null,
-      "classified_at": "2026-12-25",
-      "content_review_status": "authored_or_reconciled",
-      "content_status_recorded_at": "2026-12-25",
-      "note": "Contratto e helper puri per receipt v1 integrati nella PR #230; nessun publisher o capability runtime."
-    },
-    {
-      "path": "docs/TAB/RECEIPT_READBACK.md",
-      "domain": "TAB",
-      "role": "protocol_specification",
-      "status": "PROPOSTA",
-      "distillation_status": "authored_2026-12-25",
-      "canonical_source": null,
-      "classified_at": "2026-12-25",
-      "content_review_status": "authored_or_reconciled",
-      "content_status_recorded_at": "2026-12-25",
-      "note": "Adapter GET-only anonimo bounded integrato nella PR #232; metadata-only/non-dispatchable, self-reported, senza token, mutazioni, grant o consumer."
-    },
-    {
-      "path": "docs/TAB/SOURCE_ACQUISITION.md",
-      "domain": "TAB",
-      "role": "canonical_specification",
-      "status": "CANONICO",
-      "distillation_status": "authored_2026-12-28",
-      "canonical_source": "docs/TAB/SOURCE_ACQUISITION.md",
-      "classified_at": "2026-12-28",
-      "content_review_status": "authored_or_reconciled",
-      "content_status_recorded_at": "2026-12-28",
-      "note": "Runbook per tab.source.acquire.v1: target Mercury Agent v1.5.7 pinned localmente, acquisizione foreground con conferma TTY, limiti bounded, nessuna esecuzione/credenziale/dispatch; implementazione in PR #327 ancora da verificare su Termux."
-    },
-    {
-      "path": "docs/archive/ROUTER_EGRESS_PRIVACY_AUDIT_2026-12-28.md",
-      "domain": "historical_evidence",
-      "role": "dated_audit_or_snapshot",
-      "status": "EVIDENZA_STORICA",
-      "distillation_status": "reviewed_historical",
-      "canonical_source": null,
-      "classified_at": "2026-12-28",
-      "content_review_status": "authored_or_reconciled",
-      "content_status_recorded_at": "2026-12-28",
-      "note": "Audit sorgente read-only del router mantenuto alla baseline 28-12-2026; registra il gap PII pre-egress e i limiti di configurazione/log. Non prova runtime né implementazione Rizzo-PII."
-    },
-    {
-      "path": "docs/STRATEGIC_GRILLING_SYNTHESIS_2026-12-31.md",
-      "domain": "project_core",
-      "role": "canonical_or_register",
-      "status": "CANONICO",
-      "distillation_status": "authored_or_reconciled",
-      "canonical_source": "docs/STRATEGIC_GRILLING_SYNTHESIS_2026-12-31.md",
-      "classified_at": "2026-12-31",
-      "content_review_status": "authored_or_reconciled",
-      "content_status_recorded_at": "2026-12-31",
-      "note": "Sintesi delle decisioni e dei requisiti strategici emersi dal grilling; distingue direzioni concordate e questioni aperte. Non attesta implementazione."
     }
   ],
   "notes": "Catalogo aggiornato al 31 dicembre 2026. La nuova sintesi strategica è classificata come canonica e authored_or_reconciled; questa classificazione registra la distillazione documentale, non una review indipendente di implementazione o una privacy clearance."
