@@ -41,7 +41,8 @@ The curated baseline is in [docs/](docs/):
 - [Threat model](docs/THREAT_MODEL.md) — prevention of operational errors, containment, authorization levels and residual risks
 - [Repository hygiene plan](docs/REPOSITORY_HYGIENE_PLAN.md) — staged cleanup, archival and privacy controls
 - [Segretar IA migration plan](docs/SEGRETAR_IA_MIGRATION_PLAN.md) and [M1 repository inventory](docs/archive/SEGRETAR_IA_REPOSITORY_INVENTORY_2026-12-19.md) — current identity transition and in-place reorganization recommendation; the inventory is a 19 December snapshot, not live status.
-- [Vision](docs/VISION.md)\n- [Sintesi strategica del grilling](docs/STRATEGIC_GRILLING_SYNTHESIS_2026-12-31.md) — requisiti concordati, principi trasversali e questioni ancora aperte.
+- [Vision](docs/VISION.md)
+- [Sintesi strategica del grilling](docs/STRATEGIC_GRILLING_SYNTHESIS_2026-12-31.md) — requisiti concordati, principi trasversali e questioni ancora aperte.
 - [Architecture](docs/ARCHITECTURE.md)
 - [Repository structure and development boundaries](docs/REPOSITORY_STRUCTURE.md)
 - [Versioned cross-runtime contracts](docs/CONTRACTS.md)
