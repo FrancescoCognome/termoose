@@ -48,7 +48,7 @@ Questo è il modello architetturale, non una capacità generale già attiva. Le 
 ## Documenti canonici
 
 - [Bridge e runbook](BRIDGE.md)
-- [Evidenza operativa del ciclo receipt #370 — 31 dicembre 2026](E2E_RECEIPT_RECONCILIATION_2026-12-31.md) — readback GET live e stato della registrazione locale, con limiti espliciti.
+- [Evidenza operativa del ciclo receipt #370 — 31 dicembre 2026](../archive/E2E_RECEIPT_RECONCILIATION_2026-12-31.md) — readback GET live e stato della registrazione locale, con limiti espliciti.
 - [Acquisizione controllata di sorgenti esterni](SOURCE_ACQUISITION.md) — capability manuale e pinned per Mercury Agent; non-dispatchable e non esegue codice.
 - [Auditor read-only](AUDITOR.md)
 - [Modello di sicurezza e autorizzazioni](SECURITY.md)
