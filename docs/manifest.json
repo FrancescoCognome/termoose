@@ -71,10 +71,11 @@
     "THREAT_MODEL.md",
     "VISION.md",
     "TAB/RECEIPT_TRANSPORT.md",
-    "TAB/INDEPENDENT_REVIEW_PROTOCOL.md",
     "TAB/RECEIPT_READBACK.md",
+    "archive/E2E_RECEIPT_RECONCILIATION_2026-12-31.md",
     "TAB/SOURCE_ACQUISITION.md",
-    "archive/ROUTER_EGRESS_PRIVACY_AUDIT_2026-12-28.md"
+    "archive/ROUTER_EGRESS_PRIVACY_AUDIT_2026-12-28.md",
+    "TAB/INDEPENDENT_REVIEW_PROTOCOL.md"
   ],
   "configuration": [
     "../config/models.yaml",
@@ -181,6 +182,8 @@
     "../coordination/worker/source_acquire_cli.py",
     "../coordination/worker/termux_v1a_temp_home_smoke.py",
     "../coordination/worker/task_pr_audit_cli.py",
+    "../coordination/worker/pr_cluster_readonly_ledger.py",
+    "../coordination/worker/pr_cluster_reconcile_cli.py",
     "../coordination/worker/pr_cluster_dispatcher.py"
   ],
   "test_code": [
@@ -251,6 +254,8 @@
     "../tests/coordination/test_source_acquire.py",
     "../tests/coordination/test_termux_v1a_temp_home_smoke.py",
     "../tests/coordination/test_task_pr_audit_cli.py",
+    "../tests/coordination/test_pr_cluster_readonly_ledger.py",
+    "../tests/coordination/test_pr_cluster_reconcile_cli.py",
     "../tests/coordination/test_pr_cluster_dispatcher.py"
   ],
   "source_references": [
