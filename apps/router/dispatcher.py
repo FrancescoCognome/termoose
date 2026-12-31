@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import copy
 import datetime as dt
+import hashlib
 import json
 import os
 import threading
@@ -127,7 +128,8 @@ class RouterDispatcher:
             return None
 
     def _classify_task_intent(self, text: str) -> ClassifierResult | None:
-        key = text.strip()[:300]
+        # Hash the complete classifier input; a shared prefix must not reuse another intent.
+        key = hashlib.sha256(text.encode("utf-8", "surrogatepass")).hexdigest()
         with self._intent_lock:
             cached = self._intent_cache.get(key)
         if cached is not None:
