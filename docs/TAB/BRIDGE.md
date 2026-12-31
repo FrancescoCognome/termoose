@@ -91,7 +91,7 @@ python -m coordination.worker.pr_verifier_cli \
   --token-file "$READ_TOKEN_FILE"
 ```
 
-Sostituire `N`, `BASE_SHA` e `HEAD_SHA` con i valori verificati della PR selezionata. Non aggiungere `--publish-report` alla prima prova integrata: il percorso resta audit locale senza pubblicazione. Se uno SHA cambia tra preflight e fetch, il verifier deve bloccarsi; non ripetere con SHA aggiornati senza una nuova verifica umana.
+Sostituire `N`, `BASE_SHA` e `HEAD_SHA` con i valori verificati della PR selezionata. **Non usare `--publish-report`:** è un'opzione legacy che richiama il publisher combinato commento + DELETE di `tab:ready`, separato dal consumer receipt-only e non autorizzato per nuove invocazioni. Il percorso corrente resta audit locale senza pubblicazione. Se uno SHA cambia tra preflight e fetch, il verifier deve bloccarsi; non ripetere con SHA aggiornati senza una nuova verifica umana.
 
 Il lock `~/.config/termoose/pr-verifier.lock` serializza l'intera invocazione tra processi che condividono lo stesso HOME. È un lock locale, non distribuito: non coordina altri dispositivi e non offre exactly-once cross-device. Il file è persistente e non va cancellato mentre il verifier è attivo.
 
