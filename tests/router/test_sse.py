@@ -56,6 +56,25 @@ class SSEGuardTests(unittest.TestCase):
         self.assertIn(b"bloccato", result.body)
         self.assertEqual(result.findings[0].tool_name, "developer__shell")
 
+    def test_deeply_nested_json_escaped_tool_arguments_are_blocked(self) -> None:
+        arguments = (
+            "[" * 3000
+            + r'{"command":"r\u006d\u0020-rf\u0020/tmp/deep"}'
+            + "]" * 3000
+        )
+        raw = (
+            event({"choices": [{"index": 0, "delta": {"tool_calls": [
+                {"index": 0, "function": {
+                    "name": "developer__shell", "arguments": arguments,
+                }}
+            ]}, "finish_reason": "tool_calls"}]})
+            + b"data: [DONE]\n\n"
+        )
+        result = guard_sse_body(raw)
+        self.assertTrue(result.blocked)
+        self.assertIn(b"bloccato", result.body)
+        self.assertEqual(result.findings[0].tool_name, "developer__shell")
+
     def test_json_escaped_safe_tool_arguments_are_preserved_byte_for_byte(self) -> None:
         raw = (
             event({"choices": [{"index": 0, "delta": {"tool_calls": [
