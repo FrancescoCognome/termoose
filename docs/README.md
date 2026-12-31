@@ -37,7 +37,8 @@ Questo indice è il punto di ingresso per la documentazione mantenuta in `docs/`
 - [TAB worker](../coordination/worker/README.md) — verifier PR-driven, auditor trusted, profili fissi e publisher report; componenti inbox/Goose precedenti sono legacy e inattivi.
 - [TAB V1-E policy e planning](../coordination/worker/ORCHESTRATOR_V1E.md) — tranche storica dell'orchestratore inbox; policy e scope sono riferimenti riutilizzabili previa review.
 
-- [ARCHITECTURE.md](ARCHITECTURE.md) — architettura complessiva.\n- [STRATEGIC_GRILLING_SYNTHESIS_2026-12-31.md](STRATEGIC_GRILLING_SYNTHESIS_2026-12-31.md) — sintesi canonica delle decisioni, dei requisiti e delle questioni aperte emerse dal grilling.
+- [ARCHITECTURE.md](ARCHITECTURE.md) — architettura complessiva.
+- [STRATEGIC_GRILLING_SYNTHESIS_2026-12-31.md](STRATEGIC_GRILLING_SYNTHESIS_2026-12-31.md) — sintesi canonica delle decisioni, dei requisiti e delle questioni aperte emerse dal grilling.
 - [Audit egress e privacy del router](archive/ROUTER_EGRESS_PRIVACY_AUDIT_2026-12-28.md) — payload remoto, logging e gap Rizzo-PII.
 - [MERCURY_AGENT.md](MERCURY_AGENT.md) — agente personale complementare a Goose, con memoria propria e canali soggetti a gate separati.
 - [CONVERSATION_AND_COUNCIL.md](CONVERSATION_AND_COUNCIL.md) — gestione conversazioni e Council.
