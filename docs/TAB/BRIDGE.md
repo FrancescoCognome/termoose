@@ -4,11 +4,15 @@
 
 Il contratto è documentato in [DISPATCHER.md](DISPATCHER.md). Il routing locale foreground V1-A/V1-B è IMPLEMENTATO e integrato in main tramite PR #359; dispatch remoto, polling persistente e webhook restano NON ATTIVI.
 
-## Evidenza live aggiornata — 31 dicembre 2026
+## Stato live consolidato — 1 gennaio 2027
 
-Il primo ciclo V1-A/V1-B sulla PR [#370](https://github.com/FrancescoCognome/termoose/pull/370) ha ora un readback GET-only live ritrovato e una registrazione di riconciliazione locale confermata come già presente. La verifica `--check-only` ha trovato la receipt; la successiva invocazione `--record` ha ritrovato la stessa receipt e restituito `already_recorded=true`, `new_record_appended=false`: non ha aggiunto una seconda riga. Run e stage restano `in_doubt`, il grant resta `consumed`, la provenienza è `self-reported` e `request_digest_verified=false`. La receipt non è un'attestazione del dispositivo. L'audit originario resta `findings`, non `clean`.
+La baseline corrente è `main` @ `75d77c71901a6f03993fc1e0d3cf54fff985ff71`. Le PR #371 (framing HTTP), #375 (source inspect read-only), #374 (roadmap incremental-first), #381 (cache intent), #383 (guard JSON decodificato) e #386 (sintesi strategica e protocollo review) sono integrate. Le CI exact-head delle PR sono PASSED; per #386 la CI della PR è PASSED, mentre non risulta una distinta run post-merge sul merge commit.
 
-Dettagli e limiti della prova: [Evidenza operativa del ciclo receipt #370](../archive/E2E_RECEIPT_RECONCILIATION_2026-12-31.md). Nessun polling, dispatch automatico, webhook di esecuzione, Goose o shell remota è stato attivato.
+La correzione cache #381 elimina la collisione fra richieste con prefisso condiviso usando il testo completo; #383 aggiunge controlli sul contenuto JSON decodificato nei tool arguments e test di regressione. #375 aggiunge `tab.source.inspect.v1`, locale/read-only, non grantable e non dispatchable. Queste integrazioni sono state validate in CI Linux/offline; non costituiscono nuove prove Termux/Android.
+
+Il primo ciclo manuale V1-A/V1-B del 30–31 dicembre è stato eseguito sulla PR #370, poi chiusa come superata dal fix cache integrato in #381. La prova storica resta valida come evidenza del singolo POST e della successiva riconciliazione GET-only, ma non come attestazione indipendente del dispositivo. La receipt resta `self-reported`; `request_digest_verified=false`; run e stage restano `IN_DOUBT`; grant `consumed`; audit originario `findings`, non `clean`. Nessun retry o completamento artificiale è stato eseguito.
+
+Dettagli e limiti: [Evidenza operativa del ciclo receipt #370](../archive/E2E_RECEIPT_RECONCILIATION_2026-12-31.md). Dispatch remoto, polling persistente, webhook esecutivi, Goose e shell remota restano NON ATTIVI.
 
 ## Stato aggiornato — 30 dicembre 2026
 
@@ -33,15 +37,17 @@ La prova PR-pinned ha completato `prepare` e `audit_trusted` sul repository `Fra
 La pipeline task esistente e l'adapter `task_pr_audit_cli` / `audit_published_task_pr_once()` sono integrati in `main` tramite PR #342/#343. L'adapter accetta soltanto il risultato trusted di una Draft PR già pubblicata, rilegge la PR con GET anonimo e verifica i pin, quindi riusa il consumer V1-A con grant locale. **Il percorso non è ancora stato verificato su Termux con una workspace task reale già modificata e in stato `checks-passed`.** La pipeline non applica da sola le modifiche: serve un'attività locale trusted; Goose resta hard-disabled. Questo percorso resta compatibile con la pipeline precedente e non sostituisce la PR draft come work envelope primario dell'alpha.
 
 
-## Confini e prerequisiti
+## Confini e prerequisiti — smoke fixed-byte storico (NON RIPETERE)
 
-Il comando accetta una sola PR draft del repository previsto, con base `main`, label `tab:ready` e head SHA fornito esplicitamente. Recupera il commit esatto e legge soltanto `tests/bridge_smoke/smoke.py`; il Git blob SHA ammesso è `f42fc4630badf6df64906644c733737524ac0e88`. Nessun altro file della PR viene eseguito.
+Questi dettagli descrivono esclusivamente la prova B2 storica, non una procedura operativa corrente. Il comando accettava una sola PR draft del repository previsto, con base `main`, label `tab:ready` e head SHA fornito esplicitamente. Recuperava il commit esatto e leggeva soltanto `tests/bridge_smoke/smoke.py`; il Git blob SHA ammesso era `f42fc4630badf6df64906644c733737524ac0e88`. Nessun altro file della PR veniva eseguito.
 
-Il payload usa Python `-I -S`, nonce casuale, ambiente figlio senza credenziali, timeout di 5 secondi e output limitato. La receipt è redatta, verificata con read-back esatto e legata a PR/base/head. Solo dopo il read-back positivo viene rimossa `tab:ready`.
+Il payload usava Python `-I -S`, nonce casuale, ambiente figlio senza credenziali, timeout di 5 secondi e output limitato. La receipt era redatta, verificata con read-back esatto e legata a PR/base/head; il publisher legacy tentava poi la rimozione di `tab:ready`. Questa capacità non è autorizzata per nuove prove.
 
-## PAT distinti
+## PAT distinti — requisiti storici, non istruzioni di bootstrap
 
-Creare due fine-grained PAT, entrambi limitati a **Only select repositories → FrancescoCognome/termoose**, con scadenza breve (30 giorni per la prova iniziale).
+I permessi riportati sotto descrivono le credenziali usate nelle prove storiche; non autorizzano a creare, leggere, ruotare o riutilizzare un PAT publisher. Le autorizzazioni one-shot publisher sono consumate e nessun ulteriore uso è autorizzato. Non eseguire i comandi di setup publisher riportati più avanti senza una nuova decisione esplicita del proprietario.
+
+Per le prove storiche erano previsti due fine-grained PAT, entrambi limitati a **Only select repositories → FrancescoCognome/termoose**, con scadenza breve (30 giorni per la prova iniziale).
 
 Per la rotazione del 23 dicembre 2026, il proprietario ha scelto una scadenza di **90 giorni per il nuovo PAT READ**. È una scelta esplicita del proprietario rispetto alla raccomandazione iniziale di 30 giorni; non implica che la stessa scadenza sia stata scelta per il PUBLISHER.
 
@@ -52,26 +58,21 @@ Il permesso GitHub `Issues: write` è repository-wide, non limitato a commenti/l
 
 I due token sono conservati in file distinti dentro una directory privata di configurazione locale (directory `0700`, file `0600`); symlink e permessi insicuri sono rifiutati. I percorsi effettivi restano esclusivamente sul dispositivo e non vanno riportati nel repository, in chat o nei report. Non incollare token in chat, repository, comandi o variabili d'ambiente.
 
-Per il bootstrap iniziale usare **solo** il clone cache dedicato, dopo checkout al commit esatto CI-validato indicato nelle deployment notes e verifica di albero pulito. Non eseguire il setup dal checkout di lavoro principale o da un worktree PR non verificato. Il prompt del token è nascosto; il setup non usa rete, non mostra il token e non sovrascrive file esistenti.
+Le procedure di bootstrap qui riportate sono storiche. Non creare o ruotare credenziali publisher e non leggere il file publisher; un eventuale uso futuro richiede una nuova decisione esplicita e un grant separato. Le prove read-only possono usare soltanto il token READ già presente e secondo un'autorizzazione operativa distinta.
 
 ```bash
+# Esempi storici di setup; non eseguire il setup publisher senza nuova autorizzazione.
 python -m coordination.worker.pr_token_setup --purpose read
-python -m coordination.worker.pr_token_setup --purpose publisher
 python -m coordination.worker.pr_token_setup --purpose read --check
-python -m coordination.worker.pr_token_setup --purpose publisher --check
 ```
 
-Definire `READ_TOKEN_FILE` soltanto nella sessione shell locale, puntando al file read/fetch privato; non salvare il valore nel repository né condividerlo.
+Nei comandi storici, `READ_TOKEN_FILE` era definito soltanto nella sessione shell locale e puntava al file read/fetch privato; non salvare mai il valore nel repository né condividerlo.
 
-## B2 — smoke manuale
+## B2 — smoke manuale storico (NON RIPETERE)
 
-Creare una PR draft di prova verso `main`, sul repository autorizzato e con branch `feat/`, `feature/`, `fix/`, `docs/` o `chore/`; solo allora aggiungere `tab:ready` e copiare numero PR e head SHA effettivi:
+Il percorso `bridge_smoke_cli` descritto in questa sezione appartiene alla prova fixed-byte storica. **Non eseguire nuovamente il comando e non creare PR/label di test per riattivarlo.** Il vecchio call-site usa il publisher legacy che combina POST della receipt e DELETE di `tab:ready`, senza il grant separato del consumer receipt-only.
 
-```bash
-python -m coordination.worker.bridge_smoke_cli --repository FrancescoCognome/termoose --pr-number N --head-sha SHA --token-file "$READ_TOKEN_FILE"
-```
-
-Esito atteso: `status=passed`, `platform=android`, `label_removal.status=removed`. Verificare su GitHub la receipt e l'assenza di `tab:ready`; poi chiudere la PR di prova senza merge. Se l'esito è `blocked`, incollare il messaggio e **non rilanciare**.
+Le autorizzazioni one-shot per il publisher usate nelle prove storiche sono consumate. Non è autorizzato alcun ulteriore uso del PAT publisher, POST di receipt o mutazione di label. La migrazione dei call-site legacy e il lifecycle dequeue/requeue restano soggetti alla decisione proprietario separata tracciata nell'[issue #249](https://github.com/FrancescoCognome/termoose/issues/249). Per nuove attività software usare soltanto il percorso receipt-only separato, senza invocarlo su GitHub live in assenza di una nuova autorizzazione esplicita.
 
 ### Evidenza B2 post-rotazione — 23 dicembre 2026
 
@@ -90,7 +91,7 @@ python -m coordination.worker.pr_verifier_cli \
   --token-file "$READ_TOKEN_FILE"
 ```
 
-Sostituire `N`, `BASE_SHA` e `HEAD_SHA` con i valori verificati della PR selezionata. Non aggiungere `--publish-report` alla prima prova integrata: il percorso resta audit locale senza pubblicazione. Se uno SHA cambia tra preflight e fetch, il verifier deve bloccarsi; non ripetere con SHA aggiornati senza una nuova verifica umana.
+Sostituire `N`, `BASE_SHA` e `HEAD_SHA` con i valori verificati della PR selezionata. **Non usare `--publish-report`:** è un'opzione legacy che richiama il publisher combinato commento + DELETE di `tab:ready`, separato dal consumer receipt-only e non autorizzato per nuove invocazioni. Il percorso corrente resta audit locale senza pubblicazione. Se uno SHA cambia tra preflight e fetch, il verifier deve bloccarsi; non ripetere con SHA aggiornati senza una nuova verifica umana.
 
 Il lock `~/.config/termoose/pr-verifier.lock` serializza l'intera invocazione tra processi che condividono lo stesso HOME. È un lock locale, non distribuito: non coordina altri dispositivi e non offre exactly-once cross-device. Il file è persistente e non va cancellato mentre il verifier è attivo.
 
