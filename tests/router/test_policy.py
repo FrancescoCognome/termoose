@@ -108,6 +108,31 @@ class DestructiveCommandTests(unittest.TestCase):
         self.assertEqual(findings[0].index, 0)
         self.assertIn("recursive_or_force_remove", findings[0].reasons)
 
+    def test_deeply_nested_json_arguments_are_inspected_iteratively(self) -> None:
+        arguments = (
+            "[" * 3000
+            + r'{"command":"r\u006d\u0020-rf\u0020/tmp/deep"}'
+            + "]" * 3000
+        )
+        findings = inspect_tool_calls([{
+            "function": {"name": "developer__shell", "arguments": arguments},
+        }])
+        self.assertEqual(len(findings), 1)
+        self.assertIn("recursive_or_force_remove", findings[0].reasons)
+
+    def test_json_parser_recursion_limit_fails_closed(self) -> None:
+        from apps.router.policy import ToolArgumentInspectionError
+
+        arguments = (
+            "[" * 10000
+            + r'"r\u006d\u0020-rf\u0020/tmp/deep"'
+            + "]" * 10000
+        )
+        with self.assertRaises(ToolArgumentInspectionError):
+            inspect_tool_calls([{
+                "function": {"name": "developer__shell", "arguments": arguments},
+            }])
+
 
 if __name__ == "__main__":
     unittest.main()
