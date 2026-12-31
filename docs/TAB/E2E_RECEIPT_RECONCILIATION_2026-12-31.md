@@ -1,12 +1,13 @@
 # Evidenza operativa — ciclo receipt PR #370
 
-**Data:** 31 dicembre 2026  
+**Aggiornamento:** 31 dicembre 2026  
+**Esecuzione originaria:** 30 dicembre 2026  
 **Repository:** `FrancescoCognome/termoose`  
 **Stato:** GET live e riconciliazione locale verificati su Termux; capability automatica NON ATTIVA.
 
 ## Ambito
 
-Questa scheda registra il risultato osservato del primo ciclo V1-A/V1-B GitHub–Termux–GitHub sulla PR [#370](https://github.com/FrancescoCognome/termoose/pull/370). La receipt era già stata pubblicata con un singolo POST nell'esecuzione originaria. Durante la riconciliazione descritta qui non è stato ripetuto il POST.
+Questa scheda registra il risultato osservato del primo ciclo V1-A/V1-B GitHub–Termux–GitHub sulla PR [#370](https://github.com/FrancescoCognome/termoose/pull/370), eseguito il 30 dicembre e riconciliato localmente il 31 dicembre. La receipt è stata pubblicata con un singolo POST nell'esecuzione originaria ed è visibile nel [commento receipt #8220228878](https://github.com/FrancescoCognome/termoose/pull/370#issuecomment-8220228878). Durante la riconciliazione descritta qui non è stato ripetuto il POST. I pin contenuti nella receipt sono base `b678a7cd22e458685f9b3fe9ddb1cfdd89d827b7` e head `2d598a0507ce3b4c980da593fc458293e70aa4cf`.
 
 Il codice locale di riconciliazione è stato integrato tramite [PR #372](https://github.com/FrancescoCognome/termoose/pull/372), merge commit `e983045389011c291047ad9350a889b22459db00`. Il checkout Termux è stato aggiornato a quel commit e la CLI è stata verificata presente e avviabile.
 
