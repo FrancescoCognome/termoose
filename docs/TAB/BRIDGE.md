@@ -4,6 +4,12 @@
 
 Il contratto è documentato in [DISPATCHER.md](DISPATCHER.md). Il routing locale foreground V1-A/V1-B è IMPLEMENTATO e integrato in main tramite PR #359; dispatch remoto, polling persistente e webhook restano NON ATTIVI.
 
+## Evidenza live aggiornata — 31 dicembre 2026
+
+Il primo ciclo V1-A/V1-B sulla PR [#370](https://github.com/FrancescoCognome/termoose/pull/370) ha ora un readback GET-only live ritrovato e una registrazione di riconciliazione locale confermata come già presente. La verifica `--check-only` ha trovato la receipt; la successiva invocazione `--record` ha ritrovato la stessa receipt e restituito `already_recorded=true`, `new_record_appended=false`: non ha aggiunto una seconda riga. Run e stage restano `in_doubt`, il grant resta `consumed`, la provenienza è `self-reported` e `request_digest_verified=false`. La receipt non è un'attestazione del dispositivo. L'audit originario resta `findings`, non `clean`.
+
+Dettagli e limiti della prova: [Evidenza operativa del ciclo receipt #370](E2E_RECEIPT_RECONCILIATION_2026-12-31.md). Nessun polling, dispatch automatico, webhook di esecuzione, Goose o shell remota è stato attivato.
+
 ## Stato aggiornato — 30 dicembre 2026
 
 La baseline del codice bridge è `9442b52aea41f25c8d08db6553b8da41241bbe87` (squash merge PR #367); il main corrente include anche PR #368, che aggiorna soltanto documentazione e catalogo. Le PR #354, #356, #357, #358, #359, #364, #365, #366, #367 e #368 sono merged. PR #359 integra il dispatcher locale foreground V1-A/V1-B; PR #366 aggiunge test d'integrazione offline della catena task→Draft PR→adapter→dispatcher (CI #3892: 1051 test TAB; post-merge #3893 **PASSED**). PR #367 termina l'intero process group del launcher Android su timeout/overflow (CI #3894: 1052 test TAB; post-merge #3895 **PASSED**). CI Linux/offline non certifica Android/Termux. Nessuna capability remota è stata attivata.
