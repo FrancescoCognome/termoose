@@ -89,7 +89,7 @@ Comando:
 L'operazione:
 - usa esclusivamente il target e la destinazione deterministici del catalogo locale;
 - legge il manifest e verifica tutti i pin;
-- interroga soltanto il bare repository Git già acquisito, senza rete;
+- interroga soltanto il bare repository Git già acquisito, senza rete (l'ambiente Git imposta `GIT_NO_LAZY_FETCH=1` per impedire fetch impliciti di oggetti promisor);
 - ricostruisce l'inventario bounded dal tree Git e confronta percorsi, directory e conteggi;
 - verifica owner/mode privati, file regolari, assenza di symlink/hardlink e SHA-1 Git di ogni blob materializzato;
 - rifiuta staging claim incompleta, file mancanti/extra, manifest alterato e contenuti modificati;
