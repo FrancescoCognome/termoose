@@ -114,4 +114,4 @@ Questa è una struttura target adottata, non la dichiarazione che i componenti s
 
 ## Requisiti evolutivi trasversali
 
-La vista architetturale deve essere letta insieme alla [sintesi strategica del grilling](STRATEGIC_GRILLING_SYNTHESIS_2026-12-31.md), che dettaglia il coordinatore globale, il decision model del router, summon e Council, la pipeline di verifica epistemica, l'autonomia gerarchica, la Knowledge Base versionata e l'architettura offline-first. Tali requisiti descrivono la direzione target: non attestano componenti implementati né autorizzano l'apertura di capability o gate.
+La vista architetturale deve essere letta insieme alla [sintesi strategica del grilling](STRATEGIC_GRILLING_SYNTHESIS.md), che dettaglia il coordinatore globale, il decision model del router, summon e Council, la pipeline di verifica epistemica, l'autonomia gerarchica, la Knowledge Base versionata e l'architettura offline-first. Tali requisiti descrivono la direzione target: non attestano componenti implementati né autorizzano l'apertura di capability o gate.
