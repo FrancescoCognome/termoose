@@ -164,6 +164,18 @@ def make_handler(
             return None
 
         def do_GET(self) -> None:
+            content_lengths = self.headers.get_all("Content-Length", [])
+            transfer_encodings = self.headers.get_all("Transfer-Encoding", [])
+            if content_lengths or transfer_encodings:
+                self.close_connection = True
+                response = _json_response(
+                    400,
+                    "INVALID_REQUEST_FRAMING",
+                    "GET request bodies are not supported",
+                )
+                response.headers["Connection"] = "close"
+                self._write(response)
+                return
             path = self.path.split("?", 1)[0]
             if path == "/status":
                 body = json.dumps({"status": "ok"}).encode("utf-8")
