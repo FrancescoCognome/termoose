@@ -302,7 +302,7 @@ La modifica deve essere incrementale e retrocompatibile. In particolare, lo scan
 
 ## Addendum — decisioni strategiche emerse dal grilling (31 dicembre 2026)
 
-Le decisioni seguenti consolidano le risposte del proprietario nel confronto del 30–31 dicembre. Sono decisioni di direzione e requisiti; **non sono attestazioni di implementazione**. La specifica estesa, incluse le questioni aperte, è in [STRATEGIC_GRILLING_SYNTHESIS_2026-12-31.md](STRATEGIC_GRILLING_SYNTHESIS_2026-12-31.md).
+Le decisioni seguenti consolidano le risposte del proprietario nel confronto del 30–31 dicembre. Sono decisioni di direzione e requisiti; **non sono attestazioni di implementazione**. La specifica estesa, incluse le questioni aperte, è in [STRATEGIC_GRILLING_SYNTHESIS.md](STRATEGIC_GRILLING_SYNTHESIS.md).
 
 | ID | Decisione | Stato |
 |---|---|---|
