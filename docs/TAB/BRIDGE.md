@@ -4,11 +4,15 @@
 
 Il contratto è documentato in [DISPATCHER.md](DISPATCHER.md). Il routing locale foreground V1-A/V1-B è IMPLEMENTATO e integrato in main tramite PR #359; dispatch remoto, polling persistente e webhook restano NON ATTIVI.
 
-## Evidenza live aggiornata — 31 dicembre 2026
+## Stato live consolidato — 1 gennaio 2027
 
-Il primo ciclo V1-A/V1-B sulla PR [#370](https://github.com/FrancescoCognome/termoose/pull/370) ha ora un readback GET-only live ritrovato e una registrazione di riconciliazione locale confermata come già presente. La verifica `--check-only` ha trovato la receipt; la successiva invocazione `--record` ha ritrovato la stessa receipt e restituito `already_recorded=true`, `new_record_appended=false`: non ha aggiunto una seconda riga. Run e stage restano `in_doubt`, il grant resta `consumed`, la provenienza è `self-reported` e `request_digest_verified=false`. La receipt non è un'attestazione del dispositivo. L'audit originario resta `findings`, non `clean`.
+La baseline corrente è `main` @ `75d77c71901a6f03993fc1e0d3cf54fff985ff71`. Le PR #371 (framing HTTP), #375 (source inspect read-only), #374 (roadmap incremental-first), #381 (cache intent), #383 (guard JSON decodificato) e #386 (sintesi strategica e protocollo review) sono integrate. Le CI exact-head delle PR sono PASSED; per #386 la CI della PR è PASSED, mentre non risulta una distinta run post-merge sul merge commit.
 
-Dettagli e limiti della prova: [Evidenza operativa del ciclo receipt #370](../archive/E2E_RECEIPT_RECONCILIATION_2026-12-31.md). Nessun polling, dispatch automatico, webhook di esecuzione, Goose o shell remota è stato attivato.
+La correzione cache #381 elimina la collisione fra richieste con prefisso condiviso usando il testo completo; #383 aggiunge controlli sul contenuto JSON decodificato nei tool arguments e test di regressione. #375 aggiunge `tab.source.inspect.v1`, locale/read-only, non grantable e non dispatchable. Queste integrazioni sono state validate in CI Linux/offline; non costituiscono nuove prove Termux/Android.
+
+Il primo ciclo manuale V1-A/V1-B del 30–31 dicembre è stato eseguito sulla PR #370, poi chiusa come superata dal fix cache integrato in #381. La prova storica resta valida come evidenza del singolo POST e della successiva riconciliazione GET-only, ma non come attestazione indipendente del dispositivo. La receipt resta `self-reported`; `request_digest_verified=false`; run e stage restano `IN_DOUBT`; grant `consumed`; audit originario `findings`, non `clean`. Nessun retry o completamento artificiale è stato eseguito.
+
+Dettagli e limiti: [Evidenza operativa del ciclo receipt #370](../archive/E2E_RECEIPT_RECONCILIATION_2026-12-31.md). Dispatch remoto, polling persistente, webhook esecutivi, Goose e shell remota restano NON ATTIVI.
 
 ## Stato aggiornato — 30 dicembre 2026
 
@@ -63,15 +67,11 @@ python -m coordination.worker.pr_token_setup --purpose publisher --check
 
 Definire `READ_TOKEN_FILE` soltanto nella sessione shell locale, puntando al file read/fetch privato; non salvare il valore nel repository né condividerlo.
 
-## B2 — smoke manuale
+## B2 — smoke manuale storico (NON RIPETERE)
 
-Creare una PR draft di prova verso `main`, sul repository autorizzato e con branch `feat/`, `feature/`, `fix/`, `docs/` o `chore/`; solo allora aggiungere `tab:ready` e copiare numero PR e head SHA effettivi:
+Il percorso `bridge_smoke_cli` descritto in questa sezione appartiene alla prova fixed-byte storica. **Non eseguire nuovamente il comando e non creare PR/label di test per riattivarlo.** Il vecchio call-site usa il publisher legacy che combina POST della receipt e DELETE di `tab:ready`, senza il grant separato del consumer receipt-only.
 
-```bash
-python -m coordination.worker.bridge_smoke_cli --repository FrancescoCognome/termoose --pr-number N --head-sha SHA --token-file "$READ_TOKEN_FILE"
-```
-
-Esito atteso: `status=passed`, `platform=android`, `label_removal.status=removed`. Verificare su GitHub la receipt e l'assenza di `tab:ready`; poi chiudere la PR di prova senza merge. Se l'esito è `blocked`, incollare il messaggio e **non rilanciare**.
+Le autorizzazioni one-shot per il publisher usate nelle prove storiche sono consumate. Non è autorizzato alcun ulteriore uso del PAT publisher, POST di receipt o mutazione di label. La migrazione dei call-site legacy e il lifecycle dequeue/requeue restano soggetti alla decisione proprietario separata tracciata nell'[issue #249](https://github.com/FrancescoCognome/termoose/issues/249). Per nuove attività software usare soltanto il percorso receipt-only separato, senza invocarlo su GitHub live in assenza di una nuova autorizzazione esplicita.
 
 ### Evidenza B2 post-rotazione — 23 dicembre 2026
 
