@@ -40,6 +40,34 @@ class SSEGuardTests(unittest.TestCase):
         self.assertIn(b"bloccato", result.body)
         self.assertEqual(result.findings[0].tool_name, "developer__shell")
 
+    def test_json_escaped_dangerous_tool_arguments_are_blocked(self) -> None:
+        raw = (
+            event({"id": "chat-escaped", "created": 21, "model": "kai-router",
+                   "choices": [{"index": 0, "delta": {"tool_calls": [
+                       {"index": 0, "id": "call-escaped", "type": "function",
+                        "function": {"name": "developer__shell",
+                                     "arguments": r'{"command":"r\u006d\u0020-rf\u0020/tmp/demo"}'}}
+                   ]}, "finish_reason": "tool_calls"}]})
+            + b"data: [DONE]\n\n"
+        )
+        result = guard_sse_body(raw)
+        self.assertTrue(result.blocked)
+        self.assertNotIn(b"rm -rf /tmp/demo", result.body)
+        self.assertIn(b"bloccato", result.body)
+        self.assertEqual(result.findings[0].tool_name, "developer__shell")
+
+    def test_json_escaped_safe_tool_arguments_are_preserved_byte_for_byte(self) -> None:
+        raw = (
+            event({"choices": [{"index": 0, "delta": {"tool_calls": [
+                {"index": 0, "function": {"name": "developer__shell",
+                                          "arguments": r'{"command":"ls\u0020-la"}'}}
+            ]}, "finish_reason": "tool_calls"}]})
+            + b"data: [DONE]\n\n"
+        )
+        result = guard_sse_body(raw)
+        self.assertFalse(result.blocked)
+        self.assertEqual(result.body, raw)
+
     def test_malformed_json_event_is_rejected(self) -> None:
         with self.assertRaises(SSEGuardError):
             guard_sse_body(b"data: {not-json}\n\n")
