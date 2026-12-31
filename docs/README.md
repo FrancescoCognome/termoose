@@ -11,7 +11,7 @@ Questo indice è il punto di ingresso per la documentazione mantenuta in `docs/`
 
 | Dominio | Fonte canonica | Responsabilità |
 |---|---|---|
-| Visione e architettura | [VISION.md](VISION.md), [ARCHITECTURE.md](ARCHITECTURE.md), [STRATEGIC_GRILLING_SYNTHESIS_2026-12-31.md](STRATEGIC_GRILLING_SYNTHESIS_2026-12-31.md), [REPOSITORY_STRUCTURE.md](REPOSITORY_STRUCTURE.md) | Scopo, requisiti strategici, componenti, confini modulari e struttura target |
+| Visione e architettura | [VISION.md](VISION.md), [ARCHITECTURE.md](ARCHITECTURE.md), [STRATEGIC_GRILLING_SYNTHESIS.md](STRATEGIC_GRILLING_SYNTHESIS.md), [REPOSITORY_STRUCTURE.md](REPOSITORY_STRUCTURE.md) | Scopo, requisiti strategici, componenti, confini modulari e struttura target |
 | Decisioni | [DECISIONS.md](DECISIONS.md) | Registro delle decisioni adottate; le proposte non approvate restano nei documenti di design |
 | Piano di lavoro | [ROADMAP.md](ROADMAP.md) | Priorità operative correnti e gate del ciclo GitHub–Termux–GitHub |
 | Migrazione identità | [SEGRETAR_IA_MIGRATION_PLAN.md](SEGRETAR_IA_MIGRATION_PLAN.md), [archive/SEGRETAR_IA_REPOSITORY_INVENTORY_2026-12-19.md](archive/SEGRETAR_IA_REPOSITORY_INVENTORY_2026-12-19.md) | Identità corrente, piano di transizione e snapshot GitHub del 19 dicembre 2026 (non live) |
@@ -38,7 +38,7 @@ Questo indice è il punto di ingresso per la documentazione mantenuta in `docs/`
 - [TAB V1-E policy e planning](../coordination/worker/ORCHESTRATOR_V1E.md) — tranche storica dell'orchestratore inbox; policy e scope sono riferimenti riutilizzabili previa review.
 
 - [ARCHITECTURE.md](ARCHITECTURE.md) — architettura complessiva.
-- [STRATEGIC_GRILLING_SYNTHESIS_2026-12-31.md](STRATEGIC_GRILLING_SYNTHESIS_2026-12-31.md) — sintesi canonica delle decisioni, dei requisiti e delle questioni aperte emerse dal grilling.
+- [STRATEGIC_GRILLING_SYNTHESIS.md](STRATEGIC_GRILLING_SYNTHESIS.md) — sintesi canonica delle decisioni, dei requisiti e delle questioni aperte emerse dal grilling.
 - [Audit egress e privacy del router](archive/ROUTER_EGRESS_PRIVACY_AUDIT_2026-12-28.md) — payload remoto, logging e gap Rizzo-PII.
 - [MERCURY_AGENT.md](MERCURY_AGENT.md) — agente personale complementare a Goose, con memoria propria e canali soggetti a gate separati.
 - [CONVERSATION_AND_COUNCIL.md](CONVERSATION_AND_COUNCIL.md) — gestione conversazioni e Council.
