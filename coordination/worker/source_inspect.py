@@ -86,6 +86,7 @@ def _read_private_regular_file(
             not stat.S_ISREG(info.st_mode)
             or info.st_uid != uid
             or info.st_mode & 0o077
+            or info.st_mode & 0o111
             or info.st_nlink != 1
             or info.st_size < 0
             or info.st_size > maximum_bytes
@@ -165,6 +166,7 @@ def _scan_source_tree(
                         if (
                             info.st_uid != uid
                             or info.st_mode & 0o077
+                            or info.st_mode & 0o111
                             or info.st_nlink != 1
                             or info.st_size < 0
                             or info.st_size > target.max_file_bytes
