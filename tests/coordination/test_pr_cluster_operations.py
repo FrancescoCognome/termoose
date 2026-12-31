@@ -143,8 +143,18 @@ class PrClusterOperationCatalogTests(unittest.TestCase):
 
     def test_receipt_readback_is_registered_but_not_dispatchable(self):
         spec = get_operation_spec("tab.pr.reconcile_receipt.v1")
-        self.assertEqual(spec.implementation_status, "metadata_only")
+        self.assertEqual(
+            spec.implementation_status,
+            "implemented_local_get_only_with_append_only_journal",
+        )
         self.assertFalse(spec.dispatch_enabled)
+        self.assertFalse(spec.grant_eligible)
+        self.assertEqual(spec.effect_class, "github_read_with_local_append_only_evidence_write")
+        effects = " ".join(spec.effects)
+        self.assertIn("append validated evidence", effects)
+        self.assertIn("original IN_DOUBT run", effects)
+        self.assertIn("self-reported provenance", effects)
+        self.assertIn("No global session recovery", effects)
         from coordination.worker import pr_cluster_receipt_readback
         self.assertEqual(pr_cluster_receipt_readback.OPERATION_ID, spec.operation_id)
         self.assertTrue(callable(pr_cluster_receipt_readback.readback_receipt))

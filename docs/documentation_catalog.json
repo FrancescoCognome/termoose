@@ -14,17 +14,17 @@
     "superseded_by_canonical"
   ],
   "coverage": {
-    "manifest_document_count": 71,
-    "tracked_entries": 71,
+    "manifest_document_count": 72,
+    "tracked_entries": 72,
     "canonical_entries": 35,
     "pending_entries": 0,
-    "historical_entries": 21,
+    "historical_entries": 22,
     "registry_entries": 2,
     "proposal_entries": 13,
     "unclassified_entries": 0,
     "content_review_pending_entries": 0,
     "content_reviewed_entries": 51,
-    "authored_or_reconciled_entries": 15,
+    "authored_or_reconciled_entries": 16,
     "distilled_entries": 5,
     "superseded_entries": 0,
     "catalog_self_excluded": true
@@ -878,6 +878,18 @@
       "note": "Audit sorgente read-only del router mantenuto alla baseline 28-12-2026; registra il gap PII pre-egress e i limiti di configurazione/log. Non prova runtime né implementazione Rizzo-PII."
     },
     {
+      "path": "docs/archive/E2E_RECEIPT_RECONCILIATION_2026-12-31.md",
+      "domain": "TAB",
+      "role": "dated_audit_or_snapshot",
+      "status": "EVIDENZA_STORICA",
+      "distillation_status": "recorded_2026-12-31",
+      "canonical_source": null,
+      "classified_at": "2026-12-31",
+      "content_review_status": "authored_or_reconciled",
+      "content_status_recorded_at": "2026-12-31",
+      "note": "Evidenza operativa datata del ciclo GitHub–Termux–GitHub sulla PR #370 e della riconciliazione GET-only; registra limiti self-reported e stati IN_DOUBT senza attestare il dispositivo o abilitare dispatch."
+    },
+    {
       "path": "docs/STRATEGIC_GRILLING_SYNTHESIS.md",
       "domain": "project_core",
       "role": "canonical_or_register",
@@ -890,5 +902,5 @@
       "note": "Sintesi delle decisioni e dei requisiti strategici emersi dal grilling; distingue direzioni concordate e questioni aperte. Non attesta implementazione."
     }
   ],
-  "notes": "Catalogo aggiornato al 31 dicembre 2026. La sintesi strategica è classificata come canonica e authored_or_reconciled; questa classificazione registra la distillazione documentale, non una review indipendente di implementazione o una privacy clearance."
+  "notes": "Il catalogo contiene 72 record: tutte le voci hanno una classificazione nominale (nominal_classification_complete=true). Tutte le 72 voci hanno uno stato di review contenuto conclusivo: 51 content_reviewed, 16 authored_or_reconciled, 5 distilled e 0 superseded_by_canonical; non restano voci in attesa. Le categorie sono stabili e indipendenti dalla data; content_status_recorded_at registra la data YYYY-MM-DD per gli stati completati. La review di contenuto non equivale a privacy clearance: i documenti con dettagli personali/device restano soggetti al gate H4. Catalogo manuale: la CI verifica struttura, conteggi e copertura, non la correttezza semantica delle classificazioni."
 }

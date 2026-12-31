@@ -1,6 +1,6 @@
 {
   "title": "Segretar IA documentation and source baseline",
-  "baseline_date": "2026-12-31",
+  "baseline_date": "2026-12-30",
   "language": "it",
   "project_name": "Segretar IA",
   "documentation": [
@@ -72,6 +72,7 @@
     "VISION.md",
     "TAB/RECEIPT_TRANSPORT.md",
     "TAB/RECEIPT_READBACK.md",
+    "archive/E2E_RECEIPT_RECONCILIATION_2026-12-31.md",
     "TAB/SOURCE_ACQUISITION.md",
     "archive/ROUTER_EGRESS_PRIVACY_AUDIT_2026-12-28.md",
     "STRATEGIC_GRILLING_SYNTHESIS.md"
@@ -181,6 +182,8 @@
     "../coordination/worker/source_acquire_cli.py",
     "../coordination/worker/termux_v1a_temp_home_smoke.py",
     "../coordination/worker/task_pr_audit_cli.py",
+    "../coordination/worker/pr_cluster_readonly_ledger.py",
+    "../coordination/worker/pr_cluster_reconcile_cli.py",
     "../coordination/worker/pr_cluster_dispatcher.py"
   ],
   "test_code": [
@@ -251,6 +254,8 @@
     "../tests/coordination/test_source_acquire.py",
     "../tests/coordination/test_termux_v1a_temp_home_smoke.py",
     "../tests/coordination/test_task_pr_audit_cli.py",
+    "../tests/coordination/test_pr_cluster_readonly_ledger.py",
+    "../tests/coordination/test_pr_cluster_reconcile_cli.py",
     "../tests/coordination/test_pr_cluster_dispatcher.py"
   ],
   "source_references": [
