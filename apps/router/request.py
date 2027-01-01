@@ -6,6 +6,7 @@ They deliberately preserve unknown request fields for upstream compatibility.
 from __future__ import annotations
 
 import json
+import math
 from dataclasses import dataclass
 from typing import Any, BinaryIO
 
@@ -14,6 +15,7 @@ DEFAULT_MAX_BODY_BYTES = 1_048_576
 MAX_MESSAGES = 256
 MAX_TOOLS = 128
 _ALLOWED_ROLES = frozenset({"system", "developer", "user", "assistant", "tool"})
+
 
 def _reject_duplicate_object_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
     """Reject duplicate object names at every nesting level."""
@@ -28,6 +30,14 @@ def _reject_duplicate_object_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any
 def _reject_non_finite_constant(value: str) -> None:
     """Reject Python json's non-standard NaN and Infinity extensions."""
     raise ValueError("non-standard JSON numeric constant")
+
+
+def _parse_finite_float(value: str) -> float:
+    """Reject valid JSON exponents that overflow Python's finite float range."""
+    number = float(value)
+    if not math.isfinite(number):
+        raise ValueError("JSON number is outside the supported finite range")
+    return number
 
 
 @dataclass(frozen=True)
@@ -78,6 +88,7 @@ def read_json_body(
             raw.decode("utf-8"),
             object_pairs_hook=_reject_duplicate_object_keys,
             parse_constant=_reject_non_finite_constant,
+            parse_float=_parse_finite_float,
         )
     except UnicodeDecodeError:
         raise RequestValidationError(400, "INVALID_UTF8", "Request body must be UTF-8")
