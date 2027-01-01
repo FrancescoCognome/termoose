@@ -312,6 +312,23 @@ class HTTPRequestFramingTests(unittest.TestCase):
         self.assertEqual(response.count(b"HTTP/1.1 200 OK"), 2)
         self.assertEqual(len(dispatched), 1)
 
+    def test_duplicate_json_keys_are_rejected_before_dispatch(self) -> None:
+        body = b'{"messages":[{"role":"user","content":"hello"}],"model":"first","model":"second"}'
+        response, dispatched = self._exchange(
+            self._request(body, [f"Content-Length: {len(body)}"], followup_status=False)
+        )
+        self.assertIn(b"400 Bad Request", response)
+        self.assertIn(b"INVALID_JSON", response)
+        self.assertEqual(dispatched, [])
+
+    def test_non_finite_json_number_is_rejected_before_dispatch(self) -> None:
+        body = b'{"messages":[{"role":"user","content":"hello"}],"temperature":NaN}'
+        response, dispatched = self._exchange(
+            self._request(body, [f"Content-Length: {len(body)}"], followup_status=False)
+        )
+        self.assertIn(b"400 Bad Request", response)
+        self.assertIn(b"INVALID_JSON", response)
+        self.assertEqual(dispatched, [])
 
     def test_get_with_content_length_body_closes_unread_connection(self) -> None:
         body = b"unread-body"

@@ -99,6 +99,54 @@ class RequestParsingTests(unittest.TestCase):
                 with self.assertRaises(RequestValidationError):
                     validate_chat_completion_request(payload)
 
+    def test_rejects_duplicate_object_keys_at_any_depth(self) -> None:
+        raw_bodies = (
+            b'{"messages":[{"role":"user","content":"hello"}],"stream":false,"stream":true}',
+            b'{"messages":[{"role":"user","content":"first","content":"second"}]}',
+            b'{"messages":[{"role":"user","content":"hello"}],"metadata":{"a":1,"\\u0061":2}}',
+        )
+        for raw in raw_bodies:
+            with self.subTest(raw=raw):
+                with self.assertRaises(RequestValidationError) as caught:
+                    read_json_body(io.BytesIO(raw), len(raw))
+                self.assertEqual(caught.exception.code, "INVALID_JSON")
+
+    def test_rejects_non_finite_json_numbers(self) -> None:
+        for constant in (b"NaN", b"Infinity", b"-Infinity"):
+            raw = (
+                b'{"messages":[{"role":"user","content":"hello"}],"temperature":'
+                + constant
+                + b"}"
+            )
+            with self.subTest(constant=constant):
+                with self.assertRaises(RequestValidationError) as caught:
+                    read_json_body(io.BytesIO(raw), len(raw))
+                self.assertEqual(caught.exception.code, "INVALID_JSON")
+
+    def test_rejects_json_numbers_that_overflow_to_infinity(self) -> None:
+        for number in (b"1e9999", b"-1e9999"):
+            raw = (
+                b'{"messages":[{"role":"user","content":"hello"}],"temperature":'
+                + number
+                + b"}"
+            )
+            with self.subTest(number=number):
+                with self.assertRaises(RequestValidationError) as caught:
+                    read_json_body(io.BytesIO(raw), len(raw))
+                self.assertEqual(caught.exception.code, "INVALID_JSON")
+
+    def test_maps_parser_recursion_error_to_invalid_json(self) -> None:
+        nested = b"[" * 10_000 + b"0" + b"]" * 10_000
+        raw = (
+            b'{"messages":[{"role":"user","content":"hello"}],"metadata":'
+            + nested
+            + b"}"
+        )
+        with self.assertRaises(RequestValidationError) as caught:
+            read_json_body(io.BytesIO(raw), len(raw))
+        self.assertEqual(caught.exception.status, 400)
+        self.assertEqual(caught.exception.code, "INVALID_JSON")
+
     def test_preserves_unknown_fields(self) -> None:
         payload = {"messages": [{"role": "user", "content": "hi"}], "chat_template_kwargs": {"enable_thinking": False}}
         self.assertIn("chat_template_kwargs", validate_chat_completion_request(payload))
