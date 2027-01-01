@@ -156,8 +156,8 @@ L'audit trusted sulla fixture PR #311 ha restituito 3 finding su 9 controlli e `
 | File e riga | Finding | Triage contestuale |
 |---|---|---|
 | `archive/recovered-2026-11-22/goose-hybrid.sh:5` | `high-entropy-token` | Il candidato è l'assegnazione shell `GOOSE_LEAD_MODEL=openai/gpt-oss-120b`: il valore è un identificatore di modello, non una credenziale. L'euristica include il nome della variabile nel candidato ad alta entropia. |
-| `docs/archive/KNOWLEDGE_BASE_AUDIT_2026-11-26.md:3` | `high-entropy-token` | Il candidato è il nome del file Markdown `REPOSITORY_DOCUMENTATION_COVERAGE_AUDIT_2026-11-27` nel testo di un collegamento; è un riferimento documentale, non un token. |
-| `tests/coordination/test_readonly_auditor.py:562` | `credential-assignment` | La riga costruisce intenzionalmente il payload sintetico `API_KEY="{credential_value}"` per verificare che una sottostringa `synthetic-no-secret` non esenti un valore credenziale composto. È una fixture del test dello scanner, non una credenziale operativa. |
+| `docs/archive/KNOWLEDGE_BASE_AUDIT_2026-11-26.md:3` | `high-entropy-token` | Il candidato è il nome descrittivo di un report Markdown nell'etichetta e nel target di un collegamento; è un riferimento documentale, non un token. |
+| `tests/coordination/test_readonly_auditor.py:562` | `credential-assignment` | La riga costruisce intenzionalmente un payload sintetico di assegnazione credenziale con un placeholder variabile, per verificare che una sottostringa `synthetic-no-secret` non esenti un valore credenziale composto. È una fixture del test dello scanner, non una credenziale operativa. |
 
 Nel contenuto e nel contesto di questi tre candidati non è stata identificata una credenziale operativa. Questa valutazione è un triage contestuale limitato ai tre finding e a quel commit; non prova l'assenza universale di segreti. **L'esito originale resta `findings`, con `secret-scan=failed`; non viene riclassificato come `clean`.** Non sono state modificate soglie, pattern, allowlist o receipt e non sono state introdotte soppressioni.
 
