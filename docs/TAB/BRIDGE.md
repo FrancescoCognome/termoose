@@ -6,7 +6,7 @@ Il contratto è documentato in [DISPATCHER.md](DISPATCHER.md). Il routing locale
 
 ## Stato live consolidato — 1 gennaio 2027
 
-La baseline corrente è `main` @ `75d77c71901a6f03993fc1e0d3cf54fff985ff71`. Le PR #371 (framing HTTP), #375 (source inspect read-only), #374 (roadmap incremental-first), #381 (cache intent), #383 (guard JSON decodificato) e #386 (sintesi strategica e protocollo review) sono integrate. Le CI exact-head delle PR sono PASSED; per #386 la CI della PR è PASSED, mentre non risulta una distinta run post-merge sul merge commit.
+La baseline corrente è `main` @ `12d159a0918bfc81995370d2f75724cba745a672`. Le PR #371 (framing HTTP), #375 (source inspect read-only), #374 (roadmap incremental-first), #381 (cache intent), #383 (guard JSON decodificato) e #386 (sintesi strategica e protocollo review) sono integrate. Le CI exact-head delle PR sono PASSED; la CI post-merge di #387 (run 53055823875) è PASSED.
 
 La correzione cache #381 elimina la collisione fra richieste con prefisso condiviso usando il testo completo; #383 aggiunge controlli sul contenuto JSON decodificato nei tool arguments e test di regressione. #375 aggiunge `tab.source.inspect.v1`, locale/read-only, non grantable e non dispatchable. Queste integrazioni sono state validate in CI Linux/offline; non costituiscono nuove prove Termux/Android.
 
