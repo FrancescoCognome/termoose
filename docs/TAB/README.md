@@ -21,8 +21,8 @@ Questo è il modello architetturale, non una capacità generale già attiva. Le 
 
 1. Aprire una PR draft verso `main`, sul repository autorizzato e con branch ammesso dalla policy locale.
 2. Eseguire la CI Linux sulla head esatta; verificare il risultato prima di procedere.
-3. Sul dispositivo, eseguire l'audit read-only della PR e pubblicare una receipt minimizzata. I finding vanno letti e classificati: una receipt non equivale a un esito `clean`.
-4. Eseguire separatamente lo smoke manuale soltanto sui byte fissi approvati dal blob SHA `f42fc4630badf6df64906644c733737524ac0e88`; non eseguire codice PR arbitrario.
+3. Sul dispositivo, eseguire l'audit read-only della PR e valutare i finding: una receipt `findings` non equivale a un esito `clean`. La pubblicazione receipt-only è una capability separata, con policy locale default-closed e grant autonomo; le autorizzazioni live storiche sono consumate e non autorizzano nuove pubblicazioni.
+4. **Non ripetere lo smoke fixed-byte storico.** Le prove e le autorizzazioni associate sono consumate; il vecchio `bridge_smoke_cli` combina pubblicazione receipt e mutazione della label `tab:ready`. Nessun percorso legacy va invocato senza una nuova decisione esplicita. Vedere [BRIDGE.md](BRIDGE.md) e issue [#249](https://github.com/FrancescoCognome/termoose/issues/249).
 5. Verificare su GitHub receipt, repository, PR, base e head SHA. Le prove Android restano manuali.
 
 ## Stato e limiti verificati
