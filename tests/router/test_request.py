@@ -123,6 +123,18 @@ class RequestParsingTests(unittest.TestCase):
                     read_json_body(io.BytesIO(raw), len(raw))
                 self.assertEqual(caught.exception.code, "INVALID_JSON")
 
+    def test_rejects_json_numbers_that_overflow_to_infinity(self) -> None:
+        for number in (b"1e9999", b"-1e9999"):
+            raw = (
+                b'{"messages":[{"role":"user","content":"hello"}],"temperature":'
+                + number
+                + b"}"
+            )
+            with self.subTest(number=number):
+                with self.assertRaises(RequestValidationError) as caught:
+                    read_json_body(io.BytesIO(raw), len(raw))
+                self.assertEqual(caught.exception.code, "INVALID_JSON")
+
     def test_maps_parser_recursion_error_to_invalid_json(self) -> None:
         nested = b"[" * 10_000 + b"0" + b"]" * 10_000
         raw = (
