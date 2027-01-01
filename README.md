@@ -110,7 +110,7 @@ Repository cleanup is a continuing workstream alongside hardening; see [the stag
 
 ## Near-term starting point
 
-The current repository baseline is `main` @ `87ca652bfab0ac6ff0b79b53665a71139caf0bde` (PR #391). The bridge remains a supervised, local-foreground workflow: the first manual PR-first cycle on #370 produced one receipt POST and a later independent GET read-back, but its local run remains `IN_DOUBT`, provenance is `self-reported`, request-digest verification is false, and the audit result is `findings`, not `clean`. This is evidence for a narrow manual cycle, not independent device attestation or general task execution.
+The baseline used to prepare this documentation reconciliation was `main` @ `87ca652bfab0ac6ff0b79b53665a71139caf0bde` (after PR #391). PR #392 was subsequently merged as `8eae6b13574cbfbe228813d808f4fe5ca1ede5e0` and records the post-#391 baseline and CI sequence. The bridge remains a supervised, local-foreground workflow: the first manual PR-first cycle on #370 produced one receipt POST and a later independent GET read-back, but its local run remains `IN_DOUBT`, provenance is `self-reported`, request-digest verification is false, and the audit result is `findings`, not `clean`. This is evidence for a narrow manual cycle, not independent device attestation or general task execution.
 
 PR #390 and PR #391 aligned the README, roadmap and TAB runbook and explicitly marked the legacy fixed-byte smoke and combined publisher call-sites as **NON RIPETERE**. Their one-shot authorizations are consumed; no further publisher-token use, receipt POST or label mutation is authorized. The legacy call-site migration and label lifecycle remain owner-reserved under issue #249.
 
