@@ -6,7 +6,7 @@ Il contratto è documentato in [DISPATCHER.md](DISPATCHER.md). Il routing locale
 
 ## Stato live consolidato — 1 gennaio 2027
 
-La baseline corrente è `main` @ `40160a50516ff22b676a2c69dd17abab6b3ad47f`. Le PR #371 (framing HTTP), #375 (source inspect read-only), #374 (roadmap incremental-first), #381 (cache intent), #383 (guard JSON decodificato) e #386 (sintesi strategica e protocollo review), #387 (runbook bridge) e #389 (parsing JSON rigoroso) sono integrate. Le CI exact-head delle PR sono PASSED; la CI post-merge associata alla PR #387 è PASSED. La CI post-merge della #389 è PASSED.
+La baseline corrente è `main` @ `a257e4e295043d93d8028d1345afc9c372934315` (PR #390). Le PR #371 (framing HTTP), #375 (source inspect read-only), #374 (roadmap incremental-first), #381 (cache intent), #383 (guard JSON decodificato), #386 (sintesi strategica e protocollo review), #387 (runbook bridge), #388 (riallineamento documentale) e #389 (parsing JSON rigoroso) sono integrate. PR #390 ha riallineato README, roadmap e runbook, eliminando istruzioni operative legacy non ripetibili; CI exact-head run `53122517023` e post-merge run `53122677094` sono PASSED. La baseline Termux resta distinta e non aggiornata automaticamente dal merge: nessuna nuova verifica Android/Termux è implicata.
 
 La correzione cache #381 elimina la collisione fra richieste con prefisso condiviso usando il testo completo; #383 aggiunge controlli sul contenuto JSON decodificato nei tool arguments e test di regressione. #375 aggiunge `tab.source.inspect.v1`, locale/read-only, non grantable e non dispatchable. Queste integrazioni sono state validate in CI Linux/offline; non costituiscono nuove prove Termux/Android.
 
