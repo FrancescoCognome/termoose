@@ -12,6 +12,7 @@ from .application import RouterApplication, RouterRuntimeConfig, build_applicati
 AUTH_TOKEN_ENV = "KAI_ROUTER_KEY"
 CLOUD_ENABLED_ENV = "KAI_CLOUD"
 CLOUD_API_KEY_ENV = "GROQ_API_KEY"
+CLOUD_UNPROTECTED_EGRESS_ENV = "KAI_ALLOW_UNPROTECTED_CLOUD_EGRESS"
 MIN_AUTH_TOKEN_LENGTH = 32
 
 
@@ -58,7 +59,10 @@ def build_application_from_environment(
     """Compose the router from explicit environment variables.
 
     KAI_ROUTER_KEY is mandatory. Cloud routing is disabled unless KAI_CLOUD is
-    explicitly enabled; when enabled, GROQ_API_KEY is mandatory.
+    explicitly enabled; when enabled, GROQ_API_KEY is mandatory. Unprotected
+    cloud egress additionally requires the explicit
+    KAI_ALLOW_UNPROTECTED_CLOUD_EGRESS compatibility flag until a trusted
+    cloud PII gate is injected by the application.
     """
     env = os.environ if environ is None else environ
     _required_auth_token(env)
@@ -66,10 +70,20 @@ def build_application_from_environment(
     groq_key = env.get(CLOUD_API_KEY_ENV, "")
     if cloud_enabled and (not isinstance(groq_key, str) or not groq_key.strip()):
         raise ValueError(f"{CLOUD_API_KEY_ENV} is required when {CLOUD_ENABLED_ENV}=1")
+    allow_unprotected_cloud_egress = _parse_bool(
+        CLOUD_UNPROTECTED_EGRESS_ENV,
+        env.get(CLOUD_UNPROTECTED_EGRESS_ENV),
+        default=False,
+    )
 
     host = env.get("KAI_ROUTER_HOST", "127.0.0.1")
     port = _parse_port(env)
-    config = RouterRuntimeConfig(host=host, port=port, cloud_enabled=cloud_enabled)
+    config = RouterRuntimeConfig(
+        host=host,
+        port=port,
+        cloud_enabled=cloud_enabled,
+        allow_unprotected_cloud_egress=allow_unprotected_cloud_egress,
+    )
     return build_application(
         config,
         api_key_provider=lambda: env.get(CLOUD_API_KEY_ENV),
@@ -82,8 +96,10 @@ def main() -> int:
     app = build_application_from_environment()
     host, port = app.server.server_address[:2]
     print(
-        f"Termoose router listening on {host}:{port}; cloud enabled: "
-        f"{app.dispatcher.cloud_enabled}",
+        f"Termoose router listening on {host}:{port}; cloud route enabled: "
+        f"{app.dispatcher.cloud_enabled}; PII gate configured: "
+        f"{app.dispatcher.cloud_pii_gate is not None}; unprotected bypass: "
+        f"{app.dispatcher.allow_unprotected_cloud_egress}",
         flush=True,
     )
     try:
