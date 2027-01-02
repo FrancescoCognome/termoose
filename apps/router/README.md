@@ -29,10 +29,11 @@ Dalla root del repository: `python -m apps.router`. L'avvio richiede `KAI_ROUTER
 
 - `KAI_ROUTER_HOST`: bind loopback, predefinito `127.0.0.1`; host non loopback rifiutati.
 - `KAI_ROUTER_PORT`: porta 1–65535, predefinita `8080`.
-- `KAI_CLOUD`: predefinito `0`; valori espliciti `1/true/yes/on` abilitano il cloud.
+- `KAI_CLOUD`: predefinito `0`; valori espliciti `1/true/yes/on` abilitano la selezione della route cloud.
 - `GROQ_API_KEY`: obbligatoria se `KAI_CLOUD=1`.
+- `KAI_ALLOW_UNPROTECTED_CLOUD_EGRESS`: predefinito `0`; impostarlo esplicitamente a `1` mantiene il comportamento cloud storico senza gate PII.
 
-Il token deve essere iniettato dall'esterno del repository e condiviso con Goose. Il router non carica file `.env` né genera o persiste credenziali. Il cloud resta spento per default.
+Il token deve essere iniettato dall'esterno del repository e condiviso con Goose. Il router non carica file `.env` né genera o persiste credenziali. Il cloud resta spento per default. Anche quando `KAI_CLOUD=1`, il dispatcher blocca l'egress con `503 PII_GATE_UNAVAILABLE` se non è stato iniettato un `CloudPIIGate` fidato tramite `build_application()`. Il gate deve restituire un payload pseudonimizzato e una funzione di ripristino della risposta associata alla stessa richiesta. Il bypass `KAI_ALLOW_UNPROTECTED_CLOUD_EGRESS=1` è soltanto un opt-in di compatibilità: non applica alcuna pseudonimizzazione e non va usato in nuove configurazioni.
 
 **Compatibilità runtime:** questo entrypoint avvia l'applicazione mantenuta, non il router storico avviato dal launcher legacy dell'ecosistema personale. Non sostituire il router live finché non sono verificati i backend, i processi d1/Chat, il caricamento Groq, il PII pre-egress e il piano di rollback.
 
