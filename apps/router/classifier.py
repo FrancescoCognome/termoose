@@ -4,11 +4,12 @@ from __future__ import annotations
 import ipaddress
 import json
 import math
-import urllib.error
 import urllib.parse
 import urllib.request
 from dataclasses import dataclass
 from typing import Any, Callable
+
+from .providers import build_local_opener
 
 
 DEFAULT_D1_ENDPOINT = "http://127.0.0.1:8083/v1/systemone"
@@ -62,13 +63,13 @@ class D1Classifier:
         self,
         endpoint: str = DEFAULT_D1_ENDPOINT,
         timeout: float = DEFAULT_TIMEOUT_SECONDS,
-        opener: Callable[..., Any] = urllib.request.urlopen,
+        opener: Callable[..., Any] | None = None,
     ) -> None:
         if not math.isfinite(timeout) or timeout <= 0:
             raise ValueError("timeout must be a finite positive number")
         self.endpoint = _validate_loopback_endpoint(endpoint)
         self.timeout = timeout
-        self._opener = opener
+        self._opener = opener if opener is not None else build_local_opener().open
 
     @staticmethod
     def build_payload(text: str) -> dict[str, Any]:
