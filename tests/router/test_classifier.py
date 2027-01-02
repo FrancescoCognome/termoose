@@ -2,7 +2,12 @@
 from __future__ import annotations
 
 import json
+import os
+import threading
 import unittest
+import urllib.request
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from unittest.mock import patch
 
 from apps.router.classifier import (
     DEFAULT_D1_ENDPOINT,
@@ -84,6 +89,77 @@ class ClassifierTests(unittest.TestCase):
             with self.subTest(endpoint=endpoint):
                 with self.assertRaises(ValueError):
                     D1Classifier(endpoint=endpoint)
+
+    def test_default_opener_bypasses_environment_proxy(self) -> None:
+        target_hits: list[bytes] = []
+        proxy_hits: list[bytes] = []
+        response_body = json.dumps({
+            "answers": {
+                "intent": {
+                    "choice": "agenda",
+                    "probabilities": {"agenda": 0.9},
+                }
+            }
+        }).encode("utf-8")
+
+        class ClassifierHandler(BaseHTTPRequestHandler):
+            def do_POST(self) -> None:
+                length = int(self.headers.get("Content-Length", "0"))
+                target_hits.append(self.rfile.read(length))
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(response_body)))
+                self.end_headers()
+                self.wfile.write(response_body)
+
+            def log_message(self, *_args) -> None:
+                pass
+
+        class ProxyHandler(BaseHTTPRequestHandler):
+            def do_POST(self) -> None:
+                length = int(self.headers.get("Content-Length", "0"))
+                proxy_hits.append(self.rfile.read(length))
+                self.send_response(502)
+                self.end_headers()
+
+            def log_message(self, *_args) -> None:
+                pass
+
+        target = HTTPServer(("127.0.0.1", 0), ClassifierHandler)
+        proxy = HTTPServer(("127.0.0.1", 0), ProxyHandler)
+        servers = (target, proxy)
+        threads = [
+            threading.Thread(target=server.serve_forever, daemon=True)
+            for server in servers
+        ]
+        for thread in threads:
+            thread.start()
+        try:
+            proxy_url = f"http://127.0.0.1:{proxy.server_port}"
+            with (
+                patch.dict(os.environ, {
+                    "http_proxy": proxy_url,
+                    "HTTP_PROXY": proxy_url,
+                    "no_proxy": "",
+                    "NO_PROXY": "",
+                }),
+                patch.object(urllib.request, "_opener", None),
+            ):
+                classifier = D1Classifier(
+                    endpoint=f"http://127.0.0.1:{target.server_port}/v1/systemone"
+                )
+                result = classifier.classify("test prompt")
+
+            self.assertEqual(result.choice, "agenda")
+            self.assertEqual(len(target_hits), 1)
+            self.assertIn(b"test prompt", target_hits[0])
+            self.assertEqual(proxy_hits, [])
+        finally:
+            for server in servers:
+                server.shutdown()
+                server.server_close()
+            for thread in threads:
+                thread.join(timeout=2)
 
     def test_truncates_input_to_documented_context_window(self) -> None:
         payload = D1Classifier.build_payload("x" * 1000)
