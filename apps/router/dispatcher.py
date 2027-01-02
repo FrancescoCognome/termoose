@@ -78,6 +78,17 @@ class LocalBackendManager(Protocol):
 CloudDispatcher = Callable[[dict[str, Any]], UpstreamResponse]
 
 
+class CloudPIIGate(Protocol):
+    """Trusted local pre-egress gate with request-scoped response restoration."""
+
+    def prepare(
+        self,
+        payload: dict[str, Any],
+    ) -> tuple[dict[str, Any], Callable[[UpstreamResponse], UpstreamResponse]]:
+        """Return a provider-safe payload and its matching response restorer."""
+        ...
+
+
 def _error(status: int, code: str, message: str) -> UpstreamResponse:
     return UpstreamResponse(
         status,
@@ -100,14 +111,22 @@ class RouterDispatcher:
         cloud_enabled: bool = False,
         cloud_dispatcher: CloudDispatcher | None = None,
         cloud_model: str = CLOUD_MODEL,
+        cloud_pii_gate: CloudPIIGate | None = None,
+        allow_unprotected_cloud_egress: bool = False,
         ensure_classifier: Callable[[], bool] | None = None,
         clock: Callable[[], float] = time.time,
     ) -> None:
         self.classifier = classifier
         self.backends = backends
+        if type(allow_unprotected_cloud_egress) is not bool:
+            raise ValueError("allow_unprotected_cloud_egress must be a boolean")
+        if cloud_pii_gate is not None and not callable(getattr(cloud_pii_gate, "prepare", None)):
+            raise ValueError("cloud_pii_gate must provide a callable prepare method")
         self.cloud_enabled = cloud_enabled
         self.cloud_dispatcher = cloud_dispatcher
         self.cloud_model = cloud_model
+        self.cloud_pii_gate = cloud_pii_gate
+        self.allow_unprotected_cloud_egress = allow_unprotected_cloud_egress
         self.ensure_classifier = ensure_classifier
         self.clock = clock
         self._last_agent_at: float | None = None
@@ -225,7 +244,30 @@ class RouterDispatcher:
                 return _error(503, "CLOUD_UNAVAILABLE", "Cloud dispatcher is not configured")
             cloud_body = self._prepare_cloud(body, now)
             with self._cloud_lock:
-                return self.cloud_dispatcher(cloud_body)
+                if self.cloud_pii_gate is None:
+                    if not self.allow_unprotected_cloud_egress:
+                        return _error(
+                            503,
+                            "PII_GATE_UNAVAILABLE",
+                            "Cloud egress is blocked because no PII gate is configured",
+                        )
+                    return self.cloud_dispatcher(cloud_body)
+
+                try:
+                    gated_body, restore_response = self.cloud_pii_gate.prepare(cloud_body)
+                    if not isinstance(gated_body, dict) or not callable(restore_response):
+                        raise TypeError("PII gate returned an invalid result")
+                except Exception:
+                    return _error(503, "PII_GATE_FAILED", "Cloud PII gate failed; request was not sent")
+
+                upstream = self.cloud_dispatcher(gated_body)
+                try:
+                    restored = restore_response(upstream)
+                    if not isinstance(restored, UpstreamResponse):
+                        raise TypeError("PII response restorer returned an invalid response")
+                except Exception:
+                    return _error(502, "PII_RESTORE_FAILED", "Cloud response could not be safely restored")
+                return restored
 
         if decision.route == "agenda":
             body = self._prepare_agenda(body, text, now)

@@ -14,7 +14,7 @@ from types import MappingProxyType
 from typing import Any, Callable, Mapping
 
 from .classifier import DEFAULT_D1_ENDPOINT, D1Classifier
-from .dispatcher import CLOUD_MODEL, RouterDispatcher
+from .dispatcher import CLOUD_MODEL, CloudPIIGate, RouterDispatcher
 from .http import create_server
 from .processes import ProcessSpec, ProcessSupervisor, default_health_check
 from .providers import (
@@ -47,6 +47,7 @@ class RouterRuntimeConfig:
     max_sse_bytes: int = 8 * 1024 * 1024
     max_response_bytes: int = 8 * 1024 * 1024
     allow_non_loopback_local_endpoints: bool = False
+    allow_unprotected_cloud_egress: bool = False
 
     def __post_init__(self) -> None:
         # A frozen dataclass does not freeze caller-owned mappings. Copy and
@@ -70,6 +71,8 @@ class RouterRuntimeConfig:
             raise ValueError("router HTTP bind must be loopback")
         if not 0 <= self.port <= 65535:
             raise ValueError("router port must be between 0 and 65535")
+        if type(self.allow_unprotected_cloud_egress) is not bool:
+            raise ValueError("allow_unprotected_cloud_egress must be a boolean")
         if self.cloud_tpm_limit <= 0:
             raise ValueError("cloud TPM limit must be positive")
         if min(self.max_body_bytes, self.max_sse_bytes, self.max_response_bytes) <= 0:
@@ -131,6 +134,7 @@ def build_application(
     config: RouterRuntimeConfig | None = None,
     *,
     api_key_provider: Callable[[], str | None] | None = None,
+    cloud_pii_gate: CloudPIIGate | None = None,
     router_auth_token_provider: Callable[[], str | None] | None = None,
     ensure_classifier: Callable[[], bool] | None = None,
     opener: Callable[..., Any] | None = None,
@@ -206,6 +210,8 @@ def build_application(
         cloud_enabled=config.cloud_enabled,
         cloud_dispatcher=cloud_dispatcher,
         cloud_model=config.cloud_model,
+        cloud_pii_gate=cloud_pii_gate,
+        allow_unprotected_cloud_egress=config.allow_unprotected_cloud_egress,
         ensure_classifier=ensure_classifier,
     )
     server = create_server(
