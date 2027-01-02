@@ -1,6 +1,7 @@
 """Offline composition tests for RouterDispatcher with fake dependencies."""
 from __future__ import annotations
 
+import copy
 import json
 import threading
 import unittest
@@ -148,7 +149,14 @@ class RouterDispatcherTests(unittest.TestCase):
         def cloud(body):
             seen["body"] = body
             return UpstreamResponse(200, {"Content-Type": "application/json"}, b'{"choices":[{"message":{"role":"assistant","content":"delegated"},"finish_reason":"stop"}]}')
-        dispatcher = RouterDispatcher(classifier, self.backends, cloud_enabled=True, cloud_dispatcher=cloud, clock=self.clock)
+        dispatcher = RouterDispatcher(
+            classifier,
+            self.backends,
+            cloud_enabled=True,
+            cloud_dispatcher=cloud,
+            allow_unprotected_cloud_egress=True,
+            clock=self.clock,
+        )
         request = payload("delegate", [tool("dynamic_task__create_task"), tool("subagent__execute_task"), tool("developer__shell")])
         request["tool_choice"] = {"type": "function", "function": {"name": "developer__shell"}}
         result = dispatcher(request)
@@ -157,6 +165,142 @@ class RouterDispatcherTests(unittest.TestCase):
         self.assertEqual(seen["body"]["model"], "openai/gpt-oss-120b")
         self.assertEqual(seen["body"]["max_tokens"], 2000)
         self.assertEqual(seen["body"]["tool_choice"], "none")
+
+    def test_cloud_without_pii_gate_fails_closed_without_provider_call(self) -> None:
+        calls = []
+
+        def cloud(body):
+            calls.append(body)
+            return UpstreamResponse(200, {"Content-Type": "application/json"}, b"{}")
+
+        dispatcher = RouterDispatcher(
+            FakeClassifier(),
+            self.backends,
+            cloud_enabled=True,
+            cloud_dispatcher=cloud,
+            clock=self.clock,
+        )
+        result = dispatcher(payload("delegate", [tool("subagent__execute_task")]))
+
+        self.assertEqual(result.status, 503)
+        self.assertEqual(json.loads(result.body)["error"]["code"], "PII_GATE_UNAVAILABLE")
+        self.assertEqual(calls, [])
+
+    def test_local_routes_remain_available_when_cloud_pii_gate_is_missing(self) -> None:
+        cloud_calls = []
+        dispatcher = RouterDispatcher(
+            FakeClassifier(fail=True),
+            self.backends,
+            cloud_enabled=True,
+            cloud_dispatcher=lambda body: cloud_calls.append(body) or UpstreamResponse(200, {}, b"{}"),
+            clock=self.clock,
+        )
+
+        result = dispatcher(payload("hello"))
+
+        self.assertEqual(result.status, 200)
+        self.assertEqual(self.backends.dispatch_calls[0][0], "chat")
+        self.assertEqual(cloud_calls, [])
+
+    def test_cloud_pii_gate_sanitizes_request_and_restores_response(self) -> None:
+        class FakePIIGate:
+            def __init__(self):
+                self.restored = False
+
+            def prepare(self, body):
+                body["messages"][-1]["content"] = "[FULLNAME_1]"
+
+                def restore(response):
+                    self.restored = True
+                    return UpstreamResponse(
+                        response.status,
+                        response.headers,
+                        response.body.replace(b"[FULLNAME_1]", b"Test Person"),
+                    )
+
+                return body, restore
+
+        gate = FakePIIGate()
+        seen = []
+        cloud = lambda body: (
+            seen.append(copy.deepcopy(body))
+            or UpstreamResponse(
+                200,
+                {"Content-Type": "application/json"},
+                b'{"choices":[{"message":{"content":"Hello [FULLNAME_1]"}}]}',
+            )
+        )
+        request = payload("Hello Test Person", [tool("subagent__execute_task")])
+        original = copy.deepcopy(request)
+        dispatcher = RouterDispatcher(
+            FakeClassifier(),
+            self.backends,
+            cloud_enabled=True,
+            cloud_dispatcher=cloud,
+            cloud_pii_gate=gate,
+            clock=self.clock,
+        )
+
+        result = dispatcher(request)
+
+        self.assertEqual(result.status, 200)
+        self.assertEqual(seen[0]["messages"][-1]["content"], "[FULLNAME_1]")
+        self.assertEqual(seen[0]["tools"][0]["function"]["name"], "subagent__execute_task")
+        self.assertEqual(request, original)
+        self.assertTrue(gate.restored)
+        self.assertIn(b"Hello Test Person", result.body)
+
+    def test_cloud_pii_gate_failure_blocks_provider(self) -> None:
+        calls = []
+
+        class BrokenPIIGate:
+            def prepare(self, _body):
+                raise RuntimeError("synthetic gate failure")
+
+        dispatcher = RouterDispatcher(
+            FakeClassifier(),
+            self.backends,
+            cloud_enabled=True,
+            cloud_dispatcher=lambda body: calls.append(body) or UpstreamResponse(200, {}, b"{}"),
+            cloud_pii_gate=BrokenPIIGate(),
+            clock=self.clock,
+        )
+        result = dispatcher(payload("delegate", [tool("subagent__execute_task")]))
+
+        self.assertEqual(result.status, 503)
+        self.assertEqual(json.loads(result.body)["error"]["code"], "PII_GATE_FAILED")
+        self.assertNotIn(b"synthetic gate failure", result.body)
+        self.assertEqual(calls, [])
+
+    def test_cloud_pii_restore_failure_does_not_release_unrestored_response(self) -> None:
+        calls = []
+
+        class BrokenRestoreGate:
+            def prepare(self, body):
+                body["messages"][-1]["content"] = "[FULLNAME_1]"
+
+                def restore(_response):
+                    raise RuntimeError("synthetic restore failure")
+
+                return body, restore
+
+        dispatcher = RouterDispatcher(
+            FakeClassifier(),
+            self.backends,
+            cloud_enabled=True,
+            cloud_dispatcher=lambda body: (
+                calls.append(copy.deepcopy(body))
+                or UpstreamResponse(200, {}, b'{"content":"[FULLNAME_1]"}')
+            ),
+            cloud_pii_gate=BrokenRestoreGate(),
+            clock=self.clock,
+        )
+        result = dispatcher(payload("delegate", [tool("subagent__execute_task")]))
+
+        self.assertEqual(result.status, 502)
+        self.assertEqual(json.loads(result.body)["error"]["code"], "PII_RESTORE_FAILED")
+        self.assertEqual(calls[0]["messages"][-1]["content"], "[FULLNAME_1]")
+        self.assertNotIn(b"FULLNAME_1", result.body)
 
     def test_cloud_dispatch_is_serialized(self) -> None:
         first_started = threading.Event()
@@ -194,6 +338,7 @@ class RouterDispatcherTests(unittest.TestCase):
             self.backends,
             cloud_enabled=True,
             cloud_dispatcher=cloud,
+            allow_unprotected_cloud_egress=True,
             clock=self.clock,
         )
         request = payload("delegate", [tool("subagent__execute_task")])

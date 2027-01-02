@@ -77,7 +77,11 @@ class ApplicationCompositionTests(unittest.TestCase):
 
     def test_cloud_dispatcher_is_composed_when_enabled(self) -> None:
         app = build_application(
-            RouterRuntimeConfig(port=0, cloud_enabled=True),
+            RouterRuntimeConfig(
+                port=0,
+                cloud_enabled=True,
+                allow_unprotected_cloud_egress=True,
+            ),
             api_key_provider=lambda: "test-key",
             opener=lambda *_args, **_kwargs: None,
         )
@@ -99,7 +103,11 @@ class ApplicationCompositionTests(unittest.TestCase):
         ):
             build_opener.return_value.open = direct_opener
             app = build_application(
-                RouterRuntimeConfig(port=0, cloud_enabled=True),
+                RouterRuntimeConfig(
+                    port=0,
+                    cloud_enabled=True,
+                    allow_unprotected_cloud_egress=True,
+                ),
                 api_key_provider=lambda: "test-key",
             )
             try:
@@ -125,7 +133,11 @@ class ApplicationCompositionTests(unittest.TestCase):
             return HealthResponse()
 
         app = build_application(
-            RouterRuntimeConfig(port=0, cloud_enabled=True),
+            RouterRuntimeConfig(
+                port=0,
+                cloud_enabled=True,
+                allow_unprotected_cloud_egress=True,
+            ),
             api_key_provider=lambda: "test-key",
             opener=external_opener,
             local_opener=local_opener,
@@ -136,6 +148,27 @@ class ApplicationCompositionTests(unittest.TestCase):
             self.assertIs(app.dispatcher.classifier._opener, local_opener)
         finally:
             app.shutdown()
+
+    def test_cloud_pii_gate_is_injected_without_unprotected_bypass(self) -> None:
+        class FakePIIGate:
+            def prepare(self, body):
+                return body, lambda response: response
+
+        gate = FakePIIGate()
+        app = build_application(
+            RouterRuntimeConfig(port=0, cloud_enabled=True),
+            api_key_provider=lambda: "test-key",
+            cloud_pii_gate=gate,
+        )
+        try:
+            self.assertIs(app.dispatcher.cloud_pii_gate, gate)
+            self.assertFalse(app.dispatcher.allow_unprotected_cloud_egress)
+        finally:
+            app.shutdown()
+
+    def test_unprotected_cloud_egress_flag_requires_boolean(self) -> None:
+        with self.assertRaisesRegex(ValueError, "allow_unprotected_cloud_egress"):
+            RouterRuntimeConfig(allow_unprotected_cloud_egress=1)
 
     def test_process_supervisor_is_composed_from_explicit_specs(self) -> None:
         from apps.router.processes import ProcessSpec
