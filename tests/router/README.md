@@ -9,7 +9,7 @@ La suite contiene due gruppi distinti:
 - `test_sse.py` verifica stream sicuri, tool call frammentati pericolosi, rifiuto di eventi malformati e cap dimensionale.
 - `test_http.py` verifica il boundary dispatcher/HTTP, la rimozione dei tool call distruttivi, il pass-through degli errori upstream e la sanitizzazione degli errori interni.
 - `test_routing.py` verifica le decisioni pure per classifier, richieste agentiche, delega cloud, utility e sticky window.
-- `test_classifier.py` verifica il payload systemone, parsing risposta, confidence, timeout/errori e vincolo endpoint loopback usando risposte simulate.
+- `test_classifier.py` verifica il payload systemone, parsing risposta, confidence, timeout/errori, vincolo endpoint loopback e bypass dei proxy d'ambiente per il trasporto locale.
 - `test_dispatcher.py` verifica composizione classifier/planner/backend, dieta tool, cloud allowlist, sticky state e fallback con dipendenze fake.
 - `test_providers.py` verifica trasporto HTTP, header Bearer, errori 429, cap dimensionale, health check, backend manager, budget TPM e retry 429 con clock/opener simulati.
 - `test_processes.py` verifica argv senza shell, readiness, stop dei soli processi posseduti, timeout e rifiuto di backend concorrenti non gestiti.
