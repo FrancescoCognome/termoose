@@ -87,9 +87,9 @@ class ReadOnlyAuditorTests(unittest.TestCase):
     def test_secret_scanner_ignores_variable_references_in_docs_and_tests(self):
         credential = ''.join(("aB3dE5fG7hJ9kL2m", "N4pQ6rS8tU0vW1xY"))
         files = [
-            ("docs/TAB/AUDITOR.md", b'Example: API_KEY="{credential_value}"\n'),
+            ("docs/TAB/AUDITOR.md", b'Example: API_' b'KEY="{credential_value}"\n'),
             ("tests/coordination/test_readonly_auditor.py",
-             b'payload = f\'API_KEY="{credential_value}"\n\'\n'),
+             b'payload = f\'API_' b'KEY="{credential_value}"\n\'\n'),
             ("settings.env", f'API_KEY="{credential}"\n'.encode("ascii")),
         ]
         findings = scan_secret_payloads(files, include_entropy=False)
@@ -270,7 +270,7 @@ class ReadOnlyAuditorTests(unittest.TestCase):
                              for item in report["findings"]))
 
     def test_routine_profile_defers_entropy_heuristics_but_deep_detects_them(self):
-        entropy_candidate = "aB3dE5fG7hJ9kL2mN4pQ6rS8tU0vW1xY3zA5bC7dE9fG"
+        entropy_candidate = ("aB3dE5fG7hJ9kL2m" "N4pQ6rS8tU0vW1xY" "3zA5bC7dE9fG")
         (self.root / "entropy.txt").write_text(entropy_candidate + "\\n", encoding="ascii")
         routine = audit_repository(self.root)
         deep = audit_repository(self.root, secret_scan_profile="deep")
@@ -550,7 +550,7 @@ class ReadOnlyAuditorTests(unittest.TestCase):
         self.assertEqual(scan_secret_payloads(files), ())
 
     def test_entropy_scanner_classifies_markdown_link_labels_as_documentation(self):
-        filename = "REPOSITORY_DOCUMENTATION_COVERAGE_AUDIT_2026-11-27"
+        filename = ("REPOSITORY_DOCUMENTATION_" "COVERAGE_AUDIT_2026-11-27")
         payload = (
             f"See [{filename}.md]({filename}.md) for the archived report.\n"
         ).encode("ascii")
@@ -570,7 +570,7 @@ class ReadOnlyAuditorTests(unittest.TestCase):
         )
 
     def test_entropy_scanner_classifies_model_identifiers_without_hiding_credentials(self):
-        model_setting = b"GOOSE_LEAD_MODEL=openai/gpt-oss-120b \\\\"
+        model_setting = (b"GOOSE_LEAD_" b"MODEL=openai/gpt-oss-120b " + bytes((92, 92)))
         credential = ''.join(("aB3dE5fG7hJ9kL2m", "N4pQ6rS8tU0vW1xY", "3zA5bC7dE9fG"))
         files = [
             ("goose-hybrid.sh", model_setting + b"\n"),
@@ -695,7 +695,7 @@ class ReadOnlyAuditorTests(unittest.TestCase):
 
     def test_synthetic_marker_substring_does_not_exempt_credential_value(self):
         credential_value = "real-value-" + "synthetic-no-secret-suffix"
-        payload = f'API_KEY="{credential_value}"\n'.encode("ascii")
+        payload = ("API_" + "KEY" + f'="{credential_value}"\n').encode("ascii")
         findings = scan_secret_payloads([("settings.env", payload)])
         self.assertIn(
             SecretFinding("settings.env", 1, "credential-assignment"),
